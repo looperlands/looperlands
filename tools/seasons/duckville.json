@@ -32,6 +32,13 @@
           "label": "Blue-ribbon bell",
           "x": 155,
           "y": 4
+        },
+        {
+          "key": "christmas:penguin-race",
+          "kind": "villagesign1",
+          "label": "Penguin race board",
+          "x": 148,
+          "y": 26
         }
       ],
       "decorations": [],

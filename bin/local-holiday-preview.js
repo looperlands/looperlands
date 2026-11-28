@@ -2,6 +2,7 @@
 const {startWorldPreview} = require('./local-world-preview');
 
 const island = {label: 'Santa’s Island · meet Pip', mapId: 'duckville', x: 160, y: 12, timeOfDay: '12:00'};
+const race = {label: 'Santa’s Island · penguin ice race', mapId: 'duckville', x: 148, y: 27, timeOfDay: '12:00'};
 const town = {label: 'Town · the snowman', mapId: 'main', x: 42, y: 216, timeOfDay: '14:00'};
 const bridge = {label: 'Forest · sleigh crossing', mapId: 'main', x: 43, y: 192, timeOfDay: '11:57'};
 const beach = {label: 'Party Beach · fireworks', mapId: 'main', x: 63, y: 465, timeOfDay: '19:57'};
@@ -10,11 +11,11 @@ const upstairs = {label: 'Champagne Lounge · upstairs', mapId: 'm88n2', x: 89, 
 const winterSky = {label: 'Duckville · New Year fireworks', mapId: 'duckville', x: 160, y: 12, timeOfDay: '20:00'};
 const newYearStops = {beach, winterSky, lounge, upstairs, town};
 const packs = {
-    christmas: {name: 'Christmas', date: '2026-12-24', port: 8076, stops: {island, town, bridge}},
-    'christmas-morning': {name: 'Christmas morning', date: '2026-12-25', port: 8079, stops: {town, island, bridge}},
+    christmas: {name: 'Christmas', date: '2026-12-24', port: 8076, stops: {island, race, town, bridge}},
+    'christmas-morning': {name: 'Christmas morning', date: '2026-12-25', port: 8079, stops: {town, island, race, bridge}},
     'new-years-eve': {name: 'New Year’s Eve', date: '2026-12-31', port: 8084, stops: newYearStops, maps: require('../server/config.json').maps},
     'new-year': {name: 'New Year', date: '2027-01-01', port: 8077, stops: newYearStops},
-    'off-season': {name: 'Off-season', date: '2027-01-04', port: 8078, stops: {island, town, bridge, beach, lounge, upstairs}}
+    'off-season': {name: 'Off-season', date: '2027-01-04', port: 8078, stops: {island, race, town, bridge, beach, lounge, upstairs}}
 };
 const id = process.argv[2];
 if (!Object.hasOwn(packs, id)) {

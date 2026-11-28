@@ -31,6 +31,12 @@ Compare the snowman near the Town market on Christmas Eve with [Christmas mornin
 
 The Town and Forest buttons let you see the snowfall on the main map. For the flyover, stand on the Forest bridge. Use the local clock slider to revisit noon.
 
+### Penguin ice race
+
+Choose **Santa’s Island · penguin ice race** in the Christmas preview to start beside the finish flag on the frozen lake. The **Penguin race board** is one tile north of you. Press **E**, choose a group of bibs, then pick a scarf. Close the dialogue to watch your penguin. You can change your favorite at the board.
+
+Eight penguins head for one finish flag as the ice cracks behind them. The small gold marker follows your choice. Each player can cheer for a different penguin in the same heat. Leave the local clock running to see the winner’s bib and the next start, every 40 seconds. The January 4 preview has a stop at the same lake for comparison.
+
 ## New Year at Party Beach and the Champagne Lounge
 
 Start at **Party Beach · fireworks** and watch the water. The clock starts shortly before the evening show. The twelve lanterns begin lighting at 20:00 game time. The show lasts 90 real seconds. Hold the local time slider at 20:03 for the first gold rocket, 20:13 for the answering pair, 20:24 for the ice sweep or 20:35 for the duck finale. **Resume clock** returns to the running game time. Open the beach start button again to replay the whole show. The display repeats once each game day. To see moving effects, turn on ambience and turn off reduced motion in game settings.
