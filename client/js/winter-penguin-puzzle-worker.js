@@ -25,11 +25,11 @@
             return;
         }
 
-        // Replay only a new rescue on a rink already in sight. Undo, re-entry and reopening start on the actual board.
+        // Animate the latest slide only when this visitor already saw the starting position.
         const move = puzzle.lastMove;
-        if (!previous || !move || previous.level !== puzzle.level || previous.remaining < puzzle.remaining ||
+        if (!previous || !move || previous.level !== puzzle.level || previous.moves > puzzle.moves ||
             view.reducedMotion || view.ambienceEnabled === false) movingSince = undefined;
-        else if (previous.remaining > puzzle.remaining && previous.birds.some(bird => bird.bib === move.bib && !bird.rescued)) movingSince = now();
+        else if (puzzle.moves === previous.moves + 1 && move.from === previous.position) movingSince = now();
         const moveProgress = movingSince === undefined ? undefined : (now() - movingSince) / board.moveDuration(move.path);
         previous = puzzle;
 

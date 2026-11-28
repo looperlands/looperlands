@@ -1,63 +1,101 @@
 const puzzle = require('./penguinice');
+const solutions = [
+    ['up', 'right', 'down'],
+    ['up', 'right', 'up', 'left', 'down', 'right'],
+    ['down', 'left', 'up', 'left', 'up', 'left', 'up', 'right', 'down']
+];
 
-test('the selected shortest crossing collapses the starting floe and its trail but preserves the shared shore', () => {
-    const start = puzzle.create(), before = puzzle.snapshot(start);
-    const short = puzzle.route(start, 1);
-    expect(short).toEqual([45, 46, 47, 48, 49, 39]);
-    const after = puzzle.move(start, 1), broken = puzzle.snapshot(after);
-    expect(broken.lastMove).toEqual({bib: 1, path: short});
-    expect(broken.holes.filter(tile => !before.holes.includes(tile))).toEqual([45, 46, 47, 48]);
-    expect(broken.shore.filter(tile => broken.holes.includes(tile))).toEqual([]);
-    expect(broken.remaining).toBe(2);
-    expect(broken.status).toBe('stuck');
-    expect(broken.birds.find(bird => bird.bib === 3).canMove).toBe(false);
-    expect(puzzle.route(after, 3)).toEqual([]);
-    expect(puzzle.move(after, 3)).toBe(after);
-    expect(puzzle.move(after, 1)).toBe(after);
-    expect(puzzle.snapshot(start)).toEqual(before);
-    expect(puzzle.undo(after)).toBe(start);
-
-    // #3 needs the narrow crossing. Once it is gone, #1 can take the longer southern loop.
-    const oneLeft = [2, 3].reduce(puzzle.move, start);
-    expect(puzzle.route(oneLeft, 1)).toEqual([45, 55, 56, 57, 58, 59, 49, 39]);
-    for (const invalid of [0, -1, 4, 2.5, '1', undefined]) expect(puzzle.move(start, invalid)).toBe(start);
+test('a slide crosses the flag and keeps going until the blocker or board edge', () => {
+    const start = puzzle.create();
+    const pastFlag = puzzle.slide(start, 'right');
+    expect(puzzle.snapshot(pastFlag)).toMatchObject({flag: 45, position: 49, moves: 1, status: 'playing',
+        lastMove: {from: 41, to: 49, direction: 'right', path: [41, 42, 43, 44, 45, 46, 47, 48, 49]}});
+    expect(puzzle.slide(pastFlag, 'right')).toBe(pastFlag);
+    const atWall = puzzle.slide(start, 'up');
+    expect(puzzle.snapshot(atWall).lastMove.path).toEqual([41, 31, 21]);
+    expect(puzzle.slide(atWall, 'up')).toBe(atWall);
+    for (const invalid of ['up-left', 'constructor', undefined, 1]) expect(puzzle.slide(start, invalid)).toBe(start);
+    expect(puzzle.snapshot(start)).toMatchObject({position: 41, moves: 0, lastMove: null, canUndo: false});
 });
 
-test('restart rebuilds the current board and advance opens only the next board after a full rescue', () => {
-    const rescues = [[2, 3, 1], [1, 2, 5, 3, 4], [1, 2, 3, 5, 6, 7, 4, 8]];
-    let current = puzzle.create();
-    expect(puzzle.levels).toBe(rescues.length);
-    for (let index = 0; index < rescues.length; index++) {
-        const first = puzzle.snapshot(current);
-        expect(first.level).toBe(index + 1);
-        expect(first.birds.length).toBe(rescues[index].length);
-        expect(puzzle.undo(current)).toBe(current);
-        expect(puzzle.restart(current)).toBe(current);
-        expect(puzzle.advance(current)).toBe(current);
-        const solved = rescues[index].reduce(puzzle.move, current);
-        expect(puzzle.snapshot(solved)).toMatchObject({level: index + 1, status: 'solved', remaining: 0});
-        expect(puzzle.snapshot(puzzle.restart(solved))).toEqual(first);
-        expect(puzzle.snapshot(puzzle.undo(solved)).remaining).toBe(1);
-        current = puzzle.advance(solved);
-        if (index === rescues.length - 1) expect(current).toBe(solved);
+test('undo restores the actual stop and count, including after a win; restart and next start with a fresh history', () => {
+    let state = puzzle.create();
+    for (const [index, route] of solutions.entries()) {
+        const entry = puzzle.snapshot(state);
+        expect(entry).toMatchObject({level: index + 1, moves: 0, canUndo: false, status: 'playing'});
+        expect(puzzle.advance(state)).toBe(state);
+        expect(puzzle.undo(state)).toBe(state);
+        expect(puzzle.restart(state)).toBe(state);
+        const beforeWin = route.slice(0, -1).reduce(puzzle.slide, state);
+        const solved = puzzle.slide(beforeWin, route[route.length - 1]);
+        expect(puzzle.snapshot(solved)).toMatchObject({position: entry.flag, moves: entry.par, status: 'solved'});
+        expect(puzzle.slide(solved, 'left')).toBe(solved);
+        expect(puzzle.undo(solved)).toBe(beforeWin);
+        expect(puzzle.snapshot(puzzle.undo(solved)).status).toBe('playing');
+        expect(puzzle.snapshot(puzzle.restart(solved))).toEqual(entry);
+        state = puzzle.advance(solved);
+        if (index === puzzle.levels - 1) expect(state).toBe(solved);
     }
+
+    // Par is a target. A longer route is still a valid finish.
+    const longer = ['up', 'right', 'left', 'right', 'down'].reduce(puzzle.slide, puzzle.create());
+    expect(puzzle.snapshot(longer)).toMatchObject({moves: 5, par: 3, status: 'solved'});
 });
 
-// Count complete move orders. Different orders that already created the same holes
-// and rescued the same birds have the same possible endings.
-function solutions(state, memo = new Map()) {
-    const snap = puzzle.snapshot(state);
-    if (snap.status === 'stuck') return 0;
-    if (snap.status === 'solved') return 1;
-    const remaining = snap.birds.filter(bird => !bird.rescued);
-    const key = remaining.map(bird => bird.bib).join() + ':' + snap.holes.sort((a, b) => a - b).join();
-    if (!memo.has(key)) {
-        const count = remaining.reduce((total, bird) => total + solutions(puzzle.move(state, bird.bib), memo), 0);
-        memo.set(key, count);
+// An independent solver connects every square in each free row/column segment to its
+// two ends. It neither calls slide nor uses the engine's step-by-step direction table.
+function stoppingPlaces(board) {
+    const {width, height, walls} = board;
+    const open = Array.from({length: width * height}, (_, tile) => !walls.includes(tile));
+    const graph = open.map(() => new Set());
+    function connect(line) {
+        let run = [];
+        for (const tile of [...line, -1]) {
+            if (open[tile]) {
+                run.push(tile);
+                continue;
+            }
+            for (const cell of run) {
+                if (cell !== run[0]) graph[cell].add(run[0]);
+                if (cell !== run[run.length - 1]) graph[cell].add(run[run.length - 1]);
+            }
+            run = [];
+        }
     }
-    return memo.get(key);
+    for (let y = 0; y < height; y++) connect(Array.from({length: width}, (_, x) => y * width + x));
+    for (let x = 0; x < width; x++) connect(Array.from({length: height}, (_, y) => y * width + x));
+    return graph;
 }
 
-test('all three authored layouts have viable orders and genuinely losing orders', () => {
-    expect([1, 2, 3].map(level => solutions(puzzle.create(level)))).toEqual([3, 20, 1680]);
+function shortestStops(graph, start) {
+    const queue = [start], distance = new Map([[start, 0]]), paths = new Map([[start, 1]]);
+    for (let index = 0; index < queue.length; index++) {
+        const from = queue[index], nextDistance = distance.get(from) + 1;
+        for (const to of graph[from]) {
+            if (!distance.has(to)) {
+                queue.push(to);
+                distance.set(to, nextDistance);
+                paths.set(to, paths.get(from));
+            } else if (distance.get(to) === nextDistance) {
+                paths.set(to, paths.get(to) + paths.get(from));
+            }
+        }
+    }
+    return {distance, paths};
+}
+
+test('each par is the unique shortest solution and every reachable stop permits recovery', () => {
+    expect(puzzle.levels).toBe(solutions.length);
+    const pars = [];
+    solutions.forEach((_, index) => {
+        const board = puzzle.snapshot(puzzle.create(index + 1)), graph = stoppingPlaces(board);
+        const fromStart = shortestStops(graph, board.start);
+        expect(fromStart.distance.get(board.flag)).toBe(board.par);
+        expect(fromStart.paths.get(board.flag)).toBe(1);
+        for (const stop of fromStart.distance.keys()) {
+            expect(shortestStops(graph, stop).distance.has(board.flag)).toBe(true);
+        }
+        pars.push(board.par);
+    });
+    expect(pars).toEqual([3, 6, 9]);
 });

@@ -9,7 +9,7 @@ function register(target, event) {
         id: 'winter-penguin-puzzle',
         dialogues: [{
             key: sign.key, npc: Types.getKindFromString(sign.kind), name: sign.label, availability, start: 'play',
-            nodes: {play: {activity: 'penguin-ice', text: 'Get every penguin to the flag before the ice gives way.'}}
+            nodes: {play: {activity: 'penguin-ice', text: 'Slide in a straight line. Can you come to a stop on the flag?'}}
         }],
         createScene(world) {
             const sceneId = world.map.getSceneAt(sign.x, sign.y)?.id;

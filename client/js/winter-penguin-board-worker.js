@@ -1,141 +1,83 @@
-// Shared 16-pixel board art for the island rink and its interactive puzzle panel.
+// The island rink and the puzzle panel paint the same 16-pixel tiles and penguin poses.
 (function (root, factory) {
     if (typeof module === 'object' && module.exports) module.exports = factory();
     else if (typeof define === 'function' && define.amd) define([], factory);
     else root.WinterPenguinBoard = factory();
 })(typeof self !== 'undefined' ? self : null, function () {
     const tile = 16;
-    const digits = ['010110010010111', '111001111100111', '111001111001111', '101101111001001',
-        '111100111001111', '111100111101111', '111001010010010', '111101111101111'];
-    const ink = '#192e40', gold = '#ffdf78';
+    const settleMs = 110;
+    const idleFrame = {right: 0, left: 0, down: 2, up: 4};
 
     async function loadImages(base) {
-        const images = await Promise.all(['winter-penguin-ice.png', 'winter-penguin-racers.png'].map(async name => {
+        const [ice, birds] = await Promise.all(['winter-penguin-ice.png', 'winter-penguin-slider.png'].map(async name => {
             const response = await fetch(base + name);
             if (!response.ok) throw new Error('Could not load ' + name);
             return createImageBitmap(await response.blob());
         }));
-        return {ice: images[0], birds: images[1]};
+        return {ice, birds};
     }
 
     function moveDuration(path) {
-        return Math.max(1, path.length - 1) * 145 + 180;
+        return Math.max(1, path.length - 1) * 100 + settleMs;
     }
 
-    function stamp(ctx, sheet, column, row, x, y) {
-        ctx.drawImage(sheet, column * tile, row * tile, tile, tile, x, y, tile, tile);
-    }
-
-    function drawBird(ctx, birds, bib, frame, x, y, left, selected) {
-        ctx.save();
-        ctx.translate(x + (left ? tile : 0), y);
-        if (left) ctx.scale(-1, 1);
-        stamp(ctx, birds, frame, bib - 1, 0, 0);
-        ctx.restore();
-        ctx.fillStyle = ink;
-        ctx.fillRect(x, y + 9, 5, 7);
-        ctx.fillStyle = selected ? gold : '#fff5df';
-        const glyph = digits[bib - 1];
-        for (let i = 0; i < glyph.length; i++) {
-            if (glyph[i] === '1') ctx.fillRect(x + 1 + i % 3, y + 10 + Math.floor(i / 3), 1, 1);
-        }
-    }
-
-    function corners(ctx, cell, columns, color) {
-        const x = cell % columns * tile, y = Math.floor(cell / columns) * tile;
-        ctx.fillStyle = color;
-        for (const dx of [0, 12]) {
-            for (const dy of [0, 14]) ctx.fillRect(x + dx, y + dy, 4, 2);
-        }
-        for (const dx of [0, 14]) {
-            for (const dy of [0, 12]) ctx.fillRect(x + dx, y + dy, 2, 4);
-        }
-    }
-
-    // Mid-line arrows connect every pair of tiles and stay readable against both wood and ice.
-    function trail(ctx, path, columns) {
-        for (let i = 1; i < path.length; i++) {
-            const previous = path[i - 1], cell = path[i];
-            const x = (previous % columns + cell % columns + 1) * tile / 2;
-            const y = (Math.floor(previous / columns) + Math.floor(cell / columns) + 1) * tile / 2;
-            const dx = cell % columns - previous % columns;
-            const dy = Math.floor(cell / columns) - Math.floor(previous / columns);
-            ctx.fillStyle = ink;
-            ctx.fillRect(x - 3, y - 3, 7, 7);
-            ctx.fillStyle = gold;
-            ctx.fillRect(x - dx, y - dy, 1, 1);
-            for (let n = 0; n < 3; n++) {
-                ctx.fillRect(x + (1 - n) * dx + n * dy, y + (1 - n) * dy - n * dx, 1, 1);
-                ctx.fillRect(x + (1 - n) * dx - n * dy, y + (1 - n) * dy + n * dx, 1, 1);
-            }
-        }
+    function stamp(ctx, sheet, column, x, y) {
+        ctx.drawImage(sheet, column * tile, 0, tile, tile, x, y, tile, tile);
     }
 
     function draw(ctx, images, puzzle, options = {}) {
-        const {width, height, flag} = puzzle;
+        const {width, height, walls, flag, position, lastMove} = puzzle;
         const scale = (options.tileSize || tile) / tile;
-        const shore = new Set(puzzle.shore);
-        const holes = new Set(puzzle.holes);
-        const move = puzzle.lastMove;
-        const moving = move && move.path.length > 1 && Number.isFinite(options.moveProgress) &&
-            options.moveProgress >= 0 && options.moveProgress < 1 && !options.reducedMotion;
-        const path = moving ? move.path : [];
-        const elapsed = moving ? options.moveProgress * moveDuration(path) / 145 : 0;
         ctx.save();
         ctx.scale(scale, scale);
         ctx.imageSmoothingEnabled = false;
-        ctx.fillStyle = '#17384e';
-        ctx.fillRect(0, 0, width * tile, height * tile);
-        for (let i = 0; i < width * height; i++) {
-            let frame = 0;
-            if (shore.has(i) || i === flag) frame = 5;
-            else if (holes.has(i)) {
-                frame = 3;
-                const index = path.indexOf(i);
-                if (index >= 0) {
-                    const age = elapsed - index;
-                    if (age <= 0) frame = 0;
-                    else if (age < .5) frame = 1;
-                    else if (age < 1.3) frame = 2;
-                }
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                stamp(ctx, images.ice, (x + y * 2) % 3 === 0 ? 1 : 0, x * tile, y * tile);
             }
-            stamp(ctx, images.ice, frame, 0, i % width * tile, Math.floor(i / width) * tile);
         }
-        if (options.path) trail(ctx, options.path, width);
-        stamp(ctx, images.ice, 4, 0, flag % width * tile, Math.floor(flag / width) * tile);
+        for (const wall of walls) stamp(ctx, images.ice, 2, wall % width * tile, Math.floor(wall / width) * tile);
+        // The outside of the rink stops the player just like an interior blocker.
+        ctx.fillStyle = '#578a9d';
+        ctx.fillRect(0, 0, width * tile, 1);
+        ctx.fillRect(0, 0, 1, height * tile);
+        ctx.fillStyle = '#314b69';
+        ctx.fillRect(width * tile - 1, 0, 1, height * tile);
+        ctx.fillRect(0, height * tile - 1, width * tile, 1);
 
-        for (const bird of puzzle.birds) {
-            if (bird.rescued) continue;
-            const selected = options.selectedBib === bird.bib;
-            drawBird(ctx, images.birds, bird.bib, 0, bird.tile % width * tile,
-                Math.floor(bird.tile / width) * tile, false, selected);
-            if (bird.canMove === false) {
-                const x = bird.tile % width * tile + 10, y = Math.floor(bird.tile / width) * tile + 10;
-                ctx.fillStyle = ink;
-                ctx.fillRect(x, y, 5, 5);
-                ctx.fillStyle = '#ff9382';
-                ctx.fillRect(x + 1, y + 1, 1, 1);
-                ctx.fillRect(x + 3, y + 1, 1, 1);
-                ctx.fillRect(x + 2, y + 2, 1, 1);
-                ctx.fillRect(x + 1, y + 3, 1, 1);
-                ctx.fillRect(x + 3, y + 3, 1, 1);
+        const flagX = flag % width * tile, flagY = Math.floor(flag / width) * tile;
+        stamp(ctx, images.ice, 3, flagX, flagY);
+        stamp(ctx, images.ice, 4, flagX, flagY);
+
+        const direction = options.direction || lastMove?.direction || 'down';
+        let x = position % width * tile, y = Math.floor(position / width) * tile, gliding = false;
+        if (lastMove && Number.isFinite(options.moveProgress) && !options.reducedMotion) {
+            const duration = moveDuration(lastMove.path);
+            const elapsed = Math.max(0, options.moveProgress) * duration;
+            const fraction = Math.min(1, elapsed / (duration - settleMs));
+            const startX = lastMove.from % width * tile;
+            const startY = Math.floor(lastMove.from / width) * tile;
+            // A slight push-off then an abrupt stop against the blocker.
+            const distance = fraction * (.8 + .2 * fraction);
+            x = Math.round(startX + (x - startX) * distance);
+            y = Math.round(startY + (y - startY) * distance);
+            gliding = fraction < 1;
+            if (gliding && elapsed > 65) {
+                ctx.fillStyle = '#edf7e3';
+                const dx = Math.sign(x - startX), dy = Math.sign(y - startY);
+                ctx.fillRect(x + 8 - 7 * dx + 3 * dy, y + 8 - 7 * dy - 3 * dx, dx ? 3 : 1, dy ? 3 : 1);
+                ctx.fillRect(x + 8 - 9 * dx - 3 * dy, y + 8 - 9 * dy + 3 * dx, dx ? 2 : 1, dy ? 2 : 1);
             }
-            if (selected) corners(ctx, bird.tile, width, gold);
         }
-        if (moving) {
-            const index = Math.min(Math.floor(elapsed), path.length - 2);
-            const a = path[index], b = path[index + 1];
-            const t = Math.min(1, elapsed - index);
-            const dx = b % width - a % width;
-            const dy = Math.floor(b / width) - Math.floor(a / width);
-            const x = Math.round((a % width + dx * t) * tile);
-            const y = Math.round((Math.floor(a / width) + dy * t) * tile);
-            const frame = elapsed >= path.length - 1 ? 5 : (dx && index % 4 === 2 ? 4 : Math.floor(elapsed * 2) % 4);
-            drawBird(ctx, images.birds, move.bib, frame, x, y, dx < 0, true);
-        }
-        if (Number.isInteger(options.cursorTile) && options.cursorTile >= 0 && options.cursorTile < width * height) {
-            corners(ctx, options.cursorTile, width, '#fa65be');
-        }
+        const finished = !gliding && puzzle.status === 'solved';
+        const frame = finished ? 6 : (idleFrame[direction] ?? 2) + (gliding ? 1 : 0);
+        ctx.save();
+        const faceLeft = !finished && direction === 'left';
+        ctx.translate(x + (faceLeft ? tile : 0), y);
+        if (faceLeft) ctx.scale(-1, 1);
+        stamp(ctx, images.birds, frame, 0, 0);
+        ctx.restore();
+        if (finished) stamp(ctx, images.ice, 5, flagX, flagY);
         ctx.restore();
     }
 

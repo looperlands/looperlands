@@ -31,18 +31,18 @@ Compare the snowman near the Town market on Christmas Eve with [Christmas mornin
 
 The Town and Forest buttons let you see the snowfall on the main map. For the flyover, stand on the Forest bridge. Use the local clock slider to revisit noon.
 
-### Penguin Crossing
+### Penguin Glide
 
-Choose **Santa’s Island · penguin ice puzzle** in the Christmas preview. At the sign beside the frozen lake, press **E** or tap the talk prompt. Select a penguin on the board or by bib number to preview its shortest route. **Send** commits the crossing. Each ice tile it leaves becomes water. The snow-covered wooden dock stays safe for every penguin.
+Choose **Santa’s Island · penguin ice puzzle** in the Christmas preview. Press **E** at the sign beside the frozen lake or tap the talk prompt. Swipe across the board, press an arrow key or WASD, or tap one of the four on-screen arrows to slide the penguin. Each slide continues in a straight line until the penguin reaches the edge or the last free square before a blocker. You can turn once it stops.
 
-Get everyone to the flag to open the next board. The three crossings have three, five and eight penguins. A stranded penguin means you need a different order. **Undo** restores the last crossing and **Restart** restores the current board. Closing the puzzle keeps your progress while you stay on this map. The January 4 preview has a stop at the same lake for an off-season comparison.
+Bring the penguin to a stop on the flag to clear the board. Try sliding right at the start of Ribbon Cove. The penguin glides over the flag and carries on to the far edge. **Undo** takes back one slide. **Restart** returns the penguin to its starting square. Finish in the fewest possible slides (par) to earn a gold star. Choose **Next maze** to continue. Closing the puzzle keeps your progress while you stay on this map. The January 4 preview has a stop at the same lake for an off-season comparison.
 
 <details>
 <summary>Playtest solutions</summary>
 
-- Ribbon Cove · 2, 3, 1. To test recovery, start with 1, undo, then try 2.
-- Split Channel · 1, 2, 5, 3, 4.
-- Forked Jetty · 1, 2, 3, 5, 6, 7, 4, 8.
+- **Ribbon Cove** takes at least 3 slides. ↑ → ↓
+- **Split Channel** takes at least 6 slides. ↑ → ↑ ← ↓ →
+- **Switchback Sound** takes at least 9 slides. ↓ ← ↑ ← ↑ ← ↑ → ↓
 
 </details>
 
