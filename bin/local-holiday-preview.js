@@ -7,22 +7,25 @@ const bridge = {label: 'Forest · sleigh crossing', mapId: 'main', x: 43, y: 192
 const beach = {label: 'Party Beach · fireworks', mapId: 'main', x: 63, y: 465, timeOfDay: '19:57'};
 const lounge = {label: 'Champagne Lounge · downstairs', mapId: 'm88n', x: 89, y: 111, timeOfDay: '20:00'};
 const upstairs = {label: 'Champagne Lounge · upstairs', mapId: 'm88n2', x: 89, y: 112, timeOfDay: '20:00'};
+const winterSky = {label: 'Duckville · New Year fireworks', mapId: 'duckville', x: 160, y: 12, timeOfDay: '20:00'};
+const newYearStops = {beach, winterSky, lounge, upstairs, town};
 const packs = {
     christmas: {name: 'Christmas', date: '2026-12-24', port: 8076, stops: {island, town, bridge}},
     'christmas-morning': {name: 'Christmas morning', date: '2026-12-25', port: 8079, stops: {town, island, bridge}},
-    'new-year': {name: 'New Year', date: '2027-01-01', port: 8077, stops: {beach, lounge, upstairs, town}},
+    'new-years-eve': {name: 'New Year’s Eve', date: '2026-12-31', port: 8084, stops: newYearStops, maps: require('../server/config.json').maps},
+    'new-year': {name: 'New Year', date: '2027-01-01', port: 8077, stops: newYearStops},
     'off-season': {name: 'Off-season', date: '2027-01-04', port: 8078, stops: {island, town, bridge, beach, lounge, upstairs}}
 };
 const id = process.argv[2];
 if (!Object.hasOwn(packs, id)) {
-    console.error('Usage: node bin/local-holiday-preview.js christmas | christmas-morning | new-year | off-season');
+    console.error('Usage: node bin/local-holiday-preview.js christmas | christmas-morning | new-years-eve | new-year | off-season');
     process.exit(1);
 }
 const pack = packs[id];
 process.env.LOOPERLANDS_CONTENT_DATE = pack.date + 'T12:00:00Z';
 const server = startWorldPreview({
     name: 'holiday-' + id, port: Number(process.env.HOLIDAY_PREVIEW_PORT || pack.port),
-    page: '/holiday/', maps: [...new Set(Object.values(pack.stops).map(stop => stop.mapId))],
+    page: '/holiday/', maps: pack.maps || [...new Set(Object.values(pack.stops).map(stop => stop.mapId))],
     dataDirectory: process.env.HOLIDAY_PREVIEW_DATA_DIR
 });
 

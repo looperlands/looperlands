@@ -33,9 +33,15 @@ The Town and Forest buttons let you see the snowfall on the main map. For the fl
 
 ## New Year at Party Beach and the Champagne Lounge
 
-Start at **Party Beach · fireworks** and watch the water. The clock starts shortly before the evening show. The twelve lanterns begin lighting at 20:00 game time. Hold the local time slider at 20:03 for the gold rocket, 20:05 for the second burst, or 20:07 for the duck. **Resume clock** returns to the running game time. Open the beach start button again to replay the whole show. The display repeats once each game day. To see moving effects, turn on ambience and turn off reduced motion in game settings.
+Start at **Party Beach · fireworks** and watch the water. The clock starts shortly before the evening show. The twelve lanterns begin lighting at 20:00 game time. The show lasts 90 real seconds. Hold the local time slider at 20:03 for the first gold rocket, 20:13 for the answering pair, 20:24 for the ice sweep or 20:35 for the duck finale. **Resume clock** returns to the running game time. Open the beach start button again to replay the whole show. The display repeats once each game day. To see moving effects, turn on ambience and turn off reduced motion in game settings.
 
 The regular m88n entrance into the lounge checks for a Golden Ticket. The preview starts you inside. At **Champagne Lounge · downstairs**, speak to Pip on m88n. Take the staircase at (101, 105) and talk to Nib on the m88n2 upper floor. Carry the toast back to Pip. The upstairs preview button also lets you start there directly. Back in Town, look for the snowman’s new paper crown.
+
+## Fireworks across the maps on New Year’s Eve
+
+Run `node bin/local-holiday-preview.js new-years-eve` and open [the December 31 preview](http://127.0.0.1:8084/holiday/). Try **Duckville · New Year fireworks** or a Champagne Lounge floor. **Custom playtest settings** lets you start on any configured map. A distant shell launches every eight real seconds in the upper part of the view, including at daytime and indoors. To watch it animate, leave the local clock running.
+
+The global fireworks run from December 31 at 00:00 UTC through January 1. At Party Beach, the shoreline display takes over for its full 90 seconds. Players elsewhere keep seeing the distant fireworks.
 
 ## Calendar and off-season check
 

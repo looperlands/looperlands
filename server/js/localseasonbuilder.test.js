@@ -92,7 +92,7 @@ test('new events and actors can be created on another map, read by a fresh regis
     const removed = Builder.saveTool(root, {...input(saved), events: []});
     expect(removed.events).toEqual([]);
     const next = new (require('./worlddefinitions').WorldDefinitions)(); require('../world-definitions/seasons').register(root, next);
-    expect(next.maps.has('other')).toBe(false);
+    expect(next.maps.get('other').some(definition => definition.id === 'seasonal-content')).toBe(false);
 });
 
 test.each([

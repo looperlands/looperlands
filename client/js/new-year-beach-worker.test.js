@@ -1,4 +1,5 @@
 const createShow = require('./new-year-beach-worker');
+const ShowTime = require('./new-year-showtime-worker');
 const WorldTime = require('./worldtime-worker');
 const shore = {sceneId: 633, x: 42, y: 466};
 const showStart = WorldTime.duration * 20 / 24;
@@ -21,7 +22,7 @@ test('the lanterns count up in world time and spectators joining mid-show see th
     const lanterns = show.lanterns(shore, view);
     for (const lamp of lanterns) lamp.draw(ctx);
     expect(ctx.drawImage.mock.calls.map(call => call[1])).toEqual([...Array(6).fill(16), ...Array(6).fill(0)]);
-    view.worldTime = showStart + 10800;
+    view.worldTime = showStart + 12700;
     show.fireworks(ctx, shore, view);
     const first = painter.draw.mock.calls[0];
     expect(first.slice(1)).toEqual(['explosions/firework-burst', 1200, 218, 173, .34, {palette: 'cyber', seed: 27}]);
@@ -29,14 +30,25 @@ test('the lanterns count up in world time and spectators joining mid-show see th
     view.worldTime += WorldTime.duration;
     show.fireworks(ctx, shore, view);
     expect(painter.draw.mock.calls[1]).toEqual(first);
-    view.worldTime = showStart + 17800;
+    // A later volley overlaps in space and time; crossing its rest plays no stale bursts.
+    view.worldTime = showStart + 31500;
+    painter.draw.mockClear();
+    show.fireworks(ctx, shore, view);
+    expect(painter.draw.mock.calls.map(call => [call[2], call[3], call[6].palette])).toEqual([
+        [2600, 110, 'cyber'], [1800, 134, 'ice']
+    ]);
+    painter.draw.mockClear();
+    view.worldTime = showStart + 53500;
+    show.fireworks(ctx, shore, view);
+    expect(painter.draw).not.toHaveBeenCalled();
+    view.worldTime = showStart + 87500;
     show.fireworks(ctx, shore, view);
     expect(ctx.drawImage).toHaveBeenLastCalledWith({name: 'newyear-duck.png'}, 160, 140);
 });
 
 test('quiet hours, other scenes, reduced motion and disabled ambience never launch fireworks', async () => {
     const {show, loadPainter, ctx, view} = fixture();
-    for (const changes of [{worldTime: showStart - 1}, {worldTime: showStart + 20000},
+    for (const changes of [{worldTime: showStart - 1}, {worldTime: showStart + ShowTime.duration},
         {worldTime: showStart, reducedMotion: true}, {worldTime: showStart, ambienceEnabled: false},
         {worldTime: showStart, sceneId: 624}, {worldTime: showStart, cameraX: 0}]) {
         show.fireworks(ctx, shore, {...view, ...changes});
@@ -48,4 +60,16 @@ test('quiet hours, other scenes, reduced motion and disabled ambience never laun
     await new Promise(resolve => setImmediate(resolve));
     for (const lamp of show.lanterns(shore, reduced)) lamp.draw(ctx);
     expect(ctx.drawImage.mock.calls.map(call => call[1])).toEqual(Array(12).fill(16));
+});
+
+test('the beach and distant displays share a 90-second clock with an exclusive end', () => {
+    for (const cycle of [-1, 0, 1, 4]) {
+        const start = cycle * WorldTime.duration + showStart;
+        expect(ShowTime.elapsed(start - 1, WorldTime.duration)).toBeNull();
+        expect(ShowTime.elapsed(start, WorldTime.duration)).toBe(0);
+        expect(ShowTime.elapsed(start + 89999, WorldTime.duration)).toBe(89999);
+        expect(ShowTime.elapsed(start + 90000, WorldTime.duration)).toBeNull();
+    }
+    expect(ShowTime.elapsed(undefined, WorldTime.duration)).toBeNull();
+    expect(ShowTime.elapsed(showStart, 0)).toBeNull();
 });
