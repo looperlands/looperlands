@@ -14,6 +14,17 @@ function island(pack = christmas) {
 
 afterEach(() => jest.useRealTimers());
 
+test('spectators can walk up beside the finish flag without standing on the course', () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-24T12:00:00Z'));
+    const {data: track} = island().world.packet({}).rendererExtensions[0];
+    expect(board).toMatchObject({x: track.x + 10, y: track.y + 2});
+    for (const y of [board.y, board.y + 1]) {
+        expect(map.collisions).not.toContain(y * map.width + board.x);
+        expect(map.getSceneAt(board.x, y)?.id).toBe(track.sceneId);
+        expect(map.staticEntities[y * map.width + board.x + 1]).toBeUndefined();
+    }
+});
+
 test('each of the eight board choices can be changed without moving another spectator’s marker', () => {
     jest.useFakeTimers().setSystemTime(new Date('2026-12-24T12:00:00Z'));
     const {world, boardDialogue} = island(), first = {}, second = {};
