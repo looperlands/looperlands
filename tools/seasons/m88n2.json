@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "id": "new-year",
+      "name": "One More Cup Upstairs",
+      "enabled": true,
+      "availability": {
+        "annual": {
+          "start": "12-29",
+          "end": "01-04"
+        }
+      },
+      "actors": [
+        {
+          "key": "new-year:nib",
+          "kind": "winter_nib",
+          "label": "Nib the tack mender",
+          "x": 86,
+          "y": 110
+        }
+      ],
+      "decorations": [],
+      "tiles": [],
+      "parallax": [],
+      "ambientSounds": []
+    }
+  ]
+}

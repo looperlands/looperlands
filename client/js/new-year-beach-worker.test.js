@@ -1,0 +1,51 @@
+const createShow = require('./new-year-beach-worker');
+const WorldTime = require('./worldtime-worker');
+const shore = {sceneId: 633, x: 42, y: 466};
+const showStart = WorldTime.duration * 20 / 24;
+
+function fixture() {
+    const painter = {beginFrame: jest.fn(), draw: jest.fn()};
+    const loadPainter = jest.fn(async () => painter);
+    const show = createShow(WorldTime.duration, loadPainter, async name => ({name}));
+    const view = {sceneId: '633', cameraX: 600, cameraY: 7300, scale: 1, viewportWidth: 320, viewportHeight: 240};
+    const ctx = {canvas: {width: 320, height: 240}, save() {}, restore() {}, scale() {}, fillRect: jest.fn(), drawImage: jest.fn()};
+    return {show, painter, ctx, view, loadPainter};
+}
+
+test('the lanterns count up in world time and spectators joining mid-show see the same launch and water glints', async () => {
+    const {show, painter, ctx, view} = fixture();
+    view.worldTime = showStart + 2500;
+    show.lanterns(shore, view);
+    show.fireworks(ctx, shore, view);
+    await new Promise(resolve => setImmediate(resolve));
+    const lanterns = show.lanterns(shore, view);
+    for (const lamp of lanterns) lamp.draw(ctx);
+    expect(ctx.drawImage.mock.calls.map(call => call[1])).toEqual([...Array(6).fill(16), ...Array(6).fill(0)]);
+    view.worldTime = showStart + 10800;
+    show.fireworks(ctx, shore, view);
+    const first = painter.draw.mock.calls[0];
+    expect(first.slice(1)).toEqual(['explosions/firework-burst', 1200, 218, 173, .34, {palette: 'cyber', seed: 27}]);
+    expect(ctx.fillRect).toHaveBeenCalledTimes(4);
+    view.worldTime += WorldTime.duration;
+    show.fireworks(ctx, shore, view);
+    expect(painter.draw.mock.calls[1]).toEqual(first);
+    view.worldTime = showStart + 17800;
+    show.fireworks(ctx, shore, view);
+    expect(ctx.drawImage).toHaveBeenLastCalledWith({name: 'newyear-duck.png'}, 160, 140);
+});
+
+test('quiet hours, other scenes, reduced motion and disabled ambience never launch fireworks', async () => {
+    const {show, loadPainter, ctx, view} = fixture();
+    for (const changes of [{worldTime: showStart - 1}, {worldTime: showStart + 20000},
+        {worldTime: showStart, reducedMotion: true}, {worldTime: showStart, ambienceEnabled: false},
+        {worldTime: showStart, sceneId: 624}, {worldTime: showStart, cameraX: 0}]) {
+        show.fireworks(ctx, shore, {...view, ...changes});
+    }
+    expect(loadPainter).not.toHaveBeenCalled();
+    expect(show.lanterns(shore, {...view, sceneId: 624})).toEqual([]);
+    const reduced = {...view, reducedMotion: true, worldTime: showStart};
+    show.lanterns(shore, reduced);
+    await new Promise(resolve => setImmediate(resolve));
+    for (const lamp of show.lanterns(shore, reduced)) lamp.draw(ctx);
+    expect(ctx.drawImage.mock.calls.map(call => call[1])).toEqual(Array(12).fill(16));
+});

@@ -853,6 +853,250 @@
           ]
         }
       ]
+    },
+    {
+      "id": "christmas",
+      "name": "The sleigh over Town",
+      "enabled": true,
+      "availability": {
+        "annual": {
+          "start": "12-18",
+          "end": "12-29"
+        }
+      },
+      "actors": [],
+      "decorations": [],
+      "tiles": [],
+      "ambientSounds": [],
+      "parallax": [
+        {
+          "sceneId": "624",
+          "layers": [
+            {
+              "image": "/img/parallax/winter-snow.png",
+              "plane": "foreground",
+              "width": 144,
+              "height": 144,
+              "opacity": 0.7,
+              "factorX": 0.95,
+              "factorY": 0.95,
+              "driftX": 4,
+              "driftY": 15,
+              "swayX": 1,
+              "swayPeriod": 11,
+              "nightOpacity": 0.72,
+              "nightBrightness": 0.85,
+              "activeSceneOnly": true
+            },
+            {
+              "image": "/img/parallax/winter-snow.png",
+              "plane": "foreground",
+              "width": 224,
+              "height": 224,
+              "opacity": 0.5,
+              "factorX": 1.11,
+              "factorY": 1.11,
+              "driftX": 8,
+              "driftY": 24,
+              "offsetX": 62,
+              "offsetY": 41,
+              "nightOpacity": 0.65,
+              "nightBrightness": 0.9,
+              "activeSceneOnly": true
+            }
+          ]
+        },
+        {
+          "sceneId": "628",
+          "layers": [
+            {
+              "image": "/img/parallax/winter-sleigh-shadow.png",
+              "plane": "ground",
+              "width": 96,
+              "height": 40,
+              "opacity": 0.43,
+              "spacingX": 3840,
+              "repeatY": false,
+              "offsetX": 637,
+              "offsetY": 760,
+              "driftX": 32
+            },
+            {
+              "image": "/img/parallax/winter-snow.png",
+              "plane": "foreground",
+              "width": 144,
+              "height": 144,
+              "opacity": 0.7,
+              "factorX": 0.95,
+              "factorY": 0.95,
+              "driftX": 4,
+              "driftY": 15,
+              "swayX": 1,
+              "swayPeriod": 11,
+              "nightOpacity": 0.72,
+              "nightBrightness": 0.85,
+              "activeSceneOnly": true
+            },
+            {
+              "image": "/img/parallax/winter-snow.png",
+              "plane": "foreground",
+              "width": 224,
+              "height": 224,
+              "opacity": 0.5,
+              "factorX": 1.11,
+              "factorY": 1.11,
+              "driftX": 8,
+              "driftY": 24,
+              "offsetX": 62,
+              "offsetY": 41,
+              "nightOpacity": 0.65,
+              "nightBrightness": 0.9,
+              "activeSceneOnly": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "snowman-before-christmas",
+      "name": "Town snowman — before the flyover",
+      "enabled": true,
+      "availability": {
+        "annual": {
+          "start": "12-18",
+          "end": "12-25"
+        }
+      },
+      "actors": [],
+      "decorations": [
+        {
+          "image": "/img/1/winter-snowman.png",
+          "x": 47,
+          "y": 216,
+          "width": 24,
+          "height": 32,
+          "offsetX": -4,
+          "offsetY": -16,
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 24,
+            "height": 32
+          }
+        }
+      ],
+      "tiles": [],
+      "ambientSounds": [],
+      "parallax": []
+    },
+    {
+      "id": "snowman-christmas-morning",
+      "name": "Town snowman — the missing carrot",
+      "enabled": true,
+      "availability": {
+        "annual": {
+          "start": "12-25",
+          "end": "12-29"
+        }
+      },
+      "actors": [],
+      "decorations": [
+        {
+          "image": "/img/1/winter-snowman.png",
+          "x": 47,
+          "y": 216,
+          "width": 24,
+          "height": 32,
+          "offsetX": -4,
+          "offsetY": -16,
+          "frame": {
+            "x": 24,
+            "y": 0,
+            "width": 24,
+            "height": 32
+          }
+        },
+        {
+          "image": "/img/1/winter-evidence.png",
+          "x": 48,
+          "y": 216,
+          "width": 16,
+          "height": 16,
+          "offsetX": 0,
+          "offsetY": 0,
+          "frame": {
+            "x": 16,
+            "y": 0,
+            "width": 16,
+            "height": 16
+          }
+        },
+        {
+          "image": "/img/1/winter-evidence.png",
+          "x": 48,
+          "y": 215,
+          "width": 16,
+          "height": 16,
+          "offsetX": 0,
+          "offsetY": 0,
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 16,
+            "height": 16
+          }
+        },
+        {
+          "image": "/img/1/winter-evidence.png",
+          "x": 49,
+          "y": 215,
+          "width": 16,
+          "height": 16,
+          "offsetX": 0,
+          "offsetY": 0,
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 16,
+            "height": 16
+          }
+        }
+      ],
+      "tiles": [],
+      "ambientSounds": [],
+      "parallax": []
+    },
+    {
+      "id": "new-year",
+      "name": "Midnight at Party Beach",
+      "enabled": true,
+      "availability": {
+        "annual": {
+          "start": "12-29",
+          "end": "01-04"
+        }
+      },
+      "actors": [],
+      "decorations": [
+        {
+          "image": "/img/1/winter-snowman.png",
+          "x": 47,
+          "y": 216,
+          "width": 24,
+          "height": 32,
+          "offsetX": -4,
+          "offsetY": -16,
+          "frame": {
+            "x": 48,
+            "y": 0,
+            "width": 24,
+            "height": 32
+          }
+        }
+      ],
+      "tiles": [],
+      "ambientSounds": [],
+      "parallax": []
     }
   ]
 }

@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+const {startWorldPreview} = require('./local-world-preview');
+
+const island = {label: 'Santa’s Island · meet Pip', mapId: 'duckville', x: 160, y: 12, timeOfDay: '12:00'};
+const town = {label: 'Town · the snowman', mapId: 'main', x: 42, y: 216, timeOfDay: '14:00'};
+const bridge = {label: 'Forest · sleigh crossing', mapId: 'main', x: 43, y: 192, timeOfDay: '11:57'};
+const beach = {label: 'Party Beach · fireworks', mapId: 'main', x: 63, y: 465, timeOfDay: '19:57'};
+const lounge = {label: 'Champagne Lounge · downstairs', mapId: 'm88n', x: 89, y: 111, timeOfDay: '20:00'};
+const upstairs = {label: 'Champagne Lounge · upstairs', mapId: 'm88n2', x: 89, y: 112, timeOfDay: '20:00'};
+const packs = {
+    christmas: {name: 'Christmas', date: '2026-12-24', port: 8076, stops: {island, town, bridge}},
+    'christmas-morning': {name: 'Christmas morning', date: '2026-12-25', port: 8079, stops: {town, island, bridge}},
+    'new-year': {name: 'New Year', date: '2027-01-01', port: 8077, stops: {beach, lounge, upstairs, town}},
+    'off-season': {name: 'Off-season', date: '2027-01-04', port: 8078, stops: {island, town, bridge, beach, lounge, upstairs}}
+};
+const id = process.argv[2];
+if (!Object.hasOwn(packs, id)) {
+    console.error('Usage: node bin/local-holiday-preview.js christmas | christmas-morning | new-year | off-season');
+    process.exit(1);
+}
+const pack = packs[id];
+process.env.LOOPERLANDS_CONTENT_DATE = pack.date + 'T12:00:00Z';
+const server = startWorldPreview({
+    name: 'holiday-' + id, port: Number(process.env.HOLIDAY_PREVIEW_PORT || pack.port),
+    page: '/holiday/', maps: [...new Set(Object.values(pack.stops).map(stop => stop.mapId))],
+    dataDirectory: process.env.HOLIDAY_PREVIEW_DATA_DIR
+});
+
+server.app.get('/holiday/', (req, res) => {
+    const stops = Object.entries(pack.stops).map(([key, stop]) =>
+        '<button name="stop" value="' + key + '">' + stop.label + '</button>').join('');
+    res.type('html').send(`<!doctype html><html lang="en"><meta charset="utf-8">
+<link rel="icon" href="/img/common/favicon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>${pack.name} · LooperLands</title>
+<style>
+:root{color-scheme:dark;font:17px/1.5 system-ui;background:#142332;color:#f2edda}
+main{max-width:34rem;margin:8vh auto;padding:1.5rem}h1{font:700 2.4rem/1.1 Georgia,serif}
+button,select{font:inherit;color:inherit;background:#244052;border:1px solid #738988;border-radius:.3rem;padding:.6rem 1rem}
+button{display:block;text-align:left;width:100%;margin:.6rem 0;cursor:pointer}button:hover{background:#335468}a{color:#f6d58d}
+</style><main><h1>${pack.name} in LooperLands</h1>
+<p>The local calendar is set to ${pack.date}. Choose a starting point. Progress is saved per character.</p>
+<form method="post" action="/holiday/play"><label>Character <select name="profile">
+<option value="1">One</option><option value="2">Two</option><option value="3">Three</option></select></label>${stops}</form>
+<p><a href="/local/">Custom playtest settings</a></p></main></html>`);
+});
+server.app.post('/holiday/play', require('express').urlencoded({extended: false}), async (req, res) => {
+    if (req.headers.origin && req.headers.origin !== process.env.APP_URL) return res.sendStatus(403);
+    if (!Object.hasOwn(pack.stops, req.body.stop) || !['1', '2', '3'].includes(req.body.profile)) return res.sendStatus(400);
+    const {label, ...destination} = pack.stops[req.body.stop];
+    try {
+        const catalogResponse = await fetch(process.env.APP_URL + '/local/api/catalog');
+        if (!catalogResponse.ok) return res.status(503).send('Maps are still loading. Return to the preview and try again.');
+        const {defaults, avatars} = await catalogResponse.json();
+        const characters = [defaults.nftId, ...avatars.map(avatar => avatar.nftId).filter(nft => nft !== defaults.nftId)];
+        // The game permits one active session per wallet. Give each character its own local wallet so friends can watch together.
+        const walletId = req.body.profile === '1' ? defaults.walletId : '0x' + req.body.profile.padStart(40, '0');
+        const response = await fetch(process.env.APP_URL + '/local/api/session', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({...defaults, ...destination, walletId, nftId: characters[Number(req.body.profile) - 1], title: 'Holiday visitor'})
+        });
+        const session = await response.json();
+        if (!response.ok) return res.status(response.status).type('text').send(session.error);
+        res.redirect(303, session.url);
+    } catch (error) {
+        res.status(500).type('text').send('Could not start ' + label + '. ' + error.message);
+    }
+});
+console.log(pack.name + ' playtest at ' + process.env.APP_URL + '/holiday/');

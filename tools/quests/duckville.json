@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "quests": [
+    {
+      "id": "WINTER_SILENT_LANDING",
+      "name": "The Silent Landing",
+      "npc": 1800000009,
+      "level": 1,
+      "requiredLevel": 1,
+      "availabilityEvent": "christmas",
+      "ordered": false,
+      "returnToNpc": 1800000009,
+      "startText": "Why did the practice sleigh land without a sound? Ask Nib by the red chair southwest of the igloo. Inspect the bell east of the parked sleigh, northwest of the igloo.",
+      "inProgressText": "Compare Nib’s account of the calf with the inside of the bell. Bring your explanation to Pip outside the igloo.",
+      "endText": "Pip enters the quiet flight in the log and leaves a tip for solving the case.",
+      "requiredChoices": [
+        "silent-landing:solved"
+      ],
+      "reward": {
+        "item": 21300041,
+        "amount": 5
+      },
+      "objectives": [
+        {
+          "id": "interview",
+          "label": "Ask Nib by the red chair what rattles do to the calf.",
+          "eventType": "NPC_TALKED",
+          "target": 1800000010,
+          "npcKey": "christmas:nib",
+          "requiredChoices": [
+            "silent-landing:calf"
+          ]
+        },
+        {
+          "id": "inspect",
+          "label": "Inspect inside the bell east of the parked sleigh.",
+          "eventType": "NPC_TALKED",
+          "target": 1800000011,
+          "npcKey": "christmas:bell",
+          "requiredChoices": [
+            "silent-landing:wool"
+          ]
+        }
+      ]
+    }
+  ]
+}

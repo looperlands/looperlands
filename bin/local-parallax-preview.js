@@ -1,43 +1,12 @@
 #!/usr/bin/env node
 // The real game, with outdoor shadow and parallax viewpoints and isolated local progress. No Platform account needed.
-const fs = require('fs');
 const path = require('path');
-const os = require('os');
 const root = path.resolve(__dirname, '..');
-process.chdir(root);
-const port = Number(process.env.PARALLAX_PREVIEW_PORT || 8064);
-const data = process.env.PARALLAX_PREVIEW_DATA_DIR || path.join(os.tmpdir(), 'looperlands-parallax-preview');
-fs.mkdirSync(data, {recursive: true});
-Object.assign(process.env, {
-    NODE_ENV: 'development', LOOPERLANDS_LOCAL_PLAYTEST: '1',
-    APP_URL: 'http://127.0.0.1:' + port, LOOPERLANDS_BIND_ADDRESS: '127.0.0.1',
-    GAMESERVER_NAME: 'local-parallax-preview', LOOPWORMS_API_KEY: 'local-parallax-preview-only',
-    LOOPERLANDS_LOCAL_DATA_DIR: data,
-    CHAT_HISTORY_FILE: path.join(data, 'chat.json'), NPC_MEMORY_FILE: path.join(data, 'npcs.json'),
-    FIELD_GUIDE_SPOOL_PATH: path.join(data, 'field-guide.json'), ACTIVITY_SPOOL_PATH: path.join(data, 'activity.jsonl'),
-    LOOPERLANDS_TOOLBOX_URL: 'http://127.0.0.1:' + port + '/parallax/'
+const server = require('./local-world-preview').startWorldPreview({
+    name: 'parallax-preview', port: Number(process.env.PARALLAX_PREVIEW_PORT || 8064),
+    page: '/parallax/', dataDirectory: process.env.PARALLAX_PREVIEW_DATA_DIR,
+    maps: ['main', 'm88n', 'duckville', 'cobsfarm', 'cobsfarmcity', 'taikotown']
 });
-delete process.env.DISCORD_TOKEN;
-require('../server/world-definitions').register();
-const WS = require('../server/js/ws');
-const World = require('../server/js/worldserver');
-const server = new WS.socketIOServer();
-server.worldsMap = {};
-for (const mapId of ['main', 'm88n', 'duckville', 'cobsfarm', 'cobsfarmcity', 'taikotown']) {
-    const world = new World('world_' + mapId, 20, server);
-    new (require('../server/js/combatcontroller'))(world);
-    server.worldsMap[mapId] = world;
-    world.run(path.join(root, 'server/maps/world_server_' + mapId + '.json'));
-}
-server.onConnect(connection => {
-    const world = server.worldsMap[connection._connection.handshake.query.mapId];
-    if (!world) return connection.close('Map unavailable in this local preview');
-    const player = new Player(connection, world);
-    world.combat?.bind(player);
-    world.connect_callback(player);
-});
-server.onRequestStatus(() => JSON.stringify(Object.values(server.worldsMap).map(world => world.playerCount)));
-server.onError(error => console.error(error));
 const destinations = {
     'dreamland-grove': {label: 'DreamLand · blossom grove', mapId: 'm88n', x: 92, y: 140, timeOfDay: '16:00', shadowProxies: true},
     'cobsfarm': {label: 'Cob’s Farm · barn and orchard', mapId: 'cobsfarm', x: 24, y: 484, timeOfDay: '16:00', shadowProxies: true},

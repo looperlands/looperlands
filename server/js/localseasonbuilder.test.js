@@ -23,12 +23,15 @@ beforeEach(() => {
         copy(side + '/maps/world_' + side + '_main.json');
         fs.copyFileSync(path.join(root, side + '/maps/world_' + side + '_main.json'), path.join(root, side + '/maps/world_' + side + '_other.json'));
     }
-    const event = Content.readDocument(root, 'main').events[0];
-    for (const image of new Set([...event.decorations.map(row => row.image), ...event.parallax.flatMap(row => row.layers.map(layer => layer.image))])) copy('client' + image);
+    const images = Content.readDocument(root, 'main').events.flatMap(event => [
+        ...event.decorations.map(row => row.image), ...event.parallax.flatMap(row => row.layers.map(layer => layer.image))
+    ]);
+    for (const image of new Set(images)) copy('client' + image);
 });
 afterEach(() => {fs.rmSync(root, {recursive: true, force: true}); jest.restoreAllMocks(); jest.useRealTimers();});
 
 test('read, save and reload preserve the entire bundle and project fresh story text over cached defaults', () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-11-28T00:00:00Z'));
     const data = Builder.readTool(root, 'main'), draft = input(data);
     expect(data.source).toBe('tools/seasons/main.json');
     expect(data.catalog.registeredEvents[0].requiredActors).toHaveLength(11);

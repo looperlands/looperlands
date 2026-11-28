@@ -4,6 +4,8 @@ Open **Map & world → Temporary content** and choose a map to create an event o
 
 Event definitions are saved in `tools/seasons/<map>.json`. Local playtests and production use this same source. Saving changes your checkout; commit and deploy the definition to publish it.
 
+See the [holiday playtest](holiday-playtest.md) for Christmas on Santa’s Island and New Year at Party Beach and the Champagne Lounge.
+
 ## Create a seasonal event
 
 1. Choose its map and click **New event**. Give it a recognizable name.

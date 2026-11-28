@@ -1,7 +1,253 @@
 {
   "version": 1,
   "rules": [],
-  "dialogues": [],
+  "dialogues": [
+    {
+      "id": "silent_landing_pip",
+      "name": "Pip’s flight log",
+      "npc": 1800000009,
+      "key": "christmas:pip",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Pip taps a pencil on a page headed FIRST SOLO LANDING. The little box marked “bell heard” is still empty.",
+          "options": [
+            {
+              "text": "What happened to the sleigh?",
+              "goto": "accept",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "WINTER_SILENT_LANDING"
+                }
+              ]
+            },
+            {
+              "text": "Where should I look?",
+              "goto": "directions",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "WINTER_SILENT_LANDING"
+                }
+              ]
+            },
+            {
+              "text": "I have an explanation.",
+              "goto": "theories",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "silent-landing:calf"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "silent-landing:wool"
+                }
+              ]
+            },
+            {
+              "text": "How is the new flier doing?",
+              "goto": "epilogue",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "WINTER_SILENT_LANDING"
+                }
+              ]
+            }
+          ]
+        },
+        "accept": {
+          "text": "Two fresh runner marks. A perfectly parked sleigh. I watched it come in, but I never heard the landing bell. Will you find out what happened? I hate putting question marks in the log.",
+          "options": [
+            {
+              "text": "I’ll take a look.",
+              "goto": "start"
+            },
+            {
+              "text": "Save me a page.",
+              "goto": "later"
+            }
+          ]
+        },
+        "later": {
+          "text": "Pip puts the pencil back behind one ear. The box can wait."
+        },
+        "start": {
+          "text": "Why did the practice sleigh land without a sound? Ask Nib by the red chair southwest of the igloo. Inspect the bell east of the parked sleigh, northwest of the igloo.",
+          "actions": [
+            {
+              "type": "handout_quest",
+              "quest": "WINTER_SILENT_LANDING"
+            }
+          ]
+        },
+        "directions": {
+          "text": "Why did the practice sleigh land without a sound? Ask Nib by the red chair southwest of the igloo. Inspect the bell east of the parked sleigh, northwest of the igloo."
+        },
+        "theories": {
+          "text": "Pip turns to a fresh line. “Tell it the way you’d like our next pilot to read it.”",
+          "options": [
+            {
+              "text": "The sea air froze the landing bell.",
+              "goto": "wrong"
+            },
+            {
+              "text": "Someone padded the bell for the nervous calf.",
+              "goto": "solve"
+            },
+            {
+              "text": "I want another look first.",
+              "goto": "directions"
+            }
+          ]
+        },
+        "wrong": {
+          "text": "Pip points at the dry brass. “Ice doesn’t come with two little loops you can pull.”",
+          "options": [
+            {
+              "text": "Let me try again.",
+              "goto": "theories"
+            }
+          ]
+        },
+        "solve": {
+          "text": "Pip writes: “First solo landing. Quiet on purpose.” The calf noses the pencil out of Pip’s hand. “And an excellent landing it was. Five gold for a better flight log.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "silent-landing:solved"
+            },
+            {
+              "type": "complete_quest",
+              "quest": "WINTER_SILENT_LANDING"
+            }
+          ]
+        },
+        "epilogue": {
+          "text": "There’s a second line in the log. It says PERFECT in shaky capitals. Pip admits the calf helped with the P."
+        }
+      }
+    },
+    {
+      "id": "silent_landing_nib",
+      "name": "Nib’s testimony",
+      "npc": 1800000010,
+      "key": "christmas:nib",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Nib is rubbing a buckle with a thumb. “Polish all you like. Leather always remembers the shape of an elbow.”",
+          "options": [
+            {
+              "text": "How does the calf react to a rattle?",
+              "goto": "calf",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "WINTER_SILENT_LANDING"
+                }
+              ]
+            },
+            {
+              "text": "Who keeps the flight log?",
+              "goto": "directions"
+            },
+            {
+              "text": "Did the calf fly again?",
+              "goto": "again",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "WINTER_SILENT_LANDING"
+                }
+              ]
+            }
+          ]
+        },
+        "calf": {
+          "text": "“At breakfast a spoon fell. That calf backed into my lap, all four hooves. On the landing run I heard the runner scrape, then one big, pleased snort. First time she kept her feet.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "silent-landing:calf"
+            }
+          ]
+        },
+        "directions": {
+          "text": "“Pip, at the igloo northeast of my chair. Pencil in the hat, spare pencil behind the ear. Rather fond of pencils.”"
+        },
+        "again": {
+          "text": "“Three circuits. I have a lapful of scarf and precisely zero reindeer.”"
+        }
+      }
+    },
+    {
+      "id": "silent_landing_bell",
+      "name": "The bell beside the sleigh",
+      "npc": 1800000011,
+      "key": "christmas:bell",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "The bell sits upright in a runner groove beside the parked sleigh. A blue tail sticks out under the brass rim.",
+          "options": [
+            {
+              "text": "Lift it and look inside.",
+              "goto": "wool",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "WINTER_SILENT_LANDING"
+                }
+              ]
+            },
+            {
+              "text": "Read the tag.",
+              "goto": "tag"
+            }
+          ]
+        },
+        "wool": {
+          "text": "The brass swings freely. Someone wound the clapper in soft blue wool and tied a neat bow. It would take one tug to make the bell ring again.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "silent-landing:wool"
+            }
+          ]
+        },
+        "tag": {
+          "text": "PENCIL MARK NO. 3 · PRACTICE SLEIGH. Below it, in much smaller letters: Questions to Pip outside the igloo."
+        }
+      }
+    }
+  ],
   "atmosphere": [
     {
       "sceneId": "740",

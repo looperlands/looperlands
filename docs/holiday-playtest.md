@@ -1,0 +1,44 @@
+# Play the winter holidays locally
+
+Run these commands from the seasonal branch, with the Node version in `.nvmrc`.
+
+```sh
+npm ci
+node bin/build-client.js
+node bin/local-holiday-preview.js christmas
+```
+
+Open [the Christmas playtest](http://127.0.0.1:8076/holiday/). For New Year, open another terminal in the same checkout and run `node bin/local-holiday-preview.js new-year`. Open [the New Year playtest](http://127.0.0.1:8077/holiday/). Both use the real game client, bundled maps, and local save files. Press Ctrl+C in a server terminal to stop that preview.
+
+Each start button puts you near a seasonal location. Choose the same character to keep progress between stops. Choose a fresh character to investigate again. The time shown in the game is independent of the calendar date used to open each pack.
+
+## Christmas on Santa’s Island
+
+Start at **Santa’s Island · meet Pip** on Duckville. Click Pip to walk over, then press **E** when the talk prompt appears. Speak to Pip outside the igloo and ask about the practice flight. Your Journal records the case. The red chair and parked sleigh are landmarks for two leads. You can investigate them in either order and revisit witnesses. Come back to Pip when you have a theory.
+
+<details>
+<summary>QA walkthrough and solution</summary>
+
+1. Talk to Pip at (158, 12), ask what happened, and accept **The Silent Landing**.
+2. Talk to Nib at (152, 18) and ask what happened when the calf heard a rattle.
+3. Inspect the bell at (155, 4). Lift it and look inside.
+4. Return to Pip. Choose the explanation about sea air to hear the rebuttal. Try again and explain why someone padded the bell.
+5. Check the Journal for completion and the five-gold reward. Speak to Pip again for the calf’s entry in the flight log.
+
+</details>
+
+Compare the snowman near the Town market on Christmas Eve with [Christmas morning](http://127.0.0.1:8079/holiday/). To start the December 25 preview separately, run `node bin/local-holiday-preview.js christmas-morning`. Look for the missing carrot and the tracks in the snow.
+
+The Town and Forest buttons let you see the snowfall on the main map. For the flyover, stand on the Forest bridge. Use the local clock slider to revisit noon.
+
+## New Year at Party Beach and the Champagne Lounge
+
+Start at **Party Beach · fireworks** and watch the water. The clock starts shortly before the evening show. The twelve lanterns begin lighting at 20:00 game time. Hold the local time slider at 20:03 for the gold rocket, 20:05 for the second burst, or 20:07 for the duck. **Resume clock** returns to the running game time. Open the beach start button again to replay the whole show. The display repeats once each game day. To see moving effects, turn on ambience and turn off reduced motion in game settings.
+
+The regular m88n entrance into the lounge checks for a Golden Ticket. The preview starts you inside. At **Champagne Lounge · downstairs**, speak to Pip on m88n. Take the staircase at (101, 105) and talk to Nib on the m88n2 upper floor. Carry the toast back to Pip. The upstairs preview button also lets you start there directly. Back in Town, look for the snowman’s new paper crown.
+
+## Calendar and off-season check
+
+Christmas runs December 18–28 UTC. New Year runs December 29–January 3 UTC. The local previews use December 24 and January 1 respectively. Start `node bin/local-holiday-preview.js off-season` and open [the January 4 preview](http://127.0.0.1:8078/holiday/) to compare the same spots once the packs have closed.
+
+Use `HOLIDAY_PREVIEW_PORT` to change a port or `HOLIDAY_PREVIEW_DATA_DIR` to give a preview a fresh save directory. For normal Toolbox testing you can also set the development calendar using the [Temporary content guide](mapmaker-temporary-content.md).

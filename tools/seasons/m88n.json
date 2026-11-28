@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "id": "new-year",
+      "name": "One More Cup",
+      "enabled": true,
+      "availability": {
+        "annual": {
+          "start": "12-29",
+          "end": "01-04"
+        }
+      },
+      "actors": [
+        {
+          "key": "new-year:pip",
+          "kind": "winter_pip",
+          "label": "Pip the watchkeeper",
+          "x": 92,
+          "y": 110
+        }
+      ],
+      "decorations": [],
+      "tiles": [],
+      "parallax": [],
+      "ambientSounds": []
+    }
+  ]
+}

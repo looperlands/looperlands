@@ -8,7 +8,48 @@
     }
   ],
   "rules": [],
-  "dialogues": [],
+  "dialogues": [
+    {
+      "id": "new_year_nib",
+      "name": "The upstairs toast",
+      "npc": 1800000010,
+      "key": "new-year:nib",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Nib is trying out speeches on an empty chair upstairs. “Dear cheese. No, too formal.”",
+          "options": [
+            {
+              "text": "Pip has your cup. What’s the toast?",
+              "goto": "toast",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "new-year:empty-cup"
+                }
+              ]
+            },
+            {
+              "text": "Why are you thanking a chair?",
+              "goto": "chair"
+            }
+          ]
+        },
+        "toast": {
+          "text": "“While we look up at the lanterns, somebody down here is holding the ladder. That’s it. To the hands that hold the ladder.” Nib pockets the speech. “Take that one downstairs.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "new-year:nibs-toast"
+            }
+          ]
+        },
+        "chair": {
+          "text": "“Practice. That chair has never interrupted me yet. Pip understands. Look for the chipped cup in the lounge downstairs.”"
+        }
+      }
+    }
+  ],
   "atmosphere": [
     {
       "sceneId": "1971",

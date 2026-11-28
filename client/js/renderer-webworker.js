@@ -609,7 +609,7 @@ onmessage = (e) => {
         }
         const frameTime = performance.now();
         const actors = e.data.renderData.find(data => data.type === 'entities');
-        const view = actors && {...filterReadyActors(actors), parallaxTime: frameTime};
+        const view = actors && {...filterReadyActors(actors), parallaxTime: frameTime, worldTime: e.data.worldTime};
         if (view && waterPainter) waterPainter.prepare(view, sprites);
         const scale = view?.scale || 1;
         resizeWorkerLayers(scale);

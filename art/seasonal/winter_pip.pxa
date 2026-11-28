@@ -1,0 +1,145 @@
+PXA 2
+SIZE 32 32
+NAME "Pip, watchkeeper of Santa's Island"
+PAL #24253a #3c2c3a #714636 #b47153 #df9567 #f8bd87 #294359 #38657c #609398 #d5e4d7 #713849 #a54550 #db6658 #e3ab60 #ffdc95 #956342 #fff5bb
+LAYER figure "Pip and her signal lamp" 1 0
+OUTLINE 0
+PART boots 9 5
+SPAN 1 0 66...66.
+SPAN 1 1 76...16.
+SPAN 1 2 66...16.
+SPAN 0 3 222...121
+SPAN 0 4 1F2...2F2
+ENDPART
+PART coat 11 11
+SPAN 3 0 77777...
+SPAN 2 1 87877766.
+SPAN 1 2 878777776.
+SPAN 1 3 887777776.
+SPAN 1 4 787877676.
+SPAN 1 5 7877D7676.
+SPAN 0 6 78877D76766
+SPAN 0 7 78877667766
+SPAN 0 8 78877D67766
+SPAN 0 9 67877667766
+SPAN 0 10 6777...6766
+ENDPART
+PART near-sleeve 4 5
+SPAN 1 0 877
+SPAN 0 1 8877
+SPAN 0 2 8776
+SPAN 0 3 8766
+SPAN 0 4 666.
+ENDPART
+PART far-sleeve 4 5
+SPAN 0 0 776.
+SPAN 0 1 7776
+SPAN 0 2 7776
+SPAN 1 3 676
+SPAN 1 4 666
+ENDPART
+PART glove 3 3
+SPAN 0 0 BB
+SPAN 0 1 CCB
+SPAN 1 2 AB
+ENDPART
+PART lantern 5 7
+SPAN 1 0 DDD.
+SPAN 1 1 D.D.
+SPAN 0 2 FFFFF
+SPAN 1 3 DGD.
+SPAN 1 4 EGD.
+SPAN 1 5 DED.
+SPAN 0 6 FFFFF
+ENDPART
+PART head 11 9
+SPAN 2 0 1111111..
+SPAN 1 1 122222221.
+SPAN 0 2 12244444421
+SPAN 0 3 11254555542
+SPAN 1 4 1214555141
+SPAN 1 5 2234444441
+SPAN 2 6 23355433.
+SPAN 3 7 223332..
+SPAN 4 8 333....
+ENDPART
+PART braid 4 6
+SPAN 1 0 212
+SPAN 0 1 2122
+SPAN 1 2 212
+SPAN 0 3 212.
+SPAN 0 4 BB..
+SPAN 0 5 22..
+ENDPART
+PART hat 15 10
+SPAN 7 0 99......
+SPAN 6 1 9E99.....
+SPAN 6 2 9999.....
+SPAN 5 3 CCCBB.....
+SPAN 3 4 CBCBBBBB....
+SPAN 2 5 CCBCBBCBBB...
+SPAN 1 6 CCBCBBCBBBAA..
+SPAN 1 7 CBCBBCBBBAAAA.
+SPAN 0 8 999E99999999999
+SPAN 0 9 99999999999999.
+ENDPART
+PART scarf 12 8
+SPAN 1 0 ABBBCBBBBA.
+SPAN 0 1 CCCCBCBBBBBA
+SPAN 1 2 BCCBBBBBBAA
+SPAN 2 3 AACBBBAA..
+SPAN 6 4 BBB...
+SPAN 6 5 CBB...
+SPAN 6 6 CBB...
+SPAN 6 7 9C9...
+ENDPART
+ANIM watch "Watchkeeping" 3
+FRAME look 420 CLEAR KEY
+CEL figure
+USE heel boots 11 25
+USE braid braid 8 14
+USE body coat 11 18
+USE right-arm far-sleeve 21 19
+USE right-hand glove 22 23
+USE left-arm near-sleeve 7 19
+USE lamp lantern 3 22
+USE left-hand glove 6 22
+USE face head 10 10
+USE wool scarf 9 17
+USE cap hat 8 2
+PIVOT face 5 8
+PIVOT cap 7 9
+PIVOT lamp 3 0
+PIVOT left-arm 3 0
+PIVOT right-arm 0 0
+FRAME lift 420 FROM look BREAKDOWN
+CEL figure
+AT left-hand 6 21
+AT lamp 3 21
+AT braid 8 13
+AT face 10 9
+AT cap 8 1
+FRAME check 420 FROM lift KEY
+CEL figure
+AT lamp 4 20
+AT left-hand 7 20
+AT left-arm 8 18
+AT braid 9 14
+AT face 11 10
+AT cap 9 2
+FRAME lower 420 FROM look INBETWEEN
+CEL figure
+AT lamp 4 21
+AT left-hand 7 21
+BONE torso figure body PARENT -
+BONE head figure face PARENT torso
+BONE cap figure cap PARENT head
+BONE hair figure braid PARENT head
+BONE scarf figure wool PARENT torso
+BONE arm-l figure left-arm PARENT torso
+BONE arm-r figure right-arm PARENT torso
+BONE hand-r figure right-hand PARENT arm-r
+BONE hand-l figure left-hand PARENT arm-l
+BONE light figure lamp PARENT hand-l
+BONE feet figure heel PARENT torso
+END
