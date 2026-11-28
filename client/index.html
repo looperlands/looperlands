@@ -48,6 +48,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
         <link rel="stylesheet" href="css/event-board.css" type="text/css">
         <link rel="stylesheet" href="css/points-store.css" type="text/css">
         <link rel="stylesheet" href="css/field-guide.css" type="text/css">
+        <link rel="stylesheet" href="css/penguin-crossing.css" type="text/css">
         <link rel="stylesheet" href="css/achievements.css" type="text/css">
 		<link rel="stylesheet" href="css/dialogue.css" type="text/css">
         <link rel="stylesheet" href="css/death.css" type="text/css">
@@ -710,6 +711,22 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 					<div id="close-new-achievement"></div>
 				</div>
 
+                <dialog id="penguin-crossing" aria-labelledby="penguin-title">
+                    <div class="ice-head">
+                        <div><span data-ice="level"></span><h2 id="penguin-title"></h2></div>
+                        <button type="button" data-action="close" aria-label="Close puzzle">×</button>
+                    </div>
+                    <p class="ice-rules">Get every penguin to the flag. Pick one to preview its route. Ice breaks behind it. The wooden dock holds.</p>
+                    <canvas data-ice="board" width="320" height="192" aria-label="Penguin ice puzzle board"></canvas>
+                    <div class="ice-picks" data-ice="picks" role="group" aria-label="Choose a penguin"></div>
+                    <p class="ice-status" data-ice="status" role="status"></p>
+                    <div class="ice-controls">
+                        <button type="button" data-action="undo">Undo</button>
+                        <button type="button" data-action="restart">Restart</button>
+                        <button type="button" data-action="send">Cross the ice</button>
+                        <button type="button" data-action="next" hidden>Next crossing</button>
+                    </div>
+                </dialog>
 				<div id="dialogue-popup" class="panel hidden" role="dialog" aria-modal="true" aria-label="Conversation" aria-hidden="true">
 					<div class="header">
 						<div id="avatar" aria-hidden="true"></div>

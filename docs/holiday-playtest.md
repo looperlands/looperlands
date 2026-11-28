@@ -31,11 +31,20 @@ Compare the snowman near the Town market on Christmas Eve with [Christmas mornin
 
 The Town and Forest buttons let you see the snowfall on the main map. For the flyover, stand on the Forest bridge. Use the local clock slider to revisit noon.
 
-### Penguin ice race
+### Penguin Crossing
 
-Choose **Santa’s Island · penguin ice race** in the Christmas preview to start beside the finish flag on the frozen lake. The **Penguin race board** is one tile north of you. Press **E**, choose a group of bibs, then pick a scarf. Close the dialogue to watch your penguin. You can change your favorite at the board.
+Choose **Santa’s Island · penguin ice puzzle** in the Christmas preview. At the sign beside the frozen lake, press **E** or tap the talk prompt. Select a penguin on the board or by bib number to preview its shortest route. **Send** commits the crossing. Each ice tile it leaves becomes water. The snow-covered wooden dock stays safe for every penguin.
 
-Eight penguins head for one finish flag as the ice cracks behind them. The small gold marker follows your choice. Each player can cheer for a different penguin in the same heat. Leave the local clock running to see the winner’s bib and the next start, every 40 seconds. The January 4 preview has a stop at the same lake for comparison.
+Get everyone to the flag to open the next board. The three crossings have three, five and eight penguins. A stranded penguin means you need a different order. **Undo** restores the last crossing and **Restart** restores the current board. Closing the puzzle keeps your progress while you stay on this map. The January 4 preview has a stop at the same lake for an off-season comparison.
+
+<details>
+<summary>Playtest solutions</summary>
+
+- Ribbon Cove · 2, 3, 1. To test recovery, start with 1, undo, then try 2.
+- Split Channel · 1, 2, 5, 3, 4.
+- Forked Jetty · 1, 2, 3, 5, 6, 7, 4, 8.
+
+</details>
 
 ## New Year at Party Beach and the Champagne Lounge
 

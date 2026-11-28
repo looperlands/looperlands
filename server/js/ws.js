@@ -1126,7 +1126,6 @@ WS.socketIOServer = Server.extend({
             if (!npc) return res.sendStatus(409);
             const npcKey = npc.behaviorState?.key || 'placed:' + npc.id;
             if (!dialogueController.goto(sessionData.mapId, npcId, gotoNode, cache, sessionId, npcKey)) return res.sendStatus(409);
-            world.scenes?.event(player, 'DIALOGUE_SELECTED', {npcKey, node: gotoNode});
 
             res.status(200).json({});
         });

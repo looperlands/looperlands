@@ -7886,6 +7886,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.player.onDeath(function () {
+                        self.penguinCrossing?.close();
                         self.app.fishingCatch?.clear();
                         self.arcadeSession?.close({resumeMusic: false, rearm: false});
                         self.beginPlayerDeath();
@@ -9230,6 +9231,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 axios.get(url).then(function (response) {
                     if (!isCurrent()) return;
                     if (response.data !== "") {
+                        if (response.data?.activity === 'penguin-ice' && self.penguinCrossing) {
+                            self.conversationHold.stop();
+                            self.penguinCrossing.open();
+                            return;
+                        }
                         if (response.data?.pointsStore === true) {
                             self.conversationHold.stop();
                             self.app.pointsStore.open();
