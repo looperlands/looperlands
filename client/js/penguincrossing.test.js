@@ -2,12 +2,13 @@ const fs = require('fs');
 const vm = require('vm');
 const ice = require('./penguinice');
 
-function openMaze(reducedMotion = false) {
+function openMaze(reducedMotion = false, viewport) {
     let Panel;
     const frames = [];
     const board = {moveDuration: () => 240};
     vm.runInNewContext(fs.readFileSync(require.resolve('./penguincrossing'), 'utf8'), {
         define: (_, factory) => {Panel = factory(ice, board);},
+        window: {visualViewport: viewport},
         performance: {now: () => 100}, requestAnimationFrame: callback => frames.push(callback)
     });
     const renderer = {setExtensionData: jest.fn()};
@@ -20,6 +21,23 @@ function openMaze(reducedMotion = false) {
     panel.place({id: 'winter-penguin-puzzle', data: {x: 138, y: 24}});
     return {panel, frames, renderer};
 }
+
+test('a phone at the game’s half scale keeps full-size controls when rotated', () => {
+    const viewport = {width: 1280, height: 720, scale: .5};
+    const {panel} = openMaze(false, viewport);
+    const properties = new Map(), classes = new Map();
+    panel.dialog = {style: {setProperty: (key, value) => properties.set(key, value)}, classList: {toggle: (key, value) => classes.set(key, value)}};
+    panel.fitViewport();
+    expect(panel.dialog.style.zoom).toBe('2');
+    expect(properties.get('--ice-width')).toBe('640px');
+    expect(properties.get('--ice-height')).toBe('360px');
+    expect(classes.get('landscape')).toBe(true);
+    Object.assign(viewport, {width: 720, height: 1280});
+    panel.fitViewport();
+    expect(properties.get('--ice-width')).toBe('360px');
+    expect(classes.get('compact')).toBe(true);
+    expect(classes.get('landscape')).toBe(false);
+});
 
 test('the panel rejects further directions, undo and restart until the sliding penguin comes to rest', () => {
     const {panel, frames, renderer} = openMaze();
