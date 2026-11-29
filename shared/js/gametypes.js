@@ -401,6 +401,7 @@ Types = {
         NEXANZOMBIE4: 79700000,
         NEXANZOMBIE5: 79800000,
         NEXANHAZMAT2: 79900000,
+        M88NGARDENFAIRY: 80000000,
         //m88n Mobs
         BALLOONDOGB: 78000001,
         BALLOONDOGY: 78000002,
@@ -519,6 +520,12 @@ Types = {
         M88NPYROMOEBIT: 78000156,
         M88NXEMOEBIT: 78000157,
         M88NSKORCH: 78000158,
+        M88NBABYBEARBROWN: 78000159,
+        M88NBABYDEER: 78000160,
+        M88NMOMMYDEER: 78000161,
+        M88NDADDYDEER: 78000162,
+        M88NBROWNCHICKEN: 78000163,
+        M88NGRAYCHICKEN: 78000164,
         //m88n Mob Nexans
         NEXAN1: 78000037,
         NEXAN2: 78000038,
@@ -6469,6 +6476,12 @@ var kinds = {
     m88npyromoebit: [Types.Entities.M88NPYROMOEBIT, "mob"],
     m88nxemoebit: [Types.Entities.M88NXEMOEBIT, "mob"],
     m88nskorch: [Types.Entities.M88NSKORCH, "mob"],
+    m88nbabybearbrown: [Types.Entities.M88NBABYBEARBROWN, "mob"],
+    m88nbabydeer: [Types.Entities.M88NBABYDEER, "mob"],
+    m88nmommydeer: [Types.Entities.M88NMOMMYDEER, "mob"],
+    m88ndaddydeer: [Types.Entities.M88NDADDYDEER, "mob"],
+    m88nbrownchicken: [Types.Entities.M88NBROWNCHICKEN, "mob"],
+    m88ngraychicken: [Types.Entities.M88NGRAYCHICKEN, "mob"],
 
     //m88n Mob Nexans
     nexan1: [Types.Entities.NEXAN1, "mob"],
@@ -7064,6 +7077,7 @@ var kinds = {
     nexanzombie4: [Types.Entities.NEXANZOMBIE4, "npc"],
     nexanzombie5: [Types.Entities.NEXANZOMBIE5, "npc"],
     nexanhazmat2: [Types.Entities.NEXANHAZMAT2, "npc"],
+    m88ngardenfairy: [Types.Entities.M88NGARDENFAIRY, "npc"],
     //MRMlabs NPCs
     tylerdurden: [Types.Entities.TYLERDURDEN, "npc"],
     ROBITSE3: [Types.Entities.ROBITSE3, "mob"],

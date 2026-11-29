@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="172" height="500" tilewidth="16" tileheight="16" infinite="0" nextlayerid="123" nextobjectid="1318">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="172" height="500" tilewidth="16" tileheight="16" infinite="0" nextlayerid="123" nextobjectid="1327">
  <tileset firstgid="1" name="tilesheet" tilewidth="16" tileheight="16" tilecount="21666" columns="138">
   <image source="../../../client/img/1/tilesheet_duckville.png" width="2208" height="2512"/>
   <tile id="0">
@@ -71946,6 +71946,11 @@
   <tile id="66">
    <properties>
     <property name="type" value="m88ntownie"/>
+   </properties>
+  </tile>
+  <tile id="67">
+   <properties>
+    <property name="type" value="m88ngardenfairy"/>
    </properties>
   </tile>
   <tile id="76">
@@ -952319,7 +952324,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="33"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2761117,7 +2761122,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="21734"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2826271,6 +2826276,22 @@
     <property name="y" value="407"/>
    </properties>
   </object>
+  <object id="1325" name="Stollenbread Arive" x="1200" y="1856" width="16" height="16">
+   <properties>
+    <property name="nft" value="0x5c4394306880df55436ae93a0df37504e0797ee95b60cb07ff79ddbd84c8fd6a"/>
+    <property name="nft_message" value="Stollenbread's Treehouse and Garden"/>
+    <property name="o" value="u"/>
+    <property name="x" value="75"/>
+    <property name="y" value="113"/>
+   </properties>
+  </object>
+  <object id="1326" name="Stollenbread Leave" x="1200" y="1824" width="16" height="16">
+   <properties>
+    <property name="o" value="d"/>
+    <property name="x" value="74"/>
+    <property name="y" value="116"/>
+   </properties>
+  </object>
  </objectgroup>
  <objectgroup id="63" name="roaming" opacity="0.99">
   <object id="614" name="area5" type="MASTROM" x="2080" y="7040" width="224" height="256">
@@ -2826493,7 +2826514,7 @@
     <property name="nb" value="3"/>
    </properties>
   </object>
-  <object id="809" type="m88nbabypenguin" x="16" y="1328" width="208" height="48">
+  <object id="809" type="m88nbabypenguin" x="1520" y="1152" width="320" height="64">
    <properties>
     <property name="nb" value="3"/>
    </properties>
@@ -2826503,7 +2826524,7 @@
     <property name="nb" value="7"/>
    </properties>
   </object>
-  <object id="812" type="m88ndaddypenguin" x="16" y="1280" width="208" height="48">
+  <object id="812" type="m88ndaddypenguin" x="1472" y="1104" width="416" height="144">
    <properties>
     <property name="nb" value="2"/>
    </properties>
@@ -2826518,12 +2826539,12 @@
     <property name="nb" value="5"/>
    </properties>
   </object>
-  <object id="815" type="m88nbunnypink" x="544" y="736" width="208" height="112">
+  <object id="815" type="m88nbunnypink" x="512" y="1216" width="336" height="304">
    <properties>
     <property name="nb" value="5"/>
    </properties>
   </object>
-  <object id="816" type="m88nbunnyyellow" x="336" y="736" width="208" height="112">
+  <object id="816" type="m88nbunnyyellow" x="1312" y="1024" width="112" height="272">
    <properties>
     <property name="nb" value="5"/>
    </properties>
@@ -2826543,12 +2826564,12 @@
     <property name="nb" value="5"/>
    </properties>
   </object>
-  <object id="820" type="m88nwalrus" x="16" y="1008" width="192" height="112">
+  <object id="820" type="m88nwalrus" x="448" y="1632" width="128" height="112">
    <properties>
-    <property name="nb" value="2"/>
+    <property name="nb" value="1"/>
    </properties>
   </object>
-  <object id="821" type="m88nseal" x="16" y="1136" width="192" height="96">
+  <object id="821" type="m88nseal" x="464" y="1632" width="96" height="128">
    <properties>
     <property name="nb" value="2"/>
    </properties>
@@ -2826568,7 +2826589,7 @@
     <property name="nb" value="5"/>
    </properties>
   </object>
-  <object id="825" type="m88nbabypig" x="256" y="896" width="176" height="64">
+  <object id="825" type="m88nbabypig" x="1152" y="2368" width="256" height="304">
    <properties>
     <property name="nb" value="5"/>
    </properties>
@@ -2826583,7 +2826604,7 @@
     <property name="nb" value="3"/>
    </properties>
   </object>
-  <object id="828" type="m88ntigercub" x="1216" y="1520" width="192" height="192">
+  <object id="828" type="m88ntigercub" x="1216" y="1552" width="192" height="320">
    <properties>
     <property name="nb" value="2"/>
    </properties>
@@ -2826593,7 +2826614,7 @@
     <property name="nb" value="2"/>
    </properties>
   </object>
-  <object id="831" type="m88ntiger" x="1168" y="1456" width="240" height="320">
+  <object id="831" type="m88ntiger" x="1184" y="1488" width="240" height="400">
    <properties>
     <property name="nb" value="2"/>
    </properties>
@@ -2826608,22 +2826629,22 @@
     <property name="nb" value="1"/>
    </properties>
   </object>
-  <object id="834" type="m88ndinor" x="624" y="1056" width="144" height="48">
+  <object id="834" type="m88ndinor" x="0" y="592" width="176" height="32">
    <properties>
     <property name="nb" value="1"/>
    </properties>
   </object>
-  <object id="835" type="m88ndinow" x="624" y="1088" width="144" height="48">
+  <object id="835" type="m88ndinow" x="640" y="592" width="144" height="32">
    <properties>
     <property name="nb" value="1"/>
    </properties>
   </object>
-  <object id="836" type="m88ndinob" x="624" y="1120" width="144" height="48">
+  <object id="836" type="m88ndinob" x="944" y="592" width="112" height="32">
    <properties>
     <property name="nb" value="1"/>
    </properties>
   </object>
-  <object id="837" type="m88ndinog" x="624" y="1152" width="144" height="48">
+  <object id="837" type="m88ndinog" x="304" y="592" width="144" height="32">
    <properties>
     <property name="nb" value="1"/>
    </properties>
@@ -2826748,7 +2826769,7 @@
     <property name="nb" value="8"/>
    </properties>
   </object>
-  <object id="962" type="m88ntoucan" x="16" y="592" width="1408" height="112">
+  <object id="962" type="m88ntoucan" x="16" y="592" width="1424" height="112">
    <properties>
     <property name="nb" value="2"/>
    </properties>
@@ -2826848,7 +2826869,7 @@
     <property name="nb" value="2"/>
    </properties>
   </object>
-  <object id="1011" type="m88nflybutterfly" x="720" y="592" width="704" height="384">
+  <object id="1011" type="m88nflybutterfly" x="720" y="592" width="720" height="384">
    <properties>
     <property name="nb" value="9"/>
    </properties>
@@ -2826958,12 +2826979,12 @@
     <property name="nb" value="2"/>
    </properties>
   </object>
-  <object id="1051" type="m88nswan" x="576" y="1632" width="16" height="96">
+  <object id="1051" type="m88nswan" x="1120" y="2032" width="16" height="96">
    <properties>
     <property name="nb" value="1"/>
    </properties>
   </object>
-  <object id="1052" type="m88nflamingo" x="208" y="1104" width="16" height="80">
+  <object id="1052" type="m88nflamingo" x="1056" y="1104" width="16" height="80">
    <properties>
     <property name="nb" value="2"/>
    </properties>
@@ -2827113,9 +2827134,44 @@
     <property name="nb" value="2"/>
    </properties>
   </object>
-  <object id="1317" type="m88nturkey" x="336" y="848" width="320" height="544">
+  <object id="1317" type="m88nturkey" x="336" y="768" width="400" height="432">
    <properties>
     <property name="nb" value="9"/>
+   </properties>
+  </object>
+  <object id="1318" type="m88nbabybearbrown" x="1088" y="592" width="336" height="96">
+   <properties>
+    <property name="nb" value="3"/>
+   </properties>
+  </object>
+  <object id="1319" type="m88ndaddydeer" x="16" y="832" width="704" height="128">
+   <properties>
+    <property name="nb" value="1"/>
+   </properties>
+  </object>
+  <object id="1320" type="m88nmommydeer" x="32" y="864" width="672" height="80">
+   <properties>
+    <property name="nb" value="1"/>
+   </properties>
+  </object>
+  <object id="1321" type="m88nbabydeer" x="32" y="880" width="672" height="48">
+   <properties>
+    <property name="nb" value="4"/>
+   </properties>
+  </object>
+  <object id="1322" type="m88nbrownchicken" x="1184" y="2944" width="192" height="128">
+   <properties>
+    <property name="nb" value="5"/>
+   </properties>
+  </object>
+  <object id="1323" type="m88ngraychicken" x="1184" y="3008" width="192" height="128">
+   <properties>
+    <property name="nb" value="5"/>
+   </properties>
+  </object>
+  <object id="1324" type="m88nbabybearbrown" x="1472" y="3584" width="96" height="64">
+   <properties>
+    <property name="nb" value="3"/>
    </properties>
   </object>
  </objectgroup>
@@ -3018811,9 +3018867,9 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="17736"/>
    <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
@@ -3018984,7 +3019040,6 @@
    <tile gid="17736"/>
    <tile gid="17736"/>
    <tile gid="17736"/>
-   <tile/>
    <tile gid="17736"/>
    <tile gid="17736"/>
    <tile gid="17736"/>
@@ -3018992,89 +3019047,7 @@
    <tile gid="17736"/>
    <tile gid="17736"/>
    <tile gid="17736"/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
    <tile gid="17736"/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
    <tile/>
    <tile/>
    <tile/>
@@ -3019158,6 +3019131,89 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="17736"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>

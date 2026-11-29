@@ -1,0 +1,13 @@
+{
+	"id": "m88ngardenfairy",
+	"width": 48,
+	"height": 48,
+	"animations": {
+		"idle_down": {
+			"length": 5,
+			"row": 0
+		}
+	},
+	"offset_x": -8,
+	"offset_y": -8
+}

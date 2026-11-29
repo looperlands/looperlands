@@ -47,13 +47,21 @@ define(['map', 'storage'], function (Mapx, Storage) {
         }
 
         async perform(context, covered) {
+            const timings = {};
+            let started = performance.now();
             context.phase = 'map';
             if (!context.map) {
-                context.map = await new Promise((resolve, reject) => {
-                    const map = new Mapx(!this.game.renderer.upscaledRendering, this.game, context.destination.map);
-                    map.ready(() => resolve(map), reject);
-                });
+                const mapId = context.destination.map;
+                const prepared = this.game.map?.assetPreloader?.take(mapId);
+                timings.preload = prepared ? (prepared.isLoaded ? 'ready' : 'in progress') : 'miss';
+                const waitForMap = map => new Promise((resolve, reject) => map.ready(() => resolve(map), reject));
+                if (prepared) context.map = await waitForMap(prepared).catch(() => null);
+                if (!context.map) {
+                    context.map = await waitForMap(new Mapx(!this.game.renderer.upscaledRendering, this.game, mapId));
+                }
             }
+            timings.mapMs = Math.round(performance.now() - started);
+            started = performance.now();
             if (!context.sessionId) {
                 context.phase = 'ticket';
                 const response = await this.http.post('/session/' + context.sourceSessionId + '/teleport',
@@ -63,6 +71,8 @@ define(['map', 'storage'], function (Mapx, Storage) {
                 }
                 context.sessionId = response.data.sessionId;
             }
+            timings.ticketMs = Math.round(performance.now() - started);
+            started = performance.now();
             if (!context.storage) {
                 context.phase = 'session';
                 const storage = new Storage(context.sessionId);
@@ -78,6 +88,8 @@ define(['map', 'storage'], function (Mapx, Storage) {
                 context.storage = storage;
             }
 
+            timings.sessionMs = Math.round(performance.now() - started);
+            started = performance.now();
             context.phase = 'renderer';
             await covered;
             this.game.resetForMapTransition(context.map, context.storage);
@@ -88,6 +100,8 @@ define(['map', 'storage'], function (Mapx, Storage) {
             // in the main thread alone does not guarantee a renderable first frame.
             await this.deadline(this.game.renderer.whenTilesetReady(), 20000);
             this.game.isStopped = false;
+            timings.rendererMs = Math.round(performance.now() - started);
+            started = performance.now();
             context.phase = 'socket';
             context.socketAttempted = true;
             await this.deadline(new Promise((resolve, reject) => {
@@ -100,6 +114,8 @@ define(['map', 'storage'], function (Mapx, Storage) {
             this.active = false;
             this.game.initAchievements();
             await this.game.app.setMapTransition(false);
+            timings.socketMs = Math.round(performance.now() - started);
+            console.debug('[map] Transition timings', context.destination.map, timings);
             return true;
         }
 

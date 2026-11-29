@@ -2810,6 +2810,42 @@ let Properties = {
         friendly: true
     },
 
+    m88nbabybearbrown: {
+        nonCombat: true,
+        level: 1,
+        friendly: true
+    },
+
+    m88nbabydeer: {
+        nonCombat: true,
+        level: 1,
+        friendly: true
+    },
+
+    m88nmommydeer: {
+        nonCombat: true,
+        level: 1,
+        friendly: true
+    },
+
+    m88ndaddydeer: {
+        nonCombat: true,
+        level: 1,
+        friendly: true
+    },
+
+    m88nbrownchicken: {
+        nonCombat: true,
+        level: 1,
+        friendly: true
+    },
+
+    m88ngraychicken: {
+        nonCombat: true,
+        level: 1,
+        friendly: true
+    },
+
     //m88n Mob Nexans
     nexan1: {
         nonCombat: true,
