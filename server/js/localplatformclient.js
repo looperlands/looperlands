@@ -385,6 +385,7 @@ class LocalPlatformClient {
     }
     async getEventEquipment() {return {grants: []};}
     async registerEvent() {throw failure('local_events_unavailable');}
+    async claimChristmasSnowball() {return {status: 'unavailable'};}
     async getFreeRental() {return {success: false, error: 'local_rentals_unavailable'};}
     async getShopInventory() {return [];}
     async getCompanions() {return [];}
