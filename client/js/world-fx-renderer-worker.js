@@ -106,55 +106,6 @@
         ctx.restore();
     }
 
-    function midnightFirework(ctx, ring, time, xy, scale) {
-        const age = time - ring.startedAt;
-        const riseMs = 620, holdMs = 480, height = 37;
-        const pixel = (x, y, color, width = 1, height = 1) => {
-            ctx.fillStyle = color;
-            ctx.fillRect(...xy(ring.x + Math.round(x), ring.y + Math.round(y)), width * scale, height * scale);
-        };
-        if (age < 0 || age >= ring.lifetimeMs) return;
-        ctx.save();
-        if (age < riseMs) {
-            const progress = age / riseMs;
-            const y = -height * (1 - (1 - progress) ** 2);
-            pixel(-1, y - 2, '#db9241', 3, 4);
-            pixel(0, y - 4, '#fff3b9', 1, 4);
-            pixel(-2, y + 1, '#f1bb60');
-            pixel(2, y + 1, '#f1bb60');
-            pixel(0, y + 2, '#ffc253', 1, 3);
-            for (let i = 1; i <= 4; i++) {
-                const drift = Math.sin(age / 50 + i * 2) * i * 0.45;
-                pixel(drift, y + 3 + i * 2, i % 2 ? '#fff0a7' : '#e7a544');
-            }
-        } else {
-            const burstAge = age - riseMs;
-            const radius = 14 * Math.min(1, (burstAge + 30) / 200);
-            const fall = Math.max(0, (burstAge - holdMs) / (ring.lifetimeMs - riseMs - holdMs));
-            ctx.globalAlpha = 1 - fall;
-            for (let arm = 0; arm < 6; arm++) {
-                const angle = arm * Math.PI / 3 - Math.PI / 2;
-                const dx = Math.cos(angle), dy = Math.sin(angle);
-                if (!fall) {
-                    for (let r = 0; r <= radius; r++) pixel(dx * r, -height + dy * r, '#f2fcff');
-                    for (let r = 1; r <= radius / 3; r++) {
-                        const stem = radius * 0.55 + r * 0.8, branch = r * 0.7;
-                        pixel(dx * stem - dy * branch, -height + dy * stem + dx * branch, '#a4deff');
-                        pixel(dx * stem + dy * branch, -height + dy * stem - dx * branch, '#a4deff');
-                    }
-                } else {
-                    for (let spark = 1; spark <= 4; spark++) {
-                        const drift = (radius + fall * 10) * spark / 4;
-                        pixel(dx * drift + Math.sin(arm + spark) * fall * 3,
-                            -height + dy * drift + fall * fall * (18 + spark * 2),
-                            spark % 2 ? '#ffe8a0' : '#e9a74d');
-                    }
-                }
-            }
-        }
-        ctx.restore();
-    }
-
     function ground(ctx, state, view) {
         heat(ctx, state, view);
         drawParticles(ctx, (state.particles || []).filter(p => p.layer === 'ground'), view);
@@ -224,8 +175,7 @@
         const scale = view.scale;
         const xy = (x, y) => [Math.round((x - view.cameraX) * scale), Math.round((y - view.cameraY) * scale)];
         for (const ring of state.rings || []) {
-            if (ring.owner === 'midnightfirework') midnightFirework(ctx, ring, state.time, xy, scale);
-            else if (ring.owner === 'evolution') evolution(ctx, ring, state.time, xy, scale);
+            if (ring.owner === 'evolution') evolution(ctx, ring, state.time, xy, scale);
             else levelUp(ctx, ring, state.time, xy, scale);
         }
     }

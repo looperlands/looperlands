@@ -25,6 +25,7 @@ function createPlayer() {
                 case './discord.js': return {sendMessage: jest.fn()};
                 case './format': return { check: () => true };
                 case './chat.js': return chat;
+                case '../../shared/js/pixelfxcatalog': return require('../../shared/js/pixelfxcatalog');
                 case './holidaypreview': return require('./holidaypreview');
                 case './socialchat': return {gameplayNameFromSession: () => 'Companion'};
                 case './playerclassmodifiers.js': return {PlayerClassModifiers: function () {}};
@@ -76,7 +77,10 @@ test('Midnight Firework requires ownership and shares one launch with the sender
     const packet = [Types.Messages.EMOTE, 'midnightfirework'];
     await receive(packet);
     expect(player.broadcastToZone).not.toHaveBeenCalled();
+    const beforeLaunch = Date.now();
     await Promise.all([receive(packet), receive(packet)]);
+    expect(player.nextFireworkAt).toBeGreaterThanOrEqual(beforeLaunch + 3800);
+    expect(player.nextFireworkAt).toBeLessThanOrEqual(Date.now() + 3800);
     expect(player.broadcastToZone.mock.calls).toEqual([[{emotion: 'midnightfirework'}, false]]);
     player.nextFireworkAt = Date.now() - 1;
     await receive(packet);

@@ -121,25 +121,6 @@ test('level-up feedback is enabled without scenery flags and expires', () => {
     expect(fx.particles[0]).toMatchObject({x: 168, y: 322, owner: 'levelup'});
     fx.render(renderer, 2700); expect(fx.particles).toHaveLength(0); expect(fx.rings).toHaveLength(0);
 });
-
-test('a nearby firework stays at its launch position, expires and respects motion settings', () => {
-    const {fx, game, settings, renderer} = setup();
-    const sender = {x: 32, y: 48, sprite: {groundOffsetY: -2}};
-    fx.launchMidnightFirework(sender);
-    sender.x += 16;
-    fx.render(renderer, 1200);
-    const state = renderer.setExtensionData.mock.calls.find(([id]) => id === 'world-fx')[1];
-    expect(state.rings).toEqual([{owner: 'midnightfirework', x: 40, y: 50, startedAt: 1000, lifetimeMs: 2000}]);
-    fx.render(renderer, 3000);
-    expect(fx.rings).toHaveLength(0);
-    fx.launchMidnightFirework(game.player);
-    game.mapId = 'another-map';
-    fx.render(renderer, 1300);
-    expect(fx.rings).toHaveLength(0);
-    settings.getReducedMotion = () => true;
-    fx.launchMidnightFirework(sender);
-    expect(fx.rings).toHaveLength(0);
-});
 test.each([2, 3])('level-up bursts respect reduced motion and originate at the held item (direction %s)', direction => {
     const {fx, game, settings, renderer} = setup(); game.player.orientation = direction;
     fx.levelUp(game.player, 'Tool'); expect(fx.particles[0]).toMatchObject({x: 160, y: 325});

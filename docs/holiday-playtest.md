@@ -68,7 +68,7 @@ The regular m88n entrance into the lounge checks for a Golden Ticket. The previe
 
 ### Both holiday badges
 
-Earn the Quiet Landing Present and Pip’s Toast on the same wallet to unlock two permanent cosmetics. In **Points Exchange → Collection → Weapon hit effects**, equip **First Snow** and hit an enemy. A nearby player should see a pale-blue flake break into gold sparks. Switch to **Default hits** to clear the effect. Choose **Midnight Firework** in the emote menu or use **Launch your first rocket** when the unlock appears. The rocket launches from your feet, opens into a snowflake, and drops gold sparks.
+Earn the Quiet Landing Present and Pip’s Toast on the same wallet to unlock two permanent cosmetics. In **Points Exchange → Collection → Weapon hit effects**, equip **First Snow** and hit an enemy. A nearby player should see a pale-blue flake break into gold sparks. Switch to **Default hits** to clear the effect. Choose **Midnight Firework** in the emote menu or use **Launch your first rocket** when the unlock appears. The opening gold rocket from the Party Beach fireworks show launches from your character and bursts into a golden palm.
 
 To test the unlock across the two local preview dates, start the Christmas preview with `HOLIDAY_PREVIEW_DATA_DIR=/tmp/looperlands-both-badges node bin/local-holiday-preview.js christmas`. Earn the present, stop the server, and repeat the command with `new-year`, using the same character. Use `off-season` with the same directory to check that both cosmetics are still available. A second character at the same location can watch the effects.
 

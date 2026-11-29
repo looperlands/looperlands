@@ -13,26 +13,6 @@ test('particles remain anchored to map pixels as the camera and scale change', (
     view.cameraX += 8; fx.draw(ctx, state, view); expect(ctx.fillRect).toHaveBeenLastCalledWith(24, 48, 6, 6);
 });
 
-test('Midnight Firework rises above its origin, opens into a snowflake and dissolves into falling sparks', () => {
-    const {fx, ctx, state, view} = setup();
-    state.rings = [{owner: 'midnightfirework', x: 48, y: 100, startedAt: 0, lifetimeMs: 2000}];
-    const draw = time => {
-        ctx.fillRect.mockClear();
-        state.time = time;
-        fx.draw(ctx, state, view);
-        return ctx.fillRect.mock.calls.map(([x, y]) => [x, y]);
-    };
-    const launch = draw(0);
-    const rising = draw(450);
-    expect(rising[0][1]).toBeLessThan(launch[0][1]);
-    const snowflake = draw(900);
-    expect(Math.max(...snowflake.map(([x]) => x)) - Math.min(...snowflake.map(([x]) => x))).toBeGreaterThan(20 * view.scale);
-    const sparks = draw(1900);
-    expect(sparks.length).toBeLessThan(snowflake.length);
-    expect(Math.max(...sparks.map(([, y]) => y))).toBeGreaterThan(Math.max(...snowflake.map(([, y]) => y)));
-    expect(draw(2000)).toEqual([]);
-});
-
 test('custom bursts reach the shared renderer with camera-relative coordinates and fade', () => {
     const {fx,ctx,state,view}=setup();
     const design=require('./worldfxconfig').custom({shape:'star',colors:['#123456'],pulse:0,glow:0,spin:0});

@@ -79,14 +79,6 @@ define(['worldfxconfig'], function (Config) {
             if (this.particles.length > PARTICLE_LIMIT) this.particles.splice(0, this.particles.length - PARTICLE_LIMIT);
         }
 
-        launchMidnightFirework(entity) {
-            this.sync();
-            if (!entity || !Number.isFinite(entity.x) || !Number.isFinite(entity.y) || this.game.app?.settings?.getReducedMotion?.()) return;
-            this.rings.push({owner: 'midnightfirework', x: entity.x + 8, y: entity.y + 4 + (entity.sprite?.groundOffsetY || 0),
-                startedAt: this.game.currentTime || Date.now(), lifetimeMs: 2000});
-            if (this.rings.length > 64) this.rings.shift();
-        }
-
         levelUp(entity, asset) {
             this.sync();
             if (!entity || entity.isDead || !this.enabled('levelup') ||

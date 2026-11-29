@@ -8470,7 +8470,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             return;
                         }
                         if (emotion === 'midnightfirework') {
-                            self.worldFx?.launchMidnightFirework(entity);
+                            self.pixelFx?.launchMidnightFirework(entity);
                             return;
                         }
 

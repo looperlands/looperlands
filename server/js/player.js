@@ -14,6 +14,7 @@ var cls = require("./lib/class"),
 const discord = require('./discord.js');
 const chat = require("./chat.js");
 const {isHolidayCommand} = require('./holidaypreview');
+const {effects} = require('../../shared/js/pixelfxcatalog');
 const { gameplayNameFromSession } = require('./socialchat');
 const NFTWeapon = require("./nftweapon.js");
 const NFTSpecialItem = require("./nftspecialitem.js");
@@ -272,7 +273,7 @@ module.exports = Player = Character.extend({
             if (emotion === 'midnightfirework') {
                 const now = Date.now();
                 if (now < self.nextFireworkAt) return;
-                self.nextFireworkAt = now + 2000;
+                self.nextFireworkAt = now + effects['explosions/firework-rocket'].duration;
             }
             self.broadcastToZone(new Messages.Emote(self, emotion), false);
             let emoticon = Types.emotions[emotion];
