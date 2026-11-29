@@ -2,6 +2,7 @@ const Types = require('../../shared/js/gametypes');
 const Messages = require('./message');
 const {merchant} = require('../world-definitions/points-exchange');
 const {gameplayNameFromSession} = require('./socialchat');
+const {withSeasonalCatalog, previewRewards} = require('./seasonalbadges');
 const walletKey = wallet => wallet.toLowerCase().split(':')[0];
 class PointsStoreController {
     constructor(cache, worlds, platform, socialChat, syncActivity = async () => {}) {
@@ -22,13 +23,17 @@ class PointsStoreController {
         if (!force && cached && cached.expires > Date.now()) return cached.value;
         const value = await this.platform.getRewardUnlocks(wallet);
         if (!Array.isArray(value.unlocks) || !Array.isArray(value.rewards)) throw new Error('Invalid rewards response');
-        this.rewardCache.set(key,{value,expires:Date.now()+15000});
-        return value;
+        const profile = withSeasonalCatalog(value);
+        this.rewardCache.set(key,{value:profile,expires:Date.now()+15000});
+        return profile;
     }
     async canEmote(player, emotion) {
         if (!Object.hasOwn(Types.emotions,emotion)) return false;
         if (!Object.hasOwn(Types.unlockableEmotions,emotion)) return true;
-        try {return (await this.profile(player.walletId)).unlocks.includes('emote:'+emotion);}
+        try {
+            const profile = await this.profile(player.walletId);
+            return previewRewards(profile, player.holidayPreview).unlocks.includes('emote:'+emotion);
+        }
         catch (_) {return false;}
     }
     applyProfile(wallet, profile) {
@@ -65,9 +70,10 @@ class PointsStoreController {
             await this.syncActivity();
             const data = await this.platform.getPointsStore(context.session.walletId, Math.max(1, Math.floor(Number(context.player.level) || 1)));
             const current = this.context(req.params.sessionId);
-            if (!current) return res.status(409).json({error:'Your session changed. Reopen the store.'});
-            this.applyProfile(context.session.walletId,data);
-            return res.json({...data,wallet:walletKey(context.session.walletId),canPurchase:this.nearMerchant(current)});
+            if (current?.player !== context.player) return res.status(409).json({error:'Your session changed. Reopen the store.'});
+            const profile = withSeasonalCatalog(data);
+            this.applyProfile(context.session.walletId,profile);
+            return res.json({...previewRewards(profile, current.player.holidayPreview),wallet:walletKey(context.session.walletId),canPurchase:this.nearMerchant(current)});
         } catch (_) {return res.status(503).json({error:'Points are temporarily unavailable.'});}
     }
     async progress(req,res) {
@@ -86,7 +92,9 @@ class PointsStoreController {
         if (!context) return res.status(401).json({error:'Your game session is no longer active.'});
         try {
             const data = await this.profile(context.session.walletId,true);
-            this.applyProfile(context.session.walletId,data); return res.json(data);
+            if (this.context(req.params.sessionId)?.player !== context.player) return res.status(409).json({error:'Your session changed. Refresh your rewards.'});
+            this.applyProfile(context.session.walletId,data);
+            return res.json(previewRewards(data, context.player.holidayPreview));
         } catch (_) {return res.status(503).json({error:'Rewards are temporarily unavailable.'});}
     }
     async refreshAsset(wallet,nftId) {
@@ -146,7 +154,7 @@ class PointsStoreController {
         try {
             await this.platform.selectRewardTitle(context.session.walletId,req.body.title);
             const profile = await this.profile(context.session.walletId,true); this.applyProfile(context.session.walletId,profile);
-            return res.json(profile);
+            return res.json(previewRewards(profile, context.player.holidayPreview));
         } catch (error) {return res.status(error.response?.status === 400 ? 400 : 503).json({error:error.response?.status === 400 ? error.response.data.error : 'Title could not be confirmed. Refresh your rewards.'});}
     }
     async trail(req,res) {
@@ -156,17 +164,32 @@ class PointsStoreController {
         try {
             await this.platform.selectRewardTrail(context.session.walletId,req.body.trail);
             const profile = await this.profile(context.session.walletId,true); this.applyProfile(context.session.walletId,profile);
-            return res.json(profile);
+            return res.json(previewRewards(profile, context.player.holidayPreview));
         } catch (error) {return res.status(error.response?.status === 400 ? 400 : 503).json({error:error.response?.status === 400 ? error.response.data.error : 'Trail could not be confirmed. Refresh your rewards.'});}
     }
     async hit(req,res) {
         const context = this.context(req.params.sessionId);
         if (!context) return res.status(401).json({error:'Your game session is no longer active.'});
         if (!Object.hasOwn(req.body || {},'hit') || (req.body.hit !== null && typeof req.body.hit !== 'string')) return res.status(400).json({error:'Choose an unlocked hit.'});
+        const preview = context.player.holidayPreview;
         try {
+            if (preview?.session) {
+                const profile = await this.profile(context.session.walletId);
+                const current = this.context(req.params.sessionId);
+                if (current?.player !== context.player || current.player.holidayPreview !== preview) {
+                    return res.status(409).json({error:'Your holiday preview changed. Refresh your rewards.'});
+                }
+                const presented = previewRewards(profile, preview);
+                const hit = req.body.hit;
+                if (hit !== null && !(presented.unlocks.includes(hit) && presented.rewards.some(reward => reward.id === hit && reward.type === 'hit'))) {
+                    return res.status(400).json({error:'Choose an unlocked hit.'});
+                }
+                preview.session.selectedHit = hit;
+                return res.json({...presented, selectedHit: hit});
+            }
             await this.platform.selectRewardHit(context.session.walletId,req.body.hit);
             const profile = await this.profile(context.session.walletId,true); this.applyProfile(context.session.walletId,profile);
-            return res.json(profile);
+            return res.json(previewRewards(profile, context.player.holidayPreview));
         } catch (error) {return res.status(error.response?.status === 400 ? 400 : 503).json({error:error.response?.status === 400 ? error.response.data.error : 'Hit could not be confirmed. Refresh your rewards.'});}
     }
 }

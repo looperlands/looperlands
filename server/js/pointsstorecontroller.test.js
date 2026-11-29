@@ -63,7 +63,7 @@ test('reward title selection validates ownership in the platform and exposes fai
     const f=setup();f.req.body={title:'title:trailblazer'};await f.controller.title(f.req,f.res);expect(f.platform.selectRewardTitle).toHaveBeenCalledWith('0xabc','title:trailblazer');
     f.req.body={};await f.controller.title(f.req,f.res);expect(f.res.status).toHaveBeenCalledWith(400);
     f.req.body={title:'title:other'};f.platform.selectRewardTitle.mockRejectedValue({response:{status:400,data:{error:'Unlock this title'}}});await f.controller.title(f.req,f.res);expect(f.res.json).toHaveBeenLastCalledWith({error:'Unlock this title'});
-    await f.controller.rewards(f.req,f.res);expect(f.res.json).toHaveBeenLastCalledWith(f.profile);
+    await f.controller.rewards(f.req,f.res);expect(f.res.json).toHaveBeenLastCalledWith(expect.objectContaining({unlocks:f.profile.unlocks,selectedTitle:f.profile.selectedTitle}));
 });
 
 test('only owned trail selections broadcast and clearing removes the live trail',()=>{
@@ -101,4 +101,98 @@ test('gameplay progress syncs activity before reading and never requires merchan
 test('failed syncs and session changes do not announce successful challenge progress',async()=>{
     const f=setup();f.controller.syncActivity=async()=>{throw new Error('offline');};await f.controller.progress(f.req,f.res);expect(f.res.status).toHaveBeenCalledWith(503);
     f.controller.syncActivity=async()=>{};f.platform.getPointsProgress=async()=>{f.player.isDead=true;return {};};await f.controller.progress(f.req,f.res);expect(f.res.status).toHaveBeenLastCalledWith(409);
+});
+
+const firstSnow = 'hit:first-snow';
+const rocket = 'emote:midnightfirework';
+const christmasBadge = 'badge:quiet-landing';
+const newYearBadge = 'badge:pips-toast';
+const preview = (...quests) => ({session: {gameData: {quests: {COMPLETED: quests.map(questKey => ({questKey}))}}}});
+
+test.each(['list', 'rewards'])('%s fills missing seasonal definitions without changing wallet ownership or overriding a platform label', async method => {
+    const f = setup();
+    const original = {id: rocket, type: 'emote', label: 'Platform rocket'};
+    f.profile.rewards.push(original);
+    await f.controller[method](f.req, f.res);
+    const body = f.res.json.mock.lastCall[0];
+    const seasonal = body.rewards.filter(row => [firstSnow, rocket, christmasBadge, newYearBadge].includes(row.id));
+    expect(seasonal).toHaveLength(4);
+    expect(seasonal).toContainEqual(original);
+    expect(body.unlocks).toEqual(['title:trailblazer','emote:confetti']);
+    expect(body.holidayPreview).toBeUndefined();
+    expect(f.profile.rewards).toHaveLength(2);
+});
+
+test('the preview exposes each completed badge, requires the pair for both cosmetics and leaves wallet data alone', async () => {
+    const f = setup();
+    const otherAvatar = {walletId: f.player.walletId};
+    f.player.holidayPreview = preview('NEW_YEAR_PIPS_TOAST');
+    f.player.holidayPreview.session.gameData.quests.IN_PROGRESS = [{questKey: 'WINTER_SILENT_LANDING'}];
+    await f.controller.list(f.req, f.res);
+    expect(f.res.json.mock.lastCall[0]).toMatchObject({holidayPreview: true, previewUnlocks: [newYearBadge]});
+    expect(await f.controller.canEmote(f.player, 'midnightfirework')).toBe(false);
+
+    f.player.holidayPreview.session.gameData.quests.FINISHED = [{id: 'WINTER_SILENT_LANDING'}];
+    await f.controller.rewards(f.req, f.res);
+    const seasonal = [christmasBadge, newYearBadge, firstSnow, rocket];
+    expect(f.res.json.mock.lastCall[0]).toMatchObject({unlocks: [...f.profile.unlocks, ...seasonal], previewUnlocks: seasonal});
+    expect(await f.controller.canEmote(f.player, 'midnightfirework')).toBe(true);
+    expect(await f.controller.canEmote(otherAvatar, 'midnightfirework')).toBe(false);
+    expect(f.profile.unlocks).toEqual(['title:trailblazer','emote:confetti']);
+
+    f.player.holidayPreview = null;
+    expect(await f.controller.canEmote(f.player, 'midnightfirework')).toBe(false);
+    await f.controller.rewards(f.req, f.res);
+    expect(f.res.json.mock.lastCall[0].unlocks).toEqual(f.profile.unlocks);
+});
+
+test('preview equip combines a wallet badge with a preview badge and only changes the preview hit preference', async () => {
+    const f = setup();
+    f.profile.unlocks.push(christmasBadge, 'hit:frost');
+    f.profile.rewards.push({id: 'hit:frost', type: 'hit'});
+    f.profile.selectedHit = 'hit:frost';
+    f.player.holidayPreview = preview('NEW_YEAR_PIPS_TOAST');
+    f.platform.selectRewardHit = jest.fn();
+    await f.controller.rewards(f.req, f.res);
+    expect(f.res.json.mock.lastCall[0]).toMatchObject({selectedHit: 'hit:frost', previewUnlocks: [newYearBadge, firstSnow, rocket]});
+    f.req.body = {hit: firstSnow};
+    await f.controller.hit(f.req, f.res);
+    expect(f.res.json.mock.lastCall[0].selectedHit).toBe(firstSnow);
+    expect(f.player.holidayPreview.session.selectedHit).toBe(firstSnow);
+    expect(f.player.selectedHit).toBe('hit:frost');
+    f.req.body.hit = null;
+    await f.controller.hit(f.req, f.res);
+    await f.controller.list(f.req, f.res);
+    expect(f.res.json.mock.lastCall[0].selectedHit).toBeNull();
+    expect(f.platform.selectRewardHit).not.toHaveBeenCalled();
+    f.player.holidayPreview = null;
+    await f.controller.list(f.req, f.res);
+    expect(f.res.json.mock.lastCall[0].selectedHit).toBe('hit:frost');
+});
+
+test.each([firstSnow, christmasBadge])('preview cannot equip a locked hit or a non-hit reward (%s)', async hit => {
+    const f = setup();
+    f.player.holidayPreview = preview('WINTER_SILENT_LANDING');
+    f.req.body = {hit};
+    f.platform.selectRewardHit = jest.fn();
+    await f.controller.hit(f.req, f.res);
+    expect(f.res.status).toHaveBeenLastCalledWith(400);
+    expect(f.player.holidayPreview.session.selectedHit).toBeUndefined();
+    expect(f.platform.selectRewardHit).not.toHaveBeenCalled();
+});
+
+test('leaving preview during an equip request discards the selection without touching the wallet', async () => {
+    const f = setup();
+    const departing = preview('WINTER_SILENT_LANDING', 'NEW_YEAR_PIPS_TOAST');
+    f.player.holidayPreview = departing;
+    f.platform.getRewardUnlocks.mockImplementation(async () => {
+        f.player.holidayPreview = null;
+        return f.profile;
+    });
+    f.platform.selectRewardHit = jest.fn();
+    f.req.body = {hit: firstSnow};
+    await f.controller.hit(f.req, f.res);
+    expect(f.res.status).toHaveBeenLastCalledWith(409);
+    expect(departing.session.selectedHit).toBeUndefined();
+    expect(f.platform.selectRewardHit).not.toHaveBeenCalled();
 });

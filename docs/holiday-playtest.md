@@ -68,7 +68,7 @@ The regular m88n entrance into the lounge checks for a Golden Ticket. The previe
 
 ### Both holiday badges
 
-Earn the Quiet Landing Present and Pip’s Toast on the same wallet to unlock two permanent cosmetics. In **Points Exchange → Collection → Weapon hit effects**, equip **First Snow** and hit an enemy. A nearby player should see a pale-blue flake break into gold sparks. Switch to **Default hits** to clear the effect. Choose **Midnight Firework** in the emote menu or use **Launch your first rocket** when the unlock appears. The opening gold rocket from the Party Beach fireworks show launches from your character and bursts into a golden palm.
+Earn the Quiet Landing Present and Pip’s Toast on the same wallet to unlock two permanent cosmetics. Open **Points Exchange → Collection**. Under **Event keepsakes → End-of-year rewards**, both badges should say **Earned**. Under **Weapon hit effects**, equip **First Snow** and hit an enemy. A nearby player should see a pale-blue flake break into gold sparks. Switch to **Default hits** to clear the effect. Choose **Midnight Firework** in the emote menu or use **Launch your first rocket** when the unlock appears. The opening gold rocket from the Party Beach fireworks show launches from your character and bursts into a golden palm.
 
 To test the unlock across the two local preview dates, start the Christmas preview with `HOLIDAY_PREVIEW_DATA_DIR=/tmp/looperlands-both-badges node bin/local-holiday-preview.js christmas`. Earn the present, stop the server, and repeat the command with `new-year`, using the same character. Use `off-season` with the same directory to check that both cosmetics are still available. A second character at the same location can watch the effects.
 
@@ -92,8 +92,8 @@ Use `HOLIDAY_PREVIEW_PORT` to change a port or `HOLIDAY_PREVIEW_DATA_DIR` to giv
 
 ## Preview from chat
 
-Type `/holiday christmas` for December 24 or `/holiday new-year` for December 31. The same commands work in a normal game and in a local playtest. `/holiday off` returns to the live calendar. Repeating a pack command restarts its local time of day and keeps that preview’s quest progress.
+Type `/holiday christmas` for December 24 or `/holiday new-year` for December 31. The same commands work in a normal game and in a local playtest. `/holiday off` returns to the live calendar. To try both rewards, earn one badge and switch directly to the other holiday in the same session. You can do the quests in either order. Repeating a pack command restarts its local time of day.
 
-The preview follows your session between maps. Sky effects, seasonal actors, dialogue choices, quest progress, and the reward animation use the preview state. Rewards and choices from previews live in memory for that session. Regular door access still applies. Party Beach starts at the New Year show time, so use the command while there to watch the whole show.
+The preview follows your session between maps. Sky effects, seasonal actors, dialogue choices, quest progress, and the reward animation use the preview state. Open **Points Exchange → Collection** to see the preview badges, equip **First Snow**, and launch **Midnight Firework** once you have both. Switching between holidays keeps your progress. Using `/holiday off` or ending the session clears preview rewards and restores the hit effect selected on your wallet. Regular door access still applies. Party Beach starts at the New Year show time, so use the command while there to watch the whole show.
 
 All three commands are handled privately. The game server supplies the preview directly after deploying this version.

@@ -42,6 +42,35 @@ test('every signed-in session can privately set and clear its own date with no p
     expect(players.two.holidayPreview.pack).toBe('new-year');
 });
 
+test.each([
+    ['christmas', 'WINTER_SILENT_LANDING', 'new-year', 'NEW_YEAR_PIPS_TOAST'],
+    ['new-year', 'NEW_YEAR_PIPS_TOAST', 'christmas', 'WINTER_SILENT_LANDING']
+])('switching from %s keeps both quests and equipment until preview ends', (first, firstQuest, second, secondQuest) => {
+    const {route, players} = setup();
+    call(route, {pack: first});
+    const original = players.one.holidayPreview.session;
+    original.currentNode = 'previous-dialogue';
+    original.gameData.quests.COMPLETED = [{questKey: firstQuest, status: 'COMPLETED'}];
+    original.gameData.choices.push('first-choice');
+    original.selectedHit = null;
+    call(route, {pack: second});
+    const switched = players.one.holidayPreview.session;
+    expect(switched.currentNode).toBeUndefined();
+    expect(switched.gameData.choices).toEqual(['first-choice']);
+    expect(switched.selectedHit).toBeNull();
+    switched.gameData.quests.COMPLETED.push({questKey: secondQuest, status: 'COMPLETED'});
+    switched.selectedHit = 'hit:first-snow';
+    call(route, {pack: first});
+    expect(players.one.holidayPreview.session.selectedHit).toBe('hit:first-snow');
+    expect(players.one.holidayPreview.session.gameData.quests.COMPLETED.map(quest => quest.questKey))
+        .toEqual([firstQuest, secondQuest]);
+
+    call(route, {pack: 'off'});
+    call(route, {pack: first});
+    expect(players.one.holidayPreview.session.selectedHit).toBeUndefined();
+    expect(players.one.holidayPreview.session.gameData.quests).toEqual({});
+});
+
 test('invalid commands and expired or foreign sessions leave all clocks alone', () => {
     const {route, players} = setup();
     for (const params of [{sessionId: 'expired'}, {sessionId: 'stale'}, {issuer: 'https://other.example'}]) {

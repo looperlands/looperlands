@@ -126,6 +126,42 @@ test('First Snow and Midnight Firework are discoverable while locked and actiona
     expect(app.game.emote).toHaveBeenCalledWith('midnightfirework');
 });
 
+test('Collection distinguishes saved badges from preview rewards and exposes both preview controls', async () => {
+    const {store, app, data, axios, emotes} = setup();
+    const previewUnlocks = ['badge:pips-toast', 'hit:first-snow', 'emote:midnightfirework'];
+    data.holidayPreview = true;
+    data.previewUnlocks = previewUnlocks;
+    data.unlocks = ['badge:quiet-landing', ...previewUnlocks];
+    app.game.emote = jest.fn();
+    await store.open('rewards');
+    const [collection, keepsakes] = descendants(store.board).filter(el => el.className === 'ps-page');
+    const badges = descendants(keepsakes).filter(el => el.tag === 'li');
+    expect(badges.map(el => el.children[2].textContent.trim())).toEqual(['Earned', 'Earned in preview']);
+    expect(keepsakes.textContent).toContain('Both seasonal badges earned.');
+    expect(keepsakes.textContent).toContain('Unlocked in preview');
+    expect(collection.textContent).toContain('until you leave the holiday preview');
+    const equip = descendants(collection).find(el => el.tag === 'button' && el.textContent.includes('First Snow'));
+    await equip.listeners.click();
+    expect(axios.put).toHaveBeenCalledWith('/session/s/rewards/hit', {hit:'hit:first-snow'});
+    const launch = descendants(store.board).find(el => el['aria-label'] === 'Launch Midnight Firework');
+    expect(emotes.find(el => el.dataset.emotion === 'midnightfirework').disabled).toBe(false);
+    launch.listeners.click();
+    expect(app.game.emote).toHaveBeenCalledWith('midnightfirework');
+    expect(store.opened).toBe(false);
+});
+
+test('preview rewards leave the one-time wallet celebration available for the live event', () => {
+    const {store, app, data, saved} = setup();
+    app.showRewardCelebration = jest.fn();
+    data.unlocks = ['hit:first-snow', 'emote:midnightfirework'];
+    store.applyRewards({...data, holidayPreview:true});
+    expect(saved.size).toBe(0);
+    expect(app.showRewardCelebration).not.toHaveBeenCalled();
+    store.applyRewards(data);
+    expect(app.showRewardCelebration).toHaveBeenCalledTimes(1);
+    expect(saved.size).toBe(1);
+});
+
 test('both confirmed rewards queue one first-launch celebration per wallet, including on reconnect', () => {
     const {store, app, data} = setup();
     app.showRewardCelebration = jest.fn();

@@ -3,6 +3,7 @@ define(['reforgefx', 'cardartwork', 'sprites'], function (Forge, CardArtwork, sp
     const button = (label, action) => {const el=node('button','ev-button',label); el.type='button'; el.addEventListener('click',action); return el;};
     const firstSnow = 'hit:first-snow';
     const midnightFirework = 'emote:midnightfirework';
+    const seasonalBadgeIds = ['badge:quiet-landing', 'badge:pips-toast'];
     const endOfYearBadges = 'Earn the Quiet Landing Present on Santa’s Island at Christmas and Pip’s Toast in the Champagne Lounge at New Year.';
     class PointsStore {
         constructor(app) {
@@ -68,7 +69,7 @@ define(['reforgefx', 'cardartwork', 'sprites'], function (Forge, CardArtwork, sp
                 el.title = owned ? label : (rewardId === midnightFirework ? endOfYearBadges : unlockHint);
                 el.setAttribute('aria-label', label + (owned ? '' : ' — ' + el.title));
             });
-            if (data.unlocks?.includes(firstSnow) && data.unlocks.includes(midnightFirework)) {
+            if (!data.holidayPreview && data.unlocks?.includes(firstSnow) && data.unlocks.includes(midnightFirework)) {
                 this.announceSeasonalRewards(data.wallet || this.app.storage?.walletId);
             }
         }
@@ -341,18 +342,26 @@ define(['reforgefx', 'cardartwork', 'sprites'], function (Forge, CardArtwork, sp
                 tile.className='ps-title-tile';tile.disabled=!!this.hitBusy;tile.setAttribute('aria-pressed',String((this.data.selectedHit || null)===hit.id));
                 tile.append(hit.id?this.rewardArtwork(hit,'ps-hit-preview'):node('span','ps-title-mark','—'),node('span','',hit.label));hitTiles.append(tile);
             }
-            ownedPage.append(hitTiles,node('p','ps-footnote','Choose the effect other players see when your weapon hits.'),node('h3','','Emotes'));
+            const hitHint = this.data.holidayPreview
+                ? 'Your hit effect selection lasts until you leave the holiday preview.'
+                : 'Choose the effect other players see when your weapon hits.';
+            ownedPage.append(hitTiles,node('p','ps-footnote',hitHint),node('h3','','Emotes'));
             eventPage.append(node('h3','','Event keepsakes'));
             const seasonal = node('section', 'ps-seasonal');
-            if (this.data.rewards.some(row => row.id === firstSnow || row.id === midnightFirework)) {
-                const owned = this.data.unlocks.includes(firstSnow) && this.data.unlocks.includes(midnightFirework);
-                seasonal.append(node('h4', '', 'End-of-year rewards'), node('p', 'ps-description', owned ? 'Both seasonal badges earned.' : endOfYearBadges));
+            const badgeRewards = this.data.rewards.filter(row => seasonalBadgeIds.includes(row.id));
+            const previewUnlocks = this.data.previewUnlocks || [];
+            if (badgeRewards.length || this.data.rewards.some(row => row.id === firstSnow || row.id === midnightFirework)) {
+                const bothBadges = seasonalBadgeIds.every(id => this.data.unlocks.includes(id));
+                seasonal.append(node('h4', '', 'End-of-year rewards'), node('p', 'ps-description', bothBadges ? 'Both seasonal badges earned.' : endOfYearBadges));
+                if (this.data.holidayPreview) {
+                    seasonal.append(node('p', 'ps-footnote', 'Badges earned in this holiday preview last until you leave it.'));
+                }
                 const badges = node('ul', 'ps-seasonal-badges');
-                for (const badge of this.data.rewards.filter(row => row.id === 'badge:quiet-landing' || row.id === 'badge:pips-toast')) {
+                for (const badge of badgeRewards) {
                     const entry = node('li');
-                    const earned = this.data.unlocks.includes(badge.id);
+                    const status = previewUnlocks.includes(badge.id) ? 'Earned in preview' : this.data.unlocks.includes(badge.id) ? 'Earned' : 'Missing';
                     entry.append(this.rewardArtwork(badge, 'ps-badge-icon'), node('span', '', badge.label),
-                        node('span', 'ps-footnote', earned ? 'Earned' : 'Missing'));
+                        node('span', 'ps-footnote', status));
                     badges.append(entry);
                 }
                 seasonal.append(badges);
@@ -360,12 +369,20 @@ define(['reforgefx', 'cardartwork', 'sprites'], function (Forge, CardArtwork, sp
             }
             for(const reward of this.data.rewards.filter(row=>row.type==='emote' || row.source==='event' && row.type==='hit')) {
                 const owned=this.data.unlocks.includes(reward.id),row=node('article','ps-reward-row');
-                const text=node('div');text.append(node('strong','',reward.label),node('span','ps-footnote',owned?'Unlocked':reward.source==='event'?'Event exclusive · not for sale':'Available in the shop'));
+                const status = owned ? (previewUnlocks.includes(reward.id) ? 'Unlocked in preview' : 'Unlocked')
+                    : reward.source === 'event' ? 'Event exclusive · not for sale' : 'Available in the shop';
+                const text=node('div');text.append(node('strong','',reward.label),node('span','ps-footnote',status));
                 if (owned && reward.id === midnightFirework) {
-                    text.append(button('Launch a rocket', () => {
+                    const launch = () => {
                         this.close();
                         this.app.game.emote('midnightfirework');
-                    }));
+                    };
+                    const tile = button('', launch);
+                    tile.className = 'ps-title-tile';
+                    tile.setAttribute('aria-label', 'Launch ' + reward.label);
+                    tile.append(this.rewardArtwork(reward, 'ps-emote'), node('span', '', reward.label));
+                    ownedPage.append(tile);
+                    text.append(button('Launch a rocket', launch));
                 }
                 row.append(this.rewardArtwork(reward,'ps-emote'),text);
                 if (reward.id === firstSnow || reward.id === midnightFirework) seasonal.append(row);

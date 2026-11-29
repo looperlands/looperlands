@@ -7,6 +7,10 @@ function isHolidayCommand(text) {
     return typeof text === 'string' && /^\s*\/holiday(?:\s|$)/i.test(text);
 }
 
+function selectedHitForPreview(session, walletHit) {
+    return session && Object.hasOwn(session, 'selectedHit') ? session.selectedHit : walletHit;
+}
+
 function select(player, pack, year = new Date().getUTCFullYear()) {
     if (pack === 'off') {
         player.holidayPreview = null;
@@ -15,8 +19,11 @@ function select(player, pack, year = new Date().getUTCFullYear()) {
     const mode = packs.get(pack);
     if (!mode) return null;
     if (player.holidayPreview?.pack !== pack) {
-        player.holidayPreview = {pack, date: Date.UTC(year, 11, mode.day), hour: mode.hour,
-            session: {gameData: {choices: [], quests: {}, items: {}, mobKills: {}}}};
+        // Carry progress and equipment between holidays, but start a fresh NPC conversation.
+        const previous = player.holidayPreview?.session;
+        const session = {gameData: previous?.gameData || {choices: [], quests: {}, items: {}, mobKills: {}}};
+        if (previous && Object.hasOwn(previous, 'selectedHit')) session.selectedHit = previous.selectedHit;
+        player.holidayPreview = {pack, date: Date.UTC(year, 11, mode.day), hour: mode.hour, session};
     }
     player.holidayPreview.startedAt = Date.now();
     return {label: mode.label + ' active for this session.'};
@@ -43,4 +50,4 @@ function npcForPreview(world, player, kind, entityId) {
     return null;
 }
 
-module.exports = {installHolidayPreview, isHolidayCommand, npcForPreview};
+module.exports = {installHolidayPreview, isHolidayCommand, npcForPreview, selectedHitForPreview};
