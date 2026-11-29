@@ -416,28 +416,139 @@
     ]
   },
   {
-    "id": "pips_chalice",
+    "id": "winter_snowman",
     "kind": 1800000014,
     "type": "npc",
-    "name": "Pip’s chipped chalice",
+    "name": "Flurry McFlake",
     "builtin": false,
     "sprite": {
-      "id": "pips_chalice",
-      "width": 16,
-      "height": 16,
+      "id": "winter_snowman",
+      "width": 32,
+      "height": 36,
       "animations": {
         "idle_down": {
-          "length": 1,
-          "row": 0
+          "length": 32,
+          "row": 0,
+          "speed": [
+            2300,
+            320,
+            320,
+            580,
+            420,
+            130,
+            300,
+            430,
+            450,
+            250,
+            700,
+            450,
+            1300,
+            620,
+            620,
+            670,
+            1250,
+            660,
+            520,
+            700,
+            1050,
+            1300,
+            590,
+            260,
+            320,
+            320,
+            320,
+            260,
+            260,
+            720,
+            1030,
+            1400
+          ]
+        },
+        "idle_morning": {
+          "length": 32,
+          "row": 1,
+          "speed": [
+            2300,
+            320,
+            320,
+            580,
+            420,
+            130,
+            300,
+            430,
+            450,
+            250,
+            700,
+            450,
+            1300,
+            620,
+            620,
+            670,
+            1250,
+            660,
+            520,
+            700,
+            1050,
+            1300,
+            590,
+            260,
+            320,
+            320,
+            320,
+            260,
+            260,
+            720,
+            1030,
+            1400
+          ]
+        },
+        "idle_party": {
+          "length": 32,
+          "row": 2,
+          "speed": [
+            2300,
+            320,
+            320,
+            580,
+            420,
+            130,
+            300,
+            430,
+            450,
+            250,
+            700,
+            450,
+            1300,
+            620,
+            620,
+            670,
+            1250,
+            660,
+            520,
+            700,
+            1050,
+            1300,
+            590,
+            260,
+            320,
+            320,
+            320,
+            260,
+            260,
+            720,
+            1030,
+            1400
+          ]
         }
       },
-      "offset_x": 0,
-      "offset_y": -6
+      "offset_x": -8,
+      "offset_y": -18,
+      "bubble_offset_y": -4
     },
     "gameplay": {},
     "client": {},
     "dialogue": [
-      "The rim catches the light. There is a tiny chip where Pip rests a thumb."
+      "I'd shake your hand, but mine is a stick and looks committed to the bit."
     ]
   },
   {
@@ -470,5 +581,30 @@
     "client": {
       "showSparks": true
     }
+  },
+  {
+    "id": "pips_chalice",
+    "kind": 1800000016,
+    "type": "npc",
+    "name": "Pip’s chipped chalice",
+    "builtin": false,
+    "sprite": {
+      "id": "pips_chalice",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle_down": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": -6
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "The rim catches the light. There is a tiny chip where Pip rests a thumb."
+    ]
   }
 ]

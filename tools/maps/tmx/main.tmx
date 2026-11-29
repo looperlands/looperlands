@@ -5826,73 +5826,61 @@
   </tile>
   <tile id="3600">
    <properties>
-    <property name="c" value=""/>
     <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="3601">
    <properties>
-    <property name="c" value=""/>
     <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="3602">
    <properties>
-    <property name="c" value=""/>
     <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="3603">
    <properties>
-    <property name="c" value=""/>
     <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="3620">
    <properties>
-    <property name="c" value=""/>
     <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="3621">
    <properties>
-    <property name="c" value=""/>
     <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="3622">
    <properties>
-    <property name="c" value=""/>
     <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="3623">
    <properties>
-    <property name="c" value=""/>
     <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="3640">
    <properties>
-    <property name="c" value=""/>
     <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="3641">
    <properties>
-    <property name="c" value=""/>
     <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="3642">
    <properties>
-    <property name="c" value=""/>
     <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="3643">
    <properties>
-    <property name="c" value=""/>
     <property name="v" value=""/>
    </properties>
   </tile>

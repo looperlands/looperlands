@@ -92,7 +92,7 @@
     {
       "id": "pips_chipped_chalice",
       "name": "Pip’s chipped chalice",
-      "npc": 1800000014,
+      "npc": 1800000016,
       "key": "new-year:chalice",
       "start": "cup",
       "nodes": {

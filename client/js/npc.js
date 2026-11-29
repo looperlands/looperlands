@@ -20,12 +20,16 @@ define(['character', '../../shared/js/npctalk'], function (Character, NpcTalk) {
             this.behaviorActivity = state.activity;
             this.name = state.label || this.name;
             this.interactionLabel = state.interactionLabel;
+            this.idleAnimation = state.idleAnimation;
             this.moveSpeed = Math.max(200, Math.min(1900, state.moveSpeed || 450));
             this.setOrientation(state.orientation);
             if (this.isLoaded && !this.isMoving()) this.idle();
         },
 
         animate: function (animation, speed, count, onEndCount) {
+            if (animation === 'idle' && this.idleAnimation && this.hasAnimation(this.idleAnimation)) {
+                return this._super(this.idleAnimation, speed, count, onEndCount);
+            }
             const direction = Types.getOrientationAsString(this.orientation);
             const supported = this.hasAnimation(animation + '_' + direction) ||
                 (direction === 'left' && this.hasAnimation(animation + '_right')) || this.hasAnimation(animation);

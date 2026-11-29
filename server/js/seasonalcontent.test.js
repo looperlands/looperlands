@@ -17,15 +17,15 @@ test('the migrated source validates against the map and feeds all existing adapt
 });
 
 test.each([
-    ['2026-12-17T23:59:59Z', [], []],
-    ['2026-12-18T00:00:00Z', [0], []],
-    ['2026-12-24T23:59:59Z', [0], []],
-    ['2026-12-25T00:00:00Z', [24], [0, 0, 16]],
-    ['2026-12-28T23:59:59Z', [24], [0, 0, 16]],
-    ['2026-12-29T00:00:00Z', [48], []],
-    ['2027-01-03T23:59:59Z', [48], []],
-    ['2027-01-04T00:00:00Z', [], []]
-])('Town shows the matching snowman and carrot evidence at %s', (date, snowman, evidence) => {
+    ['2026-12-17T23:59:59Z', undefined, []],
+    ['2026-12-18T00:00:00Z', 'idle_down', []],
+    ['2026-12-24T23:59:59Z', 'idle_down', []],
+    ['2026-12-25T00:00:00Z', 'idle_morning', [0, 0, 16]],
+    ['2026-12-28T23:59:59Z', 'idle_morning', [0, 0, 16]],
+    ['2026-12-29T00:00:00Z', 'idle_party', []],
+    ['2027-01-03T23:59:59Z', 'idle_party', []],
+    ['2027-01-04T00:00:00Z', undefined, []]
+])('Town shows the matching snowman NPC and carrot evidence at %s', (date, idleAnimation, evidence) => {
     const {SeasonalScene} = require('./seasonalscene');
     const Availability = require('./contentavailability');
     const world = {map: {scenes: []}, entities: {}, npcs: {}, isValidPosition: () => true,
@@ -38,10 +38,28 @@ test.each([
     });
     const decorations = scene.packet().rendererExtensions.find(row => row.id === 'seasonal-decorations')?.data.decorations || [];
     const frames = image => decorations.filter(item => item.image === image).map(item => item.frame.x).sort((a, b) => a - b);
-    expect(frames('/img/1/winter-snowman.png')).toEqual(snowman);
+    const actors = [...scene.actors.values()].filter(npc => npc.behaviorState.label === 'Flurry McFlake');
+    expect(actors.map(npc => npc.behaviorState.idleAnimation)).toEqual(idleAnimation ? [idleAnimation] : []);
     expect(frames('/img/1/winter-evidence.png')).toEqual(evidence);
     const notice = scene.actors.get('new-year:town-fireworks');
-    expect(notice?.behaviorState.interactionLabel).toBe(snowman[0] === 48 ? 'Read' : undefined);
+    expect(notice?.behaviorState.interactionLabel).toBe(idleAnimation === 'idle_party' ? 'Read' : undefined);
+});
+
+test('the Christmas preview brings Flurry to Town outside the live season', () => {
+    const {SeasonalScene} = require('./seasonalscene');
+    const Availability = require('./contentavailability');
+    const world = {map: {scenes: []}, entities: {}, npcs: {}, isValidPosition: () => true};
+    const scene = new SeasonalScene(world, document().events, {
+        allocateId: () => 1234,
+        isAvailable: (schedule, date = Date.UTC(2026, 10, 29)) => Availability.isAvailable(schedule, date)
+    });
+    expect(scene.packet().holidayPreviewActors).toBeUndefined();
+    const holidayPreview = {pack: 'christmas', date: Date.UTC(2026, 11, 24)};
+    const [placement] = scene.packet({holidayPreview}).holidayPreviewActors;
+    const [id, , x, y, , behaviorState] = placement;
+    expect([x, y]).toEqual([47, 216]);
+    expect(behaviorState).toMatchObject({label: 'Flurry McFlake', interactionLabel: 'Meet Flurry', idleAnimation: 'idle_down'});
+    expect(scene.previewNpc({holidayPreview}, id)?.behaviorState).toBe(behaviorState);
 });
 
 test.each([
@@ -49,6 +67,8 @@ test.each([
     ['enabled type', event => {event.enabled = 'false';}],
     ['two enabled owners', event => {event.availability.enabled = false;}],
     ['invalid annual date', event => {event.availability.annual.start = '02-30';}],
+    ['missing preview pack', event => {event.previewPack = 'not-a-pack';}],
+    ['invalid idle animation', event => {event.actors[0].idleAnimation = 'walk_down';}],
     ['unknown NPC', event => {event.actors[0].kind = 'not-an-npc';}],
     ['duplicate actor identity', event => {event.actors[1].key = event.actors[0].key;}],
     ['foreign actor identity', event => {event.actors[0].key = 'other:witch';}],

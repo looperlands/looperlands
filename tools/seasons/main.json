@@ -903,27 +903,22 @@
           "end": "12-25"
         }
       },
-      "actors": [],
-      "decorations": [
+      "actors": [
         {
-          "image": "/img/1/winter-snowman.png",
+          "key": "snowman-before-christmas:flurry",
+          "kind": "winter_snowman",
+          "label": "Flurry McFlake",
+          "interactionLabel": "Meet Flurry",
+          "idleAnimation": "idle_down",
           "x": 47,
-          "y": 216,
-          "width": 24,
-          "height": 32,
-          "offsetX": -4,
-          "offsetY": -16,
-          "frame": {
-            "x": 0,
-            "y": 0,
-            "width": 24,
-            "height": 32
-          }
+          "y": 216
         }
       ],
+      "decorations": [],
       "tiles": [],
       "ambientSounds": [],
-      "parallax": []
+      "parallax": [],
+      "previewPack": "christmas"
     },
     {
       "id": "snowman-christmas-morning",
@@ -935,23 +930,18 @@
           "end": "12-29"
         }
       },
-      "actors": [],
-      "decorations": [
+      "actors": [
         {
-          "image": "/img/1/winter-snowman.png",
+          "key": "snowman-christmas-morning:flurry",
+          "kind": "winter_snowman",
+          "label": "Flurry McFlake",
+          "interactionLabel": "Meet Flurry",
+          "idleAnimation": "idle_morning",
           "x": 47,
-          "y": 216,
-          "width": 24,
-          "height": 32,
-          "offsetX": -4,
-          "offsetY": -16,
-          "frame": {
-            "x": 24,
-            "y": 0,
-            "width": 24,
-            "height": 32
-          }
-        },
+          "y": 217
+        }
+      ],
+      "decorations": [
         {
           "image": "/img/1/winter-evidence.png",
           "x": 48,
@@ -1000,7 +990,8 @@
       ],
       "tiles": [],
       "ambientSounds": [],
-      "parallax": []
+      "parallax": [],
+      "previewPack": "christmas"
     },
     {
       "id": "new-year",
@@ -1057,25 +1048,18 @@
           "x": 50,
           "y": 441,
           "greeting": "Welcome to Party Beach. The fireworks start at 20:00 on the in-game clock and last 90 real seconds. Walk south past the stage and face the open water to see the rockets and their reflections."
-        }
-      ],
-      "decorations": [
+        },
         {
-          "image": "/img/1/winter-snowman.png",
-          "x": 47,
-          "y": 216,
-          "width": 24,
-          "height": 32,
-          "offsetX": -4,
-          "offsetY": -16,
-          "frame": {
-            "x": 48,
-            "y": 0,
-            "width": 24,
-            "height": 32
-          }
+          "key": "new-year:flurry",
+          "kind": "winter_snowman",
+          "label": "Flurry McFlake",
+          "interactionLabel": "Meet Flurry",
+          "idleAnimation": "idle_party",
+          "x": 46,
+          "y": 216
         }
       ],
+      "decorations": [],
       "tiles": [],
       "ambientSounds": [],
       "parallax": []

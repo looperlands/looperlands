@@ -1,8 +1,9 @@
 PXA 2
-SIZE 24 32
-NAME "Town snowman — Christmas morning and New Year's Day"
-PAL #42495d #9aaebb #3e3540 #496c87 #d3e1df #fff6e3 #59667a #663a50 #a64350 #bb7247 #ea8652 #96adab #739bad #f8ce6d
-LAYER snowman "Snowman" 1 0
+SIZE 32 36
+NAME "Flurry McFlake — Town snowman"
+PAL #42495d #9aaebb #3e3540 #496c87 #d3e1df #fff6e3 #59667a #663a50 #a64350 #bb7247 #ea8652 #96adab #739bad #f8ce6d #5b7692 #8cccd8 #d8f8f5 #834846 #56393c
+LAYER snowman "Flurry" 1 0
+LAYER props "Props and effects" 1 0
 OUTLINE 0
 PART body 15 13
 SPAN 5 0 44444.....
@@ -81,30 +82,579 @@ SPAN 1 3 DDD6DDD.
 SPAN 1 4 D55DD5D.
 SPAN 1 5 DDD9DDD.
 ENDPART
-ANIM calendar "Winter visits" 1
-FRAME eve 1000 CLEAR KEY
+PART mug 8 7
+SPAN 0 0 88I888..
+SPAN 0 1 I4I8I8II
+SPAN 0 2 8II8I8.I
+SPAN 0 3 8888I8II
+SPAN 0 4 888II8..
+SPAN 1 5 8III8..
+SPAN 1 6 IIIII..
+ENDPART
+PART frozen 6 7
+SPAN 1 0 EEFG.
+SPAN 0 1 EFFEFG
+SPAN 0 2 EFGFEG
+SPAN 0 3 EFFFEG
+SPAN 0 4 EFEEEG
+SPAN 0 5 GEEEGG
+SPAN 1 6 GGGG.
+ENDPART
+PART snowball 5 5
+SPAN 1 0 FF4.
+SPAN 0 1 FF45E
+SPAN 0 2 F54EG
+SPAN 0 3 4EEG.
+SPAN 1 4 EGG.
+ENDPART
+PART steam 4 7
+SPAN 2 0 F.
+SPAN 1 1 F..
+SPAN 1 2 F..
+SPAN 2 3 F.
+SPAN 3 4 F
+SPAN 2 5 F.
+SPAN 1 6 F..
+ENDPART
+PART burst 9 6
+SPAN 5 0 F...
+SPAN 0 1 ...F....F
+SPAN 0 2 .F....F..
+SPAN 0 3 ..4.F...F
+SPAN 1 4 F.....F.
+SPAN 0 5 ...F.....
+ENDPART
+PART closed FROM head
+SPAN 3 4 255552
+SPAN 2 5 25555552
+SPAN 4 7 222
+ENDPART
+PART dazed FROM head
+SPAN 3 3 2.....2
+SPAN 2 4 66...266
+SPAN 2 5 .6....6.
+SPAN 4 7 5252
+ENDPART
+ANIM eve "Christmas Eve" 10
+# Ready to perform
+FRAME eve_0 2300 CLEAR KEY
 CEL snowman
-USE twig-l arm 1 14
-USE twig-r arm 15 15 FX
-USE lump body 5 18
-USE head head 7 8
-USE wool scarf 6 15
-USE nose carrot 4 12
-USE hat beanie 6 2
-FRAME morning 1000 FROM eve KEY
+USE twig-l arm 5 16
+PIVOT twig-l 6 3
+USE twig-r arm 19 17 FX
+PIVOT twig-r 1 3
+USE lump body 9 20
+PIVOT lump 7 9
+USE head head 11 10
+PIVOT head 5 8
+USE wool scarf 10 17
+PIVOT wool 4 2
+USE nose carrot 8 14
+PIVOT nose 2 1
+USE hat beanie 10 4
+PIVOT hat 5 7
+FRAME eve_1 320 FROM eve_0 INBETWEEN
+CEL snowman
+SWAP head closed
+FRAME eve_2 320 FROM eve_0 INBETWEEN
+# The runaway hat
+FRAME eve_3 580 FROM eve_0 KEY
+CEL snowman
+SWAP head closed
+AT head 12 11
+AT nose 10 16
+AT hat 11 4
+ROTATE twig-l -24
+ROTATE twig-r 25
+FRAME eve_4 420 FROM eve_0 BREAKDOWN
+CEL snowman
+SWAP head closed
+AT head 11 12
+AT nose 9 17
+AT hat 10 5
+ROTATE twig-l -33
+ROTATE twig-r 35
+AT wool 10 18
+FRAME eve_5 130 FROM eve_0 KEY
+CEL snowman
+SWAP head closed
+AT head 10 8
+AT nose 7 13
+AT hat 18 3
+ROTATE hat 30
+ROTATE twig-l 30
+ROTATE twig-r -40
+AT wool 9 16
+CEL props
+USE puff burst 2 13
+FRAME eve_6 300 FROM eve_0 BREAKDOWN
+CEL snowman
+SWAP head dazed
+AT hat 19 4
+ROTATE hat 62
+ROTATE twig-l -20
+ROTATE twig-r 52
+CEL props
+USE puff burst 0 11
+FRAME eve_7 430 FROM eve_0 KEY
+CEL snowman
+AT head 12 11
+AT nose 9 15
+AT hat 20 5
+ROTATE hat 44
+ROTATE twig-r 76
+FRAME eve_8 450 FROM eve_0 KEY
+CEL snowman
+AT head 13 11
+AT nose 10 15
+AT hat 20 6
+ROTATE hat 53
+ROTATE twig-r 92
+FRAME eve_9 250 FROM eve_0 BREAKDOWN
+CEL snowman
+AT hat 16 5
+ROTATE hat 16
+ROTATE twig-r 50
+FRAME eve_10 700 FROM eve_0 KEY
+CEL snowman
+AT hat 9 5
+ROTATE hat -14
+AT head 11 11
+AT nose 8 16
+SWAP head dazed
+FRAME eve_11 450 FROM eve_0 BREAKDOWN
+CEL snowman
+ROTATE hat 12
+ROTATE twig-l -13
+FRAME eve_12 1300 FROM eve_0 KEY
+# The frozen cocoa
+FRAME eve_13 620 FROM eve_0 KEY
+CEL snowman
+ROTATE twig-l -22
+CEL props
+USE cocoa mug 3 22
+FRAME eve_14 620 FROM eve_0 BREAKDOWN
+CEL snowman
+ROTATE twig-l -35
+CEL props
+USE cocoa mug 5 19
+USE vapor steam 6 12
+FRAME eve_15 670 FROM eve_0 KEY
+CEL snowman
+ROTATE twig-l -52
+ROTATE head -9
+AT nose 9 14
+CEL props
+USE cocoa mug 7 16
+USE vapor steam 8 8
+FRAME eve_16 1250 FROM eve_0 KEY
+CEL snowman
+ROTATE twig-l -54
+SWAP head closed
+ROTATE head -7
+AT nose 9 14
+CEL props
+USE cocoa mug 7 16
+FRAME eve_17 660 FROM eve_0 BREAKDOWN
+CEL snowman
+ROTATE twig-l -38
+ROTATE head 8
+CEL props
+USE cocoa mug 5 21
+PIVOT cocoa 3 3
+ROTATE cocoa 82
+FRAME eve_18 520 FROM eve_0 KEY
+CEL snowman
+ROTATE twig-l -36
+SWAP head dazed
+CEL props
+USE cocoa mug 5 18
+PIVOT cocoa 3 3
+ROTATE cocoa 140
+USE cube frozen 5 24
+FRAME eve_19 700 FROM eve_0 KEY
+CEL snowman
+ROTATE twig-l -15
+ROTATE twig-r 38
+CEL props
+USE cocoa mug 2 22
+USE cube frozen 21 22
+FRAME eve_20 1050 FROM eve_0 KEY
+CEL snowman
+ROTATE twig-r 65
+SWAP head dazed
+CEL props
+USE cocoa mug 2 22
+USE cube frozen 23 17
+FRAME eve_21 1300 FROM eve_0 KEY
+# The snowball audition
+FRAME eve_22 590 FROM eve_0 KEY
+CEL snowman
+ROTATE twig-l -19
+ROTATE twig-r 23
+CEL props
+USE ball-a snowball 3 18
+USE ball-b snowball 24 18
+FRAME eve_23 260 FROM eve_0 BREAKDOWN
+CEL snowman
+ROTATE twig-l -40
+ROTATE twig-r 20
+CEL props
+USE ball-a snowball 5 10
+USE ball-b snowball 25 20
+FRAME eve_24 320 FROM eve_0 KEY
+CEL snowman
+ROTATE twig-l -28
+ROTATE twig-r 40
+CEL props
+USE ball-a snowball 10 3
+USE ball-b snowball 25 13
+USE ball-c snowball 3 19
+FRAME eve_25 320 FROM eve_0 BREAKDOWN
+CEL snowman
+ROTATE twig-l -51
+ROTATE twig-r 44
+CEL props
+USE ball-a snowball 18 3
+USE ball-b snowball 21 4
+USE ball-c snowball 7 11
+FRAME eve_26 320 FROM eve_0 KEY
+CEL snowman
+ROTATE twig-l -31
+ROTATE twig-r 58
+CEL props
+USE ball-a snowball 25 12
+USE ball-b snowball 14 2
+USE ball-c snowball 9 4
+FRAME eve_27 260 FROM eve_0 BREAKDOWN
+CEL snowman
+ROTATE twig-l -26
+ROTATE twig-r 44
+ROTATE hat 10
+CEL props
+USE ball-a snowball 24 22
+USE ball-b snowball 8 9
+USE ball-c snowball 15 7
+FRAME eve_28 260 FROM eve_0 KEY
+CEL snowman
+SWAP head closed
+ROTATE hat -17
+AT hat 9 5
+ROTATE twig-l -37
+ROTATE twig-r 40
+CEL props
+USE ball-a snowball 26 25
+USE ball-c snowball 14 12
+USE puff burst 12 6
+FRAME eve_29 720 FROM eve_0 KEY
+CEL snowman
+SWAP head dazed
+ROTATE hat -9
+AT hat 10 5
+ROTATE twig-l -14
+ROTATE twig-r 23
+CEL props
+USE ball-a snowball 27 28
+USE ball-b snowball 1 28
+USE ball-c snowball 14 14
+FRAME eve_30 1030 FROM eve_0 KEY
+CEL snowman
+ROTATE hat -8
+AT hat 10 5
+SWAP head dazed
+CEL props
+USE ball-a snowball 26 29
+USE ball-b snowball 2 29
+USE ball-c snowball 15 16
+FRAME eve_31 1400 FROM eve_0 KEY
+
+ANIM morning "Christmas morning" 10
+FRAME morning_0 2300 FROM eve_0 KEY
 CEL snowman
 DROP nose
-SWAP twig-l bent
-AT twig-l 1 18
-SWAP twig-r bent
-AT twig-r 18 18
-FRAME newyear 1000 FROM morning KEY
+FRAME morning_1 320 FROM eve_1 INBETWEEN
 CEL snowman
-DROP hat
-USE party crown 7 4
+DROP nose
+FRAME morning_2 320 FROM eve_2 INBETWEEN
+CEL snowman
+DROP nose
+FRAME morning_3 580 FROM eve_3 KEY
+CEL snowman
+DROP nose
+FRAME morning_4 420 FROM eve_4 BREAKDOWN
+CEL snowman
+DROP nose
+FRAME morning_5 130 FROM eve_5 KEY
+CEL snowman
+DROP nose
+FRAME morning_6 300 FROM eve_6 BREAKDOWN
+CEL snowman
+DROP nose
+FRAME morning_7 430 FROM eve_7 KEY
+CEL snowman
+DROP nose
+FRAME morning_8 450 FROM eve_8 KEY
+CEL snowman
+DROP nose
+FRAME morning_9 250 FROM eve_9 BREAKDOWN
+CEL snowman
+DROP nose
+FRAME morning_10 700 FROM eve_10 KEY
+CEL snowman
+DROP nose
+FRAME morning_11 450 FROM eve_11 BREAKDOWN
+CEL snowman
+DROP nose
+FRAME morning_12 1300 FROM eve_12 KEY
+CEL snowman
+DROP nose
+FRAME morning_13 620 FROM eve_13 KEY
+CEL snowman
+DROP nose
+FRAME morning_14 620 FROM eve_14 BREAKDOWN
+CEL snowman
+DROP nose
+FRAME morning_15 670 FROM eve_15 KEY
+CEL snowman
+DROP nose
+FRAME morning_16 1250 FROM eve_16 KEY
+CEL snowman
+DROP nose
+FRAME morning_17 660 FROM eve_17 BREAKDOWN
+CEL snowman
+DROP nose
+FRAME morning_18 520 FROM eve_18 KEY
+CEL snowman
+DROP nose
+FRAME morning_19 700 FROM eve_19 KEY
+CEL snowman
+DROP nose
+FRAME morning_20 1050 FROM eve_20 KEY
+CEL snowman
+DROP nose
+FRAME morning_21 1300 FROM eve_21 KEY
+CEL snowman
+DROP nose
+FRAME morning_22 590 FROM eve_22 KEY
+CEL snowman
+DROP nose
+FRAME morning_23 260 FROM eve_23 BREAKDOWN
+CEL snowman
+DROP nose
+FRAME morning_24 320 FROM eve_24 KEY
+CEL snowman
+DROP nose
+FRAME morning_25 320 FROM eve_25 BREAKDOWN
+CEL snowman
+DROP nose
+FRAME morning_26 320 FROM eve_26 KEY
+CEL snowman
+DROP nose
+FRAME morning_27 260 FROM eve_27 BREAKDOWN
+CEL snowman
+DROP nose
+FRAME morning_28 260 FROM eve_28 KEY
+CEL snowman
+DROP nose
+FRAME morning_29 720 FROM eve_29 KEY
+CEL snowman
+DROP nose
+FRAME morning_30 1030 FROM eve_30 KEY
+CEL snowman
+DROP nose
+FRAME morning_31 1400 FROM eve_31 KEY
+CEL snowman
+DROP nose
+
+ANIM party "New Year’s crown" 10
+FRAME party_0 2300 FROM eve_0 KEY
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+AT hat 11 5
+FRAME party_1 320 FROM eve_1 INBETWEEN
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+AT hat 11 5
+FRAME party_2 320 FROM eve_2 INBETWEEN
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+AT hat 11 5
+FRAME party_3 580 FROM eve_3 KEY
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+FRAME party_4 420 FROM eve_4 BREAKDOWN
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+FRAME party_5 130 FROM eve_5 KEY
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+FRAME party_6 300 FROM eve_6 BREAKDOWN
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+FRAME party_7 430 FROM eve_7 KEY
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+FRAME party_8 450 FROM eve_8 KEY
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+FRAME party_9 250 FROM eve_9 BREAKDOWN
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+FRAME party_10 700 FROM eve_10 KEY
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+FRAME party_11 450 FROM eve_11 BREAKDOWN
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+AT hat 11 5
+FRAME party_12 1300 FROM eve_12 KEY
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+AT hat 11 5
+FRAME party_13 620 FROM eve_13 KEY
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+AT hat 11 5
+FRAME party_14 620 FROM eve_14 BREAKDOWN
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+AT hat 11 5
+FRAME party_15 670 FROM eve_15 KEY
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+AT hat 11 5
+FRAME party_16 1250 FROM eve_16 KEY
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+AT hat 11 5
+FRAME party_17 660 FROM eve_17 BREAKDOWN
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+AT hat 11 5
+FRAME party_18 520 FROM eve_18 KEY
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+AT hat 11 5
+FRAME party_19 700 FROM eve_19 KEY
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+AT hat 11 5
+FRAME party_20 1050 FROM eve_20 KEY
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+AT hat 11 5
+FRAME party_21 1300 FROM eve_21 KEY
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+AT hat 11 5
+FRAME party_22 590 FROM eve_22 KEY
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+AT hat 11 5
+FRAME party_23 260 FROM eve_23 BREAKDOWN
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+AT hat 11 5
+FRAME party_24 320 FROM eve_24 KEY
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+AT hat 11 5
+FRAME party_25 320 FROM eve_25 BREAKDOWN
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+AT hat 11 5
+FRAME party_26 320 FROM eve_26 KEY
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+AT hat 11 5
+FRAME party_27 260 FROM eve_27 BREAKDOWN
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+AT hat 11 5
+FRAME party_28 260 FROM eve_28 KEY
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+FRAME party_29 720 FROM eve_29 KEY
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+FRAME party_30 1030 FROM eve_30 KEY
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+FRAME party_31 1400 FROM eve_31 KEY
+CEL snowman
+DROP nose
+SWAP hat crown
+PIVOT hat 4 5
+AT hat 11 5
+
 BONE torso snowman lump PARENT -
 BONE head snowman head PARENT torso
 BONE scarf snowman wool PARENT torso
-BONE lhs snowman twig-l PARENT torso
-BONE rhs snowman twig-r PARENT torso
+BONE left-arm snowman twig-l PARENT torso
+BONE right-arm snowman twig-r PARENT torso
+BONE hat snowman hat PARENT head
+POSE wind-up "Sneeze wind-up" head=-8 left-arm=-25 right-arm=25 hat=0
+POSE juggling "Juggling reach" left-arm=-40 right-arm=42 hat=5
 END
