@@ -1,75 +1,62 @@
-define(['text!../img/common/height-proxies/catalog.json'], function (catalog) {
-    const shadowProfiles = JSON.parse(catalog);
+define(function () {
     const sharedTilesets = {oa: 'oa', oadungeon: 'oa', oaoverworld: 'oa'};
     const validMap = value => typeof value === 'string' && /^[a-zA-Z0-9_-]+$/.test(value);
 
     class MapAssets {
-        constructor(renderer, options = {}) {
+        constructor(renderer, loadMap, options = {}) {
             this.renderer = renderer;
+            this.loadMap = loadMap;
             this.document = options.document || document;
             this.navigator = options.navigator || navigator;
-            this.fetch = options.fetch || window.fetch.bind(window);
-            this.maps = new Set();
-            this.assets = new Set();
-            this.queue = [];
-            this.active = 0;
+            this.attempted = new Set();
         }
 
         static tilesetId(mapId) {
             return sharedTilesets[mapId] || mapId;
         }
 
-        static shadowProfile(mapId) {
-            const tileset = MapAssets.tilesetId(mapId);
-            return Object.hasOwn(shadowProfiles, tileset) ? shadowProfiles[tileset] : null;
-        }
-
-        static paths(mapId, renderer) {
-            if (!validMap(mapId)) return [];
-            const mobile = renderer.mobile || renderer.tablet;
-            const scales = renderer.upscaledRendering ? [1] : mobile ? [2] : [2, 3];
-            return ['maps/world_client_' + mapId + (mobile ? '.json' : '.js'),
-                ...scales.map(scale => 'img/' + scale + '/tilesheet_' + MapAssets.tilesetId(mapId) + '.png')];
+        configuration() {
+            const {mobile, tablet, upscaledRendering} = this.renderer;
+            return JSON.stringify([this.document.baseURI, Boolean(mobile || tablet), Boolean(upscaledRendering)]);
         }
 
         near(map, x, y) {
             const connection = this.navigator.connection;
             if (connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType || '')) return;
-            // Warm only nearby destinations, with a three-map budget per visit.
-            // No sessions, gate checks or gameplay requests are made speculatively.
-            const doors = Object.entries(map.doors).map(([tile, destination]) => {
-                const index = Number(tile) - 1;
-                return {destination, distance: Math.abs(index % map.width - x) + Math.abs(Math.floor(index / map.width) - y)};
-            }).filter(door => door.distance <= 8).sort((a, b) => a.distance - b.distance);
-            for (const {destination} of doors) {
+            if (this.prepared && !this.prepared.map.isLoaded && !this.prepared.map.loadError) return;
+
+            const configuration = this.configuration();
+            if (configuration !== this.lastConfiguration) {
+                this.attempted.clear();
+                this.lastConfiguration = configuration;
+            }
+            if (this.attempted.size >= 3) return;
+
+            let nearestMap;
+            let nearestDistance = 9;
+            for (const [tile, destination] of Object.entries(map.doors)) {
                 const mapId = destination.map;
-                if (this.maps.size >= 3) break;
-                if (!validMap(mapId) || mapId === map.mapId) continue;
-                const paths = MapAssets.paths(mapId, this.renderer);
-                const key = new URL(paths[0], this.document.baseURI).href;
-                if (this.maps.has(key)) continue;
-                this.maps.add(key);
-                for (const path of paths) {
-                    const url = new URL(path, this.document.baseURI).href;
-                    if (this.assets.has(url)) continue;
-                    this.assets.add(url);
-                    this.queue.push(url);
+                if (!validMap(mapId) || mapId === map.mapId || destination.http_redirect) continue;
+                const index = Number(tile) - 1;
+                const distance = Math.abs(index % map.width - x) + Math.abs(Math.floor(index / map.width) - y);
+                if (distance < nearestDistance) {
+                    nearestDistance = distance;
+                    nearestMap = mapId;
                 }
             }
-            this.drain();
+            if (!nearestMap || this.attempted.has(nearestMap)) return;
+
+            // Retain one destination, and spend at most three loads per map visit.
+            this.attempted.add(nearestMap);
+            this.prepared = {configuration, map: this.loadMap(nearestMap)};
         }
 
-        drain() {
-            while (this.active < 2 && this.queue.length) {
-                const url = this.queue.shift();
-                this.active++;
-                // Fill the normal HTTP cache so the next document and its workers
-                // reuse the same revision-scoped URLs. Never delay actual travel.
-                Promise.resolve().then(() => this.fetch(url, {cache: 'force-cache', credentials: 'same-origin', priority: 'low',
-                    ...(typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? {signal: AbortSignal.timeout(15000)} : {})}))
-                    .then(response => response.ok ? response.arrayBuffer() : undefined)
-                    .catch(() => {}) // A failed prefetch falls back to normal map loading.
-                    .finally(() => {this.active--; this.drain();});
+        take(mapId) {
+            const prepared = this.prepared;
+            this.prepared = null;
+            if (prepared?.configuration === this.configuration() &&
+                prepared.map.mapId === mapId && !prepared.map.loadError) {
+                return prepared.map;
             }
         }
     }
