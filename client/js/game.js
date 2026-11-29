@@ -6495,6 +6495,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.username = storage.data.player.name;
                 this.worldAmbience.clear();
                 this.previewTimeMode = undefined;
+                this.holidayPreviewClock = undefined;
                 this.localWorldTimeOverride = false;
                 WorldScenery.update(this.renderer, null, this);
                 this.audioManager.areas = [];
@@ -6666,6 +6667,12 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             },
 
             getWorldTime: function () {
+                const preview = this.holidayPreviewClock;
+                if (preview) return WorldTime.previewTime('cycle', 0, preview.hour) + Math.max(0, Date.now() - preview.startedAt);
+                return this.getLiveWorldTime();
+            },
+
+            getLiveWorldTime: function () {
                 const time = (this.serverTime || 0) + performance.now();
                 return this.localWorldTimeOverride
                     ? WorldTime.previewTime('cycle', time, this.localPreviewHour)
@@ -6680,7 +6687,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             canEnterDoorByTime: function (dest) {
                 if (this.storage?.data?.localAllowAllDoors === true) return true;
-                if (WorldTime.isInRange(this.getWorldTime(), dest.timeRange)) return true;
+                if (WorldTime.isInRange(this.getLiveWorldTime(), dest.timeRange)) return true;
                 this.showNotification(dest.time_message || dest.message || "This entrance is closed at this time of day.");
                 return false;
             },
@@ -7500,7 +7507,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                     // Refresh known entities too: activity may have changed while away.
                     // WHO/SPAWN replies share the existing per-player outgoing batch.
-                    const nearby = list.filter(id => !self.scriptedSequence?.ownsActor(id));
+                    const nearby = list.filter(id => !self.scriptedSequence?.ownsActor(id) && !self.client.holidayPreviewActors?.has(id));
                     if (nearby.length > 0) {
                         self.client.sendWho(nearby);
                     }
@@ -8438,6 +8445,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
                     self.client.onWorldAmbience(config => {
                         self.previewTimeMode = config?.previewTimeMode;
+                        self.holidayPreviewClock = config?.holidayPreviewClock;
                         self.worldAmbience.setConfig(config);
                         self.worldFx?.configure?.(config);
                         self.combatPrototype?.configure(config);
@@ -9244,6 +9252,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 axios.get(url).then(function (response) {
                     if (!isCurrent()) return;
                     if (response.data !== "") {
+                        if (response.data?.holidayPreviewQuestChanged) self.initAchievements();
+                        const reward = response.data?.holidayPreviewReward;
+                        if (reward) self.showQuestCompleteNotification(reward.name, null, 0, null, reward.item);
                         if (response.data?.activity === 'penguin-ice' && self.penguinCrossing) {
                             self.conversationHold.stop();
                             self.penguinCrossing.open();

@@ -7,6 +7,7 @@ define(['penguincrossing'], function (PenguinCrossing) {
         },
         update(renderer, config, game) {
             this.attach(renderer);
+            game?.client?.syncHolidayPreviewActors?.(config?.holidayPreviewActors || []);
             const previous = this.renderers.get(renderer), active = new Set();
             for (const extension of config?.rendererExtensions || []) {
                 if (!/^[a-z][a-z0-9-]*$/.test(extension.id) || !/^[a-z][a-z0-9-]*-worker\.js$/.test(extension.script)) continue;

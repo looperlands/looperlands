@@ -41,6 +41,8 @@ const minigame = require('../apps/minigame.js');
 const MinigameController = require('./minigamecontroller.js');
 const DialogueController = require('./dialoguecontroller.js');
 const {npcForPlayer} = require('./npcinteraction');
+const {installHolidayPreview, npcForPreview} = require('./holidaypreview');
+const HolidayPreviewDialogue = require('./holidaypreviewdialogue');
 const TileActionsController = require('./tileactionscontroller.js');
 const ActivityTracker = require('./activitytracker');
 const {buildActivityCatalog} = require('./activitycatalog');
@@ -259,14 +261,11 @@ WS.socketIOServer = Server.extend({
         });
 
         app.use(express.json())
-        require('./holidaypreview').installHolidayPreview(app, {
-            appUrl: APP_URL,
-            hasActiveSession: sessionId => {
-                const session = cache.get(sessionId);
-                const player = session?.entityId && self.worldsMap[session.mapId]?.getPlayerById(session.entityId);
-                return player?.hasEnteredGame && !player.disconnected;
-            }
-        });
+        function activePlayer(sessionId) {
+            const session = cache.get(sessionId);
+            return session?.entityId && self.worldsMap[session.mapId]?.getPlayerById(session.entityId);
+        }
+        installHolidayPreview(app, {appUrl: APP_URL, activePlayer});
         require('./worlddefinitions').definitions.installHttp(app, {cache, inventoryExchanges: this.inventoryExchanges,
             worlds: () => self.worldsMap, fieldGuide: this.fieldGuide});
         if (updates?.clients) {
@@ -313,6 +312,7 @@ WS.socketIOServer = Server.extend({
             const id = crypto.randomBytes(20).toString('hex');
             // this prevents failed logins not being able to login again
             body.isDirty = false;
+            if (!teleport) delete body.holidayPreview;
             //console.log("New Session", id, body);
             if (body.mapId === undefined) {
                 body.mapId = "main";
@@ -441,6 +441,8 @@ WS.socketIOServer = Server.extend({
             body.localDoorAccess = sessionData.localDoorAccess;
             // The browser can request a destination, never a different avatar form.
             body.avatar = sessionData.avatar;
+            const sourcePlayer = activePlayer(sessionId);
+            body.holidayPreview = sourcePlayer ? sourcePlayer.holidayPreview : sessionData.holidayPreview;
             delete body.map;
 
             let responseJson = await newSession(body, true);
@@ -719,11 +721,13 @@ WS.socketIOServer = Server.extend({
 
             // Loop over this.quests and check if they are completed / available by lookup at session game quest data
             let availableQuests = [];
-            let questStatus = sessionData?.gameData?.quests;
+            const preview = activePlayer(sessionId)?.holidayPreview;
+            const isPreview = quest => preview && quest.availabilityEvent === preview.pack;
+            const gameData = quest => isPreview(quest) ? preview.session.gameData : sessionData.gameData;
 
-            if (quests && questStatus) {
+            if (quests && (preview || sessionData.gameData?.quests)) {
                 _.each(quests?.questsByID, function (quest) {
-                    if (_.findIndex(questStatus.COMPLETED, {questKey: quest.id}) !== -1) {
+                    if (_.findIndex(gameData(quest).quests?.COMPLETED, {questKey: quest.id}) !== -1) {
 
                         availableQuests.push({
                             id: quest.id,
@@ -740,20 +744,21 @@ WS.socketIOServer = Server.extend({
                     }
                 });
                 _.each(quests?.questsByID, function (quest) {
-                    if (!require('./contentavailability').isAvailable(quest.availability)) return;
-                    if (_.findIndex(questStatus.COMPLETED, {questKey: quest.id}) !== -1) {
+                    const date = isPreview(quest) ? preview.date : undefined;
+                    if (!require('./contentavailability').isAvailable(quest.availability, date)) return;
+                    if (_.findIndex(gameData(quest).quests?.COMPLETED, {questKey: quest.id}) !== -1) {
                         return;
                     }
-                    if (_.findIndex(questStatus.IN_PROGRESS, {questKey: quest.id}) !== -1) {
+                    if (_.findIndex(gameData(quest).quests?.IN_PROGRESS, {questKey: quest.id}) !== -1) {
 
                         let progressCount = 0;
                         if (quest.eventType === "LOOT_ITEM") {
-                            let itemCount = sessionData.gameData.items[quest.target];
+                            let itemCount = gameData(quest).items?.[quest.target];
                             if (itemCount !== undefined) {
                                 progressCount = itemCount;
                             }
                         } else if (quest.eventType === "KILL_MOB") {
-                            let mobCount = sessionData.gameData.mobKills[quest.target];
+                            let mobCount = gameData(quest).mobKills?.[quest.target];
                             if (mobCount !== undefined) {
                                 progressCount = mobCount;
                             }
@@ -783,9 +788,10 @@ WS.socketIOServer = Server.extend({
             const mapsForQuest = require('./quests/questmaps').mapResolver(self.worldsMap, require('./worlddefinitions').definitions);
             for (const entry of availableQuests) {
                 const definition = quests.questsByID[entry.id];
+                if (isPreview(definition)) entry.name += ' (Preview)';
                 entry.mapIds = mapsForQuest(definition);
                 if (!definition.objectives) continue;
-                const progress = require('./quests/objectives').progress(sessionData.gameData, definition);
+                const progress = require('./quests/objectives').progress(gameData(definition), definition);
                 entry.objectives = progress.map(o => ({id: o.id, label: o.label || o.id, count: o.count, amount: o.amount || 1, done: o.done}));
                 entry.amount = progress.length; entry.progressCount = progress.filter(o => o.done).length;
                 entry.desc = progress.find(o => !o.done)?.label || (entry.status === 'COMPLETED' ? definition.endText : definition.inProgressText) || definition.startText;
@@ -1079,6 +1085,11 @@ WS.socketIOServer = Server.extend({
 
             const world = self.worldsMap[sessionData.mapId];
             const player = world?.getPlayerById(sessionData.entityId);
+            const previewNpc = npcForPreview(world, player, npcId, req.query.entityId);
+            if (previewNpc) {
+                const preview = new HolidayPreviewDialogue(player.holidayPreview, sessionData);
+                return res.status(202).json(await preview.talk(previewNpc) || '');
+            }
             const npc = npcForPlayer(world, player, npcId, req.query.entityId);
             if (!npc) return res.status(409).json({error: 'Move closer to this NPC to talk.'});
             const npcKey = npc.behaviorState?.key || 'placed:' + npc.id;
@@ -1109,6 +1120,7 @@ WS.socketIOServer = Server.extend({
             const session = cache.get(req.params.sessionId);
             const world = session && self.worldsMap[session.mapId];
             const player = world?.getPlayerById(session.entityId);
+            if (npcForPreview(world, player, req.params.npcId, req.query.entityId)) return res.sendStatus(204);
             const npc = npcForPlayer(world, player, req.params.npcId, req.query.entityId);
             if (!npc) return res.sendStatus(409);
             world.npcBehavior?.listen(player, npc.id, req.body?.active !== false);
@@ -1132,6 +1144,12 @@ WS.socketIOServer = Server.extend({
 
             const world = self.worldsMap[sessionData.mapId];
             const player = world?.getPlayerById(sessionData.entityId);
+            const previewNpc = npcForPreview(world, player, npcId, req.query.entityId);
+            if (previewNpc) {
+                const preview = new HolidayPreviewDialogue(player.holidayPreview, sessionData);
+                if (!preview.choose(previewNpc, gotoNode)) return res.sendStatus(409);
+                return res.status(200).json({});
+            }
             const npc = npcForPlayer(world, player, npcId, req.query.entityId);
             if (!npc) return res.sendStatus(409);
             const npcKey = npc.behaviorState?.key || 'placed:' + npc.id;

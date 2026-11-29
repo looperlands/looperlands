@@ -126,3 +126,15 @@ test('scene daylight hours blend dawn/dusk tints without changing the world cloc
     for (const hour of [0, 5, 7, 17, 19, 24]) expect(at(hour - .00001).darkness).toBeCloseTo(at(hour + .00001).darkness, 5);
     expect(WorldTime.atmosphereLight({...config, cycle: false}, 0)).toMatchObject({daylight: 1, darkness: expect.closeTo(.05), color: '#000000'});
 });
+
+
+test('the holiday clock advances without changing the clock used to check doors', () => {
+    const game = gameClock({now: 5000});
+    game.syncWorldTime(10 * minute);
+    game.holidayPreviewClock = {hour: 20, startedAt: Date.now() - 2000};
+    expect(game.getWorldTime()).toBeGreaterThan(50 * minute);
+    expect(game.getLiveWorldTime()).toBe(10 * minute);
+    expect(game.canEnterDoorByTime({timeRange: '03:00-05:00'})).toBe(true);
+    game.holidayPreviewClock = undefined;
+    expect(game.getWorldTime()).toBe(10 * minute);
+});

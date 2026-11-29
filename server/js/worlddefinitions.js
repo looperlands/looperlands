@@ -67,6 +67,10 @@ class WorldScenes {
     forget(player) {this.snapshots.delete(player); for (const entry of this.entries) entry.scene.forget?.(player);}
     packet(player) {
         const packet = {rendererExtensions: [], musicAreas: [], ambientSounds: []};
+        if (player?.holidayPreview) {
+            const {hour, startedAt} = player.holidayPreview;
+            packet.holidayPreviewClock = {hour, startedAt};
+        }
         for (const entry of this.entries) {
             const next = entry.scene.packet?.(player);
             if (!next) continue;

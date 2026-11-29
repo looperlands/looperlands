@@ -105,3 +105,22 @@ test('the registry loads custom events from its source root and starts patrols o
         expect(Availability.isAvailable(fresh.dialogues('one')[0].availability)).toBe(false);
     } finally {jest.useRealTimers(); fs.rmSync(root, {recursive: true, force: true});}
 });
+
+
+test('a preview projects seasonal actors and scenery for one player while the shared world stays on its own calendar', () => {
+    const {world, ordinary} = worldFixture();
+    const configured = event('christmas', '12-18', '12-29');
+    const live = Date.UTC(2026, 10, 29), preview = Date.UTC(2026, 11, 24);
+    const scene = new SeasonalScene(world, [configured], {createNpc,
+        isAvailable: (schedule, now = live) => Availability.isAvailable(schedule, now)});
+    const player = {holidayPreview: {pack: 'christmas', date: preview}};
+    const packet = scene.packet(player);
+    expect(packet.rendererExtensions).toHaveLength(3);
+    expect(packet.holidayPreviewActors).toHaveLength(1);
+    const [[id]] = packet.holidayPreviewActors;
+    expect(scene.previewNpc(player, id)).toMatchObject({x: 3, y: 3});
+    expect(scene.previewNpc({}, id)).toBeUndefined();
+    expect(scene.packet({})).toEqual({rendererExtensions: [], ambientSounds: []});
+    expect(world.npcs).toEqual({100: ordinary});
+    expect(scene.packet(player).holidayPreviewActors[0][0]).toBe(id);
+});

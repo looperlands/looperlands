@@ -57,28 +57,29 @@ function handleNPCQuests(source, cache, sessionId, npcId) {
     return response || "";
 }
 
-exports.newQuest = function (cache, sessionId, questID) {
+exports.newQuest = function (cache, sessionId, questID, options) {
     let sessionData = cache.get(sessionId);
-    let msgText = handoutQuest(questID, sessionData);
+    let msgText = handoutQuest(questID, sessionData, options);
     cache.set(sessionId, sessionData);
 
     return msgText;
 }
 
-exports.completeQuest = function (cache, sessionId, questID) {
+exports.completeQuest = function (cache, sessionId, questID, options = {}) {
     if (avatarHasCompletedQuest(questID, cache.get(sessionId).gameData.quests)) {
         return false;
     }
 
     let sessionData = cache.get(sessionId);
-    if (!questsByID[questID] || !onMap(questsByID[questID], sessionData) || !availability.isAvailable(questsByID[questID].availability)) return false;
+    if (!questsByID[questID] || !onMap(questsByID[questID], sessionData) || !availability.isAvailable(questsByID[questID].availability, options.now)) return false;
     if (!questState.hasChoices(sessionData.gameData, questsByID[questID].requiredChoices)) return false;
     if (questsByID[questID]?.objectives && !objectives.ready(sessionData.gameData, questsByID[questID])) return false;
-    if (!completeQuest(questID, sessionData)) return false;
+    if (!completeQuest(questID, sessionData, options)) return false;
     cache.set(sessionId, sessionData);
 
     let quest = questsByID[questID];
-    PlayerEventBroker.playerEventBrokers[sessionId]?.player.handleCompletedQuests([quest]);
+    const notify = options.notify || (() => PlayerEventBroker.playerEventBrokers[sessionId]?.player.handleCompletedQuests([quest]));
+    notify(quest);
     return quest.endText ?? null;
 }
 
@@ -163,10 +164,10 @@ function handleReturnToNpcQuests(quests, sessionData, npcId, cache, sessionId, b
     return null;
 }
 
-function handoutQuest(questID, sessionData) {
+function handoutQuest(questID, sessionData, {now, effects = dao} = {}) {
     let newQuest = questsByID[questID];
 
-    if (_.isEmpty(newQuest) || !onMap(newQuest, sessionData) || !availability.isAvailable(newQuest.availability)) {
+    if (_.isEmpty(newQuest) || !onMap(newQuest, sessionData) || !availability.isAvailable(newQuest.availability, now)) {
         return "";
     }
 
@@ -182,7 +183,7 @@ function handoutQuest(questID, sessionData) {
         return "";
     }
 
-    startQuest(sessionData, questID);
+    startQuest(sessionData, questID, effects);
 
     return newQuest.startText;
 }
@@ -203,8 +204,8 @@ function avatarHasCompletedQuest(questId, avatarQuests) {
     return questState.completed({quests: avatarQuests}, questId);
 }
 
-function startQuest(sessionData, questID) {
-    dao.setQuestStatus(sessionData.nftId, questID, STATES.IN_PROGRESS);
+function startQuest(sessionData, questID, effects) {
+    effects.setQuestStatus(sessionData.nftId, questID, STATES.IN_PROGRESS);
     let inProgressQuests = sessionData.gameData.quests[STATES.IN_PROGRESS];
     let questInCacheFormat = {questKey: questID, status: STATES.IN_PROGRESS};
     if (!inProgressQuests) {
@@ -214,7 +215,7 @@ function startQuest(sessionData, questID) {
     }
 }
 
-function completeQuest(questID, sessionData) {
+function completeQuest(questID, sessionData, options = {}) {
     if (_.isEmpty(sessionData?.gameData?.quests)) {
         return false;
     }
@@ -224,10 +225,10 @@ function completeQuest(questID, sessionData) {
     }
 
     const definition = questsByID[questID];
-    if (!onMap(definition, sessionData) || !availability.isAvailable(definition.availability)) return false;
+    if (!onMap(definition, sessionData) || !availability.isAvailable(definition.availability, options.now)) return false;
     if (!questState.hasChoices(sessionData.gameData, definition.requiredChoices)) return false;
     if (definition.objectives && !objectives.ready(sessionData.gameData, definition)) return false;
-    return eventConsumer.completeQuest(sessionData, questID, definition);
+    return eventConsumer.completeQuest(sessionData, questID, definition, options);
 }
 
 

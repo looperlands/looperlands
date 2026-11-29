@@ -151,6 +151,8 @@ module.exports = Player = Character.extend({
             self.avatarAppearance = self.avatarDefinition ? resolveAvatarAppearance(self.avatarDefinition, self.level) : null;
             self.playerClassModifiers = new PlayerClassModifiers(platformClient, self.nftId, playerCache.trait);
             self.mapId = playerCache.mapId;
+            self.holidayPreview = playerCache.holidayPreview;
+            delete playerCache.holidayPreview;
             try { await self.server.server.eventEquipment?.register(self); }
             catch (error) { self.connection.close('Event equipment service unavailable. Please reconnect.'); return; }
             if (self.disconnected) {

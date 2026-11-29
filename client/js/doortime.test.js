@@ -52,7 +52,7 @@ function entrance(dest, hour = 12) {
     const window = {location: {}, open: jest.fn(), sessionStorage: {setItem: jest.fn()}};
     let stop, visible = false;
     Object.assign(game, {
-        getWorldTime: () => at(hour), showNotification: jest.fn(), travelToMap: jest.fn(),
+        getLiveWorldTime: () => at(hour), showNotification: jest.fn(), travelToMap: jest.fn(),
         handleScene: jest.fn(), isItemAt: () => false, updatePos: jest.fn(),
         app: {isMapTransitionVisible: () => visible, setMapTransition: jest.fn(active => {visible = active;})},
         map: {isDoor: () => true, getDoorDestination: () => dest, getCurrentTrigger: () => undefined},
@@ -105,7 +105,7 @@ test('cross-map travel does not depend on browser storage', () => {
 test('hours are checked again if an ownership request finishes after closing', async () => {
     const {game, axios, stop} = entrance({map: 'main', nft: 'token', timeRange: '08:00-18:00'});
     stop();
-    game.getWorldTime = () => at(18);
+    game.getLiveWorldTime = () => at(18);
     for (let i = 0; i < 10; i++) await Promise.resolve();
     expect(axios.post).not.toHaveBeenCalled();
     expect(game.showNotification).toHaveBeenCalledWith('This entrance is closed at this time of day.');
@@ -151,7 +151,7 @@ test.each([true, false])('local door travel moves the player under cover and wai
     await travel.mock.results[0].value;
     expect(game.app.isMapTransitionVisible()).toBe(false);
     game.player.setGridPosition(10, 20);
-    game.getWorldTime = () => at(18);
+    game.getLiveWorldTime = () => at(18);
     stop();
     expect(travel).toHaveBeenCalledTimes(1);
     expect(game.client.sendTeleport).toHaveBeenCalledTimes(1);
