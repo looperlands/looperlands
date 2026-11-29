@@ -1,18 +1,9 @@
-FROM ubuntu:latest
+# The full Node image already includes the toolchain for native npm modules.
+FROM node:24.22.1-bookworm
 ENV NEW_RELIC_NO_CONFIG_FILE=true
 EXPOSE 443
 EXPOSE 8000
-ENV DEBIAN_FRONTEND noninteractive
-RUN apt -y update
-RUN apt -q -y install curl python3 make g++
-ENV NVM_DIR /usr/local/nvm
-ENV NODE_VERSION v24.22.1
-RUN mkdir -p /usr/local/nvm && apt-get update && echo "y" | apt-get install curl
-RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.1/install.sh | bash
-RUN /bin/bash -c "source $NVM_DIR/nvm.sh && nvm install $NODE_VERSION && nvm use --delete-prefix $NODE_VERSION"
-ENV NODE_PATH $NVM_DIR/versions/node/$NODE_VERSION/bin
-ENV PATH $NODE_PATH:$PATH
-ENV NODE_ENV production
+ENV NODE_ENV=production
 
 COPY . /opt/app
 WORKDIR /opt/app
