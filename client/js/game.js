@@ -236,6 +236,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     "nexanzombie4",
                     "nexanzombie5",
                     "nexanhazmat2",
+                    "m88ngardenfairy",
                     //m88n Mobs
                     "balloondogb",
                     "balloondogy",
@@ -353,6 +354,12 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     "m88npyromoebit",
                     "m88nxemoebit",
                     "m88nskorch",
+                    "m88nbabybearbrown",
+                    "m88nbabydeer",
+                    "m88nmommydeer",
+                    "m88ndaddydeer",
+                    "m88nbrownchicken",
+                    "m88ngraychicken",
                     //m88n's Mob Nexans
                     "nexan1",
                     "nexan2",
