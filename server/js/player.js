@@ -269,6 +269,11 @@ module.exports = Player = Character.extend({
             var emotion = Utils.sanitize(message[1]);
             if (!await self.server.server.pointsStore?.canEmote(self,emotion) && Object.hasOwn(Types.unlockableEmotions,emotion)) return;
             if (!Object.hasOwn(Types.emotions,emotion)) return;
+            if (emotion === 'midnightfirework') {
+                const now = Date.now();
+                if (now < self.nextFireworkAt) return;
+                self.nextFireworkAt = now + 2000;
+            }
             self.broadcastToZone(new Messages.Emote(self, emotion), false);
             let emoticon = Types.emotions[emotion];
             discord.sendMessage(`**${self.name}** ${emoticon}`);

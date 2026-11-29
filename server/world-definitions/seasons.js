@@ -13,6 +13,7 @@ function register(root, target) {
             const newYear = events.find(event => event.id === 'new-year');
             if (newYear) require('./new-year').register(target, newYear, maps);
         }
+        if (mapId === 'm88n') require('./new-year').registerChalice(target, events.find(event => event.id === 'new-year'));
         if (mapId === 'duckville') require('./penguin-puzzle').register(target);
         const protectedKeys = new Set(contract.registered(mapId).flatMap(event => event.requiredActors.map(actor => actor.key)));
         const dialogues = events.flatMap(event => event.actors.filter(actor => actor.greeting && !protectedKeys.has(actor.key)).map(actor => ({

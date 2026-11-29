@@ -969,8 +969,12 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
         },
 
         showAchievementNotification: function (questName, endText, xpReward, medal, reward) {
+            this.showRewardCelebration({questName, endText, xpReward, medal, reward});
+        },
+
+        showRewardCelebration: function (notice) {
             if (!this.questCelebration) this.questCelebration = new QuestCelebration(this);
-            this.questCelebration.show({questName, endText, xpReward, medal, reward});
+            this.questCelebration.show(notice);
         },
 
         displayUnlockedAchievement: function (id) {

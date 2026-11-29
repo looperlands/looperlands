@@ -29,4 +29,24 @@ function register(target, event, maps) {
     }
 }
 
-module.exports = {register};
+function registerChalice(target, event) {
+    const cup = event?.actors.find(actor => actor.key === 'new-year:chalice');
+    if (!cup) return;
+    const schedule = {...event.availability, enabled: event.enabled};
+    const glint = {id: 'new-year-chalice', script: 'new-year-chalice-worker.js', data: {x: cup.x, y: cup.y}};
+    target.register('m88n', {
+        id: 'new-year-toast',
+        createScene: world => ({
+            packet(player) {
+                if (!player || Math.abs(player.x - cup.x) > 24 || Math.abs(player.y - cup.y) > 20 ||
+                    !isAvailable(schedule, player.holidayPreview?.date)) return {};
+                const session = player.holidayPreview ? player.holidayPreview.session : world.server.cache.get(player.sessionId);
+                const choices = session?.gameData?.choices || [];
+                return choices.includes('new-year:toast-delivered') && !choices.includes('new-year:cup-raised')
+                    ? {rendererExtensions: [glint]} : {};
+            }
+        })
+    });
+}
+
+module.exports = {register, registerChalice};

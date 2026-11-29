@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "quests": [
+    {
+      "id": "NEW_YEAR_PIPS_TOAST",
+      "name": "Pip’s Toast",
+      "npc": 1800000014,
+      "level": 1,
+      "requiredLevel": 1,
+      "availabilityEvent": "new-year",
+      "returnToNpc": 1800000014,
+      "startText": "Pip has set the chipped golden cup on the near edge of the Champagne Lounge bar. Raise it for the lantern crew.",
+      "inProgressText": "Take the chipped cup from the bar in the downstairs Champagne Lounge and raise the toast.",
+      "endText": "Glasses ring out across the lounge as Pip pins on your badge.",
+      "requiredChoices": [
+        "new-year:toast-delivered",
+        "new-year:cup-raised"
+      ],
+      "reward": {
+        "item": 1800000015,
+        "amount": 1
+      },
+      "objectives": [
+        {
+          "id": "raise",
+          "label": "Raise Pip’s chipped golden cup for the crew.",
+          "eventType": "NPC_TALKED",
+          "target": 1800000014,
+          "npcKey": "new-year:chalice",
+          "requiredChoices": [
+            "new-year:cup-raised"
+          ]
+        }
+      ]
+    }
+  ]
+}

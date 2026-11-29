@@ -77,3 +77,15 @@ test.each([false,true])('invincibility follows active players and freezes with r
     observer.fx.pause();
     expect(rendered(observer,'invincibility-aura')).toBeNull();
 });
+
+test('nearby observers render First Snow at the impact and expire it after the gold sparks', () => {
+    const observer = setup(false);
+    const packet = {type:'hit', mapId:'world_main', id:1, effect:'seasonal/first-snow', seed:777, x:3, y:5};
+    observer.fx.receive(packet);
+    localNow += 550;
+    observer.fx.render(observer.renderer);
+    expect(rendered(observer,'pixel-fx')).toEqual([expect.objectContaining({effect:packet.effect,x:56,y:88,seed:777,time:550})]);
+    localNow += 200;
+    observer.fx.render(observer.renderer);
+    expect(rendered(observer,'pixel-fx')).toEqual([]);
+});

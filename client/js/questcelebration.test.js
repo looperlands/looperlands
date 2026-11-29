@@ -1,7 +1,7 @@
 const fs = require('fs'), vm = require('vm');
 function setup() {
     const node = () => ({children: [], style: {setProperty() {}}, classList: {toggle: jest.fn()},
-        setAttribute() {}, addEventListener() {}, append(...children) {this.children.push(...children);},
+        setAttribute() {}, listeners: {}, addEventListener(event, callback) {this.listeners[event] = callback;}, append(...children) {this.children.push(...children);},
         replaceChildren() {this.children = [];}, remove: jest.fn(), matches: () => false});
     let Celebration;
     const format = {append: jest.fn((el, source) => {el.textContent = source;})};
@@ -74,4 +74,20 @@ test('automatically dismisses after five seconds even while hovered, then advanc
     ui.close(); // Repeated dismissal must not delay the next notification.
     jest.advanceTimersByTime(220); expect(text(ui.root)).toContain('Next quest');
     jest.runAllTimers(); expect(ui.root.hidden).toBe(true);
+});
+
+test('queued seasonal celebration launches the first rocket once before dismissing', () => {
+    const {ui} = setup(), launch = jest.fn();
+    ui.show(notice);
+    ui.show({title:'Seasonal rewards unlocked!', questName:'First Snow & Midnight Firework', actionLabel:'Launch your first rocket', action:launch});
+    jest.advanceTimersByTime(5220);
+    expect(text(ui.root)).toContain('Seasonal rewards unlocked!');
+    jest.advanceTimersByTime(6000);
+    const action = ui.root.children.find(child => child.className === 'quest-action');
+    expect(action.textContent).toBe('Launch your first rocket');
+    action.listeners.click();
+    action.listeners.click();
+    expect(launch).toHaveBeenCalledTimes(1);
+    jest.runAllTimers();
+    expect(ui.root.hidden).toBe(true);
 });

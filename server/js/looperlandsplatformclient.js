@@ -450,10 +450,10 @@ class LooperLandsPlatformClient {
         return response.data;
     }
 
-    async setQuestsStatus(nftId, questKey, status) {
+    async setQuestsStatus(nftId, questKey, status, wallet) {
         try {
             const url = `/api/game/asset/quest`;
-            const data = {nftId, questKey, status};
+            const data = {nftId, questKey, status, ...(wallet ? {wallet} : {})};
             const response = await this.client.post(url, data);
             return response.data;
         } catch (error) {
@@ -535,6 +535,12 @@ class LooperLandsPlatformClient {
         } catch (error) {
             this.handleError(error);
         }
+    }
+
+    async claimChristmasSnowball(wallet) {
+        const url = `/api/game/wallet/${encodeURIComponent(wallet)}/christmas-snowball`;
+        const response = await this.client.post(url, {}, {timeout: 5000});
+        return response.data;
     }
 
     async getFreeRental(nftId, walletAddress) {

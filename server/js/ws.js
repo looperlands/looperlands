@@ -41,6 +41,7 @@ const minigame = require('../apps/minigame.js');
 const MinigameController = require('./minigamecontroller.js');
 const DialogueController = require('./dialoguecontroller.js');
 const {npcForPlayer} = require('./npcinteraction');
+const {visitChristmasPip} = require('./christmassnowball');
 const {installHolidayPreview, npcForPreview} = require('./holidaypreview');
 const HolidayPreviewDialogue = require('./holidaypreviewdialogue');
 const TileActionsController = require('./tileactionscontroller.js');
@@ -1093,6 +1094,9 @@ WS.socketIOServer = Server.extend({
             const npc = npcForPlayer(world, player, npcId, req.query.entityId);
             if (!npc) return res.status(409).json({error: 'Move closer to this NPC to talk.'});
             const npcKey = npc.behaviorState?.key || 'placed:' + npc.id;
+            void visitChristmasPip(player, npcKey, platformClient, message => {
+                if (!player.disconnected) world.sendNotifications(player, message);
+            });
             const behaviorDialogue = world.npcBehavior?.interact(player, npcId, npc.id);
             try {await player.playerEventBroker.npcTalked(npcId, '', npcKey);}
             catch (error) {return res.status(409).json({error: error.message});}

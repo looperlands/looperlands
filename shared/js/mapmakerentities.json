@@ -414,5 +414,61 @@
     "dialogue": [
       "Brin checks the dispatch slip against the stamp."
     ]
+  },
+  {
+    "id": "pips_chalice",
+    "kind": 1800000014,
+    "type": "npc",
+    "name": "Pip’s chipped chalice",
+    "builtin": false,
+    "sprite": {
+      "id": "pips_chalice",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle_down": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": -6
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "The rim catches the light. There is a tiny chip where Pip rests a thumb."
+    ]
+  },
+  {
+    "id": "pips_toast_badge",
+    "kind": 1800000015,
+    "type": "item",
+    "name": "Pip’s Toast Badge",
+    "builtin": false,
+    "sprite": {
+      "id": "item-pips_toast_badge",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Pip’s Toast Badge, pinned on after you raised the chipped cup at the Champagne Lounge.",
+      "consumable": false
+    },
+    "client": {
+      "showSparks": true
+    }
   }
 ]

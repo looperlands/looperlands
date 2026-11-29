@@ -1,4 +1,5 @@
 // Offline implementation of the platform contract. Catalog fixture is copied from the platform resources/points-store.json.
+const {badges, cosmetics} = require('./seasonalbadges');
 const catalog = require('../fixtures/points-store.json');
 const DailyPlay = require('./dailyplay');
 const Types = require('../../shared/js/gametypes');
@@ -51,6 +52,15 @@ function balance(client, state, wallet, now = Date.now()) {
     const earned = DailyPlay.present(client.wallet(state,key(wallet)).dailyPlay,now).points + entries.reduce((sum,row) => sum+Math.max(0,row.amount),0);
     const spent = entries.reduce((sum,row) => sum-Math.min(0,row.amount),0);
     return {earned,spent,available:earned-spent};
+}
+function awardBadge(client, state, wallet, badge) {
+    const data = account(client, state, wallet);
+    const owned = new Set(data.unlocks);
+    owned.add(badge);
+    if ([...badges.values()].every(id => owned.has(id))) {
+        for (const cosmetic of cosmetics) owned.add(cosmetic);
+    }
+    data.unlocks = [...owned];
 }
 function rewards(client,state,wallet) {
     const data = account(client,state,wallet);
@@ -116,4 +126,4 @@ function selectHit(client,state,wallet,hit) {
     data.selectedHit = hit;
     return rewards(client,state,wallet);
 }
-module.exports = {progress,record,overview,rewards,purchase,selectTitle,selectTrail,selectHit};
+module.exports = {awardBadge,progress,record,overview,rewards,purchase,selectTitle,selectTrail,selectHit};

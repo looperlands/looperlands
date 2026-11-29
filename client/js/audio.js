@@ -46,7 +46,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds'], 
                 // FISHING SOUNDS
                 "fishingfail", "fishingsuccess", "watersplash",
                 // BITCORN SOUNDS
-                "honk"
+                "honk", "toast-clink"
             ];
 
 

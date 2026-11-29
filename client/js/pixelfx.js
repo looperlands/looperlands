@@ -4,6 +4,7 @@ define(['../../shared/js/placedfxconfig'], function (Config) {
         'impacts/crit-hit': {duration:340, end:600, scale:.3},
         'impacts/hit-spark': {duration:240, end:450, scale:.4, palette:'electric'},
         'ice/snowflake-burst': {duration:400, end:1000, scale:.35},
+        'seasonal/first-snow': {duration:750, end:750, scale:1},
         'shadow/dark-explosion': {duration:450, end:1300, scale:.25},
     };
     class PixelFx {

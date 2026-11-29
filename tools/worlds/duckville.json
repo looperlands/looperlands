@@ -175,7 +175,7 @@
           ]
         },
         "solve": {
-          "text": "Pip writes “Quiet on purpose. Supervised by Nib.” The calf leans in and eats the corner of the report. “Some pilots prefer a verbal debrief,” says Pip, handing over a blue-ribbon present from the crew.",
+          "text": "Pip writes “Quiet on purpose. Supervised by Nib.” The calf leans in and eats the corner of the report. “Some pilots prefer a verbal debrief,” says Pip, handing over a blue-ribbon present from the crew. “Keep that. And come find us at the Champagne Lounge for the New Year’s toast.”",
           "actions": [
             {
               "type": "record_choice",
@@ -188,7 +188,7 @@
           ]
         },
         "epilogue": {
-          "text": "There’s a second line in the log. It says PERFECT in shaky capitals. Pip admits the calf helped with the P."
+          "text": "There’s a second line in the log. It says PERFECT in shaky capitals. Pip admits the calf helped with the P. “Nib and I will be at the Champagne Lounge for New Year. Save me a seat!”"
         },
         "hint-island": {
           "text": "“Nib was by the red chair southwest of the igloo. The bell is still in the runner groove near the parked sleigh. Do ask it what happened. Bells hate to be left out.”"

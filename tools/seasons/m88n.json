@@ -18,6 +18,14 @@
           "label": "Pip the watchkeeper",
           "x": 92,
           "y": 110
+        },
+        {
+          "key": "new-year:chalice",
+          "kind": "pips_chalice",
+          "label": "Pip’s chipped chalice",
+          "interactionLabel": "Inspect Pip’s cup",
+          "x": 93,
+          "y": 108
         }
       ],
       "decorations": [],
