@@ -2,6 +2,12 @@ const Types = require('../../shared/js/gametypes');
 const Availability = require('./contentavailability');
 const Utils = require('./utils');
 
+function actorState(placement) {
+    const {key, label, interactionLabel, idleAnimation} = placement;
+    return {key, label, activity: 'waiting', orientation: Types.Orientations.DOWN,
+        ...(interactionLabel ? {interactionLabel} : {}), ...(idleAnimation ? {idleAnimation} : {})};
+}
+
 // A map has one presentation packet for all seasonal events. Keeping composition
 // here prevents concurrent events from replacing each other's renderer state.
 class SeasonalScene {
@@ -36,8 +42,7 @@ class SeasonalScene {
                 let id;
                 do {id = this.allocateId();} while (this.world.entities[id]);
                 const npc = this.createNpc(id, Types.getKindFromString(placement.kind), placement.x, placement.y);
-                npc.behaviorState = {key: placement.key, label: placement.label, activity: 'waiting', orientation: Types.Orientations.DOWN,
-                    ...(placement.interactionLabel ? {interactionLabel: placement.interactionLabel} : {})};
+                npc.behaviorState = actorState(placement);
                 this.world.addEntity(npc);
                 this.world.npcs[npc.id] = npc;
                 this.actors.set(placement.key, npc);
@@ -67,9 +72,10 @@ class SeasonalScene {
     actorsForPreview(player) {
         const preview = player?.holidayPreview;
         if (!preview) return [];
-        const event = this.events.find(event => event.definition.id === preview.pack);
-        if (!event || !this.isAvailable(event.availability, preview.date)) return [];
-        return event.definition.actors.flatMap(placement => {
+        const placements = this.events.filter(({definition, availability}) =>
+            (definition.previewPack || definition.id) === preview.pack && this.isAvailable(availability, preview.date))
+            .flatMap(({definition}) => definition.actors);
+        return placements.flatMap(placement => {
             const live = this.actors.get(placement.key);
             if (live && this.world.npcs[live.id] === live) return [{actor: live, projected: false}];
             if (!this.world.isValidPosition(placement.x, placement.y)) return [];
@@ -77,8 +83,7 @@ class SeasonalScene {
                 let id;
                 do {id = this.allocateId();} while (this.world.entities[id]);
                 const actor = {id, kind: Types.getKindFromString(placement.kind), x: placement.x, y: placement.y,
-                    behaviorState: {key: placement.key, label: placement.label, orientation: Types.Orientations.DOWN,
-                        ...(placement.interactionLabel ? {interactionLabel: placement.interactionLabel} : {})}};
+                    behaviorState: actorState(placement)};
                 this.previewActors.set(placement.key, actor);
             }
             return [{actor: this.previewActors.get(placement.key), projected: true}];

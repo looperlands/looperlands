@@ -13,7 +13,206 @@
     }
   ],
   "rules": [],
-  "dialogues": [],
+  "dialogues": [
+    {
+      "id": "flurry_snowman_before_christmas",
+      "name": "Flurry McFlake",
+      "npc": 1800000014,
+      "key": "snowman-before-christmas:flurry",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "“Flurry McFlake. I run the market’s cold counter.” Flurry gestures at three buttons. “Everything here is below zero, including my takings.”",
+          "options": [
+            {
+              "text": "Is that carrot insured?",
+              "goto": "nose"
+            },
+            {
+              "text": "Can I get a hot cocoa?",
+              "goto": "cocoa"
+            },
+            {
+              "text": "Do you juggle for a living?",
+              "goto": "juggle"
+            },
+            {
+              "text": "Have you seen the sleigh?",
+              "goto": "sleigh"
+            }
+          ]
+        },
+        "nose": {
+          "text": "“Fully insured. The form says ‘detachable produce’. If anything happens, they send me a salad and a letter of condolence.”",
+          "options": [
+            {
+              "text": "One more question.",
+              "goto": "hello"
+            }
+          ]
+        },
+        "cocoa": {
+          "text": "“Yes, but drink it before I touch it. Last week I sold a traveller a mug of cocoa and a tiny brick. Same mug.”",
+          "options": [
+            {
+              "text": "One more question.",
+              "goto": "hello"
+            }
+          ]
+        },
+        "juggle": {
+          "text": "“I used to do four snowballs. The fourth one joined me at the waist. We agreed to call that a merger.”",
+          "options": [
+            {
+              "text": "One more question.",
+              "goto": "hello"
+            }
+          ]
+        },
+        "sleigh": {
+          "text": "“It flew over just after lunch. I waved both arms. One of them panicked and waved at the other.”",
+          "options": [
+            {
+              "text": "One more question.",
+              "goto": "hello"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "flurry_snowman_christmas_morning",
+      "name": "Flurry McFlake",
+      "npc": 1800000014,
+      "key": "snowman-christmas-morning:flurry",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "“Before you ask, yes. My nose did a runner.” Flurry points at the tracks. “I chased it exactly one tile. Personal best.”",
+          "options": [
+            {
+              "text": "What happened to your carrot?",
+              "goto": "nose"
+            },
+            {
+              "text": "How did you follow the tracks?",
+              "goto": "tracks"
+            },
+            {
+              "text": "Would you like a replacement?",
+              "goto": "replacement"
+            },
+            {
+              "text": "Still serving cocoa?",
+              "goto": "cocoa"
+            }
+          ]
+        },
+        "nose": {
+          "text": "“I heard hoofbeats, then someone said, ‘One for the road.’ I thought they meant a song.”",
+          "options": [
+            {
+              "text": "One more question.",
+              "goto": "hello"
+            }
+          ]
+        },
+        "tracks": {
+          "text": "“I used my highly developed sense of looking down. It’s been working overtime since Christmas Eve.”",
+          "options": [
+            {
+              "text": "One more question.",
+              "goto": "hello"
+            }
+          ]
+        },
+        "replacement": {
+          "text": "“Have you got a parsnip? I’d like to go undercover as a slightly less employable snowman.”",
+          "options": [
+            {
+              "text": "One more question.",
+              "goto": "hello"
+            }
+          ]
+        },
+        "cocoa": {
+          "text": "“Absolutely. I can’t smell it anymore, but the last customer used it to prop open a door. Five stars for structure.”",
+          "options": [
+            {
+              "text": "One more question.",
+              "goto": "hello"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "flurry_new_year",
+      "name": "Flurry McFlake",
+      "npc": 1800000014,
+      "key": "new-year:flurry",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "“Flurry McFlake, King of Whatever’s Left of the Snow.” The paper crown slips over one eye. “My first decree is to keep the receipts.”",
+          "options": [
+            {
+              "text": "Who gave you the crown?",
+              "goto": "crown"
+            },
+            {
+              "text": "Any New Year’s resolutions?",
+              "goto": "resolutions"
+            },
+            {
+              "text": "Are you going to Party Beach?",
+              "goto": "beach"
+            },
+            {
+              "text": "Did your carrot ever come back?",
+              "goto": "nose"
+            }
+          ]
+        },
+        "crown": {
+          "text": "“Found it in a cracker. Also found a comb, which was rather pointed criticism for a man made entirely of scalp.”",
+          "options": [
+            {
+              "text": "One more question.",
+              "goto": "hello"
+            }
+          ]
+        },
+        "resolutions": {
+          "text": "“Take up a warm hobby. So far I’ve narrowed it down to looking at a picture of a fireplace from a safe distance.”",
+          "options": [
+            {
+              "text": "One more question.",
+              "goto": "hello"
+            }
+          ]
+        },
+        "beach": {
+          "text": "“Fireworks sound grand. The last bang here was me sneezing my hat into a cabbage stall. Their cabbages got an encore.”",
+          "options": [
+            {
+              "text": "One more question.",
+              "goto": "hello"
+            }
+          ]
+        },
+        "nose": {
+          "text": "“No, but I sent it a Happy New Year card. Addressed to ‘The Carrot, Wherever It Thinks It’s Going’.”",
+          "options": [
+            {
+              "text": "One more question.",
+              "goto": "hello"
+            }
+          ]
+        }
+      }
+    }
+  ],
   "atmosphere": [
     {
       "sceneId": "624",

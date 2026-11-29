@@ -77,6 +77,16 @@ function previewVisitor(mapId, pack) {
         data: () => view.session, travel: map => {world = map;}};
 }
 
+test.each([
+    ['christmas', 'snowman-before-christmas:flurry', 'cocoa', 'a tiny brick'],
+    ['new-year', 'new-year:flurry', 'crown', 'Found it in a cracker']
+])('Flurry’s %s dialogue is available from the private preview', async (pack, key, choice, punchline) => {
+    jest.setSystemTime(new Date('2026-11-29T00:00:00Z'));
+    const player = previewVisitor('main', pack);
+    expect((await player.talk(key)).options.map(option => option.goto)).toContain(choice);
+    expect((await player.choose(key, choice)).text).toContain(punchline);
+});
+
 test.each(['live', 'preview'])('the %s flight report needs evidence from both maps and a demonstrated repair', async mode => {
     const preview = mode === 'preview';
     if (preview) jest.setSystemTime(new Date('2026-11-29T00:00:00Z'));

@@ -41,11 +41,14 @@ function point(point, label, map) {
     number(point.y, 0, map ? map.height - 1 : 100000, label + ' Y', true);
 }
 function actor(row) {
-    fields(row, ['key', 'kind', 'label', 'x', 'y', 'area', 'route', 'greeting', 'interactionLabel'], 'Seasonal actor');
+    fields(row, ['key', 'kind', 'label', 'x', 'y', 'area', 'route', 'greeting', 'interactionLabel', 'idleAnimation'], 'Seasonal actor');
     if (typeof row.key !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]{0,63}:[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(row.key)) fail('Actor keys need an event prefix and stable name, such as halloween:witch.');
     if (typeof row.kind !== 'string' || !Types.isNpc(Types.getKindFromString(row.kind))) fail('Choose a registered NPC kind.');
     text(row.label, 'Actor label'); point(row, 'Actor');
     if (row.interactionLabel !== undefined) text(row.interactionLabel, 'Interaction label', 40);
+    if (row.idleAnimation !== undefined && (typeof row.idleAnimation !== 'string' || !/^idle_[a-z0-9_]{1,40}$/.test(row.idleAnimation))) {
+        fail('Choose a named idle animation for the seasonal actor.');
+    }
     if (row.greeting !== undefined) {
         if (row.greeting !== '') require('../../shared/js/dialogueformat').validate(row.greeting, 'Actor greeting', 400);
     }
@@ -95,7 +98,7 @@ function validateDocument(document) {
     list(document.events, 10, 'Seasonal events');
     const ids = new Set(), keys = new Set();
     for (const event of document.events) {
-        fields(event, ['id', 'name', 'enabled', 'availability', 'actors', 'decorations', 'tiles', 'ambientSounds', 'parallax', 'textOverrides', 'weather'], 'Seasonal event');
+        fields(event, ['id', 'name', 'enabled', 'availability', 'actors', 'decorations', 'tiles', 'ambientSounds', 'parallax', 'textOverrides', 'weather', 'previewPack'], 'Seasonal event');
         if (typeof event.id !== 'string' || !/^[a-z][a-z0-9_-]{0,63}$/.test(event.id) || ['constructor', 'prototype'].includes(event.id) || ids.has(event.id)) fail('Seasonal events need unique safe IDs.');
         ids.add(event.id); text(event.name, 'Event name');
         if (event.textOverrides !== undefined && (!object(event.textOverrides) || Object.keys(event.textOverrides).length > 250 ||
@@ -130,6 +133,11 @@ function validateDocument(document) {
             if (!['string', 'number'].includes(typeof row.sceneId) || !/^[A-Za-z0-9_-]{1,100}$/.test(String(row.sceneId)) || scenes.has(String(row.sceneId))) fail('Use one layer group for each existing scene.');
             scenes.add(String(row.sceneId)); Environment.parallax({layers: row.layers});
             if (row.layers.some(layer => layer.placed || !['ground', 'foreground'].includes(layer.plane))) fail('Seasonal layers support continuous ground and foreground artwork.');
+        }
+    }
+    for (const event of document.events) {
+        if (event.previewPack !== undefined && (!ids.has(event.previewPack) || event.previewPack === event.id)) {
+            fail('Choose another event on this map as the preview pack.');
         }
     }
     if (document.events.reduce((count, event) => count + event.decorations.length, 0) > 512) fail('Use at most 512 decorations across this map\'s seasonal events.');
