@@ -1,10 +1,10 @@
 const fs = require('fs');
 const vm = require('vm');
 
-function fixture(connection = {}) {
+function fixture(connection = {}, catalog = require('../img/common/height-proxies/catalog.json')) {
     let MapAssets;
     vm.runInNewContext(fs.readFileSync(require.resolve('./mapassets'), 'utf8'), {
-        define: factory => {MapAssets = factory();},
+        define: (_, factory) => {MapAssets = factory(JSON.stringify(catalog));},
     });
     const loadMap = jest.fn(mapId => ({mapId, isLoaded: false}));
     const document = {baseURI: 'https://game.test/_client/old/'};
@@ -50,4 +50,15 @@ test.each(['revision', 'renderer', 'failure'])('discards a prepared map after a 
     if (change === 'renderer') renderer.mobile = true;
     if (change === 'failure') loadMap.mock.results[0].value.loadError = new Error('offline');
     expect(preloader.take('duckville')).toBeUndefined();
+});
+
+test('map scenery uses the registered tilesheet profile and its optional paint mask', () => {
+    const {MapAssets} = fixture();
+    expect(MapAssets.shadowProfile('main')).toEqual({height: 'main.png', paint: 'main-baked-shadows.png'});
+    expect(MapAssets.shadowProfile('duckville')).toEqual({height: 'duckville.png'});
+    expect(MapAssets.shadowProfile('m88n')).toEqual({height: 'm88n.png'});
+    expect(MapAssets.shadowProfile('unprofiled')).toBeNull();
+    const shared = fixture({}, {oa: {height: 'oa.png'}});
+    expect(shared.MapAssets.shadowProfile('oadungeon')).toBe(shared.MapAssets.shadowProfile('oaoverworld'));
+    expect(shared.MapAssets.shadowProfile('toString')).toBeNull();
 });
