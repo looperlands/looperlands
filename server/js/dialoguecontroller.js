@@ -14,7 +14,7 @@ class DialogueController {
 
     }
 
-    findDialogueTree(mapId, npcId, npcKey) {
+    findDialogueTree(mapId, npcId, npcKey, now) {
         try {
             const dialogues = this.dialogueTrees[mapId] || definitions.dialogues(mapId);
             if (dialogues === null || dialogues === undefined) {
@@ -23,7 +23,7 @@ class DialogueController {
 
             for (let i = 0; i < dialogues.length; i++) {
                 const dialogue = dialogues[i];
-                if (!availability.isAvailable(dialogue.availability)) continue;
+                if (!availability.isAvailable(dialogue.availability, now)) continue;
                 if (parseInt(dialogue.npc) === parseInt(npcId) && (!dialogue.key || dialogue.key === npcKey)) {
                     return dialogue;
                 }

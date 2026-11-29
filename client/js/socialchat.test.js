@@ -24,7 +24,7 @@ function chat({openHoliday = jest.fn(), ...globals} = {}) {
     Object.assign(instance, {
         overlayMessages: [], me: {id: 'alice', mapId: 'main'}, people: new Map(), histories: new Map(), drafts: new Map(), attachments: new Map(), giftRetries: new Map(), pending: new Map(), unread: new Map(), publicUnread: new Map(), avatarSources: new Map(),
         connected: true, tab: 'world', target: '', players: [{id: 'bob'}],
-        app: {game: {client: {sessionId: 'game-session', connection: {connected: true}, sendChatGift: jest.fn(), sendSocialChat: jest.fn()}}},
+        app: {hideChat: jest.fn(), game: {showNotification: jest.fn(), initAchievements: jest.fn(), client: {sessionId: 'game-session', connection: {connected: true}, sendChatGift: jest.fn(), sendSocialChat: jest.fn()}}},
         renderMessages: jest.fn(), renderBadges: jest.fn(), renderComposerState: jest.fn(), clearError: jest.fn(), error: jest.fn()
     });
     const input = {value: ''}; instance.node = () => input;
@@ -380,7 +380,7 @@ test('chat identity keeps the title below ENS and avoids repeating a title used 
 });
 
 
-test.each([[' /holiday CHRISTMAS ', 'christmas'], ['/holiday new-year', 'new-year']])(
+test.each([[' /holiday CHRISTMAS ', 'christmas'], ['/holiday new-year', 'new-year'], ['/holiday off', 'off']])(
     '%s opens a private preview without publishing to chat', (command, pack) => {
         const openHoliday = jest.fn();
         const {instance, input} = chat({openHoliday});
@@ -395,6 +395,6 @@ test('an invalid holiday command stays private and shows usage', () => {
     const {instance, input} = chat();
     input.value = '/holiday halloween';
     instance.send();
-    expect(instance.error).toHaveBeenCalledWith('Use /holiday christmas or /holiday new-year.');
+    expect(instance.error).toHaveBeenCalledWith('Use /holiday christmas, /holiday new-year or /holiday off.');
     expect(instance.app.game.client.sendSocialChat).not.toHaveBeenCalled();
 });

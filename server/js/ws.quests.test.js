@@ -6,7 +6,7 @@ const source = fs.readFileSync(require.resolve('./ws'), 'utf8');
 const start = source.indexOf('        app.get("/session/:sessionId/quests"');
 const end = source.indexOf('        app.get("/session/:sessionId/owns/', start);
 
-function request(session = true, unavailable = false, objectiveQuest = false) {
+function request(session = true, unavailable = false, objectiveQuest = false, preview) {
     let handler;
     const definitions = [
         {id: 'finished', npc: 1},
@@ -24,9 +24,12 @@ function request(session = true, unavailable = false, objectiveQuest = false) {
             objectives: [{id: 'evidence', eventType: 'NPC_TALKED', target: 1}], requiredChoices: ['identified']});
         data.gameData.choices = ['quest-progress:active:evidence:1'];
     }
+    if (preview) Object.assign(definitions[1], {name: 'Holiday quest', availabilityEvent: 'christmas',
+        availability: {annual: {start: '12-18', end: '12-29'}}});
     vm.runInNewContext(source.slice(start, end), {
         app: {get: (url, callback) => {handler = callback;}}, _,
         cache: {get: () => session ? data : undefined},
+        activePlayer: () => preview && {holidayPreview: preview},
         quests: {questsByID: Object.fromEntries(definitions.map(quest => [quest.id, quest]))},
         self: {worldsMap: {main: {npcs: {giver: {kind: 1}}}, farm: {npcs: {giver: {kind: 2}}}}},
         require: path => path === './worlddefinitions' ? {definitions: {maps: new Map()}} : require(path)
@@ -63,4 +66,13 @@ test('finished objectives keep the reporting instruction until the quest itself 
     await route.run();
     const quest = route.res.json.mock.calls[0][0].find(entry => entry.id === 'active');
     expect(quest).toMatchObject({status: 'IN_PROGRESS', progressCount: 1, amount: 1, desc: 'Tell the witch which suspect is the ghost.'});
+});
+
+
+test('the preview journal uses its own date and temporary quest counts', async () => {
+    const route = request(true, false, false, {pack: 'christmas', date: Date.UTC(2026, 11, 24),
+        session: {gameData: {quests: {IN_PROGRESS: [{questKey: 'active'}]}, mobKills: {rat: 1}}}});
+    await route.run();
+    const entry = route.res.json.mock.calls[0][0].find(quest => quest.id === 'active');
+    expect(entry).toMatchObject({name: 'Holiday quest (Preview)', status: 'IN_PROGRESS', progressCount: 1, amount: 3});
 });

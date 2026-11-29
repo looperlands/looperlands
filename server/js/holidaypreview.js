@@ -1,64 +1,46 @@
-const {createHmac, randomUUID, timingSafeEqual} = require('node:crypto');
-
-const ticketLifetime = 60_000;
-const sign = (password, payload) => createHmac('sha256', password).update(payload).digest();
-
-function originFor(value) {
-    if (!value) return null;
-    try {
-        const url = new URL(value);
-        if (url.username || url.password || url.pathname !== '/' || url.search || url.hash) return null;
-        if (url.protocol === 'https:' || (url.protocol === 'http:' && url.hostname === '127.0.0.1')) return url.origin;
-    } catch (_) { return null; }
-    return null;
-}
-
-function issueTicket(password, issuer, audience) {
-    const payload = Buffer.from(JSON.stringify({issuer, audience, expires: Date.now() + ticketLifetime, id: randomUUID()})).toString('base64url');
-    return payload + '.' + sign(password, payload).toString('base64url');
-}
-
-function createTicketAdmission(password, audience) {
-    const used = new Map();
-    return (ticket, issuer) => {
-        if (!issuer || typeof ticket !== 'string') return false;
-        const match = ticket.match(/^([\w-]{1,1200})\.([\w-]{43})$/);
-        if (!match || !timingSafeEqual(sign(password, match[1]), Buffer.from(match[2], 'base64url'))) return false;
-
-        let claims;
-        try { claims = JSON.parse(Buffer.from(match[1], 'base64url').toString()); }
-        catch (_) { return false; }
-        const {issuer: origin, audience: destination, expires, id} = claims || {};
-        const now = Date.now();
-        if (origin !== issuer || destination !== audience || !Number.isInteger(expires) ||
-            expires <= now || typeof id !== 'string') return false;
-        for (const [redeemed, until] of used) if (until <= now) used.delete(redeemed);
-        if (used.has(id)) return false;
-        used.set(id, expires);
-        return true;
-    };
-}
+const packs = new Map([
+    ['christmas', {day: 24, hour: 12, label: 'Christmas preview'}],
+    ['new-year', {day: 31, hour: 20, label: 'New Year preview'}]
+]);
 
 function isHolidayCommand(text) {
     return typeof text === 'string' && /^\s*\/holiday(?:\s|$)/i.test(text);
 }
 
-function installHolidayPreview(app, {appUrl, hasActiveSession, env = process.env}) {
-    const issuer = originFor(appUrl);
-    const password = env.HOLIDAY_PREVIEW_PASSWORD;
-    const audiences = new Map([
-        ['christmas', originFor(env.HOLIDAY_PREVIEW_CHRISTMAS_URL)],
-        ['new-year', originFor(env.HOLIDAY_PREVIEW_NEW_YEAR_URL)]
-    ]);
-    if (!issuer || !password || password.length < 32 || ![...audiences.values()].some(Boolean)) return;
+function select(player, pack, year = new Date().getUTCFullYear()) {
+    if (pack === 'off') {
+        player.holidayPreview = null;
+        return {label: 'Holiday preview ended.'};
+    }
+    const mode = packs.get(pack);
+    if (!mode) return null;
+    if (player.holidayPreview?.pack !== pack) {
+        player.holidayPreview = {pack, date: Date.UTC(year, 11, mode.day), hour: mode.hour,
+            session: {gameData: {choices: [], quests: {}, items: {}, mobKills: {}}}};
+    }
+    player.holidayPreview.startedAt = Date.now();
+    return {label: mode.label + ' active for this session.'};
+}
+
+function installHolidayPreview(app, {appUrl, activePlayer}) {
+    const origin = new URL(appUrl).origin;
     app.post('/session/:sessionId/holiday-preview', (req, res) => {
         res.set('Cache-Control', 'no-store');
-        if (req.headers.origin !== issuer || !hasActiveSession(req.params.sessionId)) return res.sendStatus(403);
-
-        const audience = audiences.get(req.body?.pack);
-        if (!audience || audience === issuer) return res.sendStatus(404);
-        res.json({url: audience + '/holiday/join', ticket: issueTicket(password, issuer, audience)});
+        if (req.headers.origin !== origin) return res.sendStatus(403);
+        const player = activePlayer(req.params.sessionId);
+        if (!player?.hasEnteredGame || player.disconnected) return res.sendStatus(403);
+        const preview = select(player, req.body?.pack);
+        if (!preview) return res.sendStatus(400);
+        return res.json(preview);
     });
 }
 
-module.exports = {installHolidayPreview, createTicketAdmission, isHolidayCommand};
+function npcForPreview(world, player, kind, entityId) {
+    if (!player?.hasEnteredGame || player.isDead || player.disconnected || !player.holidayPreview || entityId === undefined) return null;
+    const scene = world?.scenes?.get('seasonal-content');
+    const npc = scene?.previewNpc(player, entityId);
+    if (npc && Number(kind) === npc.kind && Math.abs(player.x - npc.x) + Math.abs(player.y - npc.y) <= 5) return npc;
+    return null;
+}
+
+module.exports = {installHolidayPreview, isHolidayCommand, npcForPreview};

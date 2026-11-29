@@ -32,3 +32,14 @@ test('island updates preserve a visitor’s crossing until the seasonal board di
     expect(game.penguinCrossing).toBeNull();
     expect(renderer.setExtensionData).toHaveBeenCalledWith(sign.id, null);
 });
+
+
+test('world packets pass the current preview actors to the active game client', () => {
+    const scenery = setup(), renderer = {registerExtension: jest.fn(), setExtensionData: jest.fn()};
+    const game = {client: {syncHolidayPreviewActors: jest.fn()}};
+    const actor = [1234, 'winter_pip', 12, 34, false, {label: 'Pip'}];
+    scenery.update(renderer, {holidayPreviewActors: [actor]}, game);
+    expect(game.client.syncHolidayPreviewActors).toHaveBeenLastCalledWith([actor]);
+    scenery.update(renderer, {}, game);
+    expect(game.client.syncHolidayPreviewActors).toHaveBeenLastCalledWith([]);
+});

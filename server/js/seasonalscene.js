@@ -13,6 +13,7 @@ class SeasonalScene {
         this.allocateId = options.allocateId || Utils.getID;
         this.presentation = options.presentation || {prefix: 'seasonal', script: 'seasonal-parallax-worker.js', namespaceSounds: true};
         this.actors = new Map();
+        this.previewActors = new Map();
         for (const event of this.events) {
             Availability.validate(event.availability);
             require('../../client/js/ambientconfig').validate(event.definition.ambientSounds, world.map);
@@ -63,15 +64,42 @@ class SeasonalScene {
         }
     }
 
-    packet() {
-        const active = this.events.filter(event => this.isAvailable(event.availability)).map(event => event.definition);
+    actorsForPreview(player) {
+        const preview = player?.holidayPreview;
+        if (!preview) return [];
+        const event = this.events.find(event => event.definition.id === preview.pack);
+        if (!event || !this.isAvailable(event.availability, preview.date)) return [];
+        return event.definition.actors.flatMap(placement => {
+            const live = this.actors.get(placement.key);
+            if (live && this.world.npcs[live.id] === live) return [{actor: live, projected: false}];
+            if (!this.world.isValidPosition(placement.x, placement.y)) return [];
+            if (!this.previewActors.has(placement.key)) {
+                let id;
+                do {id = this.allocateId();} while (this.world.entities[id]);
+                const actor = {id, kind: Types.getKindFromString(placement.kind), x: placement.x, y: placement.y,
+                    behaviorState: {key: placement.key, label: placement.label, orientation: Types.Orientations.DOWN,
+                        ...(placement.interactionLabel ? {interactionLabel: placement.interactionLabel} : {})}};
+                this.previewActors.set(placement.key, actor);
+            }
+            return [{actor: this.previewActors.get(placement.key), projected: true}];
+        });
+    }
+
+    previewNpc(player, id) {
+        return this.actorsForPreview(player).find(({actor}) => String(actor.id) === String(id))?.actor;
+    }
+
+    packet(player) {
+        const active = this.events.filter(event => this.isAvailable(event.availability, player?.holidayPreview?.date)).map(event => event.definition);
         if (!active.length) return {rendererExtensions: [], ambientSounds: []};
         const scenes = (this.world.map.scenes || []).flatMap(({id, x, y, w, h}) => {
             const layers = active.flatMap(event => event.parallax.find(row => String(row.sceneId) === String(id))?.layers || []);
             return layers.length ? [{id, x, y, w, h, layers}] : [];
         });
         const weather = active.flatMap(event => event.weather ? [event.weather] : []);
-        return {rendererExtensions: [
+        const actors = this.actorsForPreview(player).filter(({projected}) => projected).map(({actor}) =>
+            [actor.id, actor.kind, actor.x, actor.y, false, actor.behaviorState]);
+        return {...(actors.length ? {holidayPreviewActors: actors} : {}), rendererExtensions: [
             {id: 'seasonal-decorations', script: 'seasonal-decorations-worker.js', data: {
                 decorations: active.flatMap(event => event.decorations), tiles: active.flatMap(event => event.tiles)
             }},

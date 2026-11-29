@@ -235,14 +235,19 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
 
         async openHolidayPreview(pack) {
             if (!pack) {
-                this.error('Use /holiday christmas or /holiday new-year.');
+                this.error('Use /holiday christmas, /holiday new-year or /holiday off.');
                 return;
             }
             this.openingHolidayPreview = true;
             this.clearError();
             this.renderComposerState();
             try {
-                await holidayPreview.open(this.app.game.client.sessionId, pack);
+                const message = await holidayPreview.open(this.app.game.client.sessionId, pack);
+                this.node('chatinput').value = '';
+                this.saveDraft();
+                this.app.hideChat();
+                this.app.game.showNotification(message);
+                this.app.game.initAchievements();
             } catch (error) {
                 this.error(error.message);
             } finally {

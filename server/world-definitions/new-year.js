@@ -19,9 +19,10 @@ function register(target, event, maps) {
         target.register(mapId, {
             id: 'new-year',
             createScene: () => ({
-                packet() {
-                    if (!isAvailable(schedule)) return {};
-                    return {rendererExtensions: isAvailable(celebrationDays) ? celebration : beach};
+                packet(player) {
+                    const date = player?.holidayPreview?.date;
+                    if (!isAvailable(schedule, date)) return {};
+                    return {rendererExtensions: isAvailable(celebrationDays, date) ? celebration : beach};
                 }
             })
         });

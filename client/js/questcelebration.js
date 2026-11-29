@@ -91,7 +91,7 @@ define(['cardartwork', '../../shared/js/dialogueformat'], function (CardArtwork,
                         animations: metadata?.animationData}], null, {slot: true});
                 }
                 card.append(art, node('span', 'quest-quantity', '\u00d7' + Number(reward.amount).toLocaleString('en-US')),
-                    node('h4', 'quest-item-name', reward.name || kind || 'Item'), node('p', 'quest-received', 'Added to inventory'));
+                    node('h4', 'quest-item-name', reward.name || kind || 'Item'), node('p', 'quest-received', reward.preview ? 'Preview reward' : 'Added to inventory'));
                 content.append(card);
             }
             this.root.append(close, content);

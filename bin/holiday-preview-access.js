@@ -1,6 +1,5 @@
 const crypto = require('node:crypto');
 const express = require('express');
-const {createTicketAdmission} = require('../server/js/holidaypreview');
 
 const duration = 8 * 60 * 60 * 1000;
 const digest = value => crypto.createHash('sha256').update(value).digest();
@@ -28,7 +27,6 @@ function createAccess(origin, password) {
     // Loopback previews on different ports also need separate browser cookies.
     const cookie = (secure ? '__Host-' : '') + 'holiday_preview_' + digest(origin).toString('hex').slice(0, 12);
     const prefix = cookie + '=';
-    const acceptTicket = createTicketAdmission(password, origin);
 
     function allowed(req) {
         if (req.headers.origin && req.headers.origin !== origin) return false;
@@ -57,12 +55,6 @@ function createAccess(origin, password) {
             }
             grant(res);
             res.redirect(303, '/holiday/');
-        });
-        app.post('/holiday/join', express.urlencoded({extended: false, limit: '2kb'}), (req, res) => {
-            if (!acceptTicket(req.body?.ticket, req.headers.origin)) return res.sendStatus(403);
-            grant(res);
-            // Let a navigation from another site finish before the strict cookie is needed.
-            res.type('html').send('<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/holiday/"><title>Opening LooperLands preview</title><a href="/holiday/">Open the holiday preview</a>');
         });
         app.use((req, res, next) => {
             if (allowed(req)) return next();

@@ -10,6 +10,7 @@ jest.mock('../js/looperlandsplatformclient', () => ({LooperLandsPlatformClient: 
 const path = require('path');
 const {definitions} = require('../js/worlddefinitions');
 const DialogueController = require('../js/dialoguecontroller');
+const HolidayPreviewDialogue = require('../js/holidaypreviewdialogue');
 const {PlayerEventBroker} = require('../js/quests/playereventbroker');
 const quests = require('../js/quests/quests');
 const Types = require('../../shared/js/gametypes');
@@ -56,8 +57,30 @@ function visitor(mapId) {
     };
 }
 
-test('the flight report needs evidence from both maps and a demonstrated repair', async () => {
-    const player = visitor('duckville');
+function previewVisitor(mapId, pack) {
+    let world = mapId;
+    const view = {pack, date: Date.parse(pack === 'christmas' ? '2026-12-24T12:00:00Z' : '2026-12-31T20:00:00Z'),
+        session: {gameData: {quests: {}, choices: [], items: {}, mobKills: {}}}};
+    const interaction = key => ({
+        dialogue: new HolidayPreviewDialogue(view, {mapId: world, xp: 1}),
+        npc: {kind: definitions.dialogues(world).find(tree => tree.key === key).npc, behaviorState: {key}}
+    });
+    const talk = key => {
+        const {dialogue, npc} = interaction(key);
+        return dialogue.talk(npc);
+    };
+    const go = (key, node) => {
+        const {dialogue, npc} = interaction(key);
+        return dialogue.choose(npc, node);
+    };
+    return {talk, go, choose: (key, node) => {expect(go(key, node)).toBe(true); return talk(key);},
+        data: () => view.session, travel: map => {world = map;}};
+}
+
+test.each(['live', 'preview'])('the %s flight report needs evidence from both maps and a demonstrated repair', async mode => {
+    const preview = mode === 'preview';
+    if (preview) jest.setSystemTime(new Date('2026-11-29T00:00:00Z'));
+    const player = preview ? previewVisitor('duckville', 'christmas') : visitor('duckville');
     const pip = 'christmas:pip', nib = 'christmas:nib', bell = 'christmas:bell';
     await player.talk(bell);
     expect(player.go(bell, 'wool')).toBe(false);
@@ -107,19 +130,26 @@ test('the flight report needs evidence from both maps and a demonstrated repair'
     await player.choose(pip, 'theories');
     await player.choose(pip, 'wrong');
     expect(quests.hasCompletedQuest(silentLanding, player.data())).toBe(false);
-    expect(player.tryComplete()).toBe(false);
+    if (!preview) expect(player.tryComplete()).toBe(false);
     await player.choose(pip, 'theories');
     await player.choose(pip, 'purpose');
     await player.choose(pip, 'wrong-purpose');
     await player.choose(pip, 'theories');
     await player.choose(pip, 'purpose');
-    await player.choose(pip, 'solve');
+    const solved = await player.choose(pip, 'solve');
     expect(quests.hasCompletedQuest(silentLanding, player.data())).toBe(true);
     expect(player.data().gameData.items).toEqual({[Types.Entities.QUIET_LANDING_PRESENT]: 1});
 
     const ending = await player.talk(pip);
     expect(ending.options.map(option => option.goto)).toEqual(['epilogue']);
     expect(player.go(pip, 'solve')).toBe(false);
+    if (preview) {
+        expect(solved.holidayPreviewReward.item).toMatchObject({item: Types.Entities.QUIET_LANDING_PRESENT, amount: 1, preview: true});
+        expect(dao.updateResourceBalance).not.toHaveBeenCalled();
+        expect(dao.registerChoice).not.toHaveBeenCalled();
+        expect(dao.setQuestStatus).not.toHaveBeenCalled();
+        return;
+    }
     expect(dao.updateResourceBalance).toHaveBeenCalledTimes(1);
 
     jest.setSystemTime(new Date('2026-12-29T00:00:00Z'));
@@ -149,4 +179,20 @@ test('the chipped cup toast works across the two lounge maps for a fresh avatar 
     expect(player.go(pip, 'deliver')).toBe(false);
     jest.setSystemTime(new Date('2027-01-04T00:00:00Z'));
     expect(await player.talk(pip)).toBeNull();
+});
+
+
+test('the New Year toast can be investigated out of season without saving live choices', async () => {
+    jest.setSystemTime(new Date('2026-11-29T00:00:00Z'));
+    const player = previewVisitor('m88n', 'new-year');
+    await player.talk('new-year:pip');
+    await player.choose('new-year:pip', 'invitation');
+    player.travel('m88n2');
+    await player.talk('new-year:nib');
+    await player.choose('new-year:nib', 'toast');
+    player.travel('m88n');
+    await player.talk('new-year:pip');
+    await player.choose('new-year:pip', 'deliver');
+    expect((await player.talk('new-year:pip')).options.map(option => option.goto)).toContain('after');
+    expect(dao.registerChoice).not.toHaveBeenCalled();
 });

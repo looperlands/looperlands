@@ -78,35 +78,10 @@ Christmas runs December 18–28 UTC. New Year runs December 29–January 3 UTC. 
 
 Use `HOLIDAY_PREVIEW_PORT` to change a port or `HOLIDAY_PREVIEW_DATA_DIR` to give a preview a fresh save directory. For normal Toolbox testing you can also set the development calendar using the [Temporary content guide](mapmaker-temporary-content.md).
 
-## Private playtest on the production host
+## Preview from chat
 
-Open chat on the game server and enter `/holiday christmas` or `/holiday new-year`. Any signed-in player can open that pack’s preview menu from chat. The command stays out of chat history and Discord.
+Type `/holiday christmas` for December 24 or `/holiday new-year` for December 31. The same commands work in a normal game and in a local playtest. `/holiday off` returns to the live calendar. Repeating a pack command restarts its local time of day and keeps that preview’s quest progress.
 
-Run each pack in a separate process from the same built release image as the public game. The private preview uses the existing test characters, an independent save directory, and its own calendar. Quest rewards earned in the preview stay with its test characters.
+The preview follows your session between maps. Sky effects, seasonal actors, dialogue choices, quest progress, and the reward animation use the preview state. Rewards and choices from previews live in memory for that session. Regular door access still applies. Party Beach starts at the New Year show time, so use the command while there to watch the whole show.
 
-1. Choose two dedicated HTTPS hosts, one for Christmas and one for New Year’s Eve. Route each host through your reverse proxy to the corresponding loopback port below. Forward the public Host and Origin headers and enable WebSocket upgrades for `/socket.io/`.
-2. Set `HOLIDAY_PREVIEW_PASSWORD` from your secret store. Use a random password of at least 32 characters. Share this secret between the game server and the preview containers. Give the preview containers their own environment. Replace the example origins and set `HOLIDAY_RELEASE_IMAGE` to the exact release image you want to test.
-3. Start the previews on the production host. These commands use host networking on Linux. Both game processes listen only on loopback.
-
-```sh
-docker run -d --name looperlands-preview-christmas --network host \
-  --env HOLIDAY_PREVIEW_PASSWORD \
-  --env HOLIDAY_PREVIEW_URL=https://christmas-preview.example.com \
-  --mount type=volume,src=looperlands-preview-christmas,dst=/tmp/looperlands-holiday-christmas \
-  "$HOLIDAY_RELEASE_IMAGE" node bin/local-holiday-preview.js christmas --private
-
-docker run -d --name looperlands-preview-new-year --network host \
-  --env HOLIDAY_PREVIEW_PASSWORD \
-  --env HOLIDAY_PREVIEW_URL=https://new-year-preview.example.com \
-  --mount type=volume,src=looperlands-preview-new-year,dst=/tmp/looperlands-holiday-new-years-eve \
-  "$HOLIDAY_RELEASE_IMAGE" node bin/local-holiday-preview.js new-years-eve --private
-```
-
-| Pack | Preview date | Reverse proxy upstream |
-| --- | --- | --- |
-| Christmas | December 24 | `127.0.0.1:8076` |
-| New Year | December 31 | `127.0.0.1:8084` |
-
-Enable the commands on the game server by setting `HOLIDAY_PREVIEW_CHRISTMAS_URL` and `HOLIDAY_PREVIEW_NEW_YEAR_URL` to the matching HTTPS origins and `HOLIDAY_PREVIEW_PASSWORD` to the shared secret. The command’s sign-in ticket expires after one minute.
-
-The preview menu offers starting points for that pack. New Year’s Eve includes the outdoor fireworks and Party Beach. Choose a separate test character when someone else is playing. The direct `/holiday/` links also accept the preview password for local testing. To rehearse the chat command locally, use the loopback origins of your private previews in the two URL variables.
+All three commands are handled privately. The game server supplies the preview directly after deploying this version.

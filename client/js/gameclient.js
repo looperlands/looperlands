@@ -320,6 +320,14 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             }
         },
 
+        syncHolidayPreviewActors: function(actors) {
+            const previous = this.holidayPreviewActors || new Set();
+            const current = new Set(actors.map(([id]) => id));
+            this.holidayPreviewActors = current;
+            this.releaseSequenceActors([...previous].filter(id => !current.has(id)));
+            for (const actor of actors) if (!previous.has(actor[0])) this.receiveSequenceActor(actor);
+        },
+
         receiveSpawn: function(data, fromSequence = false) {
             if (this.isDisposed) return;
             const state = this.readSpawnState(data);
@@ -555,8 +563,8 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
         receiveList: function(data) {
             data = data.slice(1);
             this.visibleEntities = new Set(data);
-            // Cutscene actors remain subscribed while the camera leaves the player's groups.
-            data = [...new Set([...data, ...(this.sequencePlayer?.actorIds() || [])])];
+            // Client-only actors survive a refresh of the server's visible entities.
+            data = [...new Set([...data, ...(this.sequencePlayer?.actorIds() || []), ...(this.holidayPreviewActors || [])])];
             const visible = new Set(data);
             for (const id of this.pendingSpawns.keys()) {
                 if (!visible.has(id)) this.pendingSpawns.delete(id);
