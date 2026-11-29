@@ -1,5 +1,5 @@
 // Offline implementation of the platform contract. Catalog fixture is copied from the platform resources/points-store.json.
-const {badges, cosmetics} = require('./seasonalbadges');
+const {unlockCosmetics} = require('./seasonalbadges');
 const catalog = require('../fixtures/points-store.json');
 const DailyPlay = require('./dailyplay');
 const Types = require('../../shared/js/gametypes');
@@ -57,9 +57,7 @@ function awardBadge(client, state, wallet, badge) {
     const data = account(client, state, wallet);
     const owned = new Set(data.unlocks);
     owned.add(badge);
-    if ([...badges.values()].every(id => owned.has(id))) {
-        for (const cosmetic of cosmetics) owned.add(cosmetic);
-    }
+    unlockCosmetics(owned);
     data.unlocks = [...owned];
 }
 function rewards(client,state,wallet) {

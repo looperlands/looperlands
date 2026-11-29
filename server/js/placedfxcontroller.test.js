@@ -121,3 +121,17 @@ test('First Snow broadcasts at impact at most once per attacker per second while
     });
     expect(effects).toEqual(['seasonal/first-snow','impacts/crit-hit','seasonal/first-snow','seasonal/first-snow','impacts/crit-hit']);
 });
+
+test('preview combat uses its equipped hit, including default hits, and restores the wallet hit when preview ends', () => {
+    const target = {group:'1-1', x:5, y:6};
+    const attacker = {type:'player', selectedHit:'hit:frost', holidayPreview:{session:{}}};
+    fx.hit(target, attacker, 10, false);
+    attacker.holidayPreview.session.selectedHit = 'hit:first-snow';
+    fx.hit(target, attacker, 10, false);
+    attacker.holidayPreview.session.selectedHit = null;
+    fx.hit(target, attacker, 10, false);
+    attacker.holidayPreview = null;
+    fx.hit(target, attacker, 10, false);
+    expect(world.pushToAdjacentGroups.mock.calls.map(([, message]) => message.serialize()[1].effect))
+        .toEqual(['ice/snowflake-burst', 'seasonal/first-snow', 'ice/snowflake-burst']);
+});

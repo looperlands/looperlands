@@ -1,5 +1,6 @@
 const Config = require('../../shared/js/placedfxconfig');
 const Types = require('../../shared/js/gametypes');
+const {selectedHitForPreview} = require('./holidaypreview');
 
 // The server owns timing and damage. Rendered pixels never determine collision.
 class PlacedFxController {
@@ -78,8 +79,9 @@ class PlacedFxController {
     }
     hit(entity, attacker, damage, critical) {
         if (damage<=0 || attacker.type!=='player') return;
-        const style = Config.hitStyles[attacker.selectedHit];
-        if (attacker.selectedHit === 'hit:first-snow') {
+        const hit = selectedHitForPreview(attacker.holidayPreview?.session, attacker.selectedHit);
+        const style = Config.hitStyles[hit];
+        if (hit === 'hit:first-snow') {
             const now = this.clock();
             if (now >= (this.nextSnowBurst.get(attacker) ?? -Infinity)) {
                 this.nextSnowBurst.set(attacker, now + 1000);
