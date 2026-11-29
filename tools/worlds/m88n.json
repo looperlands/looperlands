@@ -8,7 +8,84 @@
     }
   ],
   "rules": [],
-  "dialogues": [],
+  "dialogues": [
+    {
+      "id": "new_year_pip",
+      "name": "An empty cup",
+      "npc": 1800000009,
+      "key": "new-year:pip",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Pip is setting out cups in the Champagne Lounge. Most shine. One has a chip exactly the size of a thimble.",
+          "options": [
+            {
+              "text": "Who gets the chipped one?",
+              "goto": "invitation",
+              "conditions": [
+                {
+                  "if_not": "choice_made",
+                  "choice": "new-year:nibs-toast"
+                }
+              ]
+            },
+            {
+              "text": "Nib sent a toast downstairs.",
+              "goto": "deliver",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "new-year:nibs-toast"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "new-year:toast-delivered"
+                }
+              ]
+            },
+            {
+              "text": "Has anyone claimed the cup?",
+              "goto": "after",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "new-year:toast-delivered"
+                }
+              ]
+            },
+            {
+              "text": "What are you drinking?",
+              "goto": "drink"
+            }
+          ]
+        },
+        "invitation": {
+          "text": "“Nib. Every year Nib provides the toast and I provide the cup. Will you fetch this year’s words? Upstairs, through the doorway at the far right behind the bar.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "new-year:empty-cup"
+            }
+          ]
+        },
+        "deliver": {
+          "text": "“To the hands that hold the ladder.” Pip taps the chipped cup against yours. People set down their drinks and clap for the crew carrying the lanterns.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "new-year:toast-delivered"
+            }
+          ]
+        },
+        "after": {
+          "text": "A thimble sits upside down over the chip. “Reserved,” says Pip."
+        },
+        "drink": {
+          "text": "“Pear juice. Last year I put bubbles in it and lost the cork in the punch bowl.”"
+        }
+      }
+    }
+  ],
   "atmosphere": [
     {
       "sceneId": "1943",

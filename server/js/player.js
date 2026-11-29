@@ -13,6 +13,7 @@ var cls = require("./lib/class"),
 
 const discord = require('./discord.js');
 const chat = require("./chat.js");
+const {isHolidayCommand} = require('./holidaypreview');
 const { gameplayNameFromSession } = require('./socialchat');
 const NFTWeapon = require("./nftweapon.js");
 const NFTSpecialItem = require("./nftspecialitem.js");
@@ -79,6 +80,10 @@ module.exports = Player = Character.extend({
         if (self.clientReloadPending || self.disconnected) return;
 
         var action = parseInt(message[0]);
+        // Reserve preview commands before a legacy chat packet reaches history or Discord.
+        if ((action === Types.Messages.CHAT && isHolidayCommand(message[1])) ||
+            (action === Types.Messages.CHAT_SEND && isHolidayCommand(message[3])) ||
+            (action === Types.Messages.CHAT_GIFT && isHolidayCommand(message[2]))) return;
 
         // console.debug("Received: " + message, "from " + self.connection.id);
         if (!check(message)) {

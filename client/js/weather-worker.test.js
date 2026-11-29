@@ -23,7 +23,7 @@ test('sunrays fade at night and rain supplies bounded cloud cover', () => {
 });
 function context() {
     const ctx = {canvas: {width: 1280, height: 720}};
-    for (const key of ['save', 'restore', 'beginPath', 'rect', 'clip', 'moveTo', 'lineTo', 'stroke', 'closePath', 'fill']) ctx[key] = jest.fn();
+    for (const key of ['save', 'restore', 'beginPath', 'rect', 'clip', 'moveTo', 'lineTo', 'stroke', 'closePath', 'fill', 'fillRect']) ctx[key] = jest.fn();
     ctx.createLinearGradient = () => ({addColorStop: jest.fn()});return ctx;
 }
 test('rain moves smoothly at fractional coordinates, stays bounded, and respects motion/ambience preferences', () => {
@@ -160,4 +160,21 @@ test('cloud motion reuses a small color raster with cool shade and sunlit gaps',
     } finally {
         if (oldCanvas) global.OffscreenCanvas = oldCanvas; else delete global.OffscreenCanvas;
     }
+});
+
+test('snow falls as flakes, follows scene clipping and respects reduced motion', () => {
+    const ctx = context();
+    const state = Weather.sample(E.weather({...E.defaults.weather, type: 'snow', intensity: .7}), 1000);
+    const view = {cameraX: 50, cameraY: 80, scale: 2, bounds: {x: 0, y: 0, w: 1024, h: 1024}};
+    expect(state).toMatchObject({snow: .7, rain: 0});
+    Weather.draw(ctx, state, view, 1000);
+    const first = ctx.fillRect.mock.calls[0];
+    expect(first).toBeDefined();
+    expect(ctx.clip).toHaveBeenCalled();
+    ctx.fillRect.mockClear();
+    Weather.draw(ctx, state, view, 1200);
+    expect(ctx.fillRect.mock.calls[0]).not.toEqual(first);
+    ctx.fillRect.mockClear();
+    Weather.draw(ctx, state, {...view, reducedMotion: true}, 1200);
+    expect(ctx.fillRect).not.toHaveBeenCalled();
 });

@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "id": "christmas",
+      "name": "The Silent Landing",
+      "enabled": true,
+      "availability": {
+        "annual": {
+          "start": "12-18",
+          "end": "12-29"
+        }
+      },
+      "actors": [
+        {
+          "key": "christmas:pip",
+          "kind": "winter_pip",
+          "label": "Pip the watchkeeper",
+          "x": 158,
+          "y": 12
+        },
+        {
+          "key": "christmas:nib",
+          "kind": "winter_nib",
+          "label": "Nib the tack mender",
+          "x": 152,
+          "y": 18
+        },
+        {
+          "key": "christmas:bell",
+          "kind": "winter_bellclue",
+          "label": "Blue-ribbon bell",
+          "x": 155,
+          "y": 4
+        }
+      ],
+      "decorations": [],
+      "tiles": [],
+      "parallax": [],
+      "ambientSounds": [],
+      "weather": {
+        "type": "snow",
+        "intensity": 0.68,
+        "wind": 0.28,
+        "outdoorSceneIds": [
+          "742"
+        ]
+      }
+    }
+  ]
+}

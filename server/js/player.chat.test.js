@@ -21,6 +21,7 @@ function createPlayer() {
                 case './message': return { Chat: function (player, message) { this.message = message; } };
                 case './format': return { check: () => true };
                 case './chat.js': return chat;
+                case './holidaypreview': return require('./holidaypreview');
                 case './socialchat': return {gameplayNameFromSession: () => 'Companion'};
                 case './playerclassmodifiers.js': return {PlayerClassModifiers: function () {}};
                 case './looperlandsplatformclient.js': return { LooperLandsPlatformClient: function () {} };
@@ -72,6 +73,23 @@ test.each([Types.Messages.CHAT, Types.Messages.CHAT_SEND])('chat packet %s is no
     expect(send).toHaveBeenCalled();
     expect(player.broadcastToZone).not.toHaveBeenCalled();
     expect(chat.addMessage).not.toHaveBeenCalled();
+});
+
+test('preview commands from older clients never reach chat history, gifts or world chat', async () => {
+    const {player, chat, receive} = createPlayer();
+    const socialChat = {send: jest.fn(), sendGift: jest.fn()};
+    player.server = {server: {socialChat}};
+    const command = ' /holiday new-year ';
+    await receive([Types.Messages.CHAT, command]);
+    await receive([Types.Messages.CHAT_SEND, 'world', '', command, 'request']);
+    await receive([Types.Messages.CHAT_SEND, 'direct', 'bob', command, 'request']);
+    await receive([Types.Messages.CHAT_GIFT, 'bob', command, 'item', 1, 'request']);
+    player.server = {server: {}};
+    await receive([Types.Messages.CHAT, command]);
+    expect(socialChat.send).not.toHaveBeenCalled();
+    expect(socialChat.sendGift).not.toHaveBeenCalled();
+    expect(chat.addMessage).not.toHaveBeenCalled();
+    expect(player.broadcastToZone).not.toHaveBeenCalled();
 });
 
 test('a second connection cannot reuse an active authenticated session', async () => {

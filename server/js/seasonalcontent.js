@@ -41,10 +41,11 @@ function point(point, label, map) {
     number(point.y, 0, map ? map.height - 1 : 100000, label + ' Y', true);
 }
 function actor(row) {
-    fields(row, ['key', 'kind', 'label', 'x', 'y', 'area', 'route', 'greeting'], 'Seasonal actor');
+    fields(row, ['key', 'kind', 'label', 'x', 'y', 'area', 'route', 'greeting', 'interactionLabel'], 'Seasonal actor');
     if (typeof row.key !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]{0,63}:[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(row.key)) fail('Actor keys need an event prefix and stable name, such as halloween:witch.');
     if (typeof row.kind !== 'string' || !Types.isNpc(Types.getKindFromString(row.kind))) fail('Choose a registered NPC kind.');
     text(row.label, 'Actor label'); point(row, 'Actor');
+    if (row.interactionLabel !== undefined) text(row.interactionLabel, 'Interaction label', 40);
     if (row.greeting !== undefined) {
         if (row.greeting !== '') require('../../shared/js/dialogueformat').validate(row.greeting, 'Actor greeting', 400);
     }
@@ -94,7 +95,7 @@ function validateDocument(document) {
     list(document.events, 10, 'Seasonal events');
     const ids = new Set(), keys = new Set();
     for (const event of document.events) {
-        fields(event, ['id', 'name', 'enabled', 'availability', 'actors', 'decorations', 'tiles', 'ambientSounds', 'parallax', 'textOverrides'], 'Seasonal event');
+        fields(event, ['id', 'name', 'enabled', 'availability', 'actors', 'decorations', 'tiles', 'ambientSounds', 'parallax', 'textOverrides', 'weather'], 'Seasonal event');
         if (typeof event.id !== 'string' || !/^[a-z][a-z0-9_-]{0,63}$/.test(event.id) || ['constructor', 'prototype'].includes(event.id) || ids.has(event.id)) fail('Seasonal events need unique safe IDs.');
         ids.add(event.id); text(event.name, 'Event name');
         if (event.textOverrides !== undefined && (!object(event.textOverrides) || Object.keys(event.textOverrides).length > 250 ||
@@ -102,6 +103,18 @@ function validateDocument(document) {
         if (typeof event.enabled !== 'boolean') fail('Event enabled must be a boolean.');
         if (!object(event.availability) || Object.hasOwn(event.availability, 'enabled')) fail('Choose an annual or one-off window; use the event enabled setting separately.');
         try {Availability.validate(event.availability);} catch (error) {fail(error.message);}
+        if (event.weather !== undefined) {
+            fields(event.weather, ['type', 'intensity', 'wind', 'outdoorSceneIds'], 'Seasonal weather');
+            if (!Environment.types.includes(event.weather.type)) fail('Choose a supported seasonal weather type.');
+            number(event.weather.intensity, 0, 1, 'Seasonal weather intensity');
+            number(event.weather.wind, -1, 1, 'Seasonal wind');
+            if (event.weather.outdoorSceneIds !== undefined) {
+                const ids = event.weather.outdoorSceneIds;
+                list(ids, 32, 'Legacy outdoor scenes');
+                if (ids.some(id => typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,100}$/.test(id)) ||
+                    new Set(ids).size !== ids.length) fail('Choose unique outdoor scene IDs.');
+            }
+        }
         list(event.actors, 100, 'Seasonal actors'); list(event.decorations, 512, 'Decorations'); list(event.tiles, 512, 'Tile appearances'); list(event.parallax, 100, 'Seasonal scene layers');
         for (const row of event.actors) {
             actor(row);
@@ -210,6 +223,10 @@ function validate(root, mapId, document = readDocument(root, mapId)) {
                 const size = image('/img/1/tilesheet_' + (['oadungeon', 'oaoverworld'].includes(mapId) ? 'oa' : mapId) + '.png');
                 if (row.to > (size.width / client.tilesize) * (size.height / client.tilesize)) fail('Replacement tile is outside the map tilesheet.');
             }
+        }
+        for (const id of event.weather?.outdoorSceneIds || []) {
+            const scene = client.scenes.find(row => String(row.id) === id);
+            if (!scene || scene.weatherExposure === 'indoor') fail('Seasonal weather needs an existing outdoor scene: ' + id);
         }
         Ambient.validate(event.ambientSounds, server);
         require('./localambientassets').validateReferences(root, event.ambientSounds);

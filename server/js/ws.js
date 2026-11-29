@@ -197,7 +197,7 @@ var Connection = cls.Class.extend({
  http://codevolution.com
  ***************/
 WS.socketIOServer = Server.extend({
-    init: function () {
+    init: function ({listenPort, access} = {}) {
         self = this;
         self.protocol = urlDetails.protocol;
         self.host = urlDetails.host;
@@ -232,6 +232,7 @@ WS.socketIOServer = Server.extend({
         var express = require('express');
         var app = express();
         this.app = app;
+        access?.install(app);
         const updates = require('./hotreload').current();
         updates?.attach(app, process.env.LIVE_UPDATE_KEY || process.env.LOOPWORMS_API_KEY);
         if (updates?.clients) {
@@ -253,10 +254,19 @@ WS.socketIOServer = Server.extend({
         console.log("APP_URL", APP_URL);
         self.io = require('socket.io')(http, {
             allowEIO3: true,
+            ...(access && {allowRequest: (req, accept) => accept(null, access.allowed(req))}),
             cors: {origin: APP_URL, credentials: true}
         });
 
         app.use(express.json())
+        require('./holidaypreview').installHolidayPreview(app, {
+            appUrl: APP_URL,
+            hasActiveSession: sessionId => {
+                const session = cache.get(sessionId);
+                const player = session?.entityId && self.worldsMap[session.mapId]?.getPlayerById(session.entityId);
+                return player?.hasEnteredGame && !player.disconnected;
+            }
+        });
         require('./worlddefinitions').definitions.installHttp(app, {cache, inventoryExchanges: this.inventoryExchanges,
             worlds: () => self.worldsMap, fieldGuide: this.fieldGuide});
         if (updates?.clients) {
@@ -1647,8 +1657,8 @@ WS.socketIOServer = Server.extend({
 
         })
 
-        http.listen(port, process.env.LOOPERLANDS_BIND_ADDRESS, function () {
-            console.log('listening on *:' + port);
+        http.listen(listenPort ?? port, process.env.LOOPERLANDS_BIND_ADDRESS, function () {
+            console.log('listening on *:' + (listenPort ?? port));
         });
     },
 

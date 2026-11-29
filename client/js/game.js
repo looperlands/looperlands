@@ -6325,6 +6325,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             loadMap: function (mapId, preparedMap) {
                 var self = this;
+                this.penguinCrossing?.close();
                 this.arcadeSession?.close({resumeMusic: false, rearm: false});
                 this.mapId = mapId;
                 this.tileStageRevisions = {};
@@ -6414,6 +6415,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             },
 
             pauseForMapTransition: function () {
+                this.penguinCrossing?.close();
                 this.cancelAvatarAppearance?.(this.player);
                 if (this.player.isFishing) this.stopFishing();
                 this.app.hideChat();
@@ -7262,7 +7264,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     this.updater.update();
                     this.footstepFeedback?.render(this.renderer, this.currentTime);
                     this.scriptedSequence?.tick(this.currentTime);
-                    if (this.canUseCenteredCamera() && !this.scriptedSequence?.cameraActive) {
+                    if (this.penguinCrossing?.active) this.penguinCrossing.updateView();
+                    else if (this.canUseCenteredCamera() && !this.scriptedSequence?.cameraActive) {
                         this.renderer.camera.follow(this.player);
                     }
                     // Cutscenes and camera snaps can reveal tiles while the player is stationary.
@@ -7673,13 +7676,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         const standingOnInteraction = self.map.authoringActions?.[self.player.gridX + '.' + self.player.gridY];
 
                         if (nearestEntity && !standingOnInteraction) {
-                            let msg = "Talk";
-                            let entityName = AltNames.getAltNameFromKind(Types.getKindAsString(nearestEntity.kind));
-                            if (entityName) {
-                                msg += " to " + entityName;
-                            }
-
-                            msg = self.getInteractionPrompt(msg);
+                            const entityName = AltNames.getAltNameFromKind(Types.getKindAsString(nearestEntity.kind));
+                            const label = nearestEntity.interactionLabel || (entityName ? "Talk to " + entityName : "Talk");
+                            const msg = self.getInteractionPrompt(label);
 
                             // Destroy the previous 'to talk' bubble if it exists
                             if (self.lastActionBubbleId) self.destroyBubble(self.lastActionBubbleId);
@@ -7899,6 +7898,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.player.onDeath(function () {
+                        self.penguinCrossing?.close();
                         self.app.fishingCatch?.clear();
                         self.arcadeSession?.close({resumeMusic: false, rearm: false});
                         self.beginPlayerDeath();
@@ -8488,6 +8488,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.client.onDisconnected(function (message) {
+                        self.penguinCrossing?.close();
                         self.app.fishingCatch?.clear();
                         if (self.mapTransition?.active) {
                             self.mapTransition.connectionLost();
@@ -9243,6 +9244,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 axios.get(url).then(function (response) {
                     if (!isCurrent()) return;
                     if (response.data !== "") {
+                        if (response.data?.activity === 'penguin-ice' && self.penguinCrossing) {
+                            self.conversationHold.stop();
+                            self.penguinCrossing.open();
+                            return;
+                        }
                         if (response.data?.pointsStore === true) {
                             self.conversationHold.stop();
                             self.app.pointsStore.open();
@@ -10510,8 +10516,6 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         t = 16 * s, // tile size
                         x = ((character.x - this.camera.x) * s),
                         y = ((character.y + (character.sprite?.groundOffsetY || 0) - this.camera.y) * s) - (t * 2),
-                        w = bubble.element.outerWidth(true), // true includes margins
-                        offsetX = (w / 2) - (t / 2),
                         offsetY = 0;
 
                     var lineHeight = this.renderer.mobile ? 24 : 35;
@@ -10529,31 +10533,18 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         }
                     }
 
-                    var bubbleHeight = bubble.element.outerHeight(true); // true includes margins
-
-                    var xTotalOffset = offsetX + charOffsetX;
-                    var yTotalOffset
-                    if (extraYOffset) {
-                        yTotalOffset = offsetY + charOffsetY - lineHeight + bubbleHeight + (extraYOffset * s);
-                    } else {
-                        yTotalOffset = offsetY + charOffsetY - lineHeight + bubbleHeight;
-                    }
-
-                    bubble.element.css('left', x - xTotalOffset + 'px');
-                    bubble.element.css('top', Math.max(y - yTotalOffset, 0) + 'px');
-
-                    if (w != bubble.element.outerWidth(true) || bubbleHeight != bubble.element.outerHeight(true)) { //readjust x offset if things changed on move (typically if a line wrap change happened)
-                        w = bubble.element.outerWidth(true);
-                        offsetX = (w / 2) - (t / 2);
-                        xTotalOffset = offsetX + charOffsetX;
-
-                        bubbleHeight = bubble.element.outerHeight(true)
-                        yTotalOffset = offsetY + charOffsetY - lineHeight + bubbleHeight
-
-                        bubble.element.css('left', x - xTotalOffset + 'px');
-                        bubble.element.css('top', Math.max(y - yTotalOffset, 0) + 'px');
-
-                    }
+                    const layoutWidth = bubble.dialogueText ? this.bubbleManager.container?.[0]?.clientWidth : 0;
+                    const position = (width, height) => {
+                        const centered = x - (width - t) / 2 - charOffsetX;
+                        const left = layoutWidth ? Math.max(8, Math.min(layoutWidth - width - 8, centered)) : centered;
+                        const top = y - offsetY - charOffsetY + lineHeight - height - (extraYOffset || 0) * s;
+                        bubble.element.css('left', left + 'px');
+                        bubble.element.css('top', Math.max(top, 0) + 'px');
+                    };
+                    const width = bubble.element.outerWidth(true), height = bubble.element.outerHeight(true);
+                    position(width, height);
+                    const updatedWidth = bubble.element.outerWidth(true), updatedHeight = bubble.element.outerHeight(true);
+                    if (updatedWidth !== width || updatedHeight !== height) position(updatedWidth, updatedHeight);
                 }
             },
 

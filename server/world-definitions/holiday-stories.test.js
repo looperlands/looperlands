@@ -1,0 +1,152 @@
+global.Types = {};
+jest.mock('../js/dao', () => ({
+    setQuestStatus: jest.fn(), updateResourceBalance: jest.fn(), registerChoice: jest.fn(async () => ({}))
+}));
+jest.mock('../js/discord', () => ({sendToDevChannel: jest.fn()}));
+jest.mock('../js/formulas', () => ({level: () => 1}));
+jest.mock('../js/message', () => ({}));
+jest.mock('../js/looperlandsplatformclient', () => ({LooperLandsPlatformClient: class {}}));
+
+const path = require('path');
+const {definitions} = require('../js/worlddefinitions');
+const DialogueController = require('../js/dialoguecontroller');
+const {PlayerEventBroker} = require('../js/quests/playereventbroker');
+const quests = require('../js/quests/quests');
+const Types = require('../../shared/js/gametypes');
+const dao = require('../js/dao');
+const silentLanding = 'WINTER_SILENT_LANDING';
+const root = path.resolve(__dirname, '../..');
+
+beforeAll(() => {
+    require('../js/localquestbuilder').registerLocalQuests(root, definitions, {strict: true});
+    require('../js/localworldauthoring').registerDialogues(root, definitions);
+});
+beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-24T18:00:00Z'));
+    PlayerEventBroker.playerEventBrokers = {};
+    PlayerEventBroker.pending.clear();
+});
+afterEach(() => jest.useRealTimers());
+
+function visitor(mapId) {
+    const sessionId = 'visitor';
+    let saved = {nftId: sessionId, mapId, xp: 1, gameData: {quests: {}, choices: [], items: {}, mobKills: {}}};
+    const cache = {get: () => structuredClone(saved), set: (_, value) => {saved = structuredClone(value);}};
+    const player = {nftId: sessionId, sessionId, server: {server: {cache}}, handleCompletedQuests: jest.fn()};
+    const broker = new PlayerEventBroker(player);
+    broker.setPlayer(player);
+    const dialogue = new DialogueController(cache, {});
+    const tree = key => definitions.dialogues(saved.mapId).find(tree => tree.key === key);
+    async function talk(key) {
+        const npc = tree(key).npc;
+        await broker.npcTalked(npc, '', key);
+        return dialogue.processDialogueTree(saved.mapId, npc, cache, sessionId, key);
+    }
+    function go(key, node) {
+        return dialogue.goto(saved.mapId, tree(key).npc, node, cache, sessionId, key);
+    }
+    async function choose(key, node) {
+        expect(go(key, node)).toBe(true);
+        return talk(key);
+    }
+    return {
+        talk, go, choose, data: () => saved, travel: map => {saved.mapId = map;},
+        tryComplete: () => quests.completeQuest(cache, sessionId, silentLanding)
+    };
+}
+
+test('the flight report needs evidence from both maps and a demonstrated repair', async () => {
+    const player = visitor('duckville');
+    const pip = 'christmas:pip', nib = 'christmas:nib', bell = 'christmas:bell';
+    await player.talk(bell);
+    expect(player.go(bell, 'wool')).toBe(false);
+    await player.talk(pip);
+    await player.choose(pip, 'accept');
+    await player.choose(pip, 'start');
+
+    await player.talk(bell);
+    await player.choose(bell, 'wool');
+    await player.talk(nib);
+    await player.talk(pip);
+    expect(player.go(pip, 'theories')).toBe(false);
+    await player.talk(nib);
+    await player.choose(nib, 'calf');
+    await player.talk(pip);
+    expect(player.go(pip, 'theories')).toBe(false);
+
+    player.travel('m88n2');
+    const board = 'christmas:dispatch', brin = 'christmas:brin', jig = 'christmas:jig';
+    await player.talk(brin);
+    expect(player.go(brin, 'drawers')).toBe(false);
+    await player.talk(board);
+    await player.choose(board, 'legend');
+    await player.talk(brin);
+    await player.choose(brin, 'drawers');
+    await player.choose(brin, 'wrong-gull');
+    expect(player.data().gameData.choices).not.toContain('silent-landing:work-order');
+    await player.choose(brin, 'drawers');
+    await player.choose(brin, 'order');
+    await player.talk(jig);
+    await player.choose(jig, 'setup');
+    await player.choose(jig, 'snag');
+    expect(player.data().gameData.choices).not.toContain('silent-landing:test-rig');
+    await player.choose(jig, 'setup');
+    await player.choose(jig, 'silent');
+
+    player.travel('duckville');
+    await player.talk(pip);
+    expect(player.go(pip, 'theories')).toBe(false);
+    await player.talk(bell);
+    await player.choose(bell, 'rig-demo');
+    await player.choose(bell, 'ring-early');
+    expect(player.data().gameData.choices).not.toContain('silent-landing:demonstrated');
+    await player.choose(bell, 'rig-demo');
+    await player.choose(bell, 'demonstrated');
+    await player.talk(pip);
+    await player.choose(pip, 'theories');
+    await player.choose(pip, 'wrong');
+    expect(quests.hasCompletedQuest(silentLanding, player.data())).toBe(false);
+    expect(player.tryComplete()).toBe(false);
+    await player.choose(pip, 'theories');
+    await player.choose(pip, 'purpose');
+    await player.choose(pip, 'wrong-purpose');
+    await player.choose(pip, 'theories');
+    await player.choose(pip, 'purpose');
+    await player.choose(pip, 'solve');
+    expect(quests.hasCompletedQuest(silentLanding, player.data())).toBe(true);
+    expect(player.data().gameData.items).toEqual({[Types.Entities.QUIET_LANDING_PRESENT]: 1});
+
+    const ending = await player.talk(pip);
+    expect(ending.options.map(option => option.goto)).toEqual(['epilogue']);
+    expect(player.go(pip, 'solve')).toBe(false);
+    expect(dao.updateResourceBalance).toHaveBeenCalledTimes(1);
+
+    jest.setSystemTime(new Date('2026-12-29T00:00:00Z'));
+    expect(await player.talk(pip)).toBeNull();
+    player.travel('m88n2');
+    expect(await player.talk(brin)).toBeNull();
+});
+
+test('the chipped cup toast works across the two lounge maps for a fresh avatar during New Year', async () => {
+    const player = visitor('m88n');
+    const pip = 'new-year:pip', nib = 'new-year:nib';
+    expect(await player.talk(pip)).toBeNull();
+    jest.setSystemTime(new Date('2027-01-01T00:00:00Z'));
+    player.travel('m88n2');
+    await player.talk(nib);
+    expect(player.go(nib, 'toast')).toBe(false);
+    player.travel('m88n');
+    await player.talk(pip);
+    await player.choose(pip, 'invitation');
+    player.travel('m88n2');
+    await player.talk(nib);
+    await player.choose(nib, 'toast');
+    player.travel('m88n');
+    await player.talk(pip);
+    await player.choose(pip, 'deliver');
+    expect((await player.talk(pip)).options.map(option => option.goto)).toContain('after');
+    expect(player.go(pip, 'deliver')).toBe(false);
+    jest.setSystemTime(new Date('2027-01-04T00:00:00Z'));
+    expect(await player.talk(pip)).toBeNull();
+});

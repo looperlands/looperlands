@@ -126,6 +126,15 @@ function validateAtmosphere(entries, catalog) {
 const validate = {water:require('../../client/js/watersurfaces').validate,fx:require('../../shared/js/placedfxconfig').validate,ambient:require('../../client/js/ambientconfig').validate,events:validateRules,dialogues:validateDialogues,atmosphere:validateAtmosphere,sequences:require('./scriptedsequenceconfig').validate};
 let baseline;
 function bundled() {return baseline ||= require('../world-definitions').register(new (require('./worlddefinitions').WorldDefinitions)(), {local:false});}
+// A placed seasonal actor has a stable interaction key even when it stands still.
+function seasonalActors(root, mapId) {
+    const Types = require('../../shared/js/gametypes');
+    const {events} = require('./seasonalcontent').readDocument(root, mapId);
+    return events.flatMap(event => event.actors.map(actor => ({
+        id: actor.key, name: actor.label, npc: Types.getKindFromString(actor.kind), x: actor.x, y: actor.y,
+        availability: {...event.availability, enabled: event.enabled}
+    })));
+}
 async function catalog(root, mapId) {
     source(root, mapId);const assets = require('./localquestbuilder').buildCatalog(root, mapId);
     const server = require('./localmapfiles').readJson(safe(root, 'server/maps/world_server_' + mapId + '.json'));
@@ -144,7 +153,7 @@ async function catalog(root, mapId) {
         const names=new Set((match?.[1].replace(/\/\/[^\n]*/g,'').match(/["'][^"']+["']/g)||[]).map(s=>s.slice(1,-1)));
         return [...groups.values()].filter(row=>names.has(row.id)).sort((a,b)=>a.name.localeCompare(b.name));
     }
-    return {...assets,customSounds:require('./localambientassets').catalog(root),quests:[...new Map(quests.map(q=>[q.id,q])).values()],routines:routines.map(r=>({id:r.key,name:r.label,npc:Types.getKindFromString(r.kind),x:r.origin.x,y:r.origin.y})),
+    return {...assets,customSounds:require('./localambientassets').catalog(root),quests:[...new Map(quests.map(q=>[q.id,q])).values()],routines:routines.map(r=>({id:r.key,name:r.label,npc:Types.getKindFromString(r.kind),x:r.origin.x,y:r.origin.y})).concat(seasonalActors(root, mapId)),
         triggers:[...new Set([...(server.triggers||[]).map(t=>String(t.trigger)),...doors.doors.map(d=>String(d.properties.tid||'').replace(/^!/,''))].filter(Boolean))].map(id=>({id,name:id})),
         doors:doors.doors.map(d=>({id:d.id,name:(d.type==='portal'?'Portal #':'Door #')+d.id,trigger:String(d.properties.tid||'').replace(/^!/,''),inverted:String(d.properties.tid||'').startsWith('!'),x:d.tileX,y:d.tileY})),
         scenes:client.scenes||[],builtScenes:builtClient.scenes||[],width:client.width,height:client.height,collisions:server.collisions||[],music:audio('music'),sounds:audio('sounds'),bundledDialogues:bundled().dialogues(mapId).map(d=>({npc:d.npc,name:d.name||String(d.npc),start:d.start,nodeCount:Object.keys(d.nodes).length}))};
@@ -198,8 +207,23 @@ async function saveTool(root, input, beforeWrite = () => {}) {
     return readTool(root,input.mapId,input.tool);
 }
 function loadFlows(root,mapId) {mapId=mapId.replace(/^world_/,'');const rows=readDocument(root,mapId).rules;validateRules(rows);return Contract.compile(rows);}
-function registerDialogues(root,target) {
-    for(const mapId of maps(root)){try{const entries=readDocument(root,mapId).dialogues;validateDialogues(entries);if(entries.length)target.register(mapId,{id:'local-dialogue-builder',dialogues:entries.map(d=>({...d,npc:Number(d.npc),localBuilder:true}))});}catch(error){console.error('Could not load local conversations for '+mapId+': '+error.message);}}
+function registerDialogues(root, target) {
+    for (const mapId of maps(root)) {
+        try {
+            const entries = readDocument(root, mapId).dialogues;
+            if (!entries.length) continue;
+            validateDialogues(entries);
+            const actors = seasonalActors(root, mapId);
+            const dialogues = entries.map(entry => {
+                const npc = Number(entry.npc);
+                const actor = actors.find(actor => actor.id === entry.key && actor.npc === npc);
+                return {...entry, npc, localBuilder: true, ...(actor && {availability: actor.availability})};
+            });
+            target.register(mapId, {id: 'local-dialogue-builder', dialogues});
+        } catch (error) {
+            console.error('Could not load local conversations for ' + mapId + ': ' + error.message);
+        }
+    }
 }
 function applyAtmosphere(map,entries,weather) {
     if(!entries.length&&weather===undefined)return map;validateAtmosphere(entries);

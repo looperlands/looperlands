@@ -76,3 +76,53 @@ test('built-in attack forms omit both held layers in every direction while retai
         expect(drawOrder(weapon, GameTypes.Orientations[direction], 'atk_up', 'tool-shovel', false)).toEqual(['body']);
     }
 });
+
+test('a player render pose keeps the body and equipment together outside the original tile', () => {
+    const weapon = dynamicWeapon({alwaysOnTopOfPlayer: false});
+    const player = Object.assign(new Character(), {
+        id: 1, x: 32, y: 48, isLoaded: true, flipSpriteX: true, orientation: GameTypes.Orientations.LEFT,
+        sprite: {id: 'body', name: 'body', width: 32, height: 32, offsetX: -8, offsetY: -12},
+        currentAnimation: {name: 'idle_right', currentFrame: {x: 0, y: 0, index: 0}},
+        hasShadow: () => false, hasWeapon: () => true, getWeaponName: () => weapon, isVisible: () => true,
+    });
+    const host = Object.assign(Object.create(renderer), {
+        scale: 2, tilesize: 16, upscaledRendering: true, drawEntityName: jest.fn(() => []),
+        game: {player, forEachVisibleEntityByDepth: () => {}, shadows: {}, sprites: {[weapon]: {
+            id: weapon, width: 48, height: 48, offsetX: -16, offsetY: -20,
+            animationData: {idle_right: {length: 4, row: 0}, idle_up: {length: 2, row: 5}},
+        }}},
+        playerRenderPose: {x: 320, y: 224},
+    });
+
+    const [, entities] = host.drawEntities();
+    expect(entities).toHaveLength(1);
+    expect(entities[0]).toMatchObject({translateX: 672, translateY: 448, depthY: 240, scaleX: -1});
+    expect(entities[0].drawData.map(part => part.spriteName)).toEqual(['body', weapon]);
+    expect(host.drawEntityName).not.toHaveBeenCalled();
+    expect(player).toMatchObject({x: 32, y: 48});
+
+    const up = {name: 'idle_up', currentFrame: {x: 32, y: 160, index: 1}};
+    Object.assign(host.playerRenderPose, {animation: up, orientation: GameTypes.Orientations.UP});
+    const projectedUp = host.drawEntities()[1][0];
+    expect(projectedUp).toMatchObject({translateX: 640, translateY: 448});
+    expect(projectedUp.drawData).toMatchObject([
+        {spriteName: weapon, sx: 48, sy: 240},
+        {spriteName: 'body', sx: 32, sy: 160}
+    ]);
+
+    const left = {name: 'idle_left', currentFrame: {x: 32, y: 192, index: 1}};
+    Object.assign(host.playerRenderPose, {animation: left, orientation: GameTypes.Orientations.LEFT});
+    const projectedLeft = host.drawEntities()[1][0];
+    expect(projectedLeft).toMatchObject({translateX: 672, translateY: 448, scaleX: -1});
+    expect(projectedLeft.drawData).toMatchObject([
+        {spriteName: 'body', sx: 32, sy: 192},
+        {spriteName: weapon, sx: 48, sy: 0}
+    ]);
+    expect(player.currentAnimation.name).toBe('idle_right');
+
+    host.playerRenderPose.hidden = true;
+    host.game.forEachVisibleEntityByDepth = visit => visit(player);
+    expect(host.drawEntities()[1]).toHaveLength(0);
+    host.playerRenderPose = null;
+    expect(host.drawEntities()[1][0]).toMatchObject({translateX: 96, translateY: 96, depthY: 64});
+});

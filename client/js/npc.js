@@ -19,6 +19,7 @@ define(['character', '../../shared/js/npctalk'], function (Character, NpcTalk) {
             this.behaviorControlled = true;
             this.behaviorActivity = state.activity;
             this.name = state.label || this.name;
+            this.interactionLabel = state.interactionLabel;
             this.moveSpeed = Math.max(200, Math.min(1900, state.moveSpeed || 450));
             this.setOrientation(state.orientation);
             if (this.isLoaded && !this.isMoving()) this.idle();

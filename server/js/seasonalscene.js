@@ -7,7 +7,7 @@ const Utils = require('./utils');
 class SeasonalScene {
     constructor(world, events, options = {}) {
         this.world = world;
-        this.events = events.map(definition => ({definition, availability: {...definition.availability, enabled: definition.enabled}, active: false}));
+        this.events = events.map(definition => ({definition, availability: definition.availability && {...definition.availability, enabled: definition.enabled}, active: false}));
         this.isAvailable = options.isAvailable || Availability.isAvailable;
         this.createNpc = options.createNpc || ((...args) => new (require('./npc'))(...args));
         this.allocateId = options.allocateId || Utils.getID;
@@ -35,7 +35,8 @@ class SeasonalScene {
                 let id;
                 do {id = this.allocateId();} while (this.world.entities[id]);
                 const npc = this.createNpc(id, Types.getKindFromString(placement.kind), placement.x, placement.y);
-                npc.behaviorState = {key: placement.key, label: placement.label, activity: 'waiting', orientation: Types.Orientations.DOWN};
+                npc.behaviorState = {key: placement.key, label: placement.label, activity: 'waiting', orientation: Types.Orientations.DOWN,
+                    ...(placement.interactionLabel ? {interactionLabel: placement.interactionLabel} : {})};
                 this.world.addEntity(npc);
                 this.world.npcs[npc.id] = npc;
                 this.actors.set(placement.key, npc);
@@ -69,11 +70,12 @@ class SeasonalScene {
             const layers = active.flatMap(event => event.parallax.find(row => String(row.sceneId) === String(id))?.layers || []);
             return layers.length ? [{id, x, y, w, h, layers}] : [];
         });
+        const weather = active.flatMap(event => event.weather ? [event.weather] : []);
         return {rendererExtensions: [
             {id: 'seasonal-decorations', script: 'seasonal-decorations-worker.js', data: {
                 decorations: active.flatMap(event => event.decorations), tiles: active.flatMap(event => event.tiles)
             }},
-            ...['ground', 'foreground'].map(plane => ({id: this.presentation.prefix + '-' + plane, script: this.presentation.script, data: {scenes}}))
+            ...['ground', 'foreground'].map(plane => ({id: this.presentation.prefix + '-' + plane, script: this.presentation.script, data: {scenes, ...(plane === 'foreground' && weather.length ? {weather} : {})}}))
         ], ambientSounds: active.flatMap(event => event.ambientSounds.map(sound => ({...sound,
             id: this.presentation.namespaceSounds ? event.id + ':' + sound.id : sound.id}))) };
     }

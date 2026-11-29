@@ -853,6 +853,232 @@
           ]
         }
       ]
+    },
+    {
+      "id": "christmas",
+      "name": "The sleigh over Town",
+      "enabled": true,
+      "availability": {
+        "annual": {
+          "start": "12-18",
+          "end": "12-29"
+        }
+      },
+      "actors": [],
+      "decorations": [],
+      "tiles": [],
+      "ambientSounds": [],
+      "parallax": [
+        {
+          "sceneId": "628",
+          "layers": [
+            {
+              "image": "/img/parallax/winter-sleigh-shadow.png",
+              "plane": "ground",
+              "width": 96,
+              "height": 40,
+              "opacity": 0.43,
+              "spacingX": 3840,
+              "repeatY": false,
+              "offsetX": 637,
+              "offsetY": 760,
+              "driftX": 32
+            }
+          ]
+        }
+      ],
+      "weather": {
+        "type": "snow",
+        "intensity": 0.68,
+        "wind": 0.28
+      }
+    },
+    {
+      "id": "snowman-before-christmas",
+      "name": "Town snowman — before the flyover",
+      "enabled": true,
+      "availability": {
+        "annual": {
+          "start": "12-18",
+          "end": "12-25"
+        }
+      },
+      "actors": [],
+      "decorations": [
+        {
+          "image": "/img/1/winter-snowman.png",
+          "x": 47,
+          "y": 216,
+          "width": 24,
+          "height": 32,
+          "offsetX": -4,
+          "offsetY": -16,
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 24,
+            "height": 32
+          }
+        }
+      ],
+      "tiles": [],
+      "ambientSounds": [],
+      "parallax": []
+    },
+    {
+      "id": "snowman-christmas-morning",
+      "name": "Town snowman — the missing carrot",
+      "enabled": true,
+      "availability": {
+        "annual": {
+          "start": "12-25",
+          "end": "12-29"
+        }
+      },
+      "actors": [],
+      "decorations": [
+        {
+          "image": "/img/1/winter-snowman.png",
+          "x": 47,
+          "y": 216,
+          "width": 24,
+          "height": 32,
+          "offsetX": -4,
+          "offsetY": -16,
+          "frame": {
+            "x": 24,
+            "y": 0,
+            "width": 24,
+            "height": 32
+          }
+        },
+        {
+          "image": "/img/1/winter-evidence.png",
+          "x": 48,
+          "y": 216,
+          "width": 16,
+          "height": 16,
+          "offsetX": 0,
+          "offsetY": 0,
+          "frame": {
+            "x": 16,
+            "y": 0,
+            "width": 16,
+            "height": 16
+          }
+        },
+        {
+          "image": "/img/1/winter-evidence.png",
+          "x": 48,
+          "y": 215,
+          "width": 16,
+          "height": 16,
+          "offsetX": 0,
+          "offsetY": 0,
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 16,
+            "height": 16
+          }
+        },
+        {
+          "image": "/img/1/winter-evidence.png",
+          "x": 49,
+          "y": 215,
+          "width": 16,
+          "height": 16,
+          "offsetX": 0,
+          "offsetY": 0,
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 16,
+            "height": 16
+          }
+        }
+      ],
+      "tiles": [],
+      "ambientSounds": [],
+      "parallax": []
+    },
+    {
+      "id": "new-year",
+      "name": "Midnight at Party Beach",
+      "enabled": true,
+      "availability": {
+        "annual": {
+          "start": "12-29",
+          "end": "01-04"
+        }
+      },
+      "actors": [
+        {
+          "key": "new-year:town-fireworks",
+          "kind": "villagesign1",
+          "label": "New Year fireworks notice",
+          "interactionLabel": "Read",
+          "x": 57,
+          "y": 219,
+          "greeting": "Fireworks at Party Beach, 20:00 on the in-game clock, every game day during the New Year festival. Party Beach is the open-air stage by the sea. Use the festival entrance southwest of the market, or the entrance east of the market on the south side of Town. Look for a Party Beach entrance sign at either door."
+        },
+        {
+          "key": "new-year:west-show-route",
+          "kind": "villagesign1",
+          "label": "Party Beach entrance",
+          "interactionLabel": "Read",
+          "x": 23,
+          "y": 233,
+          "greeting": "The door northeast of this sign leads to Party Beach, the festival stage by the sea. Fireworks start when the in-game clock reads 20:00. Once you arrive, walk south past the stage and watch from the shore."
+        },
+        {
+          "key": "new-year:east-show-route",
+          "kind": "villagesign1",
+          "label": "Party Beach entrance",
+          "interactionLabel": "Read",
+          "x": 71,
+          "y": 221,
+          "greeting": "The door just northwest of this sign leads to Party Beach. Fireworks start at 20:00 in-game each evening of the festival. Walk south past the stage for a view of the launch and its reflection."
+        },
+        {
+          "key": "new-year:shore-show-route",
+          "kind": "villagesign1",
+          "label": "Party Beach entrance",
+          "interactionLabel": "Read",
+          "x": 52,
+          "y": 259,
+          "greeting": "This is the regular beach. Take the door northeast of this sign for Party Beach, the shore with the big festival stage. Show time is 20:00 in-game."
+        },
+        {
+          "key": "new-year:stage-show-time",
+          "kind": "villagesign1",
+          "label": "Tonight at Party Beach",
+          "interactionLabel": "Read",
+          "x": 50,
+          "y": 441,
+          "greeting": "Welcome to Party Beach. The fireworks start at 20:00 on the in-game clock and last 90 real seconds. Walk south past the stage and face the open water to see the rockets and their reflections."
+        }
+      ],
+      "decorations": [
+        {
+          "image": "/img/1/winter-snowman.png",
+          "x": 47,
+          "y": 216,
+          "width": 24,
+          "height": 32,
+          "offsetX": -4,
+          "offsetY": -16,
+          "frame": {
+            "x": 48,
+            "y": 0,
+            "width": 24,
+            "height": 32
+          }
+        }
+      ],
+      "tiles": [],
+      "ambientSounds": [],
+      "parallax": []
     }
   ]
 }

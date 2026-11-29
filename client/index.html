@@ -48,6 +48,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
         <link rel="stylesheet" href="css/event-board.css" type="text/css">
         <link rel="stylesheet" href="css/points-store.css" type="text/css">
         <link rel="stylesheet" href="css/field-guide.css" type="text/css">
+        <link rel="stylesheet" href="css/penguin-crossing.css" type="text/css">
         <link rel="stylesheet" href="css/achievements.css" type="text/css">
 		<link rel="stylesheet" href="css/dialogue.css" type="text/css">
         <link rel="stylesheet" href="css/death.css" type="text/css">
@@ -547,10 +548,11 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                         <button type="button" id="shadow-preview-live" disabled>Resume clock</button>
                         <label for="shadow-preview-weather">Weather</label>
                         <select id="shadow-preview-weather">
-                            <option value="">Map weather</option>
+                            <option value="">Default weather</option>
                             <option value="clear">Clear</option>
                             <option value="cloudy">Cloudy</option>
                             <option value="rain">Rain</option>
+                            <option value="snow">Snow</option>
                             <option value="sunrays">Sunrays</option>
                         </select>
                     </div>
@@ -766,6 +768,45 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
         <img src="img/common/thingy.png" alt="" class="preload">
 
         <div id="resize-check"></div>
+
+        <dialog id="penguin-crossing" aria-labelledby="penguin-title">
+            <div class="ice-rink-input" data-ice="board" role="region" aria-label="Ice maze" tabindex="0"></div>
+            <div class="ice-hud">
+                <div class="ice-head">
+                    <div><span data-ice="level"></span><h2 id="penguin-title"></h2></div>
+                    <button type="button" data-action="close" aria-label="Close puzzle">×</button>
+                </div>
+                <p class="ice-rotate">Rotate your device to see the ice.</p>
+                <p class="ice-rules">Slide until a block or the edge stops you. Come to rest on the flag.</p>
+                <section class="ice-finale" data-ice="finale" aria-labelledby="ice-cup-title" hidden>
+                    <img data-ice="cup" alt="" width="32" height="32">
+                    <div>
+                        <h3 id="ice-cup-title"></h3>
+                        <p data-ice="stars"></p>
+                    </div>
+                </section>
+                <div class="ice-console">
+                    <div class="ice-dpad" role="group" aria-label="Slide direction">
+                        <button type="button" data-slide="up" aria-label="Slide up">▲</button>
+                        <button type="button" data-slide="left" aria-label="Slide left">◀</button>
+                        <button type="button" data-slide="down" aria-label="Slide down">▼</button>
+                        <button type="button" data-slide="right" aria-label="Slide right">▶</button>
+                    </div>
+                    <div class="ice-score">
+                        <span data-ice="moves"></span>
+                        <span data-ice="par"></span>
+                        <p class="ice-status" data-ice="status" role="status"></p>
+                        <span class="ice-perfect" data-ice="perfect" hidden>✦ Perfect</span>
+                    </div>
+                </div>
+                <div class="ice-controls">
+                    <button type="button" data-action="undo">Undo</button>
+                    <button type="button" data-action="restart">Restart</button>
+                    <button type="button" data-action="next" hidden>Next maze</button>
+                    <button type="button" data-action="replay" hidden>Play again</button>
+                </div>
+            </div>
+        </dialog>
 
         <script type="text/javascript">
             var ctx = document.querySelector('canvas').getContext('2d'),

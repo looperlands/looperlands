@@ -74,3 +74,16 @@ test('speech bubbles follow the active artwork anchor without moving the charact
     expect(top()).toBe(legacy);
     expect(character.y).toBe(100);
 });
+
+test('dialogue bubbles stay inside both edges of the game viewport', () => {
+    const {game} = fixture();
+    const element = {outerWidth: () => 200, outerHeight: () => 30, css: jest.fn()};
+    game.bubbleManager = {container: [{clientWidth: 480}], getBubbleById: () => ({element, dialogueText: {}})};
+    game.camera = {x: 0, y: 0};
+    const character = {id: 1, x: 0, y: 100};
+    game.assignBubbleTo(character);
+    expect(element.css).toHaveBeenCalledWith('left', '8px');
+    character.x = 480 / game.renderer.scale;
+    game.assignBubbleTo(character);
+    expect(element.css).toHaveBeenCalledWith('left', '272px');
+});

@@ -1,5 +1,5 @@
 // Composition root for world scenery features; Renderer remains content-agnostic.
-define(function () {
+define(['penguincrossing'], function (PenguinCrossing) {
     return {
         attach(renderer) {
             if (!this.renderers) this.renderers = new WeakMap();
@@ -11,10 +11,19 @@ define(function () {
             for (const extension of config?.rendererExtensions || []) {
                 if (!/^[a-z][a-z0-9-]*$/.test(extension.id) || !/^[a-z][a-z0-9-]*-worker\.js$/.test(extension.script)) continue;
                 renderer.registerExtension(extension.script);
-                renderer.setExtensionData(extension.id, extension.data);
+                if (game && extension.id === 'winter-penguin-puzzle') {
+                    if (!game.penguinCrossing) {
+                        game.penguinCrossing = new PenguinCrossing(game, renderer);
+                    }
+                    game.penguinCrossing.place(extension);
+                } else renderer.setExtensionData(extension.id, extension.data);
                 active.add(extension.id);
             }
             for (const id of previous) if (!active.has(id)) renderer.setExtensionData(id, null);
+            if (game?.penguinCrossing && !active.has('winter-penguin-puzzle')) {
+                game.penguinCrossing.dispose();
+                game.penguinCrossing = null;
+            }
             this.renderers.set(renderer, active);
             const audio = game?.audioManager, music = config?.musicAreas || [];
             if (audio && JSON.stringify(music) !== game.worldMusicSnapshot) {

@@ -241,19 +241,19 @@ define(['jquery', 'animation', 'sprites'], function ($, Animation, sprites) {
 			this.workerRegistered = true;
 		},
 
+		createAnimation: function (name) {
+			const data = this.animationData[name];
+			if (!data) return null;
+			const animation = new Animation(name, data.length, data.row, this.width, this.height);
+			if (data.speed !== undefined) animation.setSpeed(data.speed);
+			return animation;
+		},
+
 		createAnimations: function () {
-			var animations = {};
-
-			for (var name in this.animationData) {
-				var a = this.animationData[name];
-				var animation = new Animation(name, a.length, a.row, this.width, this.height);
-				if (a.speed !== undefined) {
-					animation.setSpeed(a.speed);
-				}
-				animations[name] = animation;
-
+			const animations = {};
+			for (const name in this.animationData) {
+				animations[name] = this.createAnimation(name);
 			}
-
 			return animations;
 		},
 

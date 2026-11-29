@@ -11,7 +11,7 @@
     const clamp = value => Math.max(0, Math.min(1, value));
     const smooth = value => {value = clamp(value); return value * value * (3 - 2 * value);};
     function sample(config, milliseconds, daylight = 1) {
-        const result = {rain: 0, sunrays: 0, cloudy: 0, wind: config?.wind || 0, darkness: 0};
+        const result = {rain: 0, snow: 0, sunrays: 0, cloudy: 0, wind: config?.wind || 0, darkness: 0};
         if (!config) return result;
         let phases = [{type: config.type, intensity: config.intensity, weight: 1}];
         if (config.mode === 'cycle' && config.sequence?.length) {
@@ -21,7 +21,7 @@
             const blend = smooth(seconds / config.transition);
             phases = [{...sequence[mod(index - 1, sequence.length)], weight: 1 - blend}, {...sequence[index], weight: blend}];
         }
-        for (const phase of phases) if (phase.type === 'rain' || phase.type === 'sunrays' || phase.type === 'cloudy') result[phase.type] += clamp(phase.intensity) * phase.weight;
+        for (const phase of phases) if (phase.type === 'rain' || phase.type === 'snow' || phase.type === 'sunrays' || phase.type === 'cloudy') result[phase.type] += clamp(phase.intensity) * phase.weight;
         result.sunrays *= clamp(daylight);
         result.darkness = result.rain * .13 + result.cloudy * .08;
         const night = Number.isFinite(config.nightOpacity) ? clamp(config.nightOpacity) : .45;
@@ -188,7 +188,33 @@
             }
             ctx.stroke();
         }
+        if (weather.snow > .001 && !view.reducedMotion) drawSnow(ctx, weather, view, time, scale, width, height);
         ctx.restore();
+    }
+
+    function drawSnow(ctx, weather, view, time, scale, width, height) {
+        const cell = 36, margin = 12;
+        const columns = Math.ceil((width + 2 * margin) / cell);
+        const rows = Math.ceil((height + 2 * margin) / cell);
+        for (const layer of [0, 1]) {
+            const seed = 91 + layer * 23;
+            const shiftX = time * weather.wind * (10 + layer * 8);
+            const shiftY = time * (12 + layer * 12);
+            const startX = Math.floor((view.cameraX - shiftX - margin) / cell);
+            const startY = Math.floor((view.cameraY - shiftY - margin) / cell);
+            ctx.fillStyle = layer ? 'rgba(250,255,255,.83)' : 'rgba(206,229,251,.55)';
+            for (let row = startY; row <= startY + rows; row++) {
+                for (let col = startX; col <= startX + columns; col++) {
+                    if (hash(col, row, seed) > weather.snow) continue;
+                    const phase = hash(col, row, seed + 1);
+                    const sway = Math.sin(time * (1 + phase) + phase * 6.28) * (3 + layer * 3);
+                    const x = col * cell + phase * cell + shiftX + sway - view.cameraX;
+                    const y = row * cell + hash(col, row, seed + 2) * cell + shiftY - view.cameraY;
+                    const size = 1 + layer;
+                    ctx.fillRect(Math.round(x * scale), Math.round(y * scale), size * scale, size * scale);
+                }
+            }
+        }
     }
     return {sample, draw, prepareCloudLight, cloudCoverAt, drawCloudLight};
 });

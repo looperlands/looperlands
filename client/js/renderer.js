@@ -448,13 +448,18 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 ctx.stroke();
             },
     
-            drawEntity: function(entity) {
+            drawEntity: function(entity, pose) {
+                const worldX = pose?.x ?? entity.x, worldY = pose?.y ?? entity.y;
+                const projectedAnimation = pose?.animation;
+                const orientation = projectedAnimation ? pose.orientation : entity.orientation;
+                const flipSpriteX = projectedAnimation ? orientation === Types.Orientations.LEFT : entity.flipSpriteX;
+                const flipSpriteY = !projectedAnimation && entity.flipSpriteY;
                 let textData = undefined;
-                let entityData = {drawData: [], depthY: entity.y + this.tilesize, groundEffect: Types.isFieldEffect(entity.kind)};
+                let entityData = {drawData: [], depthY: worldY + this.tilesize, groundEffect: Types.isFieldEffect(entity.kind)};
     
                 var sprite = entity.sprite,
                     shadow = this.game.shadows["small"],
-                    anim = entity.currentAnimation,
+                    anim = projectedAnimation || entity.currentAnimation,
                     os = this.upscaledRendering ? 1 : this.scale,
                     ds = this.upscaledRendering ? this.scale : 1;
                 const groundOffsetY = sprite?.groundOffsetY || 0;
@@ -469,7 +474,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         entityData.healthBar = {id:entity.id,x:entity.x+8,y:entity.y+sprite.offsetY+groundOffsetY+3,
                             hp:entity.hitPoints,maxHp:entity.maxHitPoints};
                     }
-                    let	frame = this.game.combatFeedback?.hitFeel?.pose(entity, anim, this.game.currentTime) || anim.currentFrame,
+                    const frozenFrame = !projectedAnimation && this.game.combatFeedback?.hitFeel?.pose(entity, anim, this.game.currentTime);
+                    let frame = frozenFrame || anim.currentFrame,
                         s = this.scale,
                         x = frame.x * os,
                         y = frame.y * os,
@@ -477,26 +483,26 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         h = sprite.height * os,
                         ox = sprite.offsetX * s,
                         oy = sprite.offsetY * s,
-                        dx = entity.x * s,
-                        dy = entity.y * s,
+                        dx = worldX * s,
+                        dy = worldY * s,
                         dw = w * ds,
                         dh = h * ds,
                         a = entity.angle;
     
-                    const dissolve = entity.pixelDissolve;
+                    const dissolve = pose?.dissolve || entity.pixelDissolve;
                     if (dissolve) {
                         const progress = Math.max(0, Math.min(1, (this.game.currentTime - dissolve.startedAt) / dissolve.duration));
                         const visible = dissolve.incoming ? progress : 1 - progress;
                         if (this.game.app.settings.getReducedMotion()) entityData.globalAlpha = visible;
                         else entityData.dissolve = {visible, pixelSize: s, scatter: !dissolve.incoming};
-                        if (dissolve.incoming && progress === 1) entity.pixelDissolve = null;
+                        if (dissolve === entity.pixelDissolve && dissolve.incoming && progress === 1) entity.pixelDissolve = null;
                     }
 
                     if(entity.isFading && !dissolve) {
                         entityData.globalAlpha = entity.fadingAlpha;
                     }
     
-                    if(!dissolve && !(entity instanceof Mob && (entity.nameless || (entity.isFriendly && !entity.exitingCombat)))) { // friendly mobs render nameless by default, make sure mob is actually friendly and not just exiting combat
+                    if(!pose && !dissolve && !(entity instanceof Mob && (entity.nameless || (entity.isFriendly && !entity.exitingCombat)))) { // friendly mobs render nameless by default, make sure mob is actually friendly and not just exiting combat
                         textData = this.drawEntityName(entity, sprite.offsetY + groundOffsetY);
                         if (entityData.bodySpriteName) {
                             for (const text of textData) {
@@ -506,13 +512,13 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         }
                     }
     
-                    if(entity.flipSpriteX) {
+                    if(flipSpriteX) {
                         entityData.translateX = dx + this.tilesize*s;
                         entityData.translateY = dy;
                         entityData.scaleX = -1;
                         entityData.scaleY = 1;
                     }
-                    else if(entity.flipSpriteY) {
+                    else if(flipSpriteY) {
                         entityData.translateX = dx;
                         entityData.translateY = dy + dh;
                         entityData.scaleX = 1;
@@ -523,6 +529,22 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         entityData.translateY = dy;
                     }
     
+                    const canHoldItem = entity instanceof Character && (!entity.isDead || entity.pixelDissolve) && entity.canHoldWeapon !== false;
+                    const itemName = canHoldItem && (entity.actionToolName || (entity.hasWeapon() && entity.getWeaponName()));
+                    const item = itemName && this.game.sprites[itemName];
+                    const itemAnimations = item?.animationData;
+                    const itemAnimation = itemAnimations?.[anim.name] || itemAnimations?.idle ||
+                        (projectedAnimation && anim.name === 'idle_left' ? itemAnimations?.idle_right : null);
+                    const itemBehindBody = item && orientation === Types.Orientations.UP && !Types.alwaysOnTop(itemName);
+                    const heldItem = itemAnimation && {
+                        id: item.id, spriteName: itemName,
+                        sx: item.width * (frame.index % itemAnimation.length) * os,
+                        sy: item.height * itemAnimation.row * os,
+                        sW: item.width * os, sH: item.height * os,
+                        dx: item.offsetX * ds, dy: item.offsetY * ds,
+                        dW: item.width * os * ds, dH: item.height * os * ds
+                    };
+
                     if(entity.isVisible()) {
                         const hasContactShadow = entity.hasShadow();
                         if(hasContactShadow) {
@@ -541,35 +563,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         }
     
     
-                        if(entity instanceof Character && (!entity.isDead || entity.pixelDissolve) && entity.canHoldWeapon !== false && (entity.actionToolName || entity.hasWeapon())) {
-                            const weaponName = entity.actionToolName || entity.getWeaponName();
-                            let weapon = this.game.sprites[weaponName];
-    
-                            if(!Types.alwaysOnTop(weaponName) && entity.orientation === Types.Orientations.UP) {
-                                if (weapon) {
-                                    let weaponAnimData = weapon.animationData[anim.name] || weapon.animationData.idle,
-                                        index = frame.index < weaponAnimData.length ? frame.index : frame.index % weaponAnimData.length;
-                                    wx = weapon.width * index * os,
-                                        wy = weapon.height * weaponAnimData.row * os,
-                                        ww = weapon.width * os,
-                                        wh = weapon.height * os;
-    
-                                    entityData.drawData.push({
-                                        "id": weapon.id,
-                                        "spriteName": weaponName,
-                                        "sx": wx,
-                                        "sy": wy,
-                                        "sW": ww,
-                                        "sH": wh,
-                                        "dx": weapon.offsetX * ds,
-                                        "dy": weapon.offsetY * ds,
-                                        "dW": ww * ds,
-                                        "dH": wh * ds
-                                    });
-                                }
-                            }
-                        }
-    
+                        if (heldItem && itemBehindBody) entityData.drawData.push(heldItem);
+
                         const castsBodyShadow = !a && !entity.isDead &&
                             (entity instanceof Character ? hasContactShadow : Types.isChest(entity.kind) && sprite.hasShadow !== false);
                         entityData.drawData.push({
@@ -613,34 +608,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         }
                     }
     
-                    if(entity instanceof Character && (!entity.isDead || entity.pixelDissolve) && entity.canHoldWeapon !== false && (entity.actionToolName || entity.hasWeapon())) {
-                        const weaponName = entity.actionToolName || entity.getWeaponName();
-                        let weapon = this.game.sprites[weaponName];
-                        if(Types.alwaysOnTop(weaponName) || entity.orientation !== Types.Orientations.UP) {
-                            if (weapon) {
-                                let weaponAnimData = weapon.animationData[anim.name] || weapon.animationData.idle,
-                                    index = frame.index < weaponAnimData.length ? frame.index : frame.index % weaponAnimData.length;
-                                wx = weapon.width * index * os,
-                                    wy = weapon.height * weaponAnimData.row * os,
-                                    ww = weapon.width * os,
-                                    wh = weapon.height * os;
-    
-                                entityData.drawData.push({
-                                    "id": weapon.id,
-                                    "spriteName": weaponName,
-                                    "sx": wx,
-                                    "sy": wy,
-                                    "sW": ww,
-                                    "sH": wh,
-                                    "dx": weapon.offsetX * ds,
-                                    "dy": weapon.offsetY * ds,
-                                    "dW": ww * ds,
-                                    "dH": wh * ds
-                                });
-                            }
-                        }
-                    }
-    
+                    if (heldItem && !itemBehindBody) entityData.drawData.push(heldItem);
+
                     if (entity instanceof Npc) {
                        if(entity.showIndicator) {
                            let indicator = this.game.sprites["indicator"],
@@ -679,8 +648,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     if (recoil && (recoil.x || recoil.y)) {
                         for (const draw of entityData.drawData) {
                             if (draw.spriteName === 'shadow16' || draw.renderAbove) continue;
-                            draw.dx += recoil.x * this.scale * (entity.flipSpriteX ? -1 : 1);
-                            draw.dy += recoil.y * this.scale * (entity.flipSpriteY ? -1 : 1);
+                            draw.dx += recoil.x * this.scale * (flipSpriteX ? -1 : 1);
+                            draw.dy += recoil.y * this.scale * (flipSpriteY ? -1 : 1);
                         }
                     }
                 }
@@ -688,7 +657,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 this.game.combatFeedback?.hitFeel?.decorate(entity, entityData, this.scale, this.game.currentTime);
                 const water = this.game.map?.waterSurfaces;
                 if (water && entity instanceof Character && anim && sprite && entity.isVisible() && !entity.isDead && !entityData.groundEffect) {
-                    const x = entity.x + 8, y = entity.y + 15, player = entity instanceof Player;
+                    const x = worldX + 8, y = worldY + 15, player = entity instanceof Player;
                     const mirror = this.game.map.waterReflections.reflectsActor(x, y);
                     if (mirror) entityData.waterMirror = true;
                     if (player || mirror) {
@@ -713,7 +682,9 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 let entities = [];
     
                 var self = this;
-    
+                const player = this.game.player;
+                const pose = this.playerRenderPose;
+
                 function handleDrawingEntity(entity) {
                     let stuckEntity = entity.lastUpdate !== undefined ? self.game.currentTime - entity.lastUpdate > 1000 : false;
                     if (stuckEntity) {
@@ -721,7 +692,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         return;
                     }
                     if(entity.isLoaded) {
-                        let [newTextData, entityData] = self.drawEntity(entity);
+                        let [newTextData, entityData] = self.drawEntity(entity, entity === player ? pose : null);
                         if (newTextData !== undefined) {
                             textData = textData.concat(newTextData);
                         }
@@ -735,6 +706,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 let drawAfter =[];
     
                 this.game.forEachVisibleEntityByDepth(function(entity){
+                    if (pose && entity === player) return;
                     if (Types.isFieldEffect(entity.kind)) { //draw FieldEffects first
                         handleDrawingEntity(entity);
                     } else {
@@ -742,6 +714,11 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     }
                 });
     
+                // Insert the local player at the visual depth even if the real tile is outside the camera.
+                if (pose && !pose.hidden && player) {
+                    const index = drawAfter.findIndex(entity => entity.y > pose.y);
+                    drawAfter.splice(index < 0 ? drawAfter.length : index, 0, player);
+                }
                 drawAfter.forEach((entity) => handleDrawingEntity(entity));
                 return [textData, entities];
             },
