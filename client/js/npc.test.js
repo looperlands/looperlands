@@ -39,6 +39,14 @@ test('idle frames slow down again after walking with a legacy sprite', () => {
     expect(npc.currentAnimation.setSpeed).toHaveBeenLastCalledWith(450);
 });
 
+test('a placed NPC can use its custom idle without overriding the sheet timing', () => {
+    const npc = createNpc(['idle_down', 'idle_party']);
+    npc.applyBehaviorState({key: 'festival:performer', idleAnimation: 'idle_party'});
+    npc.animate('idle', npc.idleSpeed);
+    expect(npc._super).toHaveBeenLastCalledWith('idle_party', 450, undefined, undefined);
+    expect(npc.currentAnimation.setSpeed).not.toHaveBeenCalled();
+});
+
 test('late-spawn behaviour state restores the NPC name, speed and orientation', () => {
     const npc = createNpc();
     npc.applyBehaviorState({key: 'watch', label: 'Town Watch', moveSpeed: 450,
