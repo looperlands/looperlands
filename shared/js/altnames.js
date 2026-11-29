@@ -300,6 +300,18 @@ const AltNames = {
     m88npyromoebit: "Pyromoebit",
     m88nxemoebit: "Xemoebit",
     m88nskorch: "Skorch",
+    m88nufo1: "A UFO!",
+    m88nufo2: "A UFO!",
+    m88nufo3: "A UFO!",
+    m88nufo4: "A UFO!",
+    m88nbigchungus: "Big Chungus",
+    m88nbluebunny: "Blue Bunny",
+    m88nbabybearbrown: "Baby Brown Bear",
+    m88nbabydeer: "Baby Deer",
+    m88nmommydeer: "Mommy Deer",
+    m88ndaddydeer: "Daddy Deer",
+    m88nbrownchicken: "Brown Chicken",
+    m88ngraychicken: "Gray Chicken",
 
     //m88n Mob Nexans
     nexan8: "The Mail Lady",
