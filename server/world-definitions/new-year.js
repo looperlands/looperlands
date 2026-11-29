@@ -13,7 +13,8 @@ function register(target, event, maps) {
         const beach = mapId === 'main' ? beachExtensions : [];
         const celebration = [...beach, {
             id: 'new-year-world-fireworks', script: 'new-year-world-worker.js',
-            data: mapId === 'main' ? {headlineSceneId: shore.sceneId} : {}
+            data: mapId === 'main' ? {headlineSceneId: shore.sceneId} :
+                mapId === 'duckville' ? {outdoorSceneIds: [740, 742, 743]} : {}
         }];
         target.register(mapId, {
             id: 'new-year',

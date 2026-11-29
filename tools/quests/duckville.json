@@ -10,15 +10,18 @@
       "availabilityEvent": "christmas",
       "ordered": false,
       "returnToNpc": 1800000009,
-      "startText": "Why did the practice sleigh land without a sound? Ask Nib by the red chair southwest of the igloo. Inspect the bell east of the parked sleigh, northwest of the igloo.",
-      "inProgressText": "Compare Nib’s account of the calf with the inside of the bell. Bring your explanation to Pip outside the igloo.",
-      "endText": "Pip enters the quiet flight in the log and leaves a tip for solving the case.",
+      "startText": "Find out why the practice sleigh landed in silence. Start with Nib by the red chair and the bell near the parked sleigh. If you find a repair mark, bring it to the rigging workshop through the door behind Pip.",
+      "inProgressText": "Compare the witness account and the bell with the workshop records across the igloo door. Reproduce the quiet setting on the original bell, then report to Pip.",
+      "endText": "Pip files a corrected flight report and gives you the Quiet Landing Present.",
       "requiredChoices": [
+        "silent-landing:work-order",
+        "silent-landing:test-rig",
+        "silent-landing:demonstrated",
         "silent-landing:solved"
       ],
       "reward": {
-        "item": 21300041,
-        "amount": 5
+        "item": 1800000012,
+        "amount": 1
       },
       "objectives": [
         {
@@ -39,6 +42,16 @@
           "npcKey": "christmas:bell",
           "requiredChoices": [
             "silent-landing:wool"
+          ]
+        },
+        {
+          "id": "replicate",
+          "label": "Recreate the safe approach setting on the original bell.",
+          "eventType": "NPC_TALKED",
+          "target": 1800000011,
+          "npcKey": "christmas:bell",
+          "requiredChoices": [
+            "silent-landing:demonstrated"
           ]
         }
       ]

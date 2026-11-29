@@ -358,5 +358,61 @@
     "dialogue": [
       "A strip of blue wool peeks out from under the rim."
     ]
+  },
+  {
+    "id": "quiet_landing_present",
+    "kind": 1800000012,
+    "type": "item",
+    "name": "Quiet Landing Present",
+    "builtin": false,
+    "sprite": {
+      "id": "item-quiet_landing_present",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "A blue-ribbon gift from Pip’s flight crew, awarded for solving The Silent Landing.",
+      "consumable": false
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "winter_brin",
+    "kind": 1800000013,
+    "type": "npc",
+    "name": "Brin the rigging clerk",
+    "builtin": false,
+    "sprite": {
+      "id": "winter_brin",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "Brin checks the dispatch slip against the stamp."
+    ]
   }
 ]

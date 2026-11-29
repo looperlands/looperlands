@@ -38,7 +38,7 @@ test('only the main map designates Party Beach as a competing show', () => {
         const effects = definition.createScene().packet().rendererExtensions;
         expect(effects.filter(extension => extension.id === globalShow)).toEqual([{
             id: globalShow, script: 'new-year-world-worker.js',
-            data: map === 'main' ? {headlineSceneId: 633} : {}
+            data: map === 'main' ? {headlineSceneId: 633} : map === 'duckville' ? {outdoorSceneIds: [740, 742, 743]} : {}
         }]);
     }
 });

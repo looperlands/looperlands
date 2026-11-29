@@ -2,13 +2,268 @@
   "version": 1,
   "waterSurfaces": [
     {
-      "id": "ocean", "name": "Ocean and island shores", "kind": "ocean",
-      "x": 0, "y": 0, "width": 172, "height": 500,
-      "tiles": [294, 298, 302, 720, 846, 1819, 2095, 2233, 2371, 2509, 2647, 2785, 2923, 3061, 3199, 3337, 3475, 3613, 3889]
+      "id": "ocean",
+      "name": "Ocean and island shores",
+      "kind": "ocean",
+      "x": 0,
+      "y": 0,
+      "width": 172,
+      "height": 500,
+      "tiles": [
+        294,
+        298,
+        302,
+        720,
+        846,
+        1819,
+        2095,
+        2233,
+        2371,
+        2509,
+        2647,
+        2785,
+        2923,
+        3061,
+        3199,
+        3337,
+        3475,
+        3613,
+        3889
+      ]
     }
   ],
   "rules": [],
   "dialogues": [
+    {
+      "id": "silent_landing_dispatch",
+      "name": "Workshop dispatch board",
+      "npc": 30000001,
+      "key": "christmas:dispatch",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Three waxed tags are pinned to a board that could use a fourth pin.",
+          "options": [
+            {
+              "text": "Read the dispatch legend.",
+              "goto": "legend",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "WINTER_SILENT_LANDING"
+                }
+              ]
+            },
+            {
+              "text": "Read the workshop notice.",
+              "goto": "notice"
+            }
+          ]
+        },
+        "legend": {
+          "text": "GULL, TERN and WREN are routes. Tool drawers use the Roman number punched into the metal. Left stamp: who took the part and when. Right stamp: who checked it back in. Someone has added “THIS IS WHY WE HAVE TWO SIDES.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "silent-landing:dispatch"
+            }
+          ]
+        },
+        "notice": {
+          "text": "“If you bring back something that goes CLANG, announce yourself before putting it on the desk.”"
+        }
+      }
+    },
+    {
+      "id": "silent_landing_brin",
+      "name": "Brin’s dispatch drawers",
+      "npc": 1800000013,
+      "key": "christmas:brin",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Brin is peeling a RETURN TO SENDER label off a thumb. “Nobody ever tells you who the sender is.”",
+          "options": [
+            {
+              "text": "What’s in the locked drawers?",
+              "goto": "hint"
+            },
+            {
+              "text": "I need the practice bell’s issue slip.",
+              "goto": "drawers",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "silent-landing:wool"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "silent-landing:dispatch"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "silent-landing:work-order"
+                }
+              ]
+            },
+            {
+              "text": "Remind me what the issue slip said.",
+              "goto": "order",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "silent-landing:work-order"
+                }
+              ]
+            },
+            {
+              "text": "How do I get back to the flight yard?",
+              "goto": "return"
+            }
+          ]
+        },
+        "hint": {
+          "text": "“A flying label can belong to any borrowed bell. I file by metalwork. The little sign on the west wall explains my admirably simple system. Two other clerks have called it ‘a system’.”"
+        },
+        "drawers": {
+          "text": "“Which drawer? I have three numbers, three route tags and exactly one key. I make it work.”",
+          "options": [
+            {
+              "text": "Drawer I. That’s where the GULL tag was returned.",
+              "goto": "wrong-gull"
+            },
+            {
+              "text": "Drawer II. That’s where Pip signed for his gear.",
+              "goto": "wrong-pip"
+            },
+            {
+              "text": "Drawer III. The bell itself is stamped III under the yoke.",
+              "goto": "order"
+            }
+          ]
+        },
+        "wrong-gull": {
+          "text": "Brin slides out a bag of gull-shaped tent pegs. “I can lend you a small flock. I can’t tell you who serviced your bell.”",
+          "options": [
+            {
+              "text": "Check a different drawer.",
+              "goto": "drawers"
+            }
+          ]
+        },
+        "wrong-pip": {
+          "text": "Brin produces a pencil with “PIP” down both sides. “This one has a metal nib but it doesn’t have a clapper.”",
+          "options": [
+            {
+              "text": "Check a different drawer.",
+              "goto": "drawers"
+            }
+          ]
+        },
+        "order": {
+          "text": "From the left side of slip III: 07:40, blue wool wrap, issued to NIB. From the right: 08:10, returned and checked by PIP. On the back: “Keep the free tail clear for a one-pull release.” Brin points south. “There’s a hand crank on the test jig if you’d rather find out what that means.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "silent-landing:work-order"
+            }
+          ]
+        },
+        "return": {
+          "text": "“The north door takes you back to Pip’s igloo. Please leave through it face first. There’s no box on the form for ‘departed backwards’.”"
+        }
+      }
+    },
+    {
+      "id": "silent_landing_jig",
+      "name": "Hand-cranked bell jig",
+      "npc": 1800000011,
+      "key": "christmas:jig",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "A little bell hangs on a rowing-machine sort of thing. Turning the handle rocks it like a sleigh on its runners.",
+          "options": [
+            {
+              "text": "Fit the blue wrap from the issue slip and try the crank.",
+              "goto": "setup",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "silent-landing:work-order"
+                }
+              ]
+            },
+            {
+              "text": "Read the safety plate.",
+              "goto": "plate"
+            }
+          ]
+        },
+        "plate": {
+          "text": "“The ground crew needs both a quiet approach and a bell they can ring with one free hand after stopping. This is a jig, not a musical instrument.”"
+        },
+        "setup": {
+          "text": "There are two ways to thread the loose tail. Which one makes sense for a bell that needs to survive a whole landing in silence?",
+          "options": [
+            {
+              "text": "Run it through the moving crank eye.",
+              "goto": "snag"
+            },
+            {
+              "text": "Route it beside the crank. Leave the end where a person can reach it.",
+              "goto": "silent"
+            }
+          ]
+        },
+        "snag": {
+          "text": "The crank takes up the slack and yanks the knot free while the bell is still moving. Brin takes one step sideways without looking up.",
+          "options": [
+            {
+              "text": "Re-thread the jig.",
+              "goto": "setup"
+            }
+          ]
+        },
+        "silent": {
+          "text": "The jig rocks in silence. When the crank stops, a finger on the tail frees the clapper. One clear note. You can now try the setup on the real bell back in the landing yard.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "silent-landing:test-rig"
+            }
+          ]
+        }
+      }
+    },
     {
       "id": "new_year_nib",
       "name": "The upstairs toast",

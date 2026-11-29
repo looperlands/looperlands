@@ -2,73 +2,210 @@ const fs = require('fs');
 const vm = require('vm');
 const ice = require('./penguinice');
 
+const board = require('./winter-penguin-board-worker');
+const orientations = {LEFT: 1, RIGHT: 2, UP: 3, DOWN: 4};
+
 function openMaze(reducedMotion = false, viewport) {
-    let Panel;
+    let Panel, time = 100;
     const frames = [];
-    const board = {moveDuration: () => 240};
+    const surface = {focus: jest.fn()};
+    const hud = {style: {setProperty: jest.fn()}, getBoundingClientRect: () => ({left: 500})};
+    const dialog = {
+        open: false,
+        classList: {toggle: jest.fn()},
+        querySelector: selector => selector === '.ice-hud' ? hud : surface,
+        addEventListener: jest.fn(),
+        showModal() {this.open = true;},
+        close() {this.open = false;}
+    };
     vm.runInNewContext(fs.readFileSync(require.resolve('./penguincrossing'), 'utf8'), {
         define: (_, factory) => {Panel = factory(ice, board);},
-        window: {visualViewport: viewport},
-        performance: {now: () => 100}, requestAnimationFrame: callback => frames.push(callback)
+        window: {visualViewport: viewport, innerWidth: 1280, innerHeight: 720, addEventListener: jest.fn()},
+        document: {getElementById: () => dialog},
+        AbortController, Types: {Orientations: orientations},
+        performance: {timeOrigin: 1000, now: () => time},
+        requestAnimationFrame: callback => frames.push(callback),
+        cancelAnimationFrame: jest.fn()
     });
-    const renderer = {setExtensionData: jest.fn()};
-    const panel = new Panel(renderer, {getReducedMotion: () => reducedMotion});
-    panel.images = {};
+    const renderer = {
+        setExtensionData: jest.fn(), tilesize: 16,
+        canvas: {getBoundingClientRect: () => ({right: 560, width: 480})},
+        camera: {x: 2000, y: 320, gridW: 30, gridH: 14, setPosition: jest.fn()}
+    };
+    const sound = jest.fn();
+    const player = {x: 148 * 16, y: 26 * 16, stop: jest.fn(), disengage: jest.fn(), orientation: orientations.UP,
+        currentAnimation: {name: 'idle_up'}, idleSpeed: 450,
+        sprite: {createAnimation: jest.fn(name => ({name, setSpeed: jest.fn(), update: jest.fn()}))},
+        orientedAnimationName: (_, orientation) => 'idle_' + Object.keys(orientations).find(key => orientations[key] === orientation).toLowerCase()};
+    const game = {player, app: {settings: {getReducedMotion: () => reducedMotion}}, audioManager: {playSound: sound}};
+    const panel = new Panel(game, renderer);
     panel.update = jest.fn();
-    panel.paint = jest.fn();
     panel.status = jest.fn();
-    panel.canvas = {focus: jest.fn()};
     panel.place({id: 'winter-penguin-puzzle', data: {x: 138, y: 24}});
-    return {panel, frames, renderer};
+    function view(newTime) {
+        time = newTime;
+        panel.updateView(1000 + newTime);
+        return renderer.playerRenderPose;
+    }
+    panel.open();
+    return {panel, frames, renderer, sound, player, hud, view};
 }
 
 test('a phone at the game’s half scale keeps full-size controls when rotated', () => {
-    const viewport = {width: 1280, height: 720, scale: .5};
-    const {panel} = openMaze(false, viewport);
-    const properties = new Map(), classes = new Map();
-    panel.dialog = {style: {setProperty: (key, value) => properties.set(key, value)}, classList: {toggle: (key, value) => classes.set(key, value)}};
+    const viewport = {width: 1280, height: 720, scale: .5, addEventListener: jest.fn()};
+    const {panel, hud} = openMaze(true, viewport);
+    expect(hud.style.zoom).toBe('2');
+    expect(hud.style.setProperty).toHaveBeenCalledWith('--ice-width', '640px');
+    expect(panel.dialog.classList.toggle).toHaveBeenLastCalledWith('compact', true);
+    Object.assign(viewport, {width: 2000, height: 1280});
     panel.fitViewport();
-    expect(panel.dialog.style.zoom).toBe('2');
-    expect(properties.get('--ice-width')).toBe('640px');
-    expect(properties.get('--ice-height')).toBe('360px');
-    expect(classes.get('landscape')).toBe(true);
-    Object.assign(viewport, {width: 720, height: 1280});
-    panel.fitViewport();
-    expect(properties.get('--ice-width')).toBe('360px');
-    expect(classes.get('compact')).toBe(true);
-    expect(classes.get('landscape')).toBe(false);
+    expect(hud.style.setProperty).toHaveBeenCalledWith('--ice-width', '1000px');
+    expect(panel.dialog.classList.toggle).toHaveBeenLastCalledWith('compact', false);
 });
 
-test('the panel rejects further directions, undo and restart until the sliding penguin comes to rest', () => {
-    const {panel, frames, renderer} = openMaze();
+test('the player dissolves at the sign and appears on the rink without moving their actual entity', () => {
+    const {panel, renderer, player, view} = openMaze();
+    const original = {x: player.x, y: player.y};
+    const start = {x: 138 * 16 + 16, y: 24 * 16 + 64};
+    expect(renderer.playerRenderPose).toMatchObject({...original, dissolve: {incoming: false}});
+    panel.slide('up');
+    expect(panel.puzzle.moves).toBe(0);
+    expect(view(280)).toMatchObject({...start, dissolve: {incoming: true}});
+    expect(view(460)).toMatchObject(start);
+    panel.leave();
+    expect(view(500).dissolve.incoming).toBe(false);
+    expect(view(640)).toMatchObject({...original, dissolve: {incoming: true}});
+    expect(view(820)).toBeNull();
+    expect(panel.active).toBe(false);
+    expect(renderer.camera.setPosition).toHaveBeenLastCalledWith(2000, 320);
+    expect(player).toMatchObject(original);
+});
+
+test('the rink rejects further directions, undo and restart until the avatar comes to rest', () => {
+    const {panel, frames, renderer, view} = openMaze();
+    const start = view(460);
     panel.slide('right');
-    expect(panel.canvas.focus).toHaveBeenCalled();
+    expect(panel.surface.focus).toHaveBeenCalled();
     const crossing = panel.state;
     expect(panel.puzzle).toMatchObject({position: 49, moves: 1, status: 'playing'});
     expect(panel.puzzle.lastMove.path).toContain(panel.puzzle.flag);
-    frames.shift()(180);
-    expect(panel.paint).toHaveBeenCalledWith(1 / 3);
+    const {contact, duration} = board.moveTiming(panel.puzzle);
+    expect(view(460 + contact / 2).x).toBeGreaterThan(start.x);
+    expect(view(460 + contact / 2).x).toBeLessThan(138 * 16 + 9 * 16);
     panel.slide('up');
     panel.act('undo');
     panel.act('restart');
     expect(panel.state).toBe(crossing);
-    expect(renderer.setExtensionData).toHaveBeenCalledTimes(2);
-    frames.shift()(340);
+    expect(renderer.setExtensionData).toHaveBeenLastCalledWith('winter-penguin-puzzle',
+        expect.objectContaining({puzzle: panel.puzzle, active: true, moveStartedAt: 1460}));
+    frames.shift()(460 + duration);
     panel.slide('right');
     expect(panel.state).toBe(crossing);
     panel.act('undo');
     expect(panel.puzzle.position).toBe(panel.puzzle.start);
 });
 
-test('reduced motion settles each complete slide immediately and the rink gets the same result as the panel', () => {
-    const {panel, frames, renderer} = openMaze(true);
+test('the avatar uses each slide direction while retaining its world animation', () => {
+    const {panel, player, view} = openMaze(true);
+    const initial = view(100);
+    expect(initial).toMatchObject({orientation: orientations.DOWN, animation: {name: 'idle_down'}});
+    expect(view(150).animation).toBe(initial.animation);
+    expect(initial.animation.update).toHaveBeenLastCalledWith(1150);
+    const worldAnimation = player.currentAnimation;
+    for (const direction of ['right', 'left', 'up', 'down']) {
+        panel.slide(direction);
+        expect(view(150)).toMatchObject({orientation: orientations[direction.toUpperCase()], animation: {name: 'idle_' + direction}});
+    }
+    expect(player.currentAnimation).toBe(worldAnimation);
+    expect(player.orientation).toBe(orientations.UP);
+    panel.act('undo');
+    expect(view(150).animation.name).toBe('idle_up');
+    panel.act('restart');
+    expect(view(150).animation.name).toBe('idle_down');
+});
+
+test('reduced motion moves the original avatar immediately and the rink gets the same result as the HUD', () => {
+    const {panel, frames, renderer, view} = openMaze(true);
     for (const dir of ['up', 'right', 'down']) panel.slide(dir);
     expect(panel.puzzle).toMatchObject({position: 45, moves: 3, par: 3, status: 'solved'});
+    expect(view(100)).toMatchObject({x: 138 * 16 + 80, y: 24 * 16 + 64});
     expect(frames).toHaveLength(0);
     expect(renderer.setExtensionData).toHaveBeenLastCalledWith('winter-penguin-puzzle',
-        {x: 138, y: 24, puzzle: panel.puzzle});
+        {x: 138, y: 24, puzzle: panel.puzzle, active: true, moveStartedAt: undefined});
     panel.slide('left');
     expect(panel.puzzle.moves).toBe(3);
     panel.act('next');
     expect(panel.puzzle).toMatchObject({level: 2, moves: 0, status: 'playing'});
+});
+
+test('reopening starts at Ribbon Cove with a fresh board and move history', async () => {
+    const {panel, renderer} = openMaze(true);
+    await panel.open();
+    for (const direction of ['up', 'right', 'down']) panel.slide(direction);
+    panel.act('next');
+    panel.slide('up');
+    await panel.open();
+    expect(panel.puzzle).toMatchObject({level: 2, moves: 1});
+    panel.close();
+    await panel.open();
+    expect(panel.puzzle).toEqual(ice.snapshot(ice.create()));
+    expect(renderer.setExtensionData).toHaveBeenLastCalledWith('winter-penguin-puzzle',
+        {x: 138, y: 24, puzzle: panel.puzzle, active: true, moveStartedAt: undefined});
+});
+
+test('the splash sounds once at contact, hides the avatar and undo restores the last safe square', () => {
+    const {panel, frames, sound, view} = openMaze();
+    view(460);
+    panel.setState(ice.create(7));
+    panel.slide('right');
+    const {contact, duration} = board.moveTiming(panel.puzzle);
+    frames.shift()(460 + contact - 1);
+    expect(sound).not.toHaveBeenCalled();
+    frames.shift()(460 + contact);
+    expect(view(460 + contact)).toMatchObject({hidden: false, dissolve: {incoming: false}});
+    expect(view(460 + duration)).toMatchObject({hidden: true});
+    frames.shift()(460 + duration);
+    expect(sound.mock.calls).toEqual([['watersplash']]);
+    panel.act('undo');
+    expect(panel.puzzle).toMatchObject({status: 'playing', moves: 0, position: 2});
+    expect(view(460 + duration)).toMatchObject({x: 140 * 16, y: 24 * 16, hidden: false});
+});
+
+test('a run banks stars once on advance and offers a new run after the Ice Cup', () => {
+    const {panel} = openMaze(true);
+    for (const direction of ['up', 'right', 'down']) panel.slide(direction);
+    panel.act('undo');
+    expect(panel.goldStars).toBe(0);
+    panel.slide('down');
+    panel.act('next');
+    panel.act('next');
+    expect(panel.goldStars).toBe(1);
+
+    const nodes = new Map();
+    function node(selector) {
+        if (!nodes.has(selector)) nodes.set(selector, {hidden: true, focus: jest.fn()});
+        return nodes.get(selector);
+    }
+    panel.dialog = {open: true, querySelector: node, querySelectorAll: () => [], classList: {toggle: jest.fn()}};
+    panel.surface.setAttribute = jest.fn();
+    panel.update = Object.getPrototypeOf(panel).update;
+    panel.setState(ice.create(ice.levels));
+    const keys = {R: 'right', L: 'left', U: 'up', D: 'down'};
+    for (const key of 'RDLDLULUULDRURDRRDR') panel.slide(keys[key]);
+    expect(node('[data-ice="perfect"]').hidden).toBe(false);
+    expect(node('[data-ice="finale"]').hidden).toBe(false);
+    expect(node('#ice-cup-title').textContent).toBe('Ice Cup earned!');
+    expect(node('[data-ice="stars"]').textContent).toBe('2 / 13 gold stars');
+    expect(node('[data-action="replay"]').focus).toHaveBeenCalled();
+
+    panel.act('undo');
+    expect(node('[data-ice="finale"]').hidden).toBe(true);
+    expect(panel.goldStars).toBe(1);
+    panel.goldStars = ice.levels - 1;
+    panel.slide('right');
+    expect(node('#ice-cup-title').textContent).toBe('Golden Ice Cup earned!');
+    panel.act('replay');
+    expect(node('[data-ice="finale"]').hidden).toBe(true);
+    expect(panel.goldStars).toBe(0);
+    expect(panel.puzzle).toMatchObject({level: 1, moves: 0});
 });

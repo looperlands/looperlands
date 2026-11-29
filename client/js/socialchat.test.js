@@ -8,18 +8,23 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'mapnames.js'), 'utf8'),
     define: factory => {mapNames = factory();}
 });
 
-function chat(globals = {}) {
+let holidayPreview;
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'holidaypreviewcommand.js'), 'utf8'), {
+    define: factory => {holidayPreview = factory();}
+});
+
+function chat({openHoliday = jest.fn(), ...globals} = {}) {
     let Chat;
     const timers = [];
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'socialchat.js'), 'utf8'), {
-        define: (dependencies, factory) => {Chat = factory({}, mapNames);}, Types,
+        define: (dependencies, factory) => {Chat = factory({}, mapNames, {...holidayPreview, open: openHoliday});}, Types,
         setTimeout: callback => {timers.push(callback); return timers.length;}, clearTimeout: jest.fn(), ...globals
     });
     const instance = Object.create(Chat.prototype);
     Object.assign(instance, {
         overlayMessages: [], me: {id: 'alice', mapId: 'main'}, people: new Map(), histories: new Map(), drafts: new Map(), attachments: new Map(), giftRetries: new Map(), pending: new Map(), unread: new Map(), publicUnread: new Map(), avatarSources: new Map(),
         connected: true, tab: 'world', target: '', players: [{id: 'bob'}],
-        app: {game: {client: {connection: {connected: true}, sendChatGift: jest.fn(), sendSocialChat: jest.fn()}}},
+        app: {game: {client: {sessionId: 'game-session', connection: {connected: true}, sendChatGift: jest.fn(), sendSocialChat: jest.fn()}}},
         renderMessages: jest.fn(), renderBadges: jest.fn(), renderComposerState: jest.fn(), clearError: jest.fn(), error: jest.fn()
     });
     const input = {value: ''}; instance.node = () => input;
@@ -372,4 +377,24 @@ test('chat identity keeps the title below ENS and avoids repeating a title used 
         ['strong', 'andre.eth'], ['small', 'Knight'], ['small', '(0xaaaa…aaaa)']
     ]);
     expect(instance.identity({label: 'Knight', title: 'Knight', walletShort: '0xaaaa…aaaa'}).children).toHaveLength(2);
+});
+
+
+test.each([[' /holiday CHRISTMAS ', 'christmas'], ['/holiday new-year', 'new-year']])(
+    '%s opens a private preview without publishing to chat', (command, pack) => {
+        const openHoliday = jest.fn();
+        const {instance, input} = chat({openHoliday});
+        input.value = command;
+        instance.send();
+        expect(openHoliday).toHaveBeenCalledWith('game-session', pack);
+        expect(instance.app.game.client.sendSocialChat).not.toHaveBeenCalled();
+    }
+);
+
+test('an invalid holiday command stays private and shows usage', () => {
+    const {instance, input} = chat();
+    input.value = '/holiday halloween';
+    instance.send();
+    expect(instance.error).toHaveBeenCalledWith('Use /holiday christmas or /holiday new-year.');
+    expect(instance.app.game.client.sendSocialChat).not.toHaveBeenCalled();
 });

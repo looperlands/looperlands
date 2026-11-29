@@ -1,6 +1,11 @@
 
 define(['entity', 'transition', 'timer', 'attacktiming'], function(Entity, Transition, Timer, attackTiming) {
 
+    function orientedAnimationName(animation, orientation) {
+        const name = animation + '_' + Types.getOrientationAsString(orientation);
+        return orientation === Types.Orientations.LEFT && !this.hasAnimation(name) ? animation + '_right' : name;
+    }
+
     var Character = Entity.extend({
         init: function(id, kind) {
     	    var self = this;
@@ -69,9 +74,9 @@ define(['entity', 'transition', 'timer', 'attacktiming'], function(Entity, Trans
     	    return this.sprite.hasShadow !== undefined ? this.sprite.hasShadow : Types.hasShadow(this.kind);
     	},
 
+        orientedAnimationName,
+
         animate: function(animation, speed, count, onEndCount, shapeAttackTiming) {
-            var oriented = ['atk', 'walk', 'idle'];
-            o = this.orientation;
 
             // don't change animation if the character is dying
             if(this.currentAnimation && this.currentAnimation.name === "death") {
@@ -87,16 +92,9 @@ define(['entity', 'transition', 'timer', 'attacktiming'], function(Entity, Trans
             this.flipSpriteX = false;
             this.flipSpriteY = false;
 
-            if(_.indexOf(oriented, animation) >= 0) {
-                if(o === Types.Orientations.LEFT) {
-                    this.flipSpriteX = true;
-                }
-
-                if(o === Types.Orientations.LEFT && !this.hasAnimation(animation + '_' + Types.getOrientationAsString(o))) {
-                    animation += "_right";
-                } else {
-                    animation += "_" + Types.getOrientationAsString(o);
-                }
+            if (['atk', 'walk', 'idle'].includes(animation)) {
+                this.flipSpriteX = this.orientation === Types.Orientations.LEFT;
+                animation = orientedAnimationName.call(this, animation, this.orientation);
             }
 
             // Uniform sprite timing can be shaped too; custom per-frame beats stay intact.

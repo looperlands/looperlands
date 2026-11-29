@@ -12,7 +12,9 @@ define(['penguincrossing'], function (PenguinCrossing) {
                 if (!/^[a-z][a-z0-9-]*$/.test(extension.id) || !/^[a-z][a-z0-9-]*-worker\.js$/.test(extension.script)) continue;
                 renderer.registerExtension(extension.script);
                 if (game && extension.id === 'winter-penguin-puzzle') {
-                    if (!game.penguinCrossing) game.penguinCrossing = new PenguinCrossing(renderer, game.app.settings);
+                    if (!game.penguinCrossing) {
+                        game.penguinCrossing = new PenguinCrossing(game, renderer);
+                    }
                     game.penguinCrossing.place(extension);
                 } else renderer.setExtensionData(extension.id, extension.data);
                 active.add(extension.id);

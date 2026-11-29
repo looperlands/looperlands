@@ -56,7 +56,7 @@ function visitor(mapId) {
     };
 }
 
-test('the island case needs an examined bell, the witness account and a correct deduction', async () => {
+test('the flight report needs evidence from both maps and a demonstrated repair', async () => {
     const player = visitor('duckville');
     const pip = 'christmas:pip', nib = 'christmas:nib', bell = 'christmas:bell';
     await player.talk(bell);
@@ -73,14 +73,49 @@ test('the island case needs an examined bell, the witness account and a correct 
     await player.talk(nib);
     await player.choose(nib, 'calf');
     await player.talk(pip);
+    expect(player.go(pip, 'theories')).toBe(false);
+
+    player.travel('m88n2');
+    const board = 'christmas:dispatch', brin = 'christmas:brin', jig = 'christmas:jig';
+    await player.talk(brin);
+    expect(player.go(brin, 'drawers')).toBe(false);
+    await player.talk(board);
+    await player.choose(board, 'legend');
+    await player.talk(brin);
+    await player.choose(brin, 'drawers');
+    await player.choose(brin, 'wrong-gull');
+    expect(player.data().gameData.choices).not.toContain('silent-landing:work-order');
+    await player.choose(brin, 'drawers');
+    await player.choose(brin, 'order');
+    await player.talk(jig);
+    await player.choose(jig, 'setup');
+    await player.choose(jig, 'snag');
+    expect(player.data().gameData.choices).not.toContain('silent-landing:test-rig');
+    await player.choose(jig, 'setup');
+    await player.choose(jig, 'silent');
+
+    player.travel('duckville');
+    await player.talk(pip);
+    expect(player.go(pip, 'theories')).toBe(false);
+    await player.talk(bell);
+    await player.choose(bell, 'rig-demo');
+    await player.choose(bell, 'ring-early');
+    expect(player.data().gameData.choices).not.toContain('silent-landing:demonstrated');
+    await player.choose(bell, 'rig-demo');
+    await player.choose(bell, 'demonstrated');
+    await player.talk(pip);
     await player.choose(pip, 'theories');
     await player.choose(pip, 'wrong');
     expect(quests.hasCompletedQuest(silentLanding, player.data())).toBe(false);
     expect(player.tryComplete()).toBe(false);
     await player.choose(pip, 'theories');
+    await player.choose(pip, 'purpose');
+    await player.choose(pip, 'wrong-purpose');
+    await player.choose(pip, 'theories');
+    await player.choose(pip, 'purpose');
     await player.choose(pip, 'solve');
     expect(quests.hasCompletedQuest(silentLanding, player.data())).toBe(true);
-    expect(player.data().gameData.items[Types.Entities.GOLD]).toBe(5);
+    expect(player.data().gameData.items).toEqual({[Types.Entities.QUIET_LANDING_PRESENT]: 1});
 
     const ending = await player.talk(pip);
     expect(ending.options.map(option => option.goto)).toEqual(['epilogue']);
@@ -89,6 +124,8 @@ test('the island case needs an examined bell, the witness account and a correct 
 
     jest.setSystemTime(new Date('2026-12-29T00:00:00Z'));
     expect(await player.talk(pip)).toBeNull();
+    player.travel('m88n2');
+    expect(await player.talk(brin)).toBeNull();
 });
 
 test('the chipped cup toast works across the two lounge maps for a fresh avatar during New Year', async () => {

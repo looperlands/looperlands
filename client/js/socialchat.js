@@ -1,4 +1,4 @@
-define(['jquery', 'mapnames'], function ($, mapNames) {
+define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, holidayPreview) {
     const key = wallet => String(wallet || '').toLowerCase();
     const element = (tag, className, text) => {
         const node = document.createElement(tag);
@@ -215,6 +215,11 @@ define(['jquery', 'mapnames'], function ($, mapNames) {
             const channel = this.channelKey(); const text = this.drafts.get(channel) || '';
             const attachment = this.tab === 'direct' && this.attachments.get(channel);
             if (!this.canSend() || (!text.trim() && !attachment)) return;
+            const pack = holidayPreview.pack(text);
+            if (pack !== undefined) {
+                this.openHolidayPreview(pack);
+                return;
+            }
             const requestId = this.giftRetries.get(channel)?.requestId || Date.now().toString(36) + Math.random().toString(36).slice(2);
             const timer = setTimeout(() => {
                 this.pending.delete(requestId);
@@ -228,8 +233,26 @@ define(['jquery', 'mapnames'], function ($, mapNames) {
             this.clearError(); this.renderComposerState();
         }
 
+        async openHolidayPreview(pack) {
+            if (!pack) {
+                this.error('Use /holiday christmas or /holiday new-year.');
+                return;
+            }
+            this.openingHolidayPreview = true;
+            this.clearError();
+            this.renderComposerState();
+            try {
+                await holidayPreview.open(this.app.game.client.sessionId, pack);
+            } catch (error) {
+                this.error(error.message);
+            } finally {
+                this.openingHolidayPreview = false;
+                this.renderComposerState();
+            }
+        }
+
         canSend() {
-            return this.connected && this.app.game.client?.connection?.connected &&
+            return !this.openingHolidayPreview && this.connected && this.app.game.client?.connection?.connected &&
                 (this.tab !== 'direct' || (this.target && (this.players.some(p => key(p.id) === this.target) || this.giftRetries.has(this.channelKey())))) &&
                 ![...this.pending.values()].some(p => p.channel === this.channelKey());
         }

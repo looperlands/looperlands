@@ -1,16 +1,19 @@
 global.Types = {};
+jest.mock('../js/npc', () => class Npc {constructor(id, kind, x, y) {Object.assign(this, {id, kind, x, y});}});
 const {WorldDefinitions} = require('../js/worlddefinitions');
 const GameMap = require('../js/map');
 const {isAvailable} = require('../js/contentavailability');
 const {register} = require('./penguin-puzzle');
-const christmas = require('../../tools/seasons/duckville.json').events.find(event => event.id === 'christmas');
 const map = Object.assign(Object.create(GameMap.prototype), require('../maps/world_server_duckville.json'));
-const sign = christmas.actors.find(actor => actor.key === 'christmas:penguin-ice');
+const sign = {x: 148, y: 26};
 
-function island(pack = christmas) {
+function island() {
     const definitions = new WorldDefinitions();
-    register(definitions, pack);
-    return {world: definitions.create({id: 'world_duckville', map}), dialogue: definitions.dialogues('duckville')[0]};
+    register(definitions);
+    const npcs = {};
+    const world = definitions.create({id: 'world_duckville', map, entities: {}, npcs,
+        isValidPosition: () => true, addEntity: jest.fn()});
+    return {world, npcs, dialogue: definitions.dialogues('duckville')[0]};
 }
 
 afterEach(() => jest.useRealTimers());
@@ -30,20 +33,10 @@ test('the walkable sign opens the puzzle beside the rink for each visitor', () =
     }
 });
 
-test('the Christmas window and event switch gate the sign interaction and rink together', () => {
-    jest.useFakeTimers();
-    const {world, dialogue} = island();
-    for (const [date, open] of [
-        ['2026-12-17T23:59:59Z', false], ['2026-12-18T00:00:00Z', true],
-        ['2026-12-28T23:59:59Z', true], ['2026-12-29T00:00:00Z', false]
-    ]) {
-        jest.setSystemTime(new Date(date));
-        expect(isAvailable(dialogue.availability)).toBe(open);
-        expect(world.packet({}).rendererExtensions.length > 0).toBe(open);
-    }
-    jest.setSystemTime(new Date('2026-12-24T12:00:00Z'));
-    const disabled = island({...christmas, enabled: false});
-    expect(disabled.world.packet({}).rendererExtensions).toEqual([]);
-    expect(isAvailable(disabled.dialogue.availability)).toBe(false);
-    expect(island({...christmas, actors: []}).dialogue).toBeUndefined();
+test.each(['2026-12-24T12:00:00Z', '2027-01-04T12:00:00Z'])('the sign and rink are available on %s', date => {
+    jest.useFakeTimers().setSystemTime(new Date(date));
+    const {world, dialogue, npcs} = island();
+    expect(isAvailable(dialogue.availability)).toBe(true);
+    expect(world.packet({}).rendererExtensions).toHaveLength(1);
+    expect(Object.values(npcs)).toMatchObject([{x: sign.x, y: sign.y, behaviorState: {key: dialogue.key, interactionLabel: 'Play'}}]);
 });

@@ -120,6 +120,7 @@
 /* Keep static text accessible so screen readers do not spell out animated letters. */
 .dialogue-accessible { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .dialogue-ready-indicator { display: inline-block; width: 0; height: 0; margin: 0 8px 0 2px; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid #fce045; animation: dialogue-continue 900ms ease-in-out infinite; }
+#bubbles .dialogue-bubble { box-sizing: border-box; width: max-content; max-width: min(48ch, calc(100% - 16px)); overflow-wrap: anywhere; }
 .dialogue-bubble .dialogue-ready-indicator { position: absolute; right: 8px; bottom: 5px; }
 #bubbles .dialogue-bubble p { padding-bottom: 8px; font-family: 'GraphicPixel', arial, sans-serif; font-size: 16px; line-height: 1.6; text-shadow: none; color: #fff4df; }
 #dialogue-popup.hidden .dialogue-glyph,

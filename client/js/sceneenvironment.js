@@ -6,7 +6,7 @@
     const assets = ['clouds', 'mist', 'canopy', 'forest-roots', 'forest-trunk', 'forest-canopy-lower',
         'forest-canopy-upper', 'desert-dust', 'volcanic-smoke', 'embers', 'meadow-seeds', 'lava-depth', 'dragon-shadow', 'bird-shadow'];
     const validImage = image => typeof image === 'string' && /^\/img\/parallax\/[a-z0-9][a-z0-9-]{0,79}\.png$/.test(image);
-    const types = ['clear', 'rain', 'sunrays', 'cloudy'];
+    const types = ['clear', 'rain', 'snow', 'sunrays', 'cloudy'];
     const planes = ['background', 'ground', 'entities', 'foreground'];
     function fail(message) {throw Object.assign(new Error(message), {status: 400});}
     function fields(value, keys, label) {
@@ -89,5 +89,12 @@
         if (scene?.weatherExposure && scene.weatherExposure !== 'auto') return scene.weatherExposure === 'outdoor';
         return scene?.dn_cycle === true || scene?.dn_cycle === 'true';
     }
-    return {assets, types, planes, dayNight, weather, parallax, defaults, outdoors, validImage};
+    function seasonalWeather(scene, defaults) {
+        if (!scene || scene.weatherExposure === 'indoor') return;
+        // Last active event wins. Old maps can explicitly opt their outdoor scenes in.
+        return defaults.findLast(config => outdoors(scene) ||
+            ((!scene.weatherExposure || scene.weatherExposure === 'auto') && scene.dn_cycle == null &&
+                config.outdoorSceneIds?.includes(String(scene.id))));
+    }
+    return {assets, types, planes, dayNight, weather, parallax, defaults, outdoors, seasonalWeather, validImage};
 });

@@ -244,6 +244,21 @@
             const value = {time: event.availability[key].replace(/Z$/, '')};
             const input = field(pair, label, value, 'time', {type: 'datetime-local', update: () => {event.availability[key] = value.time ? value.time + (value.time.length === 16 ? ':00Z' : 'Z') : '';}}); input.step = '1';
         }
+        const weather = section(form, 'Default weather', 'Applies outdoors while the event is active. Leave it set to Map default to use the map weather.');
+        const choice = {type: event.weather?.type || 'default'};
+        const weatherTypes = window.SceneEnvironment.types;
+        field(weather, 'Weather type', choice, 'type', {
+            choices: [{id: 'default', name: 'Map default'}, ...weatherTypes.map(type => ({id: type, name: type[0].toUpperCase() + type.slice(1)}))],
+            change: () => {
+                if (choice.type === 'default') delete event.weather;
+                else event.weather = {...(event.weather || {intensity: .65, wind: .2}), type: choice.type};
+                renderEditor(); touch();
+            }
+        });
+        if (event.weather) {
+            field(weather, 'Weather intensity', event.weather, 'intensity', {type: 'number', min: 0, max: 1, step: .01});
+            field(weather, 'Weather wind', event.weather, 'wind', {type: 'number', min: -1, max: 1, step: .01});
+        }
         const links = data.catalog.storyLinks.filter(link => link.eventId === event.id);
         if (links.length) {
             const story = section(form, 'Linked story', 'Quest IDs and actor keys remain fixed. After moving a clue, update its directions in Story text and playtest the complete route. Conditions, choices and rewards keep their authored behavior.');
@@ -318,6 +333,9 @@
             if (entry?.preview) thumbnail(form, entry.preview, entry.name || row.kind);
         } else if (!actorRequest) actorRequest = request('./api/entity-library').then(result => {actorLibrary = result.entries; if (tab === 'actors') renderEditor();}).catch(() => {actorLibrary = [];});
         field(form, 'Actor label', row, 'label', {maxLength: 120}); coordinates(form, row);
+        field(form, 'Interaction label (optional)', row, 'interactionLabel', {required: false, maxLength: 40,
+            hint: 'Shown when a player approaches the actor, for example Inspect. Leave empty for Talk.',
+            update: () => {if (!row.interactionLabel?.trim()) delete row.interactionLabel;}});
         if (!requiredActor(row)) {
             const greeting = field(form, 'Greeting (optional)', row, 'greeting', {multiline: true, required: false, maxLength: 400,
                 hint: 'A short conversation while this event is available. Patrolling actors also use it as their greeting. Leave empty to keep their normal interactions.',
@@ -364,13 +382,13 @@
         if (row.colorShift) {
             const colors = grid(form);
             for (const [key, label] of [['r', 'Red shift'], ['g', 'Green shift'], ['b', 'Blue shift']]) field(colors, label, row.colorShift.colorDifference, key, {type: 'number', min: -255, max: 255});
-            field(form, 'Color shift strength', row.colorShift, 'progress', {type: 'number', min: 0, max: 1, step: .05});
+            field(form, 'Color shift strength', row.colorShift, 'progress', {type: 'number', min: 0, max: 1, step: .01});
         }
     }
     function renderSound(form, row) {
         readOnly(form, 'Sound source ID', row.id); field(form, 'Sound name', row, 'name', {maxLength: 120});
         field(form, 'Sound preset', row, 'preset', {choices: [...data.catalog.ambientPresets, ...data.catalog.customSounds]}); coordinates(form, row);
-        const values = grid(form); field(values, 'Radius (tiles)', row, 'radius', {type: 'number', min: 1, max: 64, step: .5}); field(values, 'Volume (0–1)', row, 'volume', {type: 'number', min: 0, max: 1, step: .05});
+        const values = grid(form); field(values, 'Radius (tiles)', row, 'radius', {type: 'number', min: 1, max: 64, step: .5}); field(values, 'Volume (0–1)', row, 'volume', {type: 'number', min: 0, max: 1, step: .01});
         form.append(el('p', 'Volume fades with distance and pans relative to the player. Use the Ambience slider in a fresh playtest to hear the result.', {className: 'field-hint'}));
     }
     function renderAddScene(parent) {

@@ -2,6 +2,46 @@
   "version": 1,
   "events": [
     {
+      "id": "christmas",
+      "name": "The rigging workshop",
+      "enabled": true,
+      "availability": {
+        "annual": {
+          "start": "12-18",
+          "end": "12-29"
+        }
+      },
+      "actors": [
+        {
+          "key": "christmas:dispatch",
+          "kind": "villagesign1",
+          "label": "Dispatch board",
+          "interactionLabel": "Read",
+          "x": 4,
+          "y": 254
+        },
+        {
+          "key": "christmas:brin",
+          "kind": "winter_brin",
+          "label": "Brin the rigging clerk",
+          "x": 9,
+          "y": 260
+        },
+        {
+          "key": "christmas:jig",
+          "kind": "winter_bellclue",
+          "label": "Hand-cranked bell jig",
+          "interactionLabel": "Inspect",
+          "x": 8,
+          "y": 266
+        }
+      ],
+      "decorations": [],
+      "tiles": [],
+      "parallax": [],
+      "ambientSounds": []
+    },
+    {
       "id": "new-year",
       "name": "One More Cup Upstairs",
       "enabled": true,

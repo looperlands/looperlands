@@ -27,9 +27,13 @@ test('the lanterns count up in world time and spectators joining mid-show see th
     const first = painter.draw.mock.calls[0];
     expect(first.slice(1)).toEqual(['explosions/firework-burst', 1200, 218, 173, .34, {palette: 'cyber', seed: 27}]);
     expect(ctx.fillRect).toHaveBeenCalledTimes(4);
+    const firstGlint = ctx.fillRect.mock.calls[0];
+    show.fireworks(ctx, shore, {...view, cameraX: view.cameraX + 20, cameraY: view.cameraY + 10});
+    expect(painter.draw.mock.calls[1].slice(2, 5)).toEqual([first[2], first[3] - 20, first[4] - 10]);
+    expect(ctx.fillRect.mock.calls[4].slice(0, 2)).toEqual([firstGlint[0] - 20, firstGlint[1] - 10]);
     view.worldTime += WorldTime.duration;
     show.fireworks(ctx, shore, view);
-    expect(painter.draw.mock.calls[1]).toEqual(first);
+    expect(painter.draw.mock.calls[2]).toEqual(first);
     // A later volley overlaps in space and time; crossing its rest plays no stale bursts.
     view.worldTime = showStart + 31500;
     painter.draw.mockClear();

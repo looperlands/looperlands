@@ -635,7 +635,8 @@ onmessage = (e) => {
         const animationClock = (e.data.serverTime ?? 0) + frameTime;
         const clock = e.data.worldTime ?? animationClock;
         const atmosphere = authoredLightAt(scene, clock);
-        frameWeatherScene = previewWeatherScene(shadowScene || scene, e.data.previewWeather);
+        frameWeatherScene = previewWeatherScene(shadowScene || scene, e.data.previewWeather,
+            e.data.extensions?.['seasonal-foreground']?.weather);
         frameWeather = sampleSceneWeather(frameWeatherScene, view, clock, e.data.mapId, lightOptions);
         const cloudy = frameWeather && (frameWeather.cloudy || frameWeather.rain);
         if (cloudy && !self.SceneEnvironment) importScripts('sceneenvironment.js');
@@ -731,7 +732,7 @@ onmessage = (e) => {
         framePointShadows = null;
         drawWorldUi(combinedCtx, view);
         composingWorld = false;
-        const foregroundView = {...view, lightIntensity: GLOBAL_LIGHT_INTENSITY};
+        const foregroundView = {...view, scene, lightIntensity: GLOBAL_LIGHT_INTENSITY};
         if (frameWeather?.cloudLight) {
             foregroundView.shadePlacedForeground = ctx => drawFrameClouds(ctx, view.cameraX, view.cameraY, scale, 'source-atop');
         }
@@ -1984,12 +1985,16 @@ function sceneDaylight(scene, time, mapId = 'main') {
     }
     return cycleDaylight(mapId, time);
 }
-function previewWeatherScene(scene, preset) {
-    if (!preset || !boundedScene(scene)) return scene;
+function previewWeatherScene(scene, preset, seasonal) {
+    if ((!preset && !seasonal?.length) || !boundedScene(scene)) return scene;
     if (!self.SceneEnvironment) importScripts('sceneenvironment.js');
-    if (!self.SceneEnvironment.types.includes(preset) || !self.SceneEnvironment.outdoors(scene)) return scene;
-    const authored = scene.weather || scene.authoringAtmosphere?.weather || self.SceneEnvironment.defaults.weather;
-    return {...scene, weather: {...authored, mode: 'fixed', type: preset, intensity: .85}};
+    const environment = self.SceneEnvironment;
+    const override = seasonal?.length ? environment.seasonalWeather(scene, seasonal) : undefined;
+    const preview = environment.types.includes(preset) && (override || environment.outdoors(scene));
+    if (!override && !preview) return scene;
+    const authored = scene.weather || scene.authoringAtmosphere?.weather || environment.defaults.weather;
+    return {...scene, weather: {...authored, mode: 'fixed', ...(override || {}),
+        ...(preview ? {type: preset, intensity: .85} : {})}};
 }
 
 function sampleSceneWeather(scene, view, time, mapId, options) {

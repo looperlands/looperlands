@@ -46,7 +46,7 @@ async function setup(failure, options = {}) {
         }
         return {ok: true, json: async () => copy(url.includes('?mapId=') ? data : {maps: ['main', 'other']})};
     };
-    const window = {addEventListener: (name, handler) => {listeners[name] = handler;},
+    const window = {SceneEnvironment: require('../../client/js/sceneenvironment'),addEventListener: (name, handler) => {listeners[name] = handler;},
         ToolboxNavigation: {route(name, handler) {boot = handler;}, params: () => new URLSearchParams('map=' + mapId)},
         ToolboxEntityPicker: {attach: jest.fn()},
         ToolboxEnvironment: {loadImages: async () => {}, renderParallax: jest.fn()}, ToolboxDialogueEditor: {attach: jest.fn()},
@@ -128,12 +128,15 @@ test('an empty map can create a seasonal event and custom actor with stable IDs 
     h.nodes['.seasons-new'].onclick(); h.edit('Event name', 'Winter visitors');
     expect(h.field('Start month-day (UTC, included)').value).toBe('12-29');
     expect(h.field('End month-day (UTC, excluded)').value).toBe('01-05');
+    h.edit('Weather type', 'snow', true);
     h.button('Actors (0)').onclick(); h.button('Add actor').onclick(); h.map.onPick({x: 9, y: 12});
     expect(h.window.ToolboxEntityPicker.attach).toHaveBeenCalledWith(expect.anything(), {type: 'npc', label: 'NPC kind'});
-    h.edit('NPC kind', 'ghost', true); h.edit('Actor label', 'Winter messenger'); await h.nodes['.seasons-save'].onclick();
+    h.edit('NPC kind', 'ghost', true); h.edit('Actor label', 'Winter messenger');
+    h.edit('Interaction label (optional)', 'Inspect'); await h.nodes['.seasons-save'].onclick();
     expect(h.payloads[0]).toMatchObject({mapId: 'other', events: [{id: 'seasonal_event_1', name: 'Winter visitors', enabled: true,
-        availability: {annual: {start: '12-29', end: '01-05'}}, actors: [{key: 'seasonal_event_1:actor_1', kind: 'ghost', label: 'Winter messenger', x: 9, y: 12}],
-        decorations: [], tiles: [], parallax: [], ambientSounds: [], textOverrides: {}}]});
+        availability: {annual: {start: '12-29', end: '01-05'}}, actors: [{key: 'seasonal_event_1:actor_1', kind: 'ghost', label: 'Winter messenger', interactionLabel: 'Inspect', x: 9, y: 12}],
+        decorations: [], tiles: [], parallax: [], ambientSounds: [], textOverrides: {},
+        weather: {type: 'snow', intensity: .65, wind: .2}}]});
     h.button('Story text').onclick();
     expect(h.nodes['.seasons-editor'].all().find(node => node.textContent === 'Open Quest builder').href).toBe('#quests/?map=other');
 });

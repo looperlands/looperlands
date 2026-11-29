@@ -2,7 +2,10 @@ const puzzle = require('./penguinice');
 const solutions = [
     ['up', 'right', 'down'],
     ['up', 'right', 'up', 'left', 'down', 'right'],
-    ['down', 'left', 'up', 'left', 'up', 'left', 'up', 'right', 'down']
+    ['down', 'left', 'up', 'left', 'up', 'left', 'up', 'right', 'down'],
+    ['up', 'left', 'down', 'left', 'up', 'right', 'down', 'left', 'up', 'left', 'down'],
+    ['down', 'right', 'down', 'right', 'down', 'right', 'up', 'right', 'up', 'left', 'up', 'right', 'down'],
+    ['up', 'left', 'down', 'right', 'down', 'left', 'up', 'left', 'down', 'right', 'down', 'right', 'up', 'left', 'up']
 ];
 
 test('a slide crosses the flag and keeps going until the blocker or board edge', () => {
@@ -12,7 +15,8 @@ test('a slide crosses the flag and keeps going until the blocker or board edge',
         lastMove: {from: 41, to: 49, direction: 'right', path: [41, 42, 43, 44, 45, 46, 47, 48, 49]}});
     expect(puzzle.slide(pastFlag, 'right')).toBe(pastFlag);
     const atWall = puzzle.slide(start, 'up');
-    expect(puzzle.snapshot(atWall).lastMove.path).toEqual([41, 31, 21]);
+    expect(puzzle.snapshot(atWall).lastMove).toMatchObject({path: [41, 31, 21], hitWall: true});
+    expect(puzzle.snapshot(pastFlag).lastMove.hitWall).toBe(false);
     expect(puzzle.slide(atWall, 'up')).toBe(atWall);
     for (const invalid of ['up-left', 'constructor', undefined, 1]) expect(puzzle.slide(start, invalid)).toBe(start);
     expect(puzzle.snapshot(start)).toMatchObject({position: 41, moves: 0, lastMove: null, canUndo: false});
@@ -85,7 +89,7 @@ function shortestStops(graph, start) {
 }
 
 test('each par is the unique shortest solution and every reachable stop permits recovery', () => {
-    expect(puzzle.levels).toBe(solutions.length);
+    expect(puzzle.levels).toBe(13);
     const pars = [];
     solutions.forEach((_, index) => {
         const board = puzzle.snapshot(puzzle.create(index + 1)), graph = stoppingPlaces(board);
@@ -97,5 +101,37 @@ test('each par is the unique shortest solution and every reachable stop permits 
         }
         pars.push(board.par);
     });
-    expect(pars).toEqual([3, 6, 9]);
+    expect(pars).toEqual([3, 6, 9, 11, 13, 15]);
+});
+
+test('Ribbon Cove can be solved after sliding past the flag without undo or restart', () => {
+    const state = ['right', 'up', 'left', 'down'].reduce(puzzle.slide, puzzle.create());
+    expect(puzzle.snapshot(state)).toMatchObject({moves: 4, status: 'solved'});
+});
+
+test('open water ends a slide, while snow brings the penguin to a safe stop', () => {
+    const start = puzzle.create(7);
+    const fallen = puzzle.slide(start, 'right');
+    expect(puzzle.snapshot(fallen)).toMatchObject({status: 'fallen', position: 3, moves: 1, lastMove: {hitWall: false}});
+    expect(puzzle.slide(fallen, 'down')).toBe(fallen);
+    expect(puzzle.undo(fallen)).toBe(start);
+    expect(puzzle.restart(fallen)).toEqual(start);
+    const snowy = ['down', 'right', 'up', 'left', 'down', 'left', 'up', 'right'].reduce(puzzle.slide, puzzle.create(8));
+    expect(puzzle.snapshot(snowy)).toMatchObject({status: 'playing', position: 17, lastMove: {hitWall: false}});
+});
+
+test.each([
+    [7, 'LDRDRUR'], [8, 'DRULDLURRU'], [9, 'RULULULDLDLURU'], [10, 'RURDLURULD'],
+    [11, 'ULDLULDLDRULURD'], [12, 'DRDRULUULDLDLLURD'], [13, 'RDLDLULUULDRURDRRDR']
+])('maze %i is solvable at par', (level, route) => {
+    const directions = {L: 'left', D: 'down', R: 'right', U: 'up'};
+    const start = puzzle.create(level);
+    const finish = [...route].reduce((state, key) => puzzle.slide(state, directions[key]), start);
+    expect(puzzle.snapshot(finish)).toMatchObject({moves: route.length, par: route.length, status: 'solved'});
+});
+
+test('a snow wall stops a slide on the preceding tile and records contact', () => {
+    const state = puzzle.slide(puzzle.create(10), 'right');
+    expect(puzzle.snapshot(state)).toMatchObject({position: 35, lastMove: {hitWall: true}});
+    expect(puzzle.snapshot(state).snowWalls).toContain(36);
 });

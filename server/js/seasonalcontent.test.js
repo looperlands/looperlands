@@ -28,13 +28,20 @@ test.each([
 ])('Town shows the matching snowman and carrot evidence at %s', (date, snowman, evidence) => {
     const {SeasonalScene} = require('./seasonalscene');
     const Availability = require('./contentavailability');
-    const scene = new SeasonalScene({map: {scenes: []}}, document().events, {
+    const world = {map: {scenes: []}, entities: {}, npcs: {}, isValidPosition: () => true,
+        addEntity(npc) {this.entities[npc.id] = npc;}};
+    let id = 0;
+    const scene = new SeasonalScene(world, document().events, {
+        allocateId: () => ++id,
+        createNpc: (id, kind, x, y) => ({id, kind, x, y}),
         isAvailable: schedule => Availability.isAvailable(schedule, Date.parse(date))
     });
     const decorations = scene.packet().rendererExtensions.find(row => row.id === 'seasonal-decorations')?.data.decorations || [];
     const frames = image => decorations.filter(item => item.image === image).map(item => item.frame.x).sort((a, b) => a - b);
     expect(frames('/img/1/winter-snowman.png')).toEqual(snowman);
     expect(frames('/img/1/winter-evidence.png')).toEqual(evidence);
+    const notice = scene.actors.get('new-year:town-fireworks');
+    expect(notice?.behaviorState.interactionLabel).toBe(snowman[0] === 48 ? 'Read' : undefined);
 });
 
 test.each([

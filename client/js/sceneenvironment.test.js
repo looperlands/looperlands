@@ -72,3 +72,11 @@ test('light spill requires exposed luminous background and bounded authoring val
     expect(() => E.parallax({layers: [{...base, emissionIntensity: 0}], cutoutColors: [[254,173,2]]})).toThrow('luminous');
     expect(() => E.parallax({layers: [{...base, plane: 'foreground'}], cutoutColors: [[254,173,2]]})).toThrow('background');
 });
+
+test('seasonal defaults affect outdoor scenes and explicit legacy placements, with the latest active event taking precedence', () => {
+    const rain = {type: 'rain'}, snow = {type: 'snow', outdoorSceneIds: ['742']};
+    expect(E.seasonalWeather({dn_cycle: 'true'}, [rain, snow])).toBe(snow);
+    expect(E.seasonalWeather({id: 742}, [rain, snow])).toBe(snow);
+    expect(E.seasonalWeather({id: 741}, [rain, snow])).toBeUndefined();
+    expect(E.seasonalWeather({id: 742, weatherExposure: 'indoor'}, [rain, snow])).toBeUndefined();
+});
