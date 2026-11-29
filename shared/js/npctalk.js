@@ -935,7 +935,7 @@
             "Hello there! Welcome to the garden market!",
             "This is where you can trade in crops that you've harvested for special power-ups and items.",
             "Take a look around and let me know if you'd like to make a trade.",
-            "/openShop the_garden_stand The Farmers Market"
+            "/openShop the_farmers_market The Farmers Market"
         ],
 
         //MRMlabs NPCs
