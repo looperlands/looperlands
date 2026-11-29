@@ -69,7 +69,7 @@ define(['cardartwork', '../../shared/js/dialogueformat'], function (CardArtwork,
                 const spark = node('i', 'quest-spark');
                 spark.style.setProperty('--angle', (i * 30) + 'deg'); sparks.append(spark);
             }
-            content.append(seal, sparks, node('h2', 'quest-title', 'Quest complete!'), node('h3', 'quest-name', notice.questName));
+            content.append(seal, sparks, node('h2', 'quest-title', notice.title || 'Quest complete!'), node('h3', 'quest-name', notice.questName));
             if (notice.endText) {
                 const story = node('p', 'quest-story');
                 DialogueFormat.append(story, Array.isArray(notice.endText) ? notice.endText.join(' ') : notice.endText);
@@ -95,7 +95,17 @@ define(['cardartwork', '../../shared/js/dialogueformat'], function (CardArtwork,
                 content.append(card);
             }
             this.root.append(close, content);
-            this.timer = setTimeout(() => this.close(), 5000);
+            if (notice.action) {
+                const action = node('button', 'quest-action', notice.actionLabel);
+                action.type = 'button';
+                action.addEventListener('click', () => {
+                    if (this.leaving || this.session !== this.app.game.sessionId) return;
+                    this.close();
+                    notice.action();
+                });
+                this.root.append(action);
+            }
+            this.timer = setTimeout(() => this.close(), notice.action ? 12000 : 5000);
         }
         close() {
             if (this.leaving || this.root.hidden) return;

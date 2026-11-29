@@ -472,9 +472,9 @@ const loadAvatarGameData = async function (avatarId, retry) {
   }
 }
 
-const setQuestStatus = async function (avatarId, questId, status, retry) {
+const setQuestStatus = async function (avatarId, questId, status, wallet, retry) {
   try {
-    const response = await platformClient.setQuestsStatus(avatarId, questId, status);
+    const response = await platformClient.setQuestsStatus(avatarId, questId, status, wallet);
     printResponseJSON('setQuestStatus', response);
     return response;
   } catch (error) {
@@ -484,7 +484,7 @@ const setQuestStatus = async function (avatarId, questId, status, retry) {
     }
     retry -= 1;
     if (retry > 0) {
-      return this.setQuestStatus(avatarId, questId, status, retry);
+      return setQuestStatus(avatarId, questId, status, wallet, retry);
     } else {
       console.error("setQuestStatus", error);
     }

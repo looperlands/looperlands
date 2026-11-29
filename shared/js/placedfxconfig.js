@@ -4,7 +4,7 @@
     else root.PlacedFxConfig = factory(root.PixelFxCatalog);
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Catalog) {
     'use strict';
-    const hitStyles = {'hit:sparks':'impacts/hit-spark', 'hit:frost':'ice/snowflake-burst', 'hit:shadow':'shadow/dark-explosion'};
+    const hitStyles = {'hit:sparks':'impacts/hit-spark', 'hit:frost':'ice/snowflake-burst', 'hit:shadow':'shadow/dark-explosion', 'hit:first-snow':'seasonal/first-snow'};
     const fail = message => {throw new Error(message);};
     function number(value, min, max, label) {
         if (!Number.isInteger(value) || value < min || value > max) fail(label + ' must be a whole number between ' + min + ' and ' + max + '.');

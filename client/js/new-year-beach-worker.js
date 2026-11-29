@@ -14,13 +14,13 @@
     return createImageBitmap(await response.blob());
 }) {
     const lanternCount = 12;
-    const palm = {effect: 'explosions/firework-rocket', duration: 3800, burstAt: 1050, height: 0};
+    const palm = {...showTime.openingRocket, burstAt: 1050, height: 0};
     const shell = {effect: 'explosions/firework-burst', duration: 3600, burstAt: 420, height: 47};
     const colors = {gold: '#ffe39b', cyber: '#74e7d7', ice: '#93cfff', neon: '#fc91df', arcane: '#cb9aff'};
     const cue = (at, shape, x, palette, scale = .34) => ({at, ...shape, x, palette, scale});
     const shots = [
         // A single palm rises from the left. Across the water a turquoise shell answers.
-        cue(6000, palm, 31, 'gold'),
+        {at: 6000, x: 31, ...palm},
         cue(11500, shell, 146, 'cyber'),
         cue(16700, shell, 93, 'ice', .30),
         cue(20900, palm, 95, 'gold', .39),
@@ -128,7 +128,7 @@
         for (const shot of shots) {
             const age = time - shot.at;
             if (age < 0 || age >= shot.duration) continue;
-            fx?.draw(ctx, shot.effect, age, x + shot.x, water - shot.height, shot.scale, {palette: shot.palette, seed: 27});
+            fx?.draw(ctx, shot.effect, age, x + shot.x, water - shot.height, shot.scale, {palette: shot.palette, seed: showTime.openingRocket.seed});
             if (age > shot.burstAt) glints(ctx, x + shot.x, water + 2, age - shot.burstAt, shot.duration - shot.burstAt, colors[shot.palette]);
         }
         if (time >= duckAt && duck) {

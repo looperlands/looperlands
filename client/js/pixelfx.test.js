@@ -1,7 +1,8 @@
 const fs=require('fs'),vm=require('vm'),Config=require('../../shared/js/placedfxconfig');
+const ShowTime = require('./new-year-showtime-worker');
 let PixelFx,localNow=1000;
 beforeEach(()=>{localNow=1000;});
-vm.runInNewContext(fs.readFileSync(require.resolve('./pixelfx'),'utf8'),{define:(_deps,factory)=>{PixelFx=factory(Config);},performance:{now:()=>localNow},Set,console});
+vm.runInNewContext(fs.readFileSync(require.resolve('./pixelfx'),'utf8'),{define:(_deps,factory)=>{PixelFx=factory(Config, ShowTime);},performance:{now:()=>localNow},Set,console});
 const row={id:'camp',name:'Camp',effect:'fire/campfire',x:2,y:3,width:2,height:2,scale:.5,hazard:{warningMs:1500,activeMs:500,cooldownMs:2500,damage:10,tickMs:500,impactMs:0}};
 const setup=reduced=>{const renderer={registerExtension:jest.fn(),setExtensionData:jest.fn()},game={mapId:'main',started:true,renderer,app:{settings:{getReducedMotion:()=>reduced}}};return{fx:new PixelFx(game),game,renderer};};
 test('late packets from other maps are discarded, authoritative hit events deduplicate',()=>{const{fx}=setup(false);fx.receive({type:'hit',mapId:'world_oa',id:1,effect:'impacts/crit-hit'});expect(fx.hits).toHaveLength(0);for(let i=0;i<2;i++)fx.receive({type:'hit',mapId:'world_main',id:1,effect:'impacts/crit-hit',x:2,y:3});expect(fx.hits).toHaveLength(1);});
@@ -76,4 +77,42 @@ test.each([false,true])('invincibility follows active players and freezes with r
     expect(rendered(observer,'invincibility-aura')).toEqual([]);
     observer.fx.pause();
     expect(rendered(observer,'invincibility-aura')).toBeNull();
+});
+
+test('nearby observers render First Snow at the impact and expire it after the gold sparks', () => {
+    const observer = setup(false);
+    const packet = {type:'hit', mapId:'world_main', id:1, effect:'seasonal/first-snow', seed:777, x:3, y:5};
+    observer.fx.receive(packet);
+    localNow += 550;
+    observer.fx.render(observer.renderer);
+    expect(rendered(observer,'pixel-fx')).toEqual([expect.objectContaining({effect:packet.effect,x:56,y:88,seed:777,time:550})]);
+    localNow += 200;
+    observer.fx.render(observer.renderer);
+    expect(rendered(observer,'pixel-fx')).toEqual([]);
+});
+
+test('Midnight Firework replays the complete Party Beach opening palm from the sender’s launch point', () => {
+    const observer = setup(false);
+    const sender = {x: 32, y: 48, sprite: {groundOffsetY: -2}};
+    observer.game.app.settings.getCombatEffectsEnabled = () => false;
+    observer.fx.launchMidnightFirework(sender);
+    sender.x += 16;
+    localNow += 3799;
+    observer.fx.render(observer.renderer);
+    expect(rendered(observer,'pixel-fx')).toEqual([expect.objectContaining({
+        effect:'explosions/firework-rocket', x:40, y:50, palette:'gold', scale:.34, seed:27, time:3799,
+    })]);
+    localNow++;
+    observer.fx.render(observer.renderer);
+    expect(rendered(observer,'pixel-fx')).toEqual([]);
+});
+
+test.each(['map', 'pause', 'reduced motion'])('a firework clears on %s', reason => {
+    const observer = setup(false);
+    observer.fx.launchMidnightFirework({x:32, y:48});
+    if (reason === 'map') observer.game.mapId = 'oa';
+    if (reason === 'pause') observer.fx.pause();
+    if (reason === 'reduced motion') observer.game.app.settings.getReducedMotion = () => true;
+    observer.fx.render(observer.renderer);
+    expect(rendered(observer,'pixel-fx')).toEqual([]);
 });

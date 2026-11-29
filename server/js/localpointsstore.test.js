@@ -110,3 +110,37 @@ test.each(['blue','green','pink','purple'])('%s trails cost less than gold and r
     await client.selectRewardTrail(wallet,'trail:'+color+'-sparks');expect((await client.getRewardUnlocks(wallet)).selectedTrail).toBe('trail:'+color+'-sparks');
     const catalog=(await client.getPointsStore(wallet)).products;expect(catalog.find(row=>row.id==='trail-golden-sparks').price).toBe(500);
 });
+
+test.each([
+    ['WINTER_SILENT_LANDING', 'NEW_YEAR_PIPS_TOAST'],
+    ['NEW_YEAR_PIPS_TOAST', 'WINTER_SILENT_LANDING']
+])('seasonal badges grant both permanent cosmetics in either order starting with %s', async (first, second) => {
+    client.prepareSession({walletId: wallet, nftId: 'first-avatar'});
+    client.prepareSession({walletId: wallet, nftId: 'second-avatar'});
+    await client.setQuestsStatus('first-avatar', first, 'COMPLETED', wallet);
+    expect((await client.getRewardUnlocks(wallet)).unlocks).toHaveLength(1);
+    await expect(client.selectRewardHit(wallet, 'hit:first-snow')).rejects.toThrow('Unlock');
+    await client.setQuestsStatus('second-avatar', second, 'COMPLETED', wallet);
+    await client.setQuestsStatus('second-avatar', second, 'COMPLETED', wallet);
+    await client.selectRewardHit(wallet, 'hit:first-snow');
+    client = new LocalPlatform({dataDir: dir});
+    expect(await client.getRewardUnlocks(wallet)).toMatchObject({
+        unlocks: expect.arrayContaining(['badge:quiet-landing', 'badge:pips-toast', 'emote:midnightfirework', 'hit:first-snow']),
+        selectedHit: 'hit:first-snow'
+    });
+    expect((await client.getRewardUnlocks(wallet)).unlocks).toHaveLength(4);
+
+    client.prepareSession({walletId: 'other', nftId: 'first-avatar'});
+    await client.setQuestsStatus('first-avatar', first, 'IN_PROGRESS');
+    await client.setQuestsStatus('first-avatar', first, 'COMPLETED', 'other');
+    expect((await client.getRewardUnlocks('other')).unlocks).toEqual([]);
+});
+
+test('an unowned avatar and historical quest rows cannot grant an unearned wallet badge', async () => {
+    client.prepareSession({walletId: wallet, nftId: 'avatar', finishedQuests: ['WINTER_SILENT_LANDING']});
+    await client.setQuestsStatus('avatar', 'WINTER_SILENT_LANDING', 'COMPLETED', wallet);
+    await expect(client.setQuestsStatus('avatar', 'NEW_YEAR_PIPS_TOAST', 'COMPLETED', 'other')).rejects.toThrow('wallet_does_not_hold_avatar');
+    await client.setQuestsStatus('avatar', 'NEW_YEAR_PIPS_TOAST', 'COMPLETED', wallet);
+    expect((await client.getRewardUnlocks(wallet)).unlocks).toEqual(['badge:pips-toast']);
+    expect((await client.getRewardUnlocks('other')).unlocks).toEqual([]);
+});

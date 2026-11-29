@@ -1,15 +1,22 @@
-define(['../../shared/js/placedfxconfig'], function (Config) {
+define(['../../shared/js/placedfxconfig', 'new-year-showtime-worker'], function (Config, ShowTime) {
     // Match the playable PixelFX preview's cropped, game-sized impact animations.
     const hitAppearance = {
         'impacts/crit-hit': {duration:340, end:600, scale:.3},
         'impacts/hit-spark': {duration:240, end:450, scale:.4, palette:'electric'},
         'ice/snowflake-burst': {duration:400, end:1000, scale:.35},
+        'seasonal/first-snow': {duration:750, end:750, scale:1},
         'shadow/dark-explosion': {duration:450, end:1300, scale:.25},
     };
     class PixelFx {
         constructor(game) {this.game=game;this.clear();}
-        clear() {this.rows=[];this.activations={};this.hits=[];this.seen=new Set();this.mapId=this.game.mapId;this.game.renderer?.setExtensionData('pixel-fx',null);this.game.renderer?.setExtensionData('pixel-fx-tiles',null);this.game.renderer?.setExtensionData('invincibility-aura',null);}
-        pause() {this.hits=[];this.game.renderer?.setExtensionData('pixel-fx',null);this.game.renderer?.setExtensionData('pixel-fx-tiles',null);this.game.renderer?.setExtensionData('invincibility-aura',null);}
+        clear() {this.rows=[];this.activations={};this.hits=[];this.fireworks=[];this.seen=new Set();this.mapId=this.game.mapId;this.game.renderer?.setExtensionData('pixel-fx',null);this.game.renderer?.setExtensionData('pixel-fx-tiles',null);this.game.renderer?.setExtensionData('invincibility-aura',null);}
+        pause() {this.hits=[];this.fireworks=[];this.game.renderer?.setExtensionData('pixel-fx',null);this.game.renderer?.setExtensionData('pixel-fx-tiles',null);this.game.renderer?.setExtensionData('invincibility-aura',null);}
+        launchMidnightFirework(entity) {
+            if (this.mapId !== this.game.mapId) this.clear();
+            if (!entity || !Number.isFinite(entity.x) || !Number.isFinite(entity.y) || this.game.app?.settings?.getReducedMotion?.()) return;
+            this.fireworks.push({x:entity.x + 8, y:entity.y + 4 + (entity.sprite?.groundOffsetY || 0), started:performance.now()});
+            if (this.fireworks.length > 32) this.fireworks.shift();
+        }
         receive(packet) {
             if (packet.mapId?.replace(/^world_/,'')!==this.game.mapId?.replace(/^world_/,'')) return;
             if(this.mapId!==this.game.mapId)this.clear();
@@ -37,6 +44,10 @@ define(['../../shared/js/placedfxconfig'], function (Config) {
             if(!reduced && this.game.app?.settings?.getCombatEffectsEnabled?.()!==false) for(const h of this.hits) {
                 const appearance=hitAppearance[h.effect];
                 effects.push({effect:h.effect,x:h.x*16+8,y:h.y*16+8,scale:appearance.scale,palette:appearance.palette,seed:h.seed,time:(now-h.started)/appearance.duration*appearance.end});
+            }
+            this.fireworks = reduced ? [] : this.fireworks.filter(shot => now - shot.started < ShowTime.openingRocket.duration);
+            for (const shot of this.fireworks) {
+                effects.push({...ShowTime.openingRocket, x:shot.x, y:shot.y, time:now - shot.started});
             }
             const players=new Set([...Object.values(this.game.entities || {}),this.game.player]);
             const auras=[];

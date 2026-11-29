@@ -54,3 +54,25 @@ test.each([
         expect(registry.create({id: 'world_' + map}).packet({}).rendererExtensions).toEqual([]);
     }
 });
+
+test('the chalice sparkles for nearby guests who delivered the speech until they raise it', () => {
+    jest.useFakeTimers().setSystemTime(new Date('2027-01-01T00:00:00Z'));
+    const registry = new WorldDefinitions();
+    const lounge = require('../../tools/seasons/m88n.json').events[0];
+    require('./new-year').registerChalice(registry, lounge);
+    const choices = ['new-year:toast-delivered'];
+    const session = {gameData: {choices}};
+    const world = registry.create({id: 'world_m88n', server: {cache: {get: () => session}}});
+    const cup = lounge.actors.find(actor => actor.key === 'new-year:chalice');
+    const player = {x: cup.x, y: cup.y + 1, sessionId: 'guest'};
+    const sparkle = () => world.packet(player).rendererExtensions.map(extension => extension.id);
+    expect(sparkle()).toEqual(['new-year-chalice']);
+    player.x += 80;
+    expect(sparkle()).toEqual([]);
+    player.x = cup.x;
+    player.holidayPreview = {date: Date.parse('2026-12-31'), session: {gameData: {choices: []}}};
+    expect(sparkle()).toEqual([]);
+    delete player.holidayPreview;
+    choices.push('new-year:cup-raised');
+    expect(sparkle()).toEqual([]);
+});

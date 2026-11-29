@@ -8466,7 +8466,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     self.client.onEmotion(function (entityId, emotion) {
                         var entity = self.getEntityById(entityId);
 
-                        if (!Types.emotions[emotion]) {
+                        if (!entity || !Types.emotions[emotion]) {
+                            return;
+                        }
+                        if (emotion === 'midnightfirework') {
+                            self.pixelFx?.launchMidnightFirework(entity);
                             return;
                         }
 
@@ -10765,7 +10769,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             showQuestCompleteNotification: function (questName, endText, xpReward, medal, reward) {
                 if (this.unlock_callback) {
                     this.unlock_callback(questName, endText, xpReward, medal, reward);
-                    this.audioManager.playSound("achievement");
+                    const isToast = reward && Types.getKindAsString(reward.item) === 'pips_toast_badge';
+                    this.audioManager.playSound(isToast ? 'toast-clink' : 'achievement');
                 }
             },
 

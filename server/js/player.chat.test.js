@@ -18,9 +18,14 @@ function createPlayer() {
                 case '../../shared/js/gametypes': return Types;
                 case './utils': return Utils;
                 case './formulas': return {level: () => 1};
-                case './message': return { Chat: function (player, message) { this.message = message; } };
+                case './message': return {
+                    Chat: function (player, message) { this.message = message; },
+                    Emote: function (player, emotion) { this.emotion = emotion; },
+                };
+                case './discord.js': return {sendMessage: jest.fn()};
                 case './format': return { check: () => true };
                 case './chat.js': return chat;
+                case '../../shared/js/pixelfxcatalog': return require('../../shared/js/pixelfxcatalog');
                 case './holidaypreview': return require('./holidaypreview');
                 case './socialchat': return {gameplayNameFromSession: () => 'Companion'};
                 case './playerclassmodifiers.js': return {PlayerClassModifiers: function () {}};
@@ -63,6 +68,23 @@ test('server caps oversized input and still sanitizes it', async () => {
     expect(expected).not.toContain('<script>');
     expect(player.broadcastToZone.mock.calls[0][0].message).toBe(expected);
     expect(chat.addMessage).toHaveBeenCalledWith('Farmer', expected);
+});
+
+test('Midnight Firework requires ownership and shares one launch with the sender and their zone', async () => {
+    const {player, receive} = createPlayer();
+    const canEmote = jest.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+    player.server = {server: {pointsStore: {canEmote}}};
+    const packet = [Types.Messages.EMOTE, 'midnightfirework'];
+    await receive(packet);
+    expect(player.broadcastToZone).not.toHaveBeenCalled();
+    const beforeLaunch = Date.now();
+    await Promise.all([receive(packet), receive(packet)]);
+    expect(player.nextFireworkAt).toBeGreaterThanOrEqual(beforeLaunch + 3800);
+    expect(player.nextFireworkAt).toBeLessThanOrEqual(Date.now() + 3800);
+    expect(player.broadcastToZone.mock.calls).toEqual([[{emotion: 'midnightfirework'}, false]]);
+    player.nextFireworkAt = Date.now() - 1;
+    await receive(packet);
+    expect(player.broadcastToZone).toHaveBeenCalledTimes(2);
 });
 
 test.each([Types.Messages.CHAT, Types.Messages.CHAT_SEND])('chat packet %s is not broadcast in the game when persistence fails', async type => {

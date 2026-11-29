@@ -311,3 +311,11 @@ test('training packets expose the actual mob level for the nameplate',()=>{
     const s=setup();s.encounter.mob.level=12;s.controller.send(s.encounter);
     expect(s.socket.emit).toHaveBeenLastCalledWith('combat-preview',expect.objectContaining({mob:expect.objectContaining({level:12})}));
 });
+
+test('confirmed training hits also play the equipped impact at the trainer', () => {
+    const {world, player, encounter, controller} = setup();
+    player.selectedHit = 'hit:first-snow';
+    world.placedFx = {hit:jest.fn()};
+    controller.damage(encounter, 6, 'Attack');
+    expect(world.placedFx.hit).toHaveBeenCalledWith(encounter.mob, player, 6, false);
+});

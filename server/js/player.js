@@ -14,6 +14,7 @@ var cls = require("./lib/class"),
 const discord = require('./discord.js');
 const chat = require("./chat.js");
 const {isHolidayCommand} = require('./holidaypreview');
+const {effects} = require('../../shared/js/pixelfxcatalog');
 const { gameplayNameFromSession } = require('./socialchat');
 const NFTWeapon = require("./nftweapon.js");
 const NFTSpecialItem = require("./nftspecialitem.js");
@@ -269,6 +270,11 @@ module.exports = Player = Character.extend({
             var emotion = Utils.sanitize(message[1]);
             if (!await self.server.server.pointsStore?.canEmote(self,emotion) && Object.hasOwn(Types.unlockableEmotions,emotion)) return;
             if (!Object.hasOwn(Types.emotions,emotion)) return;
+            if (emotion === 'midnightfirework') {
+                const now = Date.now();
+                if (now < self.nextFireworkAt) return;
+                self.nextFireworkAt = now + effects['explosions/firework-rocket'].duration;
+            }
             self.broadcastToZone(new Messages.Emote(self, emotion), false);
             let emoticon = Types.emotions[emotion];
             discord.sendMessage(`**${self.name}** ${emoticon}`);

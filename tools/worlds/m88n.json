@@ -69,19 +69,119 @@
           ]
         },
         "deliver": {
-          "text": "“To the hands that hold the ladder.” Pip taps the chipped cup against yours. People set down their drinks and clap for the crew carrying the lanterns.",
+          "text": "“To the hands that hold the ladder.” Pip slides the chipped golden cup to the near edge of the bar. “That was my good speech. And that’s my good cup. Go on then, raise it.”",
           "actions": [
             {
               "type": "record_choice",
               "choice": "new-year:toast-delivered"
+            },
+            {
+              "type": "handout_quest",
+              "quest": "NEW_YEAR_PIPS_TOAST"
             }
           ]
         },
         "after": {
-          "text": "A thimble sits upside down over the chip. “Reserved,” says Pip."
+          "text": "“That’s ours, on the near edge of the bar,” says Pip. “A good toast deserves the good cup.”"
         },
         "drink": {
           "text": "“Pear juice. Last year I put bubbles in it and lost the cork in the punch bowl.”"
+        }
+      }
+    },
+    {
+      "id": "pips_chipped_chalice",
+      "name": "Pip’s chipped chalice",
+      "npc": 1800000016,
+      "key": "new-year:chalice",
+      "start": "cup",
+      "nodes": {
+        "cup": {
+          "text": "A thin line of gold shines around the chip in the rim. Someone has tied a tiny blue ribbon to the stem.",
+          "options": [
+            {
+              "text": "Who is the cup for?",
+              "goto": "reserved",
+              "conditions": [
+                {
+                  "if_not": "choice_made",
+                  "choice": "new-year:toast-delivered"
+                }
+              ]
+            },
+            {
+              "text": "Take the cup Pip set out for the toast.",
+              "goto": "lift",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "new-year:toast-delivered"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "NEW_YEAR_PIPS_TOAST"
+                }
+              ]
+            },
+            {
+              "text": "Look at the ribbon.",
+              "goto": "after",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "NEW_YEAR_PIPS_TOAST"
+                }
+              ]
+            }
+          ]
+        },
+        "reserved": {
+          "text": "Pip calls from the tables. “Still waiting for some words to go in that one!”"
+        },
+        "lift": {
+          "text": "Pip holds up a glass of pear juice. Nib waves from the stairs. The room goes quiet.",
+          "actions": [
+            {
+              "type": "handout_quest",
+              "quest": "NEW_YEAR_PIPS_TOAST"
+            }
+          ],
+          "options": [
+            {
+              "text": "Raise Pip’s cup. “To the hands that hold the ladder!”",
+              "goto": "raise",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "new-year:toast-delivered"
+                },
+                {
+                  "if": "quest_open",
+                  "quest": "NEW_YEAR_PIPS_TOAST"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "NEW_YEAR_PIPS_TOAST"
+                }
+              ]
+            }
+          ]
+        },
+        "raise": {
+          "text": "Clink! The crew lift their glasses and cheer. Pip pins a little gold badge to your coat. “You’re one of the hands now.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "new-year:cup-raised"
+            },
+            {
+              "type": "complete_quest",
+              "quest": "NEW_YEAR_PIPS_TOAST"
+            }
+          ]
+        },
+        "after": {
+          "text": "On the back of the ribbon someone has written the last line of the toast. Pip kept it for next year."
         }
       }
     }

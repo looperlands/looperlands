@@ -1,4 +1,6 @@
 const fs=require('fs'),vm=require('vm'),crypto=require('crypto');
+global.Types = {};
+const gameTypes = require('../../shared/js/gametypes');
 const catalog=require('../../server/fixtures/points-store.json');
 function element(tag) {
     return {tag,style:{},children:[],dataset:{},listeners:{},classList:{add(){},remove(){},toggle(){}},append(...children){this.children.push(...children);},replaceChildren(...children){this.children=children;},addEventListener(name,fn){this.listeners[name]=fn;},setAttribute(key,value){this[key]=value;},querySelector(){return null;},querySelectorAll(){return [];},focus(){},
@@ -6,11 +8,11 @@ function element(tag) {
 }
 function descendants(el){return [el,...el.children.flatMap(descendants)];}
 function setup() {
-    let Store;const saved=new Map(),emotes=['sing','confetti','lantern'].map(id=>({...element('button'),dataset:{emotion:id}}));
+    let Store;const saved=new Map(),emotes=['sing','confetti','lantern','midnightfirework'].map(id=>({...element('button'),dataset:{emotion:id}}));
     const document={body:element('body'),activeElement:null,createElement:tag=>{const el=element(tag);el.focus=()=>{document.activeElement=el;};el.getAttribute=key=>el[key];el.contains=child=>descendants(el).includes(child);el.querySelectorAll=selector=>selector.includes('button')?descendants(el).filter(child=>child.tag==='button'):[];el.querySelector=selector=>el.querySelectorAll(selector)[0] || null;return el;},addEventListener(){},querySelectorAll:()=>emotes};
     const data={...catalog,assets:[],wallet:'0xabc',balance:{earned:500,spent:0,available:500},unlocks:[],selectedTitle:null,canPurchase:true,objectives:{daily:catalog.objectives.map(row=>({...row,progress:0})),dailyReward:1,weeklyReward:5,weeklyDays:0,weeklyTarget:4}};
     const axios={get:jest.fn(async()=>({data})),post:jest.fn(async()=>({data:{paid:100}})),put:jest.fn(async()=>({data:{}}))};
-    vm.runInNewContext(fs.readFileSync(__dirname+'/pointsstore.js','utf8'),{define:(_,factory)=>{Store=factory({label:value=>value,ReforgeFX:class {settle(){return Promise.resolve();}stop(){}}},{render(){},sources(){return [];}},{});},document,axios,crypto,setInterval:()=>1,clearInterval(){},Types:{unlockableEmotions:{confetti:'store',lantern:'event'}},localStorage:{setItem:(key,value)=>saved.set(key,value),getItem:key=>saved.get(key)||null,removeItem:key=>saved.delete(key)}});
+    vm.runInNewContext(fs.readFileSync(__dirname+'/pointsstore.js','utf8'),{define:(_,factory)=>{Store=factory({label:value=>value,ReforgeFX:class {settle(){return Promise.resolve();}stop(){}}},{render(){},sources(){return [];}},{});},document,axios,crypto,setInterval:()=>1,clearInterval(){},Types:gameTypes,localStorage:{setItem:(key,value)=>saved.set(key,value),getItem:key=>saved.get(key)||null,removeItem:key=>saved.delete(key)}});
     const app={sessionId:'s',game:{started:true,client:{connection:{connected:true}},player:{},keyboardHandler:{handleBlur(){}}},hideWindows(){},hideChat(){},eventBoard:{close(){}}};
     const store=new Store(app);return {store,app,axios,data,saved,emotes,document};
 }
@@ -87,4 +89,75 @@ test('completed harvests show a checkmark immediately after confirmed refresh',a
 test('closed stores poll lightweight progress and ignore responses belonging to a previous session',async()=>{
     const f=setup();await f.store.tick();expect(f.axios.get).toHaveBeenCalledWith('/session/s/points-store/progress');expect(f.store.progress).toBe(f.data);expect(f.store.progressSession).toBe('s');
     let resolve;f.axios.get.mockImplementationOnce(()=>new Promise(r=>{resolve=r;}));const pending=f.store.loadProgress();f.app.sessionId='other';resolve({data:{balance:{available:99}}});await pending;expect(f.store.progress).toBe(f.data);
+});
+
+test('First Snow and Midnight Firework are discoverable while locked and actionable when earned', async () => {
+    const {store, app, data, axios, emotes} = setup();
+    data.unlocks = ['badge:quiet-landing'];
+    await store.open('rewards');
+    const icons = descendants(store.board).filter(el => el.className === 'ps-badge-icon');
+    expect(icons.map(el => el.alt)).toEqual(['Quiet Landing Present', 'Pip’s Toast']);
+    for (const icon of icons) expect(fs.existsSync(__dirname + '/../' + icon.src)).toBe(true);
+    const badgeRows = descendants(store.board).filter(el => el.tag === 'li');
+    expect(badgeRows[0].textContent).toContain('Earned');
+    expect(badgeRows[1].textContent).toContain('Missing');
+    const rocketButton = emotes.find(el => el.dataset.emotion === 'midnightfirework');
+    expect(rocketButton.disabled).toBe(true);
+    expect(rocketButton.title).toContain('Quiet Landing Present');
+    expect(gameTypes.emotions.midnightfirework).toBe('🚀');
+    const control = label => descendants(store.board).find(el => el.tag === 'button' && el.textContent.trim().endsWith(label));
+    expect(store.board.textContent).toContain('First Snow');
+    expect(store.board.textContent).toContain('Midnight Firework');
+    expect(control('First Snow')).toBeUndefined();
+    expect(control('Launch a rocket')).toBeUndefined();
+    data.unlocks = ['hit:first-snow', 'emote:midnightfirework'];
+    data.selectedHit = 'hit:first-snow';
+    await store.load();
+    expect(rocketButton.disabled).toBe(false);
+    expect(rocketButton['aria-label']).toBe('Midnight Firework');
+    expect(control('First Snow')['aria-pressed']).toBe('true');
+    await control('First Snow').listeners.click();
+    expect(axios.put).toHaveBeenLastCalledWith('/session/s/rewards/hit', {hit:'hit:first-snow'});
+    await control('Default hits').listeners.click();
+    expect(axios.put).toHaveBeenLastCalledWith('/session/s/rewards/hit', {hit:null});
+    app.game.emote = jest.fn();
+    control('Launch a rocket').listeners.click();
+    expect(store.opened).toBe(false);
+    expect(app.game.emote).toHaveBeenCalledWith('midnightfirework');
+});
+
+test('both confirmed rewards queue one first-launch celebration per wallet, including on reconnect', () => {
+    const {store, app, data} = setup();
+    app.showRewardCelebration = jest.fn();
+    app.game.emote = jest.fn();
+    data.unlocks = ['hit:first-snow'];
+    store.applyRewards(data);
+    expect(app.showRewardCelebration).not.toHaveBeenCalled();
+    data.unlocks.push('emote:midnightfirework');
+    store.applyRewards(data);
+    store.applyRewards(data);
+    store.announcedSeason = null;
+    store.applyRewards(data);
+    expect(app.showRewardCelebration).toHaveBeenCalledTimes(1);
+    const notice = app.showRewardCelebration.mock.calls[0][0];
+    expect(notice.actionLabel).toBe('Launch your first rocket');
+    notice.action();
+    app.sessionId = 'other';
+    notice.action();
+    expect(app.game.emote).toHaveBeenCalledTimes(1);
+    expect(app.game.emote).toHaveBeenCalledWith('midnightfirework');
+});
+
+test('late and failed reward polls preserve the current confirmed profile', async () => {
+    const {store, app, axios} = setup();
+    store.applyRewards({unlocks:['emote:confetti']});
+    let resolve;
+    axios.get.mockImplementationOnce(() => new Promise(done => { resolve = done; }));
+    const pending = store.loadRewards();
+    app.sessionId = 'other';
+    resolve({data:{unlocks:['emote:lantern']}});
+    await pending;
+    axios.get.mockRejectedValueOnce(new Error('offline'));
+    await store.loadRewards();
+    expect(store.rewards.unlocks).toEqual(['emote:confetti']);
 });

@@ -192,7 +192,9 @@ class CombatPrototype extends CombatController {
     damage(encounter, points, label) {
         const {mob, player} = encounter;
         mob.hitPoints = Math.max(0, mob.hitPoints - points);
-        this.world.pushToPlayer(player, new Messages.Damage(mob, points, label !== 'Attack'));
+        const critical = label !== 'Attack';
+        this.world.placedFx?.hit(mob, player, points, critical);
+        this.world.pushToPlayer(player, new Messages.Damage(mob, points, critical));
         this.event(encounter, 'attack', label);
         if (!mob.hitPoints) this.endRound(encounter, 'Victory');
     }

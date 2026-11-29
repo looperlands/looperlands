@@ -101,3 +101,23 @@ test('dead observers receive shutdown and combat updates, then get warning prote
     player.isDead=false;tick(2400);expect(fx.players.get(player).joined).toBe(2400);expect(player.handleHurt).toHaveBeenCalledTimes(1);
     tick(1300+require('../../shared/js/placedfxconfig').cycleDuration(row)+1000);expect(player.handleHurt).toHaveBeenCalledTimes(2);
 });
+
+test('First Snow broadcasts at impact at most once per attacker per second while critical feedback continues', () => {
+    const alice = {type:'player', selectedHit:'hit:first-snow'};
+    const bob = {...alice};
+    const target = {group:'1-1', x:5, y:6};
+    fx.hit(target, alice, 0, false);
+    fx.hit(target, alice, 9, false);
+    now = 999;
+    fx.hit(target, alice, 11, true);
+    fx.hit(target, bob, 7, false);
+    now = 1000;
+    fx.hit(target, alice, 12, true);
+    const effects = world.pushToAdjacentGroups.mock.calls.map(([group, message]) => {
+        expect(group).toBe(target.group);
+        const packet = message.serialize()[1];
+        expect(packet).toMatchObject({type:'hit', mapId:'world_main', x:5, y:6});
+        return packet.effect;
+    });
+    expect(effects).toEqual(['seasonal/first-snow','impacts/crit-hit','seasonal/first-snow','seasonal/first-snow','impacts/crit-hit']);
+});

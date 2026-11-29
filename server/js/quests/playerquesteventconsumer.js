@@ -2,6 +2,7 @@ const quests = require('./quests.js');
 const dao = require('../dao.js');
 const objectives = require('./objectives');
 const availability = require('../contentavailability');
+const {badges} = require('../seasonalbadges');
 const questState = require('./queststate');
 
 const PlayerEventConsumer = require('./playereventconsumer.js').PlayerEventConsumer;
@@ -114,7 +115,11 @@ class PlayerQuestEventConsumer extends PlayerEventConsumer {
 
         if (quest.objectives && !objectives.ready(playerCache.gameData, quest)) return false;
 
-        effects.setQuestStatus(playerCache.nftId, questKey, quests.STATES.COMPLETED);
+        if (badges.has(questKey)) {
+            effects.setQuestStatus(playerCache.nftId, questKey, quests.STATES.COMPLETED, playerCache.walletId);
+        } else {
+            effects.setQuestStatus(playerCache.nftId, questKey, quests.STATES.COMPLETED);
+        }
         let completedQuests = playerCache.gameData.quests[quests.STATES.COMPLETED];
         let questInCacheFormat = {questKey: questKey, status: quests.STATES.COMPLETED};
         if (!completedQuests) {

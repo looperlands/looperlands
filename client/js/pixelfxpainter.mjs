@@ -9,7 +9,10 @@ export class PixelFxPainter {
     beginFrame() {this.frameSpent=0;}
     load(id) {
         if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(id)) return Promise.reject(new Error('Invalid PixelFX ID'));
-        if (!this.modules.has(id)) this.modules.set(id, import('./lib/pixelfx/fx/'+id+'.mjs').then(mod => {this.metadata.set(id,mod.meta);return mod;}));
+        if (!this.modules.has(id)) {
+            const module = id === 'seasonal/first-snow' ? import('./firstsnow.mjs') : import('./lib/pixelfx/fx/'+id+'.mjs');
+            this.modules.set(id, module.then(mod => {this.metadata.set(id,mod.meta);return mod;}));
+        }
         return this.modules.get(id);
     }
     frame(id, time, {palette, seed = this.seed, options = {}, hue = 0, removeBackdrop = false} = {}) {

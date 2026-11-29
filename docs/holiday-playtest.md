@@ -64,7 +64,19 @@ Levels 7–9 introduce open water and snow. Levels 10–13 add solid snow walls 
 
 Start at **Party Beach · fireworks** and watch the water. For the route a player takes in-game, start at **Town · Party Beach fireworks notice**, read the board near the market, and follow either marked Town entrance or the one at the regular Beach. The sign by the stage points towards the shore. The clock starts shortly before the evening show. The twelve lanterns begin lighting at 20:00 game time. The show lasts 90 real seconds. Hold the local time slider at 20:03 for the first gold rocket, 20:13 for the answering pair, 20:24 for the ice sweep or 20:35 for the duck finale. **Resume clock** returns to the running game time. Open the beach start button again to replay the whole show. The display repeats once each game day. To see moving effects, turn on ambience and turn off reduced motion in game settings.
 
-The regular m88n entrance into the lounge checks for a Golden Ticket. The preview starts you inside. At **Champagne Lounge · downstairs**, speak to Pip on m88n. Take the staircase at (101, 105) and talk to Nib on the m88n2 upper floor. Carry the toast back to Pip. The upstairs preview button also lets you start there directly. Back in Town, look for the snowman’s new paper crown.
+The regular m88n entrance into the lounge checks for a Golden Ticket. The preview starts you inside. At **Champagne Lounge · downstairs**, speak to Pip on m88n. Take the staircase at (101, 105) and talk to Nib on the m88n2 upper floor. Carry the toast back to Pip, then inspect the glinting golden cup at (93, 108) and raise it to earn **Pip’s Toast**. Characters who already delivered the speech can go straight to the cup. The upstairs preview button also lets you start there directly. Back in Town, look for the snowman’s new paper crown.
+
+### Both holiday badges
+
+Earn the Quiet Landing Present and Pip’s Toast on the same wallet to unlock two permanent cosmetics. In **Points Exchange → Collection → Weapon hit effects**, equip **First Snow** and hit an enemy. A nearby player should see a pale-blue flake break into gold sparks. Switch to **Default hits** to clear the effect. Choose **Midnight Firework** in the emote menu or use **Launch your first rocket** when the unlock appears. The opening gold rocket from the Party Beach fireworks show launches from your character and bursts into a golden palm.
+
+To test the unlock across the two local preview dates, start the Christmas preview with `HOLIDAY_PREVIEW_DATA_DIR=/tmp/looperlands-both-badges node bin/local-holiday-preview.js christmas`. Earn the present, stop the server, and repeat the command with `new-year`, using the same character. Use `off-season` with the same directory to check that both cosmetics are still available. A second character at the same location can watch the effects.
+
+### Christmas snowball rental
+
+During the live Christmas pack, talk to Pip on Santa’s Island to receive the snowball weapon rental. It expires when the next Christmas pack opens on December 18 at 00:00 UTC. Talk to Pip again during that pack to renew. The local playtest and the in-game holiday preview do not issue platform rentals.
+
+For rollout, deploy the companion platform changes first. Configure `CHRISTMAS_SNOWBALL_ASSET_ID` on the platform with the **asset UUID** of the intended snowball weapon. The game-server token needs `game_data_write_events` for the rental and `game_data_write_quests` for the badge pair. With the asset setting empty, the quest and cosmetic rewards still work.
 
 ## Fireworks across the maps on New Year’s Eve
 

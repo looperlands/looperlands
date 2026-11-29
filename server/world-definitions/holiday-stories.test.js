@@ -30,9 +30,9 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
-function visitor(mapId) {
+function visitor(mapId, choices = []) {
     const sessionId = 'visitor';
-    let saved = {nftId: sessionId, mapId, xp: 1, gameData: {quests: {}, choices: [], items: {}, mobKills: {}}};
+    let saved = {nftId: sessionId, mapId, xp: 1, gameData: {quests: {}, choices, items: {}, mobKills: {}}};
     const cache = {get: () => structuredClone(saved), set: (_, value) => {saved = structuredClone(value);}};
     const player = {nftId: sessionId, sessionId, server: {server: {cache}}, handleCompletedQuests: jest.fn()};
     const broker = new PlayerEventBroker(player);
@@ -173,6 +173,9 @@ test('the chipped cup toast works across the two lounge maps for a fresh avatar 
     const pip = 'new-year:pip', nib = 'new-year:nib';
     expect(await player.talk(pip)).toBeNull();
     jest.setSystemTime(new Date('2027-01-01T00:00:00Z'));
+    await player.talk('new-year:chalice');
+    expect(player.go('new-year:chalice', 'lift')).toBe(false);
+    expect(player.go('new-year:chalice', 'raise')).toBe(false);
     player.travel('m88n2');
     await player.talk(nib);
     expect(player.go(nib, 'toast')).toBe(false);
@@ -187,6 +190,8 @@ test('the chipped cup toast works across the two lounge maps for a fresh avatar 
     await player.choose(pip, 'deliver');
     expect((await player.talk(pip)).options.map(option => option.goto)).toContain('after');
     expect(player.go(pip, 'deliver')).toBe(false);
+    await finishToast(player);
+    expect(dao.updateResourceBalance).toHaveBeenCalledTimes(1);
     jest.setSystemTime(new Date('2027-01-04T00:00:00Z'));
     expect(await player.talk(pip)).toBeNull();
 });
@@ -204,5 +209,30 @@ test('the New Year toast can be investigated out of season without saving live c
     await player.talk('new-year:pip');
     await player.choose('new-year:pip', 'deliver');
     expect((await player.talk('new-year:pip')).options.map(option => option.goto)).toContain('after');
+    const reward = await finishToast(player);
+    expect(reward.holidayPreviewReward.item).toMatchObject({item: Types.Entities.PIPS_TOAST_BADGE, amount: 1, preview: true});
     expect(dao.registerChoice).not.toHaveBeenCalled();
+    expect(dao.setQuestStatus).not.toHaveBeenCalled();
+    expect(dao.updateResourceBalance).not.toHaveBeenCalled();
+});
+
+async function finishToast(player) {
+    const cup = 'new-year:chalice';
+    await player.talk(cup);
+    await player.choose(cup, 'lift');
+    const ending = await player.choose(cup, 'raise');
+    expect(quests.hasCompletedQuest('NEW_YEAR_PIPS_TOAST', player.data())).toBe(true);
+    expect(player.data().gameData.items[Types.Entities.PIPS_TOAST_BADGE]).toBe(1);
+    expect((await player.talk(cup)).options.map(option => option.goto)).toEqual(['after']);
+    expect(player.go(cup, 'raise')).toBe(false);
+    return ending;
+}
+
+test('a returning visitor can claim the toast badge with the speech they already delivered', async () => {
+    jest.setSystemTime(new Date('2026-12-31T20:00:00Z'));
+    const player = visitor('m88n', ['new-year:toast-delivered']);
+    await finishToast(player);
+    expect(dao.updateResourceBalance).toHaveBeenCalledTimes(1);
+    expect(dao.updateResourceBalance).toHaveBeenCalledWith('visitor', Types.Entities.PIPS_TOAST_BADGE, 1);
+    expect(Types.Entities.PIPS_TOAST_BADGE).toBeDefined();
 });

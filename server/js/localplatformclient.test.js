@@ -143,6 +143,7 @@ test('legacy partner tasks roundtrip locally and unavailable external operations
     await expect(client.getShopInventory()).resolves.toEqual([]);
     await expect(client.getCompanions()).resolves.toEqual([]);
     await expect(client.registerEvent()).rejects.toMatchObject({code: 'local_events_unavailable'});
+    await expect(client.claimChristmasSnowball()).resolves.toEqual({status: 'unavailable'});
     await expect(client.getFreeRental()).resolves.toEqual({success: false, error: 'local_rentals_unavailable'});
 });
 

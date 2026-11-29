@@ -12660,8 +12660,8 @@ Types.emotions = {
 };
 
 // Paid and event rewards are visible to observers, but sending them requires a wallet unlock.
-Types.unlockableEmotions = {confetti:'store',salute:'store',bigcatch:'store',lantern:'event',festival:'event'};
-Object.assign(Types.emotions, {confetti:'🎉',salute:'🫡',bigcatch:'🎣',lantern:'🏮',festival:'🎆'});
+Types.unlockableEmotions = {confetti:'store',salute:'store',bigcatch:'store',lantern:'event',festival:'event',midnightfirework:'event'};
+Object.assign(Types.emotions, {confetti:'🎉',salute:'🫡',bigcatch:'🎣',lantern:'🏮',festival:'🎆',midnightfirework:'🚀'});
 
 // Mapmaker definitions use the same IDs and classifications on the server and client.
 (function (install) {
