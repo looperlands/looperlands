@@ -172,7 +172,8 @@ define(['jquery', 'area', 'mapassets', 'watersurfaces', 'waterreflections'], fun
         },
 
         preloadNearDoors: function (x, y) {
-            this.assetPreloader = this.assetPreloader || new MapAssets(this.game.renderer);
+            this.assetPreloader = this.assetPreloader || new MapAssets(this.game.renderer,
+                mapId => new Mapx(!this.game.renderer.upscaledRendering, this.game, mapId));
             this.assetPreloader.near(this, x, y);
         },
 

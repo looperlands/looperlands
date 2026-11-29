@@ -27,7 +27,7 @@ function fixture() {
                 this.sessionId = sessionId; this.data = {mapId: 'destination'};
                 this.loadData = (...args) => {order.push('session'); return storageLoad(...args);}; storages.push(this);
             });
-        }, setTimeout, clearTimeout, URL, console: {error: jest.fn()},
+        }, setTimeout, clearTimeout, URL, performance, console: {error: jest.fn(), debug: jest.fn()},
     });
     const transition = game.mapTransition = new MapTransition(game, {http, history,
         location: {href: 'https://game.test/?sessionId=old&test=1#hud'}});
@@ -167,4 +167,27 @@ test('an expired source session offers character recovery without an endless ret
     expect(await pending).toBe(false);
     expect(f.game.app.showMapTransitionFailure).toHaveBeenCalledWith(null, expect.stringContaining('expired'));
     expect(f.history.replaceState).not.toHaveBeenCalled();
+});
+
+test.each([false, true])('travel claims the in-flight map and falls back on failure: %s', async fails => {
+    const f = fixture();
+    const prepared = {mapId: 'destination', ready: jest.fn()};
+    f.game.map = {assetPreloader: {take: jest.fn(() => prepared)}};
+    const pending = f.transition.start({map: 'destination'});
+    expect(f.game.map.assetPreloader.take).toHaveBeenCalledWith('destination');
+    expect(f.maps).toHaveLength(0);
+    expect(f.http.post).not.toHaveBeenCalled();
+    const [resolve, reject] = prepared.ready.mock.calls[0];
+    if (fails) {
+        reject(new Error('offline'));
+        await turn();
+        expect(f.http.post).not.toHaveBeenCalled();
+        f.maps[0].resolve();
+    } else {
+        resolve();
+    }
+    await turn();
+    expect(f.game.resetForMapTransition.mock.calls[0][0]).toBe(fails ? f.maps[0] : prepared);
+    f.transition.complete();
+    expect(await pending).toBe(true);
 });
