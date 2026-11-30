@@ -443,6 +443,186 @@
           }
         ]
       },
+      "M88NSUGARCANE": {
+        "name": "sugar cane",
+        "plantType": "crop",
+        "seedItem": "M88NDREAMSEEDS",
+        "seedName": "dream seeds",
+        "level": 10,
+        "seedCost": 1,
+        "growSeconds": 1000,
+        "tileGroup": "sugarcane",
+        "stages": 4,
+        "yieldItem": "M88NSUGARCANE",
+        "yield": {
+          "min": 1,
+          "max": 2
+        },
+        "xp": 200,
+        "seedReturnChance": 0.25,
+        "displayName": "Sugarcane",
+        "rareDrops": [
+          {
+            "item": "M88NRAINBOW",
+            "chance": 0.20,
+            "amount": 1
+          }
+        ]
+      },
+      "M88NCOCOABEANS": {
+        "name": "cocoa beans",
+        "plantType": "crop",
+        "seedItem": "M88NDREAMSEEDS",
+        "seedName": "dream seeds",
+        "level": 10,
+        "seedCost": 1,
+        "growSeconds": 1000,
+        "tileGroup": "cocoaBeans",
+        "stages": 4,
+        "yieldItem": "M88NCOCOABEANS",
+        "yield": {
+          "min": 1,
+          "max": 2
+        },
+        "xp": 200,
+        "seedReturnChance": 0.25,
+        "displayName": "Cocoa Beans",
+        "rareDrops": [
+          {
+            "item": "M88NRAINBOW",
+            "chance": 0.20,
+            "amount": 1
+          }
+        ]
+      },
+      "M88NCANDYCORN": {
+        "name": "candy corn",
+        "plantType": "crop",
+        "seedItem": "M88NDREAMSEEDS",
+        "seedName": "dream seeds",
+        "level": 10,
+        "seedCost": 1,
+        "growSeconds": 1000,
+        "tileGroup": "candyCorn",
+        "stages": 4,
+        "yieldItem": "M88NCANDYCORN",
+        "yield": {
+          "min": 1,
+          "max": 2
+        },
+        "xp": 200,
+        "seedReturnChance": 0.25,
+        "displayName": "Candy Corn",
+        "rareDrops": [
+          {
+            "item": "M88NRAINBOW",
+            "chance": 0.20,
+            "amount": 1
+          }
+        ]
+      },
+      "M88NBIRDOFPARADISE": {
+        "name": "bird of paradise",
+        "plantType": "crop",
+        "seedItem": "M88NSPICYSEEDS",
+        "seedName": "spicy seeds",
+        "level": 10,
+        "seedCost": 1,
+        "growSeconds": 1000,
+        "tileGroup": "birdofParadise",
+        "stages": 3,
+        "yieldItem": "M88NBIRDOFPARADISE",
+        "yield": {
+          "min": 1,
+          "max": 2
+        },
+        "xp": 100,
+        "seedReturnChance": 0.20,
+        "displayName": "Bird of Paradise",
+        "rareDrops": [
+          {
+            "item": "M88NSNAIL",
+            "chance": 0.20,
+            "amount": 1
+          }
+        ]
+      },
+      "M88NDAISY": {
+        "name": "daisy",
+        "plantType": "crop",
+        "seedItem": "M88NDREAMSEEDS",
+        "seedName": "dream seeds",
+        "level": 10,
+        "seedCost": 1,
+        "growSeconds": 1000,
+        "tileGroup": "daisy",
+        "stages": 3,
+        "yieldItem": "M88NDAISY",
+        "yield": {
+          "min": 1,
+          "max": 2
+        },
+        "xp": 100,
+        "seedReturnChance": 0.20,
+        "displayName": "Dream Daisy",
+        "rareDrops": [
+          {
+            "item": "M88NRAINBOW",
+            "chance": 0.20,
+            "amount": 1
+          }
+        ]
+      },
+      "M88NSUNFLOWER": {
+        "name": "Sunflower",
+        "plantType": "crop",
+        "seedItem": "M88NDREAMSEEDS",
+        "seedName": "dream seeds",
+        "level": 10,
+        "seedCost": 1,
+        "growSeconds": 1000,
+        "tileGroup": "sunflower",
+        "stages": 3,
+        "yieldItem": "M88NSUNFLOWER",
+        "yield": {
+          "min": 1,
+          "max": 2
+        },
+        "xp": 100,
+        "seedReturnChance": 0.20,
+        "displayName": "Sunflower",
+        "rareDrops": [
+          {
+            "item": "M88NRAINBOW",
+            "chance": 0.20,
+            "amount": 1
+          }
+        ]
+      },
+      "M88NTULIP": {
+        "name": "tulip",
+        "plantType": "crop",
+        "level": 10,
+        "seedCost": 1,
+        "growSeconds": 1000,
+        "tileGroup": "tulip",
+        "stages": 3,
+        "yieldItem": "M88NTULIP",
+        "yield": {
+          "min": 1,
+          "max": 2
+        },
+        "xp": 100,
+        "seedReturnChance": 0.20,
+        "displayName": "Tulip",
+        "rareDrops": [
+          {
+            "item": "M88NDIRT",
+            "chance": 0.20,
+            "amount": 1
+          }
+        ]
+      },
       "M88NROSE": {
         "name": "roses",
         "displayName": "Roses",
