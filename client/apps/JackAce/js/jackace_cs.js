@@ -98,6 +98,7 @@ function startUpJackAce() {
 };
 
 async function stopJackAce() {
+    window.LooperHighscores?.close('jackace.win-streak');
     sounds.casinoAmbiance.stop();
     await resetGame(true);
     $('#bet-window').addClass('hidden');
@@ -343,6 +344,7 @@ async function setUpButtonEvents() {
     // Register additional events
     //$(document).on('fadeIn_JackAce', () => fadeInSetupJackAce());
     $(`#minigameMenu`).on('click', '#mgJackAceHelp', () => showHelpPanel());
+    $(`#minigameMenu`).on('click', '#mgJackAceHighscores', () => window.LooperHighscores.open('jackace.win-streak'));
     $(`#minigameMenu`).on('click', '#mgClose', () => stopJackAce());
 }
 
@@ -350,6 +352,7 @@ async function setUpButtonEvents() {
 function setupJackAceMenu() {
     if ($('#minigameMenu-content').find('#mgJackAceHelp.JackAce').length === 0) {
         $('#minigameMenu-content').prepend('<a href="#" id="mgJackAceHelp" class="JackAce">🃏 How To Play</a>');
+        $('#minigameMenu-content').prepend('<a href="#" id="mgJackAceHighscores" class="JackAce">🏆 Win streaks</a>');
     } else {
         $('#minigameMenu-content').find('.JackAce').show();
     }
@@ -376,6 +379,8 @@ function setupHelpPanel() {
                         <li>JackAce (an Ace and a 10-point card) pays 3:2 unless it's a split hand which pays 1:1.</li>
                         <li>A winning hand that is not a blackjack pays 1:1.</li>
                     </ul>
+                    <h3>WIN STREAKS</h3>
+                    <p>Win more GOLD than you wagered in a round to extend your streak. Each round counts once, including all split hands, doubles, and insurance. Breaking even keeps your streak. A loss or table reset ends it. Open Win streaks in the menu to see your personal best and global rank.</p>
                     <h3>DOUBLE</h3>
 					<p>After being dealt the initial two cards, players may choose to "double down" when the hand has a hard total of 9, 10, or 11. This doubles the wager and gives the player exactly one additional card, after which the hand automatically stands.</p>
                     <h3>SPLIT</h3>

@@ -1,0 +1,101 @@
+(function () {
+    function endpoint(boardId) {
+        const sessionId = new URLSearchParams(window.location.search).get('sessionId');
+        if (!sessionId) throw new Error('An active Looper is required.');
+        return '/session/' + encodeURIComponent(sessionId) + '/highscores/' + encodeURIComponent(boardId);
+    }
+
+    async function request(url, method = 'GET', body) {
+        const response = await fetch(url, {
+            method, credentials: 'same-origin', cache: 'no-store',
+            headers: body ? {'Content-Type': 'application/json'} : {},
+            body: body && JSON.stringify(body)
+        });
+        if (!response.ok) throw new Error('Highscores are unavailable.');
+        return response.json();
+    }
+
+    function node(tag, text, className) {
+        const el = document.createElement(tag);
+        if (text !== undefined) el.textContent = text;
+        if (className) el.className = className;
+        return el;
+    }
+
+    function scoreText(value, board) {
+        const amount = (value / (board.scale || 1)).toLocaleString(undefined, {maximumFractionDigits: 3});
+        return board.unit === '×' ? amount + '×' : amount + ' ' + board.unit;
+    }
+
+    function render(body, {board, personalBest, entries}) {
+        body.replaceChildren(node('h3', board.name), node('p', board.metric, 'll-score-metric'),
+            node('small', board.source === 'client' ? 'Client-reported' : 'Server-scored'));
+        body.append(node('p', personalBest
+            ? 'Personal best · #' + personalBest.rank + ' · ' + scoreText(personalBest.value, board)
+            : 'Complete a ranked run to set your personal best.', 'll-score-best'));
+        if (!entries.length) {
+            body.append(node('p', 'No scores yet.'));
+            return;
+        }
+        const table = node('table');
+        const headings = table.createTHead().insertRow();
+        for (const label of ['Rank', 'Looper', 'Score']) headings.append(node('th', label));
+        const rows = table.createTBody();
+        for (const entry of entries) {
+            const row = rows.insertRow();
+            if (entry.isMe) row.className = 'll-score-you';
+            row.append(node('td', '#' + entry.rank), node('td', entry.name + (entry.isMe ? ' (you)' : '')),
+                node('td', scoreText(entry.value, board)));
+        }
+        body.append(table);
+    }
+
+    let currentDialog;
+    async function open(boardId) {
+        currentDialog?.close();
+        const dialog = node('dialog', undefined, 'll-highscores');
+        currentDialog = dialog;
+        dialog.dataset.board = boardId;
+        dialog.setAttribute('aria-label', 'Global highscores');
+        const header = node('header');
+        const close = node('button', 'Close');
+        close.type = 'button';
+        close.addEventListener('click', () => dialog.close());
+        header.append(node('h2', 'Global highscores'), close);
+        const body = node('section', 'Loading scores…');
+        body.setAttribute('aria-live', 'polite');
+        dialog.append(header, body);
+        dialog.addEventListener('close', () => {
+            if (currentDialog === dialog) currentDialog = null;
+            dialog.remove();
+        }, {once: true});
+        for (const type of ['keydown', 'keyup', 'pointerdown', 'pointerup', 'click']) {
+            dialog.addEventListener(type, event => event.stopPropagation());
+        }
+        document.body.append(dialog);
+        dialog.showModal();
+        try {
+            const data = await request(endpoint(boardId));
+            if (dialog.open) render(body, data);
+        } catch {
+            if (!dialog.open) return;
+            body.replaceChildren(node('p', 'Scores are temporarily unavailable.'));
+            const retry = node('button', 'Try again');
+            retry.addEventListener('click', () => open(boardId));
+            body.append(retry);
+        }
+    }
+
+    window.LooperHighscores = {
+        open,
+        close(boardId) {
+            if (currentDialog?.dataset.board === boardId) currentDialog.close();
+        },
+        async startRun(boardId) {
+            return (await request(endpoint(boardId) + '/runs', 'POST')).runId;
+        },
+        async finishRun(boardId, runId, value) {
+            return request(endpoint(boardId) + '/runs/' + encodeURIComponent(runId), 'PUT', {value});
+        }
+    };
+})();

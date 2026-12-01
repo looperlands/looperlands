@@ -95,6 +95,14 @@ class LocalPlatformClient {
         });
     }
 
+    async recordMinigameScore(boardId, runId, nftId, value) {
+        return this.change(state => require('./localminigamescores').record(state, boardId, runId, nftId, value));
+    }
+
+    async getMinigameScores(boardId, nftId) {
+        return require('./localminigamescores').standings(this.state, boardId, nftId);
+    }
+
     async createOrUpdateGameServer() {}
     async takeGameServerOffline() {}
     async checkOwnership(nft, wallet, session) {return require('./localdooraccess').checkOwnership('nft', nft, wallet, session);}

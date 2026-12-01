@@ -256,6 +256,30 @@ class LooperLandsPlatformClient {
         return (await this.client.put('/api/game/wallet/' + encodeURIComponent(wallet) + '/rewards/title', {title}, {timeout: 10000})).data;
     }
 
+    async getMinigameScores(boardId, nftId) {
+        const result = await this.client.get('/api/game/minigame-highscores/' + encodeURIComponent(boardId), {
+            params: {nftId}, timeout: 5000
+        });
+        return result.data;
+    }
+
+    async recordMinigameScore(boardId, runId, nftId, value) {
+        const {boards, acceptsScore} = require('./minigameboards');
+        const board = boards.get(boardId);
+        if (!acceptsScore(board, value)) throw new Error('Invalid minigame score');
+        const endpoint = '/api/game/minigame-highscores/' + encodeURIComponent(boardId) + '/runs/' + encodeURIComponent(runId);
+        const body = {nftId, value, direction: board.direction};
+        for (let attempt = 0; ; attempt++) {
+            try {
+                return (await this.client.put(endpoint, body, {timeout: 3000})).data;
+            } catch (error) {
+                const status = error.response?.status;
+                if (attempt === 2 || !this.client || (status && status < 500 && status !== 429 && status !== 408)) throw error;
+                await new Promise(resolve => setTimeout(resolve, 200 * (attempt + 1)));
+            }
+        }
+    }
+
     async getEventBoard(wallet, nft, map = null) {
         const params = {nft};
         if (map !== null) params.map = map;

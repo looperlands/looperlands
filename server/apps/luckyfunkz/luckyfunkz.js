@@ -1,5 +1,13 @@
 const { spinSet } = require('./data/spinSet');
+const { randomUUID } = require('node:crypto');
 const MAX_RETRY_COUNT = 5;
+
+function parseWager(lines, bet) {
+    if (!/^[1-3]$/.test(lines) || !/^[1-3]$/.test(bet)) return null;
+    const linesPlayed = Number(lines);
+    const betPerLine = Number(bet);
+    return {linesPlayed, betPerLine, spinCost: linesPlayed * betPerLine};
+}
 
 async function getSpin(platformClient, linesPlayed, betPerLine) {
     let spinIndex;
@@ -11,7 +19,7 @@ async function getSpin(platformClient, linesPlayed, betPerLine) {
             }
             const chosenSpin = spinSet[spinIndex];
             const { payout, winningLines } = calc_reward(chosenSpin, linesPlayed, betPerLine);
-            return { chosenSpin, payout, winningLines };
+            return { runId: randomUUID(), chosenSpin, payout, winningLines };
 
         } catch (error) {
             if (error.code !== 'EADDRINUSE') {
@@ -24,9 +32,14 @@ async function getSpin(platformClient, linesPlayed, betPerLine) {
     console.error('Exceeded maximum retry attempts. Exiting.');
 }
 
+async function recordSettledSpin(platformClient, nftId, spin, spinCost) {
+    const multiplier = Math.round(1000 * spin.payout / spinCost);
+    return platformClient.recordMinigameScore('luckyfunkz.best-multiplier', spin.runId, nftId, multiplier);
+}
+
 // calculate the reward
 function calc_reward(result, played_lines, betPerLine) {
-    payout = 0;
+    let payout = 0;
     let winningLines = [];
 
     // Define the lines to check
@@ -76,4 +89,4 @@ function calc_line(s1, s2, s3) {
     return 0;
 }
 
-module.exports = { getSpin };
+module.exports = { getSpin, parseWager, recordSettledSpin };
