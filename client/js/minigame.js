@@ -59,6 +59,10 @@ const MINIGAME_MENU =
  MINIGAME LOADER
 ****************/
 async function loadMinigame(minigame, app, options = {}) {
+    if (minigame === 'ufochase') {
+        $("#minigameprompt").removeClass("active").off();
+        return app.openUfoChase(options);
+    }
     // Space Owls owns an iframe lifecycle, so its input/audio never leak into LL.
     // Tiled trigger property: minigame = spaceowls (free play).
     if (minigame === 'spaceowls') {

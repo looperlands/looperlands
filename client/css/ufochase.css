@@ -1,0 +1,35 @@
+#ufo-chase{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;margin:0;border:0;background:transparent;color:#fff4d8;font:16px/1.3 GraphicPixel,monospace;text-align:left;overflow:hidden}
+#ufo-chase::backdrop{background:transparent}
+/* The local preview clock can sit directly over the cabinet prompt in landscape. */
+body:has(#minigameprompt.active) #shadow-preview,
+body:has(#ufo-chase[open]) :is(#shadow-preview,#minigameprompt,.bubble,.daily-play-reward){visibility:hidden}
+#ufo-chase .chase-glass{position:absolute;box-sizing:border-box;background:url(../img/ufo-chase-cabinet.png) center / 100% 100% no-repeat;image-rendering:pixelated;overflow:hidden;touch-action:none}
+/* The aperture in the 384 × 192 Pixel Studio cabinet runs from (9,23) through (374,151). */
+#ufo-chase .chase-screen{position:absolute;inset:11.9792% 2.34375% 20.8333%;overflow:hidden}
+#ufo-chase .chase-surface{position:absolute;inset:0;outline:0}
+#ufo-chase .chase-strip{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:12px;padding:3px 5px;background:linear-gradient(180deg,#100e1ce8,#100e1c40);color:#ffdd93;white-space:nowrap}
+#ufo-chase .chase-strip button{margin-left:auto}
+#ufo-chase button{font:inherit;color:#fff1cf;background:#392c40;border:1px solid #aa8798;padding:3px 8px;cursor:pointer}
+#ufo-chase button:focus-visible{outline:2px solid #91f3d9}
+#ufo-chase .chase-radar{position:absolute;right:5px;top:38px;width:114px;height:auto;image-rendering:pixelated;background:#100d17dc;border:1px solid #9a839e;pointer-events:none}
+#ufo-chase .chase-card{position:absolute;left:6px;bottom:6px;box-sizing:border-box;width:min(440px,44%);max-height:calc(100% - 38px);overflow:auto;display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center;background:#201826f2;border:2px solid #b09baa;border-top:4px solid #edc17a;padding:8px 10px;text-align:left}
+#ufo-chase .chase-card h2{color:#ffdc91;font:bold 17px/1.1 GraphicPixel,monospace;margin:0 0 3px}
+#ufo-chase .chase-card p{font:inherit;line-height:1.15;grid-column:1;margin:0}
+#ufo-chase .chase-card button{grid-column:2;grid-row:1 / 3}
+#ufo-chase .chase-signal{position:absolute;bottom:5px;left:5px;color:#a6f3df;background:#191221db;padding:2px 6px;pointer-events:none}
+#ufo-chase .chase-signal:empty,#ufo-chase [hidden]{display:none}
+#ufo-chase nav{position:absolute;left:45%;top:87%;transform:translate(-50%,-50%);display:none;gap:3px}
+#ufo-chase nav button{min-width:42px;min-height:38px;touch-action:manipulation}
+@media (pointer:coarse),(max-width:750px),(max-height:500px){#ufo-chase nav{display:flex}#ufo-chase .chase-strip{gap:6px;font-size:13px}#ufo-chase .chase-radar{width:76px;top:30px}}
+
+#ufo-chase .chase-glass:has(.chase-card:not([hidden])) :is(nav,.chase-signal){display:none}
+#ufo-chase.in-transit .chase-glass{visibility:hidden}
+#ufo-chase.in-transit.in-arena .chase-glass{visibility:visible}
+#ufo-chase.in-transit .chase-screen,#ufo-chase.in-transit nav{visibility:hidden}
+@media (max-width:530px){#ufo-chase nav{left:auto;top:auto;right:3.5%;bottom:22%;transform:none}}
+@media (max-width:750px),(max-height:500px){
+    #ufo-chase .chase-card{left:3px;bottom:3px;gap:4px;padding:4px 6px;font-size:13px}
+    #ufo-chase .chase-card h2{font-size:14px;margin:0}
+    #ufo-chase .chase-card p{grid-column:1 / 3;grid-row:2}
+    #ufo-chase .chase-card button{grid-row:1}
+}

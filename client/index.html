@@ -48,6 +48,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
         <link rel="stylesheet" href="css/event-board.css" type="text/css">
         <link rel="stylesheet" href="css/points-store.css" type="text/css">
         <link rel="stylesheet" href="css/field-guide.css" type="text/css">
+        <link rel="stylesheet" href="css/ufochase.css" type="text/css">
         <link rel="stylesheet" href="css/penguin-crossing.css" type="text/css">
         <link rel="stylesheet" href="css/achievements.css" type="text/css">
 		<link rel="stylesheet" href="css/dialogue.css" type="text/css">
@@ -769,6 +770,23 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 
         <div id="resize-check"></div>
 
+        <dialog id="ufo-chase" aria-label="Duckville UFO Chase">
+            <section class="chase-glass">
+                <div class="chase-screen">
+                    <div class="chase-surface" tabindex="0" aria-label="Laser tag arena. Use arrow keys, WASD, or swipe to steer."></div>
+                    <header class="chase-strip">
+                        <span data-hud="score"></span><span data-hud="gold"></span><span data-hud="lives"></span>
+                        <button data-action="exit" aria-label="Return to Nexus Arcade">Exit</button>
+                    </header>
+                    <canvas class="chase-radar" width="76" height="47" aria-label="Arena radar. Gold dots are gold, white is you, red is a UFO."></canvas>
+                    <output class="chase-signal"></output>
+                    <div class="chase-card">
+                        <h2>Duckville UFO Chase</h2><p></p><button data-action="start">Start chase</button>
+                    </div>
+                </div>
+                <nav aria-label="Steer"><button data-dir="left" aria-label="Left">◀</button><button data-dir="up" aria-label="Up">▲</button><button data-dir="down" aria-label="Down">▼</button><button data-dir="right" aria-label="Right">▶</button></nav>
+            </section>
+        </dialog>
         <dialog id="penguin-crossing" aria-labelledby="penguin-title">
             <div class="ice-rink-input" data-ice="board" role="region" aria-label="Ice maze" tabindex="0"></div>
             <div class="ice-hud">

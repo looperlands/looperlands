@@ -46,3 +46,13 @@ Wagers, item stakes, verified shared leaderboards, durable run records, payout a
 Focused checks cover map source/export agreement and walkable entrance tiles, prompt reopening and load failure recovery, dissolve lifecycle and reduced motion, credential-free appearance snapshots, scaled and NFT sprite metadata, unavailable avatars, sound preference, frame/origin filtering, real game-engine scoring, one result per completed run, and restart. The real local-world browser check covers walking to the cabinet and opening the arcade with that session's avatar. Standalone browser checks cover two avatar choices, entry, shooting with a visible score increase, Escape/return, reopening, desktop canvas fit, portrait touch controls, and directional keyboard focus entry. Browser console checks were clean during these runs. Screenshots are in `output/arcade-preview/`.
 
 The original engine was adapted to refresh the score on each kill, end a run when invaders breach the player line, cap elapsed-frame movement, release held keys on blur, tolerate unavailable local storage, and escape leaderboard names. Every run uses the same 40×44 collision box regardless of avatar appearance.
+
+## Duckville UFO Chase
+
+Build the client with `node bin/build-client.js`, start `node bin/local-ufo-chase-preview.js`, and open [Nexus Arcade](http://127.0.0.1:8088/ufo-chase). Each visit creates a local playtest session beside the cabinet. Step up to the green cabinet and click **Play**. The orange cabinet immediately to its right runs Space Owls. Set `UFO_CHASE_PORT` to choose another port.
+
+The M88N entrance at `m88n2` (94, 229) leads to Nexus Arcade in the Duckville map. Its green cabinet’s Tiled trigger uses `minigame = ufochase`. The world camera follows your equipped avatar inside the full-size laser tag scene. Movement and UFOs use the loaded Duckville collisions and tunnel destinations. Each run owns its UFOs, pickups, and lives. The personal best is stored in this browser for the avatar appearance.
+
+The cabinet frame is a layered [Pixel Studio project](../art/arcade/ufo-chase-cabinet.pxa). Export its single frame at 1× to `client/img/ufo-chase-cabinet.png` with transparency. The screen opening aligns with `.chase-screen` in `client/css/ufochase.css`. The avatar dissolves at the cabinet and reappears in Laser Tag. Exit or Escape plays the return trip. Reduced motion uses a short fade.
+
+A potion powers the Looper for 10 seconds and returns to its corner after 30 seconds of active play. UFO catches during one potion award 200, 400, 800, then 1,600 points per catch. The floating reward uses the world’s combat text, and the coin chime and action cues use the game’s sound-effects volume.

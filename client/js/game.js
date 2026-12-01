@@ -1,11 +1,11 @@
 define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animation', 'sprite', 'tile',
         'warrior', 'gameclient', 'audio', 'updater', 'transition', 'combatfeedback', 'toolimpactfeedback',
         'item', 'mob', 'npc', 'player', 'character', 'chest', 'mobs', 'exceptions', 'fieldeffect', 'config', 'float', 'projectile', 'tileactions',
-        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', '../../shared/js/gametypes', '../../shared/js/altnames'],
+        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', '../../shared/js/gametypes', '../../shared/js/altnames'],
 
     function (FootstepFeedback, InfoManager, BubbleManager, Renderer, Mapx, Animation, Sprite, AnimatedTile,
               Warrior, GameClient, AudioManager, Updater, Transition, CombatFeedback, ToolImpactFeedback,
-              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer) {
+              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase) {
         var Game = Class.extend({
             init: function (app) {
                 this.app = app;
@@ -6835,7 +6835,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     this.hoveringMinigamePrompt = true;
                     this.hoveringTarget = false;
                     this.targetCellVisible = false;
-                } else if ($(`#minigame`).length && $(`#minigame`).hasClass("clickable active")) {
+                } else if (this.arcadeSession || ($(`#minigame`).length && $(`#minigame`).hasClass("clickable active"))) {
                     this.minigameLoaded = true;
                     this.hoveringTarget = false;
                     this.targetCellVisible = false;
@@ -7271,7 +7271,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     this.updater.update();
                     this.footstepFeedback?.render(this.renderer, this.currentTime);
                     this.scriptedSequence?.tick(this.currentTime);
-                    if (this.penguinCrossing?.active) this.penguinCrossing.updateView();
+                    if (this.arcadeSession?.updateView) this.arcadeSession.updateView(this.currentTime);
+                    else if (this.penguinCrossing?.active) this.penguinCrossing.updateView();
                     else if (this.canUseCenteredCamera() && !this.scriptedSequence?.cameraActive) {
                         this.renderer.camera.follow(this.player);
                     }
@@ -7349,6 +7350,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             },
 
             getViewScene: function () {
+                if (this.arcadeSession?.scene) return this.arcadeSession.scene;
                 const camera = this.renderer.camera;
                 const target = this.scriptedSequence?.cameraActive ? {
                     gridX: camera.x / this.renderer.tilesize + camera.gridW / 2,
@@ -7358,7 +7360,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             },
 
             findVisibleAnimatedTiles: function (animatedTiles) {
-                let scene = this.scriptedSequence?.cameraActive ? null : this.map.getCurrentScene(this.player);
+                let scene = this.scriptedSequence?.cameraActive ? null : (this.arcadeSession?.scene || this.map.getCurrentScene(this.player));
                 let visibleAnimatedTiles = [];
                 const animatedTilesLength = animatedTiles.length;
                 for (let i = 0; i < animatedTilesLength; i++) {
@@ -9408,7 +9410,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                 var self = this;
                 var m = this.map;
-                var scene = this.scriptedSequence?.cameraActive ? null : this.player.getScene();
+                var scene = this.scriptedSequence?.cameraActive ? null : (this.arcadeSession?.scene || this.player.getScene());
 
                 this.camera.forEachVisiblePosition(function (x, y) {
                     if (m.isOutOfBounds(x, y)) {
@@ -10078,6 +10080,12 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
             },
 
+            openUfoChase(options) {
+                if (this.arcadeSession || this.player?.isDead || this.disconnected) return;
+                if (this.map.mapId !== 'duckville') throw new Error('UFO Chase requires the Duckville arena.');
+                new UfoChase(this, options).open();
+            },
+
             positionMinigamePrompt(prompt, anchor) {
                 const {canvas, tilesize} = this.renderer;
                 const position = this.renderer.getCanvasPosition(anchor.x * tilesize, anchor.y * tilesize);
@@ -10134,7 +10142,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             self.showNotification(error.message || 'The arcade could not load. Please try again.');
                             rearm();
                         });
-                        prompt.attr('title', trigger.minigame === 'spaceowls' ? 'Play Space Owls' : 'Play minigame')
+                        const titles = {spaceowls: 'Space Owls', ufochase: 'Duckville UFO Chase'};
+                        prompt.attr('title', 'Play ' + (titles[trigger.minigame] || 'minigame'))
                             .addClass('active').one('click', launch);
                     }
 
