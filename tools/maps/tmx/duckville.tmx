@@ -27681,7 +27681,12 @@
   </tile>
   <tile id="9492">
    <properties>
-    <property name="length" value="1"/>
+    <property name="delay" value="7000"/>
+    <property name="groupName" value="dirtyFiat"/>
+    <property name="groupOffset" value="0,-1"/>
+    <property name="groupSize" value="1,2"/>
+    <property name="stages" type="int" value="4"/>
+    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="9493">
@@ -27701,7 +27706,12 @@
   </tile>
   <tile id="9496">
    <properties>
-    <property name="length" value="1"/>
+    <property name="delay" value="7000"/>
+    <property name="groupName" value="cauldron"/>
+    <property name="groupOffset" value="0,-1"/>
+    <property name="groupSize" value="1,2"/>
+    <property name="stages" type="int" value="4"/>
+    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="9497">
@@ -27721,7 +27731,12 @@
   </tile>
   <tile id="9500">
    <properties>
-    <property name="length" value="1"/>
+    <property name="delay" value="7000"/>
+    <property name="groupName" value="brain"/>
+    <property name="groupOffset" value="0,-1"/>
+    <property name="groupSize" value="1,2"/>
+    <property name="stages" type="int" value="4"/>
+    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="9501">
@@ -28860,7 +28875,12 @@
   </tile>
   <tile id="9764">
    <properties>
-    <property name="length" value="1"/>
+    <property name="delay" value="7000"/>
+    <property name="groupName" value="syntheticGME"/>
+    <property name="groupOffset" value="0,-1"/>
+    <property name="groupSize" value="1,2"/>
+    <property name="stages" type="int" value="4"/>
+    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="9765">
@@ -28880,7 +28900,12 @@
   </tile>
   <tile id="9768">
    <properties>
-    <property name="length" value="1"/>
+    <property name="delay" value="7000"/>
+    <property name="groupName" value="syntheticToys"/>
+    <property name="groupOffset" value="0,-1"/>
+    <property name="groupSize" value="1,2"/>
+    <property name="stages" type="int" value="4"/>
+    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="9769">
@@ -28900,7 +28925,12 @@
   </tile>
   <tile id="9772">
    <properties>
-    <property name="length" value="1"/>
+    <property name="delay" value="7000"/>
+    <property name="groupName" value="syntheticBBBY"/>
+    <property name="groupOffset" value="0,-1"/>
+    <property name="groupSize" value="1,2"/>
+    <property name="stages" type="int" value="4"/>
+    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="9773">
@@ -28920,7 +28950,12 @@
   </tile>
   <tile id="9776">
    <properties>
-    <property name="length" value="1"/>
+    <property name="delay" value="7000"/>
+    <property name="groupName" value="syntheticSears"/>
+    <property name="groupOffset" value="0,-1"/>
+    <property name="groupSize" value="1,2"/>
+    <property name="stages" type="int" value="4"/>
+    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="9777">
@@ -30043,7 +30078,12 @@
   </tile>
   <tile id="10044">
    <properties>
-    <property name="length" value="1"/>
+    <property name="delay" value="7000"/>
+    <property name="groupName" value="syntheticBB"/>
+    <property name="groupOffset" value="0,-1"/>
+    <property name="groupSize" value="1,2"/>
+    <property name="stages" type="int" value="4"/>
+    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="10045">
@@ -30063,7 +30103,12 @@
   </tile>
   <tile id="10048">
    <properties>
-    <property name="length" value="1"/>
+    <property name="delay" value="7000"/>
+    <property name="groupName" value="syntheticRadio"/>
+    <property name="groupOffset" value="0,-1"/>
+    <property name="groupSize" value="1,2"/>
+    <property name="stages" type="int" value="4"/>
+    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="10049">
@@ -30083,7 +30128,12 @@
   </tile>
   <tile id="10052">
    <properties>
-    <property name="length" value="1"/>
+    <property name="delay" value="7000"/>
+    <property name="groupName" value="syntheticAMC"/>
+    <property name="groupOffset" value="0,-1"/>
+    <property name="groupSize" value="1,2"/>
+    <property name="stages" type="int" value="4"/>
+    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="10053">
@@ -63263,7 +63313,12 @@
   </tile>
   <tile id="19481">
    <properties>
-    <property name="length" value="1"/>
+    <property name="delay" value="5000"/>
+    <property name="groupName" value="clover"/>
+    <property name="groupOffset" value="0,-1"/>
+    <property name="groupSize" value="1,2"/>
+    <property name="length" value="5"/>
+    <property name="stages" type="int" value="5"/>
    </properties>
   </tile>
   <tile id="19482">
@@ -64891,7 +64946,12 @@
   </tile>
   <tile id="19909">
    <properties>
-    <property name="length" value="1"/>
+    <property name="delay" value="5000"/>
+    <property name="groupName" value="hydrangea"/>
+    <property name="groupOffset" value="0,-1"/>
+    <property name="groupSize" value="1,2"/>
+    <property name="length" value="3"/>
+    <property name="stages" type="int" value="3"/>
    </properties>
   </tile>
   <tile id="19910">
@@ -64911,7 +64971,12 @@
   </tile>
   <tile id="19913">
    <properties>
-    <property name="length" value="1"/>
+    <property name="delay" value="5000"/>
+    <property name="groupName" value="lavender"/>
+    <property name="groupOffset" value="0,-1"/>
+    <property name="groupSize" value="1,2"/>
+    <property name="length" value="3"/>
+    <property name="stages" type="int" value="3"/>
    </properties>
   </tile>
   <tile id="19914">
@@ -65961,7 +66026,12 @@
   </tile>
   <tile id="20189">
    <properties>
-    <property name="length" value="1"/>
+    <property name="delay" value="5000"/>
+    <property name="groupName" value="orchid"/>
+    <property name="groupOffset" value="0,-1"/>
+    <property name="groupSize" value="1,2"/>
+    <property name="length" value="3"/>
+    <property name="stages" type="int" value="3"/>
    </properties>
   </tile>
   <tile id="20190">
@@ -72286,6 +72356,11 @@
   <tile id="179">
    <properties>
     <property name="type" value="m88nrose"/>
+   </properties>
+  </tile>
+  <tile id="192">
+   <properties>
+    <property name="type" value="m88nmushroom"/>
    </properties>
   </tile>
   <tile id="193">
@@ -2746616,6 +2746691,7 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="21859"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2746639,8 +2746715,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="21859"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2749009,6 +2749084,7 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="21859"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2749842,8 +2749918,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="21859"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2753157,7 +2753232,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="21859"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2780393,10 +2780468,10 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="21779"/>
+   <tile gid="21780"/>
    <tile gid="21781"/>
-   <tile/>
+   <tile gid="21782"/>
    <tile/>
    <tile/>
    <tile/>

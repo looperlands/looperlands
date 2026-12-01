@@ -255,6 +255,30 @@
           }
         ]
       },
+      "M88NSTRAWBERRY": {
+        "name": "strawberry",
+        "plantType": "crop",
+        "level": 8,
+        "seedCost": 2,
+        "growSeconds": 780,
+        "tileGroup": "berries",
+        "stages": 4,
+        "yieldItem": "M88NSTRAWBERRY",
+        "yield": {
+          "min": 1,
+          "max": 2
+        },
+        "xp": 90,
+        "seedReturnChance": 0.2,
+        "displayName": "Strawberry",
+        "rareDrops": [
+          {
+            "item": "M88NDIRT",
+            "chance": 0.20,
+            "amount": 1
+          }
+        ]
+      },
       "COBCORN": {
         "name": "corn",
         "plantType": "crop",
@@ -296,7 +320,7 @@
           "min": 2,
           "max": 4
         },
-        "xp": 125,
+        "xp": 200,
         "seedReturnChance": 0.30,
         "displayName": "Orange Tree",
         "rareDrops": [
@@ -324,7 +348,7 @@
           "min": 2,
           "max": 4
         },
-        "xp": 125,
+        "xp": 200,
         "seedReturnChance": 0.30,
         "displayName": "Cherry Tree",
         "rareDrops": [
@@ -352,7 +376,7 @@
           "min": 2,
           "max": 4
         },
-        "xp": 125,
+        "xp": 200,
         "seedReturnChance": 0.30,
         "displayName": "Fig Tree",
         "rareDrops": [
@@ -380,7 +404,7 @@
           "min": 2,
           "max": 4
         },
-        "xp": 125,
+        "xp": 200,
         "seedReturnChance": 0.30,
         "displayName": "Lemon Tree",
         "rareDrops": [
@@ -450,7 +474,7 @@
         "seedName": "dream seeds",
         "level": 10,
         "seedCost": 1,
-        "growSeconds": 1000,
+        "growSeconds": 1800,
         "tileGroup": "sugarcane",
         "stages": 4,
         "yieldItem": "M88NSUGARCANE",
@@ -458,7 +482,7 @@
           "min": 1,
           "max": 2
         },
-        "xp": 200,
+        "xp": 400,
         "seedReturnChance": 0.25,
         "displayName": "Sugarcane",
         "rareDrops": [
@@ -476,7 +500,7 @@
         "seedName": "dream seeds",
         "level": 10,
         "seedCost": 1,
-        "growSeconds": 1000,
+        "growSeconds": 1800,
         "tileGroup": "cocoaBeans",
         "stages": 4,
         "yieldItem": "M88NCOCOABEANS",
@@ -484,7 +508,7 @@
           "min": 1,
           "max": 2
         },
-        "xp": 200,
+        "xp": 400,
         "seedReturnChance": 0.25,
         "displayName": "Cocoa Beans",
         "rareDrops": [
@@ -502,7 +526,7 @@
         "seedName": "dream seeds",
         "level": 10,
         "seedCost": 1,
-        "growSeconds": 1000,
+        "growSeconds": 1800,
         "tileGroup": "candyCorn",
         "stages": 4,
         "yieldItem": "M88NCANDYCORN",
@@ -510,12 +534,272 @@
           "min": 1,
           "max": 2
         },
-        "xp": 200,
+        "xp": 400,
         "seedReturnChance": 0.25,
         "displayName": "Candy Corn",
         "rareDrops": [
           {
             "item": "M88NRAINBOW",
+            "chance": 0.20,
+            "amount": 1
+          }
+        ]
+      },
+      "M88NFIAT": {
+        "name": "fiat",
+        "plantType": "crop",
+        "seedItem": "M88NZOMBIESEEDS",
+        "seedName": "zombie seeds",
+        "level": 10,
+        "seedCost": 1,
+        "growSeconds": 1500,
+        "tileGroup": "dirtyFiat",
+        "stages": 4,
+        "yieldItem": "M88NFIAT",
+        "yield": {
+          "min": 1,
+          "max": 2
+        },
+        "xp": 300,
+        "seedReturnChance": 0.25,
+        "displayName": "Dirty Fiat",
+        "rareDrops": [
+          {
+            "item": "M88NGLOWSTICK",
+            "chance": 0.20,
+            "amount": 1
+          }
+        ]
+      },
+      "M88NCAULDRON": {
+        "name": "cauldron",
+        "plantType": "crop",
+        "seedItem": "M88NZOMBIESEEDS",
+        "seedName": "zombie seeds",
+        "level": 10,
+        "seedCost": 1,
+        "growSeconds": 1500,
+        "tileGroup": "cauldron",
+        "stages": 4,
+        "yieldItem": "M88NCAULDRON",
+        "yield": {
+          "min": 1,
+          "max": 2
+        },
+        "xp": 300,
+        "seedReturnChance": 0.25,
+        "displayName": "Cauldron",
+        "rareDrops": [
+          {
+            "item": "M88NGLOWSTICK",
+            "chance": 0.20,
+            "amount": 1
+          }
+        ]
+      },
+      "M88NBRAIN": {
+        "name": "brain",
+        "plantType": "crop",
+        "seedItem": "M88NZOMBIESEEDS",
+        "seedName": "zombie seeds",
+        "level": 10,
+        "seedCost": 1,
+        "growSeconds": 1500,
+        "tileGroup": "brain",
+        "stages": 4,
+        "yieldItem": "M88NBRAIN",
+        "yield": {
+          "min": 1,
+          "max": 2
+        },
+        "xp": 300,
+        "seedReturnChance": 0.25,
+        "displayName": "Brain",
+        "rareDrops": [
+          {
+            "item": "M88NGLOWSTICK",
+            "chance": 0.20,
+            "amount": 1
+          }
+        ]
+      },
+      "M88NZOMBIEGME": {
+        "name": "zombie gme",
+        "plantType": "crop",
+        "seedItem": "M88NZOMBIESEEDS",
+        "seedName": "zombie seeds",
+        "level": 10,
+        "seedCost": 1,
+        "growSeconds": 1500,
+        "tileGroup": "syntheticGME",
+        "stages": 4,
+        "yieldItem": "M88NZOMBIEGME",
+        "yield": {
+          "min": 1,
+          "max": 2
+        },
+        "xp": 300,
+        "seedReturnChance": 0.25,
+        "displayName": "Synthetic GME Share",
+        "rareDrops": [
+          {
+            "item": "M88NGLOWSTICK",
+            "chance": 0.20,
+            "amount": 1
+          }
+        ]
+      },
+      "M88NZOMBIETOYRF": {
+        "name": "zombie toyrf",
+        "plantType": "crop",
+        "seedItem": "M88NZOMBIESEEDS",
+        "seedName": "zombie seeds",
+        "level": 10,
+        "seedCost": 1,
+        "growSeconds": 1500,
+        "tileGroup": "syntheticToys",
+        "stages": 4,
+        "yieldItem": "M88NZOMBIETOYRF",
+        "yield": {
+          "min": 1,
+          "max": 2
+        },
+        "xp": 300,
+        "seedReturnChance": 0.25,
+        "displayName": "Synthetic ToysRUs Share",
+        "rareDrops": [
+          {
+            "item": "M88NGLOWSTICK",
+            "chance": 0.20,
+            "amount": 1
+          }
+        ]
+      },
+      "M88NZOMBIEBB": {
+        "name": "zombie bb",
+        "plantType": "crop",
+        "seedItem": "M88NZOMBIESEEDS",
+        "seedName": "zombie seeds",
+        "level": 10,
+        "seedCost": 1,
+        "growSeconds": 1500,
+        "tileGroup": "syntheticBB",
+        "stages": 4,
+        "yieldItem": "M88NZOMBIEBB",
+        "yield": {
+          "min": 1,
+          "max": 2
+        },
+        "xp": 300,
+        "seedReturnChance": 0.25,
+        "displayName": "Synthetic BlockBuster Share",
+        "rareDrops": [
+          {
+            "item": "M88NGLOWSTICK",
+            "chance": 0.20,
+            "amount": 1
+          }
+        ]
+      },
+      "M88NZOMBIEBBBY": {
+        "name": "zombie bbby",
+        "plantType": "crop",
+        "seedItem": "M88NZOMBIESEEDS",
+        "seedName": "zombie seeds",
+        "level": 10,
+        "seedCost": 1,
+        "growSeconds": 1500,
+        "tileGroup": "syntheticBBBY",
+        "stages": 4,
+        "yieldItem": "M88NZOMBIEBBBY",
+        "yield": {
+          "min": 1,
+          "max": 2
+        },
+        "xp": 300,
+        "seedReturnChance": 0.25,
+        "displayName": "Synthetic BBBYQ Share",
+        "rareDrops": [
+          {
+            "item": "M88NGLOWSTICK",
+            "chance": 0.20,
+            "amount": 1
+          }
+        ]
+      },
+      "M88NZOMBIERADIO": {
+        "name": "zombie radio",
+        "plantType": "crop",
+        "seedItem": "M88NZOMBIESEEDS",
+        "seedName": "zombie seeds",
+        "level": 10,
+        "seedCost": 1,
+        "growSeconds": 1500,
+        "tileGroup": "syntheticRadio",
+        "stages": 4,
+        "yieldItem": "M88NZOMBIERADIO",
+        "yield": {
+          "min": 1,
+          "max": 2
+        },
+        "xp": 300,
+        "seedReturnChance": 0.25,
+        "displayName": "Synthetic Radio Shack Share",
+        "rareDrops": [
+          {
+            "item": "M88NGLOWSTICK",
+            "chance": 0.20,
+            "amount": 1
+          }
+        ]
+      },
+      "M88NZOMBIESEARS": {
+        "name": "zombie sears",
+        "plantType": "crop",
+        "seedItem": "M88NZOMBIESEEDS",
+        "seedName": "zombie seeds",
+        "level": 10,
+        "seedCost": 1,
+        "growSeconds": 1500,
+        "tileGroup": "syntheticSears",
+        "stages": 4,
+        "yieldItem": "M88NZOMBIESEARS",
+        "yield": {
+          "min": 1,
+          "max": 2
+        },
+        "xp": 300,
+        "seedReturnChance": 0.25,
+        "displayName": "Synthetic Sears Share",
+        "rareDrops": [
+          {
+            "item": "M88NGLOWSTICK",
+            "chance": 0.20,
+            "amount": 1
+          }
+        ]
+      },
+      "M88NZOMBIEAMC": {
+        "name": "zombie amc",
+        "plantType": "crop",
+        "seedItem": "M88NZOMBIESEEDS",
+        "seedName": "zombie seeds",
+        "level": 10,
+        "seedCost": 1,
+        "growSeconds": 1500,
+        "tileGroup": "syntheticAMC",
+        "stages": 4,
+        "yieldItem": "M88NZOMBIEAMC",
+        "yield": {
+          "min": 1,
+          "max": 2
+        },
+        "xp": 300,
+        "seedReturnChance": 0.25,
+        "displayName": "Synthetic AMC Share",
+        "rareDrops": [
+          {
+            "item": "M88NGLOWSTICK",
             "chance": 0.20,
             "amount": 1
           }
@@ -528,7 +812,7 @@
         "seedName": "spicy seeds",
         "level": 10,
         "seedCost": 1,
-        "growSeconds": 1000,
+        "growSeconds": 1200,
         "tileGroup": "birdofParadise",
         "stages": 3,
         "yieldItem": "M88NBIRDOFPARADISE",
@@ -536,7 +820,7 @@
           "min": 1,
           "max": 2
         },
-        "xp": 100,
+        "xp": 200,
         "seedReturnChance": 0.20,
         "displayName": "Bird of Paradise",
         "rareDrops": [
@@ -554,7 +838,7 @@
         "seedName": "dream seeds",
         "level": 10,
         "seedCost": 1,
-        "growSeconds": 1000,
+        "growSeconds": 1800,
         "tileGroup": "daisy",
         "stages": 3,
         "yieldItem": "M88NDAISY",
@@ -562,7 +846,7 @@
           "min": 1,
           "max": 2
         },
-        "xp": 100,
+        "xp": 400,
         "seedReturnChance": 0.20,
         "displayName": "Dream Daisy",
         "rareDrops": [
@@ -580,7 +864,7 @@
         "seedName": "dream seeds",
         "level": 10,
         "seedCost": 1,
-        "growSeconds": 1000,
+        "growSeconds": 1800,
         "tileGroup": "sunflower",
         "stages": 3,
         "yieldItem": "M88NSUNFLOWER",
@@ -588,7 +872,7 @@
           "min": 1,
           "max": 2
         },
-        "xp": 100,
+        "xp": 400,
         "seedReturnChance": 0.20,
         "displayName": "Sunflower",
         "rareDrops": [
@@ -599,12 +883,90 @@
           }
         ]
       },
+      "M88NORCHID": {
+        "name": "orchid",
+        "plantType": "crop",
+        "seedItem": "M88NZOMBIESEEDS",
+        "seedName": "zombie seeds",
+        "level": 10,
+        "seedCost": 1,
+        "growSeconds": 1500,
+        "tileGroup": "orchid",
+        "stages": 3,
+        "yieldItem": "M88NORCHID",
+        "yield": {
+          "min": 1,
+          "max": 2
+        },
+        "xp": 300,
+        "seedReturnChance": 0.20,
+        "displayName": "Orchid",
+        "rareDrops": [
+          {
+            "item": "M88NGLOWSTICK",
+            "chance": 0.20,
+            "amount": 1
+          }
+        ]
+      },
+      "M88NHYDRANGEA": {
+        "name": "hydrangea",
+        "plantType": "crop",
+        "seedItem": "M88NGRAVITYSEEDS",
+        "seedName": "gravity seeds",
+        "level": 10,
+        "seedCost": 1,
+        "growSeconds": 2100,
+        "tileGroup": "hydrangea",
+        "stages": 3,
+        "yieldItem": "M88NHYDRANGEA",
+        "yield": {
+          "min": 1,
+          "max": 2
+        },
+        "xp": 500,
+        "seedReturnChance": 0.20,
+        "displayName": "Hydrangea",
+        "rareDrops": [
+          {
+            "item": "M88NGRUB",
+            "chance": 0.20,
+            "amount": 1
+          }
+        ]
+      },
+      "M88NLAVENDER": {
+        "name": "lavender",
+        "plantType": "crop",
+        "seedItem": "M88NGRAVITYSEEDS",
+        "seedName": "gravity seeds",
+        "level": 10,
+        "seedCost": 1,
+        "growSeconds": 2100,
+        "tileGroup": "lavender",
+        "stages": 3,
+        "yieldItem": "M88NLAVENDER",
+        "yield": {
+          "min": 1,
+          "max": 2
+        },
+        "xp": 500,
+        "seedReturnChance": 0.20,
+        "displayName": "Lavender",
+        "rareDrops": [
+          {
+            "item": "M88NGRUB",
+            "chance": 0.20,
+            "amount": 1
+          }
+        ]
+      },
       "M88NTULIP": {
         "name": "tulip",
         "plantType": "crop",
         "level": 10,
         "seedCost": 1,
-        "growSeconds": 1000,
+        "growSeconds": 900,
         "tileGroup": "tulip",
         "stages": 3,
         "yieldItem": "M88NTULIP",
