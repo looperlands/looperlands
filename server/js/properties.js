@@ -3974,7 +3974,7 @@ let Properties = {
         },
         inventoryDescription: "Protection Pop",
         onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('meleeDamageTaken', 0.5, 20000);
+            player.playerClassModifiers.applyTemporaryModifierWithTimeout('meleeDamageTaken', 0.5, 30000);
         }
     },
     chocolatetreat: {
@@ -4094,9 +4094,9 @@ let Properties = {
             group: "rangedDamageDealt",
             duration: 90000
         },
-        inventoryDescription: "Cherry Cream Pie - 10x Range Damage 20s",
+        inventoryDescription: "Cherry Cream Pie - 5x Range Damage 20s",
         onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('rangedDamageDealt', 10, 20000);
+            player.playerClassModifiers.applyTemporaryModifierWithTimeout('rangedDamageDealt', 5, 20000);
         }
     },
     m88nlemonpie: {
@@ -4106,9 +4106,9 @@ let Properties = {
             group: "rangedDamageDealt",
             duration: 90000
         },
-        inventoryDescription: "Lemon Cream Pie - 10x Range Damage 20s",
+        inventoryDescription: "Lemon Cream Pie - 5x Range Damage 20s",
         onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('rangedDamageDealt', 10, 20000);
+            player.playerClassModifiers.applyTemporaryModifierWithTimeout('rangedDamageDealt', 5, 20000);
         }
     },
     m88npumpkinpie: {
@@ -4118,9 +4118,9 @@ let Properties = {
             group: "rangedDamageDealt",
             duration: 90000
         },
-        inventoryDescription: "Pumpkin Cream Pie - 10x Range Damage 20s",
+        inventoryDescription: "Pumpkin Cream Pie - 5x Range Damage 20s",
         onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('rangedDamageDealt', 10, 20000);
+            player.playerClassModifiers.applyTemporaryModifierWithTimeout('rangedDamageDealt', 5, 20000);
         }
     },
     m88nfastshoes: {
