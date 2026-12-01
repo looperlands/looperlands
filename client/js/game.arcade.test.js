@@ -126,6 +126,7 @@ test('Duckville prompt tracks the cabinet as the camera moves and the render sca
 
 test.each([
     ['m88n2', 'spaceowls', 2071, {x: 91, y: 30, w: 1, h: 2}],
+    ['duckville', 'pocketpool', 1332, {x: 111, y: 141, w: 3, h: 1, promptAnchor: '112.5,139.5'}],
     ['duckville', 'ufochase', 1331, {x: 97, y: 138, w: 1, h: 1, promptAnchor: '97.5,137'}],
     ['duckville', 'spaceowls', 1190, {x: 99, y: 138, w: 1, h: 1, promptAnchor: '99.5,137'}]
 ])('%s cabinet source and all three exports agree on a walkable entrance', (mapId, minigame, triggerId, placement) => {
@@ -151,7 +152,11 @@ test.each([
                 .map(({objectId, name, ...trigger}) => trigger);
             expect(expected).toMatchObject({id: triggerId, minigame, ...placement});
             expect(triggers).toEqual([expected]);
-            for (let y=expected.y;y<expected.y+expected.h;y++) expect(map.collisions).not.toContain(y*map.width+expected.x);
+            for (let y = expected.y; y < expected.y + expected.h; y++) {
+                for (let x = expected.x; x < expected.x + expected.w; x++) {
+                    expect(map.collisions).not.toContain(y * map.width + x);
+                }
+            }
             if (mode === 'client') {
                 const js = fs.readFileSync(path.join(root,`client/maps/world_client_${mapId}.js`),'utf8');
                 expect(JSON.parse(js.replace(/^var mapData = /, ''))).toEqual(map);

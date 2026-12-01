@@ -1,4 +1,4 @@
-/* Space Owls host. Session credentials and score tickets stay outside the iframe. */
+/* LooperLands arcade host. Session credentials and score tickets stay outside the iframe. */
 (function (root) {
     'use strict';
     let active = null;
@@ -74,11 +74,17 @@
         }};
     }
 
-    function open(game, options = {}) {
+    const cabinets = {
+        spaceowls: {title: 'Space Owls', credit: 'M88N LABS × LOOPERLANDS', avatar: true, board: boardId},
+        pocketpool: {title: 'Pocket Pool', credit: 'DUCKVILLE', avatar: false}
+    };
+
+    function open(game, options = {}, cabinetId = 'spaceowls') {
+        const cabinet = cabinets[cabinetId];
         if (active) return active;
         if (!game.player || game.player.isDead || game.disconnected) throw new Error('Return to the world before opening the arcade.');
-        const context = avatarContext(game, document.baseURI);
-        const highscores = window.LooperHighscores;
+        const context = cabinet.avatar ? avatarContext(game, document.baseURI) : {muted: game.audioManager?.enabled === false};
+        const highscores = cabinet.board && window.LooperHighscores;
         context.globalScores = !!highscores;
         let scores;
         let container = document.getElementById('minigame');
@@ -114,8 +120,8 @@
         }, transition.duration ? transition.duration + 80 : 0);
         const panel = document.createElement('section');
         panel.className = 'll-arcade-panel'; panel.setAttribute('role', 'dialog');
-        panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-label', 'Space Owls arcade');
-        panel.innerHTML = '<header class="ll-arcade-bar"><strong>SPACE OWLS <span>M88N LABS × LOOPERLANDS</span></strong><button type="button">Return to world <kbd>Esc</kbd></button></header><p class="ll-arcade-loading" role="status">Bringing your Looper into the arcade…</p>';
+        panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-label', cabinet.title + ' arcade');
+        panel.innerHTML = `<header class="ll-arcade-bar"><strong>${cabinet.title.toUpperCase()} <span>${cabinet.credit}</span></strong><button type="button">Return to world <kbd>Esc</kbd></button></header><p class="ll-arcade-loading" role="status">Bringing your Looper into the arcade…</p>`;
         // LL listens for world clicks on body; modal controls must not bubble there.
         for (const type of ['click', 'mousedown', 'mouseup', 'touchstart', 'touchend']) {
             panel.addEventListener(type, event => event.stopPropagation());
@@ -123,10 +129,10 @@
         const closeButton = panel.querySelector('button');
         const status = panel.querySelector('[role="status"]');
         const frame = document.createElement('iframe');
-        frame.title = 'Space Owls — free play';
+        frame.title = cabinet.title + ' — free play';
         frame.setAttribute('allow', 'autoplay');
         frame.referrerPolicy = 'no-referrer';
-        frame.src = new URL('apps/spaceowls/index.html?embedded=1', document.baseURI).href;
+        frame.src = new URL(`apps/${cabinetId}/index.html?embedded=1`, document.baseURI).href;
         panel.append(frame); container.append(panel);
         game.keyboardHandler?.handleBlur?.();
         game.touchListener?.reset?.();
@@ -143,7 +149,7 @@
         const close = (settings = {}) => {
             if (closed) return;
             closed = true;
-            highscores?.close?.(boardId);
+            highscores?.close?.(cabinet.board);
             clearTimeout(timeout);
             clearTimeout(entryTimer);
             transition.finish(settings.rearm !== false);
