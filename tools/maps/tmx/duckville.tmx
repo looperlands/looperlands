@@ -58708,7 +58708,7 @@
   <tile id="18222">
    <properties>
     <property name="delay" value="7000"/>
-    <property name="groupName" value="strawberry"/>
+    <property name="groupName" value="berries"/>
     <property name="groupOffset" value="0,-1"/>
     <property name="groupSize" value="1,2"/>
     <property name="length" value="4"/>

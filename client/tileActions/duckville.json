@@ -261,7 +261,7 @@
         "level": 8,
         "seedCost": 2,
         "growSeconds": 780,
-        "tileGroup": "strawberry",
+        "tileGroup": "berries",
         "stages": 4,
         "yieldItem": "M88NSTRAWBERRY",
         "yield": {
