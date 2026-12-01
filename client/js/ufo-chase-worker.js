@@ -72,10 +72,11 @@
             entries.push({y:pad.y*16,draw(ctx) {
                 ctx.save();
                 ctx.scale(view.scale,view.scale);
-                ctx.fillStyle = '#181724'; ctx.fillRect(x-7,y-6,14,12);
-                ctx.strokeStyle = '#779691'; ctx.strokeRect(x-7,y-6,14,12);
+                ctx.fillStyle = '#171527'; ctx.fillRect(x-10,y-7,20,14);
+                ctx.fillStyle = pad.seconds <= 3 ? '#ffb971' : '#78dacf';
+                ctx.fillRect(x-10,y+6,20,1);
                 ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center';
-                ctx.fillStyle = '#bef1db'; ctx.fillText(String(pad.seconds),x,y+3);
+                ctx.fillText(pad.seconds+'s',x,y+3);
                 ctx.restore();
             }});
         }

@@ -116,3 +116,18 @@ test.each(['map', 'pause', 'reduced motion'])('a firework clears on %s', reason 
     observer.fx.render(observer.renderer);
     expect(rendered(observer,'pixel-fx')).toEqual([]);
 });
+
+test('local pickup bursts follow map coordinates and respect reduced motion and combat effect settings', () => {
+    const normal = setup(false), reduced = setup(true), muted = setup(false);
+    muted.game.app.settings.getCombatEffectsEnabled = () => false;
+    for (const observer of [normal,reduced,muted]) {
+        observer.fx.playHit('pickups/collect-burst',4,7,3);
+        observer.fx.render(observer.renderer);
+    }
+    expect(rendered(normal,'pixel-fx')).toEqual([expect.objectContaining({effect:'pickups/collect-burst',x:72,y:120,seed:3})]);
+    expect(rendered(reduced,'pixel-fx')).toEqual([]);
+    expect(rendered(muted,'pixel-fx')).toEqual([]);
+    localNow += 500;
+    normal.fx.render(normal.renderer);
+    expect(rendered(normal,'pixel-fx')).toEqual([]);
+});

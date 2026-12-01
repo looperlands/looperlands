@@ -8,6 +8,7 @@
     const directions = {up:[0,-1], down:[0,1], left:[-1,0], right:[1,0]};
     const reverse = {up:'down', down:'up', left:'right', right:'left'};
     const tickRate = 30, units = 24;
+    const powerTicks = 10 * tickRate;
     const inside = (x,y) => x >= bounds.x && y >= bounds.y && x < bounds.x+width && y < bounds.y+height;
     const tileAt = (x,y) => (y-bounds.y)*width + x-bounds.x;
     const worldPoint = tile => ({x: bounds.x+tile%width, y: bounds.y+Math.floor(tile/width)});
@@ -154,20 +155,26 @@
         // The wide arena corridors allow collecting gold from the neighbouring tile.
         for (const tile of [here,...Object.values(neighbors[here])]) {
             if (run.dots.has(tile) && Math.abs(tile%width-here%width) + Math.abs(Math.floor(tile/width)-Math.floor(here/width)) <= 1) {
-                run.dots.delete(tile); run.score += 10;
+                run.dots.delete(tile);
             }
         }
-        if (run.dots.size < before) onEvent?.('gold');
+        if (run.dots.size < before) {
+            const points = (before-run.dots.size)*10;
+            run.score += points;
+            onEvent?.('gold',{...worldPoint(here),points});
+        }
         if (run.potions.delete(here)) {
             run.recharge.set(here,run.ticks+30*tickRate);
             run.chain = 0;
-            onEvent?.('potion');
-            run.power = 10 * tickRate;
-            run.score += 50;
+            const points = 50;
+            run.power = powerTicks;
+            run.score += points;
+            onEvent?.('potion',{...worldPoint(here),points});
         }
         if (run.fruit?.tile === here) {
-            run.score += 250;
-            onEvent?.('cherry');
+            const points = 250;
+            run.score += points;
+            onEvent?.('cherry',{...worldPoint(here),points});
             run.fruit = null;
         }
         if (!run.dots.size) {
@@ -215,11 +222,12 @@
                 Object.assign(ufo, actor(hangar), {launch: run.lifeTicks + 3 * tickRate});
             } else {
                 run.lives--;
+                onEvent?.('hit',point(p));
                 if (run.lives) resetPositions(run);
                 else run.phase = 'lost';
                 return;
             }
         }
     }
-    return {bounds, width, height, neighbors, spawn, hangar, exits, tickRate, worldPoint, tileAt, create, steer, point, tick};
+    return {bounds, width, height, neighbors, spawn, hangar, exits, tickRate, worldPoint, tileAt, create, steer, point, tick, powerTicks};
 });

@@ -2,7 +2,7 @@ define(['ufochase-engine'], function (createArena) {
     const boardId = 'ufochase.classic';
     const keys = {ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
         w:'up',s:'down',a:'left',d:'right'};
-    const sound = {gold:'ufo-coin',potion:'teleport',cherry:'chest',capture:'kill1',
+    const sound = {gold:'ufo-coin',potion:'teleport',cherry:'chest',capture:'ufo-capture',
         ready:'hurt',lost:'death',won:'achievement'};
 
     class UfoChase {
@@ -119,6 +119,9 @@ define(['ufochase-engine'], function (createArena) {
             this.ticket = null;
             this.receipt = null;
             this.scoreStatus.textContent = '';
+            this.displayedScore = null;
+            this.powerSeconds = 0;
+            this.awardUntil = 0;
         }
         finishRankedRun() {
             if (this.receipt) return;
@@ -152,11 +155,68 @@ define(['ufochase-engine'], function (createArena) {
             this.card.hidden = true;
             this.surface.focus({preventScroll:true});
         }
-        onAction(type, capture) {
-            this.game.audioManager?.playSound(sound[type]);
-            if (type !== 'capture') return;
-            this.game.infoManager.addDamageInfo('UFO +'+capture.points,capture.x*16,capture.y*16-12,
-                'combo','ufo-chase-'+capture.index,false,{scale:1.2});
+        onAction(type, event) {
+            const {game,run} = this;
+            if (sound[type]) game.audioManager?.playSound(sound[type]);
+            if (!event) return;
+            const {x,y,points} = event;
+            if (type === 'hit') {
+                game.pixelFx.playHit('impacts/hit-spark',x,y,run.ticks);
+                game.combatFeedback.addShake(game.currentTime);
+                game.infoManager.addDamageInfo('Caught!',x*16,y*16-10,'combo','ufo-player',false,{scale:1.35});
+                return;
+            }
+            const caught = type === 'capture';
+            const effect = caught ? (run.chain > 1 ? 'impacts/crit-hit' : 'impacts/hit-spark') : 'pickups/collect-burst';
+            game.pixelFx.playHit(effect,x,y,run.ticks % 4);
+            if (caught) {
+                this.showAward('UFO caught · Chain '+run.chain,points);
+                if (run.chain > 1) game.combatFeedback.addShake(game.currentTime);
+            } else if (type === 'cherry') {
+                this.showAward('Bonus cherry',points);
+            }
+            const presentation = caught ? {scale:1.5,praise:'Chain ×'+run.chain,color:'#9affef'} :
+                type === 'potion' ? {scale:1.3,praise:'Power up!',color:'#8ef5ff'} : {scale:1};
+            const target = caught ? 'ufo-chase-'+event.index : 'ufo-player';
+            game.infoManager.addDamageInfo('+'+points,x*16,y*16-8,'combo',target,false,presentation);
+        }
+        showAward(label,points) {
+            this.stats.awardLabel.textContent = label;
+            this.stats.awardPoints.textContent = '+'+points.toLocaleString();
+            this.awardUntil = this.run.ticks + Math.round(1.8*this.arena.tickRate);
+            this.stats.award.hidden = false;
+            if (!this.game.app.settings.getReducedMotion()) {
+                this.awardAnimation?.cancel();
+                this.awardAnimation = this.stats.award.animate([
+                    {transform:'translateY(6px) scale(.93)'}, {transform:'translateY(0) scale(1)'}
+                ], {duration:160, easing:'ease-out'});
+            }
+        }
+        updateCounters() {
+            const {run,arena,stats} = this;
+            if (run.score !== this.displayedScore) {
+                stats.score.textContent = String(run.score).padStart(6,'0');
+                if (this.displayedScore !== null && !this.game.app.settings.getReducedMotion()) {
+                    this.scoreAnimation?.cancel();
+                    this.scoreAnimation = stats.score.animate([{color:'#fffbea',transform:'scale(1.10)'},{}],
+                        {duration:180,easing:'ease-out'});
+                }
+                this.displayedScore = run.score;
+            }
+            const gold = String(run.dots.size), lives = String(run.lives);
+            if (stats.gold.textContent !== gold) stats.gold.textContent = gold;
+            if (stats.lives.textContent !== lives) stats.lives.textContent = lives;
+            stats.award.hidden = run.ticks >= this.awardUntil || run.phase !== 'playing';
+            stats.cherry.hidden = !run.fruit || !!run.power || !stats.award.hidden;
+            const seconds = Math.ceil(run.power/arena.tickRate);
+            stats.power.hidden = seconds === 0;
+            if (seconds !== this.powerSeconds) {
+                stats.seconds.textContent = seconds+'s';
+                stats.power.classList.toggle('low',seconds <= 3);
+                stats.power.style.setProperty('--remaining',(seconds*arena.tickRate/arena.powerTicks)*100+'%');
+                if (seconds > 0 && seconds <= 3) this.game.audioManager?.playSound('ufo-countdown');
+                this.powerSeconds = seconds;
+            }
         }
         prepareRadar() {
             this.radarBase = document.createElement('canvas');
@@ -178,11 +238,7 @@ define(['ufochase-engine'], function (createArena) {
             const recharging = [...run.recharge].map(([tile,readyAt]) => ({...arena.worldPoint(tile),
                 seconds:Math.ceil((readyAt-run.ticks)/arena.tickRate)}));
             this.renderer.setExtensionData('ufo-chase',{gold,potions,recharging,cherry,ufos,power:run.power,tick:run.ticks});
-            this.stats.score.textContent = 'Score '+run.score;
-            this.stats.gold.textContent = 'Gold '+gold.length;
-            this.stats.lives.textContent = 'Lives '+run.lives;
-            this.dialog.querySelector('.chase-signal').textContent = run.power ? 'UFOs vulnerable · '+Math.ceil(run.power/arena.tickRate)+'s' :
-                cherry ? 'Bonus cherry in the tunnel' : '';
+            this.updateCounters();
             const ctx = this.radar.getContext('2d');
             ctx.clearRect(0,0,arena.width,arena.height);
             ctx.drawImage(this.radarBase,0,0);

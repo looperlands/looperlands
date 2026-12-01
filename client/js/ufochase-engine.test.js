@@ -145,9 +145,12 @@ test('one pickup cue per collection and increasing rewards at the captured UFO p
     const [corner,anotherCorner] = run.potions;
     meet(run,corner);
     run.dots.add(corner);
+    const goldBefore = run.dots.size;
     game.tick(run,events);
     expect(events.mock.calls.map(([type]) => type)).toEqual(['gold','potion','capture']);
     const first = events.mock.calls[2][1], position = game.worldPoint(corner);
+    expect(events.mock.calls[0][1]).toMatchObject({...position,points:(goldBefore-run.dots.size)*10});
+    expect(events.mock.calls[1][1]).toMatchObject({...position,points:50});
     expect(first.points).toBe(200);
     expect(Math.abs(first.x-position.x)+Math.abs(first.y-position.y)).toBeLessThan(1);
     expect(run.ufos[0].tile).toBe(game.hangar);

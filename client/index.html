@@ -777,11 +777,24 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                 <div class="chase-screen">
                     <div class="chase-surface" tabindex="0" aria-label="Laser tag arena. Use arrow keys, WASD, or swipe to steer."></div>
                     <header class="chase-strip">
-                        <span data-hud="score"></span><span data-hud="gold"></span><span data-hud="lives"></span>
+                        <div class="chase-counters">
+                            <div class="chase-counter chase-score"><span>Score</span><strong data-hud="score">000000</strong></div>
+                            <div class="chase-counter chase-gold"><span>Gold left</span><b data-hud="gold"></b></div>
+                            <div class="chase-counter chase-lives"><span>Lives</span><b data-hud="lives"></b></div>
+                        </div>
                         <button data-action="exit" aria-label="Return to Nexus Arcade">Exit</button>
                     </header>
                     <canvas class="chase-radar" width="76" height="47" aria-label="Arena radar. Gold dots are gold, white is you, red is a UFO."></canvas>
-                    <output class="chase-signal"></output>
+                    <div class="chase-feedback">
+                        <div class="chase-award" data-hud="award" role="status" hidden>
+                            <b data-hud="awardLabel"></b><strong data-hud="awardPoints"></strong>
+                        </div>
+                        <div class="chase-power" data-hud="power" hidden>
+                            <span>UFOs vulnerable</span><strong data-hud="seconds"></strong>
+                            <div class="chase-meter" aria-hidden="true"><i></i></div>
+                        </div>
+                        <span class="chase-cherry" data-hud="cherry" hidden>Bonus cherry in tunnel</span>
+                    </div>
                     <div class="chase-card">
                         <h2>Duckville UFO Chase</h2><p></p>
                         <div class="chase-actions">
