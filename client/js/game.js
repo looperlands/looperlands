@@ -10089,8 +10089,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             positionMinigamePrompt(prompt, anchor) {
                 const {canvas, tilesize} = this.renderer;
                 const position = this.renderer.getCanvasPosition(anchor.x * tilesize, anchor.y * tilesize);
-                // The canvas and prompt share the same positioned game container.
-                prompt.css({left: canvas.offsetLeft + position.x, top: canvas.offsetTop + position.y});
+                // The canvases sit inside #canvas. The prompt is positioned beside that frame.
+                const frame = canvas.parentElement;
+                prompt.css({left: frame.offsetLeft + canvas.offsetLeft + position.x,
+                    top: frame.offsetTop + canvas.offsetTop + position.y});
             },
 
             handleTrigger(trigger, entity) {

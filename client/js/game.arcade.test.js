@@ -90,7 +90,8 @@ test('Duckville prompt tracks the cabinet as the camera moves and the render sca
     const f = fixture();
     const renderer = f.game.renderer;
     const camera = renderer.camera = {x: 1440, y: 2112};
-    renderer.canvas = {offsetLeft: 10, offsetTop: 10};
+    const frame = {offsetLeft: 10, offsetTop: 10};
+    renderer.canvas = {offsetLeft: 0, offsetTop: 0, parentElement: frame};
     renderer.getCanvasPosition = (x, y) => ({x: (x - camera.x) * renderer.scale, y: (y - camera.y) * renderer.scale});
     renderer.renderFrame = jest.fn();
     Object.assign(f.game, {
@@ -109,9 +110,14 @@ test('Duckville prompt tracks the cabinet as the camera moves and the render sca
     expect(f.prompt.style).toEqual({left: 314, top: 170, translate: '-50% calc(-100% - 4px)'});
 
     renderer.scale = 3;
+    frame.offsetLeft = frame.offsetTop = 15;
     camera.follow = () => { camera.x = 1456; camera.y = 2128; };
     methods.tick.call(f.game);
-    expect(f.prompt.style).toMatchObject({left: 418, top: 202});
+    expect(f.prompt.style).toMatchObject({left: 423, top: 207});
+
+    frame.offsetLeft = frame.offsetTop = 0;
+    methods.tick.call(f.game);
+    expect(f.prompt.style).toMatchObject({left: 408, top: 192});
 
     f.player.onLeave.mock.calls[0][1]();
     expect(f.prompt.active).toBe(false);
