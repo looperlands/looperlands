@@ -1,4 +1,5 @@
 define(['ufochase-engine'], function (createArena) {
+    const boardId = 'ufochase.classic';
     const keys = {ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
         w:'up',s:'down',a:'left',d:'right'};
     const sound = {gold:'ufo-coin',potion:'teleport',cherry:'chest',capture:'kill1',
@@ -17,6 +18,7 @@ define(['ufochase-engine'], function (createArena) {
             this.dialog = document.getElementById('ufo-chase');
             this.surface = this.dialog.querySelector('.chase-surface');
             this.card = this.dialog.querySelector('.chase-card');
+            this.scoreStatus = this.dialog.querySelector('.chase-score-status');
             this.radar = this.dialog.querySelector('.chase-radar');
             this.stats = Object.fromEntries([...this.dialog.querySelectorAll('[data-hud]')].map(e => [e.dataset.hud,e]));
             this.bestKey = 'll-duckville-ufo-best:' + (game.player.getArmorSprite()?.name || game.player.name);
@@ -28,7 +30,7 @@ define(['ufochase-engine'], function (createArena) {
             this.returnView = {x:camera.x,y:camera.y,bounds:camera.boundsOverride};
             this.controls = new AbortController();
             const listen = (element,type,handler) => element.addEventListener(type,handler,{signal:this.controls.signal});
-            this.run = this.arena.create();
+            this.resetRun();
             this.elapsed = 0;
             this.lastTime = game.currentTime;
             game.player.stop();
@@ -62,6 +64,7 @@ define(['ufochase-engine'], function (createArena) {
                 const button = event.target.closest('button');
                 if (button?.dataset.action === 'exit') this.leave();
                 else if (button?.dataset.action === 'start') this.start();
+                else if (button?.dataset.action === 'leaderboard') this.openLeaderboard();
                 else if (button?.dataset.dir) this.steer(button.dataset.dir);
             });
             for (const type of ['keyup','mousedown','mouseup','touchstart','touchend','contextmenu']) {
@@ -111,15 +114,40 @@ define(['ufochase-engine'], function (createArena) {
             this.card.hidden = false;
             button.focus({preventScroll:true});
         }
+        resetRun() {
+            this.run = this.arena.create();
+            this.ticket = null;
+            this.receipt = null;
+            this.scoreStatus.textContent = '';
+        }
+        finishRankedRun() {
+            if (this.receipt) return;
+            const run = this.run;
+            this.scoreStatus.textContent = 'Saving global score…';
+            this.receipt = this.ticket.then(runId => {
+                if (!runId) throw new Error('Ranked run unavailable');
+                return window.LooperHighscores.finishRun(boardId,runId,run.score);
+            }).then(() => 'Global score saved.', () => 'Global score unavailable.').then(message => {
+                if (this.game.arcadeSession === this && this.run === run) this.scoreStatus.textContent = message;
+            });
+        }
+        async openLeaderboard() {
+            const run = this.run;
+            await this.receipt;
+            if (this.game.arcadeSession === this && this.run === run && !this.transition && !this.card.hidden) {
+                window.LooperHighscores.open(boardId);
+            }
+        }
         start() {
             if (this.transition) return;
-            if (this.run.phase === 'won' || this.run.phase === 'lost') this.run = this.arena.create();
+            if (this.run.phase === 'won' || this.run.phase === 'lost') this.resetRun();
             this.steer('left');
         }
         steer(direction) {
             if (this.transition) return;
             this.arena.steer(this.run,direction);
             if (this.run.phase !== 'playing') return;
+            if (!this.ticket) this.ticket = window.LooperHighscores.startRun(boardId).catch(() => null);
             this.introAt = null;
             this.card.hidden = true;
             this.surface.focus({preventScroll:true});
@@ -165,7 +193,7 @@ define(['ufochase-engine'], function (createArena) {
             gold.forEach(p => mark(p,'#ffca65',1));
             recharging.forEach(p => mark(p,'#697778',2));
             potions.forEach(p => mark(p,'#6bf3d0',2));
-            ufos.forEach(p => mark(p,'#ff697d',2));
+            ufos.forEach(p => mark(p,run.power ? '#83fff3' : '#ff697d',2));
             mark(arena.point(run.player),'#fff',3);
         }
         updateView(time) {
@@ -231,6 +259,7 @@ define(['ufochase-engine'], function (createArena) {
                 if (run.phase === 'ready') {
                     this.showCard('Caught!',run.lives+' '+(run.lives===1?'life':'lives')+' left. Collected gold stays cleared.','Continue');
                 } else {
+                    this.finishRankedRun();
                     this.best = Math.max(this.best,run.score);
                     try {localStorage.setItem(this.bestKey,String(this.best));} catch (_) { /* Session best still works. */ }
                     this.showCard(run.phase === 'won' ? 'Arena cleared!' : 'Game over',
@@ -263,6 +292,7 @@ define(['ufochase-engine'], function (createArena) {
         }
         close(settings = {}) {
             if (this.game.arcadeSession !== this) return;
+            window.LooperHighscores.close(boardId);
             this.controls.abort();
             this.viewObserver.disconnect();
             this.dialog.close();

@@ -15,7 +15,9 @@ body:has(#ufo-chase[open]) :is(#shadow-preview,#minigameprompt,.bubble,.daily-pl
 #ufo-chase .chase-card{position:absolute;left:6px;bottom:6px;box-sizing:border-box;width:min(440px,44%);max-height:calc(100% - 38px);overflow:auto;display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center;background:#201826f2;border:2px solid #b09baa;border-top:4px solid #edc17a;padding:8px 10px;text-align:left}
 #ufo-chase .chase-card h2{color:#ffdc91;font:bold 17px/1.1 GraphicPixel,monospace;margin:0 0 3px}
 #ufo-chase .chase-card p{font:inherit;line-height:1.15;grid-column:1;margin:0}
-#ufo-chase .chase-card button{grid-column:2;grid-row:1 / 3}
+#ufo-chase .chase-actions{grid-column:2;grid-row:1 / 3;display:grid;gap:4px}
+#ufo-chase .chase-score-status{grid-column:1 / -1;color:#ffdd93}
+#ufo-chase .chase-score-status:empty{display:none}
 #ufo-chase .chase-signal{position:absolute;bottom:5px;left:5px;color:#a6f3df;background:#191221db;padding:2px 6px;pointer-events:none}
 #ufo-chase .chase-signal:empty,#ufo-chase [hidden]{display:none}
 #ufo-chase nav{position:absolute;left:45%;top:87%;transform:translate(-50%,-50%);display:none;gap:3px}
@@ -31,5 +33,5 @@ body:has(#ufo-chase[open]) :is(#shadow-preview,#minigameprompt,.bubble,.daily-pl
     #ufo-chase .chase-card{left:3px;bottom:3px;gap:4px;padding:4px 6px;font-size:13px}
     #ufo-chase .chase-card h2{font-size:14px;margin:0}
     #ufo-chase .chase-card p{grid-column:1 / 3;grid-row:2}
-    #ufo-chase .chase-card button{grid-row:1}
+    #ufo-chase .chase-actions{grid-row:1}
 }

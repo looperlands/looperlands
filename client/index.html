@@ -783,7 +783,12 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                     <canvas class="chase-radar" width="76" height="47" aria-label="Arena radar. Gold dots are gold, white is you, red is a UFO."></canvas>
                     <output class="chase-signal"></output>
                     <div class="chase-card">
-                        <h2>Duckville UFO Chase</h2><p></p><button data-action="start">Start chase</button>
+                        <h2>Duckville UFO Chase</h2><p></p>
+                        <div class="chase-actions">
+                            <button type="button" data-action="start">Start chase</button>
+                            <button type="button" data-action="leaderboard">Highscores</button>
+                        </div>
+                        <small class="chase-score-status" role="status"></small>
                     </div>
                 </div>
                 <nav aria-label="Steer"><button data-dir="left" aria-label="Left">◀</button><button data-dir="up" aria-label="Up">▲</button><button data-dir="down" aria-label="Down">▼</button><button data-dir="right" aria-label="Right">▶</button></nav>

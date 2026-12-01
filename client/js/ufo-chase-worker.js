@@ -37,6 +37,8 @@
     }
     RendererExtensions.register('ufo-chase',{layer:'entities', entries(run,view) {
         const entries = [];
+        // Breathe once every 36 simulation ticks (1.2 seconds). Keep the hull opaque.
+        const pulse = run.power && (view.reducedMotion ? 0.65 : (1 + Math.cos(run.power*Math.PI/18))/2);
         function stamp(actor,name,size,row,col,offsetY,flip) {
             const x = Math.round(actor.x*16-view.cameraX), y = Math.round(actor.y*16-view.cameraY);
             if (x < -32 || y < -32 || x > view.viewportWidth+16 || y > view.viewportHeight+16) return;
@@ -47,6 +49,16 @@
                 ctx.scale(view.scale,view.scale);
                 ctx.translate(x+8,y+offsetY);
                 if (flip) ctx.scale(-1,1);
+                if (name === 'vulnerable-saucer') {
+                    ctx.save();
+                    ctx.strokeStyle = '#70fff0';
+                    ctx.globalAlpha = 0.48 + 0.42*pulse;
+                    ctx.lineWidth = 1.25;
+                    ctx.beginPath();
+                    ctx.ellipse(0,12,10+3*pulse,4+2*pulse,0,0,Math.PI*2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
                 ctx.drawImage(image,col*size,row*size,size,size,-size/2,0,size,size);
                 ctx.restore();
             }});
