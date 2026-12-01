@@ -90,7 +90,8 @@ test('Duckville prompt tracks the cabinet as the camera moves and the render sca
     const f = fixture();
     const renderer = f.game.renderer;
     const camera = renderer.camera = {x: 1440, y: 2112};
-    renderer.canvas = {offsetLeft: 10, offsetTop: 10};
+    const frame = {offsetLeft: 10, offsetTop: 10};
+    renderer.canvas = {offsetLeft: 0, offsetTop: 0, parentElement: frame};
     renderer.getCanvasPosition = (x, y) => ({x: (x - camera.x) * renderer.scale, y: (y - camera.y) * renderer.scale});
     renderer.renderFrame = jest.fn();
     Object.assign(f.game, {
@@ -109,9 +110,14 @@ test('Duckville prompt tracks the cabinet as the camera moves and the render sca
     expect(f.prompt.style).toEqual({left: 314, top: 170, translate: '-50% calc(-100% - 4px)'});
 
     renderer.scale = 3;
+    frame.offsetLeft = frame.offsetTop = 15;
     camera.follow = () => { camera.x = 1456; camera.y = 2128; };
     methods.tick.call(f.game);
-    expect(f.prompt.style).toMatchObject({left: 418, top: 202});
+    expect(f.prompt.style).toMatchObject({left: 423, top: 207});
+
+    frame.offsetLeft = frame.offsetTop = 0;
+    methods.tick.call(f.game);
+    expect(f.prompt.style).toMatchObject({left: 408, top: 192});
 
     f.player.onLeave.mock.calls[0][1]();
     expect(f.prompt.active).toBe(false);
@@ -119,9 +125,10 @@ test('Duckville prompt tracks the cabinet as the camera moves and the render sca
 });
 
 test.each([
-    ['m88n2', 2071, {x: 91, y: 30, w: 1, h: 2}],
-    ['duckville', 1190, {x: 99, y: 138, w: 1, h: 1, promptAnchor: '99.5,137'}]
-])('%s cabinet source and all three exports agree on a walkable entrance', (mapId, triggerId, placement) => {
+    ['m88n2', 'spaceowls', 2071, {x: 91, y: 30, w: 1, h: 2}],
+    ['duckville', 'ufochase', 1331, {x: 97, y: 138, w: 1, h: 1, promptAnchor: '97.5,137'}],
+    ['duckville', 'spaceowls', 1190, {x: 99, y: 138, w: 1, h: 1, promptAnchor: '99.5,137'}]
+])('%s cabinet source and all three exports agree on a walkable entrance', (mapId, minigame, triggerId, placement) => {
     const path = require('path');
     const root = path.resolve(__dirname, '../..');
     const xml = fs.readFileSync(path.join(root, `tools/maps/tmx/${mapId}.tmx`), 'utf8');
@@ -138,11 +145,11 @@ test.each([
     try {
         for (const mode of ['client','server']) {
             // Older exports omit editor metadata; compare the runtime contract in both formats.
-            const {objectId, name, ...expected} = processMap(input, {mode}).triggers.find(t => t.minigame === 'spaceowls');
+            const {objectId, name, ...expected} = processMap(input, {mode}).triggers.find(t => t.minigame === minigame);
             const map = JSON.parse(fs.readFileSync(path.join(root, `${mode}/maps/world_${mode}_${mapId}.json`), 'utf8'));
-            const triggers = map.triggers.filter(t => t.minigame === 'spaceowls')
+            const triggers = map.triggers.filter(t => t.minigame === minigame)
                 .map(({objectId, name, ...trigger}) => trigger);
-            expect(expected).toMatchObject({id: triggerId, minigame: 'spaceowls', ...placement});
+            expect(expected).toMatchObject({id: triggerId, minigame, ...placement});
             expect(triggers).toEqual([expected]);
             for (let y=expected.y;y<expected.y+expected.h;y++) expect(map.collisions).not.toContain(y*map.width+expected.x);
             if (mode === 'client') {

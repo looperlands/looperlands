@@ -1,6 +1,7 @@
 define(['../../shared/js/placedfxconfig', 'new-year-showtime-worker'], function (Config, ShowTime) {
     // Match the playable PixelFX preview's cropped, game-sized impact animations.
     const hitAppearance = {
+        'pickups/collect-burst': {duration:320, end:1150, scale:.27, palette:'gold'},
         'impacts/crit-hit': {duration:340, end:600, scale:.3},
         'impacts/hit-spark': {duration:240, end:450, scale:.4, palette:'electric'},
         'ice/snowflake-burst': {duration:400, end:1000, scale:.35},
@@ -25,8 +26,14 @@ define(['../../shared/js/placedfxconfig', 'new-year-showtime-worker'], function 
                 this.rows=packet.rows;this.seed=packet.seed || 0;this.epoch=packet.epoch;this.activations=packet.activations || {};this.serverTimeAtSync=packet.now;this.syncedAt=performance.now();
             } else if(packet.type==='hit' && hitAppearance[packet.effect] && !this.seen.has(packet.id)) {
                 this.seen.add(packet.id);if(this.seen.size>256)this.seen.delete(this.seen.values().next().value);
-                this.hits.push({...packet,started:performance.now()});if(this.hits.length>32)this.hits.shift();
+                this.playHit(packet.effect,packet.x,packet.y,packet.seed);
             }
+        }
+        playHit(effect, x, y, seed) {
+            if (this.mapId !== this.game.mapId) this.clear();
+            if (!hitAppearance[effect]) return;
+            this.hits.push({effect,x,y,seed,started:performance.now()});
+            if (this.hits.length > 32) this.hits.shift();
         }
         render(renderer) {
             if(this.mapId!==this.game.mapId)this.clear();
