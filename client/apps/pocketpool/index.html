@@ -15,9 +15,9 @@
       <div><p class="location">Duckville <span>✦</span> Nexus Arcade</p><h1>Pocket Pool</h1></div>
       <div class="counter"><span id="counter-label">Shots left</span><strong id="shots">36</strong></div>
     </header>
-    <div class="seating"><p id="seats" role="status">Joining the table…</p><button id="mode" type="button">Play solo</button></div>
+    <div class="seating"><p id="seats" role="status">Joining the table…</p><div class="seat-actions"><button id="cpu" type="button" hidden>Play CPU</button><button id="mode" type="button">Play solo</button><button id="sound" type="button" aria-label="Game sound" aria-pressed="true">Sound on</button></div></div>
     <section class="table-wrap" aria-label="Pool table">
-      <canvas width="512" height="270" tabindex="0" aria-label="Pool table. Click or tap to aim. Use left and right arrows to turn, Shift for fine aim, up and down for power, and Space to shoot."></canvas>
+      <canvas width="512" height="270" tabindex="0" aria-label="Pool table. Click or tap to aim. A and D aim; W and S set power. Enter shoots at that power. Hold Space to charge and release to shoot."></canvas>
       <div id="result" hidden><div><h2></h2><p></p><button id="restart">Play again</button></div></div>
     </section>
     <div class="scoreline"><div class="rack" aria-label="Balls to pocket">
@@ -25,14 +25,15 @@
     <div class="controls">
       <label for="power">Shot power <output for="power">65%</output></label>
       <input id="power" type="range" min="5" max="100" step="1" value="65">
-      <button id="shoot">Take shot <kbd>Space</kbd></button>
+      <button id="shoot">Take shot <kbd>Enter</kbd></button>
     </div>
-    <p class="help">Click or tap to aim <span>·</span> ← → turn <span>·</span> Shift for fine aim <span>·</span> ↑ ↓ power</p>
+    <p class="help">A/D or ←/→ aim <span>·</span> W/S or ↑/↓ power <span>·</span> Hold Space to charge, release to shoot</p>
   </main>
   <script src="../arcade-bridge.js"></script>
   <script src="pool.js"></script>
   <script src="table.js"></script>
   <script src="online.js"></script>
+  <script src="sound.js"></script>
   <script src="play.js"></script>
 </body>
 </html>

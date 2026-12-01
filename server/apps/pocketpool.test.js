@@ -70,3 +70,35 @@ test('both seats must request a rematch, and the next rack rotates the opening s
         expect(second.last()[1].game.balls.every(ball => !ball.sunk)).toBe(true);
     } finally {opening.mockRestore(); jest.useRealTimers();}
 });
+
+test('the optional CPU takes only seat two, shoots on its turn, and frees the table when the human leaves', () => {
+    jest.useFakeTimers();
+    try {
+        const join = publicTable(), human = join();
+        human.send('add-cpu'); human.send('add-cpu');
+        expect(human.last()[1]).toMatchObject({seat:0,cpu:true,game:{turn:0}});
+        expect(join().last()[0]).toBe('table-full');
+        human.send('shoot', {angle:Math.PI/2,power:.05,revision:0});
+        jest.runOnlyPendingTimers();
+        expect(human.last()[1].game.turn).toBe(1);
+        jest.advanceTimersByTime(850);
+        expect(human.last()[0]).toBe('shot');
+        human.disconnect();
+        const newPlayer = join();
+        jest.runAllTimers();
+        expect(newPlayer.last()[0]).toBe('waiting');
+    } finally {jest.useRealTimers();}
+});
+
+test('the CPU plans a playable pot with the same physics as its opponent', () => {
+    const pool = require('../../client/apps/pocketpool/pool'), {chooseShot} = require('./pocketpool-cpu');
+    const game = pool.create('match',1);
+    game.balls.forEach(b => {b.sunk = ![0,8,9].includes(b.id);});
+    Object.assign(game.balls[0],{x:256,y:170});
+    Object.assign(game.balls.find(b => b.id===9),{x:256,y:82});
+    const {angle,power} = chooseShot(game);
+    pool.shoot(game,angle,power);
+    while(game.phase==='rolling') pool.tick(game);
+    expect(game.balls.find(b => b.id===9).sunk).toBe(true);
+    expect(game.turn).toBe(1);
+});

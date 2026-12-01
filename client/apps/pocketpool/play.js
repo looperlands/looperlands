@@ -11,30 +11,18 @@
         const node = document.createElement('span');
         node.dataset.id = id;
         node.setAttribute('role', 'img');
-        node.style.backgroundPositionX = -id * 24 + 'px';
+        node.style.backgroundPositionX = -id * 28 + 'px';
         if (id === 8) node.className = 'eight';
         document.querySelector('.rack').append(node);
         return node;
     });
     let seating = 'solo', seat = 0, revision = 0, pending = false, animation, practice, rematch = false;
     const online = window.poolConnection(receive);
-    let game, angle, lastTime, remainder, sound, muted = false;
+    let game, angle, lastTime, remainder, cpuOpponent = false;
+    let chargeStart = null, chargeFrame, previousPower;
+    const cpu = document.querySelector('#cpu'), controls = document.querySelector('.controls');
+    const sound = window.createPoolSound(document.querySelector('#sound'));
 
-    function clickSound(frequency, duration) {
-        if (muted || !window.AudioContext) return;
-        try {
-            sound ??= new AudioContext();
-            if (sound.state === 'suspended') sound.resume().catch(() => {});
-            const tone = sound.createOscillator(), gain = sound.createGain(), now = sound.currentTime;
-            tone.type = 'triangle';
-            tone.frequency.setValueAtTime(frequency, now);
-            tone.frequency.exponentialRampToValueAtTime(frequency/3, now + duration);
-            gain.gain.setValueAtTime(.09, now);
-            gain.gain.exponentialRampToValueAtTime(.001, now + duration);
-            tone.connect(gain); gain.connect(sound.destination);
-            tone.start(); tone.stop(now+duration);
-        } catch { /* Audio may be unavailable in the embedded browser. */ }
-    }
     function paint() {
         draw(game, angle, Number(power.value)/100, canShoot());
     }
@@ -48,8 +36,8 @@
         status.textContent = game.message;
         shoot.disabled = power.disabled = !canShoot();
         if (match) {
-            seats.textContent = '2 / 2 · You play ' + group(seat).toLowerCase() +
-                (game.phase === 'finished' ? '' : game.turn === seat ? ' · Your turn' : ' · Opponent’s turn');
+            seats.textContent = (cpuOpponent ? '2 / 2 · vs CPU · You play ' : '2 / 2 · You play ') + group(seat).toLowerCase() +
+                (game.phase === 'finished' ? '' : game.turn === seat ? ' · Your turn' : cpuOpponent ? ' · CPU’s turn' : ' · Opponent’s turn');
         }
         for (const node of rack) {
             const sunk = game.balls.find(ball => ball.id === Number(node.dataset.id)).sunk;
@@ -58,7 +46,7 @@
         }
         result.hidden = (match && pending) || !['won','lost','finished'].includes(game.phase);
         if (!result.hidden) {
-            result.querySelector('h2').textContent = match ? (game.winner === seat ? 'You won!' : 'Opponent wins') : game.phase === 'won' ? 'Table cleared!' : 'Rack over';
+            result.querySelector('h2').textContent = match ? (game.winner === seat ? 'You won!' : cpuOpponent ? 'CPU wins' : 'Opponent wins') : game.phase === 'won' ? 'Table cleared!' : 'Rack over';
             restart.textContent = match ? (rematch ? 'Waiting for opponent…' : 'Request rematch') : 'Play again';
             restart.disabled = match && rematch;
             result.querySelector('p').textContent = game.message;
@@ -82,10 +70,10 @@
         lastTime = time;
         const before = game.balls.filter(b => b.sunk).length;
         while (remainder >= pool.step && game.phase === 'rolling') {
-            pool.tick(game);
+            pool.tick(game, sound.play);
             remainder -= pool.step;
         }
-        if (game.balls.filter(b => b.sunk).length > before) { clickSound(210, .12); sync(); }
+        if (game.balls.filter(b => b.sunk).length > before) sync();
         if (game.phase === 'rolling') { paint(); animation = requestAnimationFrame(animate); }
         else sync();
     }
@@ -103,7 +91,7 @@
             online.send('shoot', {angle, power:strength, revision});
             sync();
         } else if (pool.shoot(game,angle,strength)) {
-            clickSound(640,.045); sync(); startAnimation();
+            sound.play('cue', 75+365*strength); sync(); startAnimation();
         }
     }
     function aim(event) {
@@ -124,12 +112,14 @@
         else { reset(); canvas.focus(); }
     });
     function receive(type, payload) {
+        stopCharging(true);
         if (type === 'table') {
             if (!practice) practice = {game, angle, power:power.value};
             cancelAnimationFrame(animation);
             const newRack = seating !== 'match' || rematch;
             seating = 'match';
             ({game, seat, revision} = payload);
+            cpuOpponent = !!payload.cpu;
             pending = false;
             rematch = false;
             if (newRack) { aimAtOne(); power.value = 100; updatePower(); }
@@ -137,7 +127,7 @@
             pending = true;
             angle = payload.angle;
             pool.shoot(game, angle, payload.power);
-            clickSound(640,.045); startAnimation();
+            sound.play('cue', 75+365*payload.power); startAnimation();
         } else if (type === 'rematch-offer') {
             status.textContent = 'Opponent requested a rematch.';
             restart.textContent = 'Accept rematch';
@@ -159,33 +149,77 @@
             };
             seats.textContent = labels[type];
         }
+        cpu.hidden = seating !== 'waiting';
         mode.textContent = ['match','waiting','joining'].includes(seating) ? 'Play solo' : 'Join table';
         sync();
     }
     mode.addEventListener('click', () => {
         if (['match','waiting','joining'].includes(seating)) {online.leave(); receive('solo');}
         else online.join();
+        canvas.focus({preventScroll:true});
     });
+    cpu.addEventListener('click', () => {online.send('add-cpu'); canvas.focus({preventScroll:true});});
+    function chargeValue() {
+        return Math.round(5 + 95 * Math.min(1, (performance.now()-chargeStart)/1250));
+    }
+    function refreshCharge() {
+        power.value = chargeValue();
+        updatePower(); paint();
+        if (Number(power.value) < 100) chargeFrame = requestAnimationFrame(refreshCharge);
+    }
+    function stopCharging(cancelled) {
+        if (chargeStart === null) return;
+        power.value = cancelled ? previousPower : chargeValue();
+        chargeStart = null;
+        controls.classList.remove('charging');
+        cancelAnimationFrame(chargeFrame);
+        updatePower(); paint();
+    }
+    window.addEventListener('blur', () => stopCharging(true));
+    document.addEventListener('visibilitychange', () => {if (document.hidden) stopCharging(true);});
+    document.addEventListener('pointerdown', () => stopCharging(true));
     document.addEventListener('keydown', event => {
-        if (!canShoot() || event.target.closest('button:not(#shoot)') || event.altKey || event.ctrlKey || event.metaKey) return;
-        if (event.code === 'Space' && event.target !== shoot) {
+        if (!canShoot() || event.altKey || event.ctrlKey || event.metaKey) return;
+        if ((event.code === 'Space' || event.key === 'Enter') && event.target.closest('button:not(#shoot)')) return;
+        if (event.code === 'Space') {
+            event.preventDefault();
+            if (event.repeat || chargeStart !== null) return;
+            previousPower = power.value;
+            chargeStart = performance.now();
+            controls.classList.add('charging');
+            refreshCharge();
+            return;
+        }
+        if (chargeStart !== null) return;
+        if (event.key === 'Enter' && event.target !== shoot) {
             event.preventDefault();
             if (!event.repeat) takeShot();
-        } else if (event.key.startsWith('Arrow') && event.target !== power) {
-            event.preventDefault();
-            const turn = event.shiftKey ? Math.PI/360 : Math.PI/90;
-            if (event.key === 'ArrowLeft') angle -= turn;
-            if (event.key === 'ArrowRight') angle += turn;
-            if (event.key === 'ArrowUp') power.stepUp(5);
-            if (event.key === 'ArrowDown') power.stepDown(5);
-            power.dispatchEvent(new Event('input'));
+            return;
         }
+        const key = event.key.toLowerCase();
+        if (event.target === power && key.startsWith('arrow')) return;
+        const turn = event.shiftKey ? Math.PI/360 : Math.PI/90;
+        switch (key) {
+        case 'arrowleft': case 'a': angle -= turn; break;
+        case 'arrowright': case 'd': angle += turn; break;
+        case 'arrowup': case 'w': power.stepUp(5); break;
+        case 'arrowdown': case 's': power.stepDown(5); break;
+        default: return;
+        }
+        event.preventDefault();
+        updatePower(); paint();
+    });
+    document.addEventListener('keyup', event => {
+        if (event.code !== 'Space' || chargeStart === null) return;
+        event.preventDefault();
+        stopCharging(false);
+        takeShot();
     });
     reset();
     document.querySelectorAll('#table-art, #ball-art').forEach(image => image.addEventListener('load', paint));
     online.join();
     guest.connect({standaloneAvatar:false}).then(context => {
-        muted = !!context.muted;
+        sound.setMuted(!!context.muted);
         guest.send('loaded');
     }).catch(() => guest.send('error'));
 })();

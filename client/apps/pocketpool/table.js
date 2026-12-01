@@ -13,10 +13,10 @@ window.createPoolPainter = function (canvas, pool) {
             ctx.beginPath(); ctx.rect(left,top,right-left,bottom-top); ctx.clip();
             ctx.translate(cue.x,cue.y); ctx.rotate(angle);
             ctx.strokeStyle = '#fff6cfa8'; ctx.lineWidth = 1;
-            ctx.setLineDash([2,4]); ctx.beginPath(); ctx.moveTo(11,0); ctx.lineTo(104,0); ctx.stroke();
+            ctx.setLineDash([2,4]); ctx.beginPath(); ctx.moveTo(pool.radius+3,0); ctx.lineTo(104,0); ctx.stroke();
             ctx.restore();
             ctx.save(); ctx.translate(cue.x,cue.y); ctx.rotate(angle);
-            const tip = -10 - power*5;
+            const tip = -pool.radius - 3 - power*9;
             ctx.fillStyle = '#18241eb3'; ctx.fillRect(tip-86,2,85,3);
             ctx.fillStyle = '#e2ba7e'; ctx.fillRect(tip-85,-1.5,82,3);
             ctx.fillStyle = '#8d4333'; ctx.fillRect(tip-88,-2,31,4);
@@ -27,10 +27,10 @@ window.createPoolPainter = function (canvas, pool) {
         }
         if (balls.naturalWidth) for (const ball of game.balls) {
             if (ball.sunk) continue;
-            const x = Math.round(ball.x) - 8, y = Math.round(ball.y) - 8;
+            const x = Math.round(ball.x) - 12, y = Math.round(ball.y) - 12;
             ctx.fillStyle = '#112a2499';
-            ctx.fillRect(x+4, y+12, 9, 3);
-            ctx.drawImage(balls, ball.id*16, 0, 16, 16, x, y, 16, 16);
+            ctx.beginPath(); ctx.ellipse(x+13, y+18, 9, 5, 0, 0, Math.PI*2); ctx.fill();
+            ctx.drawImage(balls, ball.id*24, 0, 24, 24, x, y, 24, 24);
         }
     };
 };
