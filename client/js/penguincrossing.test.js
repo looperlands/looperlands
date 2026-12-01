@@ -9,11 +9,12 @@ function openMaze(reducedMotion = false, viewport, highscores) {
     let Panel, time = 100;
     const frames = [];
     const surface = {focus: jest.fn()};
+    const cabinetFrame = {style: {}};
     const hud = {style: {setProperty: jest.fn()}, getBoundingClientRect: () => ({left: 500})};
     const dialog = {
         open: false,
         classList: {toggle: jest.fn()},
-        querySelector: selector => selector === '.ice-hud' ? hud : surface,
+        querySelector: selector => selector === '.ice-hud' ? hud : selector === '.ice-cabinet' ? cabinetFrame : surface,
         addEventListener: jest.fn(),
         showModal() {this.open = true;},
         close() {this.open = false;}
@@ -22,7 +23,7 @@ function openMaze(reducedMotion = false, viewport, highscores) {
         define: (_, factory) => {Panel = factory(ice, board);},
         window: {LooperHighscores: highscores, visualViewport: viewport, innerWidth: 1280, innerHeight: 720, addEventListener: jest.fn()},
         document: {getElementById: () => dialog},
-        AbortController, Types: {Orientations: orientations},
+        ResizeObserver: class {observe() {} disconnect() {}}, AbortController, Types: {Orientations: orientations},
         performance: {timeOrigin: 1000, now: () => time},
         requestAnimationFrame: callback => frames.push(callback),
         cancelAnimationFrame: jest.fn()
@@ -263,4 +264,56 @@ test('closing a partially completed run issues no score or new ticket', async ()
     await Promise.resolve();
     expect(highscores.startRun).toHaveBeenCalledTimes(1);
     expect(highscores.finishRun).not.toHaveBeenCalled();
+});
+
+test('the cabinet shows the island rink and rearms only after returning normally', () => {
+    const {panel, renderer, player, view} = openMaze();
+    panel.close();
+    const scene = {x: 90, y: 0, width: 82, height: 79};
+    panel.place({id: 'winter-penguin-puzzle', data: {sceneId: 742, x: 138, y: 24}});
+    panel.game.map = {scenes: {742: scene}};
+    const previousBounds = renderer.camera.boundsOverride = {x: 90, y: 133, w: 35, h: 14};
+    const onClose = jest.fn();
+    panel.open({onClose});
+    expect(panel.game.arcadeSession).toBe(panel);
+    expect(view(120)).toMatchObject({x: player.x, y: player.y});
+    expect(view(460)).toMatchObject({x: 139 * 16, y: 28 * 16});
+    expect(panel.scene).toBe(scene);
+    expect(renderer.camera.boundsOverride).toEqual({x: 90, y: 0, w: 82, h: 79});
+    panel.leave();
+    expect(view(680)).toMatchObject({x: player.x, y: player.y});
+    expect(renderer.camera.boundsOverride).toBe(previousBounds);
+    view(820);
+    expect(panel.game).toMatchObject({arcadeSession: null, minigameLoaded: false});
+    expect(onClose).toHaveBeenCalledTimes(1);
+    panel.open({onClose});
+    panel.dispose();
+    expect(panel.active).toBe(false);
+    expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test('Space advances a solved maze once and leaves other focused controls available', () => {
+    const {panel} = openMaze(true);
+    const keydown = panel.dialog.addEventListener.mock.calls.find(([type]) => type === 'keydown')[1];
+    const space = {key: ' ', target: panel.surface, preventDefault: jest.fn(), stopPropagation: jest.fn()};
+    keydown(space);
+    expect(panel.puzzle.level).toBe(1);
+    for (const dir of ['up', 'right', 'down']) panel.slide(dir);
+    keydown({...space, repeat: true});
+    keydown({...space, altKey: true});
+    keydown({...space, target: {}});
+    expect(panel.puzzle.level).toBe(1);
+    panel.animating = true;
+    keydown(space);
+    expect(panel.puzzle.level).toBe(1);
+    panel.animating = false;
+    keydown(space);
+    keydown({...space, repeat: true});
+    expect(panel.puzzle).toMatchObject({level: 2, moves: 0});
+    expect(panel.goldStars).toBe(1);
+    panel.setState(ice.create(ice.levels));
+    const directions = {R: 'right', L: 'left', U: 'up', D: 'down'};
+    for (const step of 'RDLDLULUULDRURDRRDR') panel.slide(directions[step]);
+    keydown(space);
+    expect(panel.puzzle).toMatchObject({level: ice.levels, status: 'solved'});
 });

@@ -41,18 +41,33 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
             this.hud.style.setProperty('--ice-width', width + 'px');
             this.dialog.classList.toggle('compact', width <= 850);
             const map = this.renderer.canvas.getBoundingClientRect();
+            const cabinet = this.game.arcadeSession === this;
+            if (cabinet) {
+                const frame = this.dialog.querySelector('.ice-cabinet');
+                Object.assign(frame.style, {left: map.left + 'px', top: map.top + 'px',
+                    width: map.width + 'px', height: map.height + 'px'});
+            }
             const right = Math.max(0, viewportWidth + (viewport?.offsetLeft || 0) - map.right) * scale;
-            this.hud.style.setProperty('--ice-right', (right + 12) + 'px');
+            // Use the outer margin for the controls on a narrow cabinet screen.
+            this.hud.style.setProperty('--ice-right', cabinet && width <= 850 ? '8px' : (right + 12) + 'px');
             const overlap = Math.max(0, map.right - this.hud.getBoundingClientRect().left + 8 / scale);
             this.hudShare = map.width ? overlap / map.width : 0;
         }
 
-        open() {
+        open(cabinet) {
             const player = this.game.player;
-            if (this.active || !this.extension || !player || player.isDead) return;
+            if (this.active || this.game.arcadeSession || !this.extension || !player || player.isDead || this.game.disconnected) return;
+            if (cabinet) {
+                this.rinkScene = this.game.map.scenes[this.extension.data.sceneId];
+                if (!this.rinkScene) throw new Error('The Penguin Glide rink is unavailable.');
+                this.game.arcadeSession = this;
+                this.game.minigameLoaded = true;
+                this.onCabinetClose = cabinet.onClose;
+            }
             const camera = this.renderer.camera;
-            this.returnCamera = {x: camera.x, y: camera.y};
+            this.returnCamera = {x: camera.x, y: camera.y, bounds: camera.boundsOverride};
             player.stop();
+            player.pathRequestId = (player.pathRequestId || 0) + 1;
             player.disengage();
             if (player.isFishing) this.game.stopFishing();
             this.game.keyboardHandler?.handleBlur();
@@ -74,8 +89,15 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
             listen('cancel', event => {event.preventDefault(); this.leave();});
             listen('keydown', event => {
                 event.stopPropagation();
+                if (event.altKey || event.ctrlKey || event.metaKey) return;
+                // Keep native Space activation for focused controls like Undo and Highscores.
+                if (event.key === ' ' && event.target === this.surface) {
+                    event.preventDefault();
+                    if (!event.repeat) this.act('next');
+                    return;
+                }
                 const direction = keys[event.key] || keys[event.key.toLowerCase()];
-                if (!direction || event.altKey || event.ctrlKey || event.metaKey) return;
+                if (!direction) return;
                 event.preventDefault();
                 if (!event.repeat) this.slide(direction);
             });
@@ -99,6 +121,10 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
             this.transition = this.settings.getReducedMotion() ? null : {entering: true, startedAt: now()};
             this.dialog.showModal();
             this.fitViewport();
+            if (cabinet) {
+                this.canvasObserver = new ResizeObserver(() => this.fitViewport());
+                this.canvasObserver.observe(this.renderer.canvas);
+            }
             this.startRun();
             this.surface.focus();
             this.updateView();
@@ -114,10 +140,12 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
             }
         }
 
-        close() {
+        close({rearm = true} = {}) {
             if (!this.active) return;
             window.LooperHighscores?.close(boardId);
             this.controls.abort();
+            this.canvasObserver?.disconnect();
+            this.canvasObserver = null;
             if (this.frame != null) cancelAnimationFrame(this.frame);
             this.frame = null;
             this.animating = false;
@@ -129,14 +157,25 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
             this.restoreCamera();
             this.run = null;
             this.setState(ice.create());
+            if (this.game.arcadeSession === this) {
+                this.game.arcadeSession = null;
+                this.game.minigameLoaded = false;
+                this.game.touchListener?.reset();
+                const onClose = this.onCabinetClose;
+                this.onCabinetClose = this.rinkScene = null;
+                if (rearm) onClose?.();
+            }
         }
 
         dispose() {
             this.extension = null;
-            this.close();
+            this.close({rearm: false});
         }
 
         restoreCamera() {
+            this.scene = null;
+            this.dialog.classList.toggle('at-cabinet-screen', false);
+            this.renderer.camera.boundsOverride = this.returnCamera.bounds;
             this.renderer.camera.setPosition(this.returnCamera.x, this.returnCamera.y);
         }
 
@@ -163,6 +202,12 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
             }
 
             const camera = this.renderer.camera;
+            if (this.rinkScene && !this.scene) {
+                this.scene = this.rinkScene;
+                const {x, y, width, height} = this.scene;
+                camera.boundsOverride = {x, y, w: width, h: height};
+                this.dialog.classList.toggle('at-cabinet-screen', true);
+            }
             const tile = this.renderer.tilesize;
             const elapsed = this.moveStartedAt === undefined ? undefined : time - this.moveStartedAt;
             const position = board.moveFrame(this.puzzle, elapsed);

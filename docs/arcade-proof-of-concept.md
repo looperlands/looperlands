@@ -56,3 +56,9 @@ The M88N entrance at `m88n2` (94, 229) leads to Nexus Arcade in the Duckville ma
 The cabinet frame is a layered [Pixel Studio project](../art/arcade/ufo-chase-cabinet.pxa). Export its single frame at 1× to `client/img/ufo-chase-cabinet.png` with transparency. The screen opening aligns with `.chase-screen` in `client/css/ufochase.css`. The avatar dissolves at the cabinet and reappears in Laser Tag. Exit or Escape plays the return trip. Reduced motion uses a short fade.
 
 A potion powers the Looper for 10 seconds and returns to its corner after 30 seconds of active play. UFO catches during one potion award 200, 400, 800, then 1,600 points per catch. Collecting gold plays the shared pickup burst and displays the actual points collected. UFO tags use the combat hit spark, escalating to the critical-hit burst, combo text and a short camera shake on consecutive captures. Reduced motion and the world’s combat display settings apply. The potion meter turns amber for the last three seconds and ticks once per second. Pickup, capture and countdown sounds use the game’s sound-effects volume.
+
+## Penguin Glide
+
+The cabinet immediately left of UFO Chase in Nexus Arcade opens Penguin Glide. Step in front of it and press **E** or click **Play**. It shares the 13 Santa’s Island mazes and fewest-moves leaderboard with the sign at the rink. Once you stop on the flag, press **Space** or choose **Next maze** to continue. **Escape** returns you to the cabinet.
+
+The same local preview server offers [Penguin Glide](http://127.0.0.1:8088/penguin-glide), which starts one step below the cabinet. Its [Pixel Studio frame](../art/arcade/penguin-glide-cabinet.pxa) exports at 1×.
