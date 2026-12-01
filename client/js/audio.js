@@ -163,10 +163,6 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds'], 
         },
 
         getAudioPath: function (basePath, name) {
-            if (!(window.location.href.indexOf("127.0.0.1") > -1)) {
-                basePath = 'https://cdn.jsdelivr.net/gh/balkshamster/looperlands@main/client/' + basePath;
-            }
-
             return basePath + name + "." + this.extension;
         },
 

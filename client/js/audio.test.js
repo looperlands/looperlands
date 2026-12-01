@@ -205,9 +205,20 @@ test('a failed Web Audio load releases its resources and falls back to the same 
     expect(effect.unload).toHaveBeenCalledTimes(1);
     expect(manager.soundEffects.kill1).toBeUndefined();
     expect(manager.sounds.kill1[0].src).toBe(effect.options.src[0]);
-    expect(manager.sounds.kill1[0].src).toBe('https://cdn.jsdelivr.net/gh/balkshamster/looperlands@main/client/audio/sounds/kill1.ogg');
+    expect(manager.sounds.kill1[0].src).toBe('audio/sounds/kill1.ogg');
     manager.playSound('kill1');
     expect(manager.sounds.kill1[0].play).toHaveBeenCalledTimes(1);
+});
+
+test('the Nexus Arcade soundtrack and UFO effects resolve inside the active client release', () => {
+    const {manager} = setup({local: false});
+    const base = 'https://game.looperlands.io/_client/revision/';
+    const map = require('../maps/world_client_duckville.json');
+    for (const area of map.musicAreas) manager.addArea(area.x, area.y, area.w, area.h, area.id);
+    manager.game.player = {gridX: 97, gridY: 138};
+    manager.updateMusic();
+    expect(new URL(manager.musicPlayer.source, base).href).toBe(base + 'audio/music/pixelparty.mp3');
+    expect(new URL(manager.soundEffects['ufo-coin'].options.src[0], base).href).toBe(base + 'audio/sounds/ufo-coin.mp3');
 });
 
 test('music ducking uses Web Audio duration and restores volume at the existing time', () => {
