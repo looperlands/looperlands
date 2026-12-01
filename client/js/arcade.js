@@ -1,4 +1,4 @@
-/* Space Owls host. Session credentials and score tickets stay outside the iframe. */
+/* LooperLands arcade host. Session credentials and score tickets stay outside the iframe. */
 (function (root) {
     'use strict';
     let active = null;
@@ -32,10 +32,8 @@
             event.data && event.data.channel === 'looper-arcade-v1';
     }
 
-    const boardId = 'spaceowls.classic';
-
     // Each run captures its own server ticket, even if a replay starts before the first request returns.
-    function scoreSession(highscores) {
+    function scoreSession(highscores, boardId) {
         let run;
         return {
             start(play) {
@@ -74,13 +72,19 @@
         }};
     }
 
-    function open(game, options = {}) {
+    const cabinets = {
+        spaceowls: {title: 'Space Owls', credit: 'M88N LABS × LOOPERLANDS', avatar: true, boards: ['spaceowls.classic']},
+        pocketpool: {title: 'Pocket Pool', credit: 'DUCKVILLE', avatar: false, boards: ['pocketpool.solo', 'pocketpool.cpu', 'pocketpool.duel']}
+    };
+
+    function open(game, options = {}, cabinetId = 'spaceowls') {
+        const cabinet = cabinets[cabinetId];
         if (active) return active;
         if (!game.player || game.player.isDead || game.disconnected) throw new Error('Return to the world before opening the arcade.');
-        const context = avatarContext(game, document.baseURI);
+        const context = cabinet.avatar ? avatarContext(game, document.baseURI) : {muted: game.audioManager?.enabled === false};
         const highscores = window.LooperHighscores;
         context.globalScores = !!highscores;
-        let scores;
+        const sessions = new Map();
         let container = document.getElementById('minigame');
         if (container?.classList.contains('active')) throw new Error('Close the other mini-game first.');
         const created = !container;
@@ -114,8 +118,8 @@
         }, transition.duration ? transition.duration + 80 : 0);
         const panel = document.createElement('section');
         panel.className = 'll-arcade-panel'; panel.setAttribute('role', 'dialog');
-        panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-label', 'Space Owls arcade');
-        panel.innerHTML = '<header class="ll-arcade-bar"><strong>SPACE OWLS <span>M88N LABS × LOOPERLANDS</span></strong><button type="button">Return to world <kbd>Esc</kbd></button></header><p class="ll-arcade-loading" role="status">Bringing your Looper into the arcade…</p>';
+        panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-label', cabinet.title + ' arcade');
+        panel.innerHTML = `<header class="ll-arcade-bar"><strong>${cabinet.title.toUpperCase()} <span>${cabinet.credit}</span></strong><button type="button">Return to world <kbd>Esc</kbd></button></header><p class="ll-arcade-loading" role="status">Bringing your Looper into the arcade…</p>`;
         // LL listens for world clicks on body; modal controls must not bubble there.
         for (const type of ['click', 'mousedown', 'mouseup', 'touchstart', 'touchend']) {
             panel.addEventListener(type, event => event.stopPropagation());
@@ -123,10 +127,10 @@
         const closeButton = panel.querySelector('button');
         const status = panel.querySelector('[role="status"]');
         const frame = document.createElement('iframe');
-        frame.title = 'Space Owls — free play';
+        frame.title = cabinet.title + ' — free play';
         frame.setAttribute('allow', 'autoplay');
         frame.referrerPolicy = 'no-referrer';
-        frame.src = new URL('apps/spaceowls/index.html?embedded=1', document.baseURI).href;
+        frame.src = new URL(`apps/${cabinetId}/index.html?embedded=1`, document.baseURI).href;
         panel.append(frame); container.append(panel);
         game.keyboardHandler?.handleBlur?.();
         game.touchListener?.reset?.();
@@ -143,7 +147,7 @@
         const close = (settings = {}) => {
             if (closed) return;
             closed = true;
-            highscores?.close?.(boardId);
+            for (const board of sessions.keys()) highscores.close?.(board);
             clearTimeout(timeout);
             clearTimeout(entryTimer);
             transition.finish(settings.rearm !== false);
@@ -181,8 +185,12 @@
         }
         function onMessage(event) {
             if (!isGuestMessage(event, frame, window.location.origin)) return;
+            // Older Space Owls guests omit the board because the cabinet has only one.
+            const board = event.data.board ?? (cabinet.boards.length === 1 ? cabinet.boards[0] : null);
+            const scores = sessions.get(board);
             if (event.data.type === 'ready') {
-                scores = highscores && scoreSession(highscores);
+                sessions.clear();
+                if (highscores) for (const id of cabinet.boards) sessions.set(id, scoreSession(highscores, id));
                 frame.contentWindow.postMessage({channel: 'looper-arcade-v1', type: 'init', context}, window.location.origin);
             } else if (event.data.type === 'loaded') {
                 clearTimeout(timeout); status.hidden = true; frame.contentWindow.focus();
@@ -197,11 +205,10 @@
                 const {score, level} = event.data;
                 if (Number.isSafeInteger(score) && score >= 0 && Number.isSafeInteger(level) && level > 0) {
                     result = {score, level, verified: false};
-                    const session = scores;
                     const play = event.data.play;
-                    session?.finish(play, score)?.then(saved => {
-                        if (!closed && scores === session) frame.contentWindow.postMessage({
-                            channel: 'looper-arcade-v1', type: 'score-status', play, saved: !!saved
+                    scores?.finish(play, score)?.then(saved => {
+                        if (!closed && sessions.get(board) === scores) frame.contentWindow.postMessage({
+                            channel: 'looper-arcade-v1', type: 'score-status', board, play, saved: !!saved
                         }, window.location.origin);
                     });
                 }

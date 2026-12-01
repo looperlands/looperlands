@@ -79,7 +79,7 @@ test('binds delayed tickets to their original playthrough and ignores duplicate 
         startRun: jest.fn().mockReturnValueOnce(new Promise(resolve => { firstTicket = resolve; })).mockResolvedValue('second'),
         finishRun: jest.fn().mockResolvedValue(undefined)
     };
-    const session = scoreSession(client);
+    const session = scoreSession(client, 'spaceowls.classic');
     session.start(1);
     const first = session.finish(1, 200);
     expect(session.finish(1, 201)).toBeUndefined();
@@ -100,7 +100,7 @@ test('opening the board waits for a finished run and respects cabinet closure', 
         finishRun: jest.fn(() => new Promise(resolve => { resolveScore = resolve; })),
         open: jest.fn()
     };
-    const session = scoreSession(client);
+    const session = scoreSession(client, 'spaceowls.classic');
     session.start(1);
     session.finish(1, 30);
     let active = true;
@@ -118,7 +118,7 @@ test('opening the board waits for a finished run and respects cabinet closure', 
 
 test('a failed start or abandoned run never publishes a score', async () => {
     const client = {startRun: jest.fn().mockResolvedValueOnce('abandoned').mockRejectedValue(new Error('offline')), finishRun: jest.fn()};
-    const session = scoreSession(client);
+    const session = scoreSession(client, 'spaceowls.classic');
     session.start(1);
     session.start(2);
     await expect(session.finish(2, 50)).resolves.toBeFalsy();

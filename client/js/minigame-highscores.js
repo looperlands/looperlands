@@ -24,7 +24,8 @@
 
     function scoreText(value, board) {
         const amount = (value / (board.scale || 1)).toLocaleString(undefined, {maximumFractionDigits: 3});
-        return board.unit === '×' ? amount + '×' : amount + ' ' + board.unit;
+        const unit = value === 1 && board.singularUnit ? board.singularUnit : board.unit;
+        return unit === '×' ? amount + '×' : amount + ' ' + unit;
     }
 
     function render(body, {board, personalBest, entries}) {

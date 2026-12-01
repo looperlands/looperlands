@@ -74,3 +74,16 @@ test('platform client retries the identical result after ambiguous delivery and 
     await expect(platform.recordMinigameScore('jackace.win-streak', run, 'abc', 4)).rejects.toMatchObject({response: {status: 409}});
     expect(put).toHaveBeenCalledTimes(3);
 });
+
+test.each([['solo', 15], ['cpu', 8], ['duel', 8]])('pool %s records a positive streak within its rack limit', async (mode, max) => {
+    const {call, platform} = fixture();
+    const board = 'pocketpool.' + mode;
+    const {data: {runId}} = await call('post', board);
+    for (const value of [0, max + 1]) {
+        expect((await call('put', board, {runId}, {value})).statusCode).toBe(400);
+    }
+    const other = mode === 'solo' ? 'pocketpool.cpu' : 'pocketpool.solo';
+    expect((await call('put', other, {runId}, {value: 1})).statusCode).toBe(404);
+    expect((await call('put', board, {runId}, {value: max})).statusCode).toBe(200);
+    expect(platform.recordMinigameScore).toHaveBeenCalledWith(board, runId, 'Looper A', max);
+});

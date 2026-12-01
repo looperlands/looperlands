@@ -8,9 +8,9 @@ window.LooperArcadeGuest = (() => {
     }
     function close() {
         if (embedded) send('close');
-        else window.location.href = '../../arcade-preview/';
+        else if (document.querySelector('.back-link')) window.location.href = '../../arcade-preview/';
     }
-    document.querySelector('.back-link').addEventListener('click', event => { event.preventDefault(); close(); });
+    document.querySelector('.back-link')?.addEventListener('click', event => { event.preventDefault(); close(); });
     function focusableControls() {
         return [...document.querySelectorAll('button, a, input')].filter(node => node.getClientRects().length && !node.disabled);
     }
@@ -31,8 +31,9 @@ window.LooperArcadeGuest = (() => {
             }
         }
     }, true);
-    async function connect() {
+    async function connect({standaloneAvatar = true} = {}) {
         if (!embedded) {
+            if (!standaloneAvatar) return {};
             const config = await fetch('../../sprites/clotharmor.json').then(response => response.json());
             return {name: 'Local Looper', avatar: {src: '../../img/1/clotharmor.png', config: {...config, offset_x: 0, offset_y: 0, scale: 1.75}}};
         }
