@@ -261,6 +261,7 @@ WS.socketIOServer = Server.extend({
             cors: {origin: APP_URL, credentials: true}
         });
 
+        require('../apps/pocketpool').installPocketPool(self.io);
         app.use(express.json())
         function activePlayer(sessionId) {
             const session = cache.get(sessionId);

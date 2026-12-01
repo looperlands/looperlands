@@ -1,15 +1,42 @@
 /* Simulation units are canvas pixels and seconds. Positive y points down the table. */
 (function (root) {
     'use strict';
-    const radius = 7, step = 1 / 120, shotLimit = 12;
+    const radius = 7, step = 1 / 120, shotLimit = 36;
     const table = {left: 28, right: 484, top: 28, bottom: 242};
     const pockets = [table.top, table.bottom].flatMap(y => [table.left, 256, table.right].map(x => ({x, y})));
     const spot = {x: 170, y: 154};
-    const rack = [[0, spot.x, spot.y], [1, 213, 91], [2, 112, 82], [3, 422, 205], [8, 334, 139]];
+    const soloRack = [[0, spot.x, spot.y], [1, 213, 91], [2, 112, 82], [3, 422, 205],
+        [4, 377, 67], [5, 95, 190], [6, 294, 209], [7, 435, 115], [8, 334, 139],
+        [9, 65, 144], [10, 340, 90], [11, 235, 193], [12, 144, 52],
+        [13, 410, 158], [14, 271, 59], [15, 143, 216]];
 
-    function create() {
-        return {balls: rack.map(([id, x, y]) => ({id, x, y, vx: 0, vy: 0, sunk: false})),
-            remaining: shotLimit, phase: 'aim', message: 'Pocket the three colors, then the 8-ball.'};
+    function matchRack() {
+        const ids = [1, 10, 3, 4, 8, 12, 13, 5, 14, 6, 7, 9, 2, 11, 15];
+        const positions = [[0, 144, 135]];
+        let index = 0;
+        for (let row = 0; row < 5; row++) {
+            for (let col = 0; col <= row; col++) {
+                positions.push([ids[index++], 310 + row * 12.35, 135 + (col - row / 2) * 14.2]);
+            }
+        }
+        return positions;
+    }
+
+    function create(mode = 'solo', firstPlayer = 0) {
+        const match = mode === 'match';
+        return {mode, turn: firstPlayer, winner: null,
+            balls: (match ? matchRack() : soloRack).map(([id, x, y]) => ({id, x, y, vx: 0, vy: 0, sunk: false})),
+            remaining: match ? null : shotLimit, phase: 'aim',
+            message: match ? 'Pocket your group, then the 8-ball.' : 'Clear all 14 colors, then pocket the 8-ball.'};
+    }
+
+    function inGroup(id, seat) {
+        return seat === 0 ? id >= 1 && id <= 7 : id >= 9 && id <= 15;
+    }
+
+    function targetsLeft(game) {
+        return game.balls.filter(ball => !ball.sunk && ball.id !== 0 && ball.id !== 8 &&
+            (game.mode === 'solo' || inGroup(ball.id, game.turn))).length;
     }
 
     function shoot(game, angle, power) {
@@ -17,7 +44,8 @@
         const cue = game.balls[0], speed = 75 + Math.min(1, Math.max(0, power)) * 365;
         cue.vx = Math.cos(angle) * speed;
         cue.vy = Math.sin(angle) * speed;
-        game.remaining--;
+        game.targetsBefore = targetsLeft(game);
+        if (game.mode === 'solo') game.remaining--;
         game.phase = 'rolling';
         game.earlyEight = false;
         game.message = 'Balls rolling…';
@@ -51,10 +79,6 @@
         }
     }
 
-    function colorsLeft(game) {
-        return game.balls.filter(ball => ball.id > 0 && ball.id < 8 && !ball.sunk).length;
-    }
-
     function respot(game) {
         const cue = game.balls[0];
         for (let x = spot.x; x < table.right - radius; x += 2 * radius + 1) {
@@ -67,8 +91,23 @@
 
     function settle(game) {
         const scratch = game.balls[0].sunk;
+        if (game.mode === 'match') {
+            if (game.balls.find(ball => ball.id === 8).sunk) {
+                game.winner = scratch || game.earlyEight ? 1 - game.turn : game.turn;
+                game.phase = 'finished';
+                game.message = scratch ? 'Scratch on the 8-ball.' :
+                    game.earlyEight ? 'Early 8-ball.' : 'Clean finish!';
+                return;
+            }
+            const keepTurn = !scratch && targetsLeft(game) < game.targetsBefore;
+            if (scratch) respot(game);
+            if (!keepTurn) game.turn = 1 - game.turn;
+            game.message = scratch ? 'Scratch. Cue ball reset.' : keepTurn ? 'Good pot. Shoot again.' : 'Turn passed.';
+            game.phase = 'aim';
+            return;
+        }
         if (scratch) game.remaining = Math.max(0, game.remaining - 1);
-        if (game.balls.at(-1).sunk) {
+        if (game.balls.find(ball => ball.id === 8).sunk) {
             game.phase = game.earlyEight || scratch ? 'lost' : 'won';
             game.message = game.earlyEight ? 'Early 8-ball. Clear the colors first.' :
                 scratch ? 'Scratch on the 8-ball.' : 'Clean finish. You cleared the table!';
@@ -79,7 +118,7 @@
             if (scratch) respot(game);
             game.phase = 'aim';
             game.message = scratch ? 'Scratch! Cue reset. One extra shot spent.' :
-                colorsLeft(game) ? 'Line up your next shot.' : 'You’re on the 8-ball.';
+                targetsLeft(game) ? 'Line up your next shot.' : 'You’re on the 8-ball.';
         }
     }
 
@@ -92,7 +131,7 @@
             if (pockets.some(p => Math.hypot(ball.x - p.x, ball.y - p.y) < 14)) {
                 ball.sunk = true;
                 ball.vx = ball.vy = 0;
-                if (ball.id === 8) game.earlyEight = colorsLeft(game) > 0;
+                if (ball.id === 8) game.earlyEight = targetsLeft(game) > 0;
                 continue;
             }
             cushion(ball, 'x', 'vx', table.left, table.right);
@@ -109,7 +148,7 @@
         if (live.every(ball => !ball.vx && !ball.vy)) settle(game);
     }
 
-    const api = {create, shoot, tick, step, radius, table, pockets, shotLimit};
+    const api = {create, shoot, tick, step, radius, table, pockets, shotLimit, inGroup};
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.PocketPool = api;
 })(typeof window !== 'undefined' ? window : globalThis);
