@@ -25,7 +25,7 @@ find $BUILDDIR/js -type f ! \( \
     -iname "detect.js" -or -iname "underscore.min.js" -or -iname "text.js" -or \
     -iname "axios.min.js" -or -iname "keyboardhandler.js" -or \
     -iname "settings.js" -or -iname "gamepad.js" -or \
-    -iname "touchListener.js" -or -iname "minigame.js" -or -iname "arcade.js" -or \
+    -iname "touchListener.js" -or -iname "minigame.js" -or -iname "minigame-highscores.js" -or -iname "arcade.js" -or \
     -iname "dynamicnft.js" -or -iname "pathfinder.js" -or \
     -iname "playermodifierstable.js" \) -delete
 
