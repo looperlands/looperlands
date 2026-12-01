@@ -7,13 +7,13 @@ const server = startWorldPreview({name: 'ufo-chase', port, page, maps: ['duckvil
 // Give successive pool playtesters different avatars and approach tiles so both
 // can reach the table while the first Looper stands at the rail.
 let poolVisits = 0;
-server.app.get([page, '/pocket-pool'], async (req, res) => {
+server.app.get([page, '/penguin-glide', '/pocket-pool'], async (req, res) => {
     try {
         const base = process.env.APP_URL;
         const catalog = await fetch(base + '/local/api/catalog');
         if (!catalog.ok) return res.status(503).send('Duckville is still loading. Refresh to enter Nexus Arcade.');
         const {defaults, avatars} = await catalog.json();
-        let player = {...defaults, mapId: 'duckville', x: 97, y: 139, title: 'Arcade explorer'};
+        let player = {...defaults, mapId: 'duckville', x: req.path === '/penguin-glide' ? 95 : 97, y: 139, title: 'Arcade explorer'};
         if (req.path === '/pocket-pool') {
             const visit = poolVisits++;
             const walletId = '0x' + require('crypto').randomBytes(20).toString('hex');
