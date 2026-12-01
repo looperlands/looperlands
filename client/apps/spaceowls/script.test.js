@@ -6,7 +6,8 @@ const config = JSON.parse(fs.readFileSync(path.join(__dirname, '../../sprites/cl
 async function boot(globalScores = false) {
     let now = 0, sequence = 0;
     const frames = new Map(), timers = new Map(), nodes = new Map(), events = new Map();
-    const context2d = new Proxy({}, {get: (target, key) => target[key] || (() => {}), set: (target, key, value) => (target[key] = value, true)});
+    let lastSprite;
+    const context2d = new Proxy({drawImage(...args) {lastSprite = args;}}, {get: (target, key) => target[key] || (() => {}), set: (target, key, value) => (target[key] = value, true)});
     const node = id => {
         if (nodes.has(id)) return nodes.get(id);
         const listeners = new Map(), classes = new Set(id === 'preRunPanel' || id === 'leaderboardPanel' ? ['hidden'] : []);
@@ -49,7 +50,7 @@ async function boot(globalScores = false) {
             const callbacks = [...frames.values()]; frames.clear(); callbacks.forEach(cb => cb(now));
         }
     }
-    return {node, send, tick, key, storage, window};
+    return {node, send, tick, key, storage, window, position: () => lastSprite.slice(5, 7)};
 }
 
 test('avatar handoff loads and starting then firing updates the visible score', async () => {
@@ -93,4 +94,38 @@ test('hosted play opens the shared board and ignores a score receipt from the pr
     notify({play: 1, saved: true});
     expect(f.node('globalScoreStatus').textContent).toBe('');
     expect(f.node('globalScoresBtn').hidden).toBe(true);
+});
+
+test('WASD moves on both axes with consistent diagonal speed and independent arrow-key aliases', async () => {
+    const f = await boot();
+    f.node('startBtn').click();
+    f.tick(1);
+    const [x, y] = f.position();
+    f.key('KeyD'); f.tick(1);
+    const step = f.position()[0] - x;
+    expect(step).toBeGreaterThan(0);
+    f.key('KeyD', 'keyup');
+    f.key('KeyA'); f.tick(1); f.key('KeyA', 'keyup');
+    expect(f.position()[0]).toBeCloseTo(x);
+    f.key('KeyW'); f.tick(1);
+    expect(f.position()[1]).toBeCloseTo(y - step);
+    f.key('ArrowUp'); f.key('KeyW', 'keyup'); f.tick(1);
+    expect(f.position()[1]).toBeCloseTo(y - 2 * step);
+    f.key('ArrowUp', 'keyup'); f.key('KeyS'); f.key('KeyD');
+    const before = f.position();
+    f.tick(1);
+    const [afterX, afterY] = f.position();
+    expect(afterX).toBeGreaterThan(before[0]);
+    expect(afterY).toBeGreaterThan(before[1]);
+    expect(Math.hypot(afterX - before[0], afterY - before[1])).toBeCloseTo(step);
+    f.key('KeyD', 'keyup');
+    f.tick(60);
+    const bottom = f.position()[1];
+    f.tick(3);
+    expect(f.position()[1]).toBe(bottom);
+    f.key('KeyS', 'keyup'); f.key('KeyW'); f.tick(60);
+    const top = f.position()[1];
+    expect(top).toBeLessThan(bottom);
+    f.tick(3);
+    expect(f.position()[1]).toBe(top);
 });

@@ -129,7 +129,9 @@ function randBonusDelay() {
   return BONUS_MIN_DELAY + Math.random() * (BONUS_MAX_DELAY - BONUS_MIN_DELAY);
 }
 
-  const keys = { ArrowLeft:false, ArrowRight:false, Space:false };
+  const held = new Set();
+  const playKeys = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight", "Space"]);
+  const firing = () => held.has("Space") || held.has("TouchFire");
 
   // ---------- Mobile Arcade Controls ----------
   const mobileLeftBtn = document.getElementById("mobileLeftBtn");
@@ -141,12 +143,12 @@ function randBonusDelay() {
 
     const press = (event) => {
       event.preventDefault();
-      keys[keyName] = true;
+      held.add(keyName);
     };
 
     const release = (event) => {
       event.preventDefault();
-      keys[keyName] = false;
+      held.delete(keyName);
     };
 
     button.addEventListener("pointerdown", press);
@@ -155,9 +157,9 @@ function randBonusDelay() {
     button.addEventListener("pointerleave", release);
   }
 
-  bindHoldControl(mobileLeftBtn, "ArrowLeft");
-  bindHoldControl(mobileRightBtn, "ArrowRight");
-  bindHoldControl(mobileFireBtn, "Space");
+  bindHoldControl(mobileLeftBtn, "TouchLeft");
+  bindHoldControl(mobileRightBtn, "TouchRight");
+  bindHoldControl(mobileFireBtn, "TouchFire");
 
 
   const BASE_COOLDOWN = 380;
@@ -167,7 +169,8 @@ function randBonusDelay() {
   let powerUpActive = null;
   let powerUpUntil  = 0;
 
-  const player = { x: WIDTH/2, y: HEIGHT-70, w: 52, h: 52, speed: 360, facing: "right" };
+  const startingY = HEIGHT - 70;
+  const player = { x: WIDTH/2, y: startingY, w: 52, h: 52, speed: 360, facing: "right" };
 
   const bullets = [];
   const enemyBullets = [];
@@ -625,13 +628,12 @@ function hideLeaderboard() {
       e.target.tagName === "TEXTAREA"
     );
 
-    if (running && !typingField && (e.code === "ArrowLeft" || e.code === "ArrowRight")) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!typingField && (running || gameOver) && playKeys.has(e.code)) {
+      if (gameOver && e.code === "Space" && e.target?.tagName === "BUTTON") return;
+      held.add(e.code);
       e.preventDefault();
     }
-
-    if (e.code==="ArrowLeft") keys.ArrowLeft=true;
-    if (e.code==="ArrowRight") keys.ArrowRight=true;
-    if (e.code==="Space"){ keys.Space=true; e.preventDefault(); }
     if (e.code==="Enter" && e.target?.tagName !== "BUTTON") {
       if (gameOver) {
         restartGameAfterGameOver();
@@ -642,11 +644,7 @@ function hideLeaderboard() {
       }
     }
   });
-  window.addEventListener("keyup", e=>{
-    if (e.code==="ArrowLeft") keys.ArrowLeft=false;
-    if (e.code==="ArrowRight") keys.ArrowRight=false;
-    if (e.code==="Space") keys.Space=false;
-  });
+  window.addEventListener("keyup", e => held.delete(e.code));
   startBtn?.addEventListener("click", startGame);
   preRunStartBtn?.addEventListener("click", startGame);
   owlPrevBtn?.addEventListener("click", () => changeOwl(-1));
@@ -710,7 +708,6 @@ function buildBunkers(force = false) {
     alienParticles.length = 0;
     bonusUfo = null;
 
-    window.removeEventListener("keydown", handleGameOverKeys);
 
     if (leaderboardOwlLoopHandle) {
       cancelAnimationFrame(leaderboardOwlLoopHandle);
@@ -750,8 +747,8 @@ function buildBunkers(force = false) {
     returnToGameHome();
   }
 
-  window.addEventListener('blur', () => { Object.keys(keys).forEach(key => { keys[key] = false; }); });
-  document.addEventListener('visibilitychange', () => { Object.keys(keys).forEach(key => { keys[key] = false; }); });
+  window.addEventListener('blur', () => held.clear());
+  document.addEventListener('visibilitychange', () => held.clear());
 
   // ---------- Game Flow ----------
   function startGame(){
@@ -763,7 +760,6 @@ function buildBunkers(force = false) {
 	currentPlayerName = (playerNameInput?.value || "PLAYER 1").trim() || "PLAYER 1";
     applySelectedOwl(selectedOwlId || "looper");
     cancelAllLoops();
-    window.removeEventListener("keydown", handleGameOverKeys);
     setGameChrome("gameplay");
 
     if (preRunPanel) {
@@ -801,7 +797,7 @@ function buildBunkers(force = false) {
     invLastStep = performance.now();
 
     // player position & states
-    player.x=WIDTH/2; player.y=HEIGHT-70;
+    player.x=WIDTH/2; player.y=startingY;
     invulnerable = false; invulnTimer = 0; redXTimer = 0;
 
 
@@ -973,19 +969,31 @@ function buildBunkers(force = false) {
     ctx.restore();
   }
 
+  function movePlayer(dt) {
+    const left = held.has("KeyA") || held.has("ArrowLeft") || held.has("TouchLeft");
+    const right = held.has("KeyD") || held.has("ArrowRight") || held.has("TouchRight");
+    const up = held.has("KeyW") || held.has("ArrowUp");
+    const down = held.has("KeyS") || held.has("ArrowDown");
+    const dx = Number(right) - Number(left), dy = Number(down) - Number(up);
+    if (!dx && !dy) return false;
+    const distance = player.speed * dt / Math.hypot(dx, dy);
+    player.x = Math.max(30, Math.min(WIDTH - 30, player.x + dx * distance));
+    // Keep the Looper in the flight area below the bunkers.
+    player.y = Math.max(HEIGHT - 160 + player.h / 2, Math.min(HEIGHT - player.h / 2, player.y + dy * distance));
+    player.facing = dx < 0 ? "left" : dx > 0 ? "right" : dy < 0 ? "up" : "down";
+    return true;
+  }
+
   // ---------- Update ----------
   function update(dt, now){
     // power expiry
     if(powerUpActive&&now>powerUpUntil){powerUpActive=null;fireCooldown=BASE_COOLDOWN;ethTwin=null;updateUI();}
 
-    // movement
-    let vx=0;if(keys.ArrowLeft)vx-=1;if(keys.ArrowRight)vx+=1;
-    player.x+=vx*player.speed*dt;player.x=Math.max(30,Math.min(WIDTH-30,player.x));
-    if(vx<0)player.facing="left";else if(vx>0)player.facing="right";
+    const moving = movePlayer(dt);
 
     // owl animation
     if(owlSprite){
-      const moving=vx!==0;const canShoot=(now-lastShotAt>=fireCooldown);const shooting=keys.Space&&canShoot;
+      const canShoot=(now-lastShotAt>=fireCooldown);const shooting=firing()&&canShoot;
       if(moving){const dir=player.facing;if(shooting&&owlSprite.has(`atk_${dir}`))owlSprite.setDirectional(`atk_${dir}`);else owlSprite.setDirectional(`walk_${dir}`);}
       else{if(shooting&&owlSprite.has("atk_up"))owlSprite.set("atk_up");else owlSprite.set("idle_up");}
       owlSprite.update(dt);
@@ -996,7 +1004,7 @@ function buildBunkers(force = false) {
       ethTwin.x = player.x + ethTwin.offset * ethTwin.dir;
       ethTwin.y = player.y;
       const canShoot = now - lastShotAt >= fireCooldown;
-      if (keys.Space && canShoot) {
+      if (firing() && canShoot) {
         const y0 = ethTwin.y - player.h / 2 - 12;
         bullets.push({ x: ethTwin.x, y: y0, w: 5, h: 18, vy: -1100, type: "eth", pierce: 1 });
       }
@@ -1004,7 +1012,7 @@ function buildBunkers(force = false) {
     }
 
     // shooting
-    if(keys.Space) tryShoot(now);
+    if(firing()) tryShoot(now);
 
     // player bullets
     for(let i=bullets.length-1;i>=0;i--){
@@ -1215,39 +1223,20 @@ function showGameOver() {
     { label: "NO",  x: WIDTH / 2 + 90, y: HEIGHT / 2 + 80, w: 120, h: 40, action: "no" }
   ];
 
-  // Input for the game-over screen
-  window.addEventListener("keydown", handleGameOverKeys);
-  window.addEventListener("keyup", (e) => {
-    if (e.code === "ArrowLeft")  keys.ArrowLeft  = false;
-    if (e.code === "ArrowRight") keys.ArrowRight = false;
-    if (e.code === "Space")      keys.Space      = false;
-  });
-
   // Start the dedicated game-over loop
   gameOverHandle = requestAnimationFrame(gameOverLoop);
 }
 
 let gameOverTargets = [];
 
-function handleGameOverKeys(e) {
-  if (e.code === "ArrowLeft") keys.ArrowLeft = true;
-  if (e.code === "ArrowRight") keys.ArrowRight = true;
-  if (e.code === "Space") keys.Space = true;
-}
-
 function gameOverLoop(now) {
   if (!gameOver) return;
   const dt = 1 / 60;
 
-  // movement
-  let vx = 0;
-  if (keys.ArrowLeft) vx -= 1;
-  if (keys.ArrowRight) vx += 1;
-  player.x += vx * player.speed * dt;
-  player.x = Math.max(30, Math.min(WIDTH - 30, player.x));
+  movePlayer(dt);
 
   // shooting
-  if (keys.Space && Math.random() > 0.9)
+  if (firing() && Math.random() > 0.9)
     bullets.push({ x: player.x, y: player.y - player.h / 2 - 12, w: 5, h: 14, vy: -600, type: "base" });
 
   // update bullets
@@ -1319,7 +1308,6 @@ function gameOverLoop(now) {
 function restartGameAfterGameOver() {
   if (gameOverHandle) cancelAnimationFrame(gameOverHandle);
   gameOver = false;
-  window.removeEventListener("keydown", handleGameOverKeys);
   startGame();
 }
 
@@ -1359,7 +1347,7 @@ function backToStartScreen() {
     }
 
     // End a breached run instead of letting the formation march off-screen forever.
-    if (invaders.some(invader => invader.alive && invader.y + invader.h >= player.y - player.h / 2)) {
+    if (invaders.some(invader => invader.alive && invader.y + invader.h >= startingY - player.h / 2)) {
       lives = 0;
       updateUI();
       showGameOver();

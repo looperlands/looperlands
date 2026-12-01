@@ -3,7 +3,7 @@
 ## In-game preview
 
 Run `node bin/build-client.js`, then `node bin/local-arcade-world-preview.js` and open http://127.0.0.1:8027/arcade-play.
-This runs the real LL client and `m88n2` world, with a fixture avatar spawning just below the cabinet in Lunaria. Walk up to the cabinet beside the satellite dish and click **play**. The platform API is a local fixture; no production wallet, currency, inventory or progress is changed. Use the `/arcade-play` link for a fresh session instead of refreshing an expired session URL. `ARCADE_WORLD_PORT` and `ARCADE_FIXTURE_PORT` default to 8027 and 3027.
+This runs the real LL client and `m88n2` world, with a fixture avatar spawning just below the cabinet in Lunaria. Walk up to the cabinet beside the satellite dish and press **E** or click **Play**. The platform API is a local fixture; no production wallet, currency, inventory or progress is changed. Use the `/arcade-play` link for a fresh session instead of refreshing an expired session URL. `ARCADE_WORLD_PORT` and `ARCADE_FIXTURE_PORT` default to 8027 and 3027.
 
 The avatar dissolves into pixels before the arcade opens, and materializes beside the cabinet when you return. Reduced motion uses a short fade. Opening clears held keyboard/touch input, stops movement and disengages the current target. Closing rearms the cabinet without walking away. Death, disconnection and map loading close the iframe and cancel the arcade effect.
 
@@ -12,7 +12,7 @@ The avatar dissolves into pixels before the arcade opens, and materializes besid
 Run `node bin/local-arcade-preview.js`, then open http://127.0.0.1:8026/arcade-preview/.
 Set `ARCADE_PREVIEW_PORT` to choose another port. The server binds only to loopback and serves the client assets plus this preview; it does not connect to the LL backend.
 
-Choose Explorer, Ranger, or Knight, then click the cabinet or **Enter the arcade**. The avatar transitions into the cabinet, appears in Space Owls, and returns when you press Escape or **Return to world**. Use left/right arrows and Space, or the touch buttons. Scores are local to this browser and appearance; no score is verified and no currency or inventory is changed.
+Choose Explorer, Ranger, or Knight, then click the cabinet or **Enter the arcade**. The avatar transitions into the cabinet, appears in Space Owls, and returns when you press Escape or **Return to world**. Use WASD or the arrow keys to move behind the bunkers and Space to fire. Touch controls offer left, right and fire. Scores are local to this browser and appearance; no score is verified and no currency or inventory is changed.
 
 ## What this proves
 
