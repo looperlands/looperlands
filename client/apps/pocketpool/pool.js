@@ -25,7 +25,7 @@
 
     function create(mode = 'solo', firstPlayer = 0) {
         const match = mode === 'match';
-        return {mode, turn: firstPlayer, winner: null,
+        return {mode, turn: firstPlayer, winner: null, streaks: [0, 0], bestStreaks: [0, 0],
             balls: (match ? matchRack() : soloRack).map(([id, x, y]) => ({id, x, y, vx: 0, vy: 0, sunk: false})),
             remaining: match ? null : shotLimit, phase: 'aim',
             message: match ? 'Pocket your group, then the 8-ball.' : 'Clear all 14 colors, then pocket the 8-ball.'};
@@ -98,15 +98,20 @@
 
     function settle(game) {
         const scratch = game.balls[0].sunk;
+        const eight = game.balls.find(ball => ball.id === 8).sunk;
+        const legalPots = scratch || game.earlyEight ? 0 : game.targetsBefore - targetsLeft(game) + Number(eight);
+        const seat = game.turn;
+        game.streaks[seat] = legalPots ? game.streaks[seat] + legalPots : 0;
+        game.bestStreaks[seat] = Math.max(game.bestStreaks[seat], game.streaks[seat]);
         if (game.mode === 'match') {
-            if (game.balls.find(ball => ball.id === 8).sunk) {
+            if (eight) {
                 game.winner = scratch || game.earlyEight ? 1 - game.turn : game.turn;
                 game.phase = 'finished';
                 game.message = scratch ? 'Scratch on the 8-ball.' :
                     game.earlyEight ? 'Early 8-ball.' : 'Clean finish!';
                 return;
             }
-            const keepTurn = !scratch && targetsLeft(game) < game.targetsBefore;
+            const keepTurn = legalPots > 0;
             if (scratch) respot(game);
             if (!keepTurn) game.turn = 1 - game.turn;
             game.message = scratch ? 'Scratch. Cue ball reset.' : keepTurn ? 'Good pot. Shoot again.' : 'Turn passed.';
@@ -114,7 +119,7 @@
             return;
         }
         if (scratch) game.remaining = Math.max(0, game.remaining - 1);
-        if (game.balls.find(ball => ball.id === 8).sunk) {
+        if (eight) {
             game.phase = game.earlyEight || scratch ? 'lost' : 'won';
             game.message = game.earlyEight ? 'Early 8-ball. Clear the colors first.' :
                 scratch ? 'Scratch on the 8-ball.' : 'Clean finish. You cleared the table!';

@@ -23,6 +23,34 @@
     const cpu = document.querySelector('#cpu'), controls = document.querySelector('.controls');
     const sound = window.createPoolSound(document.querySelector('#sound'));
 
+    const highscores = document.querySelector('#highscores');
+    const rackScore = document.querySelector('#rack-score');
+    let nextPlay = 0, run;
+    function newRun(board) {
+        return {board, play: ++nextPlay, started: false, status: ''};
+    }
+    function startRun() {
+        if (highscores.hidden || run.started) return;
+        run.started = true;
+        guest.send('start-run', {board: run.board, play: run.play});
+    }
+    function showRackScore() {
+        const best = game.bestStreaks[seating === 'match' ? seat : 0];
+        if (best && run.started && !run.status) {
+            run.status = 'Saving score…';
+            guest.send('result', {board: run.board, play: run.play, score: best, level: 1});
+        }
+        rackScore.textContent = 'Your best streak: ' + best + (best === 1 ? ' ball.' : ' balls.') +
+            (highscores.hidden ? ' Play at the Duckville cabinet to rank your streak.' : run.status ? ' ' + run.status : '');
+    }
+    highscores.addEventListener('click', () => guest.send('open-highscores', {board: run.board}));
+    guest.onScoreStatus(({play, saved}) => {
+        const scored = [run, practice?.run].find(candidate => candidate?.play === play);
+        if (!scored) return;
+        scored.status = saved ? 'Score saved.' : 'Score could not be saved.';
+        if (scored === run && !result.hidden) showRackScore();
+    });
+
     function paint() {
         draw(game, angle, Number(power.value)/100, canShoot());
     }
@@ -50,11 +78,13 @@
             restart.textContent = match ? (rematch ? 'Waiting for opponent…' : 'Request rematch') : 'Play again';
             restart.disabled = match && rematch;
             result.querySelector('p').textContent = game.message;
+            showRackScore();
             if (!restart.disabled) restart.focus({preventScroll:true});
         }
         paint();
     }
     function reset() {
+        run = newRun('pocketpool.solo');
         game = pool.create();
         aimAtOne();
         power.value = 65;
@@ -91,6 +121,7 @@
             online.send('shoot', {angle, power:strength, revision});
             sync();
         } else if (pool.shoot(game,angle,strength)) {
+            startRun();
             sound.play('cue', 75+365*strength); sync(); startAnimation();
         }
     }
@@ -114,7 +145,7 @@
     function receive(type, payload) {
         stopCharging(true);
         if (type === 'table') {
-            if (!practice) practice = {game, angle, power:power.value};
+            if (!practice) practice = {game, angle, power:power.value, run};
             cancelAnimationFrame(animation);
             const newRack = seating !== 'match' || rematch;
             seating = 'match';
@@ -122,8 +153,12 @@
             cpuOpponent = !!payload.cpu;
             pending = false;
             rematch = false;
-            if (newRack) { aimAtOne(); power.value = 100; updatePower(); }
+            if (newRack) {
+                run = newRun(cpuOpponent ? 'pocketpool.cpu' : 'pocketpool.duel');
+                aimAtOne(); power.value = 100; updatePower();
+            }
         } else if (type === 'shot') {
+            startRun();
             pending = true;
             angle = payload.angle;
             pool.shoot(game, angle, payload.power);
@@ -136,7 +171,7 @@
             seating = type;
             if (practice) {
                 cancelAnimationFrame(animation);
-                game = practice.game; angle = practice.angle; power.value = practice.power;
+                game = practice.game; run = practice.run; angle = practice.angle; power.value = practice.power;
                 updatePower(); practice = null;
                 if (game.phase === 'rolling') startAnimation();
             }
@@ -219,6 +254,8 @@
     document.querySelectorAll('#table-art, #ball-art').forEach(image => image.addEventListener('load', paint));
     online.join();
     guest.connect({standaloneAvatar:false}).then(context => {
+        highscores.hidden = !context.globalScores;
+        if (game.phase === 'rolling' || (seating === 'match' && pending)) startRun();
         sound.setMuted(!!context.muted);
         guest.send('loaded');
     }).catch(() => guest.send('error'));

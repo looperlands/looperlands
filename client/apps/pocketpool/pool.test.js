@@ -79,3 +79,35 @@ test.each([[0,true,false,0],[1,true,false,1],[1,false,false,0],[0,true,true,1]])
         expect(game.winner).toBe(winner);
         expect(game.phase).toBe('finished');
     });
+
+test('streaks count own balls across shots and track each seat’s best after a miss or scratch', () => {
+    const game = pool.create('match');
+    function pot(...ids) {
+        ids.forEach((id, i) => Object.assign(game.balls.find(ball => ball.id === id), pool.pockets[i]));
+        pool.shoot(game, 0, .05);
+        finishShot(game);
+    }
+    pot(1, 2, 9);
+    pot(3);
+    pot();
+    expect(game.bestStreaks).toEqual([3, 0]);
+    expect(game.streaks).toEqual([0, 0]);
+    pot(10, 11);
+    pot(0, 12);
+    expect(game.bestStreaks).toEqual([3, 2]);
+    expect(game.streaks).toEqual([0, 0]);
+    pot(4, 8);
+    expect(game.phase).toBe('finished');
+    expect(game.bestStreaks).toEqual([3, 2]);
+});
+
+test('a solo run can count all fourteen colors and the legal eight', () => {
+    const game = pool.create();
+    for (const id of [...game.balls.map(b => b.id).filter(id => id !== 0 && id !== 8), 8]) {
+        Object.assign(game.balls.find(ball => ball.id === id), pool.pockets[0]);
+        pool.shoot(game, 0, .05);
+        finishShot(game);
+    }
+    expect(game.phase).toBe('won');
+    expect(game.bestStreaks[0]).toBe(15);
+});

@@ -32,10 +32,8 @@
             event.data && event.data.channel === 'looper-arcade-v1';
     }
 
-    const boardId = 'spaceowls.classic';
-
     // Each run captures its own server ticket, even if a replay starts before the first request returns.
-    function scoreSession(highscores) {
+    function scoreSession(highscores, boardId) {
         let run;
         return {
             start(play) {
@@ -75,8 +73,8 @@
     }
 
     const cabinets = {
-        spaceowls: {title: 'Space Owls', credit: 'M88N LABS × LOOPERLANDS', avatar: true, board: boardId},
-        pocketpool: {title: 'Pocket Pool', credit: 'DUCKVILLE', avatar: false}
+        spaceowls: {title: 'Space Owls', credit: 'M88N LABS × LOOPERLANDS', avatar: true, boards: ['spaceowls.classic']},
+        pocketpool: {title: 'Pocket Pool', credit: 'DUCKVILLE', avatar: false, boards: ['pocketpool.solo', 'pocketpool.cpu', 'pocketpool.duel']}
     };
 
     function open(game, options = {}, cabinetId = 'spaceowls') {
@@ -84,9 +82,9 @@
         if (active) return active;
         if (!game.player || game.player.isDead || game.disconnected) throw new Error('Return to the world before opening the arcade.');
         const context = cabinet.avatar ? avatarContext(game, document.baseURI) : {muted: game.audioManager?.enabled === false};
-        const highscores = cabinet.board && window.LooperHighscores;
+        const highscores = window.LooperHighscores;
         context.globalScores = !!highscores;
-        let scores;
+        const sessions = new Map();
         let container = document.getElementById('minigame');
         if (container?.classList.contains('active')) throw new Error('Close the other mini-game first.');
         const created = !container;
@@ -149,7 +147,7 @@
         const close = (settings = {}) => {
             if (closed) return;
             closed = true;
-            highscores?.close?.(cabinet.board);
+            for (const board of sessions.keys()) highscores.close?.(board);
             clearTimeout(timeout);
             clearTimeout(entryTimer);
             transition.finish(settings.rearm !== false);
@@ -187,8 +185,12 @@
         }
         function onMessage(event) {
             if (!isGuestMessage(event, frame, window.location.origin)) return;
+            // Older Space Owls guests omit the board because the cabinet has only one.
+            const board = event.data.board ?? (cabinet.boards.length === 1 ? cabinet.boards[0] : null);
+            const scores = sessions.get(board);
             if (event.data.type === 'ready') {
-                scores = highscores && scoreSession(highscores);
+                sessions.clear();
+                if (highscores) for (const id of cabinet.boards) sessions.set(id, scoreSession(highscores, id));
                 frame.contentWindow.postMessage({channel: 'looper-arcade-v1', type: 'init', context}, window.location.origin);
             } else if (event.data.type === 'loaded') {
                 clearTimeout(timeout); status.hidden = true; frame.contentWindow.focus();
@@ -203,11 +205,10 @@
                 const {score, level} = event.data;
                 if (Number.isSafeInteger(score) && score >= 0 && Number.isSafeInteger(level) && level > 0) {
                     result = {score, level, verified: false};
-                    const session = scores;
                     const play = event.data.play;
-                    session?.finish(play, score)?.then(saved => {
-                        if (!closed && scores === session) frame.contentWindow.postMessage({
-                            channel: 'looper-arcade-v1', type: 'score-status', play, saved: !!saved
+                    scores?.finish(play, score)?.then(saved => {
+                        if (!closed && sessions.get(board) === scores) frame.contentWindow.postMessage({
+                            channel: 'looper-arcade-v1', type: 'score-status', board, play, saved: !!saved
                         }, window.location.origin);
                     });
                 }
