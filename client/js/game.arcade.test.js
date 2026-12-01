@@ -43,7 +43,7 @@ test('cabinet opens once and rearms at the same tile after returning', async () 
     f.close();
     expect(f.prompt.active).toBe(false);
 });
-test.each(['spaceowls', 'JackAce', 'luckyfunkz'])('E activates the armed %s cabinet once and leaves ordinary interaction available off the trigger', async minigame => {
+test.each(['spaceowls', 'JackAce', 'luckyfunkz', 'penguinglide'])('E activates the armed %s cabinet once and leaves ordinary interaction available off the trigger', async minigame => {
     const f = fixture();
     f.game.started = true;
     f.game.interact = jest.fn();
@@ -126,6 +126,7 @@ test('Duckville prompt tracks the cabinet as the camera moves and the render sca
 
 test.each([
     ['m88n2', 'spaceowls', 2071, {x: 91, y: 30, w: 1, h: 2}],
+    ['duckville', 'penguinglide', 1332, {x: 95, y: 138, w: 1, h: 1, promptAnchor: '95.5,137'}],
     ['duckville', 'ufochase', 1331, {x: 97, y: 138, w: 1, h: 1, promptAnchor: '97.5,137'}],
     ['duckville', 'spaceowls', 1190, {x: 99, y: 138, w: 1, h: 1, promptAnchor: '99.5,137'}]
 ])('%s cabinet source and all three exports agree on a walkable entrance', (mapId, minigame, triggerId, placement) => {

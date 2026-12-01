@@ -59,6 +59,11 @@ const MINIGAME_MENU =
  MINIGAME LOADER
 ****************/
 async function loadMinigame(minigame, app, options = {}) {
+    if (minigame === 'penguinglide') {
+        $("#minigameprompt").removeClass("active").off();
+        if (!app.penguinCrossing) throw new Error('The Penguin Glide rink is unavailable.');
+        return app.penguinCrossing.open(options);
+    }
     if (minigame === 'ufochase') {
         $("#minigameprompt").removeClass("active").off();
         return app.openUfoChase(options);

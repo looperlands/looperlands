@@ -6325,7 +6325,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             loadMap: function (mapId, preparedMap) {
                 var self = this;
-                this.penguinCrossing?.close();
+                this.penguinCrossing?.close({rearm: false});
                 this.arcadeSession?.close({resumeMusic: false, rearm: false});
                 this.mapId = mapId;
                 this.tileStageRevisions = {};
@@ -6415,7 +6415,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             },
 
             pauseForMapTransition: function () {
-                this.penguinCrossing?.close();
+                this.penguinCrossing?.close({rearm: false});
                 this.cancelAvatarAppearance?.(this.player);
                 if (this.player.isFishing) this.stopFishing();
                 this.app.hideChat();
@@ -7907,7 +7907,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.player.onDeath(function () {
-                        self.penguinCrossing?.close();
+                        self.penguinCrossing?.close({rearm: false});
                         self.app.fishingCatch?.clear();
                         self.arcadeSession?.close({resumeMusic: false, rearm: false});
                         self.beginPlayerDeath();
@@ -8502,7 +8502,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.client.onDisconnected(function (message) {
-                        self.penguinCrossing?.close();
+                        self.penguinCrossing?.close({rearm: false});
                         self.app.fishingCatch?.clear();
                         if (self.mapTransition?.active) {
                             self.mapTransition.connectionLost();
@@ -10144,7 +10144,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             self.showNotification(error.message || 'The arcade could not load. Please try again.');
                             rearm();
                         });
-                        const titles = {spaceowls: 'Space Owls', ufochase: 'Duckville UFO Chase'};
+                        const titles = {spaceowls: 'Space Owls', ufochase: 'Duckville UFO Chase', penguinglide: 'Penguin Glide'};
                         prompt.attr('title', 'Play ' + (titles[trigger.minigame] || 'minigame'))
                             .addClass('active').one('click', launch);
                     }

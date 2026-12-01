@@ -808,6 +808,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
             </section>
         </dialog>
         <dialog id="penguin-crossing" aria-labelledby="penguin-title">
+            <div class="ice-cabinet" aria-hidden="true"></div>
             <div class="ice-rink-input" data-ice="board" role="region" aria-label="Ice maze" tabindex="0"></div>
             <div class="ice-hud">
                 <div class="ice-head">
@@ -842,7 +843,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                     <button type="button" data-action="leaderboard">Highscores</button>
                     <button type="button" data-action="undo">Undo</button>
                     <button type="button" data-action="restart">Restart</button>
-                    <button type="button" data-action="next" hidden>Next maze</button>
+                    <button type="button" data-action="next" aria-keyshortcuts="Space" hidden>Next maze <kbd>Space</kbd></button>
                     <button type="button" data-action="replay" hidden>Play again</button>
                 </div>
             </div>

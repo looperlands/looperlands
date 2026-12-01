@@ -18,6 +18,16 @@
 }
 #penguin-crossing::backdrop { background: transparent; }
 body:has(#penguin-crossing[open]) #shadow-preview.active { visibility: hidden; }
+#penguin-crossing .ice-cabinet { display: none; }
+#penguin-crossing.at-cabinet-screen .ice-cabinet {
+    display: block;
+    position: absolute;
+    pointer-events: none;
+    image-rendering: pixelated;
+    background: url(../img/penguin-glide-cabinet.png) center / 100% 100% no-repeat;
+}
+#penguin-crossing [data-action="next"] kbd { font-size: .75em; }
+@media (hover: none) { #penguin-crossing [data-action="next"] kbd { display: none; } }
 #penguin-crossing .ice-rink-input {
     position: absolute;
     inset: 0;
