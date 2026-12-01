@@ -1,4 +1,4 @@
-const {avatarContext, isGuestMessage} = require('./arcade');
+const {avatarContext, isGuestMessage, scoreSession} = require('./arcade');
 const base = 'http://127.0.0.1:8026/';
 const animations = {idle_up: {length: 2, row: 5}, walk_right: {length: 4, row: 1}};
 function game(sprite = {}) {
@@ -71,4 +71,56 @@ test('lifecycle cancellation clears the arcade dissolve instead of resurrecting 
     const transition = dissolveAvatar(fixture);
     transition.finish(false);
     expect(fixture.player.pixelDissolve).toBeNull();
+});
+
+test('binds delayed tickets to their original playthrough and ignores duplicate or stale results', async () => {
+    let firstTicket;
+    const client = {
+        startRun: jest.fn().mockReturnValueOnce(new Promise(resolve => { firstTicket = resolve; })).mockResolvedValue('second'),
+        finishRun: jest.fn().mockResolvedValue(undefined)
+    };
+    const session = scoreSession(client);
+    session.start(1);
+    const first = session.finish(1, 200);
+    expect(session.finish(1, 201)).toBeUndefined();
+    session.start(2);
+    expect(session.finish(1, 202)).toBeUndefined();
+    await session.finish(2, 20);
+    firstTicket('first');
+    await first;
+    expect(client.finishRun.mock.calls).toEqual([
+        ['spaceowls.classic', 'second', 20], ['spaceowls.classic', 'first', 200]
+    ]);
+});
+
+test('opening the board waits for a finished run and respects cabinet closure', async () => {
+    let resolveScore;
+    const client = {
+        startRun: jest.fn().mockResolvedValue('ticket'),
+        finishRun: jest.fn(() => new Promise(resolve => { resolveScore = resolve; })),
+        open: jest.fn()
+    };
+    const session = scoreSession(client);
+    session.start(1);
+    session.finish(1, 30);
+    let active = true;
+    const opening = session.open(() => active);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(client.open).not.toHaveBeenCalled();
+    active = false;
+    resolveScore();
+    await opening;
+    expect(client.open).not.toHaveBeenCalled();
+    await session.open(() => true);
+    expect(client.open).toHaveBeenCalledWith('spaceowls.classic');
+});
+
+test('a failed start or abandoned run never publishes a score', async () => {
+    const client = {startRun: jest.fn().mockResolvedValueOnce('abandoned').mockRejectedValue(new Error('offline')), finishRun: jest.fn()};
+    const session = scoreSession(client);
+    session.start(1);
+    session.start(2);
+    await expect(session.finish(2, 50)).resolves.toBeFalsy();
+    expect(client.finishRun).not.toHaveBeenCalled();
 });

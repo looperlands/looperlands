@@ -101,6 +101,18 @@ let currentPlayerName = "PLAYER 1";
   // ---------- Game State ----------
   let running = false, gameOver = false;
   let score = 0, level = 1, coinsCollected = 0;
+  let play = 0;
+  const globalScoresButton = document.getElementById('globalScoresBtn');
+  const globalScoreStatus = document.getElementById('globalScoreStatus');
+  if (looper.globalScores) {
+    leaderboardBtn.textContent = 'GLOBAL HIGHSCORES';
+    globalScoresButton.addEventListener('click', () => window.LooperArcadeGuest.send('open-highscores'));
+    window.LooperArcadeGuest.onScoreStatus(({play: completedPlay, saved}) => {
+      if (completedPlay === play && gameOver) {
+        globalScoreStatus.textContent = saved ? 'Global score saved' : 'Global score unavailable';
+      }
+    });
+  }
   let lives = 3;
 
   // ---- Bonus UFO (extra life) ----
@@ -620,7 +632,7 @@ function hideLeaderboard() {
     if (e.code==="ArrowLeft") keys.ArrowLeft=true;
     if (e.code==="ArrowRight") keys.ArrowRight=true;
     if (e.code==="Space"){ keys.Space=true; e.preventDefault(); }
-    if (e.code==="Enter") {
+    if (e.code==="Enter" && e.target?.tagName !== "BUTTON") {
       if (gameOver) {
         restartGameAfterGameOver();
       } else if (!running && preRunPanel && !preRunPanel.classList.contains("hidden")) {
@@ -641,7 +653,8 @@ function hideLeaderboard() {
   owlNextBtn?.addEventListener("click", () => changeOwl(1));
 
 leaderboardBtn?.addEventListener("click", () => {
-  showLeaderboard();
+  if (looper.globalScores) window.LooperArcadeGuest.send('open-highscores');
+  else showLeaderboard();
 });
 
 leaderboardHomeBtn?.addEventListener("click", () => {
@@ -742,7 +755,11 @@ function buildBunkers(force = false) {
 
   // ---------- Game Flow ----------
   function startGame(){
-    if (!owlSprite) return;
+    if (!owlSprite || running) return;
+    play += 1;
+    window.LooperArcadeGuest.send('start-run', {play});
+    globalScoresButton.hidden = true;
+    globalScoreStatus.textContent = '';
 	currentPlayerName = (playerNameInput?.value || "PLAYER 1").trim() || "PLAYER 1";
     applySelectedOwl(selectedOwlId || "looper");
     cancelAllLoops();
@@ -1175,7 +1192,11 @@ function loseLife() {
 // ---------- Game Over Screen ----------
 function showGameOver() {
   if (gameOver) return;
-  window.LooperArcadeGuest.send("result", {score, level});
+  window.LooperArcadeGuest.send("result", {play, score, level});
+  if (looper.globalScores) {
+    globalScoresButton.hidden = false;
+    globalScoreStatus.textContent = 'Saving global score…';
+  }
   addScoreToLeaderboard();
   running = false;
   gameOver = true;

@@ -37,7 +37,7 @@ The in-game preview uses a local LL session and a bundled fixture avatar. Produc
 
 The iframe is locally bundled, reviewed game code on the LL origin; it is an input/lifecycle boundary, not a sandbox for arbitrary third-party pages. Do not replace it with a remote URL or give it LL credentials.
 
-Wagers, item stakes, verified shared leaderboards, durable run records, payout accounting, and anti-cheat are outside this proof of concept. Browser result messages are explicitly marked `verified: false` by the host and are display-only. Local scores are keyed by sprite URL, not unique player identity.
+When launched from LooperLands, the host requests a new run ticket for each playthrough and submits the final points to the client-reported `spaceowls.classic` board. Players can open Global Highscores from the cabinet menu or the game-over screen. Leaving during a run records no result. Standalone previews keep their browser-local leaderboard keyed by sprite URL. Global scores use the Looper from the host session. Scores do not award currency or inventory.
 
 ## Validation
 

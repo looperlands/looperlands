@@ -5,7 +5,7 @@ const ice = require('./penguinice');
 const board = require('./winter-penguin-board-worker');
 const orientations = {LEFT: 1, RIGHT: 2, UP: 3, DOWN: 4};
 
-function openMaze(reducedMotion = false, viewport) {
+function openMaze(reducedMotion = false, viewport, highscores) {
     let Panel, time = 100;
     const frames = [];
     const surface = {focus: jest.fn()};
@@ -20,7 +20,7 @@ function openMaze(reducedMotion = false, viewport) {
     };
     vm.runInNewContext(fs.readFileSync(require.resolve('./penguincrossing'), 'utf8'), {
         define: (_, factory) => {Panel = factory(ice, board);},
-        window: {visualViewport: viewport, innerWidth: 1280, innerHeight: 720, addEventListener: jest.fn()},
+        window: {LooperHighscores: highscores, visualViewport: viewport, innerWidth: 1280, innerHeight: 720, addEventListener: jest.fn()},
         document: {getElementById: () => dialog},
         AbortController, Types: {Orientations: orientations},
         performance: {timeOrigin: 1000, now: () => time},
@@ -208,4 +208,59 @@ test('a run banks stars once on advance and offers a new run after the Ice Cup',
     expect(node('[data-ice="finale"]').hidden).toBe(true);
     expect(panel.goldStars).toBe(0);
     expect(panel.puzzle).toMatchObject({level: 1, moves: 0});
+});
+
+test('a completed 13-maze run submits its final path lengths once, even after replay starts', async () => {
+    let issueFirstTicket;
+    const highscores = {
+        startRun: jest.fn().mockImplementationOnce(() => new Promise(resolve => {issueFirstTicket = resolve;}))
+            .mockResolvedValue('new-ticket'),
+        finishRun: jest.fn().mockResolvedValue(undefined),
+        open: jest.fn(), close: jest.fn()
+    };
+    const {panel} = openMaze(true, undefined, highscores);
+    const boardId = 'penguinglide.fewest-moves';
+    expect(highscores.startRun).toHaveBeenCalledWith(boardId);
+    panel.slide('up');
+    panel.act('undo');
+    panel.slide('right');
+    panel.act('restart');
+    const directions = {R: 'right', L: 'left', U: 'up', D: 'down'};
+    const routes = ['URD', 'URULDR', 'DLULULURD', 'ULDLURDLULD', 'DRDRDRURULURD', 'ULDRDLULDRDRULU',
+        'LDRDRUR', 'DRULDLURRU', 'RULULULDLDLURU', 'RURDLURULD', 'ULDLULDLDRULURD', 'DRDRULUULDLDLLURD', 'RDLDLULUULDRURDRRDR'];
+    // Keep a two-move detour in the first solved path.
+    panel.slide('up');
+    panel.slide('down');
+    for (const [index, path] of routes.entries()) {
+        for (const step of path) panel.slide(directions[step]);
+        expect(panel.puzzle).toMatchObject({level: index + 1, status: 'solved'});
+        if (index + 1 < routes.length) panel.act('next');
+    }
+    const lastScore = panel.run.receipt;
+    panel.act('undo');
+    panel.slide('right');
+    const staleBoard = panel.act('leaderboard');
+    panel.act('replay');
+    expect(highscores.finishRun).not.toHaveBeenCalled();
+    issueFirstTicket('completed-run');
+    await Promise.all([lastScore, staleBoard]);
+    expect(highscores.finishRun.mock.calls).toEqual([[boardId, 'completed-run', 151]]);
+    expect(highscores.open).not.toHaveBeenCalled();
+    await panel.act('leaderboard');
+    expect(highscores.open).toHaveBeenCalledWith(boardId);
+    panel.close();
+    expect(highscores.close).toHaveBeenCalledWith(boardId);
+    expect(highscores.startRun).toHaveBeenCalledTimes(2);
+    expect(highscores.finishRun).toHaveBeenCalledTimes(1);
+});
+
+test('closing a partially completed run issues no score or new ticket', async () => {
+    const highscores = {startRun: jest.fn().mockRejectedValue(new Error('offline')), finishRun: jest.fn(), close: jest.fn()};
+    const {panel} = openMaze(true, undefined, highscores);
+    for (const direction of ['up', 'right', 'down']) panel.slide(direction);
+    panel.act('next');
+    panel.close();
+    await Promise.resolve();
+    expect(highscores.startRun).toHaveBeenCalledTimes(1);
+    expect(highscores.finishRun).not.toHaveBeenCalled();
 });

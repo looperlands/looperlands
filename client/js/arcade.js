@@ -1,4 +1,4 @@
-/* Space Owls host. Sends appearance only; never session IDs, wallets or inventory. */
+/* Space Owls host. Session credentials and score tickets stay outside the iframe. */
 (function (root) {
     'use strict';
     let active = null;
@@ -32,6 +32,32 @@
             event.data && event.data.channel === 'looper-arcade-v1';
     }
 
+    const boardId = 'spaceowls.classic';
+
+    // Each run captures its own server ticket, even if a replay starts before the first request returns.
+    function scoreSession(highscores) {
+        let run;
+        return {
+            start(play) {
+                if (!Number.isSafeInteger(play) || play < 1 || (run && play <= run.play)) return;
+                run = {play, ticket: highscores.startRun(boardId).catch(() => null)};
+            },
+            finish(play, value) {
+                if (!run || run.play !== play || run.finished) return;
+                run.finished = run.ticket.then(async ticket => {
+                    if (!ticket) return false;
+                    await highscores.finishRun(boardId, ticket, value);
+                    return true;
+                }).catch(() => false);
+                return run.finished;
+            },
+            async open(stillOpen) {
+                await run?.finished;
+                if (stillOpen()) highscores.open(boardId);
+            }
+        };
+    }
+
     // Share the world's deterministic pixel mask, including its reduced-motion fade.
     function dissolveAvatar(game) {
         const player = game.player;
@@ -52,6 +78,9 @@
         if (active) return active;
         if (!game.player || game.player.isDead || game.disconnected) throw new Error('Return to the world before opening the arcade.');
         const context = avatarContext(game, document.baseURI);
+        const highscores = window.LooperHighscores;
+        context.globalScores = !!highscores;
+        let scores;
         let container = document.getElementById('minigame');
         if (container?.classList.contains('active')) throw new Error('Close the other mini-game first.');
         const created = !container;
@@ -114,6 +143,7 @@
         const close = (settings = {}) => {
             if (closed) return;
             closed = true;
+            highscores?.close?.(boardId);
             clearTimeout(timeout);
             clearTimeout(entryTimer);
             transition.finish(settings.rearm !== false);
@@ -139,6 +169,7 @@
             if (settings.rearm !== false) options.onClose?.(result);
         };
         function onKey(event) {
+            if (!panel.contains(event.target) && event.target !== document.body) return;
             if (event.key === 'Escape') {
                 event.preventDefault(); event.stopImmediatePropagation(); close();
             } else if (event.key === 'Tab') {
@@ -151,6 +182,7 @@
         function onMessage(event) {
             if (!isGuestMessage(event, frame, window.location.origin)) return;
             if (event.data.type === 'ready') {
+                scores = highscores && scoreSession(highscores);
                 frame.contentWindow.postMessage({channel: 'looper-arcade-v1', type: 'init', context}, window.location.origin);
             } else if (event.data.type === 'loaded') {
                 clearTimeout(timeout); status.hidden = true; frame.contentWindow.focus();
@@ -159,10 +191,19 @@
                 status.textContent = 'Your avatar could not load. Return to the world and try again.';
             } else if (event.data.type === 'close') close();
             else if (event.data.type === 'focus-exit') closeButton.focus();
+            else if (event.data.type === 'start-run') scores?.start(event.data.play);
+            else if (event.data.type === 'open-highscores') scores?.open(() => !closed);
             else if (event.data.type === 'result') {
                 const {score, level} = event.data;
                 if (Number.isSafeInteger(score) && score >= 0 && Number.isSafeInteger(level) && level > 0) {
-                    result = {score, level, verified: false}; // Display only. Never a payout input.
+                    result = {score, level, verified: false};
+                    const session = scores;
+                    const play = event.data.play;
+                    session?.finish(play, score)?.then(saved => {
+                        if (!closed && scores === session) frame.contentWindow.postMessage({
+                            channel: 'looper-arcade-v1', type: 'score-status', play, saved: !!saved
+                        }, window.location.origin);
+                    });
                 }
             }
         }
@@ -175,7 +216,7 @@
         active = game.arcadeSession = {close};
         return active;
     }
-    const api = {open, avatarContext, isGuestMessage, dissolveAvatar};
+    const api = {open, avatarContext, isGuestMessage, dissolveAvatar, scoreSession};
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.LooperArcade = api;
 })(typeof window !== 'undefined' ? window : globalThis);
