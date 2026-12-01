@@ -75,6 +75,24 @@ test('three hits end the run and lives preserve collectibles and score', () => {
     expect(game.create().lives).toBe(3);
 });
 
+test('crossing two adjacent coin tiles gives one pickup and ten points on each arrival', () => {
+    const run = game.create(), events = jest.fn();
+    const first = game.neighbors[game.spawn].right, second = game.neighbors[first].right;
+    run.dots = new Set([first,second]);
+    game.steer(run,'right');
+    function moveToNextTile() {
+        for (let tick = 0; tick < 6; tick++) game.tick(run,events);
+    }
+    moveToNextTile();
+    expect([...run.dots]).toEqual([second]);
+    expect(run).toMatchObject({score:10,phase:'playing'});
+    expect(events.mock.calls).toEqual([['gold',{...game.worldPoint(first),points:10}]]);
+    events.mockClear();
+    moveToNextTile();
+    expect(run).toMatchObject({score:20,phase:'won'});
+    expect(events.mock.calls).toEqual([['gold',{...game.worldPoint(second),points:10}]]);
+});
+
 test('last dot wins even on contact and a completed run cannot score twice', () => {
     const r = game.create(); r.dots = new Set([game.spawn-1]);
     meet(r,game.spawn-1); game.tick(r); game.tick(r);
@@ -102,7 +120,7 @@ test('independent cabinets replay identical input ticks deterministically', () =
     function play() {
         const r = game.create(727);
         for (let i = 0; i < 700; i++) {
-            if (i%37 === 0) game.steer(r,['left','down','right','up'][Math.floor(i/37)%4]);
+            if (i%37 === 0) game.steer(r,['right','down','left','up'][Math.floor(i/37)%4]);
             game.tick(r);
         }
         return r;
@@ -145,11 +163,10 @@ test('one pickup cue per collection and increasing rewards at the captured UFO p
     const [corner,anotherCorner] = run.potions;
     meet(run,corner);
     run.dots.add(corner);
-    const goldBefore = run.dots.size;
     game.tick(run,events);
     expect(events.mock.calls.map(([type]) => type)).toEqual(['gold','potion','capture']);
     const first = events.mock.calls[2][1], position = game.worldPoint(corner);
-    expect(events.mock.calls[0][1]).toMatchObject({...position,points:(goldBefore-run.dots.size)*10});
+    expect(events.mock.calls[0][1]).toMatchObject({...position,points:10});
     expect(events.mock.calls[1][1]).toMatchObject({...position,points:50});
     expect(first.points).toBe(200);
     expect(Math.abs(first.x-position.x)+Math.abs(first.y-position.y)).toBeLessThan(1);

@@ -150,16 +150,9 @@
         });
     }
     function collect(run, onEvent) {
-        const before = run.dots.size;
         const here = run.player.tile;
-        // The wide arena corridors allow collecting gold from the neighbouring tile.
-        for (const tile of [here,...Object.values(neighbors[here])]) {
-            if (run.dots.has(tile) && Math.abs(tile%width-here%width) + Math.abs(Math.floor(tile/width)-Math.floor(here/width)) <= 1) {
-                run.dots.delete(tile);
-            }
-        }
-        if (run.dots.size < before) {
-            const points = (before-run.dots.size)*10;
+        if (run.dots.delete(here)) {
+            const points = 10;
             run.score += points;
             onEvent?.('gold',{...worldPoint(here),points});
         }
