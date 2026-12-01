@@ -1,0 +1,29 @@
+.ll-highscores {
+    box-sizing: border-box;
+    width: min(94vw, 29rem);
+    max-height: 82vh;
+    margin: auto;
+    overflow: auto;
+    padding: 1.15rem;
+    color: #f4f1dc;
+    background: #19242d;
+    border: 2px solid #ac9771;
+    border-radius: 6px;
+    box-shadow: 0 8px 40px #0009;
+    font: 16px/1.45 system-ui, sans-serif;
+    text-align: left;
+    pointer-events: auto;
+}
+.ll-highscores::backdrop { background: #06101bcc; }
+.ll-highscores header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.ll-highscores h2, .ll-highscores h3 { margin: 0; color: inherit; font: bold 1.25rem/1.3 system-ui, sans-serif; }
+.ll-highscores h3 { margin-top: 1rem; color: #f8d896; }
+.ll-highscores .ll-score-metric { margin: .15rem 0; }
+.ll-highscores small { color: #c1cccf; }
+.ll-highscores .ll-score-best { padding: .65rem; background: #273943; }
+.ll-highscores table { width: 100%; color: inherit; border-collapse: collapse; font: inherit; }
+.ll-highscores th, .ll-highscores td { padding: .35rem .2rem; text-align: left; overflow-wrap: anywhere; }
+.ll-highscores th:last-child, .ll-highscores td:last-child { text-align: right; white-space: nowrap; }
+.ll-highscores tr { border-bottom: 1px solid #45505a; }
+.ll-highscores .ll-score-you { color: #ffda8b; }
+.ll-highscores button { padding: .45rem .75rem; border: 1px solid #bca77e; background: #34444f; color: inherit; border-radius: 4px; cursor: pointer; font: inherit; }

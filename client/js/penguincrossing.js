@@ -3,6 +3,7 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
     const keys = {ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down', ArrowLeft: 'left',
         w: 'up', d: 'right', s: 'down', a: 'left'};
 
+    const boardId = 'penguinglide.fewest-moves';
     const dissolveTime = 180;
     const now = () => performance.timeOrigin + performance.now();
 
@@ -115,6 +116,7 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
 
         close() {
             if (!this.active) return;
+            window.LooperHighscores?.close(boardId);
             this.controls.abort();
             if (this.frame != null) cancelAnimationFrame(this.frame);
             this.frame = null;
@@ -125,7 +127,8 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
             this.avatarIdle = null;
             this.dialog.close();
             this.restoreCamera();
-            this.startRun();
+            this.run = null;
+            this.setState(ice.create());
         }
 
         dispose() {
@@ -210,6 +213,7 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
             this.animating = animate;
             this.setState(next, animate ? performance.timeOrigin + start : undefined);
             const {status, moves, par} = this.puzzle;
+            if (status === 'solved' && this.puzzle.level === ice.levels) this.finishRun();
             let sound = status === 'fallen' ? 'watersplash' : status === 'solved' ? (moves === par ? 'achievement' : 'loot') : null;
             if (!animate) {
                 if (sound) this.game.audioManager?.playSound(sound);
@@ -245,12 +249,38 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
         startRun() {
             this.swipe = null;
             this.goldStars = 0;
+            this.run = {
+                moves: 0,
+                ticket: window.LooperHighscores?.startRun(boardId).catch(() => null)
+            };
             this.setState(ice.create());
+        }
+
+        finishRun() {
+            const run = this.run;
+            if (run.total !== undefined) return;
+            run.total = run.moves + this.puzzle.moves;
+            run.receipt = (async () => {
+                const ticket = await run.ticket;
+                if (!ticket) return false;
+                await window.LooperHighscores.finishRun(boardId, ticket, run.total);
+                return true;
+            })().catch(() => false).then(saved => {
+                run.saved = saved;
+                if (this.active && this.run === run) this.update();
+            });
+        }
+
+        async openLeaderboard() {
+            const run = this.run;
+            await run.receipt;
+            if (this.active && this.run === run) window.LooperHighscores?.open(boardId);
         }
 
         act(action) {
             if (action === 'close') {this.leave(); return;}
             if (!this.active || this.animating || this.transition) return;
+            if (action === 'leaderboard') return this.openLeaderboard();
             if (action === 'replay') {
                 this.startRun();
                 this.update();
@@ -261,7 +291,10 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
             const next = transitions[action](this.state);
             if (next !== this.state) {
                 this.swipe = null;
-                if (action === 'next' && this.puzzle.moves === this.puzzle.par) this.goldStars++;
+                if (action === 'next') {
+                    this.run.moves += this.puzzle.moves;
+                    if (this.puzzle.moves === this.puzzle.par) this.goldStars++;
+                }
                 this.setState(next);
                 this.update();
                 this.surface.focus();
@@ -315,6 +348,12 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
             this.dialog.classList.toggle('ice-motionless', this.settings.getReducedMotion());
             const replay = find('[data-action="replay"]');
             replay.hidden = !complete;
+            if (complete) {
+                let score = this.run.total + ' moves across all mazes';
+                if (this.run.saved === undefined) score += ' · Saving score…';
+                if (this.run.saved === false) score += ' · Score unavailable';
+                find('[data-ice="total"]').textContent = score;
+            }
             if (showFinale) {
                 const total = this.goldStars + Number(perfect);
                 const flawless = total === ice.levels;

@@ -37,7 +37,7 @@ const Collectables = require('./collectables.js');
 const Properties = require('./properties.js')
 const Types = require("../../shared/js/gametypes");
 const platform = require('./looperlandsplatformclient.js');
-const minigame = require('../apps/minigame.js');
+const luckyfunkz = require('../apps/luckyfunkz/luckyfunkz');
 const MinigameController = require('./minigamecontroller.js');
 const DialogueController = require('./dialoguecontroller.js');
 const {npcForPlayer} = require('./npcinteraction');
@@ -293,6 +293,8 @@ WS.socketIOServer = Server.extend({
         });
         app.get('/fishing-catalog', (req, res) => res.json(fishingCatalog));
         app.get('/activity-catalog', (req, res) => res.json(buildActivityCatalog(Types, tileActionsController.stageDefinitions, Object.keys(self.worldsMap || {}), Lakes, AltNames.getName, Collectables.isTransferable)));
+
+        require('./minigamehighscores').installMinigameHighscores(app, cache, () => self.worldsMap, platformClient);
 
         const eventBoard = new EventBoardController(cache, () => self.worldsMap, platformClient, data => {
             for (const event of data.events) {
@@ -1437,8 +1439,9 @@ WS.socketIOServer = Server.extend({
         // LUCKYFUNKZ 
         app.get('/session/:sessionId/getSpin/:linesPlayed/:bet', async (req, res) => {
             try {
-                const linesPlayed = parseInt(req.params.linesPlayed);
-                const betPerLine = parseInt(req.params.bet);
+                const wager = luckyfunkz.parseWager(req.params.linesPlayed, req.params.bet);
+                if (!wager) return res.status(400).json({message: 'Invalid LuckyFUNKZ wager'});
+                const {linesPlayed, betPerLine, spinCost} = wager;
                 const sessionId = req.params.sessionId;
                 const sessionData = cache.get(sessionId);
 
@@ -1454,7 +1457,6 @@ WS.socketIOServer = Server.extend({
                 player.resetTimeout();
 
                 // MAKE SURE PLAYER CAN AFFORD SPIN
-                const spinCost = linesPlayed * betPerLine;
                 const playerBalance = await dao.getResourceBalance(sessionData.nftId, Types.Entities.GOLD);
 
                 // LOG BALANCE BEFORE SPIN
@@ -1468,7 +1470,7 @@ WS.socketIOServer = Server.extend({
                 }
 
                 // GET SPIN
-                const spinResponse = await minigame.getSpin(platformClient, linesPlayed, betPerLine);
+                const spinResponse = await luckyfunkz.getSpin(platformClient, linesPlayed, betPerLine);
                 const {chosenSpin, payout, winningLines} = spinResponse;
 
                 const spinResult = payout - spinCost;
@@ -1496,10 +1498,8 @@ WS.socketIOServer = Server.extend({
                     }
                 }
 
-                // LOG BALANCE AFTER SPIN
-                //const playerBalanceAfter = await dao.getResourceBalance(sessionData.nftId,Types.Entities.GOLD);
-                //const sessionData2 = cache.get(sessionId);
-                //console.log(`DAO, ${playerBalanceAfter}, SESSION, ${sessionData2.gameData.items[Types.Entities.GOLD]}, AFTER SPIN [- ${spinCost}, + ${payout}, = ${spinResult}]`);
+                luckyfunkz.recordSettledSpin(platformClient, sessionData.nftId, spinResponse, spinCost)
+                    .catch(error => console.warn('LuckyFUNKZ score recording failed:', error.message));
 
                 const response = {
                     spinData: chosenSpin,

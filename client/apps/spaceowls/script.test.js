@@ -3,10 +3,11 @@ const fs = require('fs');
 const path = require('path');
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, '../../sprites/clotharmor.json'), 'utf8'));
 
-async function boot() {
+async function boot(globalScores = false) {
     let now = 0, sequence = 0;
     const frames = new Map(), timers = new Map(), nodes = new Map(), events = new Map();
-    const context2d = new Proxy({}, {get: (target, key) => target[key] || (() => {}), set: (target, key, value) => (target[key] = value, true)});
+    let lastSprite;
+    const context2d = new Proxy({drawImage(...args) {lastSprite = args;}}, {get: (target, key) => target[key] || (() => {}), set: (target, key, value) => (target[key] = value, true)});
     const node = id => {
         if (nodes.has(id)) return nodes.get(id);
         const listeners = new Map(), classes = new Set(id === 'preRunPanel' || id === 'leaderboardPanel' ? ['hidden'] : []);
@@ -23,7 +24,7 @@ async function boot() {
     const send = jest.fn();
     const storage = new Map();
     const window = {
-        LooperArcadeGuest: {connect: async () => ({name: 'Test Knight', avatar: {src: '/img/1/goldenarmor.png', config: {...config, scale:1.75}}}), send},
+        LooperArcadeGuest: {onScoreStatus: jest.fn(), connect: async () => ({globalScores, name: 'Test Knight', avatar: {src: '/img/1/goldenarmor.png', config: {...config, scale:1.75}}}), send},
         addEventListener(type, cb) { if (!events.has(type)) events.set(type, new Set()); events.get(type).add(cb); },
         removeEventListener(type, cb) { events.get(type)?.delete(cb); },
         setTimeout: (cb, delay) => { const id = ++sequence; timers.set(id,{cb,at:now + delay}); return id; },
@@ -49,7 +50,7 @@ async function boot() {
             const callbacks = [...frames.values()]; frames.clear(); callbacks.forEach(cb => cb(now));
         }
     }
-    return {node, send, tick, key, storage, window};
+    return {node, send, tick, key, storage, window, position: () => lastSprite.slice(5, 7)};
 }
 
 test('avatar handoff loads and starting then firing updates the visible score', async () => {
@@ -63,15 +64,68 @@ test('avatar handoff loads and starting then firing updates the visible score', 
     expect(f.send.mock.calls.some(([type]) => type === 'result')).toBe(false);
 });
 
-test('a finished run emits one display-only result and Enter restarts it', async () => {
+test('a finished run emits one result for its playthrough and Enter starts a new one', async () => {
     const f = await boot();
     f.node('startBtn').click();
     f.tick(18000); // Let the formation reach the player without firing.
     const results = f.send.mock.calls.filter(([type]) => type === 'result');
     expect(results).toHaveLength(1);
-    expect(results[0][1]).toEqual({score:0, level:1});
+    expect(results[0][1]).toEqual({play:1, score:0, level:1});
     expect(f.storage.size).toBe(1);
     f.key('Enter'); f.tick(1);
     expect(f.node('lives').textContent).toBe('LIVES: ❤️❤️❤️');
     expect(f.node('score').textContent).toBe('SCORE: 0');
+    expect(f.send.mock.calls.filter(([type]) => type === 'start-run')).toEqual([
+        ['start-run', {play: 1}], ['start-run', {play: 2}]
+    ]);
+});
+
+test('hosted play opens the shared board and ignores a score receipt from the previous run', async () => {
+    const f = await boot(true);
+    f.node('leaderboardBtn').click();
+    expect(f.send).toHaveBeenCalledWith('open-highscores');
+    f.node('startBtn').click();
+    f.tick(18000);
+    const notify = f.window.LooperArcadeGuest.onScoreStatus.mock.calls[0][0];
+    expect(f.node('globalScoresBtn').hidden).toBe(false);
+    notify({play: 1, saved: false});
+    expect(f.node('globalScoreStatus').textContent).toContain('unavailable');
+    f.key('Enter');
+    notify({play: 1, saved: true});
+    expect(f.node('globalScoreStatus').textContent).toBe('');
+    expect(f.node('globalScoresBtn').hidden).toBe(true);
+});
+
+test('WASD moves on both axes with consistent diagonal speed and independent arrow-key aliases', async () => {
+    const f = await boot();
+    f.node('startBtn').click();
+    f.tick(1);
+    const [x, y] = f.position();
+    f.key('KeyD'); f.tick(1);
+    const step = f.position()[0] - x;
+    expect(step).toBeGreaterThan(0);
+    f.key('KeyD', 'keyup');
+    f.key('KeyA'); f.tick(1); f.key('KeyA', 'keyup');
+    expect(f.position()[0]).toBeCloseTo(x);
+    f.key('KeyW'); f.tick(1);
+    expect(f.position()[1]).toBeCloseTo(y - step);
+    f.key('ArrowUp'); f.key('KeyW', 'keyup'); f.tick(1);
+    expect(f.position()[1]).toBeCloseTo(y - 2 * step);
+    f.key('ArrowUp', 'keyup'); f.key('KeyS'); f.key('KeyD');
+    const before = f.position();
+    f.tick(1);
+    const [afterX, afterY] = f.position();
+    expect(afterX).toBeGreaterThan(before[0]);
+    expect(afterY).toBeGreaterThan(before[1]);
+    expect(Math.hypot(afterX - before[0], afterY - before[1])).toBeCloseTo(step);
+    f.key('KeyD', 'keyup');
+    f.tick(60);
+    const bottom = f.position()[1];
+    f.tick(3);
+    expect(f.position()[1]).toBe(bottom);
+    f.key('KeyS', 'keyup'); f.key('KeyW'); f.tick(60);
+    const top = f.position()[1];
+    expect(top).toBeLessThan(bottom);
+    f.tick(3);
+    expect(f.position()[1]).toBe(top);
 });

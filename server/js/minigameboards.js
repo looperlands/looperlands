@@ -1,0 +1,12 @@
+const boards = new Map([
+    ['luckyfunkz.best-multiplier', {name: 'LuckyFUNKZ', metric: 'Best payout multiplier', unit: '×', scale: 1000, direction: 'desc', source: 'server', min: 0, max: 42069000}],
+    ['jackace.win-streak', {name: 'JackAce', metric: 'Longest winning streak', unit: 'wins', direction: 'desc', source: 'server', min: 1}],
+    ['spaceowls.classic', {name: 'Space Owls', metric: 'Classic highscore', unit: 'points', direction: 'desc', source: 'client', min: 0}],
+    ['penguinglide.fewest-moves', {name: 'Penguin Glide', metric: 'Fewest moves · all 13 mazes', unit: 'moves', direction: 'asc', source: 'client', min: 149}]
+]);
+
+function acceptsScore(board, value) {
+    return !!board && Number.isSafeInteger(value) && value >= board.min && value <= (board.max ?? Number.MAX_SAFE_INTEGER);
+}
+
+module.exports = {boards, acceptsScore};

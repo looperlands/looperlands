@@ -2,7 +2,7 @@ const discord = require("../../js/discord");
 const dao = require('../../js/dao');
 const ens = require('../../js/ens');
 
-const { randomBytes } = require('crypto');
+const { randomBytes, randomUUID } = require('crypto');
 
 const DEBUG = false;
 
@@ -78,6 +78,7 @@ class JackAce {
             if (action === 'RESET') {
                 if (!playerState) return res.json({ message: 'Game reset.' });
                 this.resetHand(playerState);
+                playerState.winStreak = 0;
                 playerState.inProgress = false;
                 playerState.gameWindow = 'bet';
                 return res.json(this.sanitizePlayerState(playerState));
@@ -112,6 +113,8 @@ class JackAce {
                     case 'DEAL':
                         playerState.playerBet = this.getValidBetAmount(req.body.playerBet);
                         if (!this.canAffordPayment(playerState, playerState.playerBet)) return rejectAction('Not Enough Gold.');
+                        playerState.actionRecovery.roundId ??= randomUUID();
+                        playerState.roundId = playerState.actionRecovery.roundId;
                         await this.deal(playerState);
                         if (playerState.lastAnnouncedSessionId !== sessionId) {
                             // Announce the first successfully processed DEAL in this session.
@@ -148,6 +151,7 @@ class JackAce {
                     }
                 }
                 delete playerState.actionRecovery;
+                if (!playerState.inProgress) this.updateWinStreak(playerState);
                 return res.json(this.sanitizePlayerState(playerState));
             } catch (error) {
                 this.errorEncountered('JACKACE ERROR', 'handleAction', `Error handling ${action}`, String(error), player);
@@ -166,6 +170,24 @@ class JackAce {
                 });
             }
         });
+    }
+
+    updateWinStreak(playerState) {
+        const handsStake = playerState.playerHands.reduce((total, hand) => total + hand.bet, 0);
+        const stake = handsStake + (playerState.boughtInsurance ? playerState.insuranceBet : 0);
+        if (playerState.reward < stake) playerState.winStreak = 0;
+        if (playerState.reward <= stake) return;
+
+        playerState.winStreak++;
+        this.publishWinStreak(playerState.roundId, playerState.player, playerState.winStreak);
+    }
+
+    async publishWinStreak(roundId, player, winStreak) {
+        try {
+            await this.platformClient.recordMinigameScore('jackace.win-streak', roundId, player, winStreak);
+        } catch (error) {
+            this.errorEncountered('JACKACE ERROR', 'publishWinStreak', 'Unable to record win streak', String(error), player);
+        }
     }
 
     // Function to deal for a player
@@ -422,6 +444,8 @@ class JackAce {
             gameWindow: "bet",
             gameMessage: "",
             playerBet: validBetAmount,
+            roundId: null,
+            winStreak: 0,
             reward: 0,
             rewardPaid: true,
             currentHandIndex: 0,
@@ -637,7 +661,7 @@ class JackAce {
     sanitizePlayerState(playerState) {
         this.log(`[sanitizePlayerState] START: ${this.logPlayerState(playerState)}`, playerState.player);
 
-        const { deck, lastAnnouncedSessionId, actionRecovery, ...rest } = playerState; // exclude the deck from the data sent back
+        const { deck, lastAnnouncedSessionId, actionRecovery, roundId, ...rest } = playerState;
         const sanitizedState = {
             ...rest,
         };

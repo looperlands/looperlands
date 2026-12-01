@@ -14,8 +14,11 @@ window.LooperArcadeGuest = (() => {
     function focusableControls() {
         return [...document.querySelectorAll('button, a, input')].filter(node => node.getClientRects().length && !node.disabled);
     }
+    let scoreStatusHandler;
     window.addEventListener('message', event => {
-        if (!embedded || event.origin !== window.location.origin || event.source !== window.parent || event.data?.channel !== channel || event.data.type !== 'focus-entry') return;
+        if (!embedded || event.origin !== window.location.origin || event.source !== window.parent || event.data?.channel !== channel) return;
+        if (event.data.type === 'score-status') scoreStatusHandler?.(event.data);
+        if (event.data.type !== 'focus-entry') return;
         const controls = focusableControls();
         (event.data.last ? controls.at(-1) : controls[0])?.focus();
     });
@@ -43,5 +46,5 @@ window.LooperArcadeGuest = (() => {
             send('ready');
         });
     }
-    return {connect, send, close};
+    return {connect, send, close, onScoreStatus(handler) { scoreStatusHandler = handler; }};
 })();

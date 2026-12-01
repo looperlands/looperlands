@@ -73,9 +73,16 @@ class KeyBoardHandler {
                 case 'j':
                     if (!event.repeat) this.app.fieldGuide?.open();
                     break;
-                case 'e':
-                    this.game.interact();
+                case 'e': {
+                    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || this.hasOpenPanel()) break;
+                    const prompt = $('#minigameprompt');
+                    if (this.game.player.triggerArea?.minigame && prompt.hasClass('active')) {
+                        prompt.triggerHandler('click');
+                    } else {
+                        this.game.interact();
+                    }
                     break;
+                }
                 case 'z':
                     this.app.toggleInventory();
                     break;

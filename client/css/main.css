@@ -416,6 +416,11 @@ body.upscaled.game {background:#000;}
 #fish {z-index:60;}
 
 #minigameprompt {overflow:hidden;position:absolute;top:35%;left:50%;display:none;cursor:pointer;background:url('../img/1/play.png') no-repeat center center / 100%;image-rendering: pixelated; animation: minigamebounce 2s infinite ease-in-out alternate;filter:saturate(5);}
+#minigameprompt {padding:0;border:0;}
+#minigameprompt kbd {display:none;}
+@media (hover:hover) and (pointer:fine) {
+    #minigameprompt kbd {display:block;position:absolute;bottom:0;right:0;padding:0 2px;background:#24242b;color:white;border:1px solid currentColor;border-radius:2px;font:bold 10px/1 monospace;}
+}
 #minigameprompt.active {display:block;pointer-events:auto;}
 #minigameprompt:hover {filter:saturate(5);mask-image:url('../img/1/play.png');mask-size: cover;}
 #minigameprompt:before {content: "";position:absolute;height:200%;width:400%;top:-200%;left:-150%;background:radial-gradient(transparent 40%, rgba(255, 255, 255, 0.7) 60%, transparent 75%);transform-origin:bottom center;z-index:10;}
