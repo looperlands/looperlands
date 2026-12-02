@@ -74,9 +74,9 @@
         const mine = canShoot();
         if (mine && seating === 'match' && !cpuOpponent && !aimTimer) aimTimer = setTimeout(shareAim, 50);
         if (opponentAim && !pending && game.phase === 'aim' && game.turn !== seat) {
-            draw(game, opponentAim.angle, opponentAim.power, true);
+            draw(game, opponentAim.angle, opponentAim.power, 'ghost');
         } else {
-            draw(game, angle, Number(power.value)/100, mine);
+            draw(game, angle, Number(power.value)/100, mine ? 'solid' : null);
         }
     }
     function canShoot() {
@@ -84,13 +84,16 @@
     }
     function sync() {
         const match = seating === 'match';
-        document.querySelector('#counter-label').textContent = match ? 'At the cue' : 'Shots left';
-        counter.textContent = match ? group(game.turn) : game.remaining;
+        const takingTurn = match && game.phase !== 'finished';
+        const myTurn = game.turn === seat;
+        counter.parentElement.dataset.turn = takingTurn ? (myTurn ? 'mine' : 'opponent') : '';
+        document.querySelector('#counter-label').textContent = takingTurn ? group(game.turn) : match ? 'Match' : 'Shots left';
+        counter.textContent = takingTurn ? (myTurn ? 'Your turn' : cpuOpponent ? 'CPU’s turn' : 'Opponent’s turn')
+            : match ? 'Rack over' : game.remaining;
         status.textContent = game.message;
         shoot.disabled = power.disabled = !canShoot();
         if (match) {
-            seats.textContent = ('2 / 2 · vs ' + opponent + ' · You play ') + group(seat).toLowerCase() +
-                (game.phase === 'finished' ? '' : game.turn === seat ? ' · Your turn' : cpuOpponent ? ' · CPU’s turn' : ' · Opponent’s turn');
+            seats.textContent = ('2 / 2 · vs ' + opponent + ' · You play ') + group(seat).toLowerCase();
         }
         for (const node of rack) {
             const sunk = game.balls.find(ball => ball.id === Number(node.dataset.id)).sunk;

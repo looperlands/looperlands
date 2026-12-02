@@ -4,24 +4,26 @@ window.createPoolPainter = function (canvas, pool) {
     ctx.imageSmoothingEnabled = false;
     const board = document.querySelector('#table-art'), balls = document.querySelector('#ball-art');
     const {left, right, top, bottom} = pool.table;
-    return function draw(game, angle, power, showCue = true) {
+    return function draw(game, angle, power, cueStyle = 'solid') {
         ctx.clearRect(0,0,canvas.width,canvas.height);
         if (board.naturalWidth) ctx.drawImage(board,0,0,canvas.width,canvas.height);
         const cue = game.balls[0];
-        if (showCue && game.phase === 'aim') {
+        if (cueStyle && game.phase === 'aim') {
+            const ghost = cueStyle === 'ghost';
             ctx.save();
             ctx.beginPath(); ctx.rect(left,top,right-left,bottom-top); ctx.clip();
             ctx.translate(cue.x,cue.y); ctx.rotate(angle);
-            ctx.strokeStyle = '#fff6cfa8'; ctx.lineWidth = 1;
+            ctx.strokeStyle = ghost ? '#bdebf080' : '#fff6cfa8'; ctx.lineWidth = 1;
             ctx.setLineDash([2,4]); ctx.beginPath(); ctx.moveTo(pool.radius+3,0); ctx.lineTo(104,0); ctx.stroke();
             ctx.restore();
             ctx.save(); ctx.translate(cue.x,cue.y); ctx.rotate(angle);
+            if (ghost) ctx.globalAlpha = 0.62;
             const tip = -pool.radius - 3 - power*9;
             ctx.fillStyle = '#18241eb3'; ctx.fillRect(tip-86,2,85,3);
-            ctx.fillStyle = '#e2ba7e'; ctx.fillRect(tip-85,-1.5,82,3);
-            ctx.fillStyle = '#8d4333'; ctx.fillRect(tip-88,-2,31,4);
-            ctx.fillStyle = '#f2d189'; ctx.fillRect(tip-65,-2,2,4);
-            ctx.fillStyle = '#f7e7c9'; ctx.fillRect(tip-5,-1.5,5,3);
+            ctx.fillStyle = ghost ? '#c0edf3' : '#e2ba7e'; ctx.fillRect(tip-85,-1.5,82,3);
+            ctx.fillStyle = ghost ? '#80b8ce' : '#8d4333'; ctx.fillRect(tip-88,-2,31,4);
+            ctx.fillStyle = ghost ? '#e0fbff' : '#f2d189'; ctx.fillRect(tip-65,-2,2,4);
+            ctx.fillStyle = ghost ? '#daeff6' : '#f7e7c9'; ctx.fillRect(tip-5,-1.5,5,3);
             ctx.fillStyle = '#85d4cd'; ctx.fillRect(tip,-1.5,2,3);
             ctx.restore();
         }
