@@ -118,7 +118,7 @@ module.exports = Player = Character.extend({
             return;
         }
 
-        if (action === Types.Messages.TURTLE_SURF) return TurtleSurfer.command(self, message[1]);
+        if (action === Types.Messages.TURTLE_SURF) return TurtleSurfer.command(self, message[1], platformClient);
         if (self.turtleRide && ![Types.Messages.WHO, Types.Messages.ZONE, Types.Messages.HURT,
             Types.Messages.CHAT, Types.Messages.CHAT_SEND, Types.Messages.CHAT_SYNC].includes(action)) return;
 

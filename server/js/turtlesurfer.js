@@ -1,3 +1,4 @@
+const {randomUUID} = require('crypto');
 const Course = require('../../shared/js/turtlesurf');
 const Types = require('../../shared/js/gametypes');
 const {cancelFishing} = require('./fishingequipment');
@@ -25,12 +26,19 @@ function returnToDock(player, run) {
     player.server.combat?.teleport(player);
 }
 
-function command(player, action) {
+function recordResult(run) {
+    if (run.cleared > 0) {
+        run.recordScore(run.cleared).catch(error => console.warn('Turtle Surfer score delivery failed:', error.message));
+    }
+}
+
+function command(player, action, platform) {
     const run = player.turtleRide;
     if (run) {
         if (run.phase !== 'riding') return;
         if (action === 'leave') {
             run.phase='exiting';
+            recordResult(run);
             run.transitionUntil=Date.now()+320;
             publish(player,run);
         }
@@ -48,6 +56,8 @@ function command(player, action) {
         return;
     }
     const ride = player.turtleRide = Course.create(Course.launch(berth));
+    const runId = randomUUID(), nftId = player.nftId;
+    ride.recordScore = gates => platform.recordMinigameScore('turtlesurfer.gates', runId, nftId, gates);
     ride.dock = {x:ride.start.x, y:berth.y};
     ride.lastTick = Date.now();
     player.clearTarget();
@@ -82,7 +92,10 @@ function tick(player, now) {
         player.setPosition(x, y);
         player.zone_callback();
     }
-    if (run.phase !== 'riding') run.transitionUntil=now+360;
+    if (run.phase !== 'riding') {
+        recordResult(run);
+        run.transitionUntil=now+360;
+    }
     publish(player,run);
 }
 module.exports = {command, tick, sheltered};

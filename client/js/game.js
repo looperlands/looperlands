@@ -6327,6 +6327,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 var self = this;
                 this.penguinCrossing?.close({rearm: false});
                 this.arcadeSession?.close({resumeMusic: false, rearm: false});
+                if (this.turtleSurfer) window.LooperHighscores.close('turtlesurfer.gates');
                 this.turtleSurfer = null;
                 this.renderer.setExtensionData?.('turtle-surfer', null);
                 this.mapId = mapId;
@@ -10123,7 +10124,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     }
 
                     if (entity.id === self.player.id && trigger.minigame && !this.minigameLoaded) {
-                        const prompt = $("#minigameprompt").removeAttr('style').off();
+                        const prompt = $("#minigameprompt").removeAttr('style').off().attr('data-minigame', trigger.minigame);
                         if (trigger.promptAnchor) {
                             this.positionMinigamePrompt(prompt, trigger.promptAnchor);
                             prompt.css('translate', '-50% calc(-100% - 4px)');

@@ -57,7 +57,9 @@ test('mount requires the berth and finishes at a walkable dock tile on dismount 
     Ride.command(player,'mount');
     expect(player.turtleRide).toBeFalsy();
     player.x = 39; player.y = 274;
-    Ride.command(player,'mount');
+    const platform = {recordMinigameScore:jest.fn().mockResolvedValue({accepted:true})};
+    player.nftId = 'reef-rider';
+    Ride.command(player,'mount',platform);
     const run = player.turtleRide, gates = Course.gates(start);
     let time = run.lastTick;
     for (let tick=0; run.lap===1 && tick<1250; tick++) {
@@ -70,8 +72,13 @@ test('mount requires the berth and finishes at a walkable dock tile on dismount 
     expect(run).toMatchObject({phase:'riding',lap:2,passed:0,cleared:31});
     expect(Course.clockRate(2)).toBeGreaterThan(Course.clockRate(1));
     expect(Course.gates(start,2)[0].width).toBeLessThan(gates[0].width);
+    expect(platform.recordMinigameScore).not.toHaveBeenCalled();
+    Ride.command(player,'leave');
     Ride.command(player,'leave');
     Ride.tick(player,time+400);
+    expect(platform.recordMinigameScore.mock.calls).toEqual([
+        ['turtlesurfer.gates',expect.stringMatching(/^[0-9a-f-]{36}$/),player.nftId,31]
+    ]);
 
     expect(player).toMatchObject({x:39,y:274,turtleRide:null});
 });
@@ -104,4 +111,28 @@ test('a clean crossing breaks the miss streak, and three consecutive misses end 
         expect(run.phase).toBe(index===5 ? 'missed' : 'riding');
     }
     expect(run.cleared).toBe(1);
+});
+
+test('the last missed gate and a wipeout each settle once with their own run ID, only after a clear', () => {
+    const player = playerAt(39,274), platform = {recordMinigameScore:jest.fn().mockResolvedValue({accepted:true})};
+    player.nftId = 'reef-rider';
+    for (const phase of ['missed','wipeout']) {
+        Ride.command(player,'mount',platform);
+        const run = player.turtleRide;
+        Object.assign(run,{cleared:2,passed:4,seconds:Course.gates(start)[4].seconds-.02,roll:-.7,misses:2});
+        if (phase === 'wipeout') Object.assign(run,{roll:1,edge:1,lean:1});
+        Ride.tick(player,run.lastTick+100);
+        expect(run.phase).toBe(phase);
+        Ride.command(player,'leave');
+        Ride.tick(player,run.lastTick+100);
+        player.turtleRide = null;
+        player.setPosition(39,274);
+    }
+    Ride.command(player,'mount',platform);
+    Ride.command(player,'leave');
+    const calls = platform.recordMinigameScore.mock.calls;
+    expect(calls.map(([board,,looper,gates])=>[board,looper,gates])).toEqual([
+        ['turtlesurfer.gates',player.nftId,2], ['turtlesurfer.gates',player.nftId,2]
+    ]);
+    expect(calls[0][1]).not.toBe(calls[1][1]);
 });
