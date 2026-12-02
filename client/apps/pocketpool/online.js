@@ -17,7 +17,7 @@ window.poolConnection = function (onEvent) {
             const {io} = await import('/socket.io/socket.io.esm.min.js');
             if (attempt !== generation) return;
             socket = io('/pocketpool', {auth:{name}, autoConnect:false, reconnection:false, forceNew:true, timeout:6000});
-            for (const type of ['waiting', 'table', 'shot', 'rematch-offer', 'chat', 'chat-delay']) {
+            for (const type of ['waiting', 'table', 'aim', 'shot', 'rematch-offer', 'chat', 'chat-delay']) {
                 socket.on(type, payload => onEvent(type, payload));
             }
             function unavailable(reason) { leave(); onEvent(reason); }

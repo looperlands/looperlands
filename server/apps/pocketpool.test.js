@@ -117,3 +117,19 @@ test('chat is scoped to the current human pair and attributed to the sending sea
     first.send('chat', 'Anyone here?');
     expect(first.last()[1].opponent).toBe('CPU');
 });
+
+test('only the current human shooter can preview a cue on the resting table', () => {
+    const join = publicTable(), a = join(), b = join();
+    const aim = {angle:0.4, power:0.6, revision:0};
+    b.send('aim', aim);
+    a.send('aim', {...aim, revision:1});
+    a.send('aim', {...aim, power:NaN});
+    expect(a.last()[0]).toBe('table');
+    expect(b.last()[0]).toBe('table');
+    a.send('aim', aim);
+    expect(b.last()).toEqual(['aim', aim]);
+    a.send('shoot', aim);
+    a.send('aim', aim);
+    expect(b.last()[0]).toBe('shot');
+    a.disconnect();
+});

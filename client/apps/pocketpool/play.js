@@ -61,8 +61,23 @@
         message.value = '';
         message.focus();
     });
+    let opponentAim, aimTimer, lastAim;
+    function shareAim() {
+        aimTimer = null;
+        if (seating !== 'match' || cpuOpponent || !canShoot()) return;
+        const strength = Number(power.value)/100;
+        if (lastAim?.angle === angle && lastAim.power === strength) return;
+        lastAim = {revision, angle, power:strength};
+        online.send('aim', lastAim);
+    }
     function paint() {
-        draw(game, angle, Number(power.value)/100, canShoot());
+        const mine = canShoot();
+        if (mine && seating === 'match' && !cpuOpponent && !aimTimer) aimTimer = setTimeout(shareAim, 50);
+        if (opponentAim && !pending && game.phase === 'aim' && game.turn !== seat) {
+            draw(game, opponentAim.angle, opponentAim.power, true);
+        } else {
+            draw(game, angle, Number(power.value)/100, mine);
+        }
     }
     function canShoot() {
         return game.phase === 'aim' && (seating !== 'match' || (game.turn === seat && !pending));
@@ -153,6 +168,13 @@
         else { reset(); canvas.focus(); }
     });
     function receive(type, payload) {
+        if (type === 'aim') {
+            if (seating === 'match' && !pending && game.turn !== seat && payload.revision === revision) {
+                opponentAim = payload;
+                paint();
+            }
+            return;
+        }
         if (type === 'chat' || type === 'chat-delay') {
             if (chat.hidden) return;
             const line = document.createElement('p');
@@ -162,6 +184,9 @@
             messages.scrollTop = messages.scrollHeight;
             return;
         }
+        opponentAim = lastAim = null;
+        clearTimeout(aimTimer);
+        aimTimer = null;
         stopCharging(true);
         if (type === 'table') {
             if (!practice) practice = {game, angle, power:power.value, run};

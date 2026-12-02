@@ -80,6 +80,16 @@ function installPocketPool(io) {
             match.players.push(cpuSeat);
             publish(match);
         });
+        let aimWindow = 0, aimCount = 0;
+        socket.on('aim', input => {
+            const peer = match.players[1-match.game.turn];
+            if (!peer || peer === cpuSeat || match.players[match.game.turn] !== socket ||
+                match.timer || match.game.phase !== 'aim' || input?.revision !== match.revision ||
+                !Number.isFinite(input.angle) || !Number.isFinite(input.power) || input.power < 0.05 || input.power > 1) return;
+            const now = Date.now();
+            if (now - aimWindow >= 1000) { aimWindow = now; aimCount = 0; }
+            if (++aimCount <= 40) peer.emit('aim', {revision:match.revision, angle:input.angle, power:input.power});
+        });
         socket.on('shoot', input => shoot(match, socket, input));
         socket.on('rematch', () => {
             const seat = match.players.indexOf(socket);
