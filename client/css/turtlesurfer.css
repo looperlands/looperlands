@@ -14,7 +14,8 @@
 #turtle-surf button { background: #20494b; color: #fff0c8; border: 1px solid #8cc4b4; padding: 6px 9px; font: inherit; cursor: pointer; touch-action: none }
 #turtle-surf button:active { background: #40675c }
 #turtle-surf .surf-balance { position: relative; margin: 10px 0 7px; height: 8px; background: linear-gradient(90deg,#d36651 0 10%,#d1af69 10% 27%,#67b998 27% 73%,#d1af69 73% 90%,#d36651 90%); border: 1px solid #142f38 }
-#turtle-surf i { position: absolute; bottom: -3px; left: 50%; width: 4px; height: 14px; transform: translateX(-50%); background: #fff4d9; border: 1px solid #302c35 }
+#turtle-surf .surf-target { position: absolute; top: -2px; bottom: -2px; background: #e8ffc5; outline: 1px solid #163f41 }
+#turtle-surf i { position: absolute; bottom: -3px; left: 50%; width: 4px; height: 14px; transform: translateX(-50%); background: #23465a; border: 1px solid #fff4d9 }
 #turtle-surf.tipping .surf-balance { outline: 2px solid #ff7c68 }
 #turtle-surf output { display: block; min-height: 1.2em; margin: 5px 0 8px }
 #turtle-surf nav button { min-width: 42%; min-height: 38px }

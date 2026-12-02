@@ -10,27 +10,30 @@ function sheltered(player, mob) {
 }
 
 function publish(player, run) {
-    const state = {phase:run.phase, x:run.x, y:run.y, seconds:run.seconds,
-        roll:run.roll, cleared:run.cleared, passed:run.passed, clean:run.clean};
+    const state = {phase:run.phase, lap:run.lap, x:run.x, y:run.y, seconds:run.seconds,
+        roll:run.roll, cleared:run.cleared, passed:run.passed, clean:run.clean, misses:run.misses};
     const packet = [Types.Messages.TURTLE_SURF, player.id, state];
     player.broadcast({serialize: () => packet}, false);
 }
 
-function end(player, phase) {
-    const run = player.turtleRide;
-    if (!run) return;
-    player.turtleRide = null;
-    run.phase = phase;
-    run.x = player.x;
-    run.y = player.y;
-    publish(player, run);
+function returnToDock(player, run) {
+    player.setPosition(run.dock.x,run.dock.y);
+    player.zone_callback();
+    player.turtleRide=null;
+    Object.assign(run,run.dock,{phase:'left'});
+    publish(player,run);
     player.server.combat?.teleport(player);
 }
 
 function command(player, action) {
     const run = player.turtleRide;
     if (run) {
-        if (action === 'leave') end(player, 'left');
+        if (run.phase !== 'riding') return;
+        if (action === 'leave') {
+            run.phase='exiting';
+            run.transitionUntil=Date.now()+320;
+            publish(player,run);
+        }
         else if (action === 'left' || action === 'right' || action === 'steady') {
             run.lean = action === 'left' ? -1 : Number(action === 'right');
         }
@@ -63,18 +66,23 @@ function tick(player, now) {
     }
     const dt = Math.min(.25, (now - run.lastTick) / 1000);
     run.lastTick = now;
+    if (run.phase !== 'riding') {
+        if (now < run.transitionUntil) return;
+        if (run.phase === 'exiting') returnToDock(player,run);
+        else {
+            // The scripted bite uses the same death, despawn and revive path as field damage.
+            player.applyDamage({type:'hazard',kind:SHARKBOSS,name:'a reef shark'},player.hitPoints);
+        }
+        return;
+    }
     Course.advance(run, dt);
     const x = Math.round(run.x), y = Math.round(run.y);
-    if (!player.server.isValidPosition(x, y)) { end(player, 'left'); return; }
+    if (!player.server.isValidPosition(x, y)) { returnToDock(player,run); return; }
     if (x !== player.x || y !== player.y) {
         player.setPosition(x, y);
         player.zone_callback();
     }
-    if (run.phase === 'finish') {
-        player.setPosition(run.dock.x, run.dock.y);
-        player.zone_callback();
-    }
-    if (run.phase !== 'riding') end(player, run.phase);
-    else publish(player, run);
+    if (run.phase !== 'riding') run.transitionUntil=now+360;
+    publish(player,run);
 }
 module.exports = {command, tick, sheltered};

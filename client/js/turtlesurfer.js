@@ -5,7 +5,8 @@ define(['../../shared/js/turtlesurf'], function (Course) {
             this.game = game;
             this.berth = berth;
             this.start = Course.launch(berth);
-            this.gates = Course.gates(this.start);
+            this.gateLap = 0;
+            this.bites = new Map();
             this.riders = new Map();
             game.renderer.registerExtension('turtle-surfer-worker.js');
         }
@@ -29,32 +30,60 @@ define(['../../shared/js/turtlesurf'], function (Course) {
                 return;
             }
             const previous = this.riders.get(id);
+            const now = performance.now(), worldTime = game.currentTime;
+            const dissolveTime = game.app.settings.getReducedMotion() ? 120 : 320;
+            if (state.phase === 'exiting') {
+                if (previous) previous.exiting = {startedAt:worldTime,duration:dissolveTime,incoming:false};
+                return;
+            }
+            const origin = {x:actor.x,y:actor.y};
             if (!previous) { actor.disengage(); actor.cancelPath(); }
             const x = Math.round(state.x), y = Math.round(state.y);
             if (actor.gridX !== x || actor.gridY !== y) game.makeCharacterTeleportTo(actor, x, y);
             if (state.phase !== 'riding') {
                 this.riders.delete(id);
                 actor.surfPose = null;
-                if (local) {
-                    this.close();
-                    if (state.phase === 'finish') game.showNotification(state.cleared === Course.gateCount ?
-                        'Perfect surf! All six gates cleared.' : 'Back at the pier! ' + state.cleared + ' of ' + Course.gateCount + ' gates cleared.');
-                    if (state.phase === 'wipeout') game.showNotification('Splash! Swim back to the turtle for another run.');
-                    if (!this.berth.contains(actor)) actor.triggerArea = null;
+                if (state.phase === 'left') {
+                    actor.pixelDissolve = {startedAt:worldTime,duration:dissolveTime,incoming:true};
+                    if (local) {
+                        this.close();
+                        game.showNotification('Back at the dock · Lap ' + state.lap + ' · ' + state.cleared + ' gates cleared');
+                    }
+                } else {
+                    this.bites.set(id,{x:actor.x,y:actor.y,at:now});
+                    if (local) {
+                        this.hud.textContent = 'Shark strike!';
+                        this.callout.textContent = (state.phase === 'missed' ? 'Three missed gates' : 'Wipeout') +
+                            ' · Lap ' + state.lap + ' · ' + state.cleared + ' gates cleared';
+                    }
                 }
                 return;
             }
-            const now = performance.now();
-            this.riders.set(id, {actor, state, from:previous?.state || state, received:now});
+            const boarding = previous ? previous.boarding : state.seconds < -2 && state.lap === 1 ?
+                {...origin,startedAt:worldTime,duration:dissolveTime} : null;
+            this.riders.set(id, {actor,state,from:previous?.state || state,received:now,boarding});
             if (local) {
                 if (!this.dialog?.open) this.open();
+                if (this.gateLap !== state.lap) {
+                    this.gateLap = state.lap;
+                    this.gates = Course.gates(this.start,state.lap);
+                    if (state.lap > 1) this.callout.textContent = 'Lap ' + state.lap + ' · Faster water, narrower gates';
+                }
                 const passed = state.passed;
                 if (passed !== previous?.state.passed && passed) {
-                    this.callout.textContent = state.clean ? 'Clean gate!' : 'Wide of the gate';
+                    this.callout.textContent = state.clean ? 'Clean gate!' : state.misses === 2 ? 'Two misses! Catch the next gate to stay on.' : 'Missed gate · 1 of 3';
                     if (state.clean) game.audioManager?.playSound('loot');
                 }
-                this.hud.textContent = state.seconds < 0 ? 'Hold the reins · ' + Math.ceil(-state.seconds) :
-                    'Gate ' + Math.min(Course.gateCount, passed + 1) + '/' + Course.gateCount + ' · ' + state.cleared + ' clear';
+                const gate = this.gates[passed];
+                this.section.textContent = 'Lap ' + state.lap + ' · ' + (gate?.section || 'Pier turn');
+                this.band.hidden = !gate;
+                if (gate) {
+                    this.band.style.left = (50 + 47*(gate.offset-gate.width)/Course.lane) + '%';
+                    this.band.style.width = (94*gate.width/Course.lane) + '%';
+                }
+                if (state.seconds < 0) this.hud.textContent = 'Hold the reins · ' + Math.ceil(-state.seconds);
+                else if (gate) this.hud.textContent = 'Gate ' + (passed+1) + '/' + Course.gateCount + ' · ' + ((gate.seconds-state.seconds)/Course.clockRate(state.lap)).toFixed(1) + 's';
+                else this.hud.textContent = state.cleared + '/' + Course.gateCount + ' clear';
                 this.needle.style.left = (50 + 47 * state.roll) + '%';
                 this.dialog.classList.toggle('tipping', Math.abs(state.roll) > .78);
             }
@@ -69,9 +98,11 @@ define(['../../shared/js/turtlesurf'], function (Course) {
             if (game.player.isFishing) game.stopFishing();
             const dialog = this.dialog = document.getElementById('turtle-surf');
             this.hud = dialog.querySelector('strong');
+            this.section = dialog.querySelector('header span');
+            this.band = dialog.querySelector('.surf-target');
             this.needle = dialog.querySelector('i');
             this.callout = dialog.querySelector('output');
-            this.callout.textContent = 'Use ← → or A/D to lean. Thread the flags and keep your balance.';
+            this.callout.textContent = 'Lean with ← → or A/D. Hit the bright band as you pass each gate.';
             this.controls = new AbortController();
             const listen = (target, type, fn) => target.addEventListener(type, fn, {signal:this.controls.signal});
             const lean = value => {
@@ -98,6 +129,7 @@ define(['../../shared/js/turtlesurf'], function (Course) {
             listen(window,'blur',() => lean(0));
             listen(dialog,'cancel',event => {event.preventDefault(); this.send('leave');});
             listen(dialog.querySelector('[data-leave]'),'click',() => this.send('leave'));
+            this.gateLap = 0;
             this.lean = 0;
             dialog.showModal();
             dialog.focus();
@@ -129,24 +161,42 @@ define(['../../shared/js/turtlesurf'], function (Course) {
                 }
                 const blend = Math.min(1, (now-rider.received)/85);
                 const x = (from.x + (state.x-from.x)*blend)*16, y = (from.y + (state.y-from.y)*blend)*16;
-                const progress = Math.max(0, state.seconds / Course.duration);
-                const here = Course.point(this.start, progress);
-                const ahead = Course.point(this.start, progress + .001);
-                const dx = ahead.x - here.x, dy = ahead.y - here.y;
+                const seconds = from.seconds + (state.seconds-from.seconds)*blend;
+                const {dx,dy,speed} = Course.frame(this.start, from.lap===state.lap ? seconds : state.seconds, state.lap);
                 const facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? Types.Orientations.RIGHT : Types.Orientations.LEFT) :
                     (dy > 0 ? Types.Orientations.DOWN : Types.Orientations.UP);
                 if (actor.orientation !== facing || !actor.currentAnimation?.name?.startsWith('idle')) actor.idle(facing);
-                actor.surfPose = {x:x+state.roll*3, y:y-6};
-                turtles.push({x,y,angle:Math.round(Math.atan2(-dx,dy)/(Math.PI/8))*(Math.PI/8),roll:state.roll,rider:true});
+                actor.surfPose = {x:x-dy*state.roll*3, y:y+dx*state.roll*3-6};
+                const boarding = rider.boarding;
+                if (boarding) {
+                    const age = game.currentTime-boarding.startedAt;
+                    if (age < boarding.duration) {
+                        actor.surfPose = {...boarding,dissolve:{startedAt:boarding.startedAt,duration:boarding.duration,incoming:false}};
+                    } else if (age < 2*boarding.duration) {
+                        actor.surfPose.dissolve = {startedAt:boarding.startedAt+boarding.duration,duration:boarding.duration,incoming:true};
+                    } else rider.boarding = null;
+                }
+                if (rider.exiting) actor.surfPose.dissolve = rider.exiting;
+                if (actor === game.player) {
+                    const lead = Math.min(1,Math.max(0,seconds),Course.duration-seconds) * speed * 9;
+                    this.viewPoint = {x:actor.surfPose.x+dx*lead,y:actor.surfPose.y+dy*lead};
+                }
+                turtles.push({x,y,angle:Math.round(Math.atan2(-dx,dy)/(Math.PI/8))*(Math.PI/8),roll:state.roll,rider:true,speed});
             }
             const run = this.riders.get(game.playerId)?.state;
             if (!run) turtles.push({x:this.start.x*16, y:this.start.y*16});
-            game.renderer.setExtensionData('turtle-surfer',{turtles, gates:run ? this.gates.slice(run.passed,run.passed+2) : [],
+            const bites=[];
+            for (const [id,bite] of this.bites) {
+                const age=now-bite.at;
+                if (age>600) this.bites.delete(id);
+                else bites.push({...bite,progress:age/600});
+            }
+            game.renderer.setExtensionData('turtle-surfer',{turtles,bites,gates:run && this.gates ? this.gates.slice(run.passed,run.passed+2) : [],
                 frame:Math.floor(now/180)%4});
         }
 
         updateView() {
-            this.game.renderer.camera.follow(this.game.player.surfPose || this.game.player);
+            this.game.renderer.camera.follow(this.viewPoint || this.game.player);
         }
     }
     return TurtleSurfer;

@@ -7567,6 +7567,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         self.player.pixelDissolve = {startedAt: self.currentTime, duration: self.app.settings.getReducedMotion() ? 120 : 1000, incoming: true};
                         self.app.hideDeath();
                         self.audioManager.playSound("revive");
+                        if (self.turtleSurfer?.berth.contains(self.player)) self.handleTrigger(self.turtleSurfer.berth,self.player);
                         self.app.initEquipmentIcons();
                         self.renderStatistics();
                         return;
@@ -7914,10 +7915,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.player.onDeath(function () {
+                        const surfDeath = !!self.turtleSurfer && self.arcadeSession === self.turtleSurfer;
                         self.penguinCrossing?.close({rearm: false});
                         self.app.fishingCatch?.clear();
                         self.arcadeSession?.close({resumeMusic: false, rearm: false});
-                        self.beginPlayerDeath();
+                        self.beginPlayerDeath(surfDeath);
                     });
 
                     self.player.onHasMoved(function (player) {
@@ -10581,7 +10583,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
             },
 
-            beginPlayerDeath: function () {
+            beginPlayerDeath: function (autoRevive = false) {
                 this.cancelAvatarAppearance?.(this.player);
                 this.audioManager?.soundscape?.clear();
                 const player = this.player;
@@ -10623,7 +10625,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.playerDeathTimer = setTimeout(() => {
                     this.removeEntity(player);
                     this.deathReady = true;
-                    if (!this.disconnected) this.playerdeath_callback();
+                    if (this.disconnected) return;
+                    if (!autoRevive || !this.restart()) this.playerdeath_callback();
                 }, duration);
             },
 

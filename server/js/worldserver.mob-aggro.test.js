@@ -165,6 +165,8 @@ test('boarding drops pursuing sharks, keeps other enemies and permits shark aggr
     world.handleMobHate(shark.id,rider.id,5);
     expect(shark.target).toBeNull();
     require('./turtlesurfer').command(rider,'leave');
+    rider.zone_callback = jest.fn();
+    require('./turtlesurfer').tick(rider,Date.now()+400);
     world.handleMobHate(shark.id,rider.id,5);
     expect(shark.target).toBe(rider.id);
 });
