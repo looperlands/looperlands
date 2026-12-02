@@ -36,8 +36,8 @@ define(function() {
             }
 
             const id = ++this.nextId;
-            const info = new DamageInfo(id, value, x, y, COMBAT_TEXT_DURATION, type);
-            if (combat || type === 'xp' || type === 'combo' || type === 'comboPraise') {
+            const info = new DamageInfo(id, value, x, y, type === 'waveClock' ? 950 : COMBAT_TEXT_DURATION, type);
+            if (combat || type === 'waveClock' || type === 'xp' || type === 'combo' || type === 'comboPraise') {
                 // Animated combat and XP labels share lanes to keep bursts readable.
                 const previous = this.damageLanes[targetKey];
                 const lane = previous && time - previous.time < COMBAT_TEXT_DURATION ? previous.lane + 1 : 0;
@@ -132,6 +132,7 @@ define(function() {
 
 
     var damageInfoColors = {
+        "waveClock": {fill:"#ffe195",stroke:"#422d24"},
         "received": {
             fill: "rgb(255, 50, 50)",
             stroke: "#481c24"

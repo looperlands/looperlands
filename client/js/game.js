@@ -7629,6 +7629,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     self.player.onCheckAggro(function () {
                         if (self.player.surfPose) return;
                         self.forEachMob(function (mob) {
+                            if (self.beachWaves?.scenery.has(mob.id)) return;
                             let aggroRange = Math.floor(mob.aggroRange / self.player.stealth);
                             if (mob.isAggressive
                                 && (!mob.isFriendly || mob.breakFriendly(self.player))
@@ -9148,6 +9149,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
              */
             makePlayerAttack: function (mob) {
                 if (this.player?.surfPose || this.scriptedSequence?.locked) return;
+                if (this.beachWaves?.scenery.has(mob.id)) {
+                    this.showNotification('Step outside the corners to fight ordinary mobs.');
+                    return;
+                }
                 if (this.combatPrototype?.select(mob)) return;
                 this.player.previousTarget = null;
                 this.player.disengage();
@@ -9910,6 +9915,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     } else if (entity instanceof Item) {
                         this.makePlayerGoToItem(entity);
                     } else if (entity instanceof Npc && !pos.keyboard) {
+                        if (this.beachWaves?.near() && this.beachWaves.talk(entity)) return;
                         if (this.player.isAdjacentNonDiagonal(entity) === false) {
                             this.makePlayerTalkTo(entity);
                         } else {
@@ -10752,7 +10758,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             updateBars: function () {
                 if (this.player && this.playerhp_callback) {
-                    if (this.beachWaves?.active) this.playerhp_callback(this.beachWaves.hp, this.beachWaves.maxHp);
+                    if (this.beachWaves?.active && !this.beachWaves.away) this.playerhp_callback(this.beachWaves.hp, this.beachWaves.maxHp);
                     else this.playerhp_callback(this.player.hitPoints, this.player.maxHitPoints);
                 }
             },
