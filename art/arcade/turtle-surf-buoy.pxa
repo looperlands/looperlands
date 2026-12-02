@@ -1,0 +1,32 @@
+PXA 2
+SIZE 12 20
+NAME "Reef gate pennant"
+PAL #193644 #317775 #71cbb8 #ddecb3 #ffe9a4 #e79c50 #e35d50 #aa4852
+LAYER marker "Buoy" 1 0
+OUTLINE 0
+PART float 10 5
+ELLIPSE 0 0 10 5 1
+RECT 1 1 8 2 2
+RECT 2 1 3 1 3
+ENDPART
+PART post 2 12
+RECT 0 0 2 12 5
+RECT 0 0 1 12 4
+ENDPART
+PART flag 7 6
+SPAN 0 0 666
+SPAN 0 1 664666
+SPAN 0 2 6444666
+SPAN 0 3 664677
+SPAN 0 4 6777
+ENDPART
+ANIM idle "Float" 4
+FRAME f0 250 CLEAR
+CEL marker
+USE base float 1 14
+USE mast post 4 3
+USE cloth flag 5 3
+BONE base marker base PARENT -
+BONE mast marker mast PARENT base
+BONE pennant marker cloth PARENT mast
+END

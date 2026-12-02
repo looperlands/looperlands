@@ -1,11 +1,11 @@
 define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animation', 'sprite', 'tile',
         'warrior', 'gameclient', 'audio', 'updater', 'transition', 'combatfeedback', 'toolimpactfeedback',
         'item', 'mob', 'npc', 'player', 'character', 'chest', 'mobs', 'exceptions', 'fieldeffect', 'config', 'float', 'projectile', 'tileactions',
-        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', '../../shared/js/gametypes', '../../shared/js/altnames'],
+        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', '../../shared/js/gametypes', '../../shared/js/altnames'],
 
     function (FootstepFeedback, InfoManager, BubbleManager, Renderer, Mapx, Animation, Sprite, AnimatedTile,
               Warrior, GameClient, AudioManager, Updater, Transition, CombatFeedback, ToolImpactFeedback,
-              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase) {
+              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer) {
         var Game = Class.extend({
             init: function (app) {
                 this.app = app;
@@ -6327,6 +6327,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 var self = this;
                 this.penguinCrossing?.close({rearm: false});
                 this.arcadeSession?.close({resumeMusic: false, rearm: false});
+                if (this.turtleSurfer) window.LooperHighscores.close('turtlesurfer.gates');
+                this.turtleSurfer = null;
+                this.renderer.setExtensionData?.('turtle-surfer', null);
                 this.mapId = mapId;
                 this.tileStageRevisions = {};
                 this.combatFeedback.clear();
@@ -6347,6 +6350,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                 map.ready(function () {
                     if (self.map !== map) return;
+                    const berth = Object.values(map.triggers || {}).find(t => t.minigame === 'turtlesurfer');
+                    if (berth) self.turtleSurfer = new TurtleSurfer(self, berth);
                     console.log("Map loaded.");
                     var tilesetIndex = self.renderer.upscaledRendering ? 0 : self.renderer.scale - 1;
                     self.renderer.setTileset(map.tilesets[tilesetIndex]);
@@ -7271,6 +7276,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     this.updater.update();
                     this.footstepFeedback?.render(this.renderer, this.currentTime);
                     this.scriptedSequence?.tick(this.currentTime);
+                    this.turtleSurfer?.render();
                     if (this.arcadeSession?.updateView) this.arcadeSession.updateView(this.currentTime);
                     else if (this.penguinCrossing?.active) this.penguinCrossing.updateView();
                     else if (this.canUseCenteredCamera() && !this.scriptedSequence?.cameraActive) {
@@ -7423,6 +7429,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     connecting = false; // always in dispatcher mode in the build version
 
                 this.client = new GameClient(this.host, this.port, this.protocol, this.sessionId, this.mapId);
+                this.client.surfState = (id, state) => self.turtleSurfer?.receive(id, state);
                 this.client.sequencePlayer = this.scriptedSequence;
                 this.client.isRecovering = this.app.clientUpdates?.recovering;
                 if (this.client.isRecovering) this.app.clientUpdates.recoveryStatus('Reconnecting to the game server…');
@@ -7561,6 +7568,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         self.player.pixelDissolve = {startedAt: self.currentTime, duration: self.app.settings.getReducedMotion() ? 120 : 1000, incoming: true};
                         self.app.hideDeath();
                         self.audioManager.playSound("revive");
+                        if (self.turtleSurfer?.berth.contains(self.player)) {
+                            self.turtleSurfer.backAtDock();
+                            self.handleTrigger(self.turtleSurfer.berth,self.player);
+                        }
                         self.app.initEquipmentIcons();
                         self.renderStatistics();
                         return;
@@ -7609,6 +7620,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.player.onCheckAggro(function () {
+                        if (self.player.surfPose) return;
                         self.forEachMob(function (mob) {
                             let aggroRange = Math.floor(mob.aggroRange / self.player.stealth);
                             if (mob.isAggressive
@@ -7907,10 +7919,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.player.onDeath(function () {
+                        const surfDeath = !!self.turtleSurfer && self.arcadeSession === self.turtleSurfer;
                         self.penguinCrossing?.close({rearm: false});
                         self.app.fishingCatch?.clear();
                         self.arcadeSession?.close({resumeMusic: false, rearm: false});
-                        self.beginPlayerDeath();
+                        self.beginPlayerDeath(surfDeath);
                     });
 
                     self.player.onHasMoved(function (player) {
@@ -9124,7 +9137,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
              *
              */
             makePlayerAttack: function (mob) {
-                if (this.scriptedSequence?.locked) return;
+                if (this.player?.surfPose || this.scriptedSequence?.locked) return;
                 if (this.combatPrototype?.select(mob)) return;
                 this.player.previousTarget = null;
                 this.player.disengage();
@@ -10111,7 +10124,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     }
 
                     if (entity.id === self.player.id && trigger.minigame && !this.minigameLoaded) {
-                        const prompt = $("#minigameprompt").removeAttr('style').off();
+                        const prompt = $("#minigameprompt").removeAttr('style').off().attr('data-minigame', trigger.minigame);
                         if (trigger.promptAnchor) {
                             this.positionMinigamePrompt(prompt, trigger.promptAnchor);
                             prompt.css('translate', '-50% calc(-100% - 4px)');
@@ -10144,7 +10157,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             self.showNotification(error.message || 'The arcade could not load. Please try again.');
                             rearm();
                         });
-                        const titles = {spaceowls: 'Space Owls', ufochase: 'Duckville UFO Chase', penguinglide: 'Penguin Glide', pocketpool: 'Pocket Pool'};
+                        const titles = {turtlesurfer: 'Turtle Surfer', spaceowls: 'Space Owls', ufochase: 'Duckville UFO Chase', penguinglide: 'Penguin Glide', pocketpool: 'Pocket Pool'};
                         prompt.attr('title', 'Play ' + (titles[trigger.minigame] || 'minigame'))
                             .addClass('active').one('click', launch);
                     }
@@ -10574,7 +10587,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
             },
 
-            beginPlayerDeath: function () {
+            beginPlayerDeath: function (autoRevive = false) {
                 this.cancelAvatarAppearance?.(this.player);
                 this.audioManager?.soundscape?.clear();
                 const player = this.player;
@@ -10616,7 +10629,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.playerDeathTimer = setTimeout(() => {
                     this.removeEntity(player);
                     this.deathReady = true;
-                    if (!this.disconnected) this.playerdeath_callback();
+                    if (this.disconnected) return;
+                    if (!autoRevive || !this.restart()) this.playerdeath_callback();
                 }, duration);
             },
 

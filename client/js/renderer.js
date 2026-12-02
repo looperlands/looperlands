@@ -449,6 +449,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
             },
     
             drawEntity: function(entity, pose) {
+                pose = entity.surfPose || pose;
                 const worldX = pose?.x ?? entity.x, worldY = pose?.y ?? entity.y;
                 const projectedAnimation = pose?.animation;
                 const orientation = projectedAnimation ? pose.orientation : entity.orientation;
@@ -529,7 +530,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         entityData.translateY = dy;
                     }
     
-                    const canHoldItem = entity instanceof Character && (!entity.isDead || entity.pixelDissolve) && entity.canHoldWeapon !== false;
+                    const canHoldItem = !entity.surfPose && entity instanceof Character && (!entity.isDead || entity.pixelDissolve) && entity.canHoldWeapon !== false;
                     const itemName = canHoldItem && (entity.actionToolName || (entity.hasWeapon() && entity.getWeaponName()));
                     const item = itemName && this.game.sprites[itemName];
                     const itemAnimations = item?.animationData;
@@ -546,7 +547,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     };
 
                     if(entity.isVisible()) {
-                        const hasContactShadow = entity.hasShadow();
+                        const hasContactShadow = !entity.surfPose && entity.hasShadow();
                         if(hasContactShadow) {
                             entityData.drawData.push({
                                 "id": shadow.id,
@@ -656,7 +657,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 this.game.worldFx?.decorate?.(entity, entityData, this.scale);
                 this.game.combatFeedback?.hitFeel?.decorate(entity, entityData, this.scale, this.game.currentTime);
                 const water = this.game.map?.waterSurfaces;
-                if (water && entity instanceof Character && anim && sprite && entity.isVisible() && !entity.isDead && !entityData.groundEffect) {
+                if (water && !entity.surfPose && entity instanceof Character && anim && sprite && entity.isVisible() && !entity.isDead && !entityData.groundEffect) {
                     const x = worldX + 8, y = worldY + 15, player = entity instanceof Player;
                     const mirror = this.game.map.waterReflections.reflectsActor(x, y);
                     if (mirror) entityData.waterMirror = true;

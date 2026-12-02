@@ -41,9 +41,9 @@ define(function() {
                 // Animated combat and XP labels share lanes to keep bursts readable.
                 const previous = this.damageLanes[targetKey];
                 const lane = previous && time - previous.time < COMBAT_TEXT_DURATION ? previous.lane + 1 : 0;
+                if (type === 'combo' && presentation.color) info.fillColor = presentation.color;
                 if (type === 'combo' && presentation.praise) {
                     if (this.game.app?.settings?.isCombatInfoVisible?.('comboPraise') !== false) info.praise = presentation.praise;
-                    info.fillColor = presentation.color || info.fillColor;
                     info.strokeColor = '#352137';
                 }
                 if (type !== 'comboPraise' && !counter) this.damageLanes[targetKey] = {lane: lane + (info.praise ? 1 : 0), time: time};

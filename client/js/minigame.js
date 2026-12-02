@@ -59,6 +59,11 @@ const MINIGAME_MENU =
  MINIGAME LOADER
 ****************/
 async function loadMinigame(minigame, app, options = {}) {
+    if (minigame === 'turtlesurfer') {
+        if (!app.turtleSurfer) throw new Error('The turtle is unavailable.');
+        $("#minigameprompt").removeClass("active").off();
+        return app.turtleSurfer.mount(options.onClose);
+    }
     if (minigame === 'penguinglide') {
         $("#minigameprompt").removeClass("active").off();
         if (!app.penguinCrossing) throw new Error('The Penguin Glide rink is unavailable.');

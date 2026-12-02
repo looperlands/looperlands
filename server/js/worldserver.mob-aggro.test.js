@@ -18,6 +18,7 @@ function setup() {
         './looperlandsplatformclient.js': {LooperLandsPlatformClient: function () {}},
         './quests/playereventbroker.js': {PlayerEventBroker: function () {}},
         './flows/worldeventbroker.js': {WorldEventBroker: function () {}},
+        './turtlesurfer': require('./turtlesurfer'),
         './localdooraccess': require('./localdooraccess'),
     };
     function load(file) {
@@ -149,4 +150,23 @@ test('door travel clears secondary hate without interrupting the player still be
     expect([mob.x, mob.y]).toEqual(position);
     expect(world.pushToAdjacentGroups).not.toHaveBeenCalled();
     expect(mob.returnTimeout).toBeNull();
+});
+
+test('boarding drops pursuing sharks, keeps other enemies and permits shark aggro again after dismount', () => {
+    const {world, addPlayer, addMob} = setup();
+    world.turtleBerth = {x:37,y:274,w:3,h:4};
+    const rider = addPlayer(1,39,274), rat = addMob(7), shark = addMob(8);
+    rider.isBot = () => false;
+    shark.kind = Types.Entities.M88NJAWS;
+    for (const mob of [rat,shark]) world.handleMobHate(mob.id,rider.id,5);
+    require('./turtlesurfer').command(rider,'mount');
+    expect(shark.target).toBeNull();
+    expect(rat.target).toBe(rider.id);
+    world.handleMobHate(shark.id,rider.id,5);
+    expect(shark.target).toBeNull();
+    require('./turtlesurfer').command(rider,'leave');
+    rider.zone_callback = jest.fn();
+    require('./turtlesurfer').tick(rider,Date.now()+400);
+    world.handleMobHate(shark.id,rider.id,5);
+    expect(shark.target).toBe(rider.id);
 });

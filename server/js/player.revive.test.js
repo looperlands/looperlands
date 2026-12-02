@@ -62,3 +62,15 @@ test('spawn flows wait for their handlers and are skipped if another death inter
     resolve(); await Promise.resolve();
     expect(player.playerEventBroker.spawnEvent).not.toHaveBeenCalled();
 });
+
+test('a surf revive uses the dock once and retains the ordinary checkpoint for later deaths', () => {
+    const {player}=setup();
+    player.revivePosition={x:39,y:274};
+    player.setPosition=(x,y)=>Object.assign(player,{x,y});
+    player.revive();
+    expect(player).toMatchObject({x:39,y:274,revivePosition:null});
+    expect(player.updatePosition).not.toHaveBeenCalled();
+    player.isDead=true;
+    player.revive();
+    expect(player).toMatchObject({x:12,y:20});
+});

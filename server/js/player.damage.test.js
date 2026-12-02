@@ -13,6 +13,7 @@ function setup(trait) {
         require: name => {
             if (name === '../../shared/js/gametypes') return Types;
             if (name === './message') return {Teleport:function(player){this.id=player.id;}};
+            if (name === './turtlesurfer') return require('./turtlesurfer');
             if (name === './properties') return {rat:{friendly:false}};
             if (name === './utils') return {distanceTo:()=>1};
             if (name === './format') return {check: () => true};
@@ -111,4 +112,22 @@ test('allow-all local sessions pass server-side NFT and trigger gates', async ()
             if (value === undefined) delete process.env[key]; else process.env[key] = value;
         }
     }
+});
+
+test('both hands on the reins blocks weapon actions and protects against M88N sharks only while mounted', async () => {
+    const {player, mob, world, receive} = setup();
+    Object.assign(player, {turtleRide:{}, hitPoints:100});
+    for (const action of ['ATTACK', 'HIT', 'SHOOT', 'EQUIP_INVENTORY']) {
+        await receive([Types.Messages[action], mob.id]);
+    }
+    expect(player.target).toBeFalsy();
+    expect(mob.receiveDamage).not.toHaveBeenCalled();
+    for (const kind of [Types.Entities.SHARKBOSS, Types.Entities.M88NJAWS]) player.handleHurt({kind}, 25);
+    expect(player.hitPoints).toBe(100);
+    player.handleHurt({kind:Types.Entities.RAT}, 10);
+    expect(player.hitPoints).toBe(90);
+    player.turtleRide = null;
+    player.handleHurt({kind:Types.Entities.SHARKBOSS}, 25);
+    expect(player.hitPoints).toBe(65);
+    expect(world.handleHurtEntity).toHaveBeenCalledTimes(2);
 });

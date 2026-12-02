@@ -14,7 +14,7 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             this.visibleEntities = new Set();
             this.resetPendingSpawns();
             this.deferredEntityActions = new Set([
-                Types.Messages.MOVE, Types.Messages.LOOTMOVE, Types.Messages.ATTACK,
+                Types.Messages.TURTLE_SURF, Types.Messages.MOVE, Types.Messages.LOOTMOVE, Types.Messages.ATTACK,
                 Types.Messages.TELEPORT, Types.Messages.EQUIP, Types.Messages.NPC_STATE,
                 Types.Messages.MOBEXITCOMBAT, Types.Messages.PLAYER_TITLE, Types.Messages.PLAYER_TRAIL, Types.Messages.AVATAR_APPEARANCE
             ]);
@@ -26,6 +26,7 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             this.movement_callback = null;
         
             this.handlers = [];
+            this.handlers[Types.Messages.TURTLE_SURF] = data => this.surfState?.(data[1], data[2]);
             this.handlers[Types.Messages.WELCOME] = this.receiveWelcome;
             this.handlers[Types.Messages.MOVE] = this.receiveMove;
             this.handlers[Types.Messages.LOOTMOVE] = this.receiveLootMove;

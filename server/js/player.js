@@ -11,6 +11,7 @@ var cls = require("./lib/class"),
     dao = require('./dao.js'),
     AltNames = require("../../shared/js/altnames");
 
+const TurtleSurfer = require('./turtlesurfer');
 const discord = require('./discord.js');
 const chat = require("./chat.js");
 const {isHolidayCommand} = require('./holidaypreview');
@@ -116,6 +117,10 @@ module.exports = Player = Character.extend({
             if (action === Types.Messages.HELLO && message[4] === self.sessionId) self.revive();
             return;
         }
+
+        if (action === Types.Messages.TURTLE_SURF) return TurtleSurfer.command(self, message[1], platformClient);
+        if (self.turtleRide && ![Types.Messages.WHO, Types.Messages.ZONE, Types.Messages.HURT,
+            Types.Messages.CHAT, Types.Messages.CHAT_SEND, Types.Messages.CHAT_SYNC].includes(action)) return;
 
         if (action === Types.Messages.HELLO) {
             if (self.entering || self.server.server.clientReloads?.rebooting) return;
@@ -745,6 +750,7 @@ module.exports = Player = Character.extend({
     },
 
     handleHurt: function (mob, damage) {
+        if ((this.turtleRide && TurtleSurfer.sheltered(this, mob)) || mob?.turtleRide) return;
         if (mob && this.hitPoints > 0 && !this.invincible && !this.clientReloadPending) {
             if (damage === undefined) {
                 let level = this.getLevel();
@@ -769,30 +775,34 @@ module.exports = Player = Character.extend({
                 damage = damage * this.playerClassModifiers.meleeDamageTaken * damageDealtModifier;
                 damage = Math.round(damage);
             }
-            this.hitPoints -= damage;
-            this.server.handleHurtEntity(this, mob, damage);
-            //console.log(this.name, "Level " + level, "Armor level", this.armorLevel, "Total level", totalLevel, "Hitpoints", this.hitPoints);
+            this.applyDamage(mob, damage);
+        }
+    },
+
+    applyDamage: function (mob, damage) {
+        this.hitPoints -= damage;
+        if (this.hitPoints <= 0 && this.turtleRide) this.revivePosition = this.turtleRide.dock;
+        this.server.handleHurtEntity(this, mob, damage);
+
+        if (mob instanceof Player) {
+            mob.incrementNFTWeaponExperience(damage);
+        }
+
+        if (this.hitPoints <= 0) {
+            let kindString = Types.getKindAsString(mob.kind);
+            let killer = mob.type === 'hazard' ? (mob.name || 'a map hazard') : AltNames.getName(kindString);
 
             if (mob instanceof Player) {
-                mob.incrementNFTWeaponExperience(damage);
+                discord.sendMessage(`💀 **${this.name}** ganked by **${mob.name}**.`);
+                this.updatePVPStats(mob);
+            } else {
+                discord.sendMessage(`💀 **${this.name}** killed by *${killer}*.`);
             }
 
-            if (this.hitPoints <= 0) {
-                let kindString = Types.getKindAsString(mob.kind);
-                let killer = mob.type === 'hazard' ? (mob.name || 'a map hazard') : AltNames.getName(kindString);
-
-                if (mob instanceof Player) {
-                    discord.sendMessage(`💀 **${this.name}** ganked by **${mob.name}**.`);
-                    this.updatePVPStats(mob);
-                } else {
-                    discord.sendMessage(`💀 **${this.name}** killed by *${killer}*.`);
-                }
-
-                this.isDead = true;
-                cancelFishing(this);
-                if (this.loopringTimeout) {
-                    clearTimeout(this.loopringTimeout);
-                }
+            this.isDead = true;
+            cancelFishing(this);
+            if (this.loopringTimeout) {
+                clearTimeout(this.loopringTimeout);
             }
         }
     },
@@ -800,7 +810,11 @@ module.exports = Player = Character.extend({
     revive: function () {
         if (!this.hasEnteredGame || !this.isDead) return false;
         this.clearTarget();
-        this.updatePosition(); // The server chooses the last checkpoint or map start.
+        const checkpointId = this.revivePosition ? undefined : this.lastCheckpoint?.id;
+        if (this.revivePosition) {
+            this.setPosition(this.revivePosition.x, this.revivePosition.y);
+            this.revivePosition = null;
+        } else this.updatePosition();
         this.isDead = false;
         this.updateHitPoints();
         this.server.addEntity(this);
@@ -810,7 +824,7 @@ module.exports = Player = Character.extend({
         this.server.pushToggledLayersTo(this);
         this.server.pushTileStagesTo(this);
         this.startFlowPolling().then(() => {
-            if (!this.isDead) this.playerEventBroker.spawnEvent(this, this.lastCheckpoint?.id);
+            if (!this.isDead) this.playerEventBroker.spawnEvent(this, checkpointId);
         });
         return true;
     },
@@ -898,6 +912,7 @@ module.exports = Player = Character.extend({
     },
 
     destroy: function () {
+        this.turtleRide = null;
         var self = this;
 
         this.forEachAttacker(function (mob) {

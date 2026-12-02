@@ -170,3 +170,15 @@ test('death invalidates an outstanding movement worker reply before retaining th
     expect(player.followPath).not.toHaveBeenCalled();
     expect(player.path).toBeNull();
 });
+
+test('a surf death automatically requests its dock revive after the outgoing dissolve', () => {
+    jest.useFakeTimers(); sandbox.setTimeout=setTimeout; sandbox.clearTimeout=clearTimeout;
+    const {game,player}=setup();
+    game.beginPlayerDeath(true);
+    expect(player.pixelDissolve.incoming).toBe(false);
+    jest.advanceTimersByTime(999);
+    expect(game.sendHello).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1);
+    expect(game.sendHello).toHaveBeenCalledTimes(1);
+    expect(game.playerdeath_callback).not.toHaveBeenCalled();
+});
