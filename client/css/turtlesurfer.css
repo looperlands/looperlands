@@ -1,0 +1,20 @@
+#turtle-surf {
+    position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+    margin: 0; padding: 0; border: 0; background: transparent; color: #fff3cc;
+    font: 16px/1.2 GraphicPixel, monospace; touch-action: none;
+}
+#turtle-surf::backdrop { background: transparent }
+#turtle-surf section {
+    position: absolute; left: 50%; bottom: max(8%,env(safe-area-inset-bottom)); transform: translateX(-50%);
+    box-sizing: border-box; width: min(390px,95vw); padding: 10px 14px; background: #10373cf5;
+    border: 2px solid #70bba5; box-shadow: 0 4px #172b32; text-align: center;
+}
+#turtle-surf header, #turtle-surf nav { display: flex; justify-content: space-between; align-items: center; gap: 8px }
+#turtle-surf header span { color: #b7e0b4 }
+#turtle-surf button { background: #20494b; color: #fff0c8; border: 1px solid #8cc4b4; padding: 6px 9px; font: inherit; cursor: pointer; touch-action: none }
+#turtle-surf button:active { background: #40675c }
+#turtle-surf .surf-balance { position: relative; margin: 10px 0 7px; height: 8px; background: linear-gradient(90deg,#d36651 0 10%,#d1af69 10% 27%,#67b998 27% 73%,#d1af69 73% 90%,#d36651 90%); border: 1px solid #142f38 }
+#turtle-surf i { position: absolute; bottom: -3px; left: 50%; width: 4px; height: 14px; transform: translateX(-50%); background: #fff4d9; border: 1px solid #302c35 }
+#turtle-surf.tipping .surf-balance { outline: 2px solid #ff7c68 }
+#turtle-surf output { display: block; min-height: 1.2em; margin: 5px 0 8px }
+#turtle-surf nav button { min-width: 42%; min-height: 38px }

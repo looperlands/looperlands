@@ -140,7 +140,7 @@ define(function () {
 
         canTechnique() {
             const {player} = this.game, state = this.techniqueState(), now = this.now();
-            if (!this.enabled || !state || now < state.lockUntil) return false;
+            if (!this.enabled || !state || player.surfPose || now < state.lockUntil) return false;
             const opening = state.combo && now <= state.comboUntil;
             // Buffer a press just before impact, but only after leaving the warned lane.
             const early = !state.combo && (state.phase === 'lunge'
@@ -223,7 +223,7 @@ define(function () {
         }
 
         reportPosition() {
-            if (!this.enabled || !this.state) return;
+            if (!this.enabled || !this.state || this.game.player?.surfPose) return;
             const player = this.game.player;
             const next = player.isMoving() && player.nextGridX >= 0 && player.nextGridY >= 0
                 && (player.nextGridX !== player.gridX || player.nextGridY !== player.gridY)

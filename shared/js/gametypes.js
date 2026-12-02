@@ -71,7 +71,8 @@ Types = {
         PLAYER_TRAIL: 68,
         PIXEL_FX: 69,
         AVATAR_APPEARANCE: 70,
-        FISHING_CATCH: 71
+        FISHING_CATCH: 71,
+        TURTLE_SURF: 72
     },
 
     Entities: {

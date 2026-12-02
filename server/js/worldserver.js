@@ -19,6 +19,7 @@ var cls = require("./lib/class"),
     dao = require("./dao.js"),
     discord = require("./discord.js"),
     Fieldeffect = require('./fieldeffect');
+const TurtleSurfer = require('./turtlesurfer');
 const quests = require("./quests/quests");
 const {NpcBehavior, loadConfig: loadNpcBehaviorConfig} = require('./npcbehavior');
 const {definitions} = require('./worlddefinitions');
@@ -256,6 +257,7 @@ module.exports = World = cls.Class.extend({
                 self.mobAreas.push(area);
             });
 
+            self.turtleBerth = Object.values(self.map.triggers || {}).find(t => t.minigame === 'turtlesurfer');
             // Create all trigger areas
             _.each(self.map.triggers, function (a) {
                 var area = new Area(a.id, a.x, a.y, a.w, a.h, self);
@@ -312,6 +314,10 @@ module.exports = World = cls.Class.extend({
             self.scenes?.tick();
             if (!self.npcBehavior) self.scenes?.sync(self);
             self.server.tileActionsController?.localSequences?.tick(self).catch(error => console.error('Interaction timer failed:', error.message));
+            if (self.turtleBerth) {
+                const now = Date.now();
+                self.forEachPlayer(player => TurtleSurfer.tick(player, now));
+            }
             self.combat?.tick();
             self.placedFx?.tick();
             self.processGroups();
@@ -752,7 +758,7 @@ module.exports = World = cls.Class.extend({
         var mob = this.getEntityById(mobId),
             player = this.getEntityById(playerId);
 
-        if (player && mob) {
+        if (player && mob && !(player.turtleRide && TurtleSurfer.sheltered(player, mob))) {
             mob.increaseHateFor(playerId, hatePoints);
             player.addHater(mob);
 
@@ -966,7 +972,7 @@ module.exports = World = cls.Class.extend({
         return false;
     },
 
-    handlePlayerVanish: function (player) {
+    releasePlayerAggro: function (player, matches = () => true) {
         var self = this,
             affectedMobs = {};
 
@@ -978,6 +984,7 @@ module.exports = World = cls.Class.extend({
         });
 
         _.each(affectedMobs, function (mob) {
+            if (!matches(mob)) return;
             var wasAttackingPlayer = mob.target === player.id;
             player.removeAttacker(mob);
             player.removeHater(mob);
@@ -991,7 +998,10 @@ module.exports = World = cls.Class.extend({
                 self.chooseMobTarget(mob);
             }
         });
+    },
 
+    handlePlayerVanish: function (player) {
+        this.releasePlayerAggro(player);
         if (this.handleEntityGroupMembership(player)) {
             this.pushToPreviousGroups(player, new Messages.Destroy(player));
         }

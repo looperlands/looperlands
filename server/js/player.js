@@ -11,6 +11,7 @@ var cls = require("./lib/class"),
     dao = require('./dao.js'),
     AltNames = require("../../shared/js/altnames");
 
+const TurtleSurfer = require('./turtlesurfer');
 const discord = require('./discord.js');
 const chat = require("./chat.js");
 const {isHolidayCommand} = require('./holidaypreview');
@@ -116,6 +117,10 @@ module.exports = Player = Character.extend({
             if (action === Types.Messages.HELLO && message[4] === self.sessionId) self.revive();
             return;
         }
+
+        if (action === Types.Messages.TURTLE_SURF) return TurtleSurfer.command(self, message[1]);
+        if (self.turtleRide && ![Types.Messages.WHO, Types.Messages.ZONE, Types.Messages.HURT,
+            Types.Messages.CHAT, Types.Messages.CHAT_SEND, Types.Messages.CHAT_SYNC].includes(action)) return;
 
         if (action === Types.Messages.HELLO) {
             if (self.entering || self.server.server.clientReloads?.rebooting) return;
@@ -745,6 +750,7 @@ module.exports = Player = Character.extend({
     },
 
     handleHurt: function (mob, damage) {
+        if ((this.turtleRide && TurtleSurfer.sheltered(this, mob)) || mob?.turtleRide) return;
         if (mob && this.hitPoints > 0 && !this.invincible && !this.clientReloadPending) {
             if (damage === undefined) {
                 let level = this.getLevel();
@@ -898,6 +904,7 @@ module.exports = Player = Character.extend({
     },
 
     destroy: function () {
+        this.turtleRide = null;
         var self = this;
 
         this.forEachAttacker(function (mob) {

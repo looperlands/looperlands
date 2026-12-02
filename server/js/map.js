@@ -313,6 +313,7 @@ module.exports = class Mapx {
                 y: trigger.y,
                 w: trigger.w,
                 h: trigger.h,
+                minigame: trigger.minigame,
                 trigger: trigger.trigger,
                 delay: trigger.delay
             };
