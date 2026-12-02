@@ -27,6 +27,11 @@
       <input id="power" type="range" min="5" max="100" step="1" value="65">
       <button id="shoot">Take shot <kbd>Enter</kbd></button>
     </div>
+    <section id="chat" aria-label="Table chat" hidden>
+      <h2>Table chat</h2>
+      <div id="messages" role="log" aria-label="Messages"></div>
+      <form><input id="message" aria-label="Message your opponent" placeholder="Message your opponent" maxlength="240" autocomplete="off"><button type="submit">Send</button></form>
+    </section>
     <p class="help">A/D or ←/→ aim <span>·</span> W/S or ↑/↓ power <span>·</span> Hold Space to charge, release to shoot</p>
   </main>
   <script src="../arcade-bridge.js"></script>

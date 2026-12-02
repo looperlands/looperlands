@@ -51,6 +51,16 @@
         if (scored === run && !result.hidden) showRackScore();
     });
 
+    const chat = document.querySelector('#chat'), messages = document.querySelector('#messages');
+    const message = document.querySelector('#message');
+    let playerName, opponent;
+    chat.querySelector('form').addEventListener('submit', event => {
+        event.preventDefault();
+        if (chat.hidden || !message.value.trim()) return;
+        online.send('chat', message.value.trim());
+        message.value = '';
+        message.focus();
+    });
     function paint() {
         draw(game, angle, Number(power.value)/100, canShoot());
     }
@@ -64,7 +74,7 @@
         status.textContent = game.message;
         shoot.disabled = power.disabled = !canShoot();
         if (match) {
-            seats.textContent = (cpuOpponent ? '2 / 2 · vs CPU · You play ' : '2 / 2 · You play ') + group(seat).toLowerCase() +
+            seats.textContent = ('2 / 2 · vs ' + opponent + ' · You play ') + group(seat).toLowerCase() +
                 (game.phase === 'finished' ? '' : game.turn === seat ? ' · Your turn' : cpuOpponent ? ' · CPU’s turn' : ' · Opponent’s turn');
         }
         for (const node of rack) {
@@ -79,7 +89,7 @@
             restart.disabled = match && rematch;
             result.querySelector('p').textContent = game.message;
             showRackScore();
-            if (!restart.disabled) restart.focus({preventScroll:true});
+            if (!restart.disabled && !chat.contains(document.activeElement)) restart.focus({preventScroll:true});
         }
         paint();
     }
@@ -143,6 +153,15 @@
         else { reset(); canvas.focus(); }
     });
     function receive(type, payload) {
+        if (type === 'chat' || type === 'chat-delay') {
+            if (chat.hidden) return;
+            const line = document.createElement('p');
+            line.textContent = type === 'chat-delay' ? 'Message not sent. Please wait a moment.' : (payload.seat === seat ? 'You' : opponent) + ': ' + payload.text;
+            messages.append(line);
+            if (messages.children.length > 50) messages.firstElementChild.remove();
+            messages.scrollTop = messages.scrollHeight;
+            return;
+        }
         stopCharging(true);
         if (type === 'table') {
             if (!practice) practice = {game, angle, power:power.value, run};
@@ -151,6 +170,7 @@
             seating = 'match';
             ({game, seat, revision} = payload);
             cpuOpponent = !!payload.cpu;
+            opponent = payload.opponent || (cpuOpponent ? 'CPU' : 'Player ' + (2-seat));
             pending = false;
             rematch = false;
             if (newRack) {
@@ -184,13 +204,18 @@
             };
             seats.textContent = labels[type];
         }
+        chat.hidden = seating !== 'match' || cpuOpponent;
+        if (chat.hidden) {
+            messages.replaceChildren();
+            message.value = '';
+        }
         cpu.hidden = seating !== 'waiting';
         mode.textContent = ['match','waiting','joining'].includes(seating) ? 'Play solo' : 'Join table';
         sync();
     }
     mode.addEventListener('click', () => {
         if (['match','waiting','joining'].includes(seating)) {online.leave(); receive('solo');}
-        else online.join();
+        else online.join(playerName);
         canvas.focus({preventScroll:true});
     });
     cpu.addEventListener('click', () => {online.send('add-cpu'); canvas.focus({preventScroll:true});});
@@ -214,6 +239,7 @@
     document.addEventListener('visibilitychange', () => {if (document.hidden) stopCharging(true);});
     document.addEventListener('pointerdown', () => stopCharging(true));
     document.addEventListener('keydown', event => {
+        if (chat.contains(event.target)) return;
         if (!canShoot() || event.altKey || event.ctrlKey || event.metaKey) return;
         if ((event.code === 'Space' || event.key === 'Enter') && event.target.closest('button:not(#shoot)')) return;
         if (event.code === 'Space') {
@@ -252,8 +278,9 @@
     });
     reset();
     document.querySelectorAll('#table-art, #ball-art').forEach(image => image.addEventListener('load', paint));
-    online.join();
     guest.connect({standaloneAvatar:false}).then(context => {
+        playerName = context.name;
+        online.join(playerName);
         highscores.hidden = !context.globalScores;
         if (game.phase === 'rolling' || (seating === 'match' && pending)) startRun();
         sound.setMuted(!!context.muted);

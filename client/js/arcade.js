@@ -81,7 +81,7 @@
         const cabinet = cabinets[cabinetId];
         if (active) return active;
         if (!game.player || game.player.isDead || game.disconnected) throw new Error('Return to the world before opening the arcade.');
-        const context = cabinet.avatar ? avatarContext(game, document.baseURI) : {muted: game.audioManager?.enabled === false};
+        const context = cabinet.avatar ? avatarContext(game, document.baseURI) : {name: String(game.player.name || '').slice(0, 40), muted: game.audioManager?.enabled === false};
         const highscores = window.LooperHighscores;
         context.globalScores = !!highscores;
         const sessions = new Map();

@@ -3,9 +3,9 @@ const {installPocketPool} = require('./pocketpool');
 function publicTable() {
     let connect;
     installPocketPool({of: () => ({on: (name, fn) => {connect = fn;}})});
-    return () => {
+    return name => {
         const listeners = {};
-        const socket = {events: [], on(name, fn) {listeners[name] = fn;},
+        const socket = {handshake:{auth:{name}}, events: [], on(name, fn) {listeners[name] = fn;},
             emit(name, payload) {this.events.push([name,structuredClone(payload)]);},
             send(name, data) {listeners[name]?.(data);},
             disconnect() {this.send('disconnect');},
@@ -101,4 +101,19 @@ test('the CPU plans a playable pot with the same physics as its opponent', () =>
     while(game.phase==='rolling') pool.tick(game);
     expect(game.balls.find(b => b.id===9).sunk).toBe(true);
     expect(game.turn).toBe(1);
+});
+
+test('chat is scoped to the current human pair and attributed to the sending seat', () => {
+    const join = publicTable(), first = join('River');
+    first.send('chat', 'waiting');
+    expect(first.last()[0]).toBe('waiting');
+    const second = join();
+    expect(second.last()[1].opponent).toBe('River');
+    second.send('chat', 'Nice shot!');
+    expect(first.last()).toEqual(['chat', {seat:1, text:'Nice shot!'}]);
+    expect(second.last()).toEqual(first.last());
+    second.disconnect();
+    first.send('add-cpu');
+    first.send('chat', 'Anyone here?');
+    expect(first.last()[1].opponent).toBe('CPU');
 });
