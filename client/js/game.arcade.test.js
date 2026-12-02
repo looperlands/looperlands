@@ -124,13 +124,17 @@ test('Duckville prompt tracks the cabinet as the camera moves and the render sca
     expect(f.prompt.style).toEqual({});
 });
 
-test.each([
+const cabinets = [
+    ['duckville', 'luckyfunkz', 1334, {x: 120, y: 140, w: 1, h: 1, promptAnchor: '121.5,139'}],
+    ['duckville', 'luckyfunkz', 1335, {x: 120, y: 141, w: 1, h: 1, promptAnchor: '121.5,140'}],
     ['m88n2', 'spaceowls', 2071, {x: 91, y: 30, w: 1, h: 2}],
     ['duckville', 'pocketpool', 1333, {x: 111, y: 141, w: 3, h: 1, promptAnchor: '112.5,139.5'}],
     ['duckville', 'penguinglide', 1332, {x: 95, y: 138, w: 1, h: 1, promptAnchor: '95.5,137'}],
     ['duckville', 'ufochase', 1331, {x: 97, y: 138, w: 1, h: 1, promptAnchor: '97.5,137'}],
     ['duckville', 'spaceowls', 1190, {x: 99, y: 138, w: 1, h: 1, promptAnchor: '99.5,137'}]
-])('%s cabinet source and all three exports agree on a walkable entrance', (mapId, minigame, triggerId, placement) => {
+];
+
+test.each(cabinets)('%s %s cabinet %i source and all three exports agree on a walkable entrance', (mapId, minigame, triggerId, placement) => {
     const path = require('path');
     const root = path.resolve(__dirname, '../..');
     const xml = fs.readFileSync(path.join(root, `tools/maps/tmx/${mapId}.tmx`), 'utf8');
@@ -149,13 +153,17 @@ test.each([
             // Older exports omit editor metadata; compare the runtime contract in both formats.
             const {objectId, name, ...expected} = processMap(input, {mode}).triggers.find(t => t.minigame === minigame);
             const map = JSON.parse(fs.readFileSync(path.join(root, `${mode}/maps/world_${mode}_${mapId}.json`), 'utf8'));
-            const triggers = map.triggers.filter(t => t.minigame === minigame)
+            const cabinetIds = cabinets.filter(([world, game]) => world === mapId && game === minigame).map(row => row[2]);
+            expect(map.triggers.filter(t => t.minigame === minigame).map(t => t.id).sort()).toEqual(cabinetIds.sort());
+            const triggers = map.triggers.filter(t => t.id === triggerId)
                 .map(({objectId, name, ...trigger}) => trigger);
             expect(expected).toMatchObject({id: triggerId, minigame, ...placement});
             expect(triggers).toEqual([expected]);
             for (let y = expected.y; y < expected.y + expected.h; y++) {
                 for (let x = expected.x; x < expected.x + expected.w; x++) {
-                    expect(map.collisions).not.toContain(y * map.width + x);
+                    const tile = y * map.width + x;
+                    expect(map.collisions).not.toContain(tile);
+                    if (mode === 'client') expect(map.blocking).not.toContain(tile);
                 }
             }
             if (mode === 'client') {
