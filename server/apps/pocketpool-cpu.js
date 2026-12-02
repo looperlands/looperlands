@@ -26,7 +26,11 @@ function chooseShot(game) {
         }
     }
     const best = candidates.sort((a,b) => a.cost-b.cost)[0];
-    if (best) return {angle:best.angle, power:Math.min(1, Math.max(.22,(Math.sqrt(295*best.cost)-75)/365))};
+    if (best) {
+        // Allow a little extra speed for energy lost when the cue hits the object ball.
+        const speed = Math.sqrt(2 * pool.rollingDeceleration * best.cost) * 1.065;
+        return {angle: best.angle, power: Math.min(1, Math.max(.22, (speed-75)/365))};
+    }
 
     // Open a clustered rack or move a reachable ball when no direct pot is clear.
     const options = targets.map(ball => ({
