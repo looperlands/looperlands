@@ -13,7 +13,7 @@
   <main>
     <header>
       <div><p class="location">Duckville <span>✦</span> Nexus Arcade</p><h1>Pocket Pool</h1></div>
-      <div class="counter"><span id="counter-label">Shots left</span><strong id="shots">36</strong></div>
+      <div class="counter" role="status" aria-atomic="true"><span id="counter-label">Shots left</span><strong id="shots">36</strong></div>
     </header>
     <div class="seating"><p id="seats" role="status">Joining the table…</p><div class="seat-actions"><button id="cpu" type="button" hidden>Play CPU</button><button id="mode" type="button">Play solo</button><button id="highscores" type="button" hidden>Global highscores</button><button id="sound" type="button" aria-label="Game sound" aria-pressed="true">Sound on</button></div></div>
     <section class="table-wrap" aria-label="Pool table">
@@ -27,6 +27,11 @@
       <input id="power" type="range" min="5" max="100" step="1" value="65">
       <button id="shoot">Take shot <kbd>Enter</kbd></button>
     </div>
+    <section id="chat" aria-label="Table chat" hidden>
+      <h2>Table chat</h2>
+      <div id="messages" role="log" aria-label="Messages"></div>
+      <form><input id="message" aria-label="Message your opponent" placeholder="Message your opponent" maxlength="240" autocomplete="off"><button type="submit">Send</button></form>
+    </section>
     <p class="help">A/D or ←/→ aim <span>·</span> W/S or ↑/↓ power <span>·</span> Hold Space to charge, release to shoot</p>
   </main>
   <script src="../arcade-bridge.js"></script>

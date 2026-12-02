@@ -72,3 +72,17 @@ input[type=range]::-moz-range-track { height:5px; background:#ac8d69; }
 body.embedded { padding-block:4px; }
 .help { line-height:1.35; }
 @media (max-width:580px) { .seating {margin-block:5px;} .seating button {min-height:40px;} }
+
+#chat { background:#25222b; border:1px solid #806c58; padding:8px 12px; margin-top:8px; }
+#chat h2 { font-size:20px; }
+#messages { max-height:6em; overflow-y:auto; overflow-wrap:anywhere; }
+#messages p { margin:3px 0; }
+#chat form { display:flex; gap:6px; margin-top:4px; }
+#chat input { flex:1; min-width:0; font:inherit; }
+#chat button { font:inherit; }
+
+.counter[data-turn="mine"] { background:#ffdf91; border-color:#ffecc1; }
+.counter[data-turn="mine"] :is(span,strong) { color:#37271d; }
+.counter[data-turn="opponent"] { background:#253a44; border-color:#8ab9c5; }
+.counter[data-turn="opponent"] :is(span,strong) { color:#c8e8ee; }
+.counter[data-turn]:not([data-turn=""]) strong { font-size:clamp(17px, 3.8cqw, 30px); }
