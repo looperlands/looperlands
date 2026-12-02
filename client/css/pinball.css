@@ -1,0 +1,178 @@
+.pinball-overlay {
+    --pinball-accent: #92ecff;
+    --pinball-secondary: #e8adff;
+    --pinball-playfield-width: min(440px, calc((100dvh - 154px) * .60606));
+    box-sizing: border-box;
+    width: min(100% - 24px, calc(var(--pinball-playfield-width) + 322px));
+    max-width: none;
+    max-height: calc(100dvh - 18px);
+    padding: 5px;
+    border: 1px solid #8e7890;
+    background: #100e1a;
+    color: #fff0dc;
+    overflow: auto;
+    overscroll-behavior: contain;
+    font: 16px/1.26 GraphicPixel, monospace;
+    box-shadow: 0 0 0 3px #24192b, 0 0 0 5px #090813, 0 22px 65px #03020eac;
+}
+.pinball-overlay[open] { animation: pinball-arrival 170ms ease-out both; }
+.pinball-overlay::backdrop { background: #080619bd; backdrop-filter: blur(2px); }
+.pinball-overlay [hidden] { display: none; }
+.pinball-cabinet {
+    padding: 10px 12px 12px;
+    border: 1px solid #66556d;
+    background: radial-gradient(ellipse at 75% 14%, var(--pinball-background), #1b1424 65%);
+}
+.pinball-marquee, .pinball-deck { display: grid; grid-template-columns: minmax(0, 1fr) var(--pinball-playfield-width); }
+.pinball-marquee {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 3px 4px 10px;
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--pinball-accent);
+    box-shadow: 0 3px #100a18;
+}
+.pinball-title p { margin: 0 0 2px; color: var(--pinball-accent); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
+.pinball-title h2 { margin: 0; color: #fff0d3; font: bold clamp(23px, 4vw, 37px)/1 GraphicPixel, monospace; text-shadow: 2px 3px #060611; }
+.pinball-menu { display: flex; gap: 6px; }
+.pinball-overlay button {
+    min-height: 34px;
+    padding: 5px 10px;
+    border: 1px solid #94738e;
+    border-bottom: 3px solid #110d1b;
+    background: #35263d;
+    color: #fff0dc;
+    font: inherit;
+    line-height: 1;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.pinball-overlay button:hover, .pinball-overlay button:focus-visible { color: #fff7e2; border-color: var(--pinball-accent); background: #4a3552; }
+.pinball-overlay :is(button, canvas):focus-visible { outline: 2px solid var(--pinball-accent); outline-offset: 2px; }
+.pinball-overlay button:disabled { opacity: .46; cursor: default; }
+.pinball-overlay button.is-held, .pinball-overlay button:active {
+    border-color: var(--pinball-accent);
+    background: var(--pinball-accent);
+    color: #160e24;
+    box-shadow: inset 0 3px #0e102252;
+}
+.pinball-deck { gap: 12px; align-items: start; }
+.pinball-console { display: grid; gap: 12px; min-width: 0; }
+.pinball-display {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    min-width: 0;
+    padding: 9px 10px;
+    border: 2px solid #98646d;
+    background: repeating-linear-gradient(0deg, #332024 0 1px, #20131a 1px 3px);
+    color: #ffd87c;
+    box-shadow: inset 0 0 12px #160c158e, 3px 3px #0c0812;
+}
+.pinball-display span, .pinball-tilt span {
+    display: block;
+    color: #efbf99;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+}
+.pinball-display strong { display: block; font-size: clamp(25px, 4.7vw, 42px); font-variant-numeric: tabular-nums; line-height: 1; text-shadow: 0 0 10px #ff9a5767, 0 2px #96562a; }
+.pinball-ball-count { padding-left: 9px; border-left: 1px solid #a36965; }
+.pinball-ball-count b { font: bold 15px/1.4 monospace; color: var(--pinball-secondary); letter-spacing: .13em; }
+.pinball-mission { padding: 8px 10px 9px; background: #10101ad4; border: 1px solid #7d667f; }
+.pinball-mission h3 { margin: 0 0 3px; color: var(--pinball-accent); font: bold 19px/1.1 GraphicPixel, monospace; }
+.pinball-mission p { margin: 0 0 7px; color: #e7d4d7; }
+.pinball-mission b { display: block; margin-top: 5px; font-size: 13px; color: #f3dac6; }
+.pinball-inserts { display: flex; gap: 5px; }
+.pinball-inserts i { width: 18px; height: 7px; background: var(--pinball-background); border: 1px solid var(--pinball-rail); }
+.pinball-inserts .is-lit { background: var(--pinball-accent); box-shadow: 0 0 9px var(--pinball-glow); }
+.pinball-mode .pinball-mission { border-color: var(--pinball-accent); }
+.pinball-tilt { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; padding: 5px 8px; border: 1px solid #594354; background: #100d18; }
+.pinball-tilt meter { width: 100%; height: 12px; accent-color: var(--pinball-accent); }
+.pinball-tilt meter::-webkit-meter-bar { border-radius: 0; border: 1px solid #674b5a; background: #312338; }
+.pinball-tilt meter::-webkit-meter-optimum-value { background: var(--pinball-accent); }
+.pinball-tilt meter::-webkit-meter-suboptimum-value { background: #ffbb55; }
+.pinball-tilt meter::-webkit-meter-even-less-good-value { background: #ff786e; }
+.pinball-status { color: var(--pinball-accent); min-height: 1.3em; padding-inline: 3px; }
+.pinball-tilted .pinball-status { color: #ffa08c; }
+.pinball-keys { color: #d3bac7; font-size: 14px; margin: 0; padding: 7px 3px 0; line-height: 1.75; border-top: 1px solid #634f66; }
+.pinball-keys kbd { color: #ffefd7; font: bold 12px/1 monospace; padding: 1px 3px; background: #392b45; border: 1px solid #6c5371; }
+.pinball-table-wrap { min-width: 0; }
+.pinball-table {
+    position: relative;
+    background: #100a18;
+    overflow: hidden;
+    border: 3px solid #716475;
+    border-top-color: #b6a2a3;
+    border-bottom-color: #49364e;
+    box-shadow: 0 0 0 1px #0b0810, inset 0 0 0 2px #080710, 4px 4px #0b0812;
+}
+.pinball-table canvas { position: static; display: block; width: 100%; height: auto; aspect-ratio: 320 / 528; touch-action: none; will-change: auto; image-rendering: pixelated; }
+.pinball-table canvas:focus-visible { outline-offset: -2px; }
+.pinball-table::after { content: ''; pointer-events: none; position: absolute; inset: 0; box-shadow: inset 0 0 12px #05040ce0; }
+.pinball-tilted .pinball-table { border-color: #fe7767; }
+.pinball-controls { display: grid; grid-template-columns: 1fr .85fr 1fr 1fr; gap: 5px; margin-top: 7px; touch-action: none; user-select: none; }
+.pinball-controls button { min-width: 0; min-height: 39px; padding-inline: 4px; }
+.pinball-controls [data-hold="launch"], .pinball-result button { border-color: var(--pinball-accent); color: var(--pinball-accent); }
+.pinball-controls [data-hold="launch"].is-held, .pinball-result button:active { color: #160e24; }
+.pinball-result {
+    position: absolute;
+    z-index: 1;
+    left: 50%;
+    top: 52%;
+    transform: translate(-50%, -50%);
+    width: min(225px, 88%);
+    box-sizing: border-box;
+    border: 2px solid var(--pinball-accent);
+    box-shadow: 4px 4px #090714;
+    padding: 14px 8px;
+    background: #1d1426f4;
+    text-align: center;
+}
+.pinball-result h3 { margin: 0; color: var(--pinball-accent); font: bold 21px/1 GraphicPixel, monospace; }
+.pinball-result strong { display: block; margin-block: 4px; color: #ffe192; font-size: 32px; }
+.pinball-result p { margin: 0 0 8px; color: #ebd1c5; }
+@keyframes pinball-arrival { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: scale(1); } }
+.pinball-overlay.pinball-reduced { animation: none; }
+@media (max-width: 590px) and (orientation: portrait) {
+    .pinball-overlay {
+        --pinball-playfield-width: min(100%, calc((100dvh - 192px) * .60606));
+        width: min(100% - 10px, 450px);
+        padding: 2px;
+        font-size: 13px;
+    }
+    .pinball-cabinet { padding: 5px 6px 6px; }
+    .pinball-marquee { padding: 2px 1px 5px; gap: 7px; margin-bottom: 6px; }
+    .pinball-title p { font-size: 10px; }
+    .pinball-title h2 { font-size: clamp(18px, 5vw, 25px); }
+    .pinball-overlay button { padding-inline: 6px; }
+    .pinball-deck { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 5px; }
+    .pinball-console { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; }
+    .pinball-display, .pinball-mission { padding: 3px 5px; }
+    .pinball-display strong { font-size: clamp(18px, 5.4vw, 27px); }
+    .pinball-mission h3 { font-size: 13px; }
+    .pinball-mission p { margin-bottom: 3px; line-height: 1.1; }
+    .pinball-mission b { font-size: 11px; margin-top: 2px; }
+    .pinball-inserts { display: none; }
+    .pinball-tilt { padding: 2px 4px; }
+    .pinball-status { text-align: right; align-self: center; }
+    .pinball-keys { display: none; }
+    .pinball-table-wrap { width: var(--pinball-playfield-width); }
+    .pinball-controls { gap: 4px; margin-top: 5px; }
+    .pinball-controls button { min-height: 43px; }
+}
+@media (orientation: landscape) and (max-height: 510px) {
+    .pinball-overlay { --pinball-playfield-width: calc((100dvh - 128px) * .60606); width: min(100% - 16px, 630px); font-size: 13px; }
+    .pinball-cabinet { padding: 4px 8px 6px; }
+    .pinball-marquee { padding: 2px 1px 4px; margin-bottom: 6px; }
+    .pinball-title p { font-size: 10px; }
+    .pinball-title h2 { font-size: 22px; }
+    .pinball-console { gap: 5px; }
+    .pinball-display, .pinball-mission { padding: 4px 7px; }
+    .pinball-display strong { font-size: 24px; }
+    .pinball-controls button { font-size: 12px; min-height: 32px; }
+    .pinball-controls { margin-top: 4px; gap: 3px; }
+}

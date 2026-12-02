@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="172" height="500" tilewidth="16" tileheight="16" infinite="0" nextlayerid="123" nextobjectid="1336">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="172" height="500" tilewidth="16" tileheight="16" infinite="0" nextlayerid="123" nextobjectid="1339">
  <tileset firstgid="1" name="tilesheet" tilewidth="16" tileheight="16" tilecount="21666" columns="138">
   <image source="../../../client/img/1/tilesheet_duckville.png" width="2208" height="2512"/>
   <tile id="0">
@@ -3085550,6 +3085550,24 @@
    <properties>
     <property name="minigame" value="luckyfunkz"/>
     <property name="promptAnchor" value="121.5,140"/>
+   </properties>
+  </object>
+  <object id="1336" name="Dragonforge" x="1840" y="2208" width="16" height="16">
+   <properties>
+    <property name="minigame" value="pinball.dragonforge"/>
+    <property name="promptAnchor" value="115.5,136.5"/>
+   </properties>
+  </object>
+  <object id="1337" name="Lunaria Orbit" x="1872" y="2208" width="16" height="16">
+   <properties>
+    <property name="minigame" value="pinball.lunaria-orbit"/>
+    <property name="promptAnchor" value="117.5,136.5"/>
+   </properties>
+  </object>
+  <object id="1338" name="Nexus Undertow" x="1904" y="2208" width="16" height="16">
+   <properties>
+    <property name="minigame" value="pinball.nexus-undertow"/>
+    <property name="promptAnchor" value="119.5,136.5"/>
    </properties>
   </object>
  </objectgroup>
