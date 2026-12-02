@@ -62,3 +62,25 @@ test('a failed guide does not prevent returning to a previously loaded guide', a
     respond(h.pending[2], '# Recovered overview'); await overview;
     expect(h.content.textContent).toBe('Recovered overview');
 });
+
+test('visual recipes embed local figures and user-controlled videos, not external media or traversal', async () => {
+    const h = harness();
+    const navigation = h.navigate('mapmaker-visuals');
+    respond(h.pending[1], [
+        '# Visual recipes', '',
+        '![Same scene before and after](images/source-glow-town.png)', '',
+        '[Town gameplay](images/town-firelight-walk.mp4)', '',
+        '![Not a guide image](../outside.png)', '',
+        '![External tracker](https://unknown.example/image.png)'
+    ].join('\n'));
+    await navigation;
+    const all = element => [element, ...element.children.flatMap(all)], elements = all(h.content);
+    const images = elements.filter(element => element.tagName === 'IMG');
+    expect(images).toHaveLength(1);
+    expect(images[0]).toMatchObject({alt: 'Same scene before and after', src: './guide-media/source-glow-town.png', loading: 'lazy'});
+    const videos = elements.filter(element => element.tagName === 'VIDEO');
+    expect(videos).toHaveLength(1);
+    expect(videos[0]).toMatchObject({src: './guide-media/town-firelight-walk.mp4', controls: true, preload: 'none'});
+    expect(videos[0].attributes['aria-label']).toBe('Town gameplay');
+    expect(h.fetch.mock.calls[1][0]).toBe('./guides/mapmaker-visuals.md');
+});
