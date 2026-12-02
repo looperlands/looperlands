@@ -1,6 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 const {execFile} = require('child_process');
+const {createHash, randomUUID} = require('crypto');
+const {validatePng} = require('./localassetbuilder');
 const Lighting = require('../../shared/js/mapmakerlighting');
 const {saves} = require('./localobjectbatch');
 const fail = (message, status = 400) => {throw Object.assign(new Error(message), {status});};
@@ -28,7 +30,7 @@ async function run(root, mapId, input = {}) {
         child.stdin.on('error', () => {});
         child.stdin.end(JSON.stringify(input));
     });
-    return input.operation || input.operations ? load() : require('./localtmxcache').readTmx(filename, 'lighting', load);
+    return input.operation || input.operations || input.tileGlow ? load() : require('./localtmxcache').readTmx(filename, 'lighting', load);
 }
 function number(value, min, max, name, integer = false) {
     if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max || (integer && !Number.isInteger(value))) fail(name + ' must be ' + (integer ? 'a whole number ' : '') + 'from ' + min + ' to ' + max + '.');
@@ -62,6 +64,14 @@ function validateObject(row, current, dimensions) {
     if (!row.properties || typeof row.properties !== 'object' || Array.isArray(row.properties)) fail('Choose valid light settings.');
     const properties = {};
     for (const [key, value] of Object.entries(row.properties)) {
+        if (key === 'proxyOwner' && row.kind === 'shadow' && row.shape === 'polygon') {
+            if (value !== null && (typeof value !== 'string' ||
+                !/^(?:tile:[1-9]\d{0,7},-?\d{1,5},-?\d{1,5}|tree:-?\d{1,5},-?\d{1,5})$/.test(value))) {
+                fail('Use tile:gid,dx,dy or tree:dx,dy for the shadow owner.');
+            }
+            properties[key] = value;
+            continue;
+        }
         if (![...Lighting.propertyNames, 'light'].includes(key)) {
             if (!current || current.properties[key] !== value) fail('Unknown lighting properties cannot be changed here.');
             continue;
@@ -98,9 +108,33 @@ function validateObject(row, current, dimensions) {
     }
     return {...row, properties};
 }
+function validateTileGlow(input, current) {
+    if (!input || !current || !Number.isSafeInteger(input.id) || !input.properties ||
+        typeof input.properties !== 'object' || Array.isArray(input.properties)) fail('Choose an existing terrain tile emitter and glow settings.');
+    const properties = {}, merged = {...current.properties};
+    for (const [key, value] of Object.entries(input.properties)) {
+        const offset = key === 'glowOffsetX' || key === 'glowOffsetY';
+        if (!offset && !Lighting.glowPropertyNames.includes(key)) fail('Only tile glow fields can be changed here.');
+        if (value !== null && (typeof value !== 'string' || value.length > 64 || !value.trim())) fail('Choose a valid ' + key + '.');
+        if (offset && value !== null && (!/^-?\d{1,2}$/.test(value) || Math.abs(Number(value)) > 32)) fail('Use a glow offset from -32 to 32 pixels.');
+        properties[key] = value;
+        if (value === null) delete merged[key];else merged[key] = value;
+    }
+    try {Lighting.glow(merged); Lighting.tileGlow(merged);}
+    catch (error) {fail(error.message);}
+    return {id: input.id, properties};
+}
 async function saveObject(root, input, beforeWrite = () => {}) {
     const file = source(root, input?.mapId);
     const work = (saves.get(file) || Promise.resolve()).catch(() => {}).then(async () => {
+        if (input.tileGlow !== undefined) {
+            const data = await run(root, input.mapId);
+            if (data.revision !== input.revision) fail('This map changed in Tiled or another tab. Reload before saving.', 409);
+            const current = data.tileGlows.find(tile => tile.id === input.tileGlow?.id);
+            const tileGlow = validateTileGlow(input.tileGlow, current);
+            beforeWrite();
+            return run(root, input.mapId, {revision: input.revision, tileGlow});
+        }
         if (input.operations !== undefined) {
             const changes = require('./localobjectbatch').operations(input);
             const data = await run(root, input.mapId);
@@ -125,7 +159,56 @@ async function saveObject(root, input, beforeWrite = () => {}) {
     saves.set(file, work);
     try {return await work;} finally {if (saves.get(file) === work) saves.delete(file);}
 }
+function textureDirectory(root) {
+    const directory = path.resolve(root, 'client/img/lighting');
+    for (let entry = directory; entry !== path.resolve(root); entry = path.dirname(entry)) {
+        if (fs.existsSync(entry) && fs.lstatSync(entry).isSymbolicLink()) fail('Light texture paths must not contain symbolic links.');
+    }
+    return directory;
+}
+function listTextures(root) {
+    const directory = textureDirectory(root);
+    if (!fs.existsSync(directory)) return [];
+    return fs.readdirSync(directory, {withFileTypes: true})
+        .filter(entry => entry.isFile() && /^[a-z0-9][a-z0-9-]{0,47}\.png$/.test(entry.name))
+        .map(entry => entry.name.slice(0, -4)).sort();
+}
+function uploadTexture(root, input) {
+    if (!input || typeof input.name !== 'string' || input.name.length > 120 || typeof input.image !== 'string' || input.image.length > 256 * 1024) {
+        fail('Choose a small PNG for this light texture.');
+    }
+    const png = validatePng(input.image, {width: 1, height: 1, animations: {}}, 1);
+    if (png.width !== png.height || png.width > 128) fail('Light textures must be square and at most 128 × 128 pixels.');
+    const slug = input.name.toLowerCase().replace(/\.png$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'glow';
+    const name = 'custom-' + slug + '-' + createHash('sha256').update(png.buffer).digest('hex').slice(0, 16);
+    const directory = textureDirectory(root), target = path.join(directory, name + '.png');
+    fs.mkdirSync(directory, {recursive: true});
+    // A name identifies immutable artwork; never replace a file another map may use.
+    try {
+        const existing = fs.lstatSync(target);
+        if (!existing.isFile() || !fs.readFileSync(target).equals(png.buffer)) fail('That texture name is already in use.', 409);
+    } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+        const temporary = path.join(directory, '.' + randomUUID() + '.tmp');
+        try {
+            fs.writeFileSync(temporary, png.buffer, {flag: 'wx'});
+            fs.linkSync(temporary, target);
+        } finally {fs.rmSync(temporary, {force: true});}
+    }
+    return {name, width: png.width, height: png.height};
+}
 function install(app, toolbox) {
+    app.get('/local/api/light-textures', (req, res) => {
+        try {res.json({textures: listTextures(toolbox.root)});}
+        catch (error) {res.status(error.status || 500).json({error: error.message});}
+    });
+    app.post('/local/api/light-textures', (req, res) => {
+        try {
+            if (toolbox.closed) fail('The toolbox is shutting down.', 503);
+            if (toolbox.job?.status === 'running') fail('Wait for the map build to finish before uploading artwork.', 409);
+            res.json(uploadTexture(toolbox.root, req.body));
+        } catch (error) {res.status(error.status || 500).json({error: error.message});}
+    });
     app.get('/local/api/lighting', async (req, res) => {
         try {res.json(req.query.mapId === undefined ? {maps: maps(toolbox.root)} : await run(toolbox.root, req.query.mapId));}
         catch (error) {res.status(error.status || 500).json({error: error.message});}
