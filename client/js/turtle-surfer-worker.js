@@ -61,26 +61,28 @@
                     ctx.fillRect(1,0,2,1);
                 });
             }
-            if (guide.direction) {
-                const side=guide.direction;
-                at(guide.x+8+side*22,guide.y+6,guide.y+30,ctx => {
-                    // The arrow always matches the input key, through every turn in the course.
-                    ctx.scale(side,1);
-                    ctx.lineJoin='round';
-                    ctx.lineWidth=2;
-                    ctx.strokeStyle='#173443';
-                    ctx.fillStyle=guide.urgent ? '#ff9067' : '#ffe5a0';
-                    const arrow = offset => {
-                        ctx.beginPath();
-                        ctx.moveTo(offset-4,-2); ctx.lineTo(offset,-2); ctx.lineTo(offset,-5);
-                        ctx.lineTo(offset+5,0); ctx.lineTo(offset,5); ctx.lineTo(offset,2);
-                        ctx.lineTo(offset-4,2); ctx.closePath();
-                        ctx.stroke(); ctx.fill();
-                    };
-                    arrow(0);
-                    if (guide.urgent) arrow(7);
-                });
-            }
+            at(guide.x+8, guide.y-24, guide.y+30, ctx => {
+                const radius = 15;
+                const height = x => Math.round(5*(x/radius)**2);
+                const low = guide.target && Math.round(guide.target.min*radius);
+                const high = guide.target && Math.round(guide.target.max*radius);
+                for (let x=-radius; x<=radius; x++) {
+                    const y = height(x);
+                    const onTarget = guide.target && x>=low && x<=high;
+                    const thickness = onTarget ? 3 : 1;
+                    ctx.fillStyle = '#173443';
+                    ctx.fillRect(x,y-1,1,thickness+2);
+                    ctx.fillStyle = onTarget ? '#94f3a5' : Math.abs(x/radius)>.78 ? '#ef937a' : '#aec4c1';
+                    ctx.fillRect(x,y,1,thickness);
+                }
+                const x = Math.round(guide.roll*radius), y = height(x)+3;
+                ctx.fillStyle = '#173443';
+                ctx.fillRect(x-1,y,3,2);
+                ctx.fillRect(x-2,y+2,5,3);
+                ctx.fillStyle = '#ffdb78';
+                ctx.fillRect(x,y+1,1,1);
+                ctx.fillRect(x-1,y+2,3,2);
+            });
         }
         const shark = art('sharkboss');
         if (shark) for (const bite of data.bites) {

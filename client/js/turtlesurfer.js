@@ -53,8 +53,10 @@ define(['../../shared/js/turtlesurf'], function (Course) {
                     this.bites.set(id,{x:actor.x,y:actor.y,at:now});
                     if (local) {
                         this.hud.textContent = 'Shark strike!';
-                        this.callout.textContent = (state.phase === 'missed' ? 'Three missed gates' : 'Wipeout') +
-                            ' · Lap ' + state.lap + ' · ' + state.cleared + ' gates cleared';
+                        const reason = state.phase === 'missed' ? 'Three misses in a row' : 'Lost your balance';
+                        this.riderFeedback(state, reason, false);
+                        this.dockResult = reason + ' · Lap ' + state.lap + ' · Gates cleared: ' + state.cleared;
+                        this.callout.textContent = this.dockResult;
                     }
                 }
                 return;
@@ -81,21 +83,36 @@ define(['../../shared/js/turtlesurf'], function (Course) {
                 }
                 const passed = state.passed;
                 if (passed !== previous?.state.passed && passed) {
-                    this.callout.textContent = state.clean ? 'Clean gate!' : state.misses === 2 ? 'Two misses! Catch the next gate to stay on.' : 'Missed gate · 1 of 3';
-                    if (state.clean) game.audioManager?.playSound('loot');
+                    const label = state.clean ? 'Clean gate! +1' : state.misses === 2 ? 'Last chance!' : 'Miss!';
+                    this.riderFeedback(state, label, state.clean);
+                    this.callout.textContent = state.clean ? label : state.misses + '/3 misses · ' +
+                        (state.misses === 2 ? 'Clear the next gate to stay on!' : 'Clear a gate to recover.');
+                    game.audioManager?.playSound(state.clean ? 'loot' : 'noloot');
                 }
                 const gate = this.gates[passed];
                 this.section.textContent = 'Lap ' + state.lap + ' · ' + (gate?.section || 'Pier turn');
-                // Leave a little room inside the gate before requesting another correction.
-                const error = (gate?.offset || 0) - state.roll * Course.lane;
-                const tolerance = (gate?.width ?? 1) * (this.correction === Math.sign(error) ? .28 : .72);
-                this.tipping = Math.abs(state.roll) > .78;
-                this.correction = this.tipping ? -Math.sign(state.roll) :
-                    Math.abs(error) > tolerance ? Math.sign(error) : 0;
-                if (state.seconds < 0) this.hud.textContent = 'Hold the reins · ' + Math.ceil(-state.seconds);
-                else if (gate) this.hud.textContent = 'Gate ' + (passed+1) + '/' + Course.gateCount;
-                else this.hud.textContent = state.cleared + '/' + Course.gateCount + ' clear';
+                this.updateCountdown(state);
+                this.hud.textContent = 'Cleared ' + state.cleared + (gate ? ' · Gate ' + (passed+1) + '/' + Course.gateCount : '');
             }
+        }
+
+        riderFeedback(state, label, positive) {
+            this.game.infoManager.addDamageInfo(label, state.x*16, state.y*16-46, 'combo', this.game.playerId,
+                false, {scale:1.15, color:positive ? '#a4ffac' : '#ff9878'});
+        }
+
+        updateCountdown(state) {
+            const beat = state.seconds < 0 ? String(Math.ceil(-state.seconds)) :
+                state.lap === 1 && state.seconds < .7 ? 'Go!' : '';
+            if (beat === this.countdown.textContent) return;
+            this.countdown.textContent = beat;
+            this.launch.hidden = !beat;
+            if (state.seconds < 0) this.game.audioManager?.playSound('ufo-countdown');
+        }
+
+        backAtDock() {
+            if (this.dockResult) this.game.showNotification(this.dockResult);
+            this.dockResult = null;
         }
 
         open() {
@@ -106,11 +123,15 @@ define(['../../shared/js/turtlesurf'], function (Course) {
             game.touchListener?.reset();
             if (game.player.isFishing) game.stopFishing();
             const dialog = this.dialog = document.getElementById('turtle-surf');
-            this.hud = dialog.querySelector('strong');
+            this.hud = dialog.querySelector('header strong');
+            this.launch = dialog.querySelector('.surf-launch');
+            this.launch.hidden = true;
+            this.countdown = this.launch.querySelector('strong');
+            this.countdown.textContent = '';
+            this.dockResult = null;
             this.section = dialog.querySelector('header span');
-            this.correction = 0;
             this.callout = dialog.querySelector('output');
-            this.callout.textContent = 'Follow the foam. Tap ← or → when an arrow appears beside your turtle.';
+            this.callout.textContent = 'Lean ← or → to line up the gold marker with the green part of the bow.';
             this.controls = new AbortController();
             const listen = (target, type, fn) => target.addEventListener(type, fn, {signal:this.controls.signal});
             const lean = value => {
@@ -188,7 +209,11 @@ define(['../../shared/js/turtlesurf'], function (Course) {
                 if (rider.exiting) actor.surfPose.dissolve = rider.exiting;
                 if (actor === game.player) {
                     if (!rider.boarding && !rider.exiting && state.seconds >= 0) {
-                        guide = {x,y,direction:this.correction,urgent:this.tipping,
+                        const gate = this.gates[state.passed];
+                        guide = {
+                            x:actor.surfPose.x, y:actor.surfPose.y,
+                            roll:from.roll + (state.roll-from.roll)*blend,
+                            target:gate ? {min:(gate.offset-gate.width)/Course.lane, max:(gate.offset+gate.width)/Course.lane} : null,
                             foam:(this.foam?.[state.passed] || []).filter(mark => mark.time>seconds)};
                     }
                     const lead = Math.min(1,Math.max(0,seconds),Course.duration-seconds) * speed * 9;

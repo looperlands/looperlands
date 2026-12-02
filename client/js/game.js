@@ -7567,7 +7567,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         self.player.pixelDissolve = {startedAt: self.currentTime, duration: self.app.settings.getReducedMotion() ? 120 : 1000, incoming: true};
                         self.app.hideDeath();
                         self.audioManager.playSound("revive");
-                        if (self.turtleSurfer?.berth.contains(self.player)) self.handleTrigger(self.turtleSurfer.berth,self.player);
+                        if (self.turtleSurfer?.berth.contains(self.player)) {
+                            self.turtleSurfer.backAtDock();
+                            self.handleTrigger(self.turtleSurfer.berth,self.player);
+                        }
                         self.app.initEquipmentIcons();
                         self.renderStatistics();
                         return;

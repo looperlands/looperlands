@@ -17,6 +17,16 @@
     display: inline-block; max-width: 90vw; margin-top: 4px; padding: 2px 6px;
     background: #10373cd9; pointer-events: none;
 }
+#turtle-surf .surf-launch {
+    position: absolute; top: 30%; left: 50%; transform: translate(-50%,-50%);
+    width: max-content; max-width: 90%; padding: 6px 12px; box-sizing: border-box;
+    background: #10373cf0; border: 1px solid #70bba5; pointer-events: none;
+}
+#turtle-surf .surf-launch small { display: block; margin: 3px 0; font: inherit }
+#turtle-surf .surf-launch strong { display: block; color: #ffda7a; font-size: 32px }
+@media (max-width: 520px) {
+    #turtle-surf header { flex-wrap: wrap; gap: 4px 8px; font-size: 14px }
+}
 #turtle-surf nav {
     position: absolute; inset: auto max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
     display: flex; justify-content: space-between; pointer-events: none;
