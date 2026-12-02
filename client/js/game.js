@@ -9900,7 +9900,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         this.makePlayerAttack(entity);
                     } else if (entity instanceof Player && entity.id !== this.player.id) {
                         var inPvpZone = this.map.isInsidePvpZone(entity.gridX, entity.gridY);
-                        var playerInPvpZone = this.map.isInsidePvpZone(self.player.gridX, self.player.gridY);
+                        var playerInPvpZone = this.map.isInsidePvpZone(this.player.gridX, this.player.gridY);
                         if (inPvpZone && playerInPvpZone) {
                             this.makePlayerAttack(entity);
                         } else {

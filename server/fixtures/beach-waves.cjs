@@ -38,7 +38,7 @@ function fixture() {
     }
     function advance(ms) {now+=ms;}
     function tick(ms=600) {advance(ms);beach.tick();}
-    return {world,beach,player,tick,advance};
+    return {world,beach,player,tick,advance,now:()=>now};
 }
 
 const cmd = (p,action,x=0,y=0) => p.handleMessage([T.BEACH_WAVES,action,x,y]);
@@ -70,18 +70,30 @@ test('solo clears ten configured waves, including elites and finale, then restor
     const run=p.beachRun;
     const counts=[], lanes=[], elites=[];
     const packs=config.waves.map(()=>new Map());
-    for(let i=0;i<1000 && p.beachRun;i++) {
-        tick();
+    let nextStep=0;
+    for(let time=0;time<500000 && p.beachRun;time+=100) {
+        tick(100);
+        if (!p.beachRun) break;
         if(run.phase==='wave' && counts.length<run.wave) {
             counts.push(run.count); lanes.push(run.spec.lanes.length); elites.push(run.eliteCount);
         }
-        for(const mob of run.mobs.values()) packs[run.wave-1].set(mob.id,mob);
-        await cmd(p,'strike');
+        const member=run.members.get(p), mobs=[...run.mobs.values()];
+        for(const mob of mobs) packs[run.wave-1].set(mob.id,mob);
+        const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+        const pressure=tile=>mobs.filter(mob=>distance(tile,mob)<=1).length;
+        const adjacent=mobs.filter(mob=>distance(member,mob)<=1)
+            .sort((a,b)=>a.hitPoints-b.hitPoints || b.attackDamage-a.attackDamage);
+        if(adjacent.length) await p.handleMessage([T.HIT,adjacent[0].id]);
+        if(adjacent.length>=2 && time>=nextStep && p.beachRun) {
+            const escape=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({x:member.x+dx,y:member.y+dy}))
+                .filter(tile=>run.inside(tile.x,tile.y) && mobs.every(mob=>distance(tile,mob)>0))
+                .sort((a,b)=>pressure(a)-pressure(b))[0];
+            if(escape) {await cmd(p,'step',escape.x,escape.y);nextStep=time+350;}
+        }
     }
-    // Count what was actually spawned in each wave, including elites.
-    const totals=key=>packs.map(pack=>[...pack.values()].reduce((sum,mob)=>sum+mob[key],0));
-    assert.deepEqual(totals('maxHitPoints'),[8,12,16,20,24,28,32,36,40,52]);
-    assert.deepEqual(totals('pinchDamage'),[2,4,6,9,9,12,15,15,18,21]);
+    assert.deepEqual(packs.map(pack=>pack.size),[5,7,8,9,10,12,13,14,16,18]);
+    assert.deepEqual(new Set([...packs.at(-1).values()].map(mob=>mob.kind)),
+        new Set(['CRAB','RAT','SNAKE','SKELETON','OGRE'].map(type=>Types.Entities[type])));
     assert.equal(status(p).at(-1).phase,'won',JSON.stringify(status(p).slice(-4)));
     assert.equal(status(p).at(-1).best,10);
     assert.equal(counts.length,10);
@@ -145,9 +157,9 @@ test('four slots, host promotion, downed input and abandonment',async()=>{
     assert.equal(beach.runs.size,0);assert.equal(run.mobs.size,0);
 });
 
-test('the first, middle and final ranks deliver their nameplate level, HP and pinch damage to a private crew',async()=>{
-    const ranks=[[1,2,4,1],[3,4,4,2],[5,6,8,2],[7,8,8,3],[10,10,12,3]];
-    for (const [wave,level,hp,damage] of ranks) {
+test('the enemy species deliver their nameplate level, HP and melee damage to a private crew',async()=>{
+    const ranks=[[1,'CRAB',2,4,2],[2,'RAT',3,4,1],[3,'SNAKE',5,4,3],[5,'SKELETON',8,8,3],[10,'OGRE',12,12,4]];
+    for (const [wave,type,level,hp,damage] of ranks) {
         const {world,player,tick}=fixture(), [a,b,watch]=[1,2,3].map(player);
         await cmd(a,'join'); await cmd(b,'join'); await cmd(a,'start');
         const run=a.beachRun;
@@ -156,20 +168,27 @@ test('the first, middle and final ranks deliver their nameplate level, HP and pi
         const crab=[...run.mobs.values()][0], member=run.members.get(a);
         const spawn=b.packets.find(packet=>packet[0]===T.SPAWN && packet[1]===crab.id);
         assert.equal(spawn[6],level);
-        assert.equal(run.count,config.waves[wave-1].crabs.length+1);
-        assert.equal(crab.kind,Types.Entities.CRAB);
+        const base=config.waves[wave-1].pack.length;
+        assert.equal(run.count,base+Math.ceil(base*.75));
+        assert.equal(crab.kind,Types.Entities[type]);
         assert.equal(run.pollingInfo().characterInfo[crab.id].maxHitPoints,hp);
         // Observe a single crab's normal pinch and the regular four-damage player strikes.
         run.pending=0;
+        for(const id of run.mobs.keys()) if(id!==crab.id) run.mobs.delete(id);
         crab.setPosition(member.x-1,member.y);
         tick(config.swingMs);
         assert.equal(member.hp,config.playerHp-damage);
+        assert.equal(status(a).find(s=>s.phase==='hurt').damage,damage);
+        assert(!status(b).some(s=>s.phase==='hurt'));
         assert.equal(run.members.get(b).hp,config.playerHp);
         assert.equal(world.getEntityById(crab.id),undefined);
         assert(!watch.packets.some(packet=>packet[0]===T.SPAWN && packet[1]===crab.id));
         for(let hits=1;hits<=hp/4;hits++) {
             await a.handleMessage([T.HIT,crab.id]);
             assert.equal(crab.hitPoints,hp-4*hits);
+            const cue=status(a).filter(s=>s.phase==='hit').at(-1);
+            assert.deepEqual([cue.kind,cue.hp,cue.damage],[crab.kind,crab.hitPoints,4]);
+            assert(!status(b).some(s=>s.phase==='hit'));
             if(crab.hitPoints) tick(config.moveMs);
         }
         assert(!run.mobs.has(crab.id));
@@ -183,21 +202,27 @@ async function lastCrab() {
     await cmd(a,'solo');
     const run=a.beachRun;
     assert.equal(status(a).at(-1).timeLeftMs,null);
+    assert.equal(status(a).at(-1).startsInMs,config.pauseMs);
     state.tick(config.pauseMs);
     assert.equal(status(a).at(-1).timeLeftMs,config.waveTimeMs);
-    await cmd(a,'strike');
-    state.tick(config.moveMs);
+    for(let i=0;i<40 && (run.pending || run.mobs.size!==1);i++) {
+        await cmd(a,'strike');
+        state.tick(config.moveMs);
+    }
     assert.equal(run.pending,0);
     assert.equal(run.mobs.size,1);
-    return {...state,a,watch,run,crab:[...run.mobs.values()][0]};
+    const crab=[...run.mobs.values()][0],member=run.members.get(a);
+    crab.setPosition(member.x-1,member.y);
+    return {...state,a,watch,run,crab,left:run.deadline-state.now()};
 }
 
 test('the last crab can fall one millisecond before expiry; the next warning has no timer and the next wave gets its full time',async()=>{
-    const {a,run,crab,advance,tick}=await lastCrab();
-    advance(config.waveTimeMs-config.moveMs-1);
+    const {a,run,crab,advance,tick,left}=await lastCrab();
+    advance(left-1);
     await a.handleMessage([T.HIT,crab.id]);
     assert.equal(run.wave,2); assert.equal(run.phase,'warning');
     assert.equal(status(a).at(-1).timeLeftMs,null);
+    assert.equal(status(a).at(-1).startsInMs,config.pauseMs);
     tick(1);
     assert.equal(a.beachRun,run); assert.equal(run.phase,'warning');
     tick(config.pauseMs-1);
@@ -207,8 +232,8 @@ test('the last crab can fall one millisecond before expiry; the next warning has
 
 test('expiry wins over a last hit at or after the deadline even between ticks; an idle wave ends the same way',async()=>{
     for(const delay of [0,1,null]) {
-        const {beach,world,a,watch,crab,run,advance,tick}=await lastCrab();
-        advance(config.waveTimeMs-config.moveMs);
+        const {beach,world,a,watch,crab,run,advance,tick,left}=await lastCrab();
+        advance(left);
         if(delay===null) tick(0);
         else {advance(delay);await a.handleMessage([T.HIT,crab.id]);}
         const result=status(a).at(-1);

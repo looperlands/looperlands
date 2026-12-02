@@ -1,0 +1,49 @@
+.game-panel {
+    --panel-gold: #ffda88;
+    --panel-text: #f7e9d2;
+    --panel-muted: #dec3ac;
+    --panel-line: #775044;
+    box-sizing: border-box;
+    border: 6px solid transparent;
+    border-image: url(../img/common/panel.png) 12 / 6px stretch;
+    background: #392832;
+    color: var(--panel-text);
+    box-shadow: 2px 4px #211820a6;
+    font: 16px/1.35 GraphicPixel, Pixel, monospace;
+    text-align: left;
+    image-rendering: pixelated;
+}
+.game-panel .game-panel-title {
+    margin: 0;
+    color: var(--panel-gold);
+    font: 26px/1 AdvoCut, GraphicPixel, Pixel, monospace;
+    text-shadow: 0 2px #241921;
+}
+.game-button {
+    appearance: none;
+    box-sizing: border-box;
+    min-height: 34px;
+    padding: 5px 12px 7px;
+    border: 2px solid #231a20;
+    border-radius: 0;
+    background: #68484b;
+    box-shadow: inset 2px 2px #a57968, inset -2px -3px #47313a;
+    color: #fff1d2;
+    font: 16px/1.1 GraphicPixel, Pixel, monospace;
+    cursor: pointer;
+}
+.game-button-primary {
+    background: #e9b86d;
+    box-shadow: inset 2px 2px #ffdf97, inset -2px -3px #ac7048;
+    color: #38252d;
+}
+.game-button:enabled:hover { filter: brightness(1.13); }
+.game-button:enabled:active {
+    box-shadow: inset 2px 2px #38283080;
+    translate: 0 1px;
+}
+.game-button:focus-visible { outline: 2px solid #ffe29a; outline-offset: 2px; }
+.game-button:disabled { opacity: .65; cursor: default; }
+@media (pointer: coarse) {
+    .game-button { min-height: 44px; }
+}
