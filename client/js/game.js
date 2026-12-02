@@ -9847,7 +9847,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     pos = this.getMouseGridPosition();
                 }
 
-                if (this.beachWaves?.blocked(pos)) return;
+                if (this.beachWaves?.active && !this.beachWaves.hp) return;
                 let clickThrottle;
                 if (pos.keyboard) {
                     this.keyboardMovement = true;
@@ -10752,7 +10752,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             updateBars: function () {
                 if (this.player && this.playerhp_callback) {
-                    this.playerhp_callback(this.player.hitPoints, this.player.maxHitPoints);
+                    if (this.beachWaves?.active) this.playerhp_callback(this.beachWaves.hp, this.beachWaves.maxHp);
+                    else this.playerhp_callback(this.player.hitPoints, this.player.maxHitPoints);
                 }
             },
 

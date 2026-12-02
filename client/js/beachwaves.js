@@ -6,13 +6,24 @@ define(function () {
             this.clock = document.createElement('span');
             this.clock.setAttribute('role','timer');
             this.clock.setAttribute('aria-label','Wave time remaining');
+            this.readout = document.createElement('div');
+            this.readout.id = 'beach-wave-readout';
+            this.readout.hidden = true;
+            this.summary = document.createElement('span');
+            this.readout.append(this.summary, this.clock);
+            this.invite = document.createElement('button');
+            this.invite.type = 'button';
+            this.invite.id = 'beach-marshal-invite';
+            this.invite.textContent = 'Talk to marshal';
+            this.invite.hidden = true;
+            this.invite.onclick = () => this.showMenu();
             this.panel.id = 'beach-waves';
             this.panel.className = 'game-panel';
             this.panel.setAttribute('aria-label','Beach survival');
             this.panel.hidden = true;
             this.panel.addEventListener('pointerdown',e=>e.stopPropagation());
             this.panel.addEventListener('click',e=>e.stopPropagation());
-            document.querySelector('#container').appendChild(this.panel);
+            document.querySelector('#container').append(this.invite, this.panel, this.readout);
         }
 
         send(action,x=0,y=0) {
@@ -36,13 +47,8 @@ define(function () {
             else if (!this.phase || this.phase==='menu') this.prompt();
         }
 
-        blocked({x,y}) {
-            if (!this.active) return false;
-            const a = this.beacon.area;
-            return !this.hp || x<a.x || y<a.y || x>=a.x+a.width || y>=a.y+a.height;
-        }
-
         draw(title, text, buttons) {
+            this.invite.hidden = true;
             const signature = JSON.stringify([title,text,buttons.map(([label])=>label)]);
             if (!this.panel.hidden && this.signature===signature) return;
             this.signature = signature;
@@ -61,20 +67,21 @@ define(function () {
                 button.onclick = event => { event.stopPropagation(); click(); };
                 controls.appendChild(button);
             }
-            this.panel.classList.toggle('beach-in-combat', Boolean(this.active));
             this.panel.replaceChildren(heading, line, controls);
             this.panel.hidden=false;
         }
 
         prompt() {
-            if (!this.near() || this.game.player.isDead) { this.panel.hidden=true; this.phase=null; return; }
-            if (this.phase==='menu') return;
-            this.draw('Beach marshal','Ten waves on the open sand.',[['Talk to marshal',()=>this.showMenu(),true]]);
+            const available = this.near() && !this.game.player.isDead && !this.active;
+            if (available && this.phase==='menu') return;
+            this.panel.hidden=true;
+            this.invite.hidden=!available;
+            this.phase=null;
         }
 
         showMenu() {
             this.phase='menu';
-            this.draw('Beach survival','Fight solo or gather 2–4 at the marshal. Fallen allies watch until the run ends.',[
+            this.draw('Beach survival','Click or tap enemies to attack. Space strikes nearby. Return to the fight before time runs out.',[
                 ['Start solo',()=>this.send('solo'),true],['Join crew',()=>this.send('join')],
                 ['Back',()=>{this.phase=null;this.prompt();}]
             ]);
@@ -91,8 +98,7 @@ define(function () {
             this.wave=s.wave;
             if (!['wave','warning'].includes(s.phase)) {
                 this.stopClock();
-                delete this.panel.dataset.phase;
-                this.battle=null;
+                this.readout.hidden=true;
             }
             if (s.phase==='lobby') {
                 const buttons=[['Leave crew',()=>this.send('leave')]];
@@ -104,10 +110,20 @@ define(function () {
                 this.active=false;
                 if(s.phase==='won') this.game.audioManager.playSound('achievement');
                 if(s.phase==='lost') this.game.audioManager.playSound('death');
-                this.game.player.disengage(); this.game.player.cancelPath();
+                const player = this.game.player;
+                if (player.hasTarget()) {player.disengage();player.cancelPath();}
+                // A public MOVE sent at path start was ignored while the player was private.
+                if (player.isMoving() && player.destination) this.game.client.sendMove(player.destination.gridX,player.destination.gridY);
+                this.game.updateBars();
                 this.game.combatPrototype?.connect(this.game.client.connection);
                 const best = this.personalBest(s);
                 const defeat = s.reason==='timeout' ? 'Time ran out' : 'Crew defeated';
+                if (s.away) {
+                    const title = s.reason==='timeout' ? 'Time ran out' : 'Left the beach fight';
+                    this.game.showNotification(title+' · '+s.cleared+'/10 waves cleared');
+                    this.phase=null;
+                    return;
+                }
                 this.draw(s.phase==='won'?'Beach defended!':s.phase==='lost'?defeat:'Left the beach run',
                     s.cleared+(s.cleared===1?' wave':' waves')+' cleared · Crew of '+s.size+' · '+best,
                     [['Done',()=>{this.phase=null;this.prompt();},true]]);
@@ -115,66 +131,56 @@ define(function () {
             }
             if (!this.active) {this.game.player.disengage(); this.game.player.cancelPath();}
             const restored = this.active ? Math.max(0,s.hp-this.hp) : 0;
-            this.active=true; this.hp=s.hp;
+            const newlyDown = this.hp>0 && !s.hp;
+            this.active=true; this.hp=s.hp; this.maxHp=s.maxHp;
+            this.game.updateBars();
+            if (newlyDown) this.game.showNotification('Down · Watching your crew');
             this.drawBattle(s,transition,restored);
         }
 
         drawBattle(s,transition,restored) {
             const warning=s.phase==='warning';
-            if (!this.battle || transition) {
+            this.panel.hidden=true;
+            this.invite.hidden=true;
+            this.readout.hidden=false;
+            const wave=(s.wave===s.total?'Final wave ':'Wave ')+s.wave+'/'+s.total;
+            if (transition) {
                 this.stopClock();
-                this.panel.dataset.phase=s.phase;
-                const buttons=[['Leave run',()=>this.send('leave')]];
-                if (!warning) buttons.unshift(['Strike nearby',()=>this.send('strike'),true]);
-                const wave=(s.wave===s.total?'Final wave ':'Wave ')+s.wave+'/'+s.total;
-                const title=warning && s.wave>1?'Wave '+(s.wave-1)+' cleared!':wave;
-                this.draw(title,warning?'':wave,buttons);
-                const line=this.panel.querySelector('p');
-                const health=document.createElement('meter');
-                health.min=0;health.max=s.maxHp;health.low=s.maxHp*.25;health.high=s.maxHp*.55;health.optimum=s.maxHp;health.setAttribute('aria-label','Encounter health');
-                const vitals=document.createElement('div');vitals.className='beach-vitals';
-                const count=document.createElement('span');vitals.append(health,count);line.after(vitals);
-                const feed=document.createElement('div');feed.className='beach-feed';
-                const outgoing=document.createElement('span'),incoming=document.createElement('span');
-                feed.append(outgoing,incoming);vitals.after(feed);
-                this.battle={line,health,count,feed,outgoing,incoming};
-                this.panel.querySelector('h2').appendChild(this.clock);
                 if (warning) {
-                    line.textContent=(s.wave>1?wave+' · ':'')+'Incoming from '+s.lanes.join(' + ')+(s.elites?' · '+s.elites+' elite':'');
-                    if(s.wave>1) this.game.audioManager.playSound('achievement');
-                } else {
-                    line.hidden=true;
-                    outgoing.textContent='Fight!';
-                    this.game.audioManager.playSound('hit2');
-                }
-                if(restored) incoming.textContent='+'+restored+' HP recovered';
+                    this.game.showNotification((s.wave>1?'Wave '+(s.wave-1)+' cleared! · ':'')+'Incoming from '+s.lanes.join(' + '));
+                    if (s.wave>1) this.game.audioManager.playSound('achievement');
+                } else this.game.audioManager.playSound('hit2');
             }
-            const {health,count}=this.battle;
-            health.value=s.hp;
-            count.textContent=s.hp+'/'+s.maxHp+' HP · '+s.remaining+' remaining'+(s.size>1?' · '+s.standing+'/'+s.size+' standing':'');
-            if(!s.hp) this.battle.incoming.textContent='Down · Watching your crew';
-            const strike=this.panel.querySelector('button');
-            if(!warning) strike.disabled=!s.hp;
+            if (s.away && !this.away) this.game.showNotification('Outside the fight · Return before time runs out');
+            this.away=s.away;
+            this.summary.textContent=warning && s.wave>1?'Wave '+(s.wave-1)+' cleared!':
+                wave+' · '+s.remaining+' left';
+            if (s.away) this.summary.textContent+=' · Away';
+            if (restored) this.floatText(restored,'healed');
             this.showClock(warning?s.startsInMs:s.timeLeftMs,warning);
         }
 
+        floatText(value,type,actor=this.game.player,height=15) {
+            if (actor) this.game.infoManager.addDamageInfo(value,actor.x,actor.y-height,type,actor.id);
+        }
+
         combatCue(s) {
-            if (!this.battle || this.phase!=='wave') return;
-            const hurt=s.phase==='hurt', miss=s.phase==='miss';
-            const label=hurt?this.battle.incoming:this.battle.outgoing;
-            const name=miss?'':Types.getKindAsString(s.kind);
-            if(miss) label.textContent='Out of reach · Move closer';
-            else if(hurt) {
-                label.textContent=name+' hit you · −'+s.damage+' HP';
-                const p=this.game.player;
-                this.game.infoManager.addDamageInfo(-s.damage,p.x,p.y-15,'received',p.id);
+            if (this.phase!=='wave') return;
+            if (s.phase==='hurt') {
+                this.floatText(-s.damage,'received');
                 this.game.combatFeedback.addPlayerImpact(s.damage,this.game.currentTime,this.game.getEntityById(s.attacker));
                 this.game.audioManager.playSound('hurt');
+            } else if (s.phase==='miss') {
+                this.floatText('Out of reach','emote');
             } else {
-                label.textContent=s.hp>0?'Hit '+name+' · −'+s.damage+' · '+s.hp+'/'+s.maxHp+' HP':name+' defeated · −'+s.damage;
+                // DAMAGE already draws the amount at the target. Put the result on a separate line.
+                const target=this.game.getEntityById(s.target);
+                if (target && this.game.app.settings.isCombatInfoVisible('inflicted')) {
+                    const result=s.hp>0?s.hp+'/'+s.maxHp+' HP':Types.getKindAsString(s.kind)+' down';
+                    this.floatText(result,'emote',target,32);
+                }
                 this.game.audioManager.playSound(s.hp>0?'hit1':'kill1');
             }
-            if (!this.game.app.settings.getReducedMotion()) label.animate?.([{opacity:.55},{opacity:1}],{duration:180});
         }
 
         showClock(ms,warning) {
@@ -182,7 +188,7 @@ define(function () {
             this.clockEnd=performance.now()+ms;
             const render=()=>{
                 const seconds=Math.max(0,Math.ceil((this.clockEnd-performance.now())/1000));
-                const label=warning?'Next wave in '+seconds:'0:'+String(seconds).padStart(2,'0');
+                const label=warning?'Starts in '+seconds:Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
                 if(this.clock.textContent!==label) {
                     this.clock.textContent=label;
                     if(seconds>0 && seconds<=3) this.game.audioManager.playSound('ufo-countdown');
@@ -196,7 +202,7 @@ define(function () {
         stopClock() {
             clearInterval(this.clockInterval);
             this.clockInterval = null;
-            this.clock.remove();
+            this.clock.textContent='';
         }
 
         personalBest(result) {
@@ -213,7 +219,7 @@ define(function () {
             return 'Session best '+result.best;
         }
 
-        close() {this.stopClock();this.panel.remove();}
+        close() {this.stopClock();this.panel.remove();this.readout.remove();this.invite.remove();}
     }
     return BeachWaves;
 });

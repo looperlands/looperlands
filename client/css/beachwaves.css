@@ -40,45 +40,21 @@
     border-top: 2px solid var(--panel-line);
 }
 #beach-waves .beach-actions > :last-child:not(:first-child) { margin-left: auto; }
-#beach-waves.beach-in-combat { display: block; padding: 6px 10px; }
-#beach-waves.beach-in-combat::before { display: none; }
-#beach-waves.beach-in-combat h2 { font-size: 22px; }
-#beach-waves.beach-in-combat p { margin-top: 3px; }
-#beach-waves [role="timer"] {
-    display: inline-block;
-    margin-left: 8px;
-    padding: 2px 5px;
-    background: #291f29;
-    color: var(--panel-text);
-    font: 14px/1.25 GraphicPixel, monospace;
-    white-space: nowrap;
-    vertical-align: middle;
-}
-#beach-waves.beach-in-combat h2 {
+
+/* Text on the playfield never intercepts movement or attacks. */
+#beach-wave-readout, #beach-marshal-invite {
+    position: absolute;
+    z-index: 18;
+    top: 8px;
+    right: 12px;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
+    gap: .65em;
+    color: #fff3cc;
+    text-shadow: -1px -1px #211822, 1px -1px #211822, -1px 1px #211822, 1px 1px #211822, 0 2px #211822;
+    font: 16px/1.2 GraphicPixel, Pixel, monospace;
+    user-select: none;
 }
-#beach-waves[data-phase="warning"] h2 { color: #b7e7b5; }
-#beach-waves [role="timer"].urgent { background: #803e3c; color: #fff0bf; }
-#beach-waves .beach-vitals, #beach-waves .beach-feed {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 2px 8px;
-    font: 14px/1.2 GraphicPixel, Pixel, monospace;
-}
-#beach-waves .beach-vitals { margin-top: 4px; }
-#beach-waves meter { width: 4em; height: .85em; }
-#beach-waves .beach-feed { color: var(--panel-gold); }
-#beach-waves .beach-feed span:last-child { color: #ffc0ad; }
-#beach-waves .beach-feed span:not(:empty) { padding-top: 3px; }
-@media (prefers-reduced-motion: no-preference) {
-    #beach-waves[data-phase="warning"] h2 { animation: beach-clear-in .28s ease-out; }
-    @keyframes beach-clear-in { from { opacity: .45; } to { opacity: 1; } }
-}
-#beach-waves meter::-webkit-meter-bar { border: 1px solid #241921; border-radius: 0; background: #291f29; }
-#beach-waves meter::-webkit-meter-optimum-value { background: #8cbc72; }
-#beach-waves meter::-webkit-meter-suboptimum-value { background: #e7b567; }
-#beach-waves meter::-webkit-meter-even-less-good-value { background: #de786a; }
+#beach-wave-readout { pointer-events: none; }
+#beach-marshal-invite { cursor: pointer; border: 0; background: transparent; padding: 4px; text-decoration: underline; }
+#beach-marshal-invite[hidden], #beach-wave-readout[hidden] { display: none; }
+#beach-wave-readout .urgent { color: #ffb095; }

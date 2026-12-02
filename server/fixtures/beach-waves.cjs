@@ -28,7 +28,7 @@ function fixture() {
         const socket = {id,send:packet=>packets.push(packet),sendUTF8(){},listen(){},onClose(){}};
         const p = new PlayerModel(socket,world);
         Object.assign(p,{name:'Crew '+id,nftId:'local-'+id,walletId:'wallet-'+id,hasEnteredGame:true,
-            armor:Types.Entities.CLOTHARMOR,weapon:Types.Entities.SWORD1,level:1,hitPoints:50, packets});
+            armor:Types.Entities.CLOTHARMOR,weapon:Types.Entities.SWORD1,level:1,playerClassModifiers:{moveSpeed:1},hitPoints:50, packets});
         p.startFlowPolling=()=>{};
         p.resetTimeout=()=>{};
         p.setPosition(config.marshal.x, config.marshal.y+1);
@@ -245,4 +245,62 @@ test('expiry wins over a last hit at or after the deadline even between ticks; a
         tick(config.waveTimeMs); assert.equal(status(a).filter(s=>s.phase==='lost').length,1);
         assert.equal(status(watch).length,0);
     }
+});
+
+test('walking diagonally off the fight keeps the player on their tile through timeout and the public handoff',async()=>{
+    const {world,player,tick}=fixture(), p=player(1), watcher=player(2);
+    await cmd(p,'solo');
+    const run=p.beachRun, member=run.members.get(p);
+    // Opening another local client refreshes scene definitions with new objects.
+    world.map.scenes=world.map.scenes.map(scene=>({...scene}));
+    for(const [x,y] of [[72,275],[73,274],[74,274],[75,274],[76,274]]) {
+        tick(180);
+        await cmd(p,'step',x,y);
+        assert.deepEqual([member.x,member.y],[x,y]);
+    }
+    const teleports=p.packets.filter(msg=>msg[0]===T.TELEPORT);
+    assert.equal(teleports.length,1); // The only teleport is the initial placement.
+    assert.equal(status(p).at(-1).away,true);
+    tick(config.pauseMs);
+    const mob=[...run.mobs.values()][0];
+    mob.setPosition(75,274);
+    await p.handleMessage([T.HIT,mob.id]);
+    assert.equal(mob.hitPoints,mob.maxHitPoints);
+    tick(config.swingMs);
+    assert.equal(member.hp,config.playerHp);
+    assert.equal(world.players[p.id],undefined);
+    tick(config.waveTimeMs);
+    assert.equal(status(p).at(-1).reason,'timeout');
+    assert.equal(status(p).at(-1).away,true);
+    assert.equal(world.players[p.id],p);
+    assert.deepEqual([p.x,p.y],[76,274]);
+    assert.equal(p.packets.filter(msg=>msg[0]===T.TELEPORT).length,1);
+    assert.equal(status(watcher).length,0);
+});
+
+test('a fast avatar can sustain its ordinary walk speed without position corrections',async()=>{
+    const {player,advance}=fixture(), p=player(1);
+    p.level=300;
+    assert.equal(p.getMoveSpeed(),24);
+    await cmd(p,'solo');
+    for(let i=0;i<24;i++) {
+        advance(24);
+        await cmd(p,'step',i%2?71:72,276);
+    }
+    assert.equal(p.packets.filter(msg=>msg[0]===T.TELEPORT).length,1);
+    await cmd(p,'leave');
+});
+
+test('returning to the fight restores eligibility and a crew member away at victory gets no win',async()=>{
+    const {player,tick}=fixture(), a=player(1), b=player(2);
+    await cmd(a,'join');await cmd(b,'join');await cmd(a,'start');
+    const run=a.beachRun;
+    for(const x of [73,74,75,76,75,76]) {
+        tick(180);await cmd(b,'step',x,276);
+        if(x>=75) assert.equal(status(b).at(-1).away,x===76);
+    }
+    run.wave=10;run.finish(true);
+    assert.equal(status(a).at(-1).phase,'won');
+    assert.equal(status(b).at(-1).phase,'left');
+    assert.equal(status(b).at(-1).best,9);
 });
