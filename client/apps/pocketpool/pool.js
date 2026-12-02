@@ -2,6 +2,7 @@
 (function (root) {
     'use strict';
     const radius = 11, step = 1 / 120, shotLimit = 36;
+    const rollingDeceleration = 115; // Table pixels per second squared.
     const table = {left: 28, right: 484, top: 28, bottom: 242};
     const pockets = [table.top, table.bottom].flatMap(y => [table.left, 256, table.right].map(x => ({x, y})));
     const spot = {x: 170, y: 154};
@@ -151,7 +152,7 @@
                 cushion(ball, 'y', 'vy', table.top, table.bottom));
             if (rail > 0) onImpact?.('rail', rail);
             const speed = Math.hypot(ball.vx, ball.vy);
-            const drag = speed ? Math.max(0, 1 - 130 * step / speed) : 0;
+            const drag = speed ? Math.max(0, 1 - rollingDeceleration * step / speed) : 0;
             ball.vx *= drag;
             ball.vy *= drag;
         }
@@ -165,7 +166,7 @@
         if (live.every(ball => !ball.vx && !ball.vy)) settle(game);
     }
 
-    const api = {create, shoot, tick, step, radius, table, pockets, shotLimit, inGroup};
+    const api = {create, shoot, tick, step, rollingDeceleration, radius, table, pockets, shotLimit, inGroup};
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.PocketPool = api;
 })(typeof window !== 'undefined' ? window : globalThis);

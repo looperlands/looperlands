@@ -18,7 +18,7 @@ server.app.get([page, '/penguin-glide', '/pocket-pool'], async (req, res) => {
             const visit = poolVisits++;
             const walletId = '0x' + require('crypto').randomBytes(20).toString('hex');
             player = {...player, walletId, nftId: avatars[visit % avatars.length].nftId,
-                x: [112, 111, 113][visit % 3], y: 142, title: 'Pool player'};
+                x: [112, 111, 113][visit % 3], y: 142, title: 'Pool player ' + (visit + 1)};
         }
         const response = await fetch(base + '/local/api/session', {
             method: 'POST', headers: {'Content-Type': 'application/json'},
