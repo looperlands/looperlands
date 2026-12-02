@@ -72,7 +72,8 @@ Types = {
         PIXEL_FX: 69,
         AVATAR_APPEARANCE: 70,
         FISHING_CATCH: 71,
-        TURTLE_SURF: 72
+        TURTLE_SURF: 72,
+        BEACH_WAVES: 73
     },
 
     Entities: {

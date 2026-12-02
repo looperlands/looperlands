@@ -1,0 +1,14 @@
+#beach-waves {
+    position: absolute; z-index: 18; top: 8px; left: 50%; transform: translateX(-50%);
+    max-width: min(90%, 29em); width: max-content; padding: .55em .9em;
+    background: #18292cf5; color: #f7efd4; border: 2px solid #dfb76a; border-radius: 4px;
+    font: 14px/1.35 sans-serif; text-align: center; box-shadow: 0 2px 6px #0009;
+}
+#beach-waves[hidden] { display: none; }
+#beach-waves strong { color: #ffda89; }
+#beach-waves p { margin: .25em 0 .4em; }
+#beach-waves button {
+    background: #314b49; color: white; border: 1px solid #a1b6a8; padding: .35em .7em;
+    margin: 0 .18em; border-radius: 3px; font: inherit; cursor: pointer;
+}
+#beach-waves button:focus-visible { outline: 2px solid #ffda89; }

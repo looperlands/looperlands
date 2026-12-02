@@ -57,7 +57,7 @@ define(['jquery', 'mapnames', 'dailyplaycelebration'], function ($, mapNames, Da
 
         tick() {
             const game = this.app.game;
-            if (this.disabled || !game.started || !game.client?.connection?.connected || game.player?.isDead) {
+            if (this.disabled || game.beachWaves?.active || !game.started || !game.client?.connection?.connected || game.player?.isDead) {
                 this.dailyReward?.hide();
                 this.panel.hidden = true; if (this.opened) this.close(); return;
             }

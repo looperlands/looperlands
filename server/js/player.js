@@ -109,6 +109,12 @@ module.exports = Player = Character.extend({
         }
 
         self.resetTimeout();
+        if (action === Types.Messages.BEACH_WAVES) return self.server.beachWaves?.command(self, message[1], message[2], message[3]);
+        if (self.beachRun) {
+            if (action === Types.Messages.HIT) self.beachRun.hit(self, message[1]);
+            if (action === Types.Messages.SHOOT && Types.isRangedWeapon(self.weapon)) self.beachRun.hit(self, message[1], true);
+            return;
+        }
         if (self.sequenceLock && ![Types.Messages.CHAT,Types.Messages.WHO,Types.Messages.ZONE,Types.Messages.HURT].includes(action)) return;
 
         // A dead player keeps its authenticated socket and equipment. Revive does
@@ -131,7 +137,8 @@ module.exports = Player = Character.extend({
                 connection.close("Invalid session id: " + self.sessionId);
                 return;
             }
-            const activePlayer = self.server.server.worldsMap?.[playerCache.mapId]?.getPlayerById(playerCache.entityId);
+            const sessionWorld = self.server.server.worldsMap?.[playerCache.mapId];
+            const activePlayer = sessionWorld?.getPlayerById(playerCache.entityId) || sessionWorld?.beachWaves?.detached.get(playerCache.entityId);
             if (activePlayer && activePlayer !== self && activePlayer.hasEnteredGame) {
                 connection.close('This session already has an active player');
                 return;
@@ -205,6 +212,7 @@ module.exports = Player = Character.extend({
             }
             self.send([Types.Messages.WELCOME, self.id, self.name, self.x, self.y, resumeState?.dead ? self.maxHitPoints : self.hitPoints, self.title, performance.now()]);
             self.hasEnteredGame = true;
+            self.server.beachWaves?.introduce(self);
             require('./worldclock').syncPlayer(self);
             self.isDead = !!resumeState?.dead;
             if (self.isDead) {
@@ -687,6 +695,7 @@ module.exports = Player = Character.extend({
         const self = this;
         if (self.disconnected) return;
         self.disconnected = true;
+        self.server.beachWaves?.forgetPlayer(self);
         cancelFishing(self);
         delete self.pendingCompanionFollow;
         self.server.server.clientReloads?.disconnected(self);

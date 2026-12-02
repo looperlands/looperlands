@@ -1,11 +1,11 @@
 define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animation', 'sprite', 'tile',
         'warrior', 'gameclient', 'audio', 'updater', 'transition', 'combatfeedback', 'toolimpactfeedback',
         'item', 'mob', 'npc', 'player', 'character', 'chest', 'mobs', 'exceptions', 'fieldeffect', 'config', 'float', 'projectile', 'tileactions',
-        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', '../../shared/js/gametypes', '../../shared/js/altnames'],
+        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', '../../shared/js/gametypes', '../../shared/js/altnames'],
 
     function (FootstepFeedback, InfoManager, BubbleManager, Renderer, Mapx, Animation, Sprite, AnimatedTile,
               Warrior, GameClient, AudioManager, Updater, Transition, CombatFeedback, ToolImpactFeedback,
-              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer) {
+              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves) {
         var Game = Class.extend({
             init: function (app) {
                 this.app = app;
@@ -6329,6 +6329,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.arcadeSession?.close({resumeMusic: false, rearm: false});
                 if (this.turtleSurfer) window.LooperHighscores.close('turtlesurfer.gates');
                 this.turtleSurfer = null;
+                this.beachWaves?.close();
+                this.beachWaves = null;
                 this.renderer.setExtensionData?.('turtle-surfer', null);
                 this.mapId = mapId;
                 this.tileStageRevisions = {};
@@ -7429,6 +7431,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     connecting = false; // always in dispatcher mode in the build version
 
                 this.client = new GameClient(this.host, this.port, this.protocol, this.sessionId, this.mapId);
+                this.client.beachState = state => {
+                    if (self.mapId !== 'main') return;
+                    self.beachWaves ||= new BeachWaves(self);
+                    self.beachWaves.receive(state);
+                };
                 this.client.surfState = (id, state) => self.turtleSurfer?.receive(id, state);
                 this.client.sequencePlayer = this.scriptedSequence;
                 this.client.isRecovering = this.app.clientUpdates?.recovering;
@@ -7653,6 +7660,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.player.onStep(function () {
+                        self.beachWaves?.step();
                         self.combatPrototype?.reportPosition();
                         self.map.preloadNearDoors(self.player.gridX, self.player.gridY);
                         if (self.keyboardMovement) self.lootItemAt(self.player.gridX, self.player.gridY);
@@ -7738,6 +7746,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.player.onStopPathing(function (x, y) {
+                        self.beachWaves?.step();
                         self.combatPrototype?.reportPosition();
                         if (self.player.hasTarget()) {
                             self.player.lookAtTarget();
@@ -8515,6 +8524,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.client.onDisconnected(function (message) {
+                        self.beachWaves?.close();
                         self.penguinCrossing?.close({rearm: false});
                         self.app.fishingCatch?.clear();
                         if (self.mapTransition?.active) {
@@ -9149,6 +9159,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
              *
              */
             makeNpcTalk: function (npc) {
+                if (npc && this.beachWaves?.talk(npc)) return;
                 const dialogueText = npc && this.bubbleManager?.getBubbleById(npc.id)?.dialogueText;
                 if (dialogueText?.isTyping) { dialogueText.finish(); return; }
 
@@ -9836,6 +9847,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     pos = this.getMouseGridPosition();
                 }
 
+                if (this.beachWaves?.blocked(pos)) return;
                 let clickThrottle;
                 if (pos.keyboard) {
                     this.keyboardMovement = true;

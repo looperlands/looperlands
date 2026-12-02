@@ -28,7 +28,7 @@ define(['reforgefx', 'cardartwork', 'sprites'], function (Forge, CardArtwork, sp
         close() {this.fx?.stop();this.opened=false; this.root.hidden=true; this.root.classList.remove('ev-open'); this.opener?.focus?.();}
         async tick() {
             const game=this.app.game;
-            if(!game?.started || game.player?.isDead || !game.client?.connection?.connected) {if(this.opened)this.close(); return;}
+            if(!game?.started || game.beachWaves?.active || game.player?.isDead || !game.client?.connection?.connected) {if(this.opened)this.close(); return;}
             if(this.session!==this.app.sessionId) {
                 this.session=this.app.sessionId; this.data=null; this.progress=null; this.progressSession=null; this.pending=null;
                 this.applyRewards({unlocks: []});
