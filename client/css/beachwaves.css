@@ -1,14 +1,56 @@
 #beach-waves {
-    position: absolute; z-index: 18; top: 8px; left: 50%; transform: translateX(-50%);
-    max-width: min(90%, 29em); width: max-content; padding: .55em .9em;
-    background: #18292cf5; color: #f7efd4; border: 2px solid #dfb76a; border-radius: 4px;
-    font: 14px/1.35 sans-serif; text-align: center; box-shadow: 0 2px 6px #0009;
+    position: absolute;
+    z-index: 18;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 4px 12px;
+    align-items: center;
+    width: min(390px, calc(100% - 20px));
+    max-height: calc(100% - 24px);
+    overflow: auto;
+    padding: 10px 12px 9px;
 }
 #beach-waves[hidden] { display: none; }
-#beach-waves strong { color: #ffda89; }
-#beach-waves p { margin: .25em 0 .4em; }
-#beach-waves button {
-    background: #314b49; color: white; border: 1px solid #a1b6a8; padding: .35em .7em;
-    margin: 0 .18em; border-radius: 3px; font: inherit; cursor: pointer;
+/* Frame the first forward-facing idle cel from the crab sheet as a bestiary portrait. */
+#beach-waves::before {
+    content: "";
+    grid-area: 1 / 1 / 3 / 2;
+    align-self: start;
+    width: 56px;
+    height: 56px;
+    border: 2px solid #261b24;
+    box-sizing: border-box;
+    background: url(../img/1/crab.png) -6px -582px / 512px 640px no-repeat,
+        linear-gradient(to bottom, #639d99 0 32%, #acc5ab 32% 37%, #ebc98e 37% 76%, #d7ac76 76%);
+    box-shadow: inset 2px 2px #fff0b566, inset -2px -2px #48343e55;
 }
-#beach-waves button:focus-visible { outline: 2px solid #ffda89; }
+#beach-waves h2, #beach-waves p { grid-column: 2; overflow-wrap: anywhere; }
+#beach-waves p { font: inherit; margin: 0; padding: 0; color: var(--panel-text); }
+#beach-waves .beach-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-top: 5px;
+    padding-top: 7px;
+    border-top: 2px solid var(--panel-line);
+}
+#beach-waves .beach-actions > :last-child:not(:first-child) { margin-left: auto; }
+#beach-waves.beach-in-combat { display: block; padding: 6px 10px; }
+#beach-waves.beach-in-combat::before { display: none; }
+#beach-waves.beach-in-combat h2 { font-size: 22px; }
+#beach-waves.beach-in-combat p { margin-top: 3px; }
+#beach-waves [role="timer"] {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 5px;
+    background: #291f29;
+    color: var(--panel-text);
+    font: 14px/1.25 GraphicPixel, monospace;
+    white-space: nowrap;
+    vertical-align: middle;
+}
