@@ -9,9 +9,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 from xml.parsers import expat
 
-
-TILE_GLOW_PROPERTIES = {'glowIntensity', 'glowRadius', 'glowColor', 'glowTexture', 'glowOffsetX', 'glowOffsetY'}
-
+from tileglows import TileGlows, TILE_GLOW_PROPERTIES
 
 def fail(message, status=400):
     error = ValueError(message)
@@ -24,25 +22,19 @@ def scan(filename):
     if not stat.S_ISREG(original.st_mode):
         fail('Use a regular Tiled source file.')
     parser = expat.ParserCreate()
-    stack, objects, groups, tiles = [], [], {}, []
+    stack, objects, groups = [], [], {}
+    tile_glows = TileGlows()
     current, prop, map_end, map_start = None, None, None, None
-    inline_terrain, tile = False, None
     dimensions, ids = {}, set()
     max_layer = 0
     digest = hashlib.sha256()
 
     def start(tag, attrs):
-        nonlocal current, prop, map_start, max_layer, inline_terrain, tile
+        nonlocal current, prop, map_start, max_layer
+        tile_glows.start(tag, attrs, stack, parser.CurrentByteIndex)
         if tag == 'map':
             dimensions.update({k: int(attrs.get(k, 16)) for k in ['width', 'height', 'tilewidth', 'tileheight']})
             map_start = parser.CurrentByteIndex
-        if len(stack) == 1 and tag == 'tileset':
-            # The map exporter reads terrain properties from its inline "tilesheet".
-            inline_terrain = attrs.get('name') == 'tilesheet' and not attrs.get('source') and attrs.get('firstgid') == '1'
-        if len(stack) == 2 and inline_terrain and tag == 'tile':
-            tile = {'id': int(attrs['id']) + 1, 'properties': {}, 'light': False, 'start': parser.CurrentByteIndex}
-        if tile is not None and len(stack) == 4 and tag == 'property':
-            prop = {'name': attrs.get('name', ''), 'value': attrs.get('value'), 'text': ''}
         if tag == 'object':
             if attrs.get('id') in ids or not str(attrs.get('id', '')).isdigit():
                 fail('Each map object needs a unique numeric ID. Repair IDs in Tiled first.')
@@ -73,23 +65,11 @@ def scan(filename):
         stack.append((tag, attrs.get('name')))
 
     def end(tag):
-        nonlocal current, prop, map_end, inline_terrain, tile
+        nonlocal current, prop, map_end
+        tile_glows.end(tag, stack, parser.CurrentByteIndex)
         if tag == 'property' and prop is not None:
-            value = prop['value'] if prop['value'] is not None else prop['text']
-            if current is not None:
-                current['properties'][prop['name']] = value
-            elif prop['name'] in TILE_GLOW_PROPERTIES:
-                tile['properties'][prop['name']] = value
-            elif prop['name'] == 'light':
-                tile['light'] = True
+            current['properties'][prop['name']] = prop['value'] if prop['value'] is not None else prop['text']
             prop = None
-        if tag == 'tile' and tile is not None and len(stack) == 3:
-            if tile['light'] or tile['properties']:
-                tile['end'] = parser.CurrentByteIndex
-                tiles.append(tile)
-            tile = None
-        if len(stack) == 2 and tag == 'tileset':
-            inline_terrain = False
         if tag == 'object' and current is not None:
             current['end'] = parser.CurrentByteIndex
             objects.append(current)
@@ -101,6 +81,7 @@ def scan(filename):
         stack.pop()
 
     def text(value):
+        tile_glows.text(value)
         if prop is not None:
             prop['text'] += value
 
@@ -114,13 +95,13 @@ def scan(filename):
             parser.Parse(chunk, not chunk)
             if not chunk:
                 break
-        for rows, tag in [(objects, b'</object'), (tiles, b'</tile')]:
+        for rows, tag in [(objects, b'</object'), (tile_glows.rows, b'</tile')]:
             for row in rows:
                 source.seek(row['end'])
                 closing = source.read(32)
                 if closing.startswith(tag):
                     row['end'] += closing.index(b'>') + 1
-    return {'objects': objects, 'tileGlows': tiles, 'dimensions': dimensions, 'revision': digest.hexdigest()}, original, groups, ids, max_layer, map_start, map_end
+    return {'objects': objects, 'tileGlows': tile_glows.rows, 'dimensions': dimensions, 'revision': digest.hexdigest()}, original, groups, ids, max_layer, map_start, map_end
 
 
 def edit(filename, payload, result, original, groups, ids, max_layer, map_start, map_end, plan=None):

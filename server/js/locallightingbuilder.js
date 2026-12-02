@@ -20,7 +20,7 @@ function source(root, mapId) {
 async function run(root, mapId, input = {}) {
     const filename = source(root, mapId);
     const load = () => new Promise((resolve, reject) => {
-        const child = execFile('python3', [path.resolve(__dirname, '../../tools/maps/editlighting.py'), filename],
+        const child = execFile('python3', ['-B', path.resolve(__dirname, '../../tools/maps/editlighting.py'), filename],
             {timeout: 30000, maxBuffer: 8 * 1024 * 1024, encoding: 'utf8'}, (error, stdout) => {
                 let data;
                 try {data = JSON.parse(stdout);} catch (_) {return reject(Object.assign(new Error('The lighting source could not be read. Check Python 3 and the map XML.'), {status: 503}));}
