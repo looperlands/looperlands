@@ -67,6 +67,16 @@ define(['../../shared/js/turtlesurf'], function (Course) {
                 if (this.gateLap !== state.lap) {
                     this.gateLap = state.lap;
                     this.gates = Course.gates(this.start,state.lap);
+                    this.foam = this.gates.map((gate,index) => {
+                        const previousGate = this.gates[index-1]?.seconds || 0;
+                        const marks = [];
+                        for (let time=gate.seconds-.24; time>previousGate; time-=.32) {
+                            const frame = Course.frame(this.start,time,state.lap);
+                            const lane = Course.position(frame,gate.offset*frame.lane/Course.lane);
+                            marks.push({...lane,time,dx:frame.dx,dy:frame.dy});
+                        }
+                        return marks;
+                    });
                     if (state.lap > 1) this.callout.textContent = 'Lap ' + state.lap + ' · Faster water, narrower gates';
                 }
                 const passed = state.passed;
@@ -76,16 +86,15 @@ define(['../../shared/js/turtlesurf'], function (Course) {
                 }
                 const gate = this.gates[passed];
                 this.section.textContent = 'Lap ' + state.lap + ' · ' + (gate?.section || 'Pier turn');
-                this.band.hidden = !gate;
-                if (gate) {
-                    this.band.style.left = (50 + 47*(gate.offset-gate.width)/Course.lane) + '%';
-                    this.band.style.width = (94*gate.width/Course.lane) + '%';
-                }
+                // Leave a little room inside the gate before requesting another correction.
+                const error = (gate?.offset || 0) - state.roll * Course.lane;
+                const tolerance = (gate?.width ?? 1) * (this.correction === Math.sign(error) ? .28 : .72);
+                this.tipping = Math.abs(state.roll) > .78;
+                this.correction = this.tipping ? -Math.sign(state.roll) :
+                    Math.abs(error) > tolerance ? Math.sign(error) : 0;
                 if (state.seconds < 0) this.hud.textContent = 'Hold the reins · ' + Math.ceil(-state.seconds);
-                else if (gate) this.hud.textContent = 'Gate ' + (passed+1) + '/' + Course.gateCount + ' · ' + ((gate.seconds-state.seconds)/Course.clockRate(state.lap)).toFixed(1) + 's';
+                else if (gate) this.hud.textContent = 'Gate ' + (passed+1) + '/' + Course.gateCount;
                 else this.hud.textContent = state.cleared + '/' + Course.gateCount + ' clear';
-                this.needle.style.left = (50 + 47 * state.roll) + '%';
-                this.dialog.classList.toggle('tipping', Math.abs(state.roll) > .78);
             }
         }
 
@@ -99,10 +108,9 @@ define(['../../shared/js/turtlesurf'], function (Course) {
             const dialog = this.dialog = document.getElementById('turtle-surf');
             this.hud = dialog.querySelector('strong');
             this.section = dialog.querySelector('header span');
-            this.band = dialog.querySelector('.surf-target');
-            this.needle = dialog.querySelector('i');
+            this.correction = 0;
             this.callout = dialog.querySelector('output');
-            this.callout.textContent = 'Lean with ← → or A/D. Hit the bright band as you pass each gate.';
+            this.callout.textContent = 'Follow the foam. Tap ← or → when an arrow appears beside your turtle.';
             this.controls = new AbortController();
             const listen = (target, type, fn) => target.addEventListener(type, fn, {signal:this.controls.signal});
             const lean = value => {
@@ -152,6 +160,7 @@ define(['../../shared/js/turtlesurf'], function (Course) {
 
         render() {
             const game = this.game, now = performance.now(), turtles = [];
+            let guide = null;
             for (const [id, rider] of this.riders) {
                 const {actor, state, from} = rider;
                 if (actor.isDead || (actor !== game.player && game.getEntityById(id) !== actor)) {
@@ -166,7 +175,7 @@ define(['../../shared/js/turtlesurf'], function (Course) {
                 const facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? Types.Orientations.RIGHT : Types.Orientations.LEFT) :
                     (dy > 0 ? Types.Orientations.DOWN : Types.Orientations.UP);
                 if (actor.orientation !== facing || !actor.currentAnimation?.name?.startsWith('idle')) actor.idle(facing);
-                actor.surfPose = {x:x-dy*state.roll*3, y:y+dx*state.roll*3-6};
+                actor.surfPose = {x:x-dy*state.roll*5, y:y+dx*state.roll*5-6};
                 const boarding = rider.boarding;
                 if (boarding) {
                     const age = game.currentTime-boarding.startedAt;
@@ -178,6 +187,10 @@ define(['../../shared/js/turtlesurf'], function (Course) {
                 }
                 if (rider.exiting) actor.surfPose.dissolve = rider.exiting;
                 if (actor === game.player) {
+                    if (!rider.boarding && !rider.exiting && state.seconds >= 0) {
+                        guide = {x,y,direction:this.correction,urgent:this.tipping,
+                            foam:(this.foam?.[state.passed] || []).filter(mark => mark.time>seconds)};
+                    }
                     const lead = Math.min(1,Math.max(0,seconds),Course.duration-seconds) * speed * 9;
                     this.viewPoint = {x:actor.surfPose.x+dx*lead,y:actor.surfPose.y+dy*lead};
                 }
@@ -191,7 +204,7 @@ define(['../../shared/js/turtlesurf'], function (Course) {
                 if (age>600) this.bites.delete(id);
                 else bites.push({...bite,progress:age/600});
             }
-            game.renderer.setExtensionData('turtle-surfer',{turtles,bites,gates:run && this.gates ? this.gates.slice(run.passed,run.passed+2) : [],
+            game.renderer.setExtensionData('turtle-surfer',{turtles,bites,guide,gates:run && this.gates ? this.gates.slice(run.passed,run.passed+2) : [],
                 frame:Math.floor(now/180)%4});
         }
 

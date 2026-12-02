@@ -36,6 +36,7 @@
                         ctx.fillRect(side*14,-18-trail,1,4);
                     }
                 }
+                if (t.rider) ctx.scale(1-.14*Math.abs(t.roll),1);
                 if (shell) ctx.drawImage(shell,frame*32,0,32,32,-16,-16,32,32);
             });
             if (t.rider) at(x,y,t.y+17,ctx => {
@@ -46,6 +47,40 @@
                 ctx.moveTo(6,2); ctx.lineTo(5+lean,-9); ctx.stroke();
                 ctx.lineWidth = 1; ctx.strokeStyle = '#ffd18a'; ctx.stroke();
             });
+        }
+        const guide = data.guide;
+        if (guide) {
+            for (const mark of guide.foam) {
+                const x=mark.x*16+8, y=mark.y*16+12;
+                at(x,y,y-16,ctx => {
+                    ctx.rotate(Math.atan2(mark.dy,mark.dx));
+                    ctx.fillStyle='#267b81';
+                    ctx.fillRect(-3,-1,6,3);
+                    ctx.fillStyle='#c8f4dc';
+                    ctx.fillRect(-2,-1,4,1);
+                    ctx.fillRect(1,0,2,1);
+                });
+            }
+            if (guide.direction) {
+                const side=guide.direction;
+                at(guide.x+8+side*22,guide.y+6,guide.y+30,ctx => {
+                    // The arrow always matches the input key, through every turn in the course.
+                    ctx.scale(side,1);
+                    ctx.lineJoin='round';
+                    ctx.lineWidth=2;
+                    ctx.strokeStyle='#173443';
+                    ctx.fillStyle=guide.urgent ? '#ff9067' : '#ffe5a0';
+                    const arrow = offset => {
+                        ctx.beginPath();
+                        ctx.moveTo(offset-4,-2); ctx.lineTo(offset,-2); ctx.lineTo(offset,-5);
+                        ctx.lineTo(offset+5,0); ctx.lineTo(offset,5); ctx.lineTo(offset,2);
+                        ctx.lineTo(offset-4,2); ctx.closePath();
+                        ctx.stroke(); ctx.fill();
+                    };
+                    arrow(0);
+                    if (guide.urgent) arrow(7);
+                });
+            }
         }
         const shark = art('sharkboss');
         if (shark) for (const bite of data.bites) {
