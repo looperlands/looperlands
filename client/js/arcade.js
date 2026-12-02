@@ -117,9 +117,9 @@
             container.classList.remove('ll-arcade-entering');
         }, transition.duration ? transition.duration + 80 : 0);
         const panel = document.createElement('section');
-        panel.className = 'll-arcade-panel'; panel.setAttribute('role', 'dialog');
+        panel.className = 'll-arcade-panel game-panel'; panel.setAttribute('role', 'dialog');
         panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-label', cabinet.title + ' arcade');
-        panel.innerHTML = `<header class="ll-arcade-bar"><strong>${cabinet.title.toUpperCase()} <span>${cabinet.credit}</span></strong><button type="button">Return to world <kbd>Esc</kbd></button></header><p class="ll-arcade-loading" role="status">Bringing your Looper into the arcade…</p>`;
+        panel.innerHTML = `<header class="ll-arcade-bar"><strong class="game-panel-title">${cabinet.title} <span>${cabinet.credit}</span></strong><button type="button" class="game-button">Return to world <kbd>Esc</kbd></button></header><p class="ll-arcade-loading" role="status">Bringing your Looper into the arcade…</p>`;
         // LL listens for world clicks on body; modal controls must not bubble there.
         for (const type of ['click', 'mousedown', 'mouseup', 'touchstart', 'touchend']) {
             panel.addEventListener(type, event => event.stopPropagation());
