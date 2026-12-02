@@ -436,6 +436,12 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 								</ul>
 							</section>
 							<section class="settings-panel" role="tabpanel" id="settings-panel-interface" data-settings-panel="interface" aria-labelledby="settings-tab-interface" tabindex="0" hidden>
+								<h2>Movement</h2>
+                                <div class="movement-speed-settings">
+                                    <label for="movementSpeedLimit">Maximum movement speed <output id="movementSpeedLimitValue" for="movementSpeedLimit">100%</output></label>
+                                    <input id="movementSpeedLimit" name="movementSpeedLimit" type="range" min="50" max="100" step="5" value="100" aria-describedby="movementSpeedLimitHint">
+                                    <p class="settings-hint" id="movementSpeedLimitHint">Lower your personal speed ceiling if movement feels too fast. Your level still determines how fast you can move. 100% uses the game's maximum. Saved in this browser when you select Save Settings.</p>
+                                </div>
 								<h2>Interface</h2>
                                 <div id="player-name-editor" role="group" aria-label="Display name">
                                     <label for="player-display-name">Display name</label>

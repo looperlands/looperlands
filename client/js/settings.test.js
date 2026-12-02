@@ -30,6 +30,56 @@ function setup(saved = {}) {
     return {settings: new GameSettings(app), values, elements, reducedMotion, app, tabs, panels, options};
 }
 
+test('movement speed limit defaults to the full game ceiling without changing stored preferences', () => {
+    const {settings, elements, values} = setup();
+    expect(settings.getMovementSpeedLimit()).toBe(100);
+    expect(elements.get('movementSpeedLimit').value).toBe(100);
+    expect(elements.get('movementSpeedLimitValue').textContent).toBe('100%');
+    expect(values.has('movementSpeedLimit')).toBe(false);
+});
+
+test('movement slider updates its label and applies the saved limit through the game', () => {
+    const {settings, elements, values, app} = setup();
+    app.game.setMovementSpeedLimit = jest.fn();
+    const slider = elements.get('movementSpeedLimit');
+    slider.value = '75';
+    listener(slider, 'input')();
+    expect(elements.get('movementSpeedLimitValue').textContent).toBe('75%');
+    expect(settings.getMovementSpeedLimit()).toBe(100);
+    expect(app.game.setMovementSpeedLimit).not.toHaveBeenCalled();
+    settings.setSettings(); // Audio startup must not commit an unsaved slider choice.
+    expect(settings.getMovementSpeedLimit()).toBe(100);
+    expect(elements.get('movementSpeedLimitValue').textContent).toBe('75%');
+    expect(app.game.setMovementSpeedLimit).toHaveBeenLastCalledWith(100);
+    listener(elements.get('settingsForm'), 'submit')({preventDefault: jest.fn()});
+    expect(values.get('movementSpeedLimit')).toBe('75');
+    expect(app.game.setMovementSpeedLimit).toHaveBeenLastCalledWith(75);
+
+    const reopened = setup(Object.fromEntries(values));
+    expect(reopened.settings.getMovementSpeedLimit()).toBe(75);
+    expect(reopened.elements.get('movementSpeedLimit').value).toBe(75);
+    expect(reopened.elements.get('movementSpeedLimitValue').textContent).toBe('75%');
+
+    slider.value = '100';
+    listener(elements.get('settingsForm'), 'submit')({preventDefault: jest.fn()});
+    expect(settings.getMovementSpeedLimit()).toBe(100);
+    expect(app.game.setMovementSpeedLimit).toHaveBeenLastCalledWith(100);
+});
+
+test.each([
+    ['', 100], ['  ', 100], ['fast', 100], ['NaN', 100], ['Infinity', 100],
+    ['0', 50], ['125', 100], ['73', 75],
+])('saved movement limit %j is normalized to a usable slider value %i', (saved, expected) => {
+    const {settings, elements, app, values} = setup({movementSpeedLimit: saved});
+    expect(settings.getMovementSpeedLimit()).toBe(expected);
+    expect(elements.get('movementSpeedLimit').value).toBe(expected);
+    expect(elements.get('movementSpeedLimitValue').textContent).toBe(expected + '%');
+    app.game.setMovementSpeedLimit = jest.fn();
+    settings.setSettings();
+    expect(values.get('movementSpeedLimit')).toBe(String(expected));
+    expect(app.game.setMovementSpeedLimit).toHaveBeenLastCalledWith(expected);
+});
+
 test('combat effects default on and retain a saved disabled preference', () => {
     expect(setup().settings.getCombatEffectsEnabled()).toBe(true);
     const disabled = setup({combatEffectsEnabled: 'false'});
