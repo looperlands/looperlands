@@ -3,6 +3,9 @@ define(function () {
         constructor(game) {
             this.game = game;
             this.panel = document.createElement('section');
+            this.clock = document.createElement('span');
+            this.clock.setAttribute('role','timer');
+            this.clock.setAttribute('aria-label','Wave time remaining');
             this.panel.id = 'beach-waves';
             this.panel.setAttribute('aria-label','Beach survival');
             this.panel.hidden = true;
@@ -75,6 +78,7 @@ define(function () {
             if (s.phase==='full') {this.game.showNotification('Crew full. Wait for the next departure.'); return;}
             if (s.phase==='closed') {this.phase=null;this.prompt();return;}
             this.phase=s.phase;
+            if (s.phase!=='wave') this.stopClock();
             if (s.phase==='lobby') {
                 const buttons=[['Leave crew',()=>this.send('leave')]];
                 if (s.host && s.size>=2) buttons.unshift(['Start crew run',()=>this.send('start')]);
@@ -86,7 +90,8 @@ define(function () {
                 this.game.player.disengage(); this.game.player.cancelPath();
                 this.game.combatPrototype?.connect(this.game.client.connection);
                 const best = this.personalBest(s);
-                this.draw(s.phase==='won'?'Beach defended!':s.phase==='lost'?'Crew defeated':'Left the beach run',
+                const defeat = s.reason==='timeout' ? 'Time ran out' : 'Crew defeated';
+                this.draw(s.phase==='won'?'Beach defended!':s.phase==='lost'?defeat:'Left the beach run',
                     s.cleared+(s.cleared===1?' wave':' waves')+' cleared · Crew of '+s.size+' · '+best,
                     [['Done',()=>{this.phase=null;this.prompt();}]]);
                 return;
@@ -101,6 +106,25 @@ define(function () {
             let crew = s.size===1 ? 'Solo' : s.standing+'/'+s.size+' standing';
             if (s.gone) crew += ' · '+s.gone+' left';
             this.draw(title,line+' · '+s.hp+' HP · '+crew,buttons);
+            if (s.phase==='wave' && Number.isFinite(s.timeLeftMs)) this.showClock(s.timeLeftMs);
+        }
+
+        showClock(timeLeftMs) {
+            this.clockEnd = performance.now()+timeLeftMs;
+            this.panel.querySelector('strong').appendChild(this.clock);
+            const render = () => {
+                const seconds = Math.max(0,Math.ceil((this.clockEnd-performance.now())/1000));
+                const label = ' · '+seconds+'s left';
+                if (this.clock.textContent!==label) this.clock.textContent=label;
+            };
+            render();
+            this.clockInterval ??= setInterval(render,200);
+        }
+
+        stopClock() {
+            clearInterval(this.clockInterval);
+            this.clockInterval = null;
+            this.clock.remove();
         }
 
         personalBest(result) {
@@ -117,7 +141,7 @@ define(function () {
             return 'Session best '+result.best;
         }
 
-        close() {this.panel.remove();}
+        close() {this.stopClock();this.panel.remove();}
     }
     return BeachWaves;
 });

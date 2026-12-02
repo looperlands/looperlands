@@ -126,7 +126,7 @@ class BeachRun {
         }]));
         this.mobs = new Map();
         this.wave = 0;
-        this.started = manager.now();
+        this.deadline = null;
     }
 
     send(packet, except) {
@@ -148,16 +148,20 @@ class BeachRun {
 
     publish() {
         const wave = this.config.waves[this.wave-1];
+        const timeLeftMs = this.deadline === null ? null : Math.max(0,this.deadline-this.manager.now());
         const standing = [...this.members.values()].filter(m=>m.hp>0).length;
         for (const [p,m] of this.members) status(p,{phase:this.phase, wave:this.wave, total:this.config.waves.length,
-            size:this.size, standing, gone:this.size-this.members.size, hp:m.hp, remaining:this.pending + this.mobs.size, lanes:wave.lanes, elites:wave.elites || 0});
+            size:this.size, standing, gone:this.size-this.members.size, hp:m.hp, timeLeftMs,
+            remaining:this.pending + this.mobs.size, lanes:wave.lanes, elites:this.eliteCount});
     }
 
     pause() {
         this.phase = 'warning';
+        this.deadline = null;
         this.wave++;
         this.spec = this.config.waves[this.wave-1];
-        this.count = this.spec.count + this.size-1;
+        this.eliteCount = this.spec.crabs.filter(rank=>rank.elite).length;
+        this.count = this.spec.crabs.length + this.size-1;
         this.pending = this.count;
         this.next = this.manager.now() + this.config.pauseMs;
         for (const member of this.members.values()) if (member.hp) member.hp = Math.min(this.config.playerHp, member.hp+this.config.recovery);
@@ -190,6 +194,7 @@ class BeachRun {
 
     hit(p,id,ranged = false) {
         const m = this.members.get(p), now = this.manager.now();
+        if (this.expire(now)) return;
         const mob = id === undefined ? [...this.mobs.values()].sort((a,b)=>distance(a,m)-distance(b,m))[0] : this.mobs.get(id);
         if (!m.hp || !mob || now<m.nextHit || distance(mob,m)>(ranged ? 4 : 1)) return;
         m.nextHit = now+550;
@@ -211,21 +216,30 @@ class BeachRun {
         const [x,y] = this.config.lanes[lanes[i%lanes.length]];
         const Mob = require('./mob');
         const mob = new Mob(this.manager.world.nextMobId(),Types.Entities.CRAB,x,y);
-        mob.elite = i < (this.spec.elites || 0);
-        if (mob.elite) mob.level += 8;
-        mob.resetHitPoints(mob.elite ? 12 : 4);
+        const stats = this.spec.crabs[i] || this.spec.crabs.at(-1);
+        mob.elite = Boolean(stats.elite);
+        mob.level = stats.level;
+        mob.resetHitPoints(stats.hp);
+        mob.pinchDamage = stats.damage;
         mob.nextSwing = now+this.config.swingMs;
         this.mobs.set(mob.id,mob);
         this.pending--;
         this.send(mob.spawn().serialize());
     }
 
+    expire(now) {
+        if (this.deadline === null || now < this.deadline) return false;
+        this.finish(false,'timeout');
+        return true;
+    }
+
     tick(now) {
-        if (now-this.started > 15*60*1000) return this.finish(false);
+        if (this.expire(now)) return;
         if (now<this.next) return;
         this.next = now+this.config.moveMs;
         if (this.phase==='warning') {
             this.phase='wave';
+            this.deadline = now + this.config.waveTimeMs;
             this.publish();
         }
         if (this.pending) this.spawn(now);
@@ -236,7 +250,7 @@ class BeachRun {
                 if (now>=mob.nextSwing) {
                     mob.nextSwing=now+this.config.swingMs;
                     this.send(new Messages.Attack(mob.id,target.id).serialize());
-                    target.hp=Math.max(0,target.hp-(mob.elite ? 2 : 1));
+                    target.hp=Math.max(0,target.hp-mob.pinchDamage);
                     if (!target.hp) {
                         const fallen = this.manager.detached.get(target.id);
                         this.send(new Messages.Destroy(target).serialize(),fallen);
@@ -257,15 +271,16 @@ class BeachRun {
         }
     }
 
-    result(p,phase) {
+    result(p,phase,reason) {
         const cleared = phase==='won' ? this.wave : this.wave-1;
         p.beachBest ||= {};
         p.beachBest[this.size] = Math.max(cleared,p.beachBest[this.size] || 0);
-        if (!p.disconnected) status(p,{phase,cleared,size:this.size,best:p.beachBest[this.size]});
+        if (!p.disconnected) status(p,{phase,cleared,size:this.size,best:p.beachBest[this.size],reason});
         this.manager.restore(p);
     }
 
     leave(p) {
+        if (this.expire(this.manager.now())) return;
         this.members.delete(p);
         this.send(new Messages.Destroy(p).serialize());
         this.result(p,'left');
@@ -273,10 +288,11 @@ class BeachRun {
         else this.publish();
     }
 
-    finish(won) {
+    finish(won,reason = 'defeated') {
+        this.deadline = null;
         this.manager.runs.delete(this);
         this.mobs.clear();
-        for (const p of this.members.keys()) this.result(p,won?'won':'lost');
+        for (const p of this.members.keys()) this.result(p,won?'won':'lost',won ? undefined : reason);
         this.members.clear();
     }
 }

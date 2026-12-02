@@ -36,8 +36,9 @@ function fixture() {
         p.onBroadcast((msg,ignore)=>world.pushToAdjacentGroups(p.group,msg,ignore?p.id:null));
         return p;
     }
-    function tick(ms=600) {now+=ms;beach.tick();}
-    return {world,beach,player,tick};
+    function advance(ms) {now+=ms;}
+    function tick(ms=600) {advance(ms);beach.tick();}
+    return {world,beach,player,tick,advance};
 }
 
 const cmd = (p,action,x=0,y=0) => p.handleMessage([T.BEACH_WAVES,action,x,y]);
@@ -68,13 +69,19 @@ test('solo clears ten configured waves, including elites and finale, then restor
     assert(p.beachRun);
     const run=p.beachRun;
     const counts=[], lanes=[], elites=[];
+    const packs=config.waves.map(()=>new Map());
     for(let i=0;i<1000 && p.beachRun;i++) {
         tick();
         if(run.phase==='wave' && counts.length<run.wave) {
-            counts.push(run.count); lanes.push(run.spec.lanes.length); elites.push(run.spec.elites||0);
+            counts.push(run.count); lanes.push(run.spec.lanes.length); elites.push(run.eliteCount);
         }
+        for(const mob of run.mobs.values()) packs[run.wave-1].set(mob.id,mob);
         await cmd(p,'strike');
     }
+    // Count what was actually spawned in each wave, including elites.
+    const totals=key=>packs.map(pack=>[...pack.values()].reduce((sum,mob)=>sum+mob[key],0));
+    assert.deepEqual(totals('maxHitPoints'),[8,12,16,20,24,28,32,36,40,52]);
+    assert.deepEqual(totals('pinchDamage'),[2,4,6,9,9,12,15,15,18,21]);
     assert.equal(status(p).at(-1).phase,'won',JSON.stringify(status(p).slice(-4)));
     assert.equal(status(p).at(-1).best,10);
     assert.equal(counts.length,10);
@@ -113,8 +120,10 @@ test('two concurrent runs isolate targets and messages; a disconnect fixes the r
     assert.equal(run.members.size,1); assert.equal(run.size,2);
     assert.equal(beach.detached.has(b.id),false);
     await cmd(d,'join'); assert(!run.members.has(d));
+    run.members.get(a).hp=2; // The remaining crew member can fall before the wave expires.
     for(let i=0;i<250 && a.beachRun;i++) tick();
-    assert.equal(status(a).at(-1).phase,'lost'); assert.equal(a.hitPoints,50); assert.equal(world.players[a.id],a);
+    assert.equal(status(a).at(-1).phase,'lost'); assert.equal(status(a).at(-1).reason,'defeated');
+    assert.equal(a.hitPoints,50); assert.equal(world.players[a.id],a);
     await cmd(d,'leave'); assert.equal(beach.queue.length,0);
     if(c.beachRun) await cmd(c,'leave');
     assert.equal(beach.runs.size,0); assert.equal(beach.detached.size,0);
@@ -134,4 +143,81 @@ test('four slots, host promotion, downed input and abandonment',async()=>{
     await cmd(p,'step',m.x+1,m.y); await cmd(p,'strike'); assert.deepEqual(m,pos);
     for(const member of [...run.members.keys()]) await cmd(member,'leave');
     assert.equal(beach.runs.size,0);assert.equal(run.mobs.size,0);
+});
+
+test('the first, middle and final ranks deliver their nameplate level, HP and pinch damage to a private crew',async()=>{
+    const ranks=[[1,2,4,1],[3,4,4,2],[5,6,8,2],[7,8,8,3],[10,10,12,3]];
+    for (const [wave,level,hp,damage] of ranks) {
+        const {world,player,tick}=fixture(), [a,b,watch]=[1,2,3].map(player);
+        await cmd(a,'join'); await cmd(b,'join'); await cmd(a,'start');
+        const run=a.beachRun;
+        if (wave>1) {run.wave=wave-1;run.pause();}
+        tick(config.pauseMs);
+        const crab=[...run.mobs.values()][0], member=run.members.get(a);
+        const spawn=b.packets.find(packet=>packet[0]===T.SPAWN && packet[1]===crab.id);
+        assert.equal(spawn[6],level);
+        assert.equal(run.count,config.waves[wave-1].crabs.length+1);
+        assert.equal(crab.kind,Types.Entities.CRAB);
+        assert.equal(run.pollingInfo().characterInfo[crab.id].maxHitPoints,hp);
+        // Observe a single crab's normal pinch and the regular four-damage player strikes.
+        run.pending=0;
+        crab.setPosition(member.x-1,member.y);
+        tick(config.swingMs);
+        assert.equal(member.hp,config.playerHp-damage);
+        assert.equal(run.members.get(b).hp,config.playerHp);
+        assert.equal(world.getEntityById(crab.id),undefined);
+        assert(!watch.packets.some(packet=>packet[0]===T.SPAWN && packet[1]===crab.id));
+        for(let hits=1;hits<=hp/4;hits++) {
+            await a.handleMessage([T.HIT,crab.id]);
+            assert.equal(crab.hitPoints,hp-4*hits);
+            if(crab.hitPoints) tick(config.moveMs);
+        }
+        assert(!run.mobs.has(crab.id));
+        if(a.beachRun) await cmd(a,'leave');
+        if(b.beachRun) await cmd(b,'leave');
+    }
+});
+
+async function lastCrab() {
+    const state=fixture(), a=state.player(1), watch=state.player(2);
+    await cmd(a,'solo');
+    const run=a.beachRun;
+    assert.equal(status(a).at(-1).timeLeftMs,null);
+    state.tick(config.pauseMs);
+    assert.equal(status(a).at(-1).timeLeftMs,config.waveTimeMs);
+    await cmd(a,'strike');
+    state.tick(config.moveMs);
+    assert.equal(run.pending,0);
+    assert.equal(run.mobs.size,1);
+    return {...state,a,watch,run,crab:[...run.mobs.values()][0]};
+}
+
+test('the last crab can fall one millisecond before expiry; the next warning has no timer and the next wave gets its full time',async()=>{
+    const {a,run,crab,advance,tick}=await lastCrab();
+    advance(config.waveTimeMs-config.moveMs-1);
+    await a.handleMessage([T.HIT,crab.id]);
+    assert.equal(run.wave,2); assert.equal(run.phase,'warning');
+    assert.equal(status(a).at(-1).timeLeftMs,null);
+    tick(1);
+    assert.equal(a.beachRun,run); assert.equal(run.phase,'warning');
+    tick(config.pauseMs-1);
+    assert.equal(run.phase,'wave'); assert.equal(status(a).at(-1).timeLeftMs,config.waveTimeMs);
+    await cmd(a,'leave');
+});
+
+test('expiry wins over a last hit at or after the deadline even between ticks; an idle wave ends the same way',async()=>{
+    for(const delay of [0,1,null]) {
+        const {beach,world,a,watch,crab,run,advance,tick}=await lastCrab();
+        advance(config.waveTimeMs-config.moveMs);
+        if(delay===null) tick(0);
+        else {advance(delay);await a.handleMessage([T.HIT,crab.id]);}
+        const result=status(a).at(-1);
+        assert.deepEqual([result.phase,result.reason,result.cleared],['lost','timeout',0]);
+        assert.equal(crab.hitPoints,4);
+        assert.equal(run.deadline,null); assert.equal(run.mobs.size,0); assert.equal(run.members.size,0);
+        assert.equal(beach.runs.size,0); assert.equal(beach.detached.size,0);
+        assert.equal(world.players[a.id],a); assert.equal(a.hitPoints,50);
+        tick(config.waveTimeMs); assert.equal(status(a).filter(s=>s.phase==='lost').length,1);
+        assert.equal(status(watch).length,0);
+    }
 });
