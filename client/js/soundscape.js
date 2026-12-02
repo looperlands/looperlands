@@ -5,17 +5,17 @@
 }(typeof self !== 'undefined' ? self : this, function (Config) {
     'use strict';
     // Synthesized fallback textures keep presets available if a recording cannot load.
-    function texture(context, preset) {
+    function texture(context, preset, random = Math.random) {
         const rate = 22050, seconds = 12;
         const buffer = context.createBuffer(1, rate * seconds, rate), out = buffer.getChannelData(0);
-        let low = 0, crackle = 0, phase = 0;
+        let low = 0, crackle = 0, phase = 0, peak = 0;
         const crackleDecay = Math.exp(-1 / (rate * .012));
         for (let i = 0; i < out.length; i++) {
-            const t = i / rate, noise = Math.random() * 2 - 1;
+            const t = i / rate, noise = random() * 2 - 1;
             low += .025 * (noise - low);
             let value;
             if (preset === 'campfire') {
-                if (Math.random() < 7 / rate) crackle = .25 + Math.random() * .65;
+                if (random() < 7 / rate) crackle = .25 + random() * .65;
                 crackle *= crackleDecay;
                 value = low * .7 + noise * (.012 + crackle);
             } else if (preset === 'birds') {
@@ -32,6 +32,12 @@
             }
             // Taper the join to avoid discontinuities in the repeating noise buffer.
             out[i] = value * Math.min(1, t / .04, (seconds - t) / .04);
+            peak = Math.max(peak, Math.abs(out[i]));
+        }
+        // Keep the waveform intact when overlapping noise and crackle exceed full scale.
+        if (peak >= 1) {
+            const gain = .99 / peak;
+            for (let i = 0; i < out.length; i++) out[i] *= gain;
         }
         return buffer;
     }
