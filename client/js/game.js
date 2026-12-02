@@ -6,6 +6,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
     function (FootstepFeedback, InfoManager, BubbleManager, Renderer, Mapx, Animation, Sprite, AnimatedTile,
               Warrior, GameClient, AudioManager, Updater, Transition, CombatFeedback, ToolImpactFeedback,
               Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer) {
+        const vendingMachineLakes = new Set(['m88nDreamPond3', 'mrmchipmachine', 'mrmsodamachine']);
+
         var Game = Class.extend({
             init: function (app) {
                 this.app = app;
@@ -11131,17 +11133,19 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             },
 
             canFish: function (gX, gY, keyboard) {
-                // Door traversal takes priority over overlapping or nearby water.
-                if (this.map.isDoor(gX, gY) || this.map.isDoor(this.player.gridX, this.player.gridY)) return false;
-                if (!this.map.isColliding(gX, gY)) {
-                    // Within casting range, a clear first step and target mean walking.
-                    const stepX = this.player.gridX + Math.sign(gX - this.player.gridX),
-                        stepY = this.player.gridY + Math.sign(gY - this.player.gridY);
+                const {gridX, gridY} = this.player;
+                if (gX === gridX && gY === gridY) return false;
+                // Door traversal takes priority over overlapping or nearby fishing targets.
+                if (this.map.isDoor(gX, gY) || this.map.isDoor(gridX, gridY)) return false;
+                const lake = this.map.getLakeName(gX, gY);
+                // Vending machines can be cast at even when their tiles are walkable.
+                if (!vendingMachineLakes.has(lake) && !this.map.isColliding(gX, gY)) {
+                    const stepX = gridX + Math.sign(gX - gridX);
+                    const stepY = gridY + Math.sign(gY - gridY);
                     if (!this.map.isColliding(stepX, stepY)) return false;
                 }
-                if (this.player.isOnSameAxis(gX, gY)
-                    && this.player.isNear({gridX: gX, gridY: gY}, 2)
-                    && this.map.getLakeName(gX, gY)) {
+                if (lake && this.player.isOnSameAxis(gX, gY)
+                    && this.player.isNear({gridX: gX, gridY: gY}, 2)) {
                     return {gridX: gX, gridY: gY};
                 } else if (keyboard) { // let keyboard seek one tile further
                     let tryPos = this.player.getOneStepFurther(gX, gY);

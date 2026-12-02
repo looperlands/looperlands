@@ -300,7 +300,7 @@ test('leaving a door tile does not start fishing instead of walking', () => {
     expect(game.startFishing).not.toHaveBeenCalled();
 });
 
-function dockFixture(mapId) {
+function mapFishingFixture(mapId, gridX = 155, gridY = 415) {
     const {game} = doorwayFixture();
     const data = require(`../maps/world_client_${mapId}.json`);
     const blocked = new Set([...data.collisions, ...data.blocking]);
@@ -309,7 +309,7 @@ function dockFixture(mapId) {
         isColliding: (x, y) => blocked.has(y * data.width + x),
         getLakeName: (x, y) => data.fishingTiles[y * data.width + x],
     };
-    game.player.gridX = 155; game.player.gridY = 415;
+    Object.assign(game.player, {gridX, gridY});
     game.player.isOnSameAxis = (x, y) => x === game.player.gridX || y === game.player.gridY;
     game.player.isNear = pos => Math.abs(pos.gridX - game.player.gridX) + Math.abs(pos.gridY - game.player.gridY) <= 2;
     game.player.getOneStepFurther = (x, y) => ({gridX: x + Math.sign(x - game.player.gridX), gridY: y + Math.sign(y - game.player.gridY)});
@@ -319,7 +319,7 @@ function dockFixture(mapId) {
 
 for (const mapId of ['m88n', 'm88n2']) {
     test.each([false, true])(`${mapId} dock movement does not fish past the next walkable tile (keyboard=%s)`, keyboard => {
-        const {game} = dockFixture(mapId);
+        const {game} = mapFishingFixture(mapId);
         expect(game.map.isColliding(155, 416)).toBe(false);
         expect(game.map.getLakeName(155, 416)).toBeUndefined();
         expect(game.map.getLakeName(155, 417)).toBe('m88ndarkpool');
@@ -329,7 +329,7 @@ for (const mapId of ['m88n', 'm88n2']) {
     });
 
     test.each([false, true])(`${mapId} walkable tiles overlapping water still receive movement (keyboard=%s)`, keyboard => {
-        const {game} = dockFixture(mapId);
+        const {game} = mapFishingFixture(mapId);
         game.player.gridX = 154; game.player.gridY = 417;
         expect(game.map.isColliding(155, 417)).toBe(false);
         expect(game.map.getLakeName(155, 417)).toBe('m88ndarkpool');
@@ -339,7 +339,7 @@ for (const mapId of ['m88n', 'm88n2']) {
     });
 
     test.each([false, true])(`${mapId} blocked water beside the dock remains fishable (keyboard=%s)`, keyboard => {
-        const {game} = dockFixture(mapId);
+        const {game} = mapFishingFixture(mapId);
         game.player.gridX = 155; game.player.gridY = 417;
         expect(game.map.isColliding(156, 417)).toBe(true);
         expect(game.map.getLakeName(156, 417)).toBe('m88ndarkpool');
@@ -354,4 +354,45 @@ test.each([false, true])('water beyond a blocked bank remains selectable within 
     game.map.isColliding = (x, y) => y === 3;
     game.map.getLakeName = (x, y) => y === 4 ? 'pond' : null;
     expect(game.canFish(2, 4, keyboard)).toEqual({gridX: 2, gridY: 4});
+});
+
+const vendingMachines = [
+    ['m88n', 158, 63, 64, 'm88nDreamPond3'],
+    ['m88n', 158, 88, 89, 'm88nDreamPond3'],
+    ['m88n', 158, 116, 117, 'm88nDreamPond3'],
+    ['m88n', 154, 130, 131, 'm88nDreamPond3'],
+    ['m88n2', 158, 63, 64, 'm88nDreamPond3'],
+    ['m88n2', 158, 116, 117, 'm88nDreamPond3'],
+    ['duckville', 10, 494, 493, 'm88nDreamPond3'],
+    ['MRMlabs', 62, 488, 489, 'mrmchipmachine'],
+    ['MRMlabs', 129, 488, 489, 'mrmsodamachine'],
+];
+
+for (const [mapId, x, machineY, playerY, lake] of vendingMachines) {
+    test.each([false, true])(`${mapId} ${lake} at (${x}, ${machineY}) casts from an adjacent tile (keyboard=%s)`, keyboard => {
+        const {game} = mapFishingFixture(mapId, x, playerY);
+        expect(game.map.isColliding(x, playerY)).toBe(false);
+        expect(game.map.isColliding(x, machineY)).toBe(false);
+        expect(game.map.getLakeName(x, machineY)).toBe(lake);
+        game.click({x, y: machineY, keyboard});
+        expect(game.startFishing).toHaveBeenCalledWith(x, machineY);
+        expect(game.makePlayerGoTo).not.toHaveBeenCalled();
+    });
+}
+
+test('a mouse cast can reach a vending machine two tiles away while keyboard input walks up to it first', () => {
+    const {game} = mapFishingFixture('MRMlabs', 62, 490);
+    expect(game.canFish(62, 488, false)).toEqual({gridX: 62, gridY: 488});
+    game.click({x: 62, y: 489, keyboard: true});
+    expect(game.makePlayerGoTo).toHaveBeenCalledWith(62, 489);
+    expect(game.startFishing).not.toHaveBeenCalled();
+});
+
+test('a vending machine cast still needs an aligned target one or two tiles away', () => {
+    const {game} = mapFishingFixture('MRMlabs', 62, 488);
+    expect(game.canFish(62, 488, false)).toBe(false);
+    game.player.gridY = 489;
+    expect(game.canFish(63, 488, false)).toBe(false);
+    game.player.gridY = 491;
+    expect(game.canFish(62, 488, false)).toBe(false);
 });
