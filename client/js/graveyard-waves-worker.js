@@ -9,10 +9,12 @@
         ctx.save();
         ctx.translate(Math.round(x - view.cameraX), Math.round(y - view.cameraY));
         ctx.scale(right ? -1 : 1, bottom ? -1 : 1);
-        ctx.fillStyle = 'rgba(107, 76, 35, .50)';
-        ctx.fillRect(1, 1, 13, 4);
-        ctx.fillRect(1, 5, 4, 9);
-        ctx.fillStyle = 'rgba(235, 193, 103, .82)';
+        ctx.fillStyle = 'rgba(91, 65, 36, .55)';
+        ctx.fillRect(4, 4, 3, 1);
+        ctx.fillRect(4, 5, 1, 2);
+        ctx.fillRect(9, 3, 4, 1);
+        ctx.fillRect(3, 9, 1, 4);
+        ctx.fillStyle = 'rgba(241, 202, 125, .74)';
         ctx.fillRect(2, 2, 5, 2);
         ctx.fillRect(2, 4, 2, 3);
         ctx.fillRect(9, 2, 4, 1);
