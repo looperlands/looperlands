@@ -462,6 +462,57 @@
       "particles": []
     },
     {
+      "sceneId": "743",
+      "music": null,
+      "cycle": false,
+      "dayDarkness": 0,
+      "nightDarkness": 0,
+      "color": "#000000",
+      "particles": [
+        {
+          "type": "pollen",
+          "count": 7,
+          "nightOpacity": 0.55
+        },
+        {
+          "type": "custom",
+          "count": 4,
+          "nightOpacity": 0.65,
+          "design": {
+            "colors": [
+              "#abc76f",
+              "#e6cc88",
+              "#f4e3b2"
+            ],
+            "shape": "pixel",
+            "size": 1,
+            "opacity": 0.56,
+            "velocityX": 4,
+            "velocityY": -3,
+            "sway": 5,
+            "pulse": 0.2,
+            "glow": 0
+          }
+        }
+      ],
+      "parallax": {
+        "layers": [
+          {
+            "image": "/img/parallax/mist.png",
+            "plane": "ground",
+            "width": 544,
+            "height": 352,
+            "factorX": 1.04,
+            "factorY": 1.02,
+            "opacity": 0.1,
+            "nightOpacity": 0.08,
+            "driftX": 0.65,
+            "driftY": 0.1
+          }
+        ]
+      }
+    },
+    {
       "sceneId": "876",
       "music": null,
       "cycle": true,

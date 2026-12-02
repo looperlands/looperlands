@@ -5,7 +5,7 @@ const root = path.resolve(__dirname, '..');
 const server = require('./local-world-preview').startWorldPreview({
     name: 'parallax-preview', port: Number(process.env.PARALLAX_PREVIEW_PORT || 8064),
     page: '/parallax/', dataDirectory: process.env.PARALLAX_PREVIEW_DATA_DIR,
-    maps: ['main', 'm88n', 'duckville', 'cobsfarm', 'cobsfarmcity', 'taikotown']
+    maps: ['main', 'm88n', 'm88n2', 'duckville', 'cobsfarm', 'cobsfarmcity', 'taikotown']
 });
 const destinations = {
     'dreamland-grove': {label: 'DreamLand · blossom grove', mapId: 'm88n', x: 92, y: 140, timeOfDay: '16:00', shadowProxies: true},
@@ -14,6 +14,8 @@ const destinations = {
     'taiko-park': {label: 'Taiko Town · park and streetlights', mapId: 'taikotown', x: 81, y: 156, timeOfDay: '16:00', shadowProxies: true},
     duckville: {label: 'Duckville · dragon shadow', mapId: 'duckville', x: 58, y: 444},
     'duckville-trees': {label: 'Duckville · tree shadows', mapId: 'duckville', x: 67, y: 437, timeOfDay: '16:00'},
+    'butterfly-grove': {label: 'Butterfly Grove Garden · pollen & ground haze', mapId: 'duckville', x: 43, y: 67},
+    'lunaria-stardust': {label: 'Lunaria · stardust', mapId: 'm88n2', x: 101, y: 23, timeOfDay: '21:00'},
     'duckville-cave': {label: 'Duckville cave · firelit tree', mapId: 'duckville', x: 112, y: 428},
     birds: {label: 'Main · bird shadows', x: 42, y: 216},
     town: {label: 'Town · garden breeze', x: 42, y: 216},

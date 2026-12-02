@@ -313,7 +313,47 @@
       "dayDarkness": 0.05,
       "nightDarkness": 0.75,
       "color": "#000000",
-      "particles": [],
+      "particles": [
+        {
+          "type": "custom",
+          "count": 8,
+          "nightOpacity": 1,
+          "design": {
+            "colors": [
+              "#7fa7e7",
+              "#b8aaf2",
+              "#d5d9fa"
+            ],
+            "shape": "pixel",
+            "size": 1,
+            "opacity": 0.47,
+            "velocityX": -2,
+            "velocityY": -4,
+            "sway": 5,
+            "pulse": 0.35,
+            "glow": 2
+          }
+        },
+        {
+          "type": "custom",
+          "count": 3,
+          "nightOpacity": 1,
+          "design": {
+            "colors": [
+              "#b2c5ef",
+              "#e1e2fa"
+            ],
+            "shape": "star",
+            "size": 2,
+            "opacity": 0.32,
+            "velocityX": 1,
+            "velocityY": -2,
+            "sway": 3,
+            "pulse": 0.55,
+            "glow": 0
+          }
+        }
+      ],
       "dayNight": {
         "dawn": 5,
         "dawnDuration": 2,
