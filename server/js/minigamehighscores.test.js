@@ -22,6 +22,21 @@ function fixture() {
     return {player, platform, call};
 }
 
+test('the public catalog describes every ranked game without a session', () => {
+    const routes = new Map();
+    const app = {get: (path, handler) => routes.set(path, handler), post: jest.fn(), put: jest.fn()};
+    installMinigameHighscores(app);
+    const json = jest.fn();
+    routes.get('/minigame-boards')({}, {json});
+    const [catalog] = json.mock.calls[0];
+    const {boards} = require('./minigameboards');
+    expect(catalog.map(board => board.id)).toEqual([...boards.keys()]);
+    expect(catalog).toEqual(expect.arrayContaining([
+        expect.objectContaining({id: 'penguinglide.fewest-moves', direction: 'asc', source: 'client'}),
+        expect.objectContaining({id: 'luckyfunkz.best-multiplier', scale: 1000, unit: '×', source: 'server'})
+    ]));
+});
+
 test('browser tickets are bound to player, session and board, with score authority on the game server', async () => {
     const {call, player, platform} = fixture();
     const board = 'spaceowls.classic';

@@ -11,6 +11,8 @@ Each board ranks one all-time personal best per Looper across worlds and cabinet
 | `spaceowls.classic` | Highest points in one completed playthrough | Client-reported |
 | `penguinglide.fewest-moves` | Fewest moves in the solved paths of all 13 mazes. Undo and maze restarts discard the superseded path. | Client-reported |
 
+The website’s Hall of Legends reads board definitions from the public game-server `GET /minigame-boards` catalog. Each definition includes the board ID, display name, metric, unit, ranking direction and result source, with an optional scale and singular unit. The platform supplies the top ten from the same personal bests used in-game.
+
 ## Add a game
 
 1. Register a stable board ID in `server/js/minigameboards.js`. Declare its name, metric, integer bounds, display unit, ranking direction and result source. Use a new ID when the rules change enough to make scores incomparable.

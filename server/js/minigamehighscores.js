@@ -7,6 +7,10 @@ function installMinigameHighscores(app, sessions, worlds, platform) {
     const ticketsByPlayer = new WeakMap();
     const base = '/session/:sessionId/highscores/:boardId';
 
+    const catalog = Array.from(boards, ([id, {name, metric, unit, singularUnit, scale, direction, source}]) =>
+        ({id, name, metric, unit, singularUnit, scale, direction, source}));
+    app.get('/minigame-boards', (_req, res) => res.json(catalog));
+
     function handle(action, clientOnly = false) {
         return async (req, res) => {
             const {sessionId, boardId} = req.params;
