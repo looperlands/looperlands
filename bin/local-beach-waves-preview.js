@@ -19,6 +19,7 @@ server.app.get(page+'/play/:slot', async (req,res) => {
                 walletId:'0x'+String(slot).padStart(40,'0'), title:'Beach crew '+slot})});
         const session=await response.json();
         if (!response.ok) return res.status(response.status).send(session.error);
-        res.set('Cache-Control','no-store').redirect(303,session.url);
+        // The regular game entry keeps the Mapmaker clock and shadow editor out of the battle HUD.
+        res.set('Cache-Control','no-store').redirect(303,'/?sessionId='+encodeURIComponent(session.sessionId));
     } catch(error) {res.status(503).send(error.message);}
 });
