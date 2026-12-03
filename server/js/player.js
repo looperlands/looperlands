@@ -33,6 +33,8 @@ const LOOPERLANDS_PLATFORM_BASE_URL = process.env.LOOPERLANDS_PLATFORM_BASE_URL;
 const LOOPERLANDS_PLATFORM_API_KEY = process.env.LOOPERLANDS_PLATFORM_API_KEY;
 
 const BASE_SPEED = 120;
+// Movement is measured in milliseconds per tile: a larger floor means a lower top speed.
+const MIN_PLAYER_TILE_DURATION = 48;
 const BASE_ATTACK_RATE = 800;
 const XP_BATCH_SIZE = 500;
 
@@ -60,6 +62,7 @@ module.exports = Player = Character.extend({
         this.invincible = false;
 
         this.moveSpeed = BASE_SPEED;
+        this.movementSpeedLimit = 100;
         this.attackRate = BASE_ATTACK_RATE;
         this.accumulatedExperience = 0;
 
@@ -157,6 +160,7 @@ module.exports = Player = Character.extend({
             self.avatarAppearance = self.avatarDefinition ? resolveAvatarAppearance(self.avatarDefinition, self.level) : null;
             self.playerClassModifiers = new PlayerClassModifiers(platformClient, self.nftId, playerCache.trait);
             self.mapId = playerCache.mapId;
+            self.setMovementSpeedLimit(playerCache.movementSpeedLimit);
             self.holidayPreview = playerCache.holidayPreview;
             delete playerCache.holidayPreview;
             try { await self.server.server.eventEquipment?.register(self); }
@@ -1205,9 +1209,13 @@ module.exports = Player = Character.extend({
 
     getMoveSpeed: function () {
         const adjustedLevel = this.getLevel() * this.playerClassModifiers.moveSpeed;
-        const MIN_SPEED = 24;
+        const minimumDuration = Math.ceil(MIN_PLAYER_TILE_DURATION * 100 / (this.movementSpeedLimit || 100));
 
-        return Math.max(MIN_SPEED, Math.round(BASE_SPEED - (adjustedLevel - 1) * 0.33));
+        return Math.max(minimumDuration, Math.round(BASE_SPEED - (adjustedLevel - 1) * 0.33));
+    },
+
+    setMovementSpeedLimit: function (limit) {
+        this.movementSpeedLimit = Number.isInteger(limit) && limit >= 50 && limit <= 100 ? limit : 100;
     },
 
     getStealth: function () {

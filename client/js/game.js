@@ -6433,6 +6433,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.client.isReloading = true;
                 this.playerPositionReady = false;
                 this.keyboardHandler?.handleBlur();
+                this.movementSpeedLimitSync = null;
                 this.touchListener?.reset();
                 this.player.cancelPath();
                 this.player.movement?.stop();
@@ -7276,6 +7277,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     // A second FPS gate skips alternate frames on 60 Hz displays.
                     this.updateCursorLogic();
                     this.updater.update();
+                    if (this.movementSpeedLimitSync) this.flushMovementSpeedLimit();
                     this.footstepFeedback?.render(this.renderer, this.currentTime);
                     this.scriptedSequence?.tick(this.currentTime);
                     this.turtleSurfer?.render();
@@ -7329,6 +7331,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.scriptedSequence?.reset();
                 console.log("Game stopped.");
                 this.isStopped = true;
+                this.movementSpeedLimitSync = null;
                 this.audioManager?.soundscape?.clear();
                 this.combatFeedback.clear();
                 this.toolImpactFeedback.clear();
@@ -7543,6 +7546,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     self.combatPrototype?.connect(self.client.connection);
                     self.client.pixelFx_callback = packet => self.pixelFx.receive(packet);
                     self.playerPositionReady = true;
+                    if (self.app.settings?.getMovementSpeedLimit) {
+                        self.setMovementSpeedLimit(self.app.settings.getMovementSpeedLimit());
+                    }
                     self.map.preloadNearDoors(x, y);
                     self.player.setMaxHitPoints(hp);
                     self.player.title = title;
@@ -7903,6 +7909,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.player.onRequestPath(function (x, y) {
+                        if (self.movementSpeedLimitSync) return Promise.resolve([]);
                         return new Promise((resolve, reject) => {
                             try {
                                 var ignored = [self.player]; // Always ignore self
@@ -9139,7 +9146,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
              *
              */
             makePlayerAttack: function (mob) {
-                if (this.player?.surfPose || this.scriptedSequence?.locked) return;
+                if (this.player?.surfPose || this.scriptedSequence?.locked || this.movementSpeedLimitSync) return;
                 if (this.combatPrototype?.select(mob)) return;
                 this.player.previousTarget = null;
                 this.player.disengage();
@@ -9822,6 +9829,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
              * Processes game logic when the user triggers a click/touch event during the game.
              */
             click: function (pos) {
+                if (this.movementSpeedLimitSync) return;
                 if (this.scriptedSequence?.locked) return;
                 if (this.combatPrototype?.locked()) return;
 
@@ -11074,8 +11082,78 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 });
             },
 
+            setMovementSpeedLimit: function (limit) {
+                if (!Number.isInteger(limit) || limit < 50 || limit > 100 || !this.playerPositionReady
+                    || !this.client?.connection?.connected || this.disconnected) return;
+                const player = this.player, client = this.client, sessionId = this.sessionId, mapId = this.mapId;
+                this.requestedMovementSpeedLimit = limit;
+                const sameContext = state => state?.player === player && state.client === client
+                    && state.sessionId === sessionId && state.mapId === mapId;
+                if (sameContext(this.movementSpeedLimitSync)) return;
+                if (sameContext(this.appliedMovementSpeedLimit) && this.appliedMovementSpeedLimit.limit === limit) return;
+                this.movementSpeedLimitSync = {player, client, sessionId, mapId, limit};
+                this.movementSpeedLimitRevision = (this.movementSpeedLimitRevision || 0) + 1;
+                // Finish the active tile, but invalidate pending click routes and held-input continuations.
+                player.pathRequestId = (player.pathRequestId || 0) + 1;
+                player.pendingPathRequestId = null;
+                player.newDestination = null;
+                player.stop();
+                const next = player.path?.[player.step];
+                if (next && !player.movement.inProgress && player.x === next[0] * 16 && player.y === next[1] * 16) {
+                    // A completed path can still be waiting for a reroute worker reply that we just invalidated.
+                    player.finishPath();
+                }
+                return this.flushMovementSpeedLimit();
+            },
+
+            flushMovementSpeedLimit: function () {
+                const sync = this.movementSpeedLimitSync;
+                if (!sync) return;
+                const isCurrent = () => this.movementSpeedLimitSync === sync && this.player === sync.player
+                    && this.client === sync.client && this.sessionId === sync.sessionId && this.mapId === sync.mapId
+                    && this.playerPositionReady && sync.client.connection?.connected && !this.disconnected;
+                if (!isCurrent()) {this.movementSpeedLimitSync = null; return;}
+                if (sync.sending || sync.player.isMoving() || Date.now() < (sync.retryAt || 0)) return;
+                sync.sending = true;
+                sync.retryAt = null;
+                sync.limit = this.requestedMovementSpeedLimit;
+                sync.deadline ??= Date.now() + 3000;
+                const body = {movementSpeedLimit: sync.limit};
+                // HTTP can overtake the final socket step. Wait for its authoritative position before changing speed.
+                if (this.combatPrototype?.state?.live && !sync.player.surfPose) {
+                    body.position = {x: sync.player.gridX, y: sync.player.gridY};
+                }
+                return axios.put('/session/' + encodeURIComponent(sync.sessionId) + '/movement-speed-limit', body, {timeout: 3000})
+                    .then(({data}) => {
+                        if (!isCurrent()) return;
+                        if (data.movementSpeedLimit !== sync.limit || !Number.isFinite(data.moveSpeed) || data.moveSpeed <= 0) {
+                            throw new Error('Invalid movement speed response');
+                        }
+                        sync.player.moveSpeed = data.moveSpeed;
+                        this.appliedMovementSpeedLimit = {...sync};
+                    }).catch(error => {
+                        if (!isCurrent()) return;
+                        if (error.response?.status === 409 && Date.now() < sync.deadline) {
+                            sync.retryAt = Date.now() + 100;
+                            return;
+                        }
+                        this.showNotification('Could not apply your movement speed limit. Please save it again.');
+                    }).finally(() => {
+                        sync.sending = false;
+                        if (this.movementSpeedLimitSync !== sync || sync.retryAt) return;
+                        const current = isCurrent();
+                        this.movementSpeedLimitSync = null;
+                        // Polls started before or during this change cannot restore the previous local speed.
+                        this.movementSpeedLimitRevision++;
+                        if (current && this.requestedMovementSpeedLimit !== sync.limit) {
+                            this.setMovementSpeedLimit(this.requestedMovementSpeedLimit);
+                        }
+                    });
+            },
+
             getServerInfo: function () {
                 const self = this, player = this.player, sessionId = this.sessionId, mapId = this.mapId;
+                const movementSpeedLimitRevision = this.movementSpeedLimitRevision || 0;
                 const now = new Date().getTime();
 
                 if (self.lastHPCall !== undefined) {
@@ -11105,7 +11183,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                                 self.entities[id].hitPoints = toUpdateEntity.hitPoints;
                                 self.entities[id].maxHitPoints = toUpdateEntity.maxHitPoints;
                                 if (toUpdateEntity.moveSpeed !== undefined && toUpdateEntity.attackRate !== undefined && toUpdateEntity.stealth !== undefined) {
-                                    self.entities[id].moveSpeed = toUpdateEntity.moveSpeed;
+                                    if (self.entities[id] !== player || !self.movementSpeedLimitSync
+                                        && movementSpeedLimitRevision === (self.movementSpeedLimitRevision || 0)) {
+                                        self.entities[id].moveSpeed = toUpdateEntity.moveSpeed;
+                                    }
                                     self.entities[id].setAttackRate(toUpdateEntity.attackRate);
                                     self.entities[id].stealth = toUpdateEntity.stealth;
                                 }

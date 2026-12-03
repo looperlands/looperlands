@@ -24,6 +24,7 @@ const ens = require("./ens.js");
 const chat = require("./chat.js");
 const { SocialChat } = require('./socialchat');
 const PlayerTitleController = require('./playertitlecontroller');
+const PlayerMovementController = require('./playermovementcontroller');
 const {EventEquipment, effectiveLevel, effectiveLevelInfo} = require('./eventequipment');
 const {EventBoardController} = require('./eventboardcontroller');
 const {FieldGuide} = require('./fieldguide');
@@ -287,6 +288,8 @@ WS.socketIOServer = Server.extend({
         const playerTitles = new PlayerTitleController(cache, () => self.worldsMap, platformClient, self.socialChat);
         app.put('/session/:sessionId/title', (req, res) => playerTitles.save(req, res));
         app.post('/session/:sessionId/title/prompt', (req, res) => playerTitles.prompt(req, res));
+        const playerMovement = new PlayerMovementController(cache, () => self.worldsMap);
+        app.put('/session/:sessionId/movement-speed-limit', (req, res) => playerMovement.save(req, res));
         app.get('/session/:sessionId/field-guide', (req, res) => self.fieldGuide.list(req, res));
         const fishingCatalog = require('./fishingcatalog').buildFishingCatalog(self.fieldGuide.catalog, Lakes, map => {
             const file = require('path').join(__dirname, '../../client/maps/world_client_' + map + '.json');
@@ -443,6 +446,7 @@ WS.socketIOServer = Server.extend({
             body.f2p = sessionData.f2p;
             body.trait = sessionData.trait;
             body.localDoorAccess = sessionData.localDoorAccess;
+            body.movementSpeedLimit = sessionData.movementSpeedLimit;
             // The browser can request a destination, never a different avatar form.
             body.avatar = sessionData.avatar;
             const sourcePlayer = activePlayer(sessionId);

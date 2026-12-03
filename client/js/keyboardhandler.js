@@ -167,6 +167,7 @@ class KeyBoardHandler {
 
     movementIsBlocked() {
         return !this.game.started || this.game.player.isDead || this.game.player.isRooted
+            || !!this.game.movementSpeedLimitSync
             || this.game.combatPrototype?.locked() || this.game.scriptedSequence?.locked
             || this.inputHasFocus() || this.hasOpenPanel()
             || $('#dialogue-popup').hasClass('active')
