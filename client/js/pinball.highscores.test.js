@@ -17,7 +17,7 @@ function rankedCabinet(table, highscores) {
         view: {event: jest.fn()},
         audio: {play: jest.fn()},
         dialog: {querySelector: () => ({focus() {}})},
-        hud: {result: {hidden: true}, finalScore: {}, receipt: {}}
+        hud: {welcome: {hidden: false}, result: {hidden: true}, finalScore: {}, receipt: {}}
     });
     pinball.engine = new engine.PinballEngine(table, event => pinball.onEvent(event));
     return pinball;
@@ -31,6 +31,7 @@ it.each(Object.values(tables.PINBALL_TABLES))('publishes the three-ball total on
     for (let ball = 0; ball < 3; ball++) {
         run.setLaunch(true);
         run.setLaunch(false);
+        expect(pinball.hud.welcome.hidden).toBe(true);
         run.award('bumper', 500);
         run.drain(); // Save and relaunch the same ball.
         run.drain();

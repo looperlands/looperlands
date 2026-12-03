@@ -1,5 +1,5 @@
 define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
-    function ({PinballEngine}, {PINBALL_TABLES}, PinballView, PinballAudio) {
+    function ({PinballEngine}, {PINBALL_TABLES, PLUNGER}, PinballView, PinballAudio) {
         const heldKeys = {
             ArrowLeft: 'left', KeyA: 'left', ShiftLeft: 'left',
             ArrowRight: 'right', KeyD: 'right', ShiftRight: 'right', Space: 'launch'
@@ -8,50 +8,48 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
         const count = new Intl.NumberFormat();
         const markup = `
             <section class="pinball-cabinet">
-                <header class="pinball-marquee">
-                    <div class="pinball-title"><p>Nexus Arcade</p><h2 id="pinball-title"></h2></div>
+                <header class="pinball-backglass">
+                    <h2 id="pinball-title"></h2>
+                    <div class="pinball-display">
+                        <strong data-hud="score" aria-label="Score"></strong>
+                        <b class="pinball-ball-count" data-hud="balls"></b>
+                    </div>
                     <div class="pinball-menu">
-                        <button type="button" data-action="scores">Highscores</button>
-                        <button type="button" data-action="exit">Exit</button>
+                        <button type="button" data-action="help" aria-label="How to play" title="How to play">?</button>
+                        <button type="button" data-action="exit" aria-label="Exit pinball" title="Exit pinball">×</button>
                     </div>
                 </header>
-                <div class="pinball-deck">
-                    <aside class="pinball-console" aria-label="Table information">
-                        <div class="pinball-display">
-                            <div><span>Score</span><strong data-hud="score"></strong></div>
-                            <div class="pinball-ball-count"><span>Balls</span><b data-hud="balls"></b></div>
+                <div class="pinball-table">
+                    <canvas tabindex="0" aria-label="Pinball playfield" aria-describedby="pinball-keys"></canvas>
+                    <section class="pinball-card pinball-welcome" data-hud="welcome" aria-label="How to play">
+                        <h3>How to play</h3>
+                        <p data-hud="objective"></p>
+                        <div class="pinball-routes" data-hud="routes"></div>
+                        <p data-hud="skill"></p>
+                        <p class="pinball-keys" id="pinball-keys"><kbd>←</kbd> <kbd>→</kbd> Flip · <kbd>Space</kbd> Hold to launch · <kbd>Z</kbd> <kbd>X</kbd> Slap</p>
+                        <p class="pinball-touch-guide">Hold Launch, then release. Tap Flip or Slap as the ball moves.</p>
+                        <div class="pinball-actions">
+                            <button type="button" data-action="start">Play</button>
+                            <button type="button" data-action="scores">Highscores</button>
                         </div>
-                        <div class="pinball-mission">
-                            <h3 data-hud="mode"></h3>
-                            <p data-hud="objective"></p>
-                            <div class="pinball-inserts" data-hud="inserts" aria-hidden="true"></div>
-                            <b data-hud="progress"></b>
+                    </section>
+                    <section class="pinball-card pinball-result" data-hud="result" hidden>
+                        <h3>Game over</h3>
+                        <strong data-hud="finalScore"></strong>
+                        <p data-hud="receipt" role="status"></p>
+                        <div class="pinball-actions">
+                            <button type="button" data-action="restart">Play again</button>
+                            <button type="button" data-action="scores">Highscores</button>
                         </div>
-                        <div class="pinball-tilt">
-                            <span>Tilt</span>
-                            <meter data-hud="tilt" aria-label="Tilt risk" min="0" max="1" low="0.34" high="0.67" optimum="0"></meter>
-                        </div>
-                        <div class="pinball-status" role="status" data-hud="message">Hold Launch, then release.</div>
-                        <p class="pinball-keys"><kbd>←</kbd> <kbd>→</kbd> Flip <kbd>Space</kbd> Launch<br><kbd>Z</kbd> <kbd>X</kbd> Slap</p>
-                    </aside>
-                    <div class="pinball-table-wrap">
-                        <div class="pinball-table">
-                            <canvas tabindex="0" aria-label="Pinball playfield" aria-describedby="pinball-controls"></canvas>
-                            <section class="pinball-result" data-hud="result" hidden>
-                                <h3>Game over</h3>
-                                <strong data-hud="finalScore"></strong>
-                                <p data-hud="receipt" role="status"></p>
-                                <button type="button" data-action="restart">Play again</button>
-                            </section>
-                        </div>
-                        <nav class="pinball-controls" id="pinball-controls" aria-label="Pinball controls">
-                            <button type="button" data-hold="left" aria-label="Left flipper">◀ Flip</button>
-                            <button type="button" data-action="nudge">Slap</button>
-                            <button type="button" data-hold="launch">Launch</button>
-                            <button type="button" data-hold="right" aria-label="Right flipper">Flip ▶</button>
-                        </nav>
-                    </div>
+                    </section>
                 </div>
+                <nav class="pinball-controls" aria-label="Pinball controls">
+                    <button type="button" data-hold="left" aria-label="Left flipper">◀ Flip</button>
+                    <button type="button" data-action="nudge">Slap</button>
+                    <button type="button" data-hold="launch">Launch</button>
+                    <button type="button" data-hold="right" aria-label="Right flipper">Flip ▶</button>
+                </nav>
+                <span class="pinball-status" role="status" data-hud="message"></span>
             </section>`;
 
         class Pinball {
@@ -70,9 +68,11 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
                 this.hud = Object.fromEntries([...this.dialog.querySelectorAll('[data-hud]')]
                     .map(el => [el.dataset.hud, el]));
                 this.canvas = this.dialog.querySelector('canvas');
-                this.scores = this.dialog.querySelector('[data-action="scores"]');
-                this.hud.mode.textContent = this.table.modeName;
+                this.help = this.dialog.querySelector('[data-action="help"]');
                 this.hud.objective.textContent = this.table.objective;
+                const {lane, points} = this.table.skillShot;
+                this.hud.skill.textContent = 'Skill shot · ' + this.table.lanes[lane].label + ' on launch · +' + count.format(points);
+                for (const route of this.table.routes) this.addRouteGuide(route);
                 for (const [name, value] of Object.entries(this.table.colors)) {
                     this.dialog.style.setProperty('--pinball-' + name, value);
                 }
@@ -81,9 +81,21 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
                 this.dialog.classList.toggle('pinball-reduced', reduced);
                 this.view = new PinballView(this.canvas, this.table, reduced);
                 this.audio = new PinballAudio(boardId, () => game.audioManager?.enabled === false
-                    ? 0 : (game.audioManager?.outputVolumes?.sound ?? 1));
+                    ? 0 : (game.audioManager?.volumes?.sound ?? 1));
                 this.engine = new PinballEngine(this.table, event => this.onEvent(event));
                 this.frame = this.frame.bind(this);
+            }
+
+            addRouteGuide(route) {
+                const card = document.createElement('section');
+                card.className = 'pinball-route';
+                card.innerHTML = '<h4></h4><p></p><b></b>';
+                const {name, points, multiplier, duration} = route.reward;
+                card.querySelector('h4').textContent = route.name + ' · ' + route.window + 's';
+                card.querySelector('p').textContent = route.shots.map(shot => shot.label).join(' → ');
+                card.querySelector('b').textContent = name + ' · +' + count.format(points) +
+                    (multiplier ? ' · ×' + multiplier + ' for ' + duration + 's' : '');
+                this.hud.routes.append(card);
             }
 
             open() {
@@ -108,6 +120,8 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
                 game.touchListener?.reset();
                 game.arcadeSession = this;
                 game.minigameLoaded = true;
+                this.audio.unlock();
+                this.audio.play({type: 'button'});
                 this.renderHud();
                 this.canvas.focus({preventScroll: true});
                 this.frameId = requestAnimationFrame(this.frame);
@@ -174,6 +188,12 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
                 if (!button) return;
                 const {action, hold} = button.dataset;
                 if (action === 'exit') this.close();
+                if (action === 'start' || action === 'help') {
+                    this.audio.unlock();
+                    this.audio.play({type: 'button'});
+                    this.hud.welcome.hidden = action === 'start' || !this.hud.welcome.hidden;
+                    this.canvas.focus({preventScroll: true});
+                }
                 if (action === 'restart') this.restart();
                 if (action === 'nudge') {
                     this.audio.unlock();
@@ -181,6 +201,8 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
                     this.canvas.focus({preventScroll: true});
                 }
                 if (action === 'scores') {
+                    this.audio.unlock();
+                    this.audio.play({type: 'button'});
                     this.releaseAll();
                     await this.receipt;
                     if (this.game.arcadeSession === this && this.engine.phase !== 'playing') {
@@ -223,8 +245,15 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
             }
 
             setHeld(action, held) {
-                if (action === 'launch') this.engine.setLaunch(held);
-                else this.engine.setFlipper(action, held);
+                if (action === 'launch') {
+                    if (held && this.engine.phase === 'ready') {
+                        this.hud.welcome.hidden = true;
+                        this.audio.play({type: 'charge', x: PLUNGER.x});
+                    }
+                    this.engine.setLaunch(held);
+                } else {
+                    this.engine.setFlipper(action, held);
+                }
                 this.dialog.querySelector('[data-hold="' + action + '"]').classList.toggle('is-held', held);
             }
 
@@ -232,8 +261,14 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
                 this.view.event(event);
                 this.audio.play(event);
                 if (event.type === 'save') this.saveMessageTime = 1.7;
-                if (event.type === 'launch' && !event.saved && !this.ticket) {
-                    this.ticket = window.LooperHighscores?.startRun(this.table.id).catch(() => null) || Promise.resolve(null);
+                if (event.type === 'special' || event.type === 'skill-shot') {
+                    this.notice = {text: event.label + ' · +' + count.format(event.points), time: 2.4};
+                }
+                if (event.type === 'launch') {
+                    this.hud.welcome.hidden = true;
+                    if (!event.saved && !this.ticket) {
+                        this.ticket = window.LooperHighscores?.startRun(this.table.id).catch(() => null) || Promise.resolve(null);
+                    }
                 }
                 if (event.type === 'over') this.finish();
             }
@@ -260,7 +295,9 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
                 this.ticket = null;
                 this.receipt = null;
                 this.saveMessageTime = 0;
+                this.notice = null;
                 this.hud.result.hidden = true;
+                this.hud.welcome.hidden = true;
                 this.engine.restart();
                 this.canvas.focus({preventScroll: true});
             }
@@ -270,16 +307,8 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
                 this.text(hud.score, count.format(engine.score));
                 this.text(hud.balls, '\u25CF'.repeat(engine.balls) + '\u25CB'.repeat(3 - engine.balls));
                 hud.balls.setAttribute('aria-label', engine.balls + ' balls left');
-                while (hud.inserts.children.length < engine.progressGoal) hud.inserts.append(document.createElement('i'));
-                [...hud.inserts.children].forEach((lamp, i) => lamp.classList.toggle('is-lit', i < engine.progress || engine.modeTime > 0));
-                const progress = engine.modeTime > 0 ? '×' + engine.multiplier + ' · ' + Math.ceil(engine.modeTime) + 's'
-                    : engine.progress + '/' + engine.progressGoal + ' ' + this.table.progressLabel +
-                        (engine.comboTime > 0 ? ' · ' + Math.ceil(engine.comboTime) + 's' : '');
-                this.text(hud.progress, progress);
-                hud.tilt.value = engine.tilt;
                 this.dialog.classList.toggle('pinball-tilted', engine.tilted);
-                this.dialog.classList.toggle('pinball-mode', engine.modeTime > 0);
-                this.scores.disabled = engine.phase === 'playing';
+                this.help.disabled = engine.phase !== 'ready';
                 this.text(hud.message, this.statusText());
             }
 
@@ -290,7 +319,10 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
                 if (engine.tilted) return 'TILT · Flippers locked for this ball';
                 if (engine.tilt >= .65) return 'Tilt warning · Ease off the slaps';
                 if (this.saveMessageTime > 0) return 'Ball saved!';
+                if (this.notice?.time > 0) return this.notice.text;
+                if (engine.special) return engine.special.name + ' · ×' + engine.special.multiplier;
                 if (engine.modeTime > 0) return this.table.modeName + ' · Bonus active!';
+                if (engine.skillShotTime > 0) return 'Skill shot · ' + this.table.lanes[this.table.skillShot.lane].label;
                 if (engine.ballSave > 0) return 'Ball save active';
                 return 'Ball in play';
             }
@@ -303,6 +335,10 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
                 const dt = document.hidden ? 0 : Math.min(.035, (time - (this.lastFrame ?? time)) / 1000);
                 this.lastFrame = time;
                 this.saveMessageTime = Math.max(0, (this.saveMessageTime ?? 0) - dt);
+                if (this.notice) {
+                    this.notice.time -= dt;
+                    if (this.notice.time <= 0) this.notice = null;
+                }
                 this.engine.step(dt);
                 this.renderHud();
                 this.view.draw(this.engine, dt);

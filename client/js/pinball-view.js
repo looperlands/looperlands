@@ -6,9 +6,11 @@ define(['pinball-tables'], function ({BOARD_WIDTH, BOARD_HEIGHT}) {
     const BUMPER_CAPS = {orbit: 0, forge: 1, undertow: 2};
     const bursts = {
         bumper: [18, 5], sling: [12, 3], target: [12, 2], lane: [10, 1], 'flip-hit': [6, 0],
-        mode: [34, 3], nudge: [6, 6], tilt: [20, 7], save: [20, 3],
+        'flipper-contact': [3, 0], route: [9, 1], special: [34, 4], 'skill-shot': [24, 2],
+        light: [5, 0], gate: [5, 0], mode: [28, 3], nudge: [6, 6], tilt: [20, 7], save: [20, 3],
         launch: [12, 1], drain: [9, 3]
     };
+    const featureHits = new Set(['mode', 'special', 'skill-shot']);
 
     function shape(ctx, vertices, fill) {
         ctx.beginPath();
@@ -26,6 +28,34 @@ define(['pinball-tables'], function ({BOARD_WIDTH, BOARD_HEIGHT}) {
         ctx.moveTo(x, y);
         ctx.lineTo(x2, y2);
         ctx.stroke();
+    }
+
+    function trackLine(ctx, points, width, color) {
+        if (points.length < 2) return;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(...points[0]);
+        for (const point of points.slice(1)) ctx.lineTo(...point);
+        ctx.stroke();
+    }
+
+    function polygon(ctx, x, y, r, color, sides) {
+        const corners = Array.from({length: sides}, (_, i) => {
+            const heading = i * TAU / sides;
+            return [x + Math.cos(heading) * r, y + Math.sin(heading) * r];
+        });
+        shape(ctx, corners, color);
+    }
+
+    function lettering(ctx, text, x, y, font, color, maxWidth = W) {
+        ctx.font = font;
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#090713';
+        ctx.lineWidth = 3;
+        ctx.strokeText(text, x, y, maxWidth);
+        ctx.fillStyle = color;
+        ctx.fillText(text, x, y, maxWidth);
     }
 
     function disc(ctx, x, y, r, color) {
@@ -99,6 +129,33 @@ define(['pinball-tables'], function ({BOARD_WIDTH, BOARD_HEIGHT}) {
         }
     }
 
+    function createTrack(route, color) {
+        const path = route.path || route.shots.map(({x, y}) => [x, y]);
+        const stops = route.shots.map(({x, y}) => {
+            let distance = Infinity;
+            let stop = 0;
+            path.forEach(([px, py], index) => {
+                const candidate = Math.hypot(px - x, py - y);
+                if (candidate < distance) {
+                    distance = candidate;
+                    stop = index;
+                }
+            });
+            return stop;
+        });
+        return {...route, path, color, stops};
+    }
+
+    function drawTrackBed(ctx, {path, color}, theme) {
+        ctx.save();
+        trackLine(ctx, path, theme === 'forge' ? 16 : 13, '#090712cc');
+        trackLine(ctx, path, theme === 'forge' ? 12 : 10, color + '60');
+        trackLine(ctx, path, theme === 'forge' ? 9 : 7, '#100f20d9');
+        ctx.setLineDash(theme === 'undertow' ? [2, 6] : theme === 'forge' ? [4, 4] : [11, 5]);
+        trackLine(ctx, path, 2, color + '75');
+        ctx.restore();
+    }
+
     class PinballView {
         constructor(canvas, table, reducedMotion) {
             this.canvas = canvas;
@@ -112,6 +169,9 @@ define(['pinball-tables'], function ({BOARD_WIDTH, BOARD_HEIGHT}) {
             this.popups = [];
             this.trail = [];
             this.flares = [];
+            this.feature = null;
+            this.tracks = (table.routes || []).map((route, index) => createTrack(route,
+                index % 2 ? table.colors.secondary : table.colors.accent));
             this.shake = 0;
             this.time = 0;
             this.art = new Image();
@@ -135,6 +195,8 @@ define(['pinball-tables'], function ({BOARD_WIDTH, BOARD_HEIGHT}) {
             if (this.art.naturalWidth) ctx.drawImage(this.art, 0, 0, W, H);
             drawCabinetDetails(ctx, colors);
             ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            for (const track of this.tracks) drawTrackBed(ctx, track, this.table.theme);
             for (const wall of walls) drawRail(ctx, wall, colors);
         }
 
@@ -142,19 +204,34 @@ define(['pinball-tables'], function ({BOARD_WIDTH, BOARD_HEIGHT}) {
             if (['launch', 'drain', 'save', 'restart'].includes(event.type)) this.trail.length = 0;
             if (event.type === 'restart') {
                 this.particles.length = this.popups.length = this.flares.length = 0;
+                this.feature = null;
                 this.shake = 0;
             }
-            const {type, x, y, points} = event;
+            const {type, x, y, points, index, label} = event;
             if (!bursts[type] || !Number.isFinite(x) || !Number.isFinite(y)) return;
             const [count, kick] = bursts[type];
             const {accent, secondary} = this.table.colors;
-            const color = type === 'tilt' || type === 'drain' ? '#ff7b76' : accent;
+            const featured = featureHits.has(type);
+            const routeColor = type === 'route' ? this.tracks[index]?.color : null;
+            const color = type === 'tilt' || type === 'drain' ? '#ff7b76' : featured ? secondary : routeColor || accent;
+            const duration = featured ? .52 : .24;
             this.shake = Math.min(9, this.shake + kick);
-            this.flares.push({x, y, color, life: .24, type});
-            if (points > 0) this.popups.push({x, y, points, life: .64, color});
-            for (let i = 0; i < (this.reducedMotion ? 4 : count); i++) {
+            this.flares.push({x, y, color, duration, life: duration, type});
+            if (type === 'special' || type === 'skill-shot') {
+                this.feature = {name: label || 'Skill Shot', life: 1.8};
+            }
+            if (points > 0) {
+                const nearby = this.popups.find(popup => popup.life > .52 && Math.hypot(popup.x - x, popup.y - y) < 20);
+                if (nearby) {
+                    nearby.points += points;
+                    if (featured) nearby.color = color;
+                } else {
+                    this.popups.push({x, y, points, life: .64, color});
+                }
+            }
+            for (let i = 0; i < (this.reducedMotion ? Math.min(4, count) : count); i++) {
                 const angle = Math.random() * TAU;
-                const speed = 26 + Math.random() * 148;
+                const speed = 26 + Math.random() * (featured ? 184 : 148);
                 this.particles.push({x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
                     life: .18 + Math.random() * .28, color: [color, secondary, '#fff4cb'][i % 3], size: i % 4 === 0 ? 3 : 2});
             }
@@ -164,6 +241,10 @@ define(['pinball-tables'], function ({BOARD_WIDTH, BOARD_HEIGHT}) {
         draw(engine, dt) {
             this.time += dt;
             this.shake *= Math.exp(-13 * dt);
+            if (this.feature) {
+                this.feature.life -= dt;
+                if (this.feature.life <= 0) this.feature = null;
+            }
             const {ctx} = this;
             const {colors} = this.table;
             ctx.fillStyle = colors.background;
@@ -174,7 +255,8 @@ define(['pinball-tables'], function ({BOARD_WIDTH, BOARD_HEIGHT}) {
                     Math.round(Math.cos(this.time * 124) * this.shake * .65));
             }
             ctx.drawImage(this.base, 0, 0);
-            if (engine.modeTime > 0) this.drawMode(colors);
+            if (engine.modeTime > 0 || engine.special) this.drawMode(colors, engine.special);
+            this.drawRoutes(engine);
             this.drawFixtures(engine);
             this.drawPlunger(engine);
             this.drawApron(engine, colors);
@@ -184,45 +266,149 @@ define(['pinball-tables'], function ({BOARD_WIDTH, BOARD_HEIGHT}) {
             ctx.restore();
         }
 
-        drawMode(colors) {
+        drawMode({accent, secondary}, special) {
             const {ctx} = this;
             ctx.save();
-            ctx.globalAlpha = this.reducedMotion ? .6 : .5 + Math.sin(this.time * 11) * .32;
-            ctx.strokeStyle = colors.accent;
-            ctx.lineWidth = 3;
-            ctx.strokeRect(7, 7, W - 14, H - 14);
+            ctx.globalAlpha = this.reducedMotion ? .55 : .5 + Math.sin(this.time * 8) * .22;
+            ctx.strokeStyle = special ? secondary : accent;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(8, 8, W - 16, H - 16);
             ctx.restore();
         }
 
-        drawApron({ballSave, tilted, modeTime}, {accent, secondary}) {
+        drawRoutes({routeStates, special, tilted}) {
+            const {ctx, table} = this;
+            const pulse = this.reducedMotion ? .67 : .64 + Math.sin(this.time * 5) * .13;
+            this.tracks.forEach(({path, shots, stops, color, reward, window}, index) => {
+                const {next = 0, remaining = 0} = routeStates?.[index] || {};
+                const running = !tilted && next > 0;
+                const won = !tilted && special?.name === reward.name;
+                ctx.save();
+                ctx.lineCap = 'round';
+                if (running || won) {
+                    const litPath = won ? path : path.slice(0, stops[next] + 1);
+                    trackLine(ctx, litPath, 8, color + '77');
+                    ctx.setLineDash(table.theme === 'forge' ? [5, 5] : [8, 7]);
+                    ctx.lineDashOffset = this.reducedMotion ? 0 : -this.time * 26;
+                    trackLine(ctx, litPath, 2, color);
+                }
+                ctx.restore();
+                shots.forEach(({x, y}, step) => {
+                    const ready = !tilted && !won && step === next;
+                    const clear = won || step < next && !tilted;
+                    if (ready) {
+                        circleGlow(ctx, x, y, 22, color, pulse);
+                        if (running && remaining > 0) {
+                            const angle = TAU * remaining / window;
+                            ring(ctx, x, y, 12, 1, color, -Math.PI / 2, angle - Math.PI / 2);
+                        }
+                    }
+                    if (table.theme === 'orbit') {
+                        disc(ctx, x, y, 9.5, '#141023');
+                        ring(ctx, x, y, 8, 2, ready || clear ? color : color + '76');
+                    } else {
+                        const sides = table.theme === 'forge' ? 6 : 8;
+                        polygon(ctx, x, y, 10, ready || clear ? color : color + '80', sides);
+                        polygon(ctx, x, y, 8, '#13121e', sides);
+                    }
+                    if (ready || clear) disc(ctx, x, y, 5.5, color + (clear ? 'a9' : '60'));
+                    lettering(ctx, clear ? '✓' : String(step + 1), x, y + 3, 'bold 9px monospace', ready || clear ? '#fff7dd' : '#bbb9c9');
+                });
+            });
+        }
+
+        drawApron(engine, {accent, secondary}) {
             const {ctx} = this;
-            const active = ballSave > 0 || tilted || modeTime > 0;
-            const color = tilted ? '#ff8b79' : modeTime > 0 ? secondary : accent;
+            const {ballSave, tilted, modeTime, special, routeStates} = engine;
+            const traveling = this.tracks.findIndex((_, index) => routeStates?.[index]?.remaining > 0);
+            let label = 'Ball Save';
+            let remaining = 0;
+            let duration = 0;
+            let color = ballSave > 0 ? accent : '#ad9fb5';
+            if (tilted) {
+                label = 'Tilt';
+                color = '#ff927e';
+            } else if (engine.phase === 'ready') {
+                label = engine.launchHeld ? 'Release to shoot' : 'Ready to shoot';
+                color = accent;
+            } else if (special) {
+                ({name: label, remaining, duration} = special);
+                color = secondary;
+            } else if (this.feature) {
+                label = this.feature.name;
+                color = secondary;
+            } else if (modeTime > 0) {
+                label = this.table.modeName;
+                remaining = modeTime;
+                duration = this.table.mode.duration;
+                color = secondary;
+            } else if (traveling >= 0) {
+                label = this.tracks[traveling].name;
+                remaining = routeStates[traveling].remaining;
+                duration = this.tracks[traveling].window;
+                color = accent;
+            }
             const x = 155, y = H - 19;
-            const text = tilted ? 'TILT' : modeTime > 0 ? this.table.modeName.toUpperCase() : 'BALL SAVE';
-            const plate = [[x - 49, y], [x + 49, y], [x + 45, y + 13], [x - 45, y + 13]];
-            shape(ctx, plate, active ? color : '#67576c');
-            shape(ctx, [[x - 47, y + 1], [x + 47, y + 1], [x + 44, y + 12], [x - 44, y + 12]], '#120e1c');
-            ctx.fillStyle = active ? color : '#81758e';
-            ctx.font = 'bold 8px monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText(text, x, y + 10);
+            const text = label.toUpperCase() + (remaining > 0 ? ' · ' + Math.ceil(remaining) + 'S' : '');
+            shape(ctx, [[x - 69, y], [x + 69, y], [x + 65, y + 13], [x - 65, y + 13]], color);
+            shape(ctx, [[x - 67, y + 1], [x + 67, y + 1], [x + 64, y + 12], [x - 64, y + 12]], '#120e1c');
+            if (duration > 0) {
+                ctx.fillStyle = color;
+                ctx.fillRect(x - 58, y + 11, 116 * remaining / duration, 1);
+            }
+            lettering(ctx, text, x, y + 9, 'bold 8px monospace', color, 114);
+            disc(ctx, x - 61, y + 6, 1.6, color);
+            disc(ctx, x + 61, y + 6, 1.6, color);
+            this.drawObjectiveLamps(engine, accent, y);
+            this.drawTiltMeter(engine, y);
+        }
+
+        drawObjectiveLamps({progress = 0, progressGoal = this.table.progressGoal, comboTime = 0}, color, y) {
+            const {ctx} = this;
+            const x = 49;
+            const suffix = comboTime > 0 ? ' · ' + Math.ceil(comboTime) + 'S' : '';
+            lettering(ctx, this.table.progressLabel.toUpperCase() + suffix, x, y + 5, 'bold 7px monospace', '#e3d8e6', 68);
+            for (let index = 0; index < progressGoal; index++) {
+                const center = x + (index - (progressGoal - 1) / 2) * 10;
+                const lit = index < progress;
+                disc(ctx, center, y + 11, 3.2, lit ? color : '#534660');
+                disc(ctx, center, y + 11, 1.8, lit ? '#fff0d6' : '#1f162a');
+            }
+        }
+
+        drawTiltMeter({tilt = 0, tilted}, y) {
+            const {ctx} = this;
+            const color = tilted || tilt >= .65 ? '#ff927e' : tilt >= .34 ? '#ffd178' : '#bbcfda';
+            lettering(ctx, 'TILT RISK', 251, y + 5, 'bold 7px monospace', color);
+            for (let index = 0; index < 5; index++) {
+                const x = 232 + index * 8;
+                ctx.fillStyle = '#514357';
+                ctx.fillRect(x, y + 9, 6, 4);
+                ctx.fillStyle = color;
+                ctx.fillRect(x, y + 9, 6 * Math.max(0, Math.min(1, tilt * 5 - index)), 4);
+            }
         }
 
         drawFixtures(engine) {
             const {ctx, table} = this;
             const {accent, secondary, rail, glow} = table.colors;
-            table.lanes.forEach(({x, y, radius, label}, index) => {
+            table.lanes.forEach(({x, y, radius, label, labelAbove}, index) => {
                 const lit = engine.laneHits.has(index);
+                const skill = table.skillShot?.lane === index && !engine.tilted
+                    && (engine.phase === 'ready' || engine.skillShotTime > 0);
+                const laneColor = skill ? secondary : accent;
                 const r = Math.min(13, radius);
-                if (lit) circleGlow(ctx, x, y, 22, glow, .57);
-                shape(ctx, [[x, y - r], [x + 8, y], [x, y + r], [x - 8, y]], lit ? accent : '#1a1b29');
-                shape(ctx, [[x, y - r + 3], [x + 5, y], [x, y + r - 3], [x - 5, y]], lit ? '#fff1c8' : rail + 'b8');
-                if (label) {
-                    ctx.fillStyle = lit ? '#fff7df' : '#e3d9d4';
-                    ctx.font = 'bold 8px monospace';
-                    ctx.textAlign = 'center';
-                    ctx.fillText(label, x, y + r + 9);
+                if (lit || skill) circleGlow(ctx, x, y, 22, skill ? secondary : glow, .57);
+                if (skill) {
+                    const duration = table.skillShot.seconds;
+                    const angle = engine.phase === 'ready' ? TAU : TAU * engine.skillShotTime / duration;
+                    ring(ctx, x, y, r + 3, 1.5, secondary, -Math.PI / 2, angle - Math.PI / 2);
+                }
+                shape(ctx, [[x, y - r], [x + 8, y], [x, y + r], [x - 8, y]], lit || skill ? laneColor : '#1a1b29');
+                shape(ctx, [[x, y - r + 3], [x + 5, y], [x, y + r - 3], [x - 5, y]], lit || skill ? '#fff1c8' : rail + 'b8');
+                if (label || skill) {
+                    const labelY = labelAbove ? y - r - 5 : y + r + 10;
+                    lettering(ctx, skill ? 'SKILL SHOT' : label, x, labelY, 'bold 8px monospace', skill ? secondary : '#e3d9d4');
                 }
             });
             table.targets.forEach(({x, y, radius}, index) => {
@@ -254,13 +440,25 @@ define(['pinball-tables'], function ({BOARD_WIDTH, BOARD_HEIGHT}) {
             const hot = pulse ? pulse.life / .24 : 0;
             const blink = this.reducedMotion ? .45 : .42 + Math.sin(this.time * 4 + index * 2) * .19;
             circleGlow(ctx, x, y, r + 10 + hot * 8, colors.glow, blink + hot * .33);
+            const {theme} = this.table;
             disc(ctx, x + 2, y + 4, r + 1, '#070510bd');
             disc(ctx, x, y, r, '#151020');
-            ring(ctx, x, y, r - 2, 2, hot ? '#fff5d5' : colors.rail);
+            const edge = hot ? '#fff5d5' : colors.rail;
+            if (theme === 'forge') {
+                polygon(ctx, x, y, r, edge, 6);
+                polygon(ctx, x, y, r - 3, '#3c2030', 6);
+                for (const sign of [-1, 1]) {
+                    disc(ctx, x + sign * (r - 3), y, 1.5, colors.secondary);
+                }
+            } else {
+                ring(ctx, x, y, r - 2, 2, edge);
+            }
             disc(ctx, x, y, r - 4, hot ? colors.accent : colors.field);
-            for (let segment = 0; segment < 6; segment++) {
-                const start = segment * TAU / 6 + this.time * (this.reducedMotion ? 0 : .35);
-                ring(ctx, x, y, r - 6, 2, segment % 2 ? colors.secondary : colors.accent, start, start + .75);
+            const count = theme === 'undertow' ? 4 : 6;
+            const sweep = theme === 'orbit' && !this.reducedMotion ? this.time * .35 : 0;
+            for (let segment = 0; segment < count; segment++) {
+                const start = segment * TAU / count + sweep;
+                ring(ctx, x, y, r - 5, 2, segment % 2 ? colors.secondary : colors.accent, start, start + TAU / count * .72);
             }
             const cap = BUMPER_CAPS[this.table.theme];
             if (this.bumperCaps.naturalWidth && cap !== undefined) {
@@ -313,34 +511,42 @@ define(['pinball-tables'], function ({BOARD_WIDTH, BOARD_HEIGHT}) {
             for (const flare of this.flares) {
                 flare.life -= dt;
                 if (flare.life <= 0) continue;
-                const charge = flare.life / .24;
+                const charge = flare.life / flare.duration;
+                const radius = 6 + (1 - charge) * (featureHits.has(flare.type) ? 58 : 25);
                 ctx.save();
                 ctx.globalAlpha = charge * (this.reducedMotion ? .36 : .85);
-                ring(ctx, flare.x, flare.y, 6 + (1 - charge) * 25, 2, flare.color);
+                ring(ctx, flare.x, flare.y, radius, 2, flare.color);
+                if (featureHits.has(flare.type) && !this.reducedMotion) {
+                    ring(ctx, flare.x, flare.y, Math.max(2, radius - 5), 1, '#fff2d6');
+                }
                 ctx.restore();
             }
             this.flares = this.flares.filter(flare => flare.life > 0);
+            const {theme} = this.table;
             for (const particle of this.particles) {
                 particle.life -= dt;
+                if (particle.life <= 0) continue;
                 particle.x += particle.vx * dt;
                 particle.y += particle.vy * dt;
-                particle.vy += 148 * dt;
-                ctx.globalAlpha = Math.max(0, Math.min(1, particle.life * 5));
-                ctx.fillStyle = particle.color;
-                ctx.fillRect(Math.round(particle.x), Math.round(particle.y), particle.size, particle.size);
+                particle.vy += (theme === 'undertow' ? -65 : 148) * dt;
+                ctx.globalAlpha = Math.min(1, particle.life * 5);
+                if (theme === 'undertow') {
+                    ring(ctx, particle.x, particle.y, particle.size, 1, particle.color);
+                } else if (theme === 'forge' && !this.reducedMotion) {
+                    line(ctx, particle.x, particle.y, particle.x - particle.vx * .032,
+                        particle.y - particle.vy * .032, particle.size - 1, particle.color);
+                } else {
+                    ctx.fillStyle = particle.color;
+                    ctx.fillRect(Math.round(particle.x), Math.round(particle.y), particle.size, particle.size);
+                }
             }
             this.particles = this.particles.filter(particle => particle.life > 0);
             for (const popup of this.popups) {
                 popup.life -= dt;
-                const y = popup.y - 20 - (this.reducedMotion ? 0 : (.64 - popup.life) * 31);
+                const y = Math.max(15, popup.y - 20 - (this.reducedMotion ? 0 : (.64 - popup.life) * 31));
+                const x = Math.max(30, Math.min(W - 30, popup.x));
                 ctx.globalAlpha = Math.max(0, Math.min(1, popup.life * 4));
-                ctx.font = 'bold 11px monospace';
-                ctx.textAlign = 'center';
-                ctx.strokeStyle = '#0c0817';
-                ctx.lineWidth = 3;
-                ctx.strokeText('+' + popup.points.toLocaleString(), popup.x, y);
-                ctx.fillStyle = popup.color;
-                ctx.fillText('+' + popup.points.toLocaleString(), popup.x, y);
+                lettering(ctx, '+' + popup.points.toLocaleString(), x, y, 'bold 11px monospace', popup.color);
             }
             this.popups = this.popups.filter(popup => popup.life > 0);
             ctx.globalAlpha = 1;

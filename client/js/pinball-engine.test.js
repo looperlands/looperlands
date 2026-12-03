@@ -39,10 +39,9 @@ it.each(Object.values(PINBALL_TABLES))('launches into $name, hits features and r
     expect(engine).toMatchObject({phase: 'ready', balls: 2});
     expect(engine.ball).toMatchObject(PLUNGER);
     expect(engine.score).toBeGreaterThan(0);
-    expect(events).toEqual(expect.arrayContaining([
-        expect.objectContaining({type: 'bumper', points: expect.any(Number)}),
-        expect.objectContaining({type: 'drain', balls: 2})
-    ]));
+    expect(events.some(event => ['bumper', 'lane', 'target', 'route'].includes(event.type) && event.points > 0)).toBe(true);
+    expect(events).toContainEqual(expect.objectContaining({type: 'gate'}));
+    expect(events).toContainEqual(expect.objectContaining({type: 'drain', balls: 2}));
 });
 
 it('charges a held plunger and ignores an interrupted launch', () => {
@@ -165,4 +164,135 @@ it('only opens the Undertow treasure after both tide lanes have been lit', () =>
     }
     hit(engine, undertow.targets[0]);
     expect(engine).toMatchObject({progress: 3, multiplier: 2});
+});
+
+const emptyField = {...orbit, walls: [], bumpers: [], targets: [], lanes: [], routes: [], skillShot: null};
+const route = {
+    id: 'test-route', name: 'Test route', points: 100, window: 0.6,
+    shots: [{x: 40, y: 180, radius: 16}, {x: 100, y: 180, radius: 16}, {x: 170, y: 180, radius: 16}],
+    reward: {name: 'Route bonus', points: 900, duration: 0.7, multiplier: 3}
+};
+
+it('lights ordered route waypoints on entry and resets progress when the shot window runs out', () => {
+    const events = [];
+    const engine = new PinballEngine({...emptyField, routes: [route]}, event => events.push(event));
+    const [first, second, last] = route.shots;
+    launch(engine);
+    rollOver(engine, last);
+    expect(engine.routeStates[0].next).toBe(0);
+    rollOver(engine, first);
+    rollOver(engine, first);
+    rollOver(engine, last);
+    expect(engine.routeStates[0]).toMatchObject({next: 1, completions: 0});
+    expect(events.filter(event => event.type === 'route').map(event => event.step)).toEqual([1]);
+
+    advance(engine, 0.7);
+    expect(engine.routeStates[0]).toMatchObject({next: 0, remaining: 0});
+    rollOver(engine, second);
+    expect(engine.routeStates[0].next).toBe(0);
+
+    route.shots.forEach(shot => rollOver(engine, shot));
+    expect(engine.routeStates[0]).toMatchObject({next: 0, remaining: 0, completions: 1});
+    expect(engine.special).toMatchObject({name: route.reward.name, multiplier: 3});
+    expect(engine.score).toBe(1300);
+    expect(events.filter(event => event.type === 'route').map(event => event.step)).toEqual([1, 1, 2, 3]);
+    expect(events.filter(event => event.type === 'special')).toEqual([
+        expect.objectContaining({label: route.reward.name, points: 900})
+    ]);
+    engine.startMode(last);
+    expect(engine.multiplier).toBe(3);
+    advance(engine, 0.8);
+    expect(engine.special).toBeNull();
+    expect(engine.multiplier).toBe(2);
+});
+
+it('applies instant route specials without replacing a timed multiplier', () => {
+    const kicker = {...route, shots: route.shots.slice(0, 1), reward: {name: 'Kickback', points: 300, kick: {vx: 150, vy: -590}}};
+    const save = {...route, shots: route.shots.slice(1, 2), reward: {name: 'Second chance', repeatName: 'Jackpot', points: 500, ballSave: 8}};
+    const events = [];
+    const engine = new PinballEngine({...emptyField, routes: [kicker, save]}, event => events.push(event));
+    launch(engine);
+    loseBall(engine);
+    expect(engine.ballSave).toBe(0);
+    engine.special = {name: 'Turbo', remaining: 5, duration: 5, multiplier: 4};
+    rollOver(engine, kicker.shots[0]);
+    expect(engine.ball.vx).toBe(150);
+    expect(engine.ball.vy).toBeLessThan(-570);
+    expect(engine.special.name).toBe('Turbo');
+
+    rollOver(engine, save.shots[0]);
+    expect(engine.ballSave).toBeGreaterThan(7.9);
+    loseBall(engine);
+    expect(engine).toMatchObject({phase: 'playing', balls: 3, ballSave: 0});
+    rollOver(engine, save.shots[0]);
+    expect(engine.ballSave).toBe(0);
+    expect(events[events.length - 1]).toMatchObject({type: 'special', label: 'Jackpot', points: 500, ballSave: 0});
+    loseBall(engine);
+    expect(engine).toMatchObject({phase: 'ready', balls: 2, special: null, routeSaveEarned: false});
+});
+
+it('awards the skill light once per launch, expires it, and does not reopen it on a saved ball', () => {
+    const lane = {x: 90, y: 280, radius: 18, label: 'Launch Lane', points: 100};
+    const table = {...emptyField, lanes: [lane], skillShot: {lane: 0, points: 2400, seconds: 0.5}};
+    const events = [];
+    const engine = new PinballEngine(table, event => events.push(event));
+    launch(engine);
+    rollOver(engine, lane);
+    expect(engine.skillShotTime).toBe(0);
+    rollOver(engine, {x: 160, y: 300});
+    rollOver(engine, lane);
+    expect(engine.score).toBe(2600);
+    expect(events.filter(event => event.type === 'light')).toHaveLength(1);
+    loseBall(engine);
+    expect(engine.skillShotTime).toBe(0);
+    rollOver(engine, lane);
+    expect(events.filter(event => event.type === 'skill-shot')).toHaveLength(1);
+
+    loseBall(engine);
+    launch(engine);
+    place(engine, 160, 300);
+    advance(engine, 0.6);
+    rollOver(engine, lane);
+    expect(events.filter(event => event.type === 'skill-shot')).toHaveLength(1);
+});
+
+it.each(Object.values(PINBALL_TABLES))('can hit the lit $name skill lane from the shooter', table => {
+    let scored = false;
+    const engine = new PinballEngine(table, event => { if (event.type === 'skill-shot') scored = true; });
+    for (let charge = 0; charge <= 10 && !scored; charge++) {
+        engine.restart();
+        engine.launch(charge / 10);
+        advance(engine, table.skillShot.seconds);
+    }
+    expect(scored).toBe(true);
+});
+
+it('emits an impact cue when a falling ball hits an unpowered flipper', () => {
+    const events = [];
+    const engine = new PinballEngine({...emptyField, flippers: [{side: 'left', x: 99}]}, event => events.push(event));
+    launch(engine);
+    place(engine, 125, 465, 0, 360);
+    engine.step(1 / 60);
+    expect(events).toContainEqual(expect.objectContaining({type: 'flipper-contact', side: 'left', points: 0}));
+    expect(engine.score).toBe(0);
+});
+
+it('uses authored flipper dimensions and moves auxiliary flippers with their side', () => {
+    const positions = [
+        {side: 'left', x: 90, y: 453, length: 42},
+        {side: 'right', x: 220, y: 465, length: 47},
+        {side: 'right', x: 225, y: 300, length: 29}
+    ];
+    const events = [];
+    const engine = new PinballEngine({...emptyField, flippers: positions}, event => events.push(event));
+    engine.setFlipper('right', true);
+    advance(engine, 0.2);
+    expect(engine.flippers.map(flipper => flipper.held)).toEqual([false, true, true]);
+    for (const [index, flipper] of engine.flippers.entries()) {
+        expect(flipper).toMatchObject(positions[index]);
+        expect(Math.hypot(flipper.x2 - flipper.x, flipper.y2 - flipper.y)).toBeCloseTo(positions[index].length);
+    }
+    expect(events.filter(event => event.type === 'flipper').map(event => event.index)).toEqual([1, 2]);
+    engine.setFlipper('right', false);
+    expect(engine.flippers.every(flipper => !flipper.held)).toBe(true);
 });
