@@ -13,11 +13,35 @@
         ctx.fillRect(x, y, w, h);
     }
 
-    function cover(sourceWidth, sourceHeight, targetWidth, targetHeight) {
-        const scale = Math.max(targetWidth / sourceWidth, targetHeight / sourceHeight);
-        const w = targetWidth / scale;
-        const h = targetHeight / scale;
-        return [(sourceWidth - w) / 2, (sourceHeight - h) / 2, w, h];
+    function framePhoto(sourceWidth, sourceHeight, hero) {
+        const visibleHero = hero && hero.x >= 0 && hero.x <= sourceWidth && hero.y >= 0 && hero.y <= sourceHeight;
+        const cover = Math.max(photo.width / sourceWidth, photo.height / sourceHeight);
+        const scale = visibleHero ? cover * 1.48 : cover;
+        const w = photo.width / scale;
+        const h = photo.height / scale;
+        if (!visibleHero) return {crop: [(sourceWidth - w) / 2, (sourceHeight - h) / 2, w, h]};
+
+        const left = Math.max(0, Math.min(sourceWidth - w, hero.x - w / 2));
+        const top = Math.max(0, Math.min(sourceHeight - h, hero.y - h * .53));
+        return {
+            crop: [left, top, w, h],
+            hero: {x: photo.x + (hero.x - left) * scale, y: photo.y + (hero.y - top) * scale}
+        };
+    }
+
+    function lightHero(ctx, hero) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(photo.x, photo.y, photo.width, photo.height);
+        ctx.clip();
+        const radius = Math.max(photo.width, photo.height) * .68;
+        const lighting = ctx.createRadialGradient(hero.x, hero.y, 0, hero.x, hero.y, radius);
+        lighting.addColorStop(0, 'rgba(255,235,183,.22)');
+        lighting.addColorStop(.15, 'rgba(255,235,183,.06)');
+        lighting.addColorStop(.31, 'rgba(29,43,48,.09)');
+        lighting.addColorStop(1, 'rgba(22,34,41,.37)');
+        fill(ctx, lighting, photo.x, photo.y, photo.width, photo.height);
+        ctx.restore();
     }
 
     function drawCaption(ctx, text, x, y, maxWidth, font) {
@@ -39,23 +63,6 @@
         ctx.fill();
     }
 
-    function drawStamp(ctx, artwork) {
-        ctx.save();
-        ctx.translate(840, 98);
-        ctx.rotate(.085);
-        if (artwork) {
-            const stampHeight = 120;
-            const stampWidth = artwork.width * stampHeight / artwork.height;
-            ctx.drawImage(artwork, -stampWidth / 2, -50, stampWidth, stampHeight);
-        } else {
-            fill(ctx, '#fff0cc', -40, -48, 80, 104);
-            fill(ctx, '#214743', -33, -41, 66, 90);
-            ctx.fillStyle = '#fad98e';
-            star(ctx, 0, 3, 26);
-        }
-        ctx.restore();
-    }
-
     function drawBorder(ctx) {
         fill(ctx, '#f4e3ba', 0, 0, width, height);
         ctx.save();
@@ -74,14 +81,14 @@
         ctx.strokeRect(21, 21, width - 42, height - 42);
     }
 
-    function drawCard(ctx, image, stamp, greeting, place) {
+    function drawCard(ctx, {image, focus, sender, place}, greeting) {
         drawBorder(ctx);
         fill(ctx, '#16322f', 30, 30, 900, 492);
         fill(ctx, '#101e23', photo.x, photo.y, photo.width, photo.height);
+        const framing = framePhoto(image.width, image.height, focus);
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(image, ...cover(image.width, image.height, photo.width, photo.height),
-            photo.x, photo.y, photo.width, photo.height);
-        drawStamp(ctx, stamp);
+        ctx.drawImage(image, ...framing.crop, photo.x, photo.y, photo.width, photo.height);
+        if (framing.hero) lightHero(ctx, framing.hero);
 
         ctx.fillStyle = '#416053';
         drawCaption(ctx, 'W I N T E R   P O S T   /   L O O P E R L A N D S', 46, 554, 540, 'bold 15px monospace');
@@ -89,11 +96,13 @@
         ctx.fillStyle = '#762c2f';
         drawCaption(ctx, greeting, 44, 610, 610, 'italic ' + size + 'px Georgia, serif');
 
-        fill(ctx, '#c19c60', 686, 543, 1, 76);
+        fill(ctx, '#c19c60', 686, 541, 1, 79);
         ctx.fillStyle = '#416053';
-        drawCaption(ctx, 'S E N T   F R O M', 708, 563, 201, 'bold 14px monospace');
+        drawCaption(ctx, 'F R O M', 708, 553, 201, 'bold 14px monospace');
         ctx.fillStyle = '#223d34';
-        drawCaption(ctx, place, 708, 601, 202, 'bold 24px Georgia, serif');
+        drawCaption(ctx, sender, 706, 584, 203, 'bold 29px Georgia, serif');
+        ctx.fillStyle = '#416053';
+        drawCaption(ctx, place, 708, 611, 201, '16px Georgia, serif');
     }
 
     // Repeatable particles keep the preview, still image and looping export in sync.
@@ -138,5 +147,5 @@
         ctx.restore();
     }
 
-    return {width, height, loopMilliseconds, cover, drawCard, drawMotion};
+    return {width, height, loopMilliseconds, framePhoto, drawCard, drawMotion};
 });

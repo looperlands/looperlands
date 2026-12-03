@@ -9846,7 +9846,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
              * Processes game logic when the user triggers a click/touch event during the game.
              */
             click: function (pos) {
-                if (this.movementSpeedLimitSync) return;
+                if (this.app?.christmasPostcards?.isOpen() || this.movementSpeedLimitSync) return;
                 if (this.scriptedSequence?.locked) return;
                 if (this.combatPrototype?.locked()) return;
 

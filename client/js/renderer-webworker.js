@@ -419,7 +419,7 @@ function finishDraw() {
     scheduleNextFrame();
 }
 
-function captureWorldPhoto(mapId, composite) {
+function captureWorldPhoto(mapId, composite, player) {
     if (!photoRequest) return;
     const {port, mapId: expectedMap, expiresAt} = photoRequest;
     photoRequest = null;
@@ -435,7 +435,12 @@ function captureWorldPhoto(mapId, composite) {
         ctx.imageSmoothingEnabled = false;
         drawWorldComposite(ctx, composite, false);
         const bitmap = photo.transferToImageBitmap();
-        port.postMessage(bitmap, [bitmap]);
+        const {view, scale} = composite;
+        const focus = view && player ? {
+            x: Math.round(player.x + tilesize / 2 - view.cameraX) * scale,
+            y: Math.round(player.y + tilesize / 4 - view.cameraY) * scale
+        } : null;
+        port.postMessage({bitmap, focus}, [bitmap]);
     } catch (error) {
         port.postMessage(null);
         console.warn('Unable to capture world photo', error);
@@ -773,7 +778,7 @@ onmessage = (e) => {
 
         const composite = {scale, view, scene, lightOptions, clock, animationClock,
             extensions: e.data.extensions, ambience: e.data.ambience};
-        captureWorldPhoto(e.data.mapId, composite);
+        captureWorldPhoto(e.data.mapId, composite, e.data.player);
         combinedCtx.clearRect(0, 0, combinedCanvas.width, combinedCanvas.height);
         combinedCtx.save();
         const shake = e.data.combatFeedback?.shake;

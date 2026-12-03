@@ -1362,7 +1362,7 @@ test('lava spill reuses a bounded cutout field and lights the native world befor
 
 test('a world photo uses a clean composite and leaves the display and subsequent frames intact', () => {
     const worker = setup(), port = {postMessage: jest.fn(), close: jest.fn()};
-    const packet = {...frame(), mapId: 'main'};
+    const packet = {...frame(7, 11), mapId: 'main'};
     worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'main', expiresAt: Date.now() + 4000}, ports: [port]});
     worker.setTileset(undefined);
     worker.send(packet);
@@ -1370,7 +1370,8 @@ test('a world photo uses a clean composite and leaves the display and subsequent
 
     worker.setTileset({tiles: true});
     worker.send(packet);
-    const [bitmap, transfer] = port.postMessage.mock.lastCall;
+    const [{bitmap, focus}, transfer] = port.postMessage.mock.lastCall;
+    expect(focus).toEqual({x: 99, y: 75});
     expect(transfer).toEqual([bitmap]);
     expect(bitmap.photo.ctx.drawImage.mock.calls.map(([layer]) => layer)).toEqual([
         worker.canvases.entities, worker.canvases.highEntities, worker.canvases.lighting

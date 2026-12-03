@@ -535,3 +535,14 @@ test.each(['ownership', 'trigger'])('a remote player gate response cannot move a
     expect(remote.gridY).toBe(1);
     expect(sandbox.console.error).not.toHaveBeenCalled();
 });
+
+
+test('world clicks stop at the input boundary while a postcard is open', () => {
+    const {game} = setup();
+    game.app.christmasPostcards = {isOpen: () => true};
+    game.getMouseGridPosition = jest.fn();
+    game.app.hideChat = jest.fn();
+    game.click();
+    expect(game.getMouseGridPosition).not.toHaveBeenCalled();
+    expect(game.app.hideChat).not.toHaveBeenCalled();
+});

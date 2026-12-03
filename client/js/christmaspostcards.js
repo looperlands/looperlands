@@ -8,12 +8,6 @@ define(['christmaspostcard-art'], function (Art) {
         discord: {name: 'Discord', url: 'https://discord.com/app', format: 'gif'}
     };
 
-    function loadStamp() {
-        const image = new Image();
-        image.src = 'img/common/christmas-postcard-stamp.png';
-        return image.decode().then(() => image, () => null);
-    }
-
     function setLink(link, url) {
         if (url) link.href = url;
         else link.removeAttribute('href');
@@ -44,7 +38,9 @@ define(['christmaspostcard-art'], function (Art) {
                 void this.takePhoto();
             }, options);
             this.trigger.addEventListener('keydown', event => event.stopPropagation(), options);
-            this.dialog.addEventListener('keydown', event => event.stopPropagation(), options);
+            for (const type of ['click', 'mousemove', 'touchstart', 'keydown']) {
+                this.dialog.addEventListener(type, event => event.stopPropagation(), options);
+            }
             this.dialog.addEventListener('close', () => {
                 if (this.dialog.open) return;
                 this.clearDraft();
@@ -87,13 +83,14 @@ define(['christmaspostcard-art'], function (Art) {
             this.trigger.disabled = true;
             this.viewfinder.classList.add('framing');
             try {
-                this.stamp ??= loadStamp();
-                const image = await game.renderer.captureWorldPhoto(map.mapId);
+                const {bitmap: image, focus} = await game.renderer.captureWorldPhoto(map.mapId);
                 if (game.map !== map || game.sessionId !== sessionId || !this.canCapture() || this.listeners.signal.aborted) {
                     image.close();
                     return;
                 }
-                this.photo = {image, place};
+                const sender = game.player.title?.trim() || game.player.name?.trim() || 'A Looper';
+                this.photo = {image, focus, sender, place};
+                this.preview.setAttribute('aria-label', 'Christmas postcard from ' + sender + ' at ' + place);
                 await this.playShutter();
                 if (this.photo?.image !== image) return;
                 if (game.map !== map || game.sessionId !== sessionId || !this.canCapture()) {
@@ -107,12 +104,6 @@ define(['christmaspostcard-art'], function (Art) {
                 this.updateCard();
                 this.previewStarted = performance.now();
                 this.animation = requestAnimationFrame(time => this.animate(time));
-                void this.stamp.then(stamp => {
-                    if (this.photo?.image === image && this.dialog.open && stamp) {
-                        this.stampArt = stamp;
-                        this.updateCard();
-                    }
-                });
             } catch (error) {
                 this.clearDraft();
                 if (this.dialog.open) this.dialog.close();
@@ -146,8 +137,7 @@ define(['christmaspostcard-art'], function (Art) {
         updateCard() {
             if (!this.photo) return;
             const greeting = this.greeting.value.trim() || defaultGreeting;
-            const {image, place} = this.photo;
-            Art.drawCard(this.base.getContext('2d'), image, this.stampArt, greeting, place);
+            Art.drawCard(this.base.getContext('2d'), this.photo, greeting);
             this.paintPreview(.18);
             this.clearExports();
             this.status.textContent = 'Preparing downloads…';
