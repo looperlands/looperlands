@@ -125,7 +125,7 @@ class GamePadListener {
             case 14:
                 this.simulateKeyPress('3', 'Key3'); // D-Pad Left -- Consume Slot 3
                 break
-            case 14:
+            case 15:
                 this.simulateKeyPress('4', 'Key4'); // D-Pad Right -- Consume Slot 4
                 break
         }
