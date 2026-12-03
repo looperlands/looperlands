@@ -43,7 +43,7 @@ test('cabinet opens once and rearms at the same tile after returning', async () 
     f.close();
     expect(f.prompt.active).toBe(false);
 });
-test.each(['spaceowls', 'JackAce', 'luckyfunkz', 'penguinglide'])('E activates the armed %s cabinet once and leaves ordinary interaction available off the trigger', async minigame => {
+test.each(['spaceowls', 'JackAce', 'luckyfunkz', 'penguinglide', 'pinball.dragonforge'])('E activates the armed %s cabinet once and leaves ordinary interaction available off the trigger', async minigame => {
     const f = fixture();
     f.game.started = true;
     f.game.interact = jest.fn();
@@ -74,6 +74,19 @@ test.each(['spaceowls', 'JackAce', 'luckyfunkz', 'penguinglide'])('E activates t
     f.player.onLeave.mock.calls[0][1]();
     press();
     expect(f.game.interact).toHaveBeenCalledTimes(1);
+});
+
+test('a pinball overlay can suspend world gamepad input without sharing the render loop', () => {
+    const game = {app: {isMapTransitionVisible: () => false}, arcadeSession: {blocksWorldGamepad: true}};
+    const getGamepads = jest.fn(() => []);
+    const sandbox = {window: {addEventListener() {}}, navigator: {getGamepads}, console: {log() {}}};
+    const GamePad = vm.runInNewContext(fs.readFileSync(require.resolve('./gamepad'), 'utf8') + '\nGamePadListener', sandbox);
+    const listener = new GamePad(game);
+    listener.update();
+    expect(getGamepads).not.toHaveBeenCalled();
+    game.arcadeSession = null;
+    listener.update();
+    expect(getGamepads).toHaveBeenCalledTimes(1);
 });
 
 test('failed load displays a notification and allows another attempt', async () => {
@@ -125,6 +138,9 @@ test('Duckville prompt tracks the cabinet as the camera moves and the render sca
 });
 
 const cabinets = [
+    ['duckville', 'pinball.dragonforge', 1336, {x: 115, y: 138, w: 1, h: 1, promptAnchor: '115.5,136.5'}],
+    ['duckville', 'pinball.lunaria-orbit', 1337, {x: 117, y: 138, w: 1, h: 1, promptAnchor: '117.5,136.5'}],
+    ['duckville', 'pinball.nexus-undertow', 1338, {x: 119, y: 138, w: 1, h: 1, promptAnchor: '119.5,136.5'}],
     ['duckville', 'luckyfunkz', 1334, {x: 120, y: 140, w: 1, h: 1, promptAnchor: '121.5,139'}],
     ['duckville', 'luckyfunkz', 1335, {x: 120, y: 141, w: 1, h: 1, promptAnchor: '121.5,140'}],
     ['m88n2', 'spaceowls', 2071, {x: 91, y: 30, w: 1, h: 2}],
