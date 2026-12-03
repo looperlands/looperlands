@@ -37,15 +37,7 @@
       "decorations": [],
       "tiles": [],
       "parallax": [],
-      "ambientSounds": [],
-      "weather": {
-        "type": "snow",
-        "intensity": 0.68,
-        "wind": 0.28,
-        "outdoorSceneIds": [
-          "742"
-        ]
-      }
+      "ambientSounds": []
     }
   ]
 }

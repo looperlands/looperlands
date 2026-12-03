@@ -23,6 +23,7 @@ function setup() {
             this.width = width; this.height = height; this.ctx = context(id); this.ctx.canvas = this; allocations.push(this);
         }
         getContext() { return this.ctx; }
+        transferToImageBitmap() { return {photo: this}; }
     }
     const sandbox = {
         self: {WorldTime: require('./worldtime-worker'), WorldParticles: require('./worldparticles-worker'), postMessage: jest.fn()},
@@ -1356,4 +1357,65 @@ test('lava spill reuses a bounded cutout field and lights the native world befor
     worker.send(packet);
     expect(lowResolution.ctx.getImageData).toHaveBeenCalledTimes(1);
     expect(worker.canvases.lighting.ctx.drawImage.mock.calls.filter(([image]) => image === lowResolution)).toHaveLength(3);
+});
+
+
+test('a world photo uses a clean composite and leaves the display and subsequent frames intact', () => {
+    const worker = setup(), port = {postMessage: jest.fn(), close: jest.fn()};
+    const packet = {...frame(7, 11), mapId: 'main'};
+    worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'main', expiresAt: Date.now() + 4000}, ports: [port]});
+    worker.setTileset(undefined);
+    worker.send(packet);
+    expect(port.postMessage).not.toHaveBeenCalled();
+
+    worker.setTileset({tiles: true});
+    worker.send(packet);
+    const [{bitmap, focus}, transfer] = port.postMessage.mock.lastCall;
+    expect(focus).toEqual({x: 99, y: 75});
+    expect(transfer).toEqual([bitmap]);
+    expect(bitmap.photo.ctx.drawImage.mock.calls.map(([layer]) => layer)).toEqual([
+        worker.canvases.entities, worker.canvases.highEntities, worker.canvases.lighting
+    ]);
+    expect(worker.canvases.combined.ctx.drawImage.mock.calls.map(([layer]) => layer)).toEqual([
+        worker.canvases.entities, worker.canvases.text, worker.canvases.highEntities, worker.canvases.lighting
+    ]);
+    expect(port.close).toHaveBeenCalledTimes(1);
+    worker.send(packet);
+    expect(port.postMessage).toHaveBeenCalledTimes(1);
+});
+
+test('a photo request cannot return a frame from another map', () => {
+    const worker = setup(), port = {postMessage: jest.fn(), close: jest.fn()};
+    worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'main', expiresAt: Date.now() + 4000}, ports: [port]});
+    worker.send({...frame(), mapId: 'duckville'});
+    expect(port.postMessage).toHaveBeenCalledWith(null);
+    expect(port.close).toHaveBeenCalledTimes(1);
+});
+
+
+test('Christmas snow follows authored exposure and legacy outdoor bounds while shops stay sheltered', () => {
+    const worker = setup(), api = worker.sandbox;
+    api.self.SceneEnvironment = require('./sceneenvironment');
+    const draw = jest.fn();
+    api.self.SceneWeather = {...require('./weather-worker'), draw};
+    const packet = frame();
+    const area = {x: 1, y: 1, width: 4, height: 4};
+    const forecast = {type: 'snow', intensity: .68, wind: .28, areas: [area],
+        outdoorSceneIds: ['742'], indoorSceneIds: ['637']};
+    const render = (scene, christmasWeather = forecast) => {
+        worker.send({...packet, scene, christmasWeather});
+        return vm.runInContext('frameWeather', api);
+    };
+
+    expect(render({...area, weatherExposure: 'outdoor'}).snow).toBe(.68);
+    expect(render({...area, id: 742}).snow).toBe(.68);
+    expect(render({...area, weatherExposure: 'indoor'})).toBeUndefined();
+    expect(render({...area, dn_cycle: 'true', id: 637})).toBeUndefined();
+    expect(render({...area, dn_cycle: true, id: 1184}, {...forecast, areas: undefined})).toBeUndefined();
+    expect(render({darkness: 0}).snow).toBe(.68);
+    expect(draw).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({snow: .68}),
+        expect.objectContaining({bounds: {x: 16, y: 16, w: 64, h: 64}}), expect.any(Number));
+    packet.player.x = (area.x + area.width) * 16;
+    expect(render({darkness: 0})).toBeUndefined();
+    expect(render({...area, weatherExposure: 'outdoor'}, null)).toBeUndefined();
 });

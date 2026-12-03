@@ -383,6 +383,7 @@ let frameCutouts = [], frameCutoutKey = '';
 let frameTileAppearance = new Map(), frameTileAppearanceKey = '';
 let framePending = false, nextFrameTime;
 const drawWaiters = [];
+let photoRequest;
 let frameWeather, frameWeatherScene, frameSky, nextPanelSample = 0, panelShadow, pendingPanelShadow;
 const FRAME_INTERVAL = 1000 / 60;
 function scheduleNextFrame() {
@@ -416,6 +417,76 @@ function finishDraw() {
         port.close();
     }
     scheduleNextFrame();
+}
+
+function captureWorldPhoto(mapId, composite, player) {
+    if (!photoRequest) return;
+    const {port, mapId: expectedMap, expiresAt} = photoRequest;
+    photoRequest = null;
+    try {
+        if (Date.now() > expiresAt) return;
+        if (mapId !== expectedMap) {
+            port.postMessage(null);
+            return;
+        }
+        const {width, height} = canvases.combined;
+        const photo = new OffscreenCanvas(width, height);
+        const ctx = photo.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        drawWorldComposite(ctx, composite, false);
+        const bitmap = photo.transferToImageBitmap();
+        const {view, scale} = composite;
+        const focus = view && player ? {
+            x: Math.round(player.x + tilesize / 2 - view.cameraX) * scale,
+            y: Math.round(player.y + tilesize / 4 - view.cameraY) * scale
+        } : null;
+        port.postMessage({bitmap, focus}, [bitmap]);
+    } catch (error) {
+        port.postMessage(null);
+        console.warn('Unable to capture world photo', error);
+    } finally {
+        port.close();
+    }
+}
+
+function drawWorldComposite(ctx, frame, includeUi) {
+    const {scale, view, scene, lightOptions, clock, animationClock, extensions, ambience} = frame;
+    const {width, height} = canvases.combined;
+    // World buffers are native pixel art resolution. Text keeps its display resolution.
+    ctx.drawImage(canvases.entities, 0, 0, width, height);
+    if (includeUi) ctx.drawImage(canvases.text, 0, 0);
+    ctx.drawImage(canvases.highEntities, 0, 0, width, height);
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.drawImage(canvases.lighting, 0, 0, width, height);
+    ctx.globalCompositeOperation = 'source-over';
+    if (frameTerrainBounce.length && view) {
+        ctx.save();
+        ctx.scale(scale, scale);
+        if (boundedScene(scene)) clipToScene(ctx, scene, view.cameraX, view.cameraY);
+        // Color dodge lifts the lit facets of the existing pixels and keeps black crevices dark.
+        ctx.globalCompositeOperation = 'color-dodge';
+        ctx.imageSmoothingEnabled = true;
+        for (const spill of frameTerrainBounce) {
+            ctx.globalAlpha = spill.strength;
+            ctx.drawImage(spill.image, spill.x, spill.y, spill.width, spill.height);
+        }
+        ctx.restore();
+    }
+    drawEmissiveGlow(ctx, frameGlowSources, view?.cameraX || 0, view?.cameraY || 0,
+        {...lightOptions, scene, scale, time: frameLightTime, excludeWorld: true});
+    drawBackgroundEmission(ctx, view);
+    if (includeUi) {
+        framePointShadows = null;
+        drawWorldUi(ctx, view);
+        composingWorld = false;
+    }
+    const foregroundView = {...view, scene, lightIntensity: GLOBAL_LIGHT_INTENSITY};
+    if (frameWeather?.cloudLight) {
+        foregroundView.shadePlacedForeground = ctx => drawFrameClouds(ctx, view.cameraX, view.cameraY, scale, 'source-atop');
+    }
+    rendererExtensions?.draw('foreground', ctx, extensions, foregroundView);
+    drawWorldAmbience(ctx, ambience, view, width, height, clock, scene);
+    if (frameWeather) drawSceneWeather(ctx, frameWeatherScene, view, clock, animationClock, frameWeather);
 }
 
 function resizeWorkerLayers(scale) {
@@ -580,6 +651,9 @@ onmessage = (e) => {
 
     if (e.data.type === 'notifyOnDraw') {
         drawWaiters.push(e.ports[0]);
+    } else if (e.data.type === 'captureWorldPhoto') {
+        photoRequest?.port.close();
+        photoRequest = {port: e.ports[0], mapId: e.data.mapId, expiresAt: e.data.expiresAt};
     } else if (e.data.type === "setTileset") {
         const generation = ++tilesetGeneration;
         const {requestId, src} = e.data;
@@ -635,8 +709,11 @@ onmessage = (e) => {
         const animationClock = (e.data.serverTime ?? 0) + frameTime;
         const clock = e.data.worldTime ?? animationClock;
         const atmosphere = authoredLightAt(scene, clock);
-        frameWeatherScene = previewWeatherScene(shadowScene || scene, e.data.previewWeather,
-            e.data.extensions?.['seasonal-foreground']?.weather);
+        const activeScene = shadowScene || scene;
+        const christmasScene = christmasWeatherScene(activeScene, e.data.christmasWeather, e.data.player);
+        frameWeatherScene = christmasScene
+            ? previewWeatherScene(christmasScene, e.data.previewWeather)
+            : previewWeatherScene(activeScene, e.data.previewWeather, e.data.extensions?.['seasonal-foreground']?.weather);
         frameWeather = sampleSceneWeather(frameWeatherScene, view, clock, e.data.mapId, lightOptions);
         const cloudy = frameWeather && (frameWeather.cloudy || frameWeather.rain);
         if (cloudy && !self.SceneEnvironment) importScripts('sceneenvironment.js');
@@ -702,43 +779,14 @@ onmessage = (e) => {
             return;
         }
 
-        // World buffers are native pixel art resolution. Text keeps its display resolution.
+        const composite = {scale, view, scene, lightOptions, clock, animationClock,
+            extensions: e.data.extensions, ambience: e.data.ambience};
+        captureWorldPhoto(e.data.mapId, composite, e.data.player);
         combinedCtx.clearRect(0, 0, combinedCanvas.width, combinedCanvas.height);
         combinedCtx.save();
         const shake = e.data.combatFeedback?.shake;
         if (shake) combinedCtx.translate(shake.x * scale, shake.y * scale);
-        combinedCtx.drawImage(canvases.entities, 0, 0, combinedCanvas.width, combinedCanvas.height);
-        combinedCtx.drawImage(canvases.text, 0, 0);
-        combinedCtx.drawImage(canvases.highEntities, 0, 0, combinedCanvas.width, combinedCanvas.height);
-        combinedCtx.globalCompositeOperation = 'multiply';
-        combinedCtx.drawImage(canvases.lighting, 0, 0, combinedCanvas.width, combinedCanvas.height);
-        combinedCtx.globalCompositeOperation = 'source-over';
-        if (frameTerrainBounce.length && view) {
-            combinedCtx.save();
-            combinedCtx.scale(scale, scale);
-            if (boundedScene(scene)) clipToScene(combinedCtx, scene, view.cameraX, view.cameraY);
-            // Color dodge lifts the lit facets of the existing pixels and keeps black crevices dark.
-            combinedCtx.globalCompositeOperation = 'color-dodge';
-            combinedCtx.imageSmoothingEnabled = true;
-            for (const spill of frameTerrainBounce) {
-                combinedCtx.globalAlpha = spill.strength;
-                combinedCtx.drawImage(spill.image, spill.x, spill.y, spill.width, spill.height);
-            }
-            combinedCtx.restore();
-        }
-        drawEmissiveGlow(combinedCtx, frameGlowSources, view?.cameraX || 0, view?.cameraY || 0,
-            {...lightOptions, scene, scale, time: frameLightTime, excludeWorld: true});
-        drawBackgroundEmission(combinedCtx, view);
-        framePointShadows = null;
-        drawWorldUi(combinedCtx, view);
-        composingWorld = false;
-        const foregroundView = {...view, scene, lightIntensity: GLOBAL_LIGHT_INTENSITY};
-        if (frameWeather?.cloudLight) {
-            foregroundView.shadePlacedForeground = ctx => drawFrameClouds(ctx, view.cameraX, view.cameraY, scale, 'source-atop');
-        }
-        rendererExtensions?.draw('foreground', combinedCtx, e.data.extensions, foregroundView);
-        drawWorldAmbience(combinedCtx, e.data.ambience, view, combinedCanvas.width, combinedCanvas.height, clock, scene);
-        if (frameWeather) drawSceneWeather(combinedCtx, frameWeatherScene, view, clock, animationClock, frameWeather);
+        drawWorldComposite(combinedCtx, composite, true);
         drawCombatFeedback(combinedCtx, e.data.combatFeedback);
         if (e.data.combatFeedback?.hitFeel?.length) {
             if (!self.HitFeelRenderer) importScripts('hitfeel-worker.js');
@@ -1985,6 +2033,21 @@ function sceneDaylight(scene, time, mapId = 'main') {
     }
     return cycleDaylight(mapId, time);
 }
+function christmasWeatherScene(scene, forecast, player) {
+    if (!forecast || scene?.weatherExposure === 'indoor') return;
+    const {type, wind, intensity, outdoorSceneIds, indoorSceneIds, areas} = forecast;
+    const id = String(scene?.id);
+    if (scene?.weatherExposure !== 'outdoor' && indoorSceneIds?.includes(id)) return;
+    const region = boundedScene(scene) && (scene.weatherExposure === 'outdoor' || outdoorSceneIds?.includes(id))
+        ? scene
+        : player && areas?.find(area => insideScene(area, player.x, player.y));
+    if (!region) return;
+    if (!self.SceneEnvironment) importScripts('sceneenvironment.js');
+    const authored = scene?.weather || scene?.authoringAtmosphere?.weather || self.SceneEnvironment.defaults.weather;
+    return {...scene, ...region, weatherExposure: 'outdoor',
+        weather: {...authored, mode: 'fixed', type, wind, intensity}};
+}
+
 function previewWeatherScene(scene, preset, seasonal) {
     if ((!preset && !seasonal?.length) || !boundedScene(scene)) return scene;
     if (!self.SceneEnvironment) importScripts('sceneenvironment.js');

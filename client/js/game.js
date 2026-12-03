@@ -6506,6 +6506,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.worldAmbience.clear();
                 this.previewTimeMode = undefined;
                 this.holidayPreviewClock = undefined;
+                this.christmasWeather = undefined;
+                this.app.christmasPostcards?.setAvailable(false);
                 this.localWorldTimeOverride = false;
                 WorldScenery.update(this.renderer, null, this);
                 this.audioManager.areas = [];
@@ -8479,6 +8481,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     self.client.onWorldAmbience(config => {
                         self.previewTimeMode = config?.previewTimeMode;
                         self.holidayPreviewClock = config?.holidayPreviewClock;
+                        self.christmasWeather = config?.christmasWeather;
+                        self.app.christmasPostcards?.setAvailable(config?.christmasPostcards === true);
                         self.worldAmbience.setConfig(config);
                         self.worldFx?.configure?.(config);
                         self.combatPrototype?.configure(config);
@@ -9844,7 +9848,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
              * Processes game logic when the user triggers a click/touch event during the game.
              */
             click: function (pos) {
-                if (this.movementSpeedLimitSync) return;
+                if (this.app?.christmasPostcards?.isOpen() || this.movementSpeedLimitSync) return;
                 if (this.scriptedSequence?.locked) return;
                 if (this.combatPrototype?.locked()) return;
 

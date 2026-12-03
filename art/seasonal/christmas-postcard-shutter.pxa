@@ -1,0 +1,19 @@
+PXA 2
+SIZE 16 16
+NAME "Winter Post Shutter Mark"
+PAL #170f18 #32212a #4d302e #674136 #88543d #aa754a #c99a61 #efd7a1 #24443b #3e6654 #72a791 #a5cdc4 #f6f0cf #893b49 #d16960 #f7c879 #26232f #5c6181 #8f91bd
+LAYER mark "Viewfinder corner" 1 0
+ANIM focus "Focus mark" 8
+FRAME corner 125 CLEAR
+CEL mark
+RECT 1 1 14 3 0
+RECT 1 1 3 14 0
+RECT 2 2 12 1 12
+RECT 2 2 1 12 12
+RECT 3 3 6 1 11
+RECT 3 3 1 6 11
+RECT 3 4 1 4 10
+RECT 8 7 1 6 15
+RECT 6 9 5 1 15
+RECT 8 9 1 1 12
+END

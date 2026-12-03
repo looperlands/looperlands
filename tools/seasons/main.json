@@ -886,12 +886,7 @@
             }
           ]
         }
-      ],
-      "weather": {
-        "type": "snow",
-        "intensity": 0.68,
-        "wind": 0.28
-      }
+      ]
     },
     {
       "id": "snowman-before-christmas",

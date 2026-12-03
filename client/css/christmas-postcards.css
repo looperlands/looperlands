@@ -1,0 +1,270 @@
+#christmas-postcard-button[hidden],
+#christmas-postcard-share[hidden] {
+    display: none;
+}
+
+#christmas-postcard-button {
+    position: absolute;
+    top: 4px;
+    left: 60px;
+    z-index: 3;
+    display: none;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    background: url('../img/common/christmas-postcard-camera.png') center / 44px 44px no-repeat;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 2px 0 #121b25);
+    cursor: pointer;
+}
+
+body.game #christmas-postcard-button:not([hidden]) {
+    display: block;
+}
+
+#christmas-postcard-button:not(:disabled):hover {
+    filter: brightness(1.16) drop-shadow(0 2px 0 #121b25);
+}
+
+#christmas-postcard-button:not(:disabled):active {
+    transform: translateY(2px);
+}
+
+#christmas-postcard-shutter {
+    position: absolute;
+    z-index: 7;
+    inset: 0;
+    image-rendering: pixelated;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+#christmas-postcard-shutter i {
+    position: absolute;
+    width: 32px;
+    height: 32px;
+    background: url('../img/common/christmas-postcard-shutter.png') center / contain no-repeat;
+    opacity: 0;
+}
+
+#christmas-postcard-shutter i:nth-child(1) { top: 10%; left: 6%; }
+#christmas-postcard-shutter i:nth-child(2) { top: 10%; right: 6%; rotate: 90deg; }
+#christmas-postcard-shutter i:nth-child(3) { bottom: 10%; right: 6%; rotate: 180deg; }
+#christmas-postcard-shutter i:nth-child(4) { bottom: 10%; left: 6%; rotate: 270deg; }
+
+#christmas-postcard-shutter.framing i {
+    opacity: 1;
+}
+
+#christmas-postcard-shutter.snapped:not(.quiet) i {
+    animation: postcard-shutter-mark 210ms steps(5, end) both;
+}
+
+#christmas-postcard-shutter.snapped:not(.quiet)::after {
+    position: absolute;
+    inset: 0;
+    background: #fff3cc;
+    content: "";
+    animation: postcard-shutter-flash 185ms steps(6, end) both;
+}
+
+@keyframes postcard-shutter-mark {
+    0% { transform: translate(8px, 8px); }
+    30% { opacity: 1; transform: translate(0, 0); }
+    100% { opacity: 0; transform: translate(-8px, -8px); }
+}
+
+@keyframes postcard-shutter-flash {
+    0% { opacity: .48; }
+    25% { opacity: .21; }
+    100% { opacity: 0; }
+}
+
+#christmas-postcard {
+    width: min(724px, calc(100vw - 20px));
+    max-width: none;
+    max-height: calc(100dvh - 16px);
+    box-sizing: border-box;
+    overflow: auto;
+    margin: auto;
+    padding: 2px 12px 0;
+    border: 30px solid transparent;
+    border-image: url('../img/common/christmas-postcard-panel.png') 15 fill round;
+    background: #32212a padding-box;
+    color: #fff0cf;
+    font: 16px/1.2 GraphicPixel, monospace;
+    text-align: left;
+    image-rendering: pixelated;
+    scrollbar-width: thin;
+    scrollbar-color: #9c6647 #32212a;
+}
+
+#christmas-postcard::backdrop {
+    background: rgba(23, 15, 24, .61);
+}
+
+#christmas-postcard:modal:not(.quiet-capture) {
+    animation: postcard-panel-in 240ms steps(7, end) both;
+}
+
+#christmas-postcard:modal:not(.quiet-capture) #christmas-postcard-preview {
+    animation: postcard-print-in 325ms steps(9, end) both;
+}
+
+@keyframes postcard-panel-in {
+    from { opacity: .62; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes postcard-print-in {
+    from { clip-path: inset(0 0 100%); transform: translateY(-4px); }
+    to { clip-path: inset(0); transform: none; }
+}
+
+#christmas-postcard header,
+.postcard-heading,
+.postcard-exports,
+.postcard-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+#christmas-postcard header {
+    justify-content: space-between;
+    margin-bottom: 5px;
+}
+
+.postcard-heading {
+    min-width: 0;
+}
+
+.postcard-heading img {
+    flex: none;
+    image-rendering: pixelated;
+}
+
+#christmas-postcard h2 {
+    margin: 0;
+    color: #f9d690;
+    font: clamp(22px, 5vw, 34px)/1 AdvoCut, GraphicPixel, monospace;
+    text-shadow: 0 2px #170f18;
+}
+
+#christmas-postcard-preview {
+    display: block;
+    position: static;
+    width: 100%;
+    height: auto;
+}
+
+.postcard-note {
+    display: grid;
+    gap: 3px;
+    margin: 8px 0 6px;
+    color: #ffe2aa;
+}
+
+#christmas-postcard button,
+.postcard-actions a,
+#christmas-postcard-greeting {
+    appearance: none;
+    box-sizing: border-box;
+    border: 6px solid transparent;
+    border-image: url('../img/common/christmas-postcard-control.png') 6 fill stretch;
+    background: transparent;
+    color: #fff0cf;
+    font: inherit;
+}
+
+#christmas-postcard-greeting {
+    width: 100%;
+    min-width: 0;
+    min-height: 36px;
+    margin: 0;
+    padding: 2px 6px;
+    border-image: url('../img/common/christmas-postcard-control-primary.png') 6 fill stretch;
+    color: #2b2023;
+}
+
+.postcard-exports,
+.postcard-actions {
+    flex-wrap: wrap;
+}
+
+.postcard-actions a,
+#christmas-postcard button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 34px;
+    padding: 1px 5px;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+#christmas-postcard .postcard-close {
+    min-width: 34px;
+    padding: 0;
+    font-size: 24px;
+    line-height: 1;
+}
+
+#christmas-postcard-gif[href] {
+    border-image: url('../img/common/christmas-postcard-control-primary.png') 6 fill stretch;
+    color: #2b2023;
+}
+
+.postcard-social-icon {
+    width: 16px;
+    height: 16px;
+    background: url('../img/common/christmas-postcard-socials.png') 0 0 / 48px 16px no-repeat;
+    image-rendering: pixelated;
+}
+
+[data-postcard-platform='x'] .postcard-social-icon { background-position: -16px 0; }
+[data-postcard-platform='discord'] .postcard-social-icon { background-position: -32px 0; }
+
+#christmas-postcard button:hover,
+.postcard-actions a[href]:hover {
+    filter: brightness(1.22);
+}
+
+#christmas-postcard button:active,
+.postcard-actions a[href]:active {
+    transform: translateY(1px);
+}
+
+#christmas-postcard button:focus-visible,
+.postcard-actions a:focus-visible,
+#christmas-postcard-greeting:focus-visible,
+#christmas-postcard-button:focus-visible {
+    outline: 2px solid #fff0b5;
+    outline-offset: 1px;
+}
+
+#christmas-postcard-button:disabled,
+.postcard-actions a[aria-disabled='true'] {
+    opacity: .58;
+    cursor: wait;
+}
+
+#christmas-postcard-status {
+    min-height: 1.3em;
+    margin: 4px 0 0;
+    color: #f2dcb5;
+}
+
+@media (max-width: 520px) {
+    #christmas-postcard-button { left: 52px; }
+    #christmas-postcard { border-width: 15px; padding-inline: 5px; }
+    .postcard-heading img { width: 32px; height: 32px; }
+}
+
+@media (pointer: coarse) {
+    #christmas-postcard button,
+    .postcard-actions a { min-height: 42px; }
+}

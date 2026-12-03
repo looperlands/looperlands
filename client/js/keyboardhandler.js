@@ -48,7 +48,7 @@ class KeyBoardHandler {
     }
 
     handleKeyDown(event) {
-        if (this.game.player?.isDead) return;
+        if (this.game.player?.isDead || this.app.christmasPostcards?.isOpen()) return;
         const key = event.key.toLowerCase();
         if (!this.inputHasFocus() && this.keys.hasOwnProperty(key)) {
             this.keys[key] = 1;
@@ -253,7 +253,7 @@ class KeyBoardHandler {
     }
 
     hasOpenPanel() {
-        return !!this.app.fieldGuide?.opened || $('body').hasClass('settings') ||
+        return !!this.app.fieldGuide?.opened || this.app.christmasPostcards?.isOpen() || $('body').hasClass('settings') ||
             $('body').hasClass('inventory') ||
             $('body').hasClass('credits') ||
             $('#chatbox').hasClass("active") ||

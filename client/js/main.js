@@ -463,6 +463,7 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
 
             $('body').unbind('click');
             $('body').click(function(event) {
+                if (app.christmasPostcards?.isOpen()) return;
                 var hasClosedParchment = false;
                 
                 if($('#parchment').hasClass('credits')) {
@@ -497,6 +498,7 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
             });
             
             $(document).mousemove(function(event) {
+                if (app.christmasPostcards?.isOpen()) return;
             	app.setMouseCoordinates(event);
             	if(game.started) {
             	    game.movecursor();

@@ -155,6 +155,24 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 });
             },
 
+            captureWorldPhoto: function(mapId) {
+                const {port1, port2} = new MessageChannel();
+                const timeout = 4000;
+                return new Promise((resolve, reject) => {
+                    const timer = setTimeout(() => {
+                        port1.close();
+                        reject(new Error('Timed out waiting for a world photo'));
+                    }, timeout);
+                    port1.onmessage = ({data}) => {
+                        clearTimeout(timer);
+                        port1.close();
+                        if (data) resolve(data);
+                        else reject(new Error('World photo unavailable'));
+                    };
+                    this.worker.postMessage({type: 'captureWorldPhoto', mapId, expiresAt: Date.now() + timeout}, [port2]);
+                });
+            },
+
             handleTilesetReady: function(data) {
                 const load = this.tilesetLoad;
                 if (!load || load.requestId !== data.requestId) return;
@@ -1313,6 +1331,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         serverTime: this.game.serverTime,
                         worldTime: this.game.getWorldTime(),
                         previewWeather: this.game.localWorldTimeOverride && this.game.localPreviewWeather,
+                        christmasWeather: this.game.christmasWeather,
                         ambience: this.game.worldFx?.ambience?.(this.game.worldAmbience.getRenderState()) ?? this.game.worldAmbience.getRenderState(),
                         mapId: this.game.map.mapId,
                         scene: scene,
@@ -1327,6 +1346,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         serverTime: this.game.serverTime,
                         worldTime: this.game.getWorldTime(),
                         previewWeather: this.game.localWorldTimeOverride && this.game.localPreviewWeather,
+                        christmasWeather: this.game.christmasWeather,
                         ambience: this.game.worldFx?.ambience?.(this.game.worldAmbience.getRenderState()) ?? this.game.worldAmbience.getRenderState(),
                         mapId: this.game.map.mapId,
                         scene: scene,
