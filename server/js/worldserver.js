@@ -291,7 +291,7 @@ module.exports = World = cls.Class.extend({
             }
 
             self.scenes = definitions.create(self);
-            if (self.id === 'world_main') self.beachWaves = new (require('./beachwaves'))(self);
+            if (self.map.survivalArena) self.beachWaves = new (require('./beachwaves'))(self);
 
             if (self.server.tileActionsController) {
                 self.server.tileActionsController.loadPersistedPlots(self.id.replace(/^world_/, ""), self)

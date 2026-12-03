@@ -3,8 +3,8 @@
     const fetchData = (...args) => (window.ToolboxMapData?.fetch || fetch)(...args);
     const el = (tag, text = '', attrs = {}) => Object.assign(document.createElement(tag), {textContent: text, ...attrs});
     const href = (screen, values = {}) => '#' + screen + '/?' + new URLSearchParams(values);
-    const colors = {pvp:'#2563eb',music:'#596575',eventboard:'#145f52',sequence:'#633b88',chest:'#9b5b14',reward:'#145f52',door:'#7c3b92',npc:'#185c9b',mob:'#a52828',item:'#376239',spawn:'#9b4824',checkpoint:'#145f52',trigger:'#6c5416',scene:'#596575',routine:'#185c9b',quest:'#633b88',entity:'#202936'};
-    const labels = {pvp:'PvP areas',music:'Music areas',eventboard:'Event-board areas',sequence:'Scripted sequences',chest:'Chests',reward:'Clear-area rewards',door:'Doors / portals',npc:'NPCs',mob:'Mobs',item:'Items',spawn:'Spawn areas',checkpoint:'Checkpoints',trigger:'Triggers',scene:'Scenes',routine:'NPC routines',quest:'Quests',entity:'Other entities'};
+    const colors = {survival:'#986719',pvp:'#2563eb',music:'#596575',eventboard:'#145f52',sequence:'#633b88',chest:'#9b5b14',reward:'#145f52',door:'#7c3b92',npc:'#185c9b',mob:'#a52828',item:'#376239',spawn:'#9b4824',checkpoint:'#145f52',trigger:'#6c5416',scene:'#596575',routine:'#185c9b',quest:'#633b88',entity:'#202936'};
+    const labels = {survival:'Survival arenas',pvp:'PvP areas',music:'Music areas',eventboard:'Event-board areas',sequence:'Scripted sequences',chest:'Chests',reward:'Clear-area rewards',door:'Doors / portals',npc:'NPCs',mob:'Mobs',item:'Items',spawn:'Spawn areas',checkpoint:'Checkpoints',trigger:'Triggers',scene:'Scenes',routine:'NPC routines',quest:'Quests',entity:'Other entities'};
     let libraryPromise;
     const images = new Map();
     async function request(url, body) {

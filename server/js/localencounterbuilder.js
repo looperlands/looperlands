@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const {execFile} = require('child_process');
 const Types = require('../../shared/js/gametypes');
+const SurvivalSite = require('../world-definitions/survival-site');
 const {saves} = require('./localobjectbatch');
 const fail = (message, status = 400) => {throw Object.assign(new Error(message), {status});};
 const maps = root => JSON.parse(fs.readFileSync(path.join(root, 'server/config.json'), 'utf8')).maps;
@@ -40,6 +41,10 @@ function decorate(data, mapId) {
     const {tilewidth: tw, tileheight: th} = data.dimensions;
     const objects = data.objects.map(row => {
         const p = row.properties, loot = [];
+        if (row.kind==='survival') return {
+            id:row.id,kind:row.kind,name:row.name,x:row.x/tw,y:row.y/th,width:row.width/tw,height:row.height/th,
+            waveSeconds:Number(p.waveSeconds ?? 30),commonMob:p.commonMob || 'goblin',editable:!row.rotation && row.shape==='rectangle'
+        };
         if (p.chances !== undefined) for (const part of p.chances.split(',')) {
             const [item, weight] = part.split(':');loot.push({item: item.trim(), weight: Number(weight)});
         } else for (const item of (p.items || '').split(',').filter(Boolean)) {
@@ -59,8 +64,8 @@ async function readEncounters(root, mapId) {
 }
 function integer(value, min, max, name) {if (!Number.isSafeInteger(value) || value < min || value > max) fail(name + ' must be a whole number from ' + min + ' to ' + max + '.');}
 function validate(root, mapId, row, current, data, builtMap) {
-    if (!row || typeof row !== 'object' || Array.isArray(row) || !['chest', 'encounter', 'reward'].includes(row.kind)) fail('Choose a chest, encounter or clear-area reward.');
-    if (Object.keys(row).some(k => !['id','kind','name','x','y','width','height','mob','count','loot','lootMode','respawnSeconds','rewardX','rewardY','editable'].includes(k))) fail('Only chest and encounter settings can be edited here.');
+    if (!row || typeof row !== 'object' || Array.isArray(row) || !['chest', 'encounter', 'reward', 'survival'].includes(row.kind)) fail('Choose a chest, encounter or clear-area reward.');
+    if (Object.keys(row).some(k => !['id','kind','name','x','y','width','height','mob','count','loot','lootMode','respawnSeconds','rewardX','rewardY','editable','commonMob','waveSeconds'].includes(k))) fail('Only chest and encounter settings can be edited here.');
     if (current && (current.kind !== row.kind || !current.editable)) fail('Keep the existing object type. Rotated or unsupported shapes must be edited in Tiled.');
     if (typeof row.name !== 'string' || row.name.length > 120 || /[\u0000-\u001f]/.test(row.name)) fail('Use a name of up to 120 characters.');
     const d = data.dimensions;
@@ -74,7 +79,12 @@ function validate(root, mapId, row, current, data, builtMap) {
     if (map.width !== d.width || map.height !== d.height) fail('Map dimensions changed in Tiled. Build the map before placing objects.');
     const blocked = new Set(map.collisions || []), walkable = (x, y) => x > 0 && y > 0 && x < map.width && y < map.height && !blocked.has(y * map.width + x);
     const properties = {};
-    if (row.kind === 'encounter') {
+    if (row.kind === 'survival') {
+        if (data.objects.some(other=>other.kind==='survival' && other.id!==current?.id)) fail('This map already has a survival arena. Move or edit that rectangle.');
+        try {SurvivalSite.validate(row,map);} catch (error) {fail(error.message);}
+        properties.waveSeconds=String(row.waveSeconds);
+        properties.commonMob=row.commonMob;
+    } else if (row.kind === 'encounter') {
         if (!Types.isMob(Types.getKindFromString(row.mob))) fail('Choose a registered mob type.');
         integer(row.count, 1, 1000, 'Mob population');properties.nb = String(row.count);
     } else {
@@ -91,7 +101,7 @@ function validate(root, mapId, row, current, data, builtMap) {
         const x = row.kind === 'chest' ? row.x : row.rewardX, y = row.kind === 'chest' ? row.y : row.rewardY;
         integer(x, 1, d.width - 1, 'Chest tile X');integer(y, 1, d.height - 1, 'Chest tile Y');
         if (!walkable(x, y)) fail('The chest position is blocked. Choose a walkable tile.');
-        if (data.objects.some(other => other.id !== current?.id && other.kind !== 'encounter' && (other.kind === 'chest' ? other.x : other.rewardX) === x && (other.kind === 'chest' ? other.y : other.rewardY) === y)) fail('Another chest uses that tile. Choose a different chest position.');
+        if (data.objects.some(other => other.id !== current?.id && ['chest','reward'].includes(other.kind) && (other.kind === 'chest' ? other.x : other.rewardX) === x && (other.kind === 'chest' ? other.y : other.rewardY) === y)) fail('Another chest uses that tile. Choose a different chest position.');
         if (row.kind === 'chest') {integer(row.respawnSeconds, 1, 604800, 'Respawn delay');properties.delay = String(row.respawnSeconds);}
         else {properties.x = String(x);properties.y = String(y);}
     }

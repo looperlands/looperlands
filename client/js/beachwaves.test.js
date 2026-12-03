@@ -24,8 +24,8 @@ test('the approach counts down audibly once per second; a new fight gets its own
     ui.showClock(4000,true);tick(1000);tick(150);tick(850);tick(1000);
     expect(ui.clock.textContent).toBe('Starts in 1');
     expect(ui.game.audioManager.playSound.mock.calls.flat()).toEqual(Array(3).fill('ufo-countdown'));
-    ui.stopClock();ui.showClock(26000,false);
-    expect(ui.clock.textContent).toBe('0:26');tick(22000);
+    ui.stopClock();ui.showClock(30000,false);
+    expect(ui.clock.textContent).toBe('0:30');tick(26000);
     expect(ui.game.infoManager.addDamageInfo).toHaveBeenLastCalledWith('0:04',32,2,'waveClock',123);
     ui.stopClock();tick(10000);expect(ui.clock.textContent).toBe('');
 });
@@ -59,7 +59,7 @@ test('approaching the sign offers a prompt, then combat hides both the panel and
     expect(ui.clearCard.textContent).toBe('Wave 1 cleared!');
     expect(ui.clearCard.hidden).toBe(false);
     expect(ui.game.showNotification).toHaveBeenCalledWith('Incoming from east');
-    ui.drawBattle({phase:'wave',wave:2,total:10,remaining:7,away:true,timeLeftMs:26000},true,0);
+    ui.drawBattle({phase:'wave',wave:2,total:10,remaining:7,away:true,timeLeftMs:30000},true,0);
     expect(ui.clearCard.hidden).toBe(true);
     expect(ui.summary.textContent).toBe('Wave 2/10 · 7 left · Away');
     expect(ui.game.showNotification).toHaveBeenCalledWith('Outside the fight · Normal combat · Clock still running');

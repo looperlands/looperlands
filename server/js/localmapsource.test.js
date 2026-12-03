@@ -17,6 +17,7 @@ test('one TMX scan produces the same public data as every individual editor', as
       <objectgroup id="8" name="chestareas"><object id="7" x="16" y="32" width="32" height="32"/></objectgroup>
       <objectgroup id="9" name="fishing"><object id="8" name="Pond" x="16" y="32" width="32" height="16"><properties><property name="scope" value="area"/><property name="fish" value="cobguppy:common"/></properties></object></objectgroup>
       <objectgroup id="10" name="checkpoints"><object id="9" name="Spawn" type="start" x="16" y="16" width="16" height="16"/></objectgroup>
+      <objectgroup id="11" name="survivalWaves"><object id="10" x="16" y="32" width="80" height="80"><properties><property name="waveSeconds" value="34"/></properties></object></objectgroup>
     </map>`);
     try {
         const raw = JSON.parse(childProcess.execFileSync('python3', ['-B', path.resolve(__dirname, '../../tools/maps/readmap.py'), file], {encoding: 'utf8'}));

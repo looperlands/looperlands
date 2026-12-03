@@ -1,14 +1,14 @@
 const Types = require('../../shared/js/gametypes');
 const Messages = require('./message');
 const {cancelFishing} = require('./fishingequipment');
-const config = require('../world-definitions/beach-waves');
+const settingsFor = require('../world-definitions/beach-waves');
 const T = Types.Messages;
 const distance = (a,b) => Math.abs(a.x-b.x) + Math.abs(a.y-b.y);
 const status = (player, state) => player.send([T.BEACH_WAVES, state]);
 const steps = [[1,0],[-1,0],[0,1],[0,-1]];
 
 class BeachWaves {
-    constructor(world, settings = config, now = Date.now) {
+    constructor(world, settings = settingsFor(world.map.survivalArena), now = Date.now) {
         this.world = world;
         this.config = settings;
         this.now = now;
@@ -16,13 +16,13 @@ class BeachWaves {
         this.runs = new Set();
         this.detached = new Map();
         this.sign = world.addNpc(Types.Entities.VILLAGESIGN1, settings.sign.x, settings.sign.y);
-        this.sign.behaviorState={key:'graveyard-waves:sign',label:'Graveyard trials',interactionLabel:'Read sign',
+        this.sign.behaviorState={key:'graveyard-waves:sign',label:settings.name+' trials',interactionLabel:'Read sign',
             activity:'waiting',orientation:Types.Orientations.DOWN};
     }
 
     introduce(player) {
         if (player.isBot()) return;
-        status(player, {phase:'beacon', sign:this.sign.id, ...this.config.sign, area:this.config.area});
+        status(player, {phase:'beacon', sign:this.sign.id, name:this.config.name, mapId:this.world.id, ...this.config.sign, area:this.config.area});
     }
 
     lobby() {

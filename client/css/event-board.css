@@ -38,7 +38,7 @@
     width: min(1040px, calc(100vw - 40px));
     height: min(720px, calc(100dvh - 48px));
     display: flex; flex-direction: column;
-    background: var(--ev-surface);
+    background: var(--ev-surface) padding-box;
     border: 7px solid transparent;
     border-image: url('../img/common/panel.png') 12 fill / 7px / 0 stretch;
     box-shadow: var(--panel-shadow);

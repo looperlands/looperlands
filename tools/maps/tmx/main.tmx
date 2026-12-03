@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="172" height="500" tilewidth="16" tileheight="16" infinite="0" nextlayerid="87" nextobjectid="730">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="172" height="500" tilewidth="16" tileheight="16" infinite="0" nextlayerid="88" nextobjectid="731">
  <tileset firstgid="1" name="tilesheet" tilewidth="16" tileheight="16" tilecount="3740" columns="20">
   <image source="../../../client/img/1/tilesheet_main.png" width="320" height="3000"/>
   <tile id="0">
@@ -42824,5 +42824,13 @@
  </layer>
  <objectgroup id="86" name="eventBoards">
   <object id="720" name="Town event board" x="832" y="3424" width="64" height="64"/>
+ </objectgroup>
+ <objectgroup id="87" name="survivalWaves">
+  <object id="730" name="Graveyard" x="880" y="2096" width="160" height="128">
+   <properties>
+    <property name="waveSeconds" value="30" />
+    <property name="commonMob" value="goblin" />
+   </properties>
+  </object>
  </objectgroup>
 </map>

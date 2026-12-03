@@ -7432,7 +7432,6 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                 this.client = new GameClient(this.host, this.port, this.protocol, this.sessionId, this.mapId);
                 this.client.beachState = state => {
-                    if (self.mapId !== 'main') return;
                     self.beachWaves ||= new BeachWaves(self);
                     self.beachWaves.receive(state);
                 };

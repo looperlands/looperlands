@@ -34,7 +34,7 @@ Expand a group to find its tools. **Map & world** starts open; opening a tool fr
 - **Dialogue trees:** build branching NPC conversations and preview player choices. See [Dialogue trees](mapmaker-dialogues.md).
 - **Interactions:** create reusable resource deposits, chests, repairs and switches; choose rewards, artwork and repeat behavior, then place them on any map. Existing farming stays available in its compatibility editor. See [Interactions](mapmaker-tile-actions.md).
 - **Sequences & cutscenes:** build ordered NPC movement, dialogue, camera, audio and gate actions. See [Scripted sequences & cutscenes](mapmaker-sequences.md).
-- **Chests & encounters:** place chests, draw mob areas and add clear-area reward chests. See [Chests & encounters](mapmaker-encounters.md).
+- **Chests & encounters:** place chests, draw mob areas, add clear-area rewards and configure timed survival arenas. See [Chests & encounters](mapmaker-encounters.md).
 - **Triggers & events:** configure event, condition and action rules with a simulation. See [Trigger & event builder](mapmaker-events.md).
 
 ### Characters & items

@@ -1,5 +1,5 @@
 const {startWorldPreview} = require('./local-world-preview');
-const {sign} = require('../server/world-definitions/beach-waves');
+const settingsFor = require('../server/world-definitions/beach-waves');
 const page = '/graveyard-waves';
 const server = startWorldPreview({name:'beach-waves', maps:['main'], page,
     port:Number(process.env.BEACH_WAVES_PORT || 18087), dataDirectory:process.env.LOOPERLANDS_LOCAL_DATA_DIR});
@@ -13,6 +13,9 @@ server.app.get(page+'/play/:slot', async (req,res) => {
     const slot=Number(req.params.slot);
     if (![1,2,3,4].includes(slot)) return res.sendStatus(404);
     try {
+        const arena=server.worldsMap.main?.map.survivalArena;
+        if (!arena) return res.status(503).send('Build a survival arena on main to launch this preview.');
+        const {sign}=settingsFor(arena);
         const base = process.env.APP_URL;
         const catalog = await (await fetch(base+'/local/api/catalog')).json();
         const response = await fetch(base+'/local/api/session',{method:'POST',headers:{'Content-Type':'application/json'},

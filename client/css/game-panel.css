@@ -6,9 +6,8 @@
     box-sizing: border-box;
     border: 6px solid transparent;
     border-image: url(../img/common/panel.png) 12 / 6px stretch;
-    background: #392832;
+    background: #392832 padding-box;
     color: var(--panel-text);
-    box-shadow: 2px 4px #211820a6;
     font: 16px/1.35 GraphicPixel, Pixel, monospace;
     text-align: left;
     image-rendering: pixelated;

@@ -25,7 +25,7 @@ define(function () {
             this.invite.onclick = () => this.showMenu();
             this.panel.id = 'beach-waves';
             this.panel.className = 'game-panel';
-            this.panel.setAttribute('aria-label','Graveyard survival');
+            this.panel.setAttribute('aria-label','Survival waves');
             this.panel.hidden = true;
             this.panel.addEventListener('pointerdown',e=>e.stopPropagation());
             this.panel.addEventListener('click',e=>e.stopPropagation());
@@ -88,7 +88,7 @@ define(function () {
         showMenu() {
             this.panel.classList.remove('beach-victory');
             this.phase='menu';
-            this.draw('Graveyard survival','Clear every wave enemy inside the four gold corners before time runs out. Click or tap to attack. Space strikes nearby.',[
+            this.draw(this.beacon.name+' survival','Clear every wave enemy inside the four gold corners before time runs out. Click or tap to attack. Space strikes nearby.',[
                 ['Start solo',()=>this.send('solo'),true],['Join crew',()=>this.send('join')],
                 ['Back',()=>{this.phase=null;this.prompt();}]
             ]);
@@ -97,7 +97,7 @@ define(function () {
         receive(s) {
             if (s.phase==='scenery') {this.scenery=new Set(s.ids);return;}
             if (s.phase==='beacon') {this.beacon=s; this.prompt(); return;}
-            if (s.phase==='unavailable') {this.game.showNotification('Stand beside the graveyard sign and try again.');return;}
+            if (s.phase==='unavailable') {this.game.showNotification('Stand beside the survival sign and try again.');return;}
             if (s.phase==='full') {this.game.showNotification('Crew full. Wait for the next departure.'); return;}
             if (s.phase==='closed') {this.phase=null;this.prompt();return;}
             if (['hit','hurt','miss'].includes(s.phase)) {this.combatCue(s);return;}
@@ -112,7 +112,7 @@ define(function () {
             if (s.phase==='lobby') {
                 const buttons=[['Leave crew',()=>this.send('leave')]];
                 if (s.host && s.size>=2) buttons.unshift(['Start crew run',()=>this.send('start'),true]);
-                this.draw('Graveyard crew · '+s.size+'/4',s.host?'Gather at least two, then start.':'Waiting for the crew leader.',buttons);
+                this.draw(this.beacon.name+' crew · '+s.size+'/4',s.host?'Gather at least two, then start.':'Waiting for the crew leader.',buttons);
                 return;
             }
             if (['left','won','lost'].includes(s.phase)) {
@@ -130,13 +130,13 @@ define(function () {
                 const best = this.personalBest(s);
                 const defeat = s.reason==='timeout' ? 'Time ran out' : 'Crew defeated';
                 if (s.away) {
-                    const title = s.reason==='timeout' ? 'Time ran out' : 'Left the graveyard fight';
+                    const title = s.reason==='timeout' ? 'Time ran out' : 'Left the fight';
                     this.game.showNotification(title+' · '+s.cleared+'/10 waves cleared');
                     this.phase=null;
                     return;
                 }
                 this.panel.classList.toggle('beach-victory',s.phase==='won');
-                this.draw(s.phase==='won'?'Graveyard defended!':s.phase==='lost'?defeat:'Left the graveyard run',
+                this.draw(s.phase==='won'?this.beacon.name+' defended!':s.phase==='lost'?defeat:'Left the survival run',
                     s.cleared+(s.cleared===1?' wave':' waves')+' cleared · Crew of '+s.size+' · '+best,
                     [['Done',()=>{this.phase=null;this.prompt();},true]]);
                 return;
@@ -252,7 +252,8 @@ define(function () {
             const avatar = this.game.storage?.nftId;
             try {
                 if (avatar && this.game.storage.hasLocalStorage()) {
-                    const key = 'graveyard-waves:best:'+avatar+':'+result.size;
+                    const prefix=this.beacon.mapId==='world_main' ? 'graveyard-waves' : 'survival-waves:'+this.beacon.mapId;
+                    const key = prefix+':best:'+avatar+':'+result.size;
                     const saved = Number(localStorage.getItem(key));
                     const best = Math.max(result.best,Number.isInteger(saved) && saved<=10 ? saved : 0);
                     localStorage.setItem(key,String(best));

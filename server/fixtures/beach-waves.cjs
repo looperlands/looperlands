@@ -9,9 +9,10 @@ const PlayerModel = require('../js/player');
 const MobModel = require('../js/mob');
 const MapModel = require('../js/map');
 const BeachWaves = require('../js/beachwaves');
-const config = require('../world-definitions/beach-waves');
+const settingsFor = require('../world-definitions/beach-waves');
 const Types = require('../../shared/js/gametypes');
 const mapData = require('../maps/world_server_main.json');
+const config=settingsFor(mapData.survivalArena);
 const T = Types.Messages;
 
 function fixture() {
@@ -60,6 +61,15 @@ test('every battle tile lies in the Graveyard scene, on walkable terrain clear o
         assert.equal(client.fishingTiles[i],undefined);
         assert(!mapData.roamingAreas.some(r=>x>=r.x && x<r.x+r.width && y>=r.y && y<r.y+r.height));
     }
+});
+
+test('the graveyard offers a full thirty seconds after the approach',async()=>{
+    const {player,tick,now}=fixture(), p=player(1);
+    await cmd(p,'solo');
+    assert.equal(p.beachRun.deadline,null);
+    tick(config.pauseMs);
+    assert.equal(p.beachRun.deadline-now(),30000);
+    await cmd(p,'leave');
 });
 
 test('solo clears ten configured waves, including elites and finale, then restores the public player without loot or XP',async()=>{
