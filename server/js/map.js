@@ -53,6 +53,7 @@ module.exports = class Mapx {
         this.fishingTiles = map.fishingTiles || {};
         this.eventBoards = map.eventBoards || [];
         this.mobAreas = map.roamingAreas;
+        this.survivalArena = map.survivalArena;
         this.chestAreas = map.chestAreas;
         this.staticChests = map.staticChests;
         this.staticEntities = map.staticEntities;

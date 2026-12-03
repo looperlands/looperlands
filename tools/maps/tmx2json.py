@@ -17,7 +17,7 @@ def process(el, tagname):
         return {'data': data} if tagname else data
     attrs = attributes(el)
     
-    children = list(el)
+    children = [child for child in el if isinstance(child.tag, str)]
     
     if len(children) > 1:
         sibs = {}

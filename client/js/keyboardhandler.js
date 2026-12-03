@@ -343,6 +343,11 @@ class KeyBoardHandler {
             return;
         }
 
+        if (this.game.beachWaves?.active && !this.game.beachWaves.away && (!this.game.highlightedTarget || this.game.beachWaves.scenery.has(this.game.highlightedTarget.id))) {
+            if (this.game.beachWaves.hp) this.game.beachWaves.send('strike');
+            return;
+        }
+
         if(this.game.highlightedTarget) {
             if(!this.game.highlightedTarget.isDead) {
                 this.game.makePlayerAttack(this.game.highlightedTarget);

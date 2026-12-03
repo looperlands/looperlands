@@ -23,7 +23,7 @@ class Objects:
             self.next_object = max(self.next_object, int(attrs.get('nextobjectid', 1)))
         if tag == 'object':
             self.next_object = max(self.next_object, int(attrs.get('id', 0)) + 1)
-        if len(stack) == 1 and tag == 'objectgroup' and attrs.get('name') in ['lights', 'shadows', 'chests', 'roaming', 'chestareas', 'fishing', 'checkpoints', 'triggers', 'pvpzones', 'music', 'eventBoards']:
+        if len(stack) == 1 and tag == 'objectgroup' and attrs.get('name') in ['lights', 'shadows', 'chests', 'roaming', 'chestareas', 'survivalWaves', 'fishing', 'checkpoints', 'triggers', 'pvpzones', 'music', 'eventBoards']:
             name = attrs['name']
             if name in ['fishing', 'checkpoints', 'triggers', 'pvpzones', 'music', 'eventBoards'] and any(float(attrs.get(key, 0)) for key in ['offsetx', 'offsety', 'x', 'y']):
                 fail('Reset offsets on gameplay object layers in Tiled before editing.')
@@ -36,9 +36,9 @@ class Objects:
                 self.current = {'id': attrs.get('id'), 'name': attrs.get('name', ''),
                                 'type': attrs.get('type', attrs.get('class', 'door')) or 'door',
                                 'x': float(attrs.get('x', 0)), 'y': float(attrs.get('y', 0)), 'properties': {}}
-            elif group in ['lights', 'shadows', 'chests', 'roaming', 'chestareas', 'fishing', 'checkpoints', 'triggers', 'pvpzones', 'music', 'eventBoards']:
+            elif group in ['lights', 'shadows', 'chests', 'roaming', 'chestareas', 'survivalWaves', 'fishing', 'checkpoints', 'triggers', 'pvpzones', 'music', 'eventBoards']:
                 self.collection = 'zones' if group in ['checkpoints', 'triggers', 'pvpzones', 'music', 'eventBoards'] else 'fishing' if group == 'fishing' else 'lighting' if group in ['lights', 'shadows'] else 'encounters'
-                kinds = {'lights': 'light', 'shadows': 'shadow', 'chests': 'chest', 'roaming': 'encounter', 'chestareas': 'reward', 'fishing':'fishing','checkpoints':'checkpoint','triggers':'trigger','pvpzones':'pvp','music':'music','eventBoards':'eventboard'}
+                kinds = {'lights': 'light', 'shadows': 'shadow', 'chests': 'chest', 'roaming': 'encounter', 'chestareas': 'reward', 'survivalWaves':'survival', 'fishing':'fishing','checkpoints':'checkpoint','triggers':'trigger','pvpzones':'pvp','music':'music','eventBoards':'eventboard'}
                 self.current = {'id': attrs['id'], 'kind': kinds[group], 'name': attrs.get('name', ''),
                                 'shape': 'unsupported' if 'gid' in attrs else 'rectangle', 'properties': {},
                                 'rotation': float(attrs.get('rotation', 0)),

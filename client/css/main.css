@@ -76,13 +76,13 @@ body {
     border: 4px solid transparent;
     border-image: url('../img/common/panel.png') 9 / 4px / 0 round;
     border-radius: 0;
-    background: #533642;
+    background: #533642 padding-box;
     color: #fce045;
     font: inherit;
     cursor: pointer;
     touch-action: manipulation;
 }
-#map-transition button:hover { background: #624a4d; color: #fff0cd; }
+#map-transition button:hover { background: #624a4d padding-box; color: #fff0cd; }
 #map-transition a {
     display: inline-flex;
     align-items: center;
@@ -813,8 +813,9 @@ body.upscaled.game {background:#000;}
 
 #shop-popup .item {
     margin: 3px;
-    background: #342433;
-    padding: 5px;
+    background: #342433 padding-box;
+    border: 3px solid transparent;
+    padding: 2px;
     border-radius: 6px;
     text-align: center;
     border-image-source: url(../img/common/panel.png);
@@ -822,24 +823,24 @@ body.upscaled.game {background:#000;}
     border-image-repeat: round;
     image-rendering: pixelated;
     border-image-width: 3px;
-    padding-top: 16px;
-    padding-bottom: 16px;
+    padding-top: 13px;
+    padding-bottom: 13px;
     box-shadow: 0px 0px 4px rgba(0, 0, 0, 0.5);
 }
 
 #shop-popup .item.selected {
-    background: #1e181e !important;;
+    background: #1e181e padding-box !important;
 }
 
 #shop-popup .item:hover {
-    background: #533642;
+    background: #533642 padding-box;
     cursor: pointer;
 }
 #shop-popup .item.disabled {
     opacity: 0.5;
 }
 #shop-popup .item.disabled:hover {
-    background: #342433;
+    background: #342433 padding-box;
     cursor: default;
 }
 
@@ -1189,18 +1190,18 @@ body {
 
 .panel .panelTitle,
 .panelBorder .panelTitle{
-    background: none !important;
+    border: 6px solid transparent;
+    background: color(srgb 0.3267 0.2107 0.2608) padding-box !important;
     border-image-source: url("../img/common/panel.png");
     border-image-slice: 12;
     border-image-repeat: round;
     image-rendering: pixelated;
     border-image-width: 6px;
-    padding: 12px 0;
+    padding: 6px 0;
     margin-bottom: -30px;
     color: color(srgb 0.8233 0.73 0.1835);
     text-shadow: 0 1px black;
     line-height: 12px;
-    background-color: color(srgb 0.3267 0.2107 0.2608) !important;
     position: relative;
     top: -12px;
     text-align: center;

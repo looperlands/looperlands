@@ -291,6 +291,7 @@ module.exports = World = cls.Class.extend({
             }
 
             self.scenes = definitions.create(self);
+            if (self.map.survivalArena) self.beachWaves = new (require('./beachwaves'))(self);
 
             if (self.server.tileActionsController) {
                 self.server.tileActionsController.loadPersistedPlots(self.id.replace(/^world_/, ""), self)
@@ -312,6 +313,7 @@ module.exports = World = cls.Class.extend({
             }
             if (self.npcBehavior) self.npcBehavior.tick();
             self.scenes?.tick();
+            self.beachWaves?.tick();
             if (!self.npcBehavior) self.scenes?.sync(self);
             self.server.tileActionsController?.localSequences?.tick(self).catch(error => console.error('Interaction timer failed:', error.message));
             if (self.turtleBerth) {
@@ -422,6 +424,7 @@ module.exports = World = cls.Class.extend({
     },
 
     pushToPlayer: function (player, message) {
+        if (player?.beachRun) return;
         let playerIdInQueue = player.id in this.outgoingQueues;
         if (player && playerIdInQueue) {
             if (message !== undefined) {
@@ -516,15 +519,16 @@ module.exports = World = cls.Class.extend({
         this.handleEntityGroupMembership(entity);
     },
 
+    closePlayerCompanions: function (player) {
+        this.forEachPlayer(function (companion) {
+            if (companion.isBot() && companion.companionOwnerId === player.id) {
+                companion.connection.close('Companion owner left the world');
+            }
+        });
+    },
+
     removeEntity: function (entity) {
-        if (entity.type === "player" && !entity.isBot()) {
-            // Companion sockets can miss the owner's proximity-based despawn.
-            this.forEachPlayer(function (companion) {
-                if (companion.isBot() && companion.companionOwnerId === entity.id) {
-                    companion.connection.close('Companion owner left the world');
-                }
-            });
-        }
+        if (entity.type === "player" && !entity.isBot()) this.closePlayerCompanions(entity);
         if (entity.id in this.entities) {
             delete this.entities[entity.id];
         }
@@ -567,6 +571,9 @@ module.exports = World = cls.Class.extend({
         if (!player.isBot() && player.walletId) {
             const walletId = player.walletId.toLowerCase();
             for (const world of Object.values(this.server.worldsMap)) {
+                for (const previous of world.beachWaves?.detached.values() || []) {
+                    if (previous.walletId?.toLowerCase() === walletId) previous.connection.close('Player moved to a new session');
+                }
                 world.forEachPlayer(function (previousPlayer) {
                     if (previousPlayer !== player && !previousPlayer.isBot() &&
                         previousPlayer.walletId?.toLowerCase() === walletId) {
@@ -585,7 +592,7 @@ module.exports = World = cls.Class.extend({
 
     removePlayer: function (player) {
         this.server.cache.del(player.sessionId);
-        player.broadcast(player.despawn());
+        if (player.group) player.broadcast(player.despawn());
         this.removeEntity(player);
         this.scenes?.forget(player);
         delete this.players[player.id];
@@ -1290,6 +1297,8 @@ module.exports = World = cls.Class.extend({
 
 
     getPollingInfo: function (playerId) {
+        const run = this.beachWaves?.detached.get(Number(playerId))?.beachRun;
+        if (run) return run.pollingInfo();
         let player = this.getEntityById(playerId);
 
         if (!player) {

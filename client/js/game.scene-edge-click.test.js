@@ -39,7 +39,7 @@ function setup() {
         pathingGrid: Array.from({length: 50}, () => Array(60).fill(0)),
     });
     sandbox.self = game;
-    return {game, camera, map, scene};
+    return {game, camera, map, scene, sandbox, Player: modules.player};
 }
 
 test.each([
@@ -102,4 +102,15 @@ test('ordinary unclamped viewport edge still walks one tile beyond the click', (
     expect(game.isZoningTile(44, 30)).toBe(true);
     game.click({x: 44, y: 30});
     expect(game.makePlayerGoTo).toHaveBeenCalledWith(45, 30);
+});
+
+test('clicking a teammate outside PvP uses the local player position and walks to their tile', () => {
+    const {game, map, Player, sandbox} = setup();
+    sandbox.self = {};
+    game.getEntityAt = () => Object.assign(new Player(), {id: 2, gridX: 24, gridY: 26});
+    map.isInsidePvpZone = jest.fn(() => false);
+    game.removeFromPathingGrid = jest.fn();
+    game.click({x: 24, y: 26});
+    expect(map.isInsidePvpZone).toHaveBeenNthCalledWith(2, 25, 26);
+    expect(game.makePlayerGoTo).toHaveBeenCalledWith(24, 26);
 });

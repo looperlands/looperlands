@@ -555,6 +555,14 @@ module.exports = function processMap(json, options) {
     });
 
     if (mode === 'server') {
+        processGroup('survivalWaves', object => {
+            if (map.survivalArena) throw new Error('Each map supports one survival arena.');
+            if (object.rotation || object.gid || object.ellipse || object.point || object.polygon || object.polyline || object.text) throw new Error('Draw an unrotated survival rectangle.');
+            const {x,y,w:width,h:height}=tileBounds(object);
+            const props=Zones.properties(object);
+            map.survivalArena={objectId:object.id,name:object.name || 'Arena',x,y,width,height,
+                waveSeconds:Number(props.waveSeconds ?? 30),commonMob:props.commonMob || 'goblin'};
+        });
         processGroup('roaming', processRoamingArea);
         processGroup('chestareas', processChestArea);
         processGroup('chests', processChest);
@@ -601,7 +609,9 @@ module.exports = function processMap(json, options) {
     if (firstLayer && firstLayer.visible !== 0 && !['entities','blocking','plateau'].includes(firstLayer.name)) [].concat(firstLayer.data?.tile || []).forEach((tile,index) => {if (tile.gid in lakes) map.baseFishingTiles[index] = lakes[tile.gid];});
     const Fishing = require('../../server/js/fishingareas');
     Fishing.validate(map.fishingAreas, map);
-    return Fishing.apply(map);
+    const built=Fishing.apply(map);
+    if (built.survivalArena) require('../../server/world-definitions/survival-site').validate(built.survivalArena,built);
+    return built;
 };
 
 var processLayer = function processLayer(layer) {

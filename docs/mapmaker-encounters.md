@@ -44,3 +44,9 @@ Coordinates displayed in the editor are tiles; Tiled geometry is stored in pixel
 Use **Validate map** for actionable checks; its chest and encounter findings open the matching editor object. Collision checks reflect the latest build, so rebuild after editing terrain.
 
 For production, commit the saved `tools/maps/tmx/<map>.tmx` together with its generated `server/maps/world_server_<map>.json`, `client/maps/world_client_<map>.json` and `client/maps/world_client_<map>.js`. Include any newly created mob/item definitions and artwork. Deploy through the normal reviewed release workflow. A local save or commit does not deploy. The production server uses these exports through the same chest, loot and encounter runtime as local playtests; no playtest flag is required.
+
+## Survival waves
+
+Choose **Draw survival arena** and drag a rectangle of at least 5 × 5 open tiles on the selected map. Leave a walkable tile immediately north of the top edge at its midpoint for the automatic signpost. Keep the whole rectangle and sign in one scene. Select the rectangle to name the trial, set **Seconds per wave** (default 30), and choose goblins or crabs as the common enemy. Rats, snakes, skeletons and ogres join the shared ten-wave roster.
+
+Choose **Save all changes**, then **Build this map**. In a fresh game session, read the sign and start solo or with a crew. Each map can host one arena. Move, resize or remove it in the same editor. The four-second warning comes before the active wave timer.

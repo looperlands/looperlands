@@ -6,6 +6,7 @@ var _ = require('underscore'),
     FormatChecker = Class.extend({
         init: function() {
             this.formats = [];
+            this.formats[Types.Messages.BEACH_WAVES] = ['s', 'n', 'n'];
             this.formats[Types.Messages.TURTLE_SURF] = ['s'];
             this.formats[Types.Messages.HELLO] = ['s', 'n', 'n', 's'],
             this.formats[Types.Messages.MOVE] = ['n', 'n'],
