@@ -23,6 +23,7 @@ function setup() {
             this.width = width; this.height = height; this.ctx = context(id); this.ctx.canvas = this; allocations.push(this);
         }
         getContext() { return this.ctx; }
+        transferToImageBitmap() { return {photo: this}; }
     }
     const sandbox = {
         self: {WorldTime: require('./worldtime-worker'), WorldParticles: require('./worldparticles-worker'), postMessage: jest.fn()},
@@ -1356,4 +1357,36 @@ test('lava spill reuses a bounded cutout field and lights the native world befor
     worker.send(packet);
     expect(lowResolution.ctx.getImageData).toHaveBeenCalledTimes(1);
     expect(worker.canvases.lighting.ctx.drawImage.mock.calls.filter(([image]) => image === lowResolution)).toHaveLength(3);
+});
+
+
+test('a world photo uses a clean composite and leaves the display and subsequent frames intact', () => {
+    const worker = setup(), port = {postMessage: jest.fn(), close: jest.fn()};
+    const packet = {...frame(), mapId: 'main'};
+    worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'main', expiresAt: Date.now() + 4000}, ports: [port]});
+    worker.setTileset(undefined);
+    worker.send(packet);
+    expect(port.postMessage).not.toHaveBeenCalled();
+
+    worker.setTileset({tiles: true});
+    worker.send(packet);
+    const [bitmap, transfer] = port.postMessage.mock.lastCall;
+    expect(transfer).toEqual([bitmap]);
+    expect(bitmap.photo.ctx.drawImage.mock.calls.map(([layer]) => layer)).toEqual([
+        worker.canvases.entities, worker.canvases.highEntities, worker.canvases.lighting
+    ]);
+    expect(worker.canvases.combined.ctx.drawImage.mock.calls.map(([layer]) => layer)).toEqual([
+        worker.canvases.entities, worker.canvases.text, worker.canvases.highEntities, worker.canvases.lighting
+    ]);
+    expect(port.close).toHaveBeenCalledTimes(1);
+    worker.send(packet);
+    expect(port.postMessage).toHaveBeenCalledTimes(1);
+});
+
+test('a photo request cannot return a frame from another map', () => {
+    const worker = setup(), port = {postMessage: jest.fn(), close: jest.fn()};
+    worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'main', expiresAt: Date.now() + 4000}, ports: [port]});
+    worker.send({...frame(), mapId: 'duckville'});
+    expect(port.postMessage).toHaveBeenCalledWith(null);
+    expect(port.close).toHaveBeenCalledTimes(1);
 });

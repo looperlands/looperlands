@@ -23,7 +23,8 @@ class GamePadListener {
 
     update() {
         const arcade = this.game.arcadeSession;
-        if (this.game.app.isMapTransitionVisible() || this.game.penguinCrossing?.active || arcade?.updateView || arcade?.blocksWorldGamepad) return;
+        if (this.game.app.isMapTransitionVisible() || this.game.app.christmasPostcards?.isOpen() ||
+            this.game.penguinCrossing?.active || arcade?.updateView || arcade?.blocksWorldGamepad) return;
         if (!this.gamepad) {
             const gamepad = navigator.getGamepads ? navigator.getGamepads()[0] : null;
             if (gamepad) {

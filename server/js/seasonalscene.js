@@ -104,7 +104,8 @@ class SeasonalScene {
         const weather = active.flatMap(event => event.weather ? [event.weather] : []);
         const actors = this.actorsForPreview(player).filter(({projected}) => projected).map(({actor}) =>
             [actor.id, actor.kind, actor.x, actor.y, false, actor.behaviorState]);
-        return {...(actors.length ? {holidayPreviewActors: actors} : {}), rendererExtensions: [
+        return {...(actors.length ? {holidayPreviewActors: actors} : {}),
+            ...(active.some(event => event.id === 'christmas') ? {christmasPostcards: true} : {}), rendererExtensions: [
             {id: 'seasonal-decorations', script: 'seasonal-decorations-worker.js', data: {
                 decorations: active.flatMap(event => event.decorations), tiles: active.flatMap(event => event.tiles)
             }},

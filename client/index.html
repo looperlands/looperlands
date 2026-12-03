@@ -41,6 +41,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
         <meta property="og:description" content="Play LooperLands, an HTML5 massively multiplayer game demo powered by Loopring!">
         <link rel="stylesheet" href="css/main.css" type="text/css">
         <link rel="stylesheet" href="css/game-panel.css">
+        <link rel="stylesheet" href="css/christmas-postcards.css">
         <link rel="stylesheet" href="css/social-chat.css" type="text/css">
         <link rel="stylesheet" href="css/player-name.css" type="text/css">
         <link rel="stylesheet" href="css/quest-celebration.css" type="text/css">
@@ -552,7 +553,12 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
     				<canvas id="background"></canvas>
     				<canvas id="entities"></canvas>
     				<canvas id="foreground" class="clickable"></canvas>
+                    <div id="christmas-postcard-shutter" aria-hidden="true">
+                        <i></i><i></i><i></i><i></i>
+                    </div>
     			</div>
+                <button id="christmas-postcard-button" type="button" aria-label="Postcard" aria-haspopup="dialog"
+                    title="Take a Christmas postcard photo" hidden></button>
                 <div id="shadow-preview">
                     <time id="time"></time>
                     <div id="shadow-preview-clock" hidden>
@@ -902,5 +908,39 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
         <nav aria-label="Balance controls"><button type="button" data-lean="-1">◀ Lean left</button><button type="button" data-lean="1">Lean right ▶</button></nav>
     </section>
 </dialog>
+    <dialog id="christmas-postcard" aria-labelledby="christmas-postcard-title">
+        <header>
+            <div class="postcard-heading">
+                <img src="img/common/christmas-postcard-camera.png" alt="" width="44" height="44">
+                <h2 id="christmas-postcard-title">Christmas postcard</h2>
+            </div>
+            <form method="dialog">
+                <button class="postcard-close" type="submit" aria-label="Back to the world" autofocus>×</button>
+            </form>
+        </header>
+        <canvas id="christmas-postcard-preview" role="img" aria-label="Your Christmas postcard preview"></canvas>
+        <label class="postcard-note" for="christmas-postcard-greeting">Your greeting
+            <input id="christmas-postcard-greeting" type="text" maxlength="64" autocomplete="off">
+        </label>
+        <div class="postcard-exports">
+            <div class="postcard-actions" role="group" aria-label="Download postcard">
+                <a id="christmas-postcard-gif" aria-disabled="true">Download GIF</a>
+                <a id="christmas-postcard-png" aria-disabled="true">Download PNG</a>
+            </div>
+            <div class="postcard-actions postcard-socials" role="group" aria-label="Share postcard">
+                <a data-postcard-platform="instagram" target="_blank" rel="noopener noreferrer" aria-disabled="true">
+                    <span class="postcard-social-icon" aria-hidden="true"></span>Instagram
+                </a>
+                <a data-postcard-platform="x" target="_blank" rel="noopener noreferrer" aria-disabled="true">
+                    <span class="postcard-social-icon" aria-hidden="true"></span>X
+                </a>
+                <a data-postcard-platform="discord" target="_blank" rel="noopener noreferrer" aria-disabled="true">
+                    <span class="postcard-social-icon" aria-hidden="true"></span>Discord
+                </a>
+                <button id="christmas-postcard-share" type="button" hidden>More apps</button>
+            </div>
+        </div>
+        <p id="christmas-postcard-status" role="status"></p>
+    </dialog>
 </body>
 </html>
