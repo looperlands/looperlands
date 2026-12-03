@@ -6506,6 +6506,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.worldAmbience.clear();
                 this.previewTimeMode = undefined;
                 this.holidayPreviewClock = undefined;
+                this.christmasWeather = undefined;
                 this.app.christmasPostcards?.setAvailable(false);
                 this.localWorldTimeOverride = false;
                 WorldScenery.update(this.renderer, null, this);
@@ -8480,6 +8481,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     self.client.onWorldAmbience(config => {
                         self.previewTimeMode = config?.previewTimeMode;
                         self.holidayPreviewClock = config?.holidayPreviewClock;
+                        self.christmasWeather = config?.christmasWeather;
                         self.app.christmasPostcards?.setAvailable(config?.christmasPostcards === true);
                         self.worldAmbience.setConfig(config);
                         self.worldFx?.configure?.(config);

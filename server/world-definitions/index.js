@@ -9,8 +9,10 @@ function register(target = definitions, options = {}) {
     require('./points-exchange').register(target);
     const root = options.root || require('path').resolve(__dirname, '../..');
     require('./seasons').register(root, target);
+    const {createChristmasPostcardScene} = require('./christmas-postcards');
     for (const mapId of require(require('path').join(root, 'server/config.json')).maps) {
         target.register(mapId, {id: 'scene-parallax', createScene: require('./parallax').createParallaxScene});
+        target.register(mapId, {id: 'christmas-postcards', createScene: () => createChristmasPostcardScene(root, mapId)});
     }
     if (options.authored !== false && options.local !== false) {
         const root = options.root || require('path').resolve(__dirname, '../..');

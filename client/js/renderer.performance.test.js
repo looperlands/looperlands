@@ -1391,3 +1391,31 @@ test('a photo request cannot return a frame from another map', () => {
     expect(port.postMessage).toHaveBeenCalledWith(null);
     expect(port.close).toHaveBeenCalledTimes(1);
 });
+
+
+test('Christmas snow follows authored exposure and legacy outdoor bounds while shops stay sheltered', () => {
+    const worker = setup(), api = worker.sandbox;
+    api.self.SceneEnvironment = require('./sceneenvironment');
+    const draw = jest.fn();
+    api.self.SceneWeather = {...require('./weather-worker'), draw};
+    const packet = frame();
+    const area = {x: 1, y: 1, width: 4, height: 4};
+    const forecast = {type: 'snow', intensity: .68, wind: .28, areas: [area],
+        outdoorSceneIds: ['742'], indoorSceneIds: ['637']};
+    const render = (scene, christmasWeather = forecast) => {
+        worker.send({...packet, scene, christmasWeather});
+        return vm.runInContext('frameWeather', api);
+    };
+
+    expect(render({...area, weatherExposure: 'outdoor'}).snow).toBe(.68);
+    expect(render({...area, id: 742}).snow).toBe(.68);
+    expect(render({...area, weatherExposure: 'indoor'})).toBeUndefined();
+    expect(render({...area, dn_cycle: 'true', id: 637})).toBeUndefined();
+    expect(render({...area, dn_cycle: true, id: 1184}, {...forecast, areas: undefined})).toBeUndefined();
+    expect(render({darkness: 0}).snow).toBe(.68);
+    expect(draw).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({snow: .68}),
+        expect.objectContaining({bounds: {x: 16, y: 16, w: 64, h: 64}}), expect.any(Number));
+    packet.player.x = (area.x + area.width) * 16;
+    expect(render({darkness: 0})).toBeUndefined();
+    expect(render({...area, weatherExposure: 'outdoor'}, null)).toBeUndefined();
+});

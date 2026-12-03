@@ -709,8 +709,11 @@ onmessage = (e) => {
         const animationClock = (e.data.serverTime ?? 0) + frameTime;
         const clock = e.data.worldTime ?? animationClock;
         const atmosphere = authoredLightAt(scene, clock);
-        frameWeatherScene = previewWeatherScene(shadowScene || scene, e.data.previewWeather,
-            e.data.extensions?.['seasonal-foreground']?.weather);
+        const activeScene = shadowScene || scene;
+        const christmasScene = christmasWeatherScene(activeScene, e.data.christmasWeather, e.data.player);
+        frameWeatherScene = christmasScene
+            ? previewWeatherScene(christmasScene, e.data.previewWeather)
+            : previewWeatherScene(activeScene, e.data.previewWeather, e.data.extensions?.['seasonal-foreground']?.weather);
         frameWeather = sampleSceneWeather(frameWeatherScene, view, clock, e.data.mapId, lightOptions);
         const cloudy = frameWeather && (frameWeather.cloudy || frameWeather.rain);
         if (cloudy && !self.SceneEnvironment) importScripts('sceneenvironment.js');
@@ -2030,6 +2033,21 @@ function sceneDaylight(scene, time, mapId = 'main') {
     }
     return cycleDaylight(mapId, time);
 }
+function christmasWeatherScene(scene, forecast, player) {
+    if (!forecast || scene?.weatherExposure === 'indoor') return;
+    const {type, wind, intensity, outdoorSceneIds, indoorSceneIds, areas} = forecast;
+    const id = String(scene?.id);
+    if (scene?.weatherExposure !== 'outdoor' && indoorSceneIds?.includes(id)) return;
+    const region = boundedScene(scene) && (scene.weatherExposure === 'outdoor' || outdoorSceneIds?.includes(id))
+        ? scene
+        : player && areas?.find(area => insideScene(area, player.x, player.y));
+    if (!region) return;
+    if (!self.SceneEnvironment) importScripts('sceneenvironment.js');
+    const authored = scene?.weather || scene?.authoringAtmosphere?.weather || self.SceneEnvironment.defaults.weather;
+    return {...scene, ...region, weatherExposure: 'outdoor',
+        weather: {...authored, mode: 'fixed', type, wind, intensity}};
+}
+
 function previewWeatherScene(scene, preset, seasonal) {
     if ((!preset && !seasonal?.length) || !boundedScene(scene)) return scene;
     if (!self.SceneEnvironment) importScripts('sceneenvironment.js');

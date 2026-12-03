@@ -117,30 +117,10 @@ test('a preview projects seasonal actors and scenery for one player while the sh
     const packet = scene.packet(player);
     expect(packet.rendererExtensions).toHaveLength(3);
     expect(packet.holidayPreviewActors).toHaveLength(1);
-    expect(packet.christmasPostcards).toBe(true);
     const [[id]] = packet.holidayPreviewActors;
     expect(scene.previewNpc(player, id)).toMatchObject({x: 3, y: 3});
     expect(scene.previewNpc({}, id)).toBeUndefined();
     expect(scene.packet({})).toEqual({rendererExtensions: [], ambientSounds: []});
     expect(world.npcs).toEqual({100: ordinary});
     expect(scene.packet(player).holidayPreviewActors[0][0]).toBe(id);
-});
-
-
-test('the postcard camera follows the authored Christmas dates and enabled switch', () => {
-    const {world} = worldFixture();
-    const christmas = event('christmas', '12-18', '12-29');
-    const newYear = event('new-year', '12-29', '01-04', 6);
-    let time = Date.UTC(2026, 11, 17, 23, 59, 59);
-    const isAvailable = (schedule, now = time) => Availability.isAvailable(schedule, now);
-    const makeScene = events => new SeasonalScene(world, events, {createNpc, isAvailable});
-    const scene = makeScene([christmas, newYear]);
-
-    expect(scene.packet().christmasPostcards).toBeUndefined();
-    time = Date.UTC(2026, 11, 18);
-    expect(scene.packet().christmasPostcards).toBe(true);
-    expect(makeScene([{...christmas, enabled: false}]).packet().christmasPostcards).toBeUndefined();
-    time = Date.UTC(2026, 11, 29);
-    expect(scene.packet().christmasPostcards).toBeUndefined();
-    expect(scene.packet().rendererExtensions).toHaveLength(3);
 });
