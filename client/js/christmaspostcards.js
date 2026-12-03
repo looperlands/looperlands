@@ -1,12 +1,29 @@
 define(['christmaspostcard-art'], function (Art) {
     const defaultGreeting = 'Warm wishes this Christmas!';
+    const preparingExports = 'Preparing downloads…';
     const names = {main: 'Main', duckville: 'Duckville', m88n2: 'M88N2'};
     const filename = 'looperlands-christmas-postcard';
+    const christmasCaption = 'My Christmas postcard from ';
+    const xCaption = christmasCaption + '@LooperLands ❄️';
     const platforms = {
-        instagram: {name: 'Instagram', url: 'https://www.instagram.com/', format: 'png'},
-        x: {name: 'X', url: 'https://x.com/compose/post', format: 'gif'},
-        discord: {name: 'Discord', url: 'https://discord.com/app', format: 'gif'}
+        instagram: {
+            name: 'Instagram', url: 'https://www.instagram.com/', format: 'png',
+            caption: christmasCaption + '@looperlands ❄️'
+        },
+        x: {
+            name: 'X', url: 'https://x.com/intent/tweet?' + new URLSearchParams({text: xCaption}), format: 'gif'
+        },
+        discord: {
+            name: 'Discord', url: 'https://discord.com/app', format: 'gif',
+            caption: christmasCaption + 'LooperLands ❄️ https://discord.gg/xePD9bFTNH'
+        }
     };
+
+    function loadLogo() {
+        const image = new Image();
+        image.src = 'img/common/looperlands-postcard-logo.png';
+        return image.decode().then(() => image, () => null);
+    }
 
     function setLink(link, url) {
         if (url) link.href = url;
@@ -58,6 +75,12 @@ define(['christmaspostcard-art'], function (Art) {
         setAvailable(available) {
             this.available = available;
             this.trigger.hidden = !available;
+            if (available && !this.logoLoad) {
+                this.logoLoad = loadLogo().then(logo => {
+                    this.logo = logo;
+                    if (logo && this.dialog.open && !this.listeners.signal.aborted) this.updateCard();
+                });
+            }
         }
 
         isOpen() {
@@ -137,10 +160,10 @@ define(['christmaspostcard-art'], function (Art) {
         updateCard() {
             if (!this.photo) return;
             const greeting = this.greeting.value.trim() || defaultGreeting;
-            Art.drawCard(this.base.getContext('2d'), this.photo, greeting);
+            Art.drawCard(this.base.getContext('2d'), {...this.photo, logo: this.logo}, greeting);
             this.paintPreview(.18);
             this.clearExports();
-            this.status.textContent = 'Preparing downloads…';
+            this.status.textContent = preparingExports;
             const draft = this.draft = {};
             this.exportTimer = setTimeout(() => this.prepareExports(draft), 300);
         }
@@ -211,10 +234,12 @@ define(['christmaspostcard-art'], function (Art) {
                     break;
                 }
             }
-            this.status.textContent = draft.gif && draft.png ? '' :
-                draft.gif ? 'PNG export is unavailable. You can still download the GIF.' :
-                    draft.png ? 'GIF export is unavailable. You can still download the PNG.' :
-                        'The card could not be exported. Take another photo to retry.';
+            if (this.status.textContent === preparingExports) {
+                this.status.textContent = draft.gif && draft.png ? '' :
+                    draft.gif ? 'PNG export is unavailable. You can still download the GIF.' :
+                        draft.png ? 'GIF export is unavailable. You can still download the PNG.' :
+                            'The card could not be exported. Take another photo to retry.';
+            }
         }
 
         updateSocialLinks(draft) {
@@ -234,16 +259,34 @@ define(['christmaspostcard-art'], function (Art) {
                 event.preventDefault();
                 return;
             }
+            const {name, caption} = platforms[link.dataset.postcardPlatform];
+            const instructions = 'Attach the downloaded ' + format.toUpperCase() + ' in ' + name + '.';
+            this.status.textContent = instructions;
+            if (caption) void this.copyCaption(caption, instructions);
             this[format].click();
-            const {name} = platforms[link.dataset.postcardPlatform];
-            this.status.textContent = 'Attach the downloaded ' + format.toUpperCase() + ' in ' + name + '.';
+        }
+
+        async copyCaption(caption, instructions) {
+            let copied = false;
+            try {
+                await navigator.clipboard.writeText(caption);
+                copied = true;
+            } catch (_) {
+                // In browsers without clipboard access, leave the caption visible for manual copying.
+            }
+            if (this.status.textContent === instructions) {
+                this.status.textContent += copied ? ' Caption copied.' : ' Caption to paste: ' + caption;
+            }
         }
 
         async shareCard() {
             const draft = this.draft;
             if (!draft?.shareFile) return;
             try {
-                await navigator.share({files: [draft.shareFile]});
+                await navigator.share({
+                    files: [draft.shareFile],
+                    text: christmasCaption + 'LooperLands ❄️ https://looperlands.io/'
+                });
             } catch (error) {
                 if (error.name !== 'AbortError' && this.draft === draft) {
                     this.status.textContent = 'Download the card and attach it in the app you want to share to.';

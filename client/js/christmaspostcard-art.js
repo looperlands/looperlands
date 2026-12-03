@@ -81,7 +81,7 @@
         ctx.strokeRect(21, 21, width - 42, height - 42);
     }
 
-    function drawCard(ctx, {image, focus, sender, place}, greeting) {
+    function drawCard(ctx, {image, focus, sender, place, logo}, greeting) {
         drawBorder(ctx);
         fill(ctx, '#16322f', 30, 30, 900, 492);
         fill(ctx, '#101e23', photo.x, photo.y, photo.width, photo.height);
@@ -89,9 +89,14 @@
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(image, ...framing.crop, photo.x, photo.y, photo.width, photo.height);
         if (framing.hero) lightHero(ctx, framing.hero);
+        if (logo) {
+            const logoWidth = 162;
+            ctx.drawImage(logo, 50, 57, logoWidth, logoWidth * logo.height / logo.width);
+        }
 
         ctx.fillStyle = '#416053';
-        drawCaption(ctx, 'W I N T E R   P O S T   /   L O O P E R L A N D S', 46, 554, 540, 'bold 15px monospace');
+        const postmark = logo ? 'W I N T E R   P O S T' : 'W I N T E R   P O S T   /   L O O P E R L A N D S';
+        drawCaption(ctx, postmark, 46, 554, 540, 'bold 15px monospace');
         const size = Math.max(26, Math.min(51, 980 / Math.max(greeting.length, 1)));
         ctx.fillStyle = '#762c2f';
         drawCaption(ctx, greeting, 44, 610, 610, 'italic ' + size + 'px Georgia, serif');
