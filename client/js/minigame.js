@@ -44,6 +44,7 @@ by = youLikeIt ? "bitcorn" : "anonymous";
 */
 
 // CONSTANTS
+const PINBALL_BOARDS = new Set(['pinball.dragonforge', 'pinball.lunaria-orbit', 'pinball.nexus-undertow']);
 const FADE_DURATION = 0.5; // in seconds for GSAP
 const KEYDOWN_REGISTER_DELAY = 1000;
 const LOOPERLANDS_MUSIC_FADE_STEP = 0.05;
@@ -68,6 +69,10 @@ async function loadMinigame(minigame, app, options = {}) {
         $("#minigameprompt").removeClass("active").off();
         if (!app.penguinCrossing) throw new Error('The Penguin Glide rink is unavailable.');
         return app.penguinCrossing.open(options);
+    }
+    if (PINBALL_BOARDS.has(minigame)) {
+        $("#minigameprompt").removeClass("active").off();
+        return app.openPinball(minigame, options);
     }
     if (minigame === 'ufochase') {
         $("#minigameprompt").removeClass("active").off();

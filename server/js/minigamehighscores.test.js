@@ -32,6 +32,9 @@ test('the public catalog describes every ranked game without a session', () => {
     const {boards} = require('./minigameboards');
     expect(catalog.map(board => board.id)).toEqual([...boards.keys()]);
     expect(catalog).toEqual(expect.arrayContaining([
+        expect.objectContaining({id: 'pinball.dragonforge', name: 'Dragonforge', direction: 'desc', unit: 'points'}),
+        expect.objectContaining({id: 'pinball.lunaria-orbit', name: 'Lunaria Orbit', direction: 'desc', unit: 'points'}),
+        expect.objectContaining({id: 'pinball.nexus-undertow', name: 'Nexus Undertow', direction: 'desc', unit: 'points'}),
         expect.objectContaining({id: 'penguinglide.fewest-moves', direction: 'asc', source: 'client'}),
         expect.objectContaining({id: 'luckyfunkz.best-multiplier', scale: 1000, unit: '×', source: 'server'})
     ]));
@@ -101,4 +104,18 @@ test.each([['solo', 15], ['cpu', 8], ['duel', 8]])('pool %s records a positive s
     expect((await call('put', other, {runId}, {value: 1})).statusCode).toBe(404);
     expect((await call('put', board, {runId}, {value: max})).statusCode).toBe(200);
     expect(platform.recordMinigameScore).toHaveBeenCalledWith(board, runId, 'Looper A', max);
+});
+
+test.each(['pinball.dragonforge', 'pinball.lunaria-orbit', 'pinball.nexus-undertow'])('%s saves and reads scores for its own table', async boardId => {
+    const {call, platform} = fixture();
+    const start = await call('post', boardId);
+    expect(start.statusCode).toBe(201);
+    const {runId} = start.data;
+    const other = boardId === 'pinball.dragonforge' ? 'pinball.lunaria-orbit' : 'pinball.dragonforge';
+    expect((await call('put', other, {runId}, {value: 4800})).statusCode).toBe(404);
+    expect((await call('put', boardId, {runId}, {value: -1})).statusCode).toBe(400);
+    expect((await call('put', boardId, {runId}, {value: 4800})).data).toEqual({recorded: true});
+    expect(platform.recordMinigameScore).toHaveBeenCalledWith(boardId, runId, 'Looper A', 4800);
+    expect((await call('get', boardId)).data.board).toMatchObject({source: 'client', direction: 'desc'});
+    expect(platform.getMinigameScores).toHaveBeenCalledWith(boardId, 'Looper A');
 });

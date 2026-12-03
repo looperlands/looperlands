@@ -22,7 +22,8 @@ class GamePadListener {
     }
 
     update() {
-        if (this.game.app.isMapTransitionVisible() || this.game.penguinCrossing?.active || this.game.arcadeSession?.updateView) return;
+        const arcade = this.game.arcadeSession;
+        if (this.game.app.isMapTransitionVisible() || this.game.penguinCrossing?.active || arcade?.updateView || arcade?.blocksWorldGamepad) return;
         if (!this.gamepad) {
             const gamepad = navigator.getGamepads ? navigator.getGamepads()[0] : null;
             if (gamepad) {
