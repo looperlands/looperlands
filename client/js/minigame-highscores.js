@@ -54,15 +54,15 @@
     let currentDialog;
     async function open(boardId) {
         currentDialog?.close();
-        const dialog = node('dialog', undefined, 'll-highscores');
+        const dialog = node('dialog', undefined, 'game-panel ll-highscores');
         currentDialog = dialog;
         dialog.dataset.board = boardId;
         dialog.setAttribute('aria-label', 'Global highscores');
         const header = node('header');
-        const close = node('button', 'Close');
+        const close = node('button', 'Close', 'game-button');
         close.type = 'button';
         close.addEventListener('click', () => dialog.close());
-        header.append(node('h2', 'Global highscores'), close);
+        header.append(node('h2', 'Global highscores', 'game-panel-title'), close);
         const body = node('section', 'Loading scores…');
         body.setAttribute('aria-live', 'polite');
         dialog.append(header, body);
@@ -81,7 +81,7 @@
         } catch {
             if (!dialog.open) return;
             body.replaceChildren(node('p', 'Scores are temporarily unavailable.'));
-            const retry = node('button', 'Try again');
+            const retry = node('button', 'Try again', 'game-button game-button-primary');
             retry.addEventListener('click', () => open(boardId));
             body.append(retry);
         }

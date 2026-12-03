@@ -542,6 +542,8 @@
             this.map = map;
             this.tiles = new Map();
             this.sprites = new WeakMap();
+            this.canopyPixels = [];
+            this.canopyPixelBytes = 0;
             this.reader = new OffscreenCanvas(proxyAtlas?.width || 1, proxyAtlas?.height || 1);
             this.readContext = this.reader.getContext('2d', {willReadFrequently: true});
             if (proxyAtlas) {
@@ -553,6 +555,33 @@
         }
 
         read(image, sx, sy, sw, sh, width, height, body, flipY = false) {
+            const pixels = body.raised
+                ? this.readCanopyPixels(image, sx, sy, sw, sh, width, height, flipY)
+                : this.readPixels(image, sx, sy, sw, sh, width, height, flipY);
+            return typeof body === 'string' ? makeActorStamp(pixels, width, height, body) : makeStamp(pixels, width, height, body);
+        }
+
+        // Camera movement and sway change a crown's height profile, but its sampled artwork stays the same.
+        readCanopyPixels(image, sx, sy, sw, sh, width, height, flipY) {
+            const key = [sx, sy, sw, sh, width, height, flipY].join(',');
+            const index = this.canopyPixels.findIndex(entry => entry.image === image && entry.key === key);
+            if (index >= 0) {
+                const [entry] = this.canopyPixels.splice(index, 1);
+                this.canopyPixels.push(entry);
+                return entry.pixels;
+            }
+            const pixels = this.readPixels(image, sx, sy, sw, sh, width, height, flipY);
+            const budget = 2 * 1024 * 1024;
+            if (pixels.byteLength > budget) return pixels;
+            while (this.canopyPixels.length >= 32 || this.canopyPixelBytes + pixels.byteLength > budget) {
+                this.canopyPixelBytes -= this.canopyPixels.shift().pixels.byteLength;
+            }
+            this.canopyPixels.push({image, key, pixels});
+            this.canopyPixelBytes += pixels.byteLength;
+            return pixels;
+        }
+
+        readPixels(image, sx, sy, sw, sh, width, height, flipY) {
             if (this.reader.width < width) this.reader.width = width;
             if (this.reader.height < height) this.reader.height = height;
             const ctx = this.readContext;
@@ -562,8 +591,7 @@
             if (flipY) {ctx.translate(0, height); ctx.scale(1, -1);}
             ctx.drawImage(image, sx, sy, sw, sh, 0, 0, width, height);
             ctx.restore();
-            const pixels = ctx.getImageData(0, 0, width, height).data;
-            return typeof body === 'string' ? makeActorStamp(pixels, width, height, body) : makeStamp(pixels, width, height, body);
+            return ctx.getImageData(0, 0, width, height).data;
         }
 
         tile(id) {

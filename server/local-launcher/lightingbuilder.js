@@ -6,12 +6,13 @@
     const el = (tag, text = '', attrs = {}) => Object.assign(document.createElement(tag), {textContent: text, ...attrs});
     const clone = value => JSON.parse(JSON.stringify(value));
     const presets = [['torch', 'Torch'], ['lamp', 'Lamp'], ['area', 'Area light'], ['shadow-rectangle', 'Rectangle shadow'], ['shadow-polygon', 'Polygon shadow']];
-    pane.innerHTML = `<header class="pane-heading"><h2>Lights &amp; shadows</h2><p>Choose a light, then click the map. Drag its marker to move it. <a href="#documentation/mapmaker-lighting">Read the guide</a></p></header>
+    pane.innerHTML = `<header class="pane-heading"><h2>Lights &amp; shadows</h2><p>Choose a light, then click the map. Drag its marker to move it. <a href="#documentation/mapmaker-lighting">Read the guide</a> · <a href="#documentation/mapmaker-visuals">Visual recipes</a></p></header>
         <div class="world-toolbar"><div class="field"><label for="lighting-map">Map</label><select id="lighting-map"></select></div><button type="button" class="lighting-reload">Reload</button><button type="button" class="lighting-save primary" disabled>Save changes</button><a class="lighting-build" href="#build">Build this map</a><a class="lighting-profiles" href="#shadow-profiles">Edit scenery shadows</a><a class="lighting-atmosphere" href="#scenes">Ambient lighting</a></div>
         <p class="lighting-status" role="status" aria-live="polite">Choose a map.</p>
         <div class="asset-discard lighting-discard" hidden><p>Discard the unsaved changes to continue?</p><button type="button" class="lighting-discard-yes">Discard changes</button><button type="button" class="lighting-discard-no">Keep editing</button></div>
-        <div class="lighting-workspace" hidden><div class="lighting-map-column"><div class="lighting-tools" role="group" aria-label="Map tools"></div><p class="lighting-mode-hint field-hint" role="status" aria-live="polite"></p><div class="lighting-map-host"></div><div class="lighting-view-controls"></div><p class="lighting-preview-status field-hint" role="status"></p></div><aside class="lighting-inspector"><div class="world-content"></div><details class="lighting-object-browser"><summary>Map objects <span class="lighting-count"></span></summary><label for="lighting-search">Search objects</label><input type="search" id="lighting-search"><label for="lighting-filter">Show</label><select id="lighting-filter"><option value="">Lights and shadows</option><option value="light">Light sources</option><option value="shadow">Shadow blockers</option></select><div class="world-list" aria-label="Lighting objects"></div></details></aside></div>`;
+        <div class="lighting-workspace" hidden><div class="lighting-map-column"><div class="lighting-tools" role="group" aria-label="Map tools"></div><p class="lighting-mode-hint field-hint" role="status" aria-live="polite"></p><div class="lighting-map-host"></div><div class="lighting-view-controls"></div><p class="lighting-preview-status field-hint" role="status"></p></div><aside class="lighting-inspector"><div class="world-content"></div><details class="lighting-object-browser"><summary>Map objects <span class="lighting-count"></span></summary><label for="lighting-search">Search objects</label><input type="search" id="lighting-search"><label for="lighting-filter">Show</label><select id="lighting-filter"><option value="">Lights and shadows</option><option value="light">Light sources</option><option value="shadow">Shadow blockers</option></select><div class="world-list" aria-label="Lighting objects"></div></details><details class="lighting-tile-glow"><summary>Tileset glow defaults</summary><div class="lighting-tile-glow-editor"></div></details></aside></div>`;
     const $ = selector => pane.querySelector(selector);
+    let textures = [], tileSelection, tileDirty = false;
     let data, draft, selected = null, busy = false, loaded = false, booting, pending, fieldId = 0;
     let mapView, mapId, startPoint, creation = null, ghost = null, gesture, snap = true, previewEnabled = true, darkness = .65;
     let inspectorFields = [], cleanupPreview = () => {}, refreshPreview = () => {}, renderedView;
@@ -30,7 +31,7 @@
     }
     function guard(action) {
         if (busy) return;
-        if (!dirty()) return action();
+        if (!dirty() && !tileDirty) return action();
         pending = action;$('.lighting-discard').hidden = false;$('.lighting-discard-no').focus();
     }
     $('.lighting-discard-yes').onclick = () => {const action = pending;pending = null;$('.lighting-discard').hidden = true;action?.();};
@@ -73,8 +74,13 @@
         linkProfiles(id);
         busy = true;controls();status('Loading lights and shadows…');
         try {
-            const [result, catalog] = await Promise.all([request(null, id), fetchData('./api/catalog').then(r => r.ok ? r.json() : null).catch(() => null)]);
-            const changedMap = mapId !== id;data = result;collection = new window.MapmakerObjectDrafts(data.objects);data.objects = collection.rows;$('#lighting-map').value = id;$('.lighting-workspace').hidden = false;
+            const [result, catalog, textureCatalog] = await Promise.all([
+                request(null, id),
+                fetchData('./api/catalog').then(r => r.ok ? r.json() : null).catch(() => null),
+                fetchData('./api/light-textures').then(r => r.ok ? r.json() : null).catch(() => null)
+            ]);
+            textures = textureCatalog?.textures || [];
+            const changedMap = mapId !== id;data = result;tileDirty = false;if (changedMap) tileSelection = undefined;renderTileGlows();collection = new window.MapmakerObjectDrafts(data.objects);data.objects = collection.rows;$('#lighting-map').value = id;$('.lighting-workspace').hidden = false;
             $('.lighting-build').href = '#build/?map=' + encodeURIComponent(id);$('.lighting-atmosphere').href = '#scenes/?map=' + encodeURIComponent(id);
             const checkpoint = catalog?.maps?.find(map => map.id === id)?.checkpoints?.find(p => p.starting);
             startPoint = checkpoint || {x: data.dimensions.width / 2, y: data.dimensions.height / 2};
@@ -138,6 +144,116 @@
     function grid(parent) {const row = el('div', '', {className: 'asset-field-grid'});parent.append(row);return row;}
     function property(parent, key, label, fallback, options) {return field(parent, label, () => String(draft.properties[key] ?? fallback).replace(',', '.'), value => {draft.properties[key] = String(value);}, options);}
     function details(parent, label) {const node = el('details');node.append(el('summary', label));parent.append(node);return node;}
+    function renderTileGlows() {
+        const host = $('.lighting-tile-glow-editor');
+        if (!host) return;
+        host.replaceChildren();
+        const tiles = data.tileGlows || [];
+        if (!tiles.length) {
+            host.append(el('p', 'No existing emitters in this map’s inline terrain tileset.', {className: 'field-hint'}));
+            return;
+        }
+        const fieldSpecs = [
+            ['glowIntensity', 'Tile glow intensity', {type: 'number', min: 0, max: 1, step: 'any', placeholder: 'Off'}],
+            ['glowRadius', 'Tile glow radius (pixels)', {type: 'number', min: 1, max: 64, placeholder: '16'}],
+            ['glowTexture', 'Tile glow texture', {type: 'text', maxLength: 48, placeholder: 'Soft halo'}],
+            ['glowColor', 'Tile glow color (RGB)', {type: 'text', maxLength: 15, placeholder: 'Light color'}],
+            ['glowOffsetX', 'Tile glow offset X (pixels)', {type: 'number', min: -32, max: 32, placeholder: '0'}],
+            ['glowOffsetY', 'Tile glow offset Y (pixels)', {type: 'number', min: -32, max: 32, placeholder: '0'}]
+        ];
+        const chosen = tiles.find(tile => tile.id === tileSelection) || tiles[0];
+        tileSelection = chosen.id;
+        const message = el('p', 'Changes affect every placement of this tile. Find the tile ID in Map inspector. Rebuild to see the result.', {className: 'field-hint'});
+        const feedback = el('p', '', {className: 'field-hint'});
+        feedback.setAttribute('role', 'status');
+        const picker = el('select', '', {id: 'lighting-tile-emitter'});
+        for (const tile of tiles) picker.append(el('option', 'Tile ' + tile.id + (tile.properties.glowTexture ? ' · ' + tile.properties.glowTexture : ''), {value: String(tile.id)}));
+        picker.value = String(chosen.id);
+        picker.onchange = () => {
+            if (tileDirty) {picker.value = String(chosen.id); feedback.textContent = 'Save or reset these fields before selecting another tile.'; return;}
+            tileSelection = Number(picker.value); renderTileGlows();
+        };
+        const form = el('form'), fields = grid(form), inputs = {};
+        const catalog = el('datalist', '', {id: 'lighting-tile-texture-suggestions'});
+        catalog.append(...textures.map(value => el('option', '', {value})));
+        const saveTile = el('button', 'Save tile glow', {type: 'submit', disabled: true});
+        for (const [key, name, attrs] of fieldSpecs) {
+            const id = 'lighting-tile-' + key;
+            const input = el('input', '', {id, ...attrs, value: chosen.properties[key] ?? ''});
+            if (key === 'glowTexture') input.setAttribute('list', catalog.id);
+            input.oninput = () => {
+                tileDirty = Object.entries(inputs).some(([field, value]) => value.value.trim() !== (chosen.properties[field] ?? ''));
+                saveTile.disabled = !tileDirty; feedback.textContent = '';
+            };
+            const item = el('div', '', {className: 'field'});
+            item.append(el('label', name, {htmlFor: id}), input); fields.append(item); inputs[key] = input;
+        }
+        const actions = el('div', '', {className: 'lighting-object-actions'});
+        actions.append(saveTile);
+        button(actions, 'Reset tile fields', () => {tileDirty = false; renderTileGlows();});
+        form.append(catalog, actions, feedback);
+        form.onsubmit = async event => {
+            event.preventDefault();
+            if (busy || !tileDirty) return;
+            if (dirty()) {feedback.textContent = 'Save your light and blocker edits above first. Then save this tile.';return;}
+            const properties = Object.fromEntries(Object.entries(inputs)
+                .filter(([key, input]) => input.value.trim() !== (chosen.properties[key] ?? ''))
+                .map(([key, input]) => [key, input.value.trim() || null]));
+            busy = true; controls(); feedback.textContent = 'Saving tile glow…';
+            try {
+                const result = await request({mapId: data.mapId, revision: data.revision, tileGlow: {id: chosen.id, properties}});
+                data.revision = result.revision;
+                data.tileGlows = result.tileGlows;
+                tileDirty = false; renderTileGlows();
+                status('Saved tile ' + chosen.id + '. Build ' + data.mapId + ' to preview every placement.');
+            } catch (error) {feedback.textContent = error.message;}
+            finally {busy = false; controls();}
+        };
+        const label = el('div', '', {className: 'field'});
+        label.append(el('label', 'Terrain emitter', {htmlFor: picker.id}), picker);
+        host.append(message, label, form);
+    }
+    function textureControls(parent, grid) {
+        const texture = field(grid, 'Light texture', () => draft.properties.glowTexture || '', value => {
+            draft.properties.glowTexture = value || null;
+        }, {required: false, hint: 'Use a listed texture name, or upload a square PNG. Leave blank for a soft halo.'});
+        const suggestions = el('datalist', '', {id: texture.id + '-suggestions'});
+        function populate() {
+            suggestions.replaceChildren(...textures.map(value => el('option', '', {value})));
+        }
+        populate(); texture.setAttribute('list', suggestions.id);
+        const row = el('div', '', {className: 'field'}), upload = el('input', '', {id: texture.id + '-upload', type: 'file', accept: 'image/png,.png'});
+        const feedback = el('p', '', {className: 'field-hint'});
+        feedback.setAttribute('role', 'status');
+        row.append(el('label', 'Upload light texture', {htmlFor: upload.id}), upload, feedback);
+        parent.append(suggestions, row);
+        upload.onchange = async () => {
+            const file = upload.files[0], mapAtStart = mapId, objectAtStart = selected;
+            if (!file) return;
+            upload.disabled = true;
+            let source;
+            try {
+                if (file.size > 256 * 1024 || !/\.png$/i.test(file.name)) throw new Error('Choose a PNG smaller than 256 KB.');
+                source = await createImageBitmap(file);
+                if (source.width !== source.height || source.width > 128) throw new Error('Use a square PNG no larger than 128 × 128 pixels.');
+                const canvas = el('canvas', '', {width: source.width, height: source.height});
+                canvas.getContext('2d').drawImage(source, 0, 0);
+                const response = await fetchData('./api/light-textures', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({name: file.name, image: canvas.toDataURL('image/png')})});
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'The light texture could not be uploaded.');
+                textures = [...new Set([...textures, result.name])].sort();
+                populate();
+                // Do not modify a different light if selection or map changed during the upload.
+                if (mapId === mapAtStart && selected === objectAtStart && upload.isConnected) {
+                    draft.properties.glowTexture = result.name;
+                    touch();
+                    feedback.textContent = 'Texture selected. Turn Glow on, then save the light.';
+                }
+            } catch (error) {feedback.textContent = error.message;}
+            finally {source?.close(); upload.disabled = false; upload.value = '';}
+        };
+    }
     function renderInspector() {
         inspectorFields = [];const content = $('.world-content');content.replaceChildren();
         if (!draft) {
@@ -169,9 +285,7 @@
                 }, {choices: [['', 'Off'], ['on', 'On']], required: false});
                 const glowIntensity = property(glowFields, 'glowIntensity', 'Glow intensity', '0', {type: 'number', min: 0, max: 1, step: .05, hint: '0 turns source glow off. Ground illumination uses the light intensity above.'});
                 property(glowFields, 'glowRadius', 'Glow radius (pixels)', '16', {type: 'number', min: 1, max: 64, hint: 'Native artwork pixels; one map tile is ' + data.dimensions.tilewidth + ' pixels.'});
-                field(glowFields, 'Light texture', () => draft.properties.glowTexture || '', value => {
-                    draft.properties.glowTexture = value || null;
-                }, {required: false, hint: 'Optional PNG name in img/lighting. Its colors and transparency shape the light after dark.'});
+                textureControls(glow, glowFields);
                 const glowColor = field(glowFields, 'Glow color', () => {
                     const source = L.light(draft, data.dimensions.tilewidth), color = source.glowColor || source.color || {r: 255, g: 255, b: 255};
                     return '#' + [color.r, color.g, color.b].map(v => Number(v).toString(16).padStart(2, '0')).join('');
@@ -193,7 +307,12 @@
                 property(fields, 'innerSpread', 'Inner spread (degrees)', '0', {type: 'number', min: 0, max: 360});
                 property(fields, 'angle', 'Beam angle (degrees)', '0', {type: 'number', min: 0, max: 360});
             }
-        } else form.append(el('p', 'Place this between a light and the area you want shaded. That source needs Shadow strength above 0.', {className: 'field-hint'}));
+        } else {
+            form.append(el('p', 'Place this between a light and the area you want shaded. That source needs Shadow strength above 0.', {className: 'field-hint'}));
+            if (draft.shape === 'polygon') field(form, 'Scenery owner (optional)', () => draft.properties.proxyOwner || '', value => {
+                draft.properties.proxyOwner = value.trim() || null;
+            }, {required: false, hint: 'Use tile:gid,dx,dy (tile offsets) or tree:dx,dy (pixel offsets from the polygon origin to the tree root). Leave blank for an independent blocker.'});
+        }
         const precise = details(form, 'Coordinates & shape'), coords = grid(precise);
         for (const axis of ['x', 'y']) {
             const dimension = axis === 'x' ? 'tilewidth' : 'tileheight', bound = axis === 'x' ? 'width' : 'height';
@@ -353,6 +472,6 @@
     $('#lighting-search').oninput = renderList;$('#lighting-filter').onchange = renderList;
     $('.lighting-save').onclick = () => save();$('.lighting-reload').onclick = () => guard(() => {window.MapmakerCanvas.invalidate?.(data?.mapId);mapId = null;return load(data?.mapId || $('#lighting-map').value);});
     $('#lighting-map').onchange = event => {const id = event.target.value;event.target.value = data?.mapId || id;guard(() => load(id));};
-    window.addEventListener('beforeunload', event => {if (dirty()) {event.preventDefault();event.returnValue = '';}});
+    window.addEventListener('beforeunload', event => {if (dirty() || tileDirty) {event.preventDefault();event.returnValue = '';}});
     window.ToolboxNavigation.route('lighting', boot);
 })();

@@ -1,5 +1,7 @@
 # Scene manager
 
+For working examples with screenshots and short gameplay clips, start with [Visual recipes](mapmaker-visuals.md).
+
 Open **Scene manager** and choose a map. It combines scene regions and the former Atmosphere editor: every scene is listed, including scenes without local atmosphere overrides. Existing atmosphere settings are loaded automatically. Old Atmosphere bookmarks still open the manager.
 
 Scenes define named rectangular map regions. The game uses them for the camera, area objectives, events and ambience. Scripted cutscenes and NPC routines remain separate tools.

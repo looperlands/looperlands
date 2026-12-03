@@ -6,6 +6,11 @@ const COMBAT_VISUAL_SETTINGS = Object.freeze([
 
 const AUDIO_VOLUME_DEFAULTS = Object.freeze({music: 100, sound: 100, ambient: 100});
 
+function normalizeMovementSpeedLimit(value) {
+    if (typeof value === 'string') value = value.trim() === '' ? undefined : Number(value);
+    return Number.isFinite(value) ? Math.max(50, Math.min(100, Math.round(value / 5) * 5)) : 100;
+}
+
 class GameSettings {
     constructor(app) {
         this.app = app;
@@ -95,6 +100,14 @@ class GameSettings {
         document.getElementById('enableDynamicLights').checked = this.getEnableDynamicLights();
         document.getElementById('emissiveGlowEnabled').checked = this.getEmissiveGlowEnabled();
 
+        const movementSpeedLimit = document.getElementById('movementSpeedLimit');
+        movementSpeedLimit.value = this.getMovementSpeedLimit();
+        const updateMovementSpeedLabel = () => {
+            document.getElementById('movementSpeedLimitValue').textContent = normalizeMovementSpeedLimit(movementSpeedLimit.value) + '%';
+        };
+        movementSpeedLimit.addEventListener('input', updateMovementSpeedLabel);
+        updateMovementSpeedLabel();
+
         for (const key of Object.keys(AUDIO_VOLUME_DEFAULTS)) {
             const input = document.getElementById(key + 'Volume');
             input.value = this.getAudioVolumes()[key] * 100;
@@ -164,6 +177,16 @@ class GameSettings {
             const stored = localStorage.getItem(key + 'Volume'), value = Number(stored);
             return [key, (stored !== null && stored !== '' && Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : fallback) / 100];
         }));
+    }
+
+    getMovementSpeedLimit() {
+        return normalizeMovementSpeedLimit(localStorage.getItem('movementSpeedLimit'));
+    }
+
+    setMovementSpeedLimit(value) {
+        const limit = normalizeMovementSpeedLimit(value);
+        localStorage.setItem('movementSpeedLimit', String(limit));
+        this.app.game?.setMovementSpeedLimit?.(limit);
     }
 
     // Methods to get and set each setting
@@ -355,6 +378,9 @@ class GameSettings {
         this.refreshHitFeelOptions();
         this.setCombatEffectsEnabled(document.getElementById('combatEffectsEnabled').checked);
         this.setFishCatchCardsEnabled(document.getElementById('fishCatchCardsEnabled').checked);
+        // Audio startup reapplies settings too; only Save commits a pending slider choice.
+        this.setMovementSpeedLimit(savePreview
+            ? document.getElementById('movementSpeedLimit').value : this.getMovementSpeedLimit());
         if (this.getCombatEffectsEnabled()) this.app.game?.combatFeedback?.clear();
         this.app.game?.audioManager?.setVolumes?.(this.getAudioVolumes());
         this.setMusicEnabled(document.getElementById('musicEnabled').checked);

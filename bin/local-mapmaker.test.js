@@ -298,7 +298,7 @@ test('quest API persists a validated map file, enforces origin and revision chec
     expect((await fetch(base + '/local/api/quests', {method: 'POST', headers, body})).status).toBe(409);
 }, 30000);
 
-test('only the four mapmaker documentation sources can be opened through the toolbox', async () => {
+test('only allowed Map Maker documentation sources can be opened through the toolbox', async () => {
     write('docs/mapmaker-toolbox.md', '# Mapmaker Toolbox\n');
     write('docs/private-note.md', 'Do not serve this file');
     const base = await listen();
@@ -307,4 +307,94 @@ test('only the four mapmaker documentation sources can be opened through the too
     expect(response.headers.get('content-type')).toContain('text/plain');
     expect(await response.text()).toBe('# Mapmaker Toolbox\n');
     expect((await fetch(base + '/local/guides/private-note.md')).status).toBe(404);
+});
+
+test('the visual guide serves only curated local images and supports video range requests', async () => {
+    write('docs/mapmaker-visuals.md', '# Visual recipes');
+    write('docs/images/source-glow-town.png', Buffer.from([1, 2, 3]));
+    write('docs/images/town-firelight-walk.mp4', Buffer.from([1, 2, 3]));
+    write('docs/images/private.png', Buffer.from([1, 2, 3]));
+    const base = await listen();
+    expect((await fetch(base + '/local/guides/mapmaker-visuals.md')).status).toBe(200);
+    const image = await fetch(base + '/local/guide-media/source-glow-town.png');
+    expect(image.status).toBe(200);
+    expect(image.headers.get('content-type')).toBe('image/png');
+    expect([...new Uint8Array(await image.arrayBuffer())]).toEqual([1, 2, 3]);
+    const video = await fetch(base + '/local/guide-media/town-firelight-walk.mp4', {headers: {range: 'bytes=0-1'}});
+    expect(video.status).toBe(206);
+    expect(video.headers.get('content-type')).toBe('video/mp4');
+    expect(video.headers.get('content-range')).toBe('bytes 0-1/3');
+    expect((await fetch(base + '/local/guide-media/private.png')).status).toBe(404);
+    expect((await fetch(base + '/local/guide-media/%2e%2e%2fmapmaker-visuals.md')).status).toBe(404);
+});
+
+test('the light texture library stores square PNGs immutably and browses existing names', async () => {
+    const pixels = fs.readFileSync(path.resolve(__dirname, '../client/img/lighting/cottage-window.png'));
+    write('client/img/lighting/lantern.png', pixels);
+    write('client/img/lighting/not-a-texture.svg', '<svg/>');
+    const base = await listen(), url = base + '/local/api/light-textures';
+    const headers = {origin: base, 'content-type': 'application/json'};
+    const upload = (name, buffer) => fetch(url, {method: 'POST', headers, body: JSON.stringify({name, image: 'data:image/png;base64,' + buffer.toString('base64')})});
+    expect(await (await fetch(url)).json()).toEqual({textures: ['lantern']});
+    const result = await upload('Pixel Glow.png', pixels);
+    const data = await result.json();
+    expect(result.status).toBe(200);
+    expect(data).toMatchObject({name: expect.stringMatching(/^custom-pixel-glow-[a-f0-9]{16}$/), width: data.height});
+    expect(fs.readFileSync(path.join(root, 'client/img/lighting', data.name + '.png'))).toEqual(pixels);
+    expect(await (await upload('Pixel Glow.png', pixels)).json()).toEqual(data);
+    expect(await (await fetch(url)).json()).toEqual({textures: [data.name, 'lantern']});
+    expect((await upload('bad.png', Buffer.from('not a PNG'))).status).toBe(400);
+    toolbox.job = {status: 'running'};
+    expect((await upload('new.png', pixels)).status).toBe(409);
+});
+
+test('polygon shadow owner links save and clear without changing unknown properties', async () => {
+    write('tools/maps/tmx/testmap.tmx', '<map width="10" height="10" tilewidth="16" tileheight="16"><objectgroup id="1" name="shadows"><object id="1" x="16" y="16"><properties><property name="unrelated" value="keep"/></properties><polygon points="0,0 8,0 8,8"/></object></objectgroup></map>');
+    const base = await listen(), url = base + '/local/api/lighting?mapId=testmap';
+    const load = async () => (await fetch(url)).json();
+    const update = (current, value) => fetch(url, {method: 'POST', headers: {origin: base, 'content-type': 'application/json'}, body: JSON.stringify({
+        mapId: 'testmap', operation: 'update', objectId: '1', revision: current.revision,
+        object: {...current.objects[0], properties: {...current.objects[0].properties, proxyOwner: value}}
+    })});
+    const before = await load();
+    expect((await update(before, 'tree:96,-24<script>')).status).toBe(400);
+    const saved = await update(before, 'tree:96,-24');
+    expect(saved.status).toBe(200);
+    const linked = await saved.json();
+    expect(linked.objects[0].properties).toEqual({proxyOwner: 'tree:96,-24', unrelated: 'keep'});
+    const cleared = await update(linked, null);
+    expect(cleared.status).toBe(200);
+    expect((await cleared.json()).objects[0].properties).toEqual({unrelated: 'keep'});
+});
+
+test('tile glow uses the terrain tile ID, preserves light metadata and terrain, and refreshes the map revision', async () => {
+    const filename = 'tools/maps/tmx/testmap.tmx';
+    const unrelated = '<layer id="1" name="terrain"><data encoding="csv">1,7,9</data></layer>';
+    const tile = '<tile id="6"><properties><property name="light" value="0.5"/><property name="c" value=""/></properties><animation><frame tileid="6" duration="100"/></animation></tile>';
+    const original = '<map width="10" height="10" tilewidth="16" tileheight="16"><tileset name="tilesheet" firstgid="1">'
+        + tile + '<tile id="8"><properties><property name="c" value=""/></properties></tile></tileset>'
+        + '<tileset name="Mobs" firstgid="10"><tile id="0"><properties><property name="light" value="1"/></properties></tile></tileset>'
+        + unrelated + '</map>';
+    write(filename, original);
+    const base = await listen(), url = base + '/local/api/lighting?mapId=testmap';
+    const before = await (await fetch(url)).json();
+    expect(before.tileGlows).toEqual([{id: 7, properties: {}, light: true}]);
+    const save = (revision, id, properties) => fetch(url, {method: 'POST', headers: {origin: base, 'content-type': 'application/json'}, body: JSON.stringify({
+        mapId: 'testmap', revision, tileGlow: {id, properties}
+    })});
+    expect((await save(before.revision, 9, {glowIntensity: '1'})).status).toBe(400);
+    expect((await save(before.revision, 7, {glowOffsetX: '-33'})).status).toBe(400);
+    expect((await save(before.revision, 7, {c: 'never set'})).status).toBe(400);
+    const response = await save(before.revision, 7, {glowIntensity: '0.9', glowTexture: 'cottage-dormer', glowOffsetX: '-7'});
+    expect(response.status).toBe(200);
+    const updated = await response.json();
+    expect(updated.tileGlows).toEqual([{id: 7, properties: {glowIntensity: '0.9', glowTexture: 'cottage-dormer', glowOffsetX: '-7'}, light: true}]);
+    expect(updated.revision).not.toBe(before.revision);
+    const text = fs.readFileSync(path.join(root, filename), 'utf8');
+    expect(text).toContain(unrelated);
+    expect(text).toContain('<property name="light" value="0.5"');
+    expect(text).toContain('<property name="c"');
+    expect(text).toContain('<frame tileid="6" duration="100"');
+    expect((await save(before.revision, 7, {glowOffsetX: '0'})).status).toBe(409);
+    expect((await save(updated.revision, 7, {glowOffsetX: null})).status).toBe(200);
 });
