@@ -246,6 +246,11 @@ details .text-button { margin-top: 10px; }
 .guide-content pre { overflow: auto; padding: 16px; border: 1px solid var(--line); border-radius: 4px; background: #f7f8fa; margin: 18px 0 24px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .guide-content pre code { padding: 0; background: transparent; }
 .guide-content strong { font-weight: 650; }
+.guide-media { margin: 18px 0 24px; }
+.guide-media img, .guide-media video { display: block; max-width: 100%; max-height: 60vh; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
+.lighting-tile-glow { margin-top: 16px; }
+.lighting-tile-glow form { margin-top: 8px; }
+.guide-media figcaption { margin-top: 6px; color: var(--muted); line-height: 1.5; }
 @media (min-width: 821px) {
   .quest-toolbar { position: sticky; top: 88px; z-index: 5; background: #fff; padding-block: 12px; margin-top: -12px; }
 }

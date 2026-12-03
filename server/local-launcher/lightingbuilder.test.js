@@ -12,7 +12,7 @@ async function setup(map = 'one') {
             all() {return this.children.flatMap(child => [child, ...(child.all?.() || [])]);}
         };
     }
-    const selectors = ['.lighting-save', '.lighting-reload', '#lighting-map', '.lighting-workspace', '.lighting-status', '.lighting-discard', '.lighting-discard-no', '.lighting-discard-yes', '.lighting-mode-hint', '.lighting-build', '.lighting-atmosphere', '.lighting-profiles', '.lighting-tools', '.lighting-view-controls', '.lighting-preview-status', '.lighting-map-host', '.world-content', '.world-list', '.lighting-count', '#lighting-search', '#lighting-filter'];
+    const selectors = ['.lighting-save', '.lighting-reload', '#lighting-map', '.lighting-workspace', '.lighting-status', '.lighting-discard', '.lighting-discard-no', '.lighting-discard-yes', '.lighting-mode-hint', '.lighting-build', '.lighting-atmosphere', '.lighting-profiles', '.lighting-tools', '.lighting-view-controls', '.lighting-preview-status', '.lighting-tile-glow-editor', '.lighting-map-host', '.world-content', '.world-list', '.lighting-count', '#lighting-search', '#lighting-filter'];
     const nodes = Object.fromEntries(selectors.map(selector => [selector, element()]));
     nodes['#lighting-search'].value = nodes['#lighting-filter'].value = '';
     const pane = {...element(), querySelector(selector) {
@@ -23,7 +23,7 @@ async function setup(map = 'one') {
     pane.hidden = false;
     document.getElementById = () => pane;document.createElement = element;document.createTextNode = text => ({textContent: text});
     const one = {...L.preset('lamp', 8.5, 8.5), id: '1'}, two = {...L.preset('lamp', 18.5, 8.5), id: '2'};
-    let data = {mapId: map, revision: 'initial', source: 'one.tmx', dimensions: {width: 40, height: 30, tilewidth: 16, tileheight: 16}, objects: map === 'empty' ? [] : [one, two]};
+    let data = {mapId: map, revision: 'initial', source: 'one.tmx', dimensions: {width: 40, height: 30, tilewidth: 16, tileheight: 16}, objects: map === 'empty' ? [] : [one, two], tileGlows: [{id: 6, properties: {glowTexture: 'campfire-ground', glowOffsetX: '-2'}, light: true}]};
     let boot;
     const window = {MapmakerLighting: L, MapmakerObjectDrafts: require('./objectdrafts'), addEventListener() {}, matchMedia: () => ({matches: true}),
         ToolboxNavigation: {params: () => new URLSearchParams('map=' + map), route: (tool, handler) => {boot = handler;}},
@@ -33,7 +33,10 @@ async function setup(map = 'one') {
         let result;
         if (options.method === 'POST') {
             const body = JSON.parse(options.body);payloads.push(body);
-            for(const change of body.operations){data.objects=data.objects.filter(row=>row.id!==change.objectId);if(change.operation!=='remove')data.objects.push({...change.object,id:change.objectId||String(nextId++)});}
+            if (body.tileGlow) {
+                const tile = data.tileGlows.find(row => row.id === body.tileGlow.id);
+                Object.assign(tile.properties, body.tileGlow.properties);
+            } else for(const change of body.operations){data.objects=data.objects.filter(row=>row.id!==change.objectId);if(change.operation!=='remove')data.objects.push({...change.object,id:change.objectId||String(nextId++)});}
             data = {...data, revision: 'saved'};result = data;
         } else if (url === './api/lighting') result = {maps: [map]};
         else if (url === './api/catalog') result = {maps: [{id: map, checkpoints: [{x: 12, y: 10, starting: true}]}]};
@@ -132,4 +135,19 @@ test('spotlights explain the glow limitation and keep Off available', async () =
     expect(h.payloads[0].operations[0].object.properties).toMatchObject({spread: '90', glowIntensity: '0'});
     spread.value = '360';spread.oninput();
     expect(h.field('Glow intensity').disabled).toBe(false);
+});
+
+
+test('tile glow form submits changed native-pixel defaults without editing placed lights', async () => {
+    const h = await setup();
+    expect(h.field('Tile glow texture').value).toBe('campfire-ground');
+    const offset = h.field('Tile glow offset X (pixels)');
+    expect(offset.value).toBe('-2');
+    offset.value = '-14'; offset.oninput();
+    expect(h.button('Save tile glow').disabled).toBe(false);
+    const form = h.nodes['.lighting-tile-glow-editor'].all().find(node => node.tag === 'form');
+    await form.onsubmit({preventDefault() {}});
+    expect(h.payloads).toEqual([{mapId: 'one', revision: 'initial', tileGlow: {id: 6, properties: {glowOffsetX: '-14'}}}]);
+    expect(h.button('Save tile glow').disabled).toBe(true);
+    expect(h.nodes['.lighting-status'].textContent).toContain('Build one');
 });

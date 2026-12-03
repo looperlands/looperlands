@@ -3175,10 +3175,10 @@ footer div  {display:inline-block;}
     #settings .settings-list { grid-template-columns: minmax(0, 1fr); }
 }
 
-#settings .audio-volumes {display:grid;gap:8px;margin:0 0 16px;}
-#settings .audio-volumes label {display:flex;justify-content:space-between;}
-#settings .audio-volumes input[type="range"] {width:100%;margin:0;accent-color:#e0bb70;cursor:pointer;}
-#settings .audio-volumes output {font-variant-numeric:tabular-nums;color:#e0bb70;}
+#settings .audio-volumes, #settings .movement-speed-settings {display:grid;gap:8px;margin:0 0 16px;}
+#settings .audio-volumes label, #settings .movement-speed-settings label {display:flex;justify-content:space-between;gap:12px;}
+#settings .audio-volumes input[type="range"], #settings .movement-speed-settings input[type="range"] {width:100%;margin:0;accent-color:#e0bb70;cursor:pointer;}
+#settings .audio-volumes output, #settings .movement-speed-settings output {font-variant-numeric:tabular-nums;color:#e0bb70;}
 
 #inventory .weapon-appearance-notice {
     max-width: 240px;

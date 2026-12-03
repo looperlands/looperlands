@@ -9,6 +9,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 from xml.parsers import expat
 
+from tileglows import TileGlows, TILE_GLOW_PROPERTIES
 
 def fail(message, status=400):
     error = ValueError(message)
@@ -22,6 +23,7 @@ def scan(filename):
         fail('Use a regular Tiled source file.')
     parser = expat.ParserCreate()
     stack, objects, groups = [], [], {}
+    tile_glows = TileGlows()
     current, prop, map_end, map_start = None, None, None, None
     dimensions, ids = {}, set()
     max_layer = 0
@@ -29,6 +31,7 @@ def scan(filename):
 
     def start(tag, attrs):
         nonlocal current, prop, map_start, max_layer
+        tile_glows.start(tag, attrs, stack, parser.CurrentByteIndex)
         if tag == 'map':
             dimensions.update({k: int(attrs.get(k, 16)) for k in ['width', 'height', 'tilewidth', 'tileheight']})
             map_start = parser.CurrentByteIndex
@@ -63,6 +66,7 @@ def scan(filename):
 
     def end(tag):
         nonlocal current, prop, map_end
+        tile_glows.end(tag, stack, parser.CurrentByteIndex)
         if tag == 'property' and prop is not None:
             current['properties'][prop['name']] = prop['value'] if prop['value'] is not None else prop['text']
             prop = None
@@ -77,6 +81,7 @@ def scan(filename):
         stack.pop()
 
     def text(value):
+        tile_glows.text(value)
         if prop is not None:
             prop['text'] += value
 
@@ -90,12 +95,13 @@ def scan(filename):
             parser.Parse(chunk, not chunk)
             if not chunk:
                 break
-        for row in objects:
-            source.seek(row['end'])
-            closing = source.read(32)
-            if closing.startswith(b'</object'):
-                row['end'] += closing.index(b'>') + 1
-    return {'objects': objects, 'dimensions': dimensions, 'revision': digest.hexdigest()}, original, groups, ids, max_layer, map_start, map_end
+        for rows, tag in [(objects, b'</object'), (tile_glows.rows, b'</tile')]:
+            for row in rows:
+                source.seek(row['end'])
+                closing = source.read(32)
+                if closing.startswith(tag):
+                    row['end'] += closing.index(b'>') + 1
+    return {'objects': objects, 'tileGlows': tile_glows.rows, 'dimensions': dimensions, 'revision': digest.hexdigest()}, original, groups, ids, max_layer, map_start, map_end
 
 
 def edit(filename, payload, result, original, groups, ids, max_layer, map_start, map_end, plan=None):
@@ -224,10 +230,44 @@ def edit(filename, payload, result, original, groups, ids, max_layer, map_start,
             os.unlink(temporary)
 
 
+
+def edit_tile_glow(filename, payload, context):
+    from batchobjects import Plan
+    result = context[0]
+    if payload.get('revision') != result['revision']:
+        fail('The map changed in Tiled or another tab. Reload before saving.', 409)
+    data = payload['tileGlow']
+    tile = next((row for row in result['tileGlows'] if row['id'] == data['id']), None)
+    if tile is None:
+        fail('Choose an existing terrain tile emitter.', 404)
+    if not set(data['properties']).issubset(TILE_GLOW_PROPERTIES):
+        fail('Only the tile glow properties can be changed.')
+    plan = Plan(filename, context)
+    with open(filename, 'rb') as source:
+        source.seek(tile['start'])
+        fragment = source.read(tile['end'] - tile['start'])
+    element = ET.fromstring(fragment, parser=ET.XMLParser(target=ET.TreeBuilder(insert_comments=True)))
+    properties = element.find('properties')
+    for key, value in data['properties'].items():
+        matches = [p for p in properties if p.tag == 'property' and p.get('name') == key]
+        for prop in matches:
+            properties.remove(prop)
+        if value is not None:
+            ET.SubElement(properties, 'property', name=key, value=value)
+    ET.indent(element, space=' ', level=2)
+    replacement = ET.tostring(element, encoding='utf-8').replace(b'\n', plan.newline)
+    plan.patches.append((tile['start'], tile['end'], replacement))
+    plan.finish()
+
 def main():
     filename, payload = sys.argv[1], json.load(sys.stdin)
-    result, original, groups, ids, max_layer, map_start, map_end = scan(filename)
-    if payload.get('operations') is not None:
+    context = scan(filename)
+    result, original, groups, ids, max_layer, map_start, map_end = context
+    if payload.get('tileGlow') is not None:
+        sys.dont_write_bytecode = True
+        edit_tile_glow(filename, payload, context)
+        result = scan(filename)[0]
+    elif payload.get('operations') is not None:
         sys.dont_write_bytecode = True
         from batchobjects import edit_batch
         edit_batch(sys.modules[__name__], filename, payload, (result, original, groups, ids, max_layer, map_start, map_end))
@@ -235,7 +275,7 @@ def main():
     elif payload.get('operation'):
         edit(filename, payload, result, original, groups, ids, max_layer, map_start, map_end)
         result = scan(filename)[0]
-    for row in result['objects']:
+    for row in result['objects'] + result['tileGlows']:
         row.pop('start', None)
         row.pop('end', None)
     print(json.dumps(result))

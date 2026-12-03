@@ -276,6 +276,22 @@ test('the world shadow mask keeps actors as casters and shows their faces in ins
     expect(pass.proxyPixels.data[(10 * canvas.width + 10) * 4 + 1]).toBeGreaterThan(0);
 });
 
+test('a moving canopy reuses its sampled artwork while casting from its current height', () => {
+    const pass = Object.assign(Object.create(Pass.prototype), {
+        sprites: new WeakMap(), canopyPixels: [], canopyPixelBytes: 0,
+        readPixels: jest.fn((image, sx, sy, sw, sh, width, height) => new Uint8ClampedArray(width * height * 4).fill(image.alpha))
+    });
+    const leaves = {alpha: 255}, gap = {alpha: 0};
+    const body = {base: 10, front: 2, slope: 1, depth: 2, raised: true};
+    const cast = (image, base, size = 8) => pass.sprite(image, 0, 0, 8, 8, size, size, {...body, base});
+    const low = cast(leaves, 10), high = cast(leaves, 15);
+    expect(high.face[0]).toBeGreaterThan(low.face[0]);
+    expect(pass.readPixels).toHaveBeenCalledTimes(1);
+    expect(cast(gap, 15).face.some(Boolean)).toBe(false);
+    expect(cast(leaves, 15, 4).face).toHaveLength(16);
+    expect(pass.readPixels).toHaveBeenCalledTimes(3);
+});
+
 test('a moving canopy casts away from its roots and leaves the cached terrain clear', () => {
     const canvas = {width: 96, height: 56}, terrain = field(canvas.width, canvas.height);
     const mask = {...canvas, data: new Uint8ClampedArray(96 * 56 * 4)};

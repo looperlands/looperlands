@@ -1,5 +1,7 @@
 # Lights & shadows
 
+For working examples with screenshots and short gameplay clips, start with [Visual recipes](mapmaker-visuals.md).
+
 Open **Lights & shadows** and choose a map. The map stays visible even when it has no lights. Choose **Torch**, **Lamp**, **Area light**, **Rectangle shadow** or **Polygon shadow**, then click the exact location on the map. A preview follows the pointer before placement. These are the map's actual Tiled `lights` and `shadows` object layers.
 
 Light sources are invisible emitters. Place matching torch or lamp artwork separately in Tiled.
@@ -26,13 +28,13 @@ When artwork already emits light through its tile properties, add a round source
 
 The Tiled properties are `glowIntensity` (0–1, absent or 0 disables glow), `glowRadius` (whole native pixels, default 16) and optional `glowColor` (`r,g,b`) and `glowTexture` (a PNG filename without its extension). They are saved and exported with the ellipse light object. Players can turn the effect off with **Light-source glow** in the game's graphics settings.
 
-For a window or a light that falls across several materials, set **Light texture** to the name of a square RGBA PNG in `client/img/lighting/`. Paint the emission at native pixel resolution, with the emitter at its intended position in the square. A texture twice the **Glow radius** in width and height draws pixel for pixel. Transparent pixels preserve the original artwork, for example the dark wood between two lit panes. The texture supplies its own colors and fades into daylight. Ordinary point lighting still illuminates moving characters. When reusing a texture, check how its painted light lines up with the scenery at the new location.
+For a window or a light that falls across several materials, choose **Light texture** from the list or use **Upload light texture** to add a square RGBA PNG up to 128 × 128 pixels. The upload is stored under an immutable filename in `client/img/lighting/`; commit the new PNG together with the saved map changes. Paint the emission at native pixel resolution, with the emitter at its intended position in the square. A texture twice the **Glow radius** in width and height draws pixel for pixel. Transparent pixels preserve the original artwork, for example the dark wood between two lit panes. The texture supplies its own colors and fades into daylight. Ordinary point lighting still illuminates moving characters. When reusing a texture, check how its painted light lines up with the scenery at the new location.
 
 Keep halos small when placing several sources together. Each view draws at most 16 glows and 30,720 native pixels of total halo area, counting the full square around each radius. Placed glows are considered first, followed by visible tile sources. A source that exceeds the remaining area budget is skipped and smaller sources can still fit. The three cottage windows and the nearby campsite use 16,704 pixels. The largest supported texture is 128 × 128 pixels.
 
 ### Reuse lighting from a tile
 
-In Tiled, set `glowTexture`, `glowRadius` and `glowIntensity` on the tile that emits light. The ordinary light properties still control how far the light reaches actors and scenery. The glow follows every placement of that tile, including its animation. Use optional `glowOffsetX` and `glowOffsetY` to move the texture anchor from the tile center by up to 32 native pixels on either axis. A round source in the map’s lights layer at the same anchor overrides the tile glow. The six campsites with nearby tents use this to light the fire-facing canvas. Three camps reuse the same north-facing layout. The creek reflections belong to the eastern Town camp.
+In **Lights & shadows → Tileset glow defaults**, choose an existing emitter by tile ID. Use the Map inspector to find that ID. Edit the texture, radius, intensity, optional RGB color and horizontal or vertical offsets, then **Save tile glow** and rebuild. This edits the inline terrain tile definition; it does not change ordinary light, gameplay collision or animation. Use Tiled to add an entirely new terrain emitter, edit externally shared tilesets or change the artwork. The ordinary light properties still control how far the light reaches actors and scenery. The glow follows every placement of that tile, including its animation. Use optional `glowOffsetX` and `glowOffsetY` to move the texture anchor from the tile center by up to 32 native pixels on either axis. A round source in the map’s lights layer at the same anchor overrides the tile glow. The six campsites with nearby tents use this to light the fire-facing canvas. Three camps reuse the same north-facing layout. The creek reflections belong to the eastern Town camp.
 
 The main map uses these settings for the three windows on each of its 13 cottages, plus the mill, potion shop and forge windows. Nine campfires light nearby ground, 59 wall torches light the stone around their flames, and five small lanterns illuminate entrances and the forge wall. The beach’s two violet braziers use a matching light color. Use **Town · cottage windows**, **Desert · fire pit** and **Megamag · cave wall torches** in the preview launcher to inspect the different surfaces.
 
@@ -48,7 +50,7 @@ Firelight brightens and dims as the flame moves. The shadow is softest at its fa
 
 Edit polygon vertices as `x,y` pairs separated by spaces. For example, `0,0 32,0 32,32 0,32` makes a 2 × 2 tile box on a 16-pixel map. Move the whole polygon using Origin X/Y or map placement. Rotated and unsupported Tiled shapes remain available in Tiled.
 
-When a polygon represents an existing height proxy, its optional Tiled property `proxyOwner` links the two. Use `tile:gid,dx,dy` for an atlas tile, with tile offsets from the polygon's origin cell, or `tree:dx,dy` for a layered tree, with pixel offsets from the rounded polygon origin to its root. The game uses the polygon when the linked caster is unavailable.
+When a polygon represents an existing height proxy, set **Scenery owner** on the polygon to link the two (exported as `proxyOwner`). Use `tile:gid,dx,dy` for an atlas tile, with tile offsets from the polygon's origin cell, or `tree:dx,dy` for a layered tree, with pixel offsets from the rounded polygon origin to its root. The game uses the polygon when the linked caster is unavailable.
 
 ## Sun and moon shadows
 
@@ -66,7 +68,9 @@ The two sides show the same camera, time and clear weather in the running browse
 
 ![Town cottage and campfire at 22:00, before and after](images/source-glow-town.png)
 
-In the local preview launcher, **Warm windows and campfire** starts at tile `(70, 222)`. **Source glow off** and **Source glow on** switch the painted emission for that session. The ordinary point lights use the colors set on the window and campfire tiles. Walk beside the fire to see its light on the player and the cast shadow change direction. [Watch the Town walk](images/town-firelight-walk.mp4)
+In the local preview launcher, **Warm windows and campfire** starts at tile `(70, 222)`. **Source glow off** and **Source glow on** switch the painted emission for that session. The ordinary point lights use the colors set on the window and campfire tiles. Walk beside the fire to see its light on the player and the cast shadow change direction.
+
+[Watch the Town walk](images/town-firelight-walk.mp4)
 
 | Source | Texture center in world pixels | Glow radius | Glow intensity |
 | --- | --- | --- | --- |
@@ -75,7 +79,9 @@ In the local preview launcher, **Warm windows and campfire** starts at tile `(70
 | Cottage east window | (1037, 3551) | 26 pixels | 0.96 |
 | Campfire | (1256, 3576) | 50 pixels | 0.92 |
 
-In **Lavaland · bridge over lava**, start at tile `(71, 7)`. Light from exposed lava catches the nearby rock faces and bridge planks, then fades with distance. Look along the far wall to see how the dark crevices preserve the shape of the rocks. [Watch the bridge crossing](images/lavaland-bridge-walk.mp4)
+In **Lavaland · bridge over lava**, start at tile `(71, 7)`. Light from exposed lava catches the nearby rock faces and bridge planks, then fades with distance. Look along the far wall to see how the dark crevices preserve the shape of the rocks.
+
+[Watch the bridge crossing](images/lavaland-bridge-walk.mp4)
 
 ![Lavaland bridge at 22:00, before and after](images/lavaland-lighting.png)
 

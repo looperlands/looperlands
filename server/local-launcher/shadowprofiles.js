@@ -7,7 +7,7 @@
     const singular = {bodies: 'body', paint: 'paint region', outdoors: 'outdoor area'};
     const shapeNames = {wall: 'Wall or solid object', gable: 'Gabled roof', rock: 'Rock', column: 'Column', glass: 'Glass',
         'round-crown': 'Rounded tree crown', 'bare-tree': 'Branching tree', crown: 'Main oak', 'slate-house': 'Slate house', board: 'Event board'};
-    pane.innerHTML = `<header class="pane-heading"><h2>Scenery shadows</h2><p>Edit height profiles for tilesheet objects to shape the shadows they cast in the game.</p></header>
+    pane.innerHTML = `<header class="pane-heading"><h2>Scenery shadows</h2><p>Edit height profiles for tilesheet objects to shape the shadows they cast in the game. <a href="#documentation/mapmaker-visuals">See visual recipes</a></p></header>
         <div class="world-toolbar"><div class="field"><label for="sp-map">Map</label><select id="sp-map"></select></div><button type="button" id="sp-save" class="primary" disabled>Save changes</button><button type="button" id="sp-reload">Reload</button><a id="sp-lights" href="#lighting">Lights &amp; shadows</a></div>
         <p class="sp-status" role="status"></p>
         <div class="asset-discard sp-discard" hidden><p>Discard the unsaved changes to continue?</p><button type="button" class="sp-discard-yes">Discard changes</button> <button type="button" class="sp-discard-no">Keep editing</button></div>

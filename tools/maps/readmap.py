@@ -2,15 +2,22 @@
 import json
 import sys
 from editentities import scan, fail
+from tileglows import TileGlows
 
 
 class Objects:
     def __init__(self):
         self.rows = {'doors': [], 'lighting': [], 'encounters': [], 'fishing': [], 'zones': []}
         self.next_object = 1
+        self.tile_glows = TileGlows()
         self.groups, self.current, self.prop, self.collection = set(), None, None, None
 
+    @property
+    def captures_text(self):
+        return self.prop is not None or self.tile_glows.prop is not None
+
     def start(self, tag, attrs, stack):
+        self.tile_glows.start(tag, attrs, stack)
         group = stack[-1][1] if stack else None
         if tag == 'map':
             self.next_object = max(self.next_object, int(attrs.get('nextobjectid', 1)))
@@ -54,7 +61,8 @@ class Objects:
         if tag == 'property' and (self.collection != 'doors' or stack[-1][0] == 'properties'):
             self.prop = {'name': attrs.get('name', ''), 'value': attrs.get('value'), 'text': ''}
 
-    def end(self, tag):
+    def end(self, tag, stack):
+        self.tile_glows.end(tag, stack)
         if tag == 'property' and self.prop is not None:
             self.current['properties'][self.prop['name']] = self.prop['value'] if self.prop['value'] is not None else self.prop['text']
             self.prop = None
@@ -63,7 +71,9 @@ class Objects:
             self.current, self.collection = None, None
 
     def text(self, value):
-        self.prop['text'] += value
+        self.tile_glows.text(value)
+        if self.prop is not None:
+            self.prop['text'] += value
 
 
 if __name__ == '__main__':
@@ -72,7 +82,7 @@ if __name__ == '__main__':
         entities = scan(sys.argv[1], objects)[4]
         common = {key: entities[key] for key in ['revision', 'dimensions']}
         print(json.dumps({'entities': entities, 'doors': {**common, 'doors': objects.rows['doors']},
-                          'lighting': {**common, 'objects': objects.rows['lighting']},
+                          'lighting': {**common, 'objects': objects.rows['lighting'], 'tileGlows': objects.tile_glows.rows},
                           'encounters': {**common, 'objects': objects.rows['encounters']},
                           'fishing': {**common, 'objects': objects.rows['fishing']},
                           'zones': {**common, 'objects': objects.rows['zones'], 'nextObjectId': objects.next_object}}))

@@ -295,10 +295,10 @@ test('walking diagonally off the fight keeps the player on their tile through ti
 test('a fast avatar can sustain its ordinary walk speed without position corrections',async()=>{
     const {player,advance}=fixture(), p=player(1);
     p.level=300;
-    assert.equal(p.getMoveSpeed(),24);
+    const tileDuration = p.getMoveSpeed();
     await cmd(p,'solo');
     for(let i=0;i<24;i++) {
-        advance(24);
+        advance(tileDuration);
         await cmd(p,'step',i%2?59:60,135);
     }
     assert.equal(p.packets.filter(msg=>msg[0]===T.TELEPORT).length,1);

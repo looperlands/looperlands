@@ -334,9 +334,25 @@ function createToolboxApp(toolbox) {
     const guides = new Set(['mapmaker-toolbox', 'mapmaker-sessions', 'mapmaker-building', 'mapmaker-quest-builder', 'mapmaker-mobs', 'mapmaker-npcs', 'mapmaker-live-assets', 'mapmaker-tile-actions', 'mapmaker-routes', 'mapmaker-connections', 'mapmaker-events', 'mapmaker-dialogues', 'mapmaker-atmosphere', 'mapmaker-sequences', 'mapmaker-lighting', 'mapmaker-audio', 'mapmaker-encounters', 'mapmaker-fishing', 'mapmaker-zones', 'mapmaker-validator', 'mapmaker-inspector', 'mapmaker-area-editor', 'mapmaker-items', 'mapmaker-doors', 'mapmaker-production']);
     guides.add('mapmaker-temporary-content');
     guides.add('mapmaker-fx');
+    guides.add('mapmaker-visuals');
     app.get('/local/guides/:slug.md', (req, res) => {
         if (!guides.has(req.params.slug)) return res.status(404).type('text/plain').send('Guide not found.');
         res.type('text/plain').sendFile(path.join(toolbox.root, 'docs', req.params.slug + '.md'));
+    });
+    const guideMedia = new Map([
+        ['map-lighting-locations.png', 'images/map-lighting-locations.png'],
+        ['source-glow-town.png', 'images/source-glow-town.png'],
+        ['lavaland-lighting.png', 'images/lavaland-lighting.png'],
+        ['town-firelight-walk.mp4', 'images/town-firelight-walk.mp4'],
+        ['lavaland-bridge-walk.mp4', 'images/lavaland-bridge-walk.mp4'],
+        ['town-shadow-proxies.png', 'town-shadow-proxies.png'],
+        ['town-cloud-light.png', 'town-cloud-light.png'],
+        ['scenery-profile-editor.png', 'scenery-profile-editor.png']
+    ]);
+    app.get('/local/guide-media/:file', (req, res) => {
+        const source = guideMedia.get(req.params.file);
+        if (!source) return res.sendStatus(404);
+        res.sendFile(path.join(toolbox.root, 'docs', source));
     });
     app.get('/local/api/build', (req, res) => res.json({job: toolbox.job}));
     app.get('/local/api/checks', async (req, res) => {

@@ -1,0 +1,110 @@
+const fs = require('fs');
+const vm = require('vm');
+global.Types = {};
+const Types = require('../../shared/js/gametypes');
+const {PlayerClassModifiers} = require('./playerclassmodifiers');
+
+function setup() {
+    let methods;
+    const session = {mapId: 'main', entityId: 42, walletId: 'wallet', nftId: 'avatar', xp: 300, gameData: {}};
+    const cache = {get: () => session, set: jest.fn()};
+    vm.runInNewContext(fs.readFileSync(require.resolve('./player'), 'utf8'), {
+        module: {exports: {}}, process: {env: {}}, console, performance: {now: () => 1000},
+        Character: {extend: value => {methods = value; return function () {}; }},
+        require: name => {
+            if (name === '../../shared/js/gametypes') return Types;
+            if (name === './eventequipment') return {effectiveLevel: (_player, _field, level) => level};
+            if (name === './format') return {check: () => true};
+            if (name === './formulas') return {level: xp => xp};
+            if (name === './utils') return {randomOrientation: () => 1};
+            if (name === './socialchat') return {gameplayNameFromSession: () => 'Player'};
+            if (name === './playerclassmodifiers.js') return {PlayerClassModifiers: function () {this.moveSpeed = 1;}};
+            if (name === './looperlandsplatformclient.js') return {LooperLandsPlatformClient: function () {}};
+            if (name === './discord.js') return {sendMessage: jest.fn()};
+            if (name === './dao.js') return {saveAvatarMapAndCheckpoint: jest.fn()};
+            if (name === './worldclock') return {syncPlayer: jest.fn()};
+            return {};
+        }
+    });
+    const player = {...methods, id: 42, level: 1, playerClassModifiers: {moveSpeed: 1},
+        connection: {close: jest.fn()}, server: {id: 'world_main', server: {cache}, addPlayer: jest.fn(), enter_callback: jest.fn()},
+        resetTimeout: jest.fn(), equipArmor: jest.fn(), equipWeapon: jest.fn(), updatePosition: jest.fn(),
+        updateHitPoints: jest.fn(), send: jest.fn(), isBot: () => false, startFlowPolling: jest.fn().mockResolvedValue(),
+        playerEventBroker: {setPlayer: jest.fn(), spawnEvent: jest.fn()}};
+    return {player, session};
+}
+
+test.each([[1, 120], [50, 104], [100, 87], [200, 54], [300, 48], [100000, 48]])(
+    'level %i keeps progression below the global ceiling and uses %i ms per tile', (level, duration) => {
+        const {player} = setup();
+        player.level = level;
+        expect(player.getMoveSpeed()).toBe(duration);
+    }
+);
+
+test('the personal cap only limits earned speed and can be restored to the global maximum', () => {
+    const {player} = setup();
+    player.setMovementSpeedLimit(50);
+    expect(player.getMoveSpeed()).toBe(120);
+    player.level = 100;
+    expect(player.getMoveSpeed()).toBe(96);
+    player.level = 300;
+    expect(player.getMoveSpeed()).toBe(96);
+    player.setMovementSpeedLimit(75);
+    expect(player.getMoveSpeed()).toBe(64);
+    player.setMovementSpeedLimit(67);
+    expect(player.getMoveSpeed()).toBe(72);
+    player.setMovementSpeedLimit(100);
+    expect(player.getMoveSpeed()).toBe(48);
+});
+
+test('class and temporary movement bonuses respect both ceilings and expire normally', async () => {
+    jest.useFakeTimers();
+    try {
+        const {player} = setup();
+        player.level = 50;
+        player.playerClassModifiers = new PlayerClassModifiers({getLooperModifierData: async () => ({moveSpeed: 1.2})}, 'avatar');
+        await Promise.resolve();
+        expect(player.getMoveSpeed()).toBe(101);
+        player.playerClassModifiers.applyTemporaryModifierWithTimeout('moveSpeed', 10, 10000);
+        expect(player.getMoveSpeed()).toBe(48);
+        player.setMovementSpeedLimit(80);
+        expect(player.getMoveSpeed()).toBe(60);
+        jest.advanceTimersByTime(10000);
+        expect(player.getMoveSpeed()).toBe(101);
+    } finally {
+        jest.useRealTimers();
+    }
+});
+
+test.each([[50, 50, 96], [75, 75, 64], [100, 100, 48], [undefined, 100, 48], [0, 100, 48], ['75', 100, 48], [Infinity, 100, 48]])(
+    'login restores cached preference %p before entering the world', async (saved, expected, duration) => {
+        const {player, session} = setup();
+        session.movementSpeedLimit = saved;
+        player.server.enter_callback.mockImplementation(p => {
+            expect(p.movementSpeedLimit).toBe(expected);
+            expect(p.getMoveSpeed()).toBe(duration);
+        });
+        await player.handleMessage([Types.Messages.HELLO, 'Player', 1, 1, 'session']);
+        expect(player.connection.close).not.toHaveBeenCalled();
+        expect(player.server.enter_callback).toHaveBeenCalledTimes(1);
+    }
+);
+
+test('map travel copies the saved preference instead of trusting a supplied speed', async () => {
+    const source = fs.readFileSync(require.resolve('./ws'), 'utf8');
+    const start = source.indexOf("        app.post('/session/:sessionId/teleport'");
+    const end = source.indexOf("        app.get('/session/:sessionId'", start);
+    let handler;
+    const session = {nftId: 'avatar', walletId: 'wallet', movementSpeedLimit: 65};
+    const newSession = jest.fn().mockResolvedValue({sessionId: 'new'});
+    vm.runInNewContext(source.slice(start, end), {
+        app: {post: (_path, fn) => {handler = fn;}}, cache: {get: () => session},
+        activePlayer: () => ({}), newSession
+    });
+    const body = {x: 10, y: 20, map: 'duckville', movementSpeedLimit: 1000};
+    const res = {status: jest.fn().mockReturnThis(), send: jest.fn()};
+    await handler({params: {sessionId: 'old'}, body}, res);
+    expect(newSession).toHaveBeenCalledWith(expect.objectContaining({movementSpeedLimit: 65}), true);
+    expect(res.status).toHaveBeenCalledWith(200);
+});
