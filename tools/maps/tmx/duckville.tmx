@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="172" height="500" tilewidth="16" tileheight="16" infinite="0" nextlayerid="123" nextobjectid="1358">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="172" height="500" tilewidth="16" tileheight="16" infinite="0" nextlayerid="123" nextobjectid="1378">
  <tileset firstgid="1" name="tilesheet" tilewidth="16" tileheight="16" tilecount="21666" columns="138">
   <image source="../../../client/img/1/tilesheet_duckville.png" width="2208" height="2512"/>
   <tile id="0">
@@ -31181,6 +31181,21 @@
     <property name="length" value="1"/>
    </properties>
   </tile>
+  <tile id="10309">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
+  <tile id="10310">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
+  <tile id="10311">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
   <tile id="10350">
    <properties>
     <property name="length" value="1"/>
@@ -31637,6 +31652,21 @@
    </properties>
   </tile>
   <tile id="10441">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
+  <tile id="10447">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
+  <tile id="10448">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
+  <tile id="10449">
    <properties>
     <property name="length" value="1"/>
    </properties>
@@ -32101,6 +32131,36 @@
     <property name="length" value="1"/>
    </properties>
   </tile>
+  <tile id="10582">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
+  <tile id="10583">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
+  <tile id="10584">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
+  <tile id="10585">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
+  <tile id="10586">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
+  <tile id="10587">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
   <tile id="10626">
    <properties>
     <property name="length" value="1"/>
@@ -32557,6 +32617,36 @@
    </properties>
   </tile>
   <tile id="10717">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
+  <tile id="10720">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
+  <tile id="10721">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
+  <tile id="10722">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
+  <tile id="10723">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
+  <tile id="10724">
+   <properties>
+    <property name="length" value="1"/>
+   </properties>
+  </tile>
+  <tile id="10725">
    <properties>
     <property name="length" value="1"/>
    </properties>
@@ -33059,12 +33149,14 @@
   </tile>
   <tile id="10866">
    <properties>
-    <property name="length" value="1"/>
+    <property name="delay" value="100"/>
+    <property name="length" value="2"/>
    </properties>
   </tile>
-  <tile id="10867">
+  <tile id="10868">
    <properties>
-    <property name="length" value="1"/>
+    <property name="delay" value="100"/>
+    <property name="length" value="2"/>
    </properties>
   </tile>
   <tile id="10902">
@@ -38187,21 +38279,25 @@
   <tile id="12240">
    <properties>
     <property name="length" value="1"/>
+    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="12241">
    <properties>
     <property name="length" value="1"/>
+    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="12242">
    <properties>
     <property name="length" value="1"/>
+    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="12243">
    <properties>
     <property name="length" value="1"/>
+    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="12244">
@@ -47291,21 +47387,25 @@
   <tile id="14452">
    <properties>
     <property name="length" value="1"/>
+    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="14453">
    <properties>
     <property name="length" value="1"/>
+    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="14454">
    <properties>
     <property name="length" value="1"/>
+    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="14455">
    <properties>
     <property name="length" value="1"/>
+    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="14457">
@@ -74271,6 +74371,21 @@
     <property name="type" value="m88ngravityseeds"/>
    </properties>
   </tile>
+  <tile id="117">
+   <properties>
+    <property name="type" value="m88nruck"/>
+   </properties>
+  </tile>
+  <tile id="118">
+   <properties>
+    <property name="type" value="m88nruck2"/>
+   </properties>
+  </tile>
+  <tile id="119">
+   <properties>
+    <property name="type" value="m88nruck3"/>
+   </properties>
+  </tile>
   <tile id="120">
    <properties>
     <property name="type" value="EYEBALL"/>
@@ -74284,6 +74399,16 @@
   <tile id="122">
    <properties>
     <property name="type" value="GREYPOTION"/>
+   </properties>
+  </tile>
+  <tile id="138">
+   <properties>
+    <property name="type" value="m88nmedic"/>
+   </properties>
+  </tile>
+  <tile id="139">
+   <properties>
+    <property name="type" value="m88nmedic2"/>
    </properties>
   </tile>
   <tile id="140">
@@ -205033,13 +205158,6 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="6103"/>
-   <tile gid="6104"/>
-   <tile gid="6105"/>
-   <tile gid="6106"/>
-   <tile gid="6107"/>
-   <tile gid="6108"/>
-   <tile gid="6109"/>
    <tile/>
    <tile/>
    <tile/>
@@ -205205,13 +205323,6 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="6241"/>
-   <tile gid="6242"/>
-   <tile gid="6243"/>
-   <tile gid="6244"/>
-   <tile gid="6245"/>
-   <tile gid="6246"/>
-   <tile gid="6247"/>
    <tile/>
    <tile/>
    <tile/>
@@ -205377,13 +205488,6 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="6379"/>
-   <tile gid="6380"/>
-   <tile gid="6381"/>
-   <tile gid="6382"/>
-   <tile gid="6383"/>
-   <tile gid="6384"/>
-   <tile gid="6385"/>
    <tile/>
    <tile/>
    <tile/>
@@ -205549,13 +205653,6 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="6517"/>
-   <tile gid="6518"/>
-   <tile gid="6519"/>
-   <tile gid="6520"/>
-   <tile gid="6521"/>
-   <tile gid="6522"/>
-   <tile gid="6523"/>
    <tile/>
    <tile/>
    <tile/>
@@ -205719,17 +205816,6 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="19781"/>
-   <tile gid="19782"/>
-   <tile gid="6655"/>
-   <tile gid="6656"/>
-   <tile gid="6657"/>
-   <tile gid="6658"/>
-   <tile gid="6659"/>
-   <tile gid="6660"/>
-   <tile gid="6661"/>
-   <tile gid="19782"/>
-   <tile gid="19783"/>
    <tile/>
    <tile/>
    <tile/>
@@ -205891,17 +205977,6 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="19919"/>
-   <tile gid="19074"/>
-   <tile gid="19075"/>
-   <tile gid="19076"/>
-   <tile gid="6795"/>
-   <tile gid="6524"/>
-   <tile gid="6797"/>
-   <tile gid="19074"/>
-   <tile gid="19075"/>
-   <tile gid="19076"/>
-   <tile gid="19921"/>
    <tile/>
    <tile/>
    <tile/>
@@ -206063,17 +206138,6 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="19919"/>
-   <tile gid="19212"/>
-   <tile gid="19213"/>
-   <tile gid="19214"/>
-   <tile gid="6932"/>
-   <tile gid="6662"/>
-   <tile gid="6938"/>
-   <tile gid="19212"/>
-   <tile gid="19213"/>
-   <tile gid="19214"/>
-   <tile gid="19921"/>
    <tile/>
    <tile/>
    <tile/>
@@ -206235,17 +206299,6 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="19919"/>
-   <tile gid="19212"/>
-   <tile gid="19213"/>
-   <tile gid="19214"/>
-   <tile gid="7070"/>
-   <tile gid="6800"/>
-   <tile gid="7076"/>
-   <tile gid="19212"/>
-   <tile gid="19213"/>
-   <tile gid="19214"/>
-   <tile gid="19921"/>
    <tile/>
    <tile/>
    <tile/>
@@ -206407,17 +206460,6 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="19919"/>
-   <tile gid="19212"/>
-   <tile gid="19213"/>
-   <tile gid="19213"/>
-   <tile gid="19213"/>
-   <tile gid="19213"/>
-   <tile gid="19213"/>
-   <tile gid="19213"/>
-   <tile gid="19213"/>
-   <tile gid="19214"/>
-   <tile gid="19921"/>
    <tile/>
    <tile/>
    <tile/>
@@ -206579,17 +206621,6 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="19919"/>
-   <tile gid="19350"/>
-   <tile gid="19351"/>
-   <tile gid="19351"/>
-   <tile gid="19351"/>
-   <tile gid="19351"/>
-   <tile gid="19351"/>
-   <tile gid="19351"/>
-   <tile gid="19351"/>
-   <tile gid="19352"/>
-   <tile gid="19921"/>
    <tile/>
    <tile/>
    <tile/>
@@ -206751,17 +206782,111 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="20057"/>
-   <tile gid="20058"/>
-   <tile gid="20058"/>
-   <tile gid="20058"/>
-   <tile gid="20059"/>
    <tile/>
-   <tile gid="20057"/>
-   <tile gid="20058"/>
-   <tile gid="20058"/>
-   <tile gid="20058"/>
-   <tile gid="20059"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
    <tile/>
    <tile/>
    <tile/>
@@ -609334,19 +609459,19 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="19081"/>
+   <tile gid="19082"/>
+   <tile gid="19082"/>
+   <tile gid="19082"/>
+   <tile gid="19083"/>
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="19081"/>
+   <tile gid="19082"/>
+   <tile gid="19082"/>
+   <tile gid="19082"/>
+   <tile gid="19083"/>
    <tile/>
    <tile/>
    <tile/>
@@ -609506,19 +609631,19 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="19219"/>
+   <tile gid="19220"/>
+   <tile gid="19220"/>
+   <tile gid="19220"/>
+   <tile gid="19221"/>
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="19224"/>
+   <tile gid="19220"/>
+   <tile gid="19220"/>
+   <tile gid="19220"/>
+   <tile gid="19221"/>
    <tile/>
    <tile/>
    <tile/>
@@ -609678,19 +609803,19 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="19219"/>
+   <tile gid="19220"/>
+   <tile/>
+   <tile gid="19220"/>
+   <tile gid="19221"/>
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="19224"/>
+   <tile gid="19220"/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="19220"/>
+   <tile gid="19221"/>
    <tile/>
    <tile/>
    <tile/>
@@ -609850,19 +609975,19 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="19219"/>
+   <tile gid="19220"/>
    <tile/>
+   <tile gid="19220"/>
+   <tile gid="19360"/>
+   <tile gid="19361"/>
+   <tile gid="19361"/>
+   <tile gid="19361"/>
+   <tile gid="19362"/>
+   <tile gid="19220"/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="19220"/>
+   <tile gid="19221"/>
    <tile/>
    <tile/>
    <tile/>
@@ -610022,19 +610147,19 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="19219"/>
+   <tile gid="19220"/>
    <tile/>
+   <tile gid="19220"/>
+   <tile gid="19220"/>
+   <tile gid="19220"/>
+   <tile gid="19220"/>
+   <tile gid="19220"/>
+   <tile gid="19220"/>
+   <tile gid="19220"/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="19220"/>
+   <tile gid="19221"/>
    <tile/>
    <tile/>
    <tile/>
@@ -610194,6 +610319,8 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="19219"/>
+   <tile gid="19220"/>
    <tile/>
    <tile/>
    <tile/>
@@ -610203,10 +610330,8 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="19220"/>
+   <tile gid="19221"/>
    <tile/>
    <tile/>
    <tile/>
@@ -610366,19 +610491,19 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="19219"/>
+   <tile gid="19220"/>
+   <tile gid="19220"/>
+   <tile gid="19220"/>
+   <tile gid="19220"/>
+   <tile gid="19220"/>
+   <tile gid="19220"/>
+   <tile gid="19220"/>
+   <tile gid="19220"/>
+   <tile gid="19220"/>
+   <tile gid="19220"/>
+   <tile gid="19220"/>
+   <tile gid="19221"/>
    <tile/>
    <tile/>
    <tile/>
@@ -610538,19 +610663,19 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="19357"/>
+   <tile gid="19358"/>
+   <tile gid="19358"/>
+   <tile gid="19358"/>
+   <tile gid="19358"/>
+   <tile gid="19358"/>
+   <tile gid="19358"/>
+   <tile gid="19358"/>
+   <tile gid="19358"/>
+   <tile gid="19358"/>
+   <tile gid="19358"/>
+   <tile gid="19358"/>
+   <tile gid="19359"/>
    <tile/>
    <tile/>
    <tile/>
@@ -695165,21 +695290,21 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="20810"/>
+   <tile gid="20814"/>
+   <tile gid="20815"/>
+   <tile gid="20537"/>
+   <tile gid="20674"/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="20536"/>
+   <tile gid="20812"/>
+   <tile gid="20816"/>
+   <tile gid="20817"/>
+   <tile gid="20813"/>
    <tile/>
    <tile/>
    <tile/>
@@ -695337,6 +695462,8 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="20948"/>
+   <tile gid="21367"/>
    <tile/>
    <tile/>
    <tile/>
@@ -695347,11 +695474,9 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="21506"/>
+   <tile gid="21507"/>
+   <tile gid="20948"/>
    <tile/>
    <tile/>
    <tile/>
@@ -695509,21 +695634,21 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="21086"/>
+   <tile/>
+   <tile gid="19074"/>
+   <tile gid="19075"/>
+   <tile gid="19076"/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="19074"/>
+   <tile gid="19075"/>
+   <tile gid="19076"/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="21086"/>
    <tile/>
    <tile/>
    <tile/>
@@ -695681,21 +695806,21 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="20948"/>
+   <tile/>
+   <tile gid="19212"/>
+   <tile gid="19185"/>
+   <tile gid="19214"/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="19212"/>
+   <tile gid="19185"/>
+   <tile gid="19214"/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="20948"/>
    <tile/>
    <tile/>
    <tile/>
@@ -695832,6 +695957,454 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="21086"/>
+   <tile/>
+   <tile gid="19212"/>
+   <tile gid="19185"/>
+   <tile gid="19214"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="19212"/>
+   <tile gid="19185"/>
+   <tile gid="19214"/>
+   <tile/>
+   <tile gid="21086"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="20948"/>
+   <tile/>
+   <tile gid="19350"/>
+   <tile gid="19351"/>
+   <tile gid="19078"/>
+   <tile gid="19351"/>
+   <tile gid="19351"/>
+   <tile gid="19351"/>
+   <tile gid="19351"/>
+   <tile gid="19351"/>
+   <tile gid="19078"/>
+   <tile gid="19351"/>
+   <tile gid="19352"/>
+   <tile/>
+   <tile gid="20948"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="20948"/>
+   <tile/>
+   <tile gid="19212"/>
+   <tile gid="19185"/>
+   <tile gid="19353"/>
+   <tile gid="19075"/>
+   <tile gid="19075"/>
+   <tile gid="19075"/>
+   <tile gid="19075"/>
+   <tile gid="19075"/>
+   <tile gid="19355"/>
+   <tile gid="19185"/>
+   <tile gid="19214"/>
+   <tile/>
+   <tile gid="20948"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="21086"/>
+   <tile gid="21502"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="20540"/>
+   <tile/>
+   <tile gid="20541"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="21369"/>
+   <tile gid="21086"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="21086"/>
+   <tile/>
+   <tile gid="19212"/>
+   <tile gid="19185"/>
+   <tile gid="19185"/>
+   <tile gid="19185"/>
+   <tile gid="19185"/>
+   <tile gid="19185"/>
+   <tile gid="19185"/>
+   <tile gid="19185"/>
+   <tile gid="19185"/>
+   <tile gid="19185"/>
+   <tile gid="19214"/>
+   <tile/>
+   <tile gid="21086"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="20535"/>
+   <tile gid="20536"/>
+   <tile gid="20536"/>
+   <tile gid="20537"/>
+   <tile gid="20675"/>
+   <tile gid="20676"/>
+   <tile gid="20678"/>
+   <tile/>
+   <tile gid="20679"/>
+   <tile gid="20675"/>
+   <tile gid="20676"/>
+   <tile gid="20537"/>
+   <tile gid="20536"/>
+   <tile gid="20536"/>
+   <tile gid="20538"/>
    <tile/>
    <tile/>
    <tile/>
@@ -696280,454 +696853,6 @@
    <tile gid="20536"/>
    <tile gid="20536"/>
    <tile gid="20538"/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
    <tile/>
    <tile/>
    <tile/>
@@ -780485,6 +780610,454 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="6103"/>
+   <tile gid="6104"/>
+   <tile gid="6105"/>
+   <tile gid="6106"/>
+   <tile gid="6107"/>
+   <tile gid="6108"/>
+   <tile gid="6109"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="6517"/>
+   <tile gid="6518"/>
+   <tile gid="6519"/>
+   <tile gid="6520"/>
+   <tile gid="6521"/>
+   <tile gid="6522"/>
+   <tile gid="6523"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="6241"/>
+   <tile gid="6242"/>
+   <tile gid="6243"/>
+   <tile gid="6244"/>
+   <tile gid="6245"/>
+   <tile gid="6246"/>
+   <tile gid="6247"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="6655"/>
+   <tile gid="6656"/>
+   <tile gid="6657"/>
+   <tile gid="6658"/>
+   <tile gid="6659"/>
+   <tile gid="6660"/>
+   <tile gid="6661"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="6379"/>
+   <tile gid="6380"/>
+   <tile gid="6381"/>
+   <tile gid="6382"/>
+   <tile gid="6383"/>
+   <tile gid="6384"/>
+   <tile gid="6385"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="6794"/>
+   <tile gid="6795"/>
+   <tile gid="6524"/>
+   <tile gid="6797"/>
+   <tile gid="6798"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
    <tile/>
    <tile/>
    <tile/>
@@ -780623,9 +781196,9 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="6937"/>
+   <tile gid="6662"/>
+   <tile gid="6938"/>
    <tile/>
    <tile/>
    <tile/>
@@ -780795,9 +781368,9 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="7075"/>
+   <tile gid="6800"/>
+   <tile gid="7076"/>
    <tile/>
    <tile/>
    <tile/>
@@ -781073,7 +781646,7 @@
    <tile/>
    <tile gid="6937"/>
    <tile gid="6662"/>
-   <tile gid="6938"/>
+   <tile gid="6936"/>
    <tile/>
    <tile/>
    <tile/>
@@ -781245,455 +781818,7 @@
    <tile/>
    <tile gid="7075"/>
    <tile gid="6800"/>
-   <tile gid="7076"/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="7074"/>
    <tile/>
    <tile/>
    <tile/>
@@ -954903,7 +955028,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="33"/>
    <tile/>
    <tile/>
    <tile/>
@@ -1473640,9 +1473765,9 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="10583"/>
+   <tile gid="10584"/>
+   <tile gid="10585"/>
    <tile/>
    <tile/>
    <tile/>
@@ -1473785,9 +1473910,9 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="10586"/>
+   <tile gid="10587"/>
+   <tile gid="10588"/>
    <tile/>
    <tile/>
    <tile/>
@@ -1473812,9 +1473937,9 @@
    <tile gid="12923"/>
    <tile gid="13892"/>
    <tile gid="13893"/>
-   <tile gid="12923"/>
-   <tile/>
-   <tile/>
+   <tile gid="10721"/>
+   <tile gid="10722"/>
+   <tile gid="10723"/>
    <tile/>
    <tile/>
    <tile/>
@@ -1473954,12 +1474079,12 @@
    <tile gid="12413"/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="12972"/>
    <tile gid="13109"/>
    <tile gid="13110"/>
-   <tile gid="12972"/>
-   <tile/>
-   <tile/>
+   <tile gid="10724"/>
+   <tile gid="10725"/>
+   <tile gid="10726"/>
    <tile gid="15035"/>
    <tile/>
    <tile gid="15036"/>
@@ -1474138,7 +1474263,7 @@
    <tile/>
    <tile gid="15173"/>
    <tile/>
-   <tile/>
+   <tile gid="11957"/>
    <tile/>
    <tile/>
    <tile/>
@@ -1474310,7 +1474435,7 @@
    <tile/>
    <tile gid="15311"/>
    <tile/>
-   <tile/>
+   <tile gid="12095"/>
    <tile/>
    <tile/>
    <tile/>
@@ -1474472,9 +1474597,9 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="13379"/>
-   <tile gid="13380"/>
-   <tile gid="13381"/>
+   <tile/>
+   <tile/>
+   <tile/>
    <tile/>
    <tile/>
    <tile/>
@@ -1474644,9 +1474769,9 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="13517"/>
-   <tile gid="13518"/>
-   <tile gid="13519"/>
+   <tile gid="13379"/>
+   <tile gid="13380"/>
+   <tile gid="13381"/>
    <tile/>
    <tile/>
    <tile gid="12940"/>
@@ -1474816,9 +1474941,9 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="13241"/>
-   <tile gid="13242"/>
-   <tile gid="13243"/>
+   <tile gid="13517"/>
+   <tile gid="13518"/>
+   <tile gid="13519"/>
    <tile/>
    <tile/>
    <tile gid="13078"/>
@@ -1474988,9 +1475113,9 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="13241"/>
+   <tile gid="13242"/>
+   <tile gid="13243"/>
    <tile/>
    <tile/>
    <tile gid="13216"/>
@@ -1475356,8 +1475481,8 @@
    <tile gid="12795"/>
    <tile gid="12795"/>
    <tile/>
-   <tile gid="10865"/>
-   <tile gid="10866"/>
+   <tile gid="10867"/>
+   <tile gid="10869"/>
    <tile/>
    <tile gid="11420"/>
    <tile/>
@@ -1559816,7 +1559941,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="12923"/>
    <tile/>
    <tile/>
    <tile/>
@@ -1560649,7 +1560774,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="12970"/>
+   <tile/>
    <tile/>
    <tile/>
    <tile/>
@@ -1560821,7 +1560946,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="12970"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2758924,7 +2759049,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="21761"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2764179,7 +2764304,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="21774"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2764548,10 +2764673,10 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="21805"/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="21771"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2764726,7 +2764851,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="21786"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2765247,7 +2765372,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="21785"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2765419,7 +2765544,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="21806"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2778460,6 +2778585,11 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="21779"/>
+   <tile gid="21780"/>
+   <tile/>
+   <tile gid="21781"/>
+   <tile gid="21782"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2778475,16 +2778605,11 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="21779"/>
+   <tile gid="21780"/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="21781"/>
+   <tile gid="21782"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2782418,6 +2782543,7 @@
    <tile/>
    <tile gid="21779"/>
    <tile gid="21780"/>
+   <tile/>
    <tile gid="21781"/>
    <tile gid="21782"/>
    <tile/>
@@ -2782435,12 +2782561,11 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="21779"/>
+   <tile gid="21780"/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="21781"/>
+   <tile gid="21782"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2827055,6 +2827180,27 @@
     <property name="items" value="GOLD5,m88nworm,m88ngrub,m88nsnail"/>
    </properties>
   </object>
+  <object id="1364" name="Treasure Chest" x="1232" y="3776" width="16" height="16">
+   <properties>
+    <property name="chances" value="GOLD5:40,m88nworm:30,m88ngrub:20,m88nsnail:10"/>
+    <property name="delay" value="6000"/>
+    <property name="items" value="GOLD5,m88nworm,m88ngrub,m88nsnail"/>
+   </properties>
+  </object>
+  <object id="1369" name="Treasure Chest" x="1488" y="2304" width="16" height="16">
+   <properties>
+    <property name="chances" value="GOLD3:50,GOLD4:20,GOLD5:10,m88nmap:1,movieglasses:1,battery:1,gameboy:10,hardwallet:1"/>
+    <property name="delay" value="8000"/>
+    <property name="items" value="GOLD3,GOLD4,GOLD5,m88nmap,movieglasses,battery,gameboy,hardwallet"/>
+   </properties>
+  </object>
+  <object id="1370" name="Treasure Chest" x="1936" y="2304" width="16" height="16">
+   <properties>
+    <property name="chances" value="GOLD3:50,GOLD4:20,GOLD5:10,m88nmap:1,movieglasses:1,battery:1,gameboy:10,hardwallet:1"/>
+    <property name="delay" value="8000"/>
+    <property name="items" value="GOLD3,GOLD4,GOLD5,m88nmap,movieglasses,battery,gameboy,hardwallet"/>
+   </properties>
+  </object>
  </objectgroup>
  <objectgroup id="61" name="chestareas"/>
  <objectgroup id="62" name="doors">
@@ -2827907,7 +2828053,7 @@
     <property name="y" value="228"/>
    </properties>
   </object>
-  <object id="1026" name="Tree House Exterior" x="1184" y="3664" width="16" height="16">
+  <object id="1026" name="Model Tree House Exterior" x="1184" y="3664" width="16" height="16">
    <properties>
     <property name="o" value="d"/>
     <property name="x" value="77"/>
@@ -2828155,7 +2828301,7 @@
     <property name="y" value="228"/>
    </properties>
   </object>
-  <object id="1172" name="Tree House Exterior" x="1344" y="3664" width="16" height="16">
+  <object id="1172" name="Cronos Tree House Exterior" x="1344" y="3664" width="16" height="16">
    <properties>
     <property name="o" value="d"/>
     <property name="x" value="11"/>
@@ -2828406,7 +2828552,7 @@
     <property name="y" value="228"/>
    </properties>
   </object>
-  <object id="1312" name="Tree House Exterior" x="1504" y="3664" width="16" height="16">
+  <object id="1312" name="Stollens Tree House Exterior" x="1504" y="3664" width="16" height="16">
    <properties>
     <property name="o" value="d"/>
     <property name="x" value="75"/>
@@ -2828469,6 +2828615,72 @@
     <property name="o" value="d"/>
     <property name="x" value="113"/>
     <property name="y" value="138"/>
+   </properties>
+  </object>
+  <object id="1360" name="Sadies Tree House Interior" x="112" y="1792" width="16" height="16">
+   <properties>
+    <property name="o" value="u"/>
+    <property name="x" value="74"/>
+    <property name="y" value="237"/>
+   </properties>
+  </object>
+  <object id="1363" name="Sadies Tree House Exterior" x="1184" y="3808" width="16" height="16">
+   <properties>
+    <property name="o" value="d"/>
+    <property name="x" value="7"/>
+    <property name="y" value="113"/>
+   </properties>
+  </object>
+  <object id="1365" name="Sadie Arrive" x="112" y="1904" width="16" height="16">
+   <properties>
+    <property name="nft" value="0xa4a778b5c4f1f5d0b26938a886a771cc0c065e152553d71e6161132262820f28"/>
+    <property name="nft_message" value="Sadies Treehouse and Garden"/>
+    <property name="o" value="d"/>
+    <property name="x" value="7"/>
+    <property name="y" value="116"/>
+   </properties>
+  </object>
+  <object id="1366" name="Sadie Leave" x="112" y="1872" width="16" height="16">
+   <properties>
+    <property name="o" value="d"/>
+    <property name="x" value="7"/>
+    <property name="y" value="120"/>
+   </properties>
+  </object>
+  <object id="1371" name="Wallet Monsters Lunaria" x="2160" y="2336" width="16" height="16">
+   <properties>
+    <property name="collection" value="walletmonsters"/>
+    <property name="collection_message" value="Employees and Wallet Monsters Only..."/>
+    <property name="o" value="u"/>
+    <property name="x" value="138"/>
+    <property name="y" value="146"/>
+   </properties>
+  </object>
+  <object id="1373" name="Wallet Monsters Lunaria" x="2192" y="2336" width="16" height="16">
+   <properties>
+    <property name="collection" value="walletmonsters"/>
+    <property name="collection_message" value="Employees and Wallet Monsters Only..."/>
+    <property name="o" value="d"/>
+    <property name="x" value="135"/>
+    <property name="y" value="147"/>
+   </properties>
+  </object>
+  <object id="1374" name="Wallet Monsters Lunaria" x="2080" y="2288" width="16" height="16">
+   <properties>
+    <property name="collection" value="walletmonsters"/>
+    <property name="collection_message" value="Employees and Wallet Monsters Only..."/>
+    <property name="o" value="u"/>
+    <property name="x" value="130"/>
+    <property name="y" value="140"/>
+   </properties>
+  </object>
+  <object id="1375" name="Wallet Monsters Lunaria" x="2080" y="2256" width="16" height="16">
+   <properties>
+    <property name="collection" value="walletmonsters"/>
+    <property name="collection_message" value="Employees and Wallet Monsters Only..."/>
+    <property name="o" value="d"/>
+    <property name="x" value="130"/>
+    <property name="y" value="145"/>
    </properties>
   </object>
  </objectgroup>
@@ -2829168,7 +2829380,7 @@
     <property name="nb" value="2"/>
    </properties>
   </object>
-  <object id="1053" type="m88nkittentabby" x="1152" y="3584" width="96" height="64">
+  <object id="1053" type="m88nkittentabby" x="1152" y="3728" width="96" height="64">
    <properties>
     <property name="nb" value="1"/>
    </properties>
@@ -2829361,6 +2829573,11 @@
   <object id="1342" type="m88nbabyape" x="2048" y="2224" width="80" height="144">
    <properties>
     <property name="nb" value="2"/>
+   </properties>
+  </object>
+  <object id="1367" type="m88npuppyyorkie" x="1152" y="3584" width="96" height="64">
+   <properties>
+    <property name="nb" value="1"/>
    </properties>
   </object>
  </objectgroup>
@@ -3020123,20 +3020340,20 @@
    <tile/>
    <tile/>
    <tile gid="17736"/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
@@ -3020308,7 +3020525,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
@@ -3020467,20 +3020684,20 @@
    <tile/>
    <tile/>
    <tile gid="17736"/>
-   <tile/>
-   <tile/>
-   <tile/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
@@ -3020644,15 +3020861,15 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="17736"/>
    <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
@@ -3020824,7 +3021041,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
@@ -3020996,7 +3021213,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
@@ -3021155,7 +3021372,6 @@
    <tile/>
    <tile/>
    <tile gid="17736"/>
-   <tile/>
    <tile/>
    <tile/>
    <tile/>
@@ -3021169,6 +3021385,7 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
@@ -3021340,7 +3021557,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
@@ -3021499,20 +3021716,20 @@
    <tile/>
    <tile/>
    <tile gid="17736"/>
-   <tile/>
-   <tile/>
-   <tile/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="17736"/>
    <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
@@ -3021671,20 +3021888,20 @@
    <tile/>
    <tile/>
    <tile gid="17736"/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
@@ -3021848,7 +3022065,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
@@ -3025065,13 +3025282,13 @@
    <tile/>
    <tile/>
    <tile gid="17736"/>
-   <tile gid="17736"/>
-   <tile gid="17736"/>
-   <tile gid="17736"/>
-   <tile gid="17736"/>
-   <tile gid="17736"/>
-   <tile gid="17736"/>
-   <tile gid="17736"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
    <tile gid="17736"/>
    <tile gid="17736"/>
    <tile/>
@@ -3025393,22 +3025610,9 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="17736"/>
-   <tile gid="17736"/>
-   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile gid="17736"/>
-   <tile gid="17736"/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
@@ -3025421,135 +3025625,14 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
    <tile gid="17736"/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile gid="593"/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile gid="593"/>
-   <tile/>
-   <tile gid="17736"/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile gid="17736"/>
-   <tile/>
    <tile/>
    <tile gid="17736"/>
    <tile gid="17736"/>
+   <tile/>
    <tile gid="17736"/>
    <tile gid="17736"/>
+   <tile/>
    <tile gid="17736"/>
    <tile gid="17736"/>
    <tile/>
@@ -3025563,44 +3025646,6 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile gid="17736"/>
-   <tile gid="17736"/>
-   <tile gid="17736"/>
-   <tile/>
-   <tile/>
-   <tile gid="17736"/>
-   <tile gid="17736"/>
-   <tile gid="17736"/>
-   <tile/>
-   <tile/>
-   <tile gid="17736"/>
-   <tile gid="17736"/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile gid="17736"/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile gid="17736"/>
-   <tile gid="17736"/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile gid="17736"/>
-   <tile gid="17736"/>
    <tile/>
    <tile gid="17736"/>
    <tile/>
@@ -3025688,6 +3025733,178 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="17736"/>
+   <tile/>
+   <tile/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile/>
+   <tile/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile/>
+   <tile/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="17736"/>
+   <tile/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile/>
+   <tile gid="17736"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="593"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile gid="593"/>
+   <tile/>
+   <tile gid="17736"/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
+   <tile/>
    <tile gid="17736"/>
    <tile gid="17736"/>
    <tile gid="17736"/>
@@ -3025737,28 +3025954,28 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
+   <tile gid="17736"/>
+   <tile/>
+   <tile gid="17736"/>
+   <tile/>
+   <tile/>
+   <tile gid="17736"/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile/>
    <tile gid="17736"/>
    <tile/>
    <tile gid="17736"/>
-   <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile gid="17736"/>
    <tile gid="17736"/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile gid="17736"/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
    <tile/>
    <tile gid="17736"/>
    <tile gid="17736"/>
@@ -3025925,13 +3026142,13 @@
    <tile/>
    <tile/>
    <tile gid="17736"/>
-   <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile gid="17736"/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="17736"/>
    <tile gid="17736"/>
    <tile gid="17736"/>
    <tile gid="17736"/>
@@ -3026100,7 +3026317,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="17736"/>
+   <tile/>
    <tile/>
    <tile/>
    <tile/>
@@ -3026621,8 +3026838,8 @@
    <tile/>
    <tile/>
    <tile gid="17736"/>
-   <tile gid="17736"/>
    <tile/>
+   <tile gid="17736"/>
    <tile/>
    <tile/>
    <tile gid="17736"/>
@@ -3087512,10 +3087729,10 @@
     <property name="promptAnchor" value="95.5,137"/>
    </properties>
   </object>
-  <object id="1333" name="Pocket Pool" x="1776" y="2256" width="48" height="16">
+  <object id="1333" name="Pocket Pool" x="1776" y="2272" width="48" height="16">
    <properties>
     <property name="minigame" value="pocketpool"/>
-    <property name="promptAnchor" value="112.5,139.5"/>
+    <property name="promptAnchor" value="112.5,140.5"/>
    </properties>
   </object>
   <object id="1334" name="Lucky Funkz" x="1920" y="2240" width="16" height="16">
@@ -3087947,103 +3088164,103 @@
   </object>
   <object id="1193" name="Torch copy copy" x="1448" y="2200" width="128" height="128">
    <properties>
-    <property name="color" value="0,51,255" />
-    <property name="glowIntensity" value="0.5" />
-    <property name="intensity" value="0.8" />
-    <property name="radius" value="2" />
-    <property name="shadow" value="0.8" />
+    <property name="color" value="0,51,255"/>
+    <property name="glowIntensity" value="0.5"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="2"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1194" name="Torch copy copy copy" x="1464" y="2216" width="128" height="128">
    <properties>
-    <property name="color" value="255,0,0" />
-    <property name="glowIntensity" value="0.5" />
-    <property name="intensity" value="0.8" />
-    <property name="radius" value="2" />
-    <property name="shadow" value="0.8" />
+    <property name="color" value="255,0,0"/>
+    <property name="glowIntensity" value="0.5"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="2"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1195" name="Torch copy copy copy" x="1480" y="2200" width="128" height="128">
    <properties>
-    <property name="color" value="0,255,17" />
-    <property name="glowIntensity" value="0.5" />
-    <property name="intensity" value="0.8" />
-    <property name="radius" value="2" />
-    <property name="shadow" value="0.8" />
+    <property name="color" value="0,255,17"/>
+    <property name="glowIntensity" value="0.5"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="2"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1196" name="Torch copy copy copy" x="1624" y="2120" width="128" height="128">
    <properties>
-    <property name="color" value="0,213,255" />
-    <property name="glowIntensity" value="0.5" />
-    <property name="intensity" value="0.8" />
-    <property name="radius" value="4" />
-    <property name="shadow" value="0.8" />
+    <property name="color" value="0,213,255"/>
+    <property name="glowIntensity" value="0.5"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="4"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1197" name="Torch copy copy copy" x="1784" y="2136" width="128" height="128">
    <properties>
-    <property name="color" value="255,234,0" />
-    <property name="glowIntensity" value="0.5" />
-    <property name="intensity" value="0.8" />
-    <property name="radius" value="1" />
-    <property name="shadow" value="0.8" />
+    <property name="color" value="255,234,0"/>
+    <property name="glowIntensity" value="0.5"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="1"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1198" name="Torch copy copy copy copy" x="1464" y="2136" width="128" height="128">
    <properties>
-    <property name="color" value="255,136,0" />
-    <property name="glowIntensity" value="0.5" />
-    <property name="intensity" value="0.8" />
-    <property name="radius" value="1" />
-    <property name="shadow" value="0.8" />
+    <property name="color" value="255,136,0"/>
+    <property name="glowIntensity" value="0.5"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="1"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1199" name="Torch copy copy copy copy" x="1496" y="2136" width="128" height="128">
    <properties>
-    <property name="color" value="140,0,255" />
-    <property name="glowIntensity" value="0.5" />
-    <property name="intensity" value="0.8" />
-    <property name="radius" value="1" />
-    <property name="shadow" value="0.8" />
+    <property name="color" value="140,0,255"/>
+    <property name="glowIntensity" value="0.5"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="1"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1200" name="Torch copy copy copy copy copy" x="1528" y="2136" width="128" height="128">
    <properties>
-    <property name="color" value="255,0,234" />
-    <property name="glowIntensity" value="0.5" />
-    <property name="intensity" value="0.8" />
-    <property name="radius" value="1" />
-    <property name="shadow" value="0.8" />
+    <property name="color" value="255,0,234"/>
+    <property name="glowIntensity" value="0.5"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="1"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1201" name="Torch copy copy copy copy" x="1848" y="2136" width="128" height="128">
    <properties>
-    <property name="color" value="0,238,255" />
-    <property name="glowIntensity" value="0.5" />
-    <property name="intensity" value="0.8" />
-    <property name="radius" value="1" />
-    <property name="shadow" value="0.8" />
+    <property name="color" value="0,238,255"/>
+    <property name="glowIntensity" value="0.5"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="1"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1202" name="Torch copy copy copy copy" x="1816" y="2136" width="128" height="128">
    <properties>
-    <property name="color" value="255,0,221" />
-    <property name="glowIntensity" value="0.5" />
-    <property name="intensity" value="0.8" />
-    <property name="radius" value="1" />
-    <property name="shadow" value="0.8" />
+    <property name="color" value="255,0,221"/>
+    <property name="glowIntensity" value="0.5"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="1"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1250" name="Torch copy" x="1240" y="3512" width="128" height="128">
    <properties>
@@ -3088567,85 +3088784,115 @@
   </object>
   <object id="1347" name="Torch copy copy copy copy copy copy" x="2216" y="2120" width="128" height="128">
    <properties>
-    <property name="color" value="255,0,234" />
-    <property name="glowIntensity" value="0.5" />
-    <property name="intensity" value="0.8" />
-    <property name="radius" value="1" />
-    <property name="shadow" value="0.8" />
+    <property name="color" value="255,0,234"/>
+    <property name="glowIntensity" value="0.5"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="1"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1348" name="Torch copy copy copy copy copy" x="2248" y="2120" width="128" height="128">
    <properties>
-    <property name="color" value="140,0,255" />
-    <property name="glowIntensity" value="0.5" />
-    <property name="intensity" value="0.8" />
-    <property name="radius" value="1" />
-    <property name="shadow" value="0.8" />
+    <property name="color" value="140,0,255"/>
+    <property name="glowIntensity" value="0.5"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="1"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1349" name="Torch copy copy copy copy copy" x="2280" y="2120" width="128" height="128">
    <properties>
-    <property name="color" value="255,136,0" />
-    <property name="glowIntensity" value="0.5" />
-    <property name="intensity" value="0.8" />
-    <property name="radius" value="1" />
-    <property name="shadow" value="0.8" />
+    <property name="color" value="255,136,0"/>
+    <property name="glowIntensity" value="0.5"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="1"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1350" name="Torch copy copy copy copy" x="2120" y="2104" width="128" height="128">
    <properties>
-    <property name="color" value="255,0,0" />
-    <property name="glowIntensity" value="0.5" />
-    <property name="intensity" value="0.8" />
-    <property name="radius" value="2" />
-    <property name="shadow" value="0.8" />
+    <property name="color" value="255,0,0"/>
+    <property name="glowIntensity" value="0.5"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="2"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1351" name="Torch copy copy copy copy" x="2168" y="2104" width="128" height="128">
    <properties>
-    <property name="color" value="255,0,0" />
-    <property name="glowIntensity" value="0.5" />
-    <property name="intensity" value="0.8" />
-    <property name="radius" value="2" />
-    <property name="shadow" value="0.8" />
+    <property name="color" value="255,0,0"/>
+    <property name="glowIntensity" value="0.5"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="2"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1352" name="Torch copy copy copy copy" x="2120" y="2248" width="128" height="128">
    <properties>
-    <property name="color" value="255,234,0" />
-    <property name="glowIntensity" value="0.5" />
-    <property name="intensity" value="0.8" />
-    <property name="radius" value="2" />
-    <property name="shadow" value="0.8" />
+    <property name="color" value="255,234,0"/>
+    <property name="glowIntensity" value="0.5"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="2"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1353" name="Torch copy copy copy copy copy" x="2264" y="2280" width="128" height="128">
    <properties>
-    <property name="color" value="255,234,0" />
-    <property name="glowIntensity" value="0.3" />
-    <property name="intensity" value="0.7" />
-    <property name="radius" value="3" />
-    <property name="shadow" value="0.8" />
+    <property name="color" value="255,234,0"/>
+    <property name="glowIntensity" value="0.3"/>
+    <property name="intensity" value="0.7"/>
+    <property name="radius" value="3"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1354" name="Torch copy copy copy copy copy" x="2008" y="2120" width="128" height="128">
    <properties>
-    <property name="color" value="255,0,221" />
-    <property name="glowIntensity" value="0.5" />
-    <property name="intensity" value="0.8" />
-    <property name="radius" value="2" />
-    <property name="shadow" value="0.8" />
+    <property name="color" value="255,0,221"/>
+    <property name="glowIntensity" value="0.5"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="2"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1355" name="Torch copy copy copy copy" x="2040" y="2120" width="128" height="128">
+   <properties>
+    <property name="color" value="0,255,17"/>
+    <property name="glowIntensity" value="0.5"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="2"/>
+    <property name="shadow" value="0.8"/>
+   </properties>
+   <ellipse/>
+  </object>
+  <object id="1356" name="Torch copy copy copy copy copy" x="1976" y="2120" width="128" height="128">
+   <properties>
+    <property name="color" value="0,238,255"/>
+    <property name="glowIntensity" value="0.5"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="2"/>
+    <property name="shadow" value="0.8"/>
+   </properties>
+   <ellipse/>
+  </object>
+  <object id="1357" name="Torch copy copy copy copy copy" x="2072" y="2120" width="128" height="128">
+   <properties>
+    <property name="color" value="255,136,0"/>
+    <property name="glowIntensity" value="0.5"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="2"/>
+    <property name="shadow" value="0.8"/>
+   </properties>
+   <ellipse/>
+  </object>
+  <object id="1376" name="Torch copy copy copy copy copy" x="2184" y="2104" width="128" height="128">
    <properties>
     <property name="color" value="0,255,17" />
     <property name="glowIntensity" value="0.5" />
@@ -3088655,19 +3088902,9 @@
    </properties>
    <ellipse />
   </object>
-  <object id="1356" name="Torch copy copy copy copy copy" x="1976" y="2120" width="128" height="128">
+  <object id="1377" name="Torch copy copy copy copy copy" x="1752" y="2120" width="128" height="128">
    <properties>
-    <property name="color" value="0,238,255" />
-    <property name="glowIntensity" value="0.5" />
-    <property name="intensity" value="0.8" />
-    <property name="radius" value="2" />
-    <property name="shadow" value="0.8" />
-   </properties>
-   <ellipse />
-  </object>
-  <object id="1357" name="Torch copy copy copy copy copy" x="2072" y="2120" width="128" height="128">
-   <properties>
-    <property name="color" value="255,136,0" />
+    <property name="color" value="0,255,17" />
     <property name="glowIntensity" value="0.5" />
     <property name="intensity" value="0.8" />
     <property name="radius" value="2" />
