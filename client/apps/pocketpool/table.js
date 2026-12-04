@@ -3,8 +3,10 @@ window.createPoolPainter = function (canvas, pool) {
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
     const board = document.querySelector('#table-art'), balls = document.querySelector('#ball-art');
+    const rollingBalls = window.PoolBallRenderer.create(balls, pool.radius);
     const {left, right, top, bottom} = pool.table;
-    return function draw(game, angle, power, cueStyle = 'solid') {
+    function draw(game, angle, power, cueStyle = 'solid') {
+        rollingBalls.track(game);
         ctx.clearRect(0,0,canvas.width,canvas.height);
         if (board.naturalWidth) ctx.drawImage(board,0,0,canvas.width,canvas.height);
         const cue = game.balls[0];
@@ -32,7 +34,10 @@ window.createPoolPainter = function (canvas, pool) {
             const x = Math.round(ball.x) - 12, y = Math.round(ball.y) - 12;
             ctx.fillStyle = '#112a2499';
             ctx.beginPath(); ctx.ellipse(x+13, y+18, 9, 5, 0, 0, Math.PI*2); ctx.fill();
-            ctx.drawImage(balls, ball.id*24, 0, 24, 24, x, y, 24, 24);
+            rollingBalls.paint(ctx, ball);
         }
-    };
+    }
+    draw.track = rollingBalls.track;
+    draw.replace = rollingBalls.replace;
+    return draw;
 };

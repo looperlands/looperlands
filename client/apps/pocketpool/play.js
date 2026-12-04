@@ -129,6 +129,7 @@
         const before = game.balls.filter(b => b.sunk).length;
         while (remainder >= pool.step && game.phase === 'rolling') {
             pool.tick(game, sound.play);
+            draw.track(game);
             remainder -= pool.step;
         }
         if (game.balls.filter(b => b.sunk).length > before) sync();
@@ -195,6 +196,7 @@
             if (!practice) practice = {game, angle, power:power.value, run};
             cancelAnimationFrame(animation);
             const newRack = seating !== 'match' || rematch;
+            if (!newRack) draw.replace(game, payload.game);
             seating = 'match';
             ({game, seat, revision} = payload);
             cpuOpponent = !!payload.cpu;
