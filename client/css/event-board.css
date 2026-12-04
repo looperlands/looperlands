@@ -206,7 +206,8 @@
     .game-events .ev-content {padding: 12px;}
     .game-events .ev-hero {padding: 10px 12px; margin-bottom: 9px;}
     .game-events .ev-hero .ev-emblem {width: 48px; height: 48px;}
-    .game-events .ev-footer small {font-size: 11px;}
+    .game-events .ev-footer small {flex-basis: 120px; font-size: 11px;}
+    .game-events .ev-footer :is(button, a) {flex: 0 1 auto; min-width: min(140px, 100%);}
     .game-events .ev-daily-stats {gap: 12px;}
     .game-events .ev-live {top: 56px; width: min(310px, calc(100vw - 24px)); right: 12px; max-height: calc(100dvh - 150px);}
 }
