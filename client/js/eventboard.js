@@ -24,11 +24,51 @@ define(['jquery', 'mapnames', 'dailyplaycelebration'], function ($, mapNames, Da
     function selectionLabel(value, all) {
         return (Array.isArray(value) ? value : [value]).map(entry => entry === '*' ? all : entry).join(', ');
     }
-    function ruleLabel(rule) {
+    const eventArt = {fishing: 'fish', kill: 'hunt', pvp: 'hunt', tile: 'farm', loot: 'loot', playtime: 'time', activeDays: 'time'};
+
+    function emblem(art) {
+        const icon = node('span', 'ev-emblem ev-art-'+art);
+        icon.setAttribute('aria-hidden', 'true');
+        return icon;
+    }
+
+    function ruleDetails(rule, compact = false) {
+        if (rule.type === 'fishing') {
+            const targets = Array.isArray(rule.target) ? rule.target : [rule.target];
+            const speciesOnly = targets.every(target => target !== '*' && !target.startsWith('rarity:'));
+            const target = compact && speciesOnly && targets.length > 3
+                ? targets.length + ' selected fish species'
+                : rule.targetLabel || selectionLabel(rule.target, 'All fish');
+            return {target: target + (rule.lake && rule.lake !== '*' ? ' · ' + rule.lake : ''), unit: rule.measurement === 'quantity' ? 'fish' : 'catch'};
+        }
         const target = rule.targetLabel || selectionLabel(rule.target, 'All targets');
-        const activity = {kill: 'Defeat', loot: 'Collect', pvp: 'PvP victories', fishing: 'Catch fish', playtime: 'Active playtime', activeDays: 'Active days', tile: selectionLabel(rule.stage || '*', 'Tile actions')}[rule.type] || rule.type;
+        const activity = {kill: 'Defeat', loot: 'Collect', pvp: 'PvP victories', playtime: 'Active playtime', activeDays: 'Active days', tile: selectionLabel(rule.stage || '*', 'Tile actions')}[rule.type] || rule.type;
         const unit = rule.type === 'activeDays' ? 'active day' : rule.measurement === 'activeSeconds' ? 'active second' : rule.measurement === 'quantity' ? 'item' : 'action';
-        return activity + (rule.type === 'playtime' || rule.type === 'activeDays' ? '' : ' · ' + target) + (rule.lake && rule.lake !== '*' ? ' · ' + rule.lake : '') + (rule.action && rule.action !== '*' ? ' · ' + selectionLabel(rule.action, 'Any tile action') : '') + ' — ' + rule.points + (rule.points === 1 ? ' point per ' : ' points per ') + unit;
+        const label = activity + (rule.type === 'playtime' || rule.type === 'activeDays' ? '' : ' · ' + target) + (rule.action && rule.action !== '*' ? ' · ' + selectionLabel(rule.action, 'Any tile action') : '');
+        return {target: label, unit};
+    }
+
+    function ruleLabel(rule, compact = false) {
+        const {target, unit} = ruleDetails(rule, compact);
+        return target + ' — ' + rule.points + (rule.points === 1 ? ' point per ' : ' points per ') + unit;
+    }
+
+    function scoringRules(rules, compact = false) {
+        const list = node('ul', 'ev-rules');
+        list.setAttribute('aria-label', 'Scoring rules');
+        for (const rule of rules) {
+            const {target, unit} = ruleDetails(rule, compact);
+            const row = node('li', 'ev-rule');
+            row.setAttribute('aria-label', ruleLabel(rule, compact));
+            const lens = node('span', 'ev-rule-name', target);
+            const targets = Array.isArray(rule.target) ? rule.target : [rule.target];
+            if (rule.type === 'fishing' && targets.includes('rarity:legendary')) lens.classList.add('ev-legendary');
+            const points = node('span', 'ev-rule-points');
+            points.append(node('strong', '', '+'+rule.points), node('small', '', 'per '+unit));
+            row.append(lens, points);
+            list.append(row);
+        }
+        return list;
     }
 
     class EventBoard {
@@ -154,7 +194,7 @@ define(['jquery', 'mapnames', 'dailyplaycelebration'], function ($, mapNames, Da
             const scroll = this.board.querySelector('.ev-content')?.scrollTop || 0;
             const expandedRun = this.board.querySelector('.ev-scoring-details[open]')?.dataset.run;
             this.board.replaceChildren();
-            const header = node('header', 'ev-header'); const title = node('div'); title.append(node('h2', '', 'Event board'), node('p', 'ev-header-description', 'Discover events. Join the adventure.'));
+            const header = node('header', 'ev-header'); const title = node('div', 'ev-heading'); title.append(emblem('board'), node('h2', '', 'Event board'));
             const close = button('×', () => this.close()); close.setAttribute('aria-label', 'Close event board'); close.dataset.focus = 'close'; header.append(title, close); this.board.append(header);
             if (!this.dailyPlay && this.tab === 'daily') this.tab = 'upcoming';
             const tabs = node('nav', 'ev-tabs'); tabs.setAttribute('aria-label', 'Event lists');
@@ -184,7 +224,10 @@ define(['jquery', 'mapnames', 'dailyplaycelebration'], function ($, mapNames, Da
                 const choice = button('', () => {this.selected = event.runId; this.confirming = null; this.notice = null; this.renderBoard(); this.board.querySelector('[data-focus="event-'+event.runId+'"]')?.focus();});
                 choice.className = 'ev-event'+(event === selected ? ' ev-selected' : ''); choice.dataset.focus = 'event-'+event.runId;
                 choice.setAttribute('aria-pressed', String(event === selected));
-                choice.append(node('small', 'ev-gold', event.signedUp ? 'SIGNED UP' : event.status === 'live' ? 'LIVE NOW' : this.date(event.startsAt)), node('strong', '', event.name), node('small', '', this.maps(event) + ' · ' + (event.isCompetition === false ? 'Community event' : event.teams.length ? 'Teams' : 'Solo'))); list.append(choice);
+                const caption = node('span', 'ev-event-caption');
+                caption.append(node('strong', '', event.name), node('small', '', this.maps(event)), node('small', 'ev-status'+(event.status === 'live' ? ' ev-status-live' : ''), event.signedUp ? 'Signed up' : event.status === 'live' ? 'Live now' : this.date(event.startsAt)));
+                choice.append(emblem(eventArt[event.rules?.[0]?.type] || 'board'), caption);
+                list.append(choice);
             }
             if (!events.length) list.append(node('p', 'ev-empty', this.tab === 'mine' ? 'No sign-ups yet.' : 'No events to show here.'));
             body.append(list); this.board.append(body);
@@ -201,7 +244,11 @@ define(['jquery', 'mapnames', 'dailyplaycelebration'], function ($, mapNames, Da
 
         renderDetails(event) {
             const detail = node('section', 'ev-detail'); const content = node('div', 'ev-content');
-            content.append(node('span', 'ev-status'+(event.status === 'live' ? ' ev-status-live' : ''), event.status === 'live' ? 'Live now' : 'Coming up'), node('h3', 'ev-title', event.name), node('p', 'ev-description', event.description));
+            const hero = node('div', 'ev-hero');
+            const heading = node('div', 'ev-hero-heading');
+            heading.append(node('h3', 'ev-title', event.name), node('span', 'ev-status'+(event.status === 'live' ? ' ev-status-live' : ''), event.status === 'live' ? 'Live now' : 'Coming up'));
+            hero.append(heading, emblem(eventArt[event.rules?.[0]?.type] || 'board'));
+            content.append(hero, node('p', 'ev-description', event.description));
             const facts = node('dl', 'ev-facts');
             for (const [label, value] of [['When', this.date(event.startsAt)+' – '+this.date(event.endsAt)], ['Where', this.maps(event)+(event.locationDescription ? ' · '+event.locationDescription : '')], ['Format', event.isCompetition === false ? 'Community event' : (event.groupBy === 'wallet' ? 'Per player' : 'Per Looper')+' · '+(event.teams.length ? 'Teams' : 'Solo')]]) {const fact = node('div'); fact.append(node('dt', '', label), node('dd', '', value)); facts.append(fact);} content.append(facts);
             if (event.isCompetition === false) {
@@ -213,7 +260,7 @@ define(['jquery', 'mapnames', 'dailyplaycelebration'], function ($, mapNames, Da
                 return detail;
             }
             if (event.signedUp) {const team = event.teams.find(team => team.id === event.teamId); content.append(node('p', 'ev-success', 'You’re signed up.'+(team ? ' Team: '+team.name+'.' : event.teams.length ? ' Your organizer will assign your team.' : '')));}
-            content.append(node('h4', '', 'How to score')); for (const rule of event.rules) content.append(node('p', 'ev-rule', ruleLabel(rule)));
+            content.append(node('h4', '', 'How to score'), scoringRules(event.rules));
             content.append(node('p', 'ev-muted', event.scoringMaps.length ? 'Only activity on these maps counts: '+event.scoringMaps.map(map => mapNames[map] || map).join(', ')+'.' : 'Qualifying activity counts across all maps.'));
             if (event.dailyCap || event.milestone || event.communityGoal) content.append(node('p', 'ev-muted', [event.dailyCap ? 'Daily cap: '+event.dailyCap+' points (UTC)' : null, event.milestone ? 'Milestone: '+event.milestone+' points' : null, event.communityGoal ? 'Community goal: '+event.communityScore+' / '+event.communityGoal : null].filter(Boolean).join(' · ')));
             if (event.teams.length) {content.append(node('h4', '', 'Teams & sign-up'), node('p', '', event.assignment === 'manual' ? 'Sign up now. The organizer assigns your team before the round starts.' : 'You are assigned to the smaller team when you sign up.')); const teams = node('div', 'ev-teams'); for (const team of event.teams) {const chip = node('span', '', team.name); if (/^#[a-f\d]{6}$/i.test(team.color)) chip.style.borderColor = team.color; teams.append(chip);} content.append(teams);}
@@ -298,14 +345,36 @@ define(['jquery', 'mapnames', 'dailyplaycelebration'], function ($, mapNames, Da
             this.panelSignature = signature; this.renderedPanelRun = event.runId;
             this.panel.replaceChildren();
             if (this.minimized) {const open = button(event.name+' · Open', () => {this.minimized = false; this.renderPanel();}); open.dataset.focus = 'minimize'; this.panel.append(open); return;}
-            const header = node('header', 'ev-header'); header.append(node('strong', '', event.name)); const minimize = button('−', () => {this.minimized = true; this.renderPanel(); this.panel.querySelector('button')?.focus();}); minimize.dataset.focus = 'minimize'; minimize.setAttribute('aria-label', 'Minimize event panel'); header.append(minimize); this.panel.append(header);
+            const header = node('header', 'ev-header');
+            const title = node('div', 'ev-heading');
+            const headline = node('div', 'ev-live-headline');
+            headline.append(node('strong', '', event.name), node('p', 'ev-timer'));
+            title.append(emblem(eventArt[event.rules[0]?.type] || 'board'), headline);
+            header.append(title);
+            const minimize = button('−', () => {this.minimized = true; this.renderPanel(); this.panel.querySelector('button')?.focus();}); minimize.dataset.focus = 'minimize'; minimize.setAttribute('aria-label', 'Minimize event panel'); header.append(minimize); this.panel.append(header);
             const content = node('div', 'ev-panel-content');
             if (events.length > 1) {const select = node('select'); select.setAttribute('aria-label', 'Choose active event'); select.dataset.focus = 'event-select'; for (const value of events) {const option = node('option', '', value.name); option.value = value.runId; option.selected = value === event; select.append(option);} select.addEventListener('change', () => {this.panelRun = select.value; this.renderPanel();}); content.append(select);}
-            content.append(node('p', 'ev-timer'));
             const team = event.teams.find(team => team.id === event.teamId);
-            content.append(node('p', 'ev-score', event.registrationRequired && !event.signedUp ? 'You’re not signed up.' : (event.myScore ? 'Your rank #'+event.myScore.rank+' · '+event.myScore.score+' points' : 'Your score: 0 points')+(team ? ' · '+team.name : event.teams.length && event.signedUp ? ' · Team pending' : '')));
-            this.standings(content, event);
-            content.append(node('p', 'ev-muted', event.rules.map(ruleLabel).join(' · ')));
+            const score = node('section', 'ev-score');
+            if (event.registrationRequired && !event.signedUp) {
+                score.append(node('span', '', 'You’re not signed up.'));
+            } else {
+                const total = node('div', 'ev-score-total');
+                total.append(node('small', '', 'Your score'), node('strong', '', event.myScore?.score ?? 0), node('span', '', 'points'));
+                score.append(total);
+                if (event.myScore) {
+                    const rank = node('div', 'ev-score-rank');
+                    rank.append(node('small', '', 'Rank'), node('strong', '', '#'+event.myScore.rank));
+                    score.append(rank);
+                }
+                if (team || (event.teams.length && event.signedUp)) score.append(node('small', 'ev-score-team', team ? team.name : 'Team pending'));
+            }
+            content.append(score);
+            if (event.rules.length) content.append(node('h3', 'ev-panel-label', 'How to score'), scoringRules(event.rules, true));
+            const standings = node('section', 'ev-compact-standings');
+            standings.append(node('h3', 'ev-panel-label', 'Standings'));
+            this.standings(standings, event);
+            content.append(standings);
             if (event.prizes.length) content.append(node('p', 'ev-muted', 'Prizes: '+event.prizes.map(prize => prize.label).join(' · ')));
             const link = this.detailsLink(event, 'Full standings & rules'); if (link) {link.dataset.focus = 'details'; content.append(link);} this.panel.append(content);
             this.updatePanelTimer(event);

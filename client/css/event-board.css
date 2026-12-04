@@ -1,10 +1,12 @@
 /* Town board: event navigation and details share the space, daily play has its own view. */
 .game-events {
-    --ev-surface: #251c28;
-    --ev-raised: #342434;
+    --ev-surface: #271f2d;
+    --ev-raised: #3a2b3a;
     --ev-line: #624957;
     --ev-muted: #cfb9c7;
     --ev-gold: #f1cd85;
+    --ev-selected: #59455d;
+    --ev-focus: #e6cef4;
     color: #f3ece3;
     font: 16px/1.5 GraphicPixel, sans-serif;
     position: relative;
@@ -27,7 +29,7 @@
     justify-content: center;
 }
 .game-events button:hover, .game-events a:hover {background: #553d4c;}
-.game-events :is(button, a, input, select, summary):focus-visible {outline: 3px solid #fce045; outline-offset: -3px;}
+.game-events :is(button, a, input, select, summary):focus-visible {outline: none; box-shadow: inset 0 -3px 0 var(--ev-focus);}
 .game-events button:disabled {background: #292329; color: #bdabb9; border-color: #635160; cursor: default;}
 .game-events .ev-primary {background: #f1cd85; color: #241923; border-color: #f1cd85; font-weight: bold;}
 .game-events .ev-primary:hover {background: #ffe2a0;}
@@ -44,21 +46,21 @@
     box-shadow: var(--panel-shadow);
     pointer-events: auto;
 }
-.game-events .ev-header {display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 24px; background: var(--ev-raised); flex-shrink: 0;}
+.game-events .ev-header {display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 20px; background: var(--ev-raised); flex-shrink: 0;}
 .game-events h2 {font: 32px/1.15 AdvoCut, GraphicPixel, sans-serif; color: var(--ev-gold); margin: 0;}
-.game-events .ev-header-description {color: var(--ev-muted); font-size: 14px; margin: 6px 0 0;}
 .game-events .ev-header button {width: 44px; font-size: 25px; padding: 0; flex-shrink: 0; background: transparent; border-color: var(--ev-line);}
 .game-events .ev-tabs {display: flex; gap: 8px; padding: 0 24px; background: var(--ev-raised); border-bottom: 1px solid var(--ev-line); flex-shrink: 0;}
 .game-events .ev-tabs button {border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--ev-muted); padding: 12px 8px; gap: 8px; white-space: nowrap;}
 .game-events .ev-tabs button:hover {color: #fff0d9; background: #493343;}
-.game-events .ev-tabs button.ev-selected {border-bottom-color: var(--ev-gold); color: var(--ev-gold);}
+.game-events .ev-tabs button.ev-selected {background: var(--ev-selected); color: #fff3ff; border-bottom-color: transparent;}
 .game-events .ev-daily-tab {margin-left: auto;}
 .game-events .ev-tab-points {font-size: 12px; color: var(--ev-gold);}
 .game-events .ev-body {display: grid; grid-template-columns: 264px minmax(0, 1fr); min-height: 0; flex: 1; overflow: hidden;}
 .game-events .ev-list {overflow: auto; padding: 16px 12px; border-right: 1px solid var(--ev-line); background: #211922;}
-.game-events .ev-event {display: flex; flex-direction: column; align-items: flex-start; width: 100%; text-align: left; margin-bottom: 8px; padding: 16px; gap: 6px; background: transparent; border-color: transparent; overflow-wrap: anywhere;}
-.game-events .ev-event.ev-selected {border-color: #a58261; background: #493343;}
-.game-events .ev-event> * {max-width: 100%; white-space: normal;}
+.game-events .ev-event {display: grid; grid-template-columns: 35px minmax(0, 1fr); align-items: start; width: 100%; text-align: left; margin-bottom: 8px; padding: 12px; gap: 9px; background: #2b222e; border-color: var(--ev-line); overflow-wrap: anywhere;}
+.game-events .ev-event.ev-selected {background: var(--ev-selected); border-color: var(--ev-line);}
+.game-events .ev-event .ev-emblem {width: 35px; height: 35px;}
+.game-events .ev-event-caption {display: grid; gap: 3px; min-width: 0; white-space: normal;}
 .game-events .ev-event strong {font-size: 18px; line-height: 1.4; color: #fff0d9;}
 .game-events small {font-size: 12px; color: var(--ev-muted); line-height: 1.5;}
 .game-events .ev-gold {color: var(--ev-gold);}
@@ -70,12 +72,10 @@
 .game-events .ev-status {display: inline-block; font-size: 12px; color: var(--ev-gold);}
 .game-events .ev-status-live {color: #b3efc2;}
 .game-events .ev-description {white-space: pre-line; overflow-wrap: anywhere; user-select: text; color: #e0ced8; max-width: 68ch;}
-.game-events .ev-facts {display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; padding: 20px 0; border-top: 1px solid var(--ev-line); border-bottom: 1px solid var(--ev-line); margin: 24px 0;}
-.game-events .ev-facts>div:first-child {grid-column: 1 / -1;}
+.game-events .ev-facts {display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px 16px; padding: 12px 0; border-top: 1px solid var(--ev-line); border-bottom: 1px solid var(--ev-line); margin: 14px 0;}
 .game-events dt {font-size: 12px; color: var(--ev-muted); margin-bottom: 4px;}
 .game-events dd {margin: 0; overflow-wrap: anywhere;}
 .game-events h4 {font-size: 17px; color: var(--ev-gold); margin: 24px 0 8px;}
-.game-events .ev-rule {padding: 8px 0; border-bottom: 1px solid #503847;}
 .game-events .ev-muted {color: var(--ev-muted); font-size: 14px; line-height: 1.6;}
 .game-events .ev-reward {padding: 12px 16px; background: #392938;}
 .game-events .ev-reward span {display: block; color: var(--ev-muted); font-size: 13px; margin-top: 4px;}
@@ -85,7 +85,7 @@
 .game-events .ev-empty {padding: 24px; line-height: 1.6; overflow: auto;}
 .game-events .ev-empty button {margin: 16px 0; display: block;}
 .game-events footer.ev-footer {position: static; inset: auto; width: auto; flex: 0 0 auto; font: inherit; color: inherit; text-align: left; opacity: 1; transition: none; display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; padding: 16px 24px; background: var(--ev-raised); border-top: 1px solid var(--ev-line);}
-.game-events .ev-footer small {flex: 1 0 100%;}
+.game-events .ev-footer small {flex: 1 1 220px;}
 .game-events .ev-footer a {background: transparent; border-color: var(--ev-line);}
 .game-events .ev-confirm {padding: 16px; background: #3d2b3b; border: 1px solid #a27b90; margin-top: 24px;}
 .game-events .ev-confirm h4 {margin-top: 0;}
@@ -104,28 +104,88 @@
 .game-events .ev-daily-stats dd {font: 28px/1.2 AdvoCut, GraphicPixel, sans-serif; color: var(--ev-gold); font-variant-numeric: tabular-nums;}
 .game-events .ev-daily-reset {color: var(--ev-muted); font-size: 12px; padding-top: 16px;}
 /* Active-round HUD stays compact and independent of daily play. */
-.game-events .ev-live {position: fixed; right: 16px; top: 72px; width: min(320px, calc(100vw - 32px)); max-height: calc(100dvh - 170px); overflow: auto; background: #251c28f5; border: 2px solid #b78960; box-shadow: 0 7px 20px #0006;}
+.game-events .ev-live {
+    position: fixed; right: 16px; top: 72px;
+    width: min(332px, calc(100vw - 32px)); max-height: calc(100dvh - 170px); overflow: auto;
+    border: 5px solid transparent;
+    border-image: url('../img/common/panel.png') 12 fill / 5px / 0 stretch;
+    box-shadow: 0 10px 24px #100c14ad;
+    background: var(--ev-surface);
+}
 .game-events .ev-live>.ev-button {width: 100%;}
-.game-events .ev-live .ev-header {padding: 10px 14px;}
-.game-events .ev-live .ev-header strong {font-size: 18px; color: #ffdc78; line-height: 1.4;}
-.game-events .ev-panel-content {padding: 0 14px 14px;}
-.game-events .ev-timer {color: #b3efc2; font-size: 14px; margin: 14px 0;}
-.game-events .ev-score {padding: 12px; background: #493444; border: 1px solid #8f6a7d; color: #fff0b2; line-height: 1.5;}
-.game-events .ev-row {display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid #503847; font-size: 15px; overflow-wrap: anywhere;}
+.game-events .ev-live .ev-header {padding: 10px 12px; gap: 8px; border-bottom: 1px solid var(--ev-line);}
+.game-events .ev-live .ev-header strong {display: block; font: 20px/1.12 AdvoCut, GraphicPixel, sans-serif; color: #ffe4a3; overflow-wrap: anywhere;}
+.game-events .ev-live-headline {min-width: 0;}
+.game-events .ev-live .ev-heading {gap: 9px;}
+.game-events .ev-panel-content {padding: 10px 12px 12px;}
+.game-events .ev-timer {display: flex; align-items: center; gap: 6px; color: #b3efc2; font-size: 13px; margin: 4px 0 0; font-variant-numeric: tabular-nums;}
+.game-events .ev-timer::before {content: ''; flex: 0 0 6px; height: 6px; background: #8ce7ab; border: 1px solid #6db583; transform: rotate(45deg);}
+.game-events .ev-score {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap;
+    margin: 0 0 12px; padding: 8px 11px; color: #ffefc2;
+    border: 1px solid #876b55; background: #443039;
+}
+.game-events :is(.ev-score-total, .ev-score-rank) {display: flex; align-items: baseline; gap: 6px; font-size: 13px;}
+.game-events .ev-score strong {font: 28px/1 AdvoCut, GraphicPixel, sans-serif; color: #ffe39a; font-variant-numeric: tabular-nums;}
+.game-events .ev-score-rank strong {font-size: 21px;}
+.game-events .ev-score-team {flex: 1 0 100%; padding-top: 4px; border-top: 1px solid #735668;}
+.game-events .ev-panel-label {margin: 0 0 5px; font: 15px/1.25 AdvoCut, GraphicPixel, sans-serif; color: var(--ev-gold);}
+.game-events .ev-compact-standings {margin-top: 12px;}
+.game-events .ev-row {display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--ev-line); font-size: 15px; overflow-wrap: anywhere;}
 .game-events .ev-row>strong {font-variant-numeric: tabular-nums;}
-.game-events .ev-you {color: #fce045;}
+.game-events .ev-you {padding-inline: 8px; color: #f3e4ff; background: #49394f;}
 .game-events .ev-identity {min-width: 0; overflow-wrap: anywhere;}
 .game-events .ev-player-title {display: block; color: var(--ev-muted); font-size: 12px; line-height: 1.5;}
-.game-events .ev-panel-content>a {width: 100%; color: #ffdc78; margin-top: 4px;}
-.game-events select {width: 100%; background: var(--ev-raised); color: #f3ece3; border: 1px solid #947283; padding: 10px; min-height: 44px; margin-top: 12px;}
-.game-events .ev-panel-content .ev-muted {font-size: 14px; margin: 13px 0; line-height: 1.5;}
+.game-events .ev-panel-content>a {width: 100%; margin-top: 10px; color: #261b24; background: #efcf83; border-color: #ffe4a4;}
+.game-events .ev-panel-content>a:hover {background: #ffe4a4;}
+.game-events select {width: 100%; background: var(--ev-raised); color: #f3ece3; border: 1px solid #947283; padding: 8px; min-height: 44px; margin-bottom: 10px;}
+.game-events .ev-panel-content .ev-muted {font-size: 13px; margin: 4px 0; line-height: 1.45;}
+
+.game-events .ev-heading {display: flex; align-items: center; gap: 12px; min-width: 0;}
+.game-events .ev-emblem {
+    --ev-sprite: url('../img/common/event-board.png');
+    display: block; flex: none; width: 44px; height: 44px;
+    border: 1px solid #947357;
+    background: var(--ev-sprite) center / 90% no-repeat, #342734;
+    image-rendering: pixelated;
+}
+.game-events .ev-art-fish {--ev-sprite: url('../img/3/cobkoi.png');}
+.game-events .ev-art-hunt {--ev-sprite: url('../img/3/item-m88nskeletonkey.png');}
+.game-events .ev-art-farm {--ev-sprite: url('../img/3/item-m88ntomato.png');}
+.game-events .ev-art-loot {--ev-sprite: url('../img/3/chest.png');}
+.game-events .ev-art-time {--ev-sprite: url('../img/3/item-m88ncompass.png');}
+.game-events .ev-hero {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 15px 20px; margin: 0 0 14px;
+    border: 1px solid #927457;
+    background: #443039;
+}
+.game-events .ev-hero-heading {min-width: 0;}
+.game-events .ev-hero .ev-title {margin: 0 0 4px; font-size: clamp(24px, 3.2vw, 37px);}
+.game-events .ev-hero .ev-emblem {width: 64px; height: 64px; border: 0; background-color: transparent; background-size: contain;}
+.game-events .ev-rules {list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ev-line);}
+.game-events .ev-rule {display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 10px; align-items: center; padding: 9px 10px; border-bottom: 1px solid var(--ev-line);}
+.game-events .ev-rule:nth-child(odd) {background: #322632;}
+.game-events .ev-rule-name {overflow-wrap: anywhere;}
+.game-events .ev-rule-name.ev-legendary {color: #ffdf8d;}
+.game-events .ev-rule-points {display: flex; align-items: baseline; justify-content: flex-end; gap: 6px; white-space: nowrap;}
+.game-events .ev-rule-points strong {font: 20px/1 AdvoCut, GraphicPixel, sans-serif; color: #ffdf8d; font-variant-numeric: tabular-nums;}
+.game-events .ev-live .ev-rule {font-size: 13px; line-height: 1.32; padding: 7px 8px;}
+.game-events .ev-live .ev-rule-points small {font-size: 11px;}
+
+@media (forced-colors: active) {
+    .game-events :is(button, a, input, select, summary):focus-visible {border-bottom: 3px solid Highlight;}
+    .game-events :is(.ev-tabs button, .ev-event).ev-selected {background: Highlight; color: HighlightText;}
+    .game-events .ev-event.ev-selected :is(strong, small) {color: HighlightText;}
+}
 @media (max-width: 800px) {
     .game-events .ev-body {grid-template-columns: 208px minmax(0, 1fr);}
     .game-events .ev-header {padding: 16px 20px;}
     .game-events .ev-tabs {padding: 0 12px; gap: 4px;}
     .game-events .ev-content {padding: 20px;}
     .game-events .ev-event {padding: 12px;}
-    .game-events .ev-facts {grid-template-columns: 1fr; gap: 12px;}
+    .game-events .ev-facts {grid-template-columns: 1fr 1fr; gap: 9px 12px;}
+    .game-events .ev-facts>div:first-child {grid-column: 1 / -1;}
     .game-events footer.ev-footer {padding: 12px 16px;}
     .game-events .ev-footer :is(button, a) {flex: 1; font-size: 14px; padding: 10px;}
 }
@@ -133,7 +193,6 @@
     .game-events .ev-board {width: calc(100vw - 16px); height: calc(100dvh - 24px);}
     .game-events h2 {font-size: 28px;}
     .game-events .ev-header {padding: 12px 16px;}
-    .game-events .ev-header-description {font-size: 12px;}
     .game-events .ev-tabs {padding: 0 8px; gap: 0; flex-wrap: wrap;}
     .game-events .ev-tabs button {font-size: 13px; padding: 10px 8px; flex: 1;}
     .game-events .ev-tab-points {display: none;}
@@ -144,14 +203,16 @@
     .game-events .ev-event small {font-size: 11px;}
     .game-events .ev-detail {flex: 1;}
     .game-events .ev-title {font-size: 28px;}
-    .game-events .ev-content {padding: 16px;}
-    .game-events .ev-footer small {font-size: 11px;}
+    .game-events .ev-content {padding: 12px;}
+    .game-events .ev-hero {padding: 10px 12px; margin-bottom: 9px;}
+    .game-events .ev-hero .ev-emblem {width: 48px; height: 48px;}
+    .game-events .ev-footer small {flex-basis: 120px; font-size: 11px;}
+    .game-events .ev-footer :is(button, a) {flex: 0 1 auto; min-width: min(140px, 100%);}
     .game-events .ev-daily-stats {gap: 12px;}
-    .game-events .ev-live {top: 56px; width: min(280px, calc(100vw - 24px)); right: 12px; max-height: calc(100dvh - 150px);}
+    .game-events .ev-live {top: 56px; width: min(310px, calc(100vw - 24px)); right: 12px; max-height: calc(100dvh - 150px);}
 }
 @media (max-height: 520px) and (min-width: 561px) {
     .game-events .ev-header {padding: 8px 16px;}
-    .game-events .ev-header-description {display: none;}
     .game-events .ev-tabs button {padding-top: 8px; padding-bottom: 8px;}
 }
 
