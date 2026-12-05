@@ -3087732,7 +3087732,7 @@
   <object id="1333" name="Pocket Pool" x="1776" y="2272" width="48" height="16">
    <properties>
     <property name="minigame" value="pocketpool"/>
-    <property name="promptAnchor" value="112.5,139.5"/>
+    <property name="promptAnchor" value="112.5,140.5"/>
    </properties>
   </object>
   <object id="1334" name="Lucky Funkz" x="1920" y="2240" width="16" height="16">
