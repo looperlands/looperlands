@@ -33,6 +33,36 @@ function reachable(map, terrain, mapId) {
     while(head<tail) {const i=queue[head++],x=i%map.width,y=Math.floor(i/map.width);add(x-1,y);add(x+1,y);add(x,y-1);add(x,y+1);for(const d of portals.get(i)||[])add(d.tx,d.ty);}
     return {seen, count:tail, has: p => terrain.inside(p) && !!seen[p.y*map.width+p.x]};
 }
+function checkWalkthrough(root, mapId, query) {
+    if (typeof mapId !== 'string' || !/^[A-Za-z0-9_-]+$/.test(mapId) || !maps(root).includes(mapId)) fail('Choose a configured map.');
+    let map;
+    try {map = read(root, 'server/maps/world_server_' + mapId + '.json');}
+    catch (_) {fail('Build ' + mapId + ' first: its server map is missing or invalid.', 404);}
+    const terrain = grid(map), names = ['Start', 'Spot', 'Exit approach'];
+    const points = ['start','spot','exit'].map((name, i) => {
+        const [x,y] = ['X','Y'].map(axis => {
+            const value = query[name + axis];
+            if (typeof value !== 'string' || !/^\d{1,8}$/.test(value)) fail('Enter tile X and Y for ' + names[i].toLowerCase() + '.');
+            return Number(value);
+        });
+        return {x,y};
+    });
+    const onDoor = new Set((map.doors || []).map(({x,y}) => x + ',' + y));
+    function problem(point, name) {
+        if (!terrain.inside(point)) return name + ' is outside playable map bounds.';
+        if (onDoor.has(point.x + ',' + point.y)) return name + ' is on a door. Pick the adjacent walkable approach tile.';
+        if (!terrain.walkable(point)) return name + ' is on a collision tile.';
+        return undefined;
+    }
+    const {find} = require('../../shared/js/mapmakerpath');
+    const budget = 100000;
+    const legs = points.slice(1).map((to,i) => {
+        const from = points[i], error = problem(from,names[i]) || problem(to,names[i+1]);
+        const result = error ? {path: [], error} : find(map,from,to,undefined,budget);
+        return {...result, from, to};
+    });
+    return {mapId, points, legs};
+}
 async function analyze(root, mapId, options = {}) {
     const configured = maps(root);
     if (typeof mapId !== 'string' || !/^[A-Za-z0-9_-]+$/.test(mapId) || !configured.includes(mapId)) fail('Choose a configured map.');
@@ -186,6 +216,12 @@ async function analyze(root, mapId, options = {}) {
         limitations:'Checks use built base collisions and current Tiled entrance properties. Dynamic layers, runtime events, ownership and scripted spawns are not simulated. A clean report does not replace a playtest.'};
 }
 function install(app,toolbox){
+    app.get('/local/api/map-validation/walkthrough', (req, res) => {
+        try {
+            if (toolbox.job?.status === 'running') fail('Wait for the map build to finish, then check the route.', 409);
+            res.json(checkWalkthrough(toolbox.root, req.query.mapId, req.query));
+        } catch (error) {res.status(error.status || 500).json({error: error.message});}
+    });
     app.get('/local/api/map-artwork',(req,res)=>{
         try {
             const id=req.query.mapId;
@@ -196,4 +232,4 @@ function install(app,toolbox){
     });
     for(const route of ['map-inspector','map-validation'])app.get('/local/api/'+route,async(req,res)=>{try{if(req.query.mapId===undefined)return res.json({maps:maps(toolbox.root)});if(toolbox.job?.status==='running')fail('Wait for the map build to finish, then refresh analysis.',409);let result=await analyze(toolbox.root,req.query.mapId);if(route==='map-validation'){const {tiles,collisions,tileset,...report}=result;return res.json(report);}try{const entities=require('./localentitybuilder');const source=await entities.readPlacements(toolbox.root,req.query.mapId);source.entries=require('./localassetbuilder').catalog(toolbox.root).entries;result=entities.overlay(result,source);delete result.placements.entries;}catch(error){result.placementError=error.message;}res.json(result);}catch(error){res.status(error.status||500).json({error:error.message});}});
 }
-module.exports={analyze,grid,reachable,link,install};
+module.exports={analyze,grid,reachable,checkWalkthrough,link,install};
