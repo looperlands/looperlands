@@ -144,7 +144,7 @@ const cabinets = [
     ['duckville', 'luckyfunkz', 1334, {x: 120, y: 140, w: 1, h: 1, promptAnchor: '121.5,139'}],
     ['duckville', 'luckyfunkz', 1335, {x: 120, y: 141, w: 1, h: 1, promptAnchor: '121.5,140'}],
     ['m88n2', 'spaceowls', 2071, {x: 91, y: 30, w: 1, h: 2}],
-    ['duckville', 'pocketpool', 1333, {x: 111, y: 141, w: 3, h: 1, promptAnchor: '112.5,140.5'}],
+    ['duckville', 'pocketpool', 1333, {x: 111, y: 141, w: 3, h: 1, promptAnchor: '112.5,139.5'}],
     ['duckville', 'penguinglide', 1332, {x: 95, y: 138, w: 1, h: 1, promptAnchor: '95.5,137'}],
     ['duckville', 'ufochase', 1331, {x: 97, y: 138, w: 1, h: 1, promptAnchor: '97.5,137'}],
     ['duckville', 'spaceowls', 1190, {x: 99, y: 138, w: 1, h: 1, promptAnchor: '99.5,137'}]
