@@ -57,28 +57,36 @@ body.game #christmas-postcard-button:not([hidden]) {
     opacity: 1;
 }
 
+/* Keep the shutter cue on the four viewfinder marks, not over the photo. */
+#christmas-postcard-shutter.snapped i {
+    filter: brightness(1.3);
+}
+
 #christmas-postcard-shutter.snapped:not(.quiet) i {
     animation: postcard-shutter-mark 210ms steps(5, end) both;
 }
 
-#christmas-postcard-shutter.snapped:not(.quiet)::after {
+#christmas-postcard-shutter.snapped:not(.quiet) i::after {
     position: absolute;
-    inset: 0;
-    background: #fff3cc;
+    top: 26px;
+    left: 26px;
+    width: 14px;
+    height: 14px;
+    background: #ffe4a0;
+    clip-path: polygon(40% 0, 60% 0, 60% 40%, 100% 40%, 100% 60%, 60% 60%, 60% 100%, 40% 100%, 40% 60%, 0 60%, 0 40%, 40% 40%);
     content: "";
-    animation: postcard-shutter-flash 185ms steps(6, end) both;
+    animation: postcard-shutter-spark 185ms steps(5, end) both;
 }
 
 @keyframes postcard-shutter-mark {
-    0% { transform: translate(8px, 8px); }
+    0% { transform: translate(4px, 4px); }
     30% { opacity: 1; transform: translate(0, 0); }
     100% { opacity: 0; transform: translate(-8px, -8px); }
 }
 
-@keyframes postcard-shutter-flash {
-    0% { opacity: .48; }
-    25% { opacity: .21; }
-    100% { opacity: 0; }
+@keyframes postcard-shutter-spark {
+    from { opacity: 1; transform: translate(-4px, -4px); }
+    to { opacity: 0; transform: translate(12px, 12px); }
 }
 
 #christmas-postcard {
