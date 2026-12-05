@@ -29,6 +29,12 @@ Placement and collision changes belong in Tiled. From the inspector, use **Copy 
 
 Expand **Checks and limits** to see coverage and qualifications for the current run. If a source cannot be read, the report includes that failure instead of silently treating the checks as passed.
 
+## Check a play route
+
+Expand **Check a play route** in **Map validator**. Mark the start, an approach tile beside your photo or quest spot, and the walkable tile beside the exit. Click the map with **Map clicks set**, or enter the tile coordinates directly. **Check route** shows step counts for each successful leg and draws the route over the built artwork. A dashed red line marks a leg it could not confirm, not a path.
+
+This is a non-saving geometry check for handmade maps. It does not create, discover, or bind to a photo, quest, or exit object. Doors are excluded from the walking route; their prerequisites and destination are separate validation checks. Dynamic obstacles, scripted travel and quest completion still need a playtest.
+
 ## Build, validate, playtest
 
 Most geometry comes from the last built server/client map. Entrance properties come directly from the current Tiled source; quest and routine definitions are read from their current files. Save your edits, [build the map](mapmaker-building.md), then run validation again so those sources agree. Analysis waits while a toolbox build is running.

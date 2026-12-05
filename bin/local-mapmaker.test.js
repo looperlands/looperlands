@@ -398,3 +398,34 @@ test('tile glow uses the terrain tile ID, preserves light metadata and terrain, 
     expect((await save(before.revision, 7, {glowOffsetX: '0'})).status).toBe(409);
     expect((await save(updated.revision, 7, {glowOffsetX: null})).status).toBe(200);
 });
+
+test('the walkthrough endpoint checks both walking legs without moving or creating map objects', async () => {
+    const source = 'server/maps/world_server_testmap.json';
+    const map = {width:10,height:10,collisions:[23,33,43],doors:[{x:7,y:2,tx:2,ty:8}]};
+    write(source,JSON.stringify(map));
+    const base=await listen(), url=base+'/local/api/map-validation/walkthrough?';
+    const check = (overrides={}) => fetch(url+new URLSearchParams({mapId:'testmap',startX:'2',startY:'2',spotX:'4',spotY:'2',exitX:'6',exitY:'2',...overrides}));
+    const response=await check();expect(response.status).toBe(200);
+    const {legs}=await response.json();
+    expect(legs.map(leg=>leg.error)).toEqual([undefined,undefined]);
+    expect(legs[0].path[0]).toEqual({x:2,y:2});
+    expect(legs[0].path.at(-1)).toEqual({x:4,y:2});
+    expect(legs[0].path.length).toBeGreaterThan(3);
+    expect(legs[1].path).toEqual([{x:4,y:2},{x:5,y:2},{x:6,y:2}]);
+    const door=await (await check({exitX:'7'})).json();
+    expect(door.legs[1].error).toMatch(/door.*adjacent/);
+    const blocked=await (await check({exitX:'3',exitY:'3'})).json();
+    expect(blocked.legs[0].error).toBeUndefined();
+    expect(blocked.legs[1].error).toMatch(/collision tile/);
+    const separated={...map,collisions:[...Array(9)].map((_,i)=>(i+1)*10+5)};
+    write(source,JSON.stringify(separated));
+    const isolated=await (await check()).json();
+    expect(isolated.legs[0].error).toBeUndefined();
+    expect(isolated.legs[1].error).toMatch(/No walkable route/);
+    expect((await check({startX:''})).status).toBe(400);
+    expect((await check({mapId:'../testmap'})).status).toBe(400);
+    expect(await (await check({exitX:'10'})).json()).toMatchObject({legs:[{}, {error:expect.stringMatching(/outside playable/)}]});
+    expect(JSON.parse(fs.readFileSync(path.join(root,source),'utf8'))).toEqual(separated);
+    toolbox.job={status:'running'};
+    expect((await check()).status).toBe(409);
+});

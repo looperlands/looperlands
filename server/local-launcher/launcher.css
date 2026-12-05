@@ -911,3 +911,10 @@ input[readonly] { background: #f7f8fa; color: var(--muted); }
 .sp-samples figcaption {margin:5px 0;color:var(--muted);font-size:13px}
 .sp-status.error,.sp-preview-status.error {color:var(--error,#a52828)}
 @media(max-width:820px){.sp-columns{grid-template-columns:minmax(0,1fr)}.sp-inspector{border-left:0;border-top:1px solid var(--line);padding:16px 0 0}.sp-scroll{height:300px}}
+
+.walkthrough-panel { margin-bottom: 20px; }
+.walkthrough-stops { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.walkthrough-stops fieldset { min-width: 0; border: 1px solid var(--line); padding: 8px 12px 12px; }
+.walkthrough-stops legend { font-weight: 600; }
+.walkthrough-actions { margin-top: 12px; }
+.walkthrough-results:empty { display: none; }
