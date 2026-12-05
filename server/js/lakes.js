@@ -272,7 +272,7 @@ const Lakes = {
     },
 
     m88nocean8: {
-        level: 16,
+        level: 1,
         fish: {
             m88nguppy: "common",
             m88nsanddollar: "uncommon",

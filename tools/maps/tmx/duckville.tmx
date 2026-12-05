@@ -65275,7 +65275,7 @@
   </tile>
   <tile id="19464">
    <properties>
-    <property name="lake" value="m88nocean13"/>
+    <property name="lake" value="m88nocean8"/>
     <property name="length" value="4"/>
    </properties>
   </tile>
@@ -2764507,7 +2764507,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="21784"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2764851,7 +2764851,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="21786"/>
+   <tile/>
    <tile/>
    <tile/>
    <tile/>
@@ -3088894,122 +3088894,122 @@
   </object>
   <object id="1376" name="Torch copy copy copy copy copy" x="2184" y="2104" width="128" height="128">
    <properties>
-    <property name="color" value="0,255,17" />
-    <property name="glowIntensity" value="0.4" />
-    <property name="intensity" value="0.8" />
-    <property name="radius" value="2" />
-    <property name="shadow" value="0.8" />
+    <property name="color" value="0,255,17"/>
+    <property name="glowIntensity" value="0.4"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="2"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1377" name="Torch copy copy copy copy copy" x="1752" y="2120" width="128" height="128">
    <properties>
-    <property name="color" value="0,255,17" />
-    <property name="glowIntensity" value="0.4" />
-    <property name="intensity" value="0.8" />
-    <property name="radius" value="2" />
-    <property name="shadow" value="0.8" />
+    <property name="color" value="0,255,17"/>
+    <property name="glowIntensity" value="0.4"/>
+    <property name="intensity" value="0.8"/>
+    <property name="radius" value="2"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1378" name="Torch copy" x="1544" y="2392" width="128" height="128">
    <properties>
-    <property name="animation" value="fire" />
-    <property name="color" value="62,214,42" />
-    <property name="intensity" value="0.8" />
-    <property name="shadow" value="0.8" />
+    <property name="animation" value="fire"/>
+    <property name="color" value="62,214,42"/>
+    <property name="intensity" value="0.8"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1379" name="Torch copy" x="1832" y="2392" width="128" height="128">
    <properties>
-    <property name="animation" value="fire" />
-    <property name="color" value="62,214,42" />
-    <property name="intensity" value="0.8" />
-    <property name="shadow" value="0.8" />
+    <property name="animation" value="fire"/>
+    <property name="color" value="62,214,42"/>
+    <property name="intensity" value="0.8"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1380" name="Torch copy" x="2104" y="2392" width="128" height="128">
    <properties>
-    <property name="animation" value="fire" />
-    <property name="color" value="62,214,42" />
-    <property name="intensity" value="0.8" />
-    <property name="shadow" value="0.8" />
+    <property name="animation" value="fire"/>
+    <property name="color" value="62,214,42"/>
+    <property name="intensity" value="0.8"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1381" name="Torch copy" x="2392" y="2392" width="128" height="128">
    <properties>
-    <property name="animation" value="fire" />
-    <property name="color" value="62,214,42" />
-    <property name="intensity" value="0.8" />
-    <property name="shadow" value="0.8" />
+    <property name="animation" value="fire"/>
+    <property name="color" value="62,214,42"/>
+    <property name="intensity" value="0.8"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1382" name="Torch copy" x="2536" y="2392" width="128" height="128">
    <properties>
-    <property name="animation" value="fire" />
-    <property name="color" value="62,214,42" />
-    <property name="intensity" value="0.8" />
-    <property name="shadow" value="0.8" />
+    <property name="animation" value="fire"/>
+    <property name="color" value="62,214,42"/>
+    <property name="intensity" value="0.8"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1383" name="Torch copy" x="2664" y="2568" width="128" height="128">
    <properties>
-    <property name="animation" value="fire" />
-    <property name="color" value="62,214,42" />
-    <property name="intensity" value="0.8" />
-    <property name="shadow" value="0.8" />
+    <property name="animation" value="fire"/>
+    <property name="color" value="62,214,42"/>
+    <property name="intensity" value="0.8"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1384" name="Torch copy" x="1384" y="2584" width="128" height="128">
    <properties>
-    <property name="animation" value="fire" />
-    <property name="color" value="62,214,42" />
-    <property name="intensity" value="0.8" />
-    <property name="shadow" value="0.8" />
+    <property name="animation" value="fire"/>
+    <property name="color" value="62,214,42"/>
+    <property name="intensity" value="0.8"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1385" name="Torch copy" x="1592" y="2760" width="128" height="128">
    <properties>
-    <property name="animation" value="fire" />
-    <property name="color" value="62,214,42" />
-    <property name="intensity" value="0.8" />
-    <property name="shadow" value="0.8" />
+    <property name="animation" value="fire"/>
+    <property name="color" value="62,214,42"/>
+    <property name="intensity" value="0.8"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1386" name="Torch copy" x="1816" y="2760" width="128" height="128">
    <properties>
-    <property name="animation" value="fire" />
-    <property name="color" value="62,214,42" />
-    <property name="intensity" value="0.8" />
-    <property name="shadow" value="0.8" />
+    <property name="animation" value="fire"/>
+    <property name="color" value="62,214,42"/>
+    <property name="intensity" value="0.8"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1387" name="Torch copy" x="2104" y="2760" width="128" height="128">
    <properties>
-    <property name="animation" value="fire" />
-    <property name="color" value="62,214,42" />
-    <property name="intensity" value="0.8" />
-    <property name="shadow" value="0.8" />
+    <property name="animation" value="fire"/>
+    <property name="color" value="62,214,42"/>
+    <property name="intensity" value="0.8"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
   <object id="1388" name="Torch copy" x="2520" y="2760" width="128" height="128">
    <properties>
-    <property name="animation" value="fire" />
-    <property name="color" value="62,214,42" />
-    <property name="intensity" value="0.8" />
-    <property name="shadow" value="0.8" />
+    <property name="animation" value="fire"/>
+    <property name="color" value="62,214,42"/>
+    <property name="intensity" value="0.8"/>
+    <property name="shadow" value="0.8"/>
    </properties>
-   <ellipse />
+   <ellipse/>
   </object>
  </objectgroup>
 </map>
