@@ -296,3 +296,21 @@ it('uses authored flipper dimensions and moves auxiliary flippers with their sid
     engine.setFlipper('right', false);
     expect(engine.flippers.every(flipper => !flipper.held)).toBe(true);
 });
+
+it.each(Object.values(PINBALL_TABLES))('gives $name players more reaction time without delaying the flippers', table => {
+    const events = [];
+    const engine = new PinballEngine(table, event => events.push(event));
+    const [left] = engine.flippers;
+    launch(engine);
+    place(engine, left.x + 24, 375, 0, 430);
+
+    // All three original tables had already bounced this controlled return by 200 ms.
+    advance(engine, 0.2);
+    expect(events.some(event => event.type === 'flipper-contact')).toBe(false);
+    engine.setFlipper('left', true);
+    advance(engine, 0.05);
+    expect(left.y2).toBeLessThan(left.y);
+    expect(events).toContainEqual(expect.objectContaining({type: 'flip-hit', side: 'left'}));
+    expect(engine.ball.vy).toBeLessThan(-500);
+    expect(engine.ballSave).toBeCloseTo(4.75);
+});
