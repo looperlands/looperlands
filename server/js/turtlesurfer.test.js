@@ -100,15 +100,46 @@ test('a wipeout locks in a lethal shark strike within half a second, even for a 
     expect(player.x).toBeGreaterThan(start.x);
 });
 
-test('a clean crossing breaks the miss streak, and three consecutive misses end the run', () => {
+test('the launch is faster, the gates wider, and the full countdown is retained', () => {
+    const run = Course.create(start);
+    const firstLapGates = Course.gates(start);
+    const secondLapGates = Course.gates(start, 2);
+    expect(Course.clockRate(1)).toBeCloseTo(1.06);
+    expect(Course.frame(start, 0).speed).toBeGreaterThan(4.5);
+    expect(firstLapGates[0].width).toBeGreaterThan(1.2);
+    expect(firstLapGates.at(-1).width).toBeGreaterThan(.8);
+    expect(secondLapGates[0].width).toBeLessThan(firstLapGates[0].width);
+    expect(Course.clockRate(2)).toBeGreaterThan(Course.clockRate(1));
+
+    run.lean = 1;
+    Course.advance(run, 2.75);
+    expect(run).toMatchObject({...start, seconds: -.25, roll: 0});
+    Course.advance(run, .5);
+    expect(run.seconds).toBeCloseTo(.25 * Course.clockRate(1));
+    expect(run.roll).toBeGreaterThan(0);
+});
+
+test('a brief stay at the edge can be recovered, but holding it still wipes out', () => {
+    const run = Course.create(start);
+    Object.assign(run, {seconds: 1, roll: 1, edge: .7, lean: 1});
+    Course.advance(run, .18);
+    expect(run.phase).toBe('riding');
+    const recovering = {...run, lean: -1};
+    Course.advance(recovering, .25);
+    expect(recovering).toMatchObject({phase: 'riding', edge: 0});
+    Course.advance(run, .1);
+    expect(run.phase).toBe('wipeout');
+});
+
+test('a clean crossing breaks the miss streak, and four consecutive misses end the run', () => {
     const run=Course.create(start), gates=Course.gates(start);
-    for (const [index,hit] of [false,false,true,false,false,false].entries()) {
+    for (const [index,hit] of [false,false,true,false,false,false,false].entries()) {
         const gate=gates[index];
         run.seconds=gate.seconds-.02;
         run.roll=hit ? gate.offset/Course.lane : gate.offset<0 ? .8 : -.8;
         Course.advance(run,.04);
         expect(run.clean).toBe(hit);
-        expect(run.phase).toBe(index===5 ? 'missed' : 'riding');
+        expect(run.phase).toBe(index===6 ? 'missed' : 'riding');
     }
     expect(run.cleared).toBe(1);
 });
@@ -119,7 +150,7 @@ test('the last missed gate and a wipeout each settle once with their own run ID,
     for (const phase of ['missed','wipeout']) {
         Ride.command(player,'mount',platform);
         const run = player.turtleRide;
-        Object.assign(run,{cleared:2,passed:4,seconds:Course.gates(start)[4].seconds-.02,roll:-.7,misses:2});
+        Object.assign(run,{cleared:2,passed:4,seconds:Course.gates(start)[4].seconds-.02,roll:-.7,misses:Course.missLimit-1});
         if (phase === 'wipeout') Object.assign(run,{roll:1,edge:1,lean:1});
         Ride.tick(player,run.lastTick+100);
         expect(run.phase).toBe(phase);
