@@ -1,14 +1,14 @@
 const fs=require('fs'),vm=require('vm');
 
-async function setup(interaction) {
+async function setup(interaction, mapData = {}) {
     let canvas;
-    const ctx=new Proxy({drawImage:jest.fn()}, {get:(target,key)=>target[key]||(()=>{}),set:(target,key,value)=>{target[key]=value;return true;}});
+    const ctx=new Proxy({drawImage:jest.fn(),fillRect:jest.fn()}, {get:(target,key)=>target[key]||(()=>{}),set:(target,key,value)=>{target[key]=value;return true;}});
     function element(tag){const node={append(){},classList:{add(){}},isConnected:true,clientWidth:300,clientHeight:360,clientLeft:1,clientTop:1,style:{},focus(){},setPointerCapture(){},hasPointerCapture:()=>false,getBoundingClientRect:()=>({left:100,top:200}),getContext:()=>ctx};if(tag==='canvas')canvas=node;return node;}
     const window={MapLocation:{mark(){}}};
     vm.runInNewContext(fs.readFileSync(require.resolve('./mapcanvas'),'utf8'),{
         window,document:{createElement:element},Image:class {constructor(){this.width=256;}set src(value){this.onload();}},
         ResizeObserver:class {constructor(callback){this.callback=callback;}observe(){this.callback();}disconnect(){}},
-        fetch:async()=>({ok:true,json:async()=>({width:20,height:20,tilesize:16,tiles:[],collisions:[],tileset:'/tiles.png'})})
+        fetch:async()=>({ok:true,json:async()=>({width:20,height:20,tilesize:16,tiles:[],collisions:[],tileset:'/tiles.png',...mapData})})
     });
     const picked=jest.fn(),controller=window.MapmakerCanvas.attach(element('div'),'one',{onPick:picked,interaction});
     await controller.ready;
@@ -49,4 +49,19 @@ test('artwork overlays render every placement using Tiled IDs and original artwo
     ]);
     ctx.drawImage.mockClear();controller.set({tiles:[]});
     expect(ctx.drawImage).not.toHaveBeenCalled();
+});
+
+test.each([
+    ['different exports', {serverCollisions:[43]}, [[3,2,1,1]]],
+    ['shared export', {}, [[2,2,1,1]]],
+    ['empty server export', {serverCollisions:[]}, []]
+])('collision overlays preserve client defaults and honor server geometry with %s', async (_title, mapData, expected) => {
+    const {controller,ctx}=await setup(undefined,{collisions:[42],...mapData});
+    function collisionTiles(mode) {
+        ctx.fillRect.mockClear();
+        controller.set({collisions:mode});
+        return ctx.fillRect.mock.calls.filter(([, , w,h])=>w===1 && h===1);
+    }
+    expect(collisionTiles(true)).toEqual([[2,2,1,1]]);
+    expect(collisionTiles('server')).toEqual(expected);
 });

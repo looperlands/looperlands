@@ -28,7 +28,7 @@
         });
         const tools = el('div','',{className:'analysis-toolbar walkthrough-actions'}), choose = el('div','',{className:'field'});
         const submit = el('button','Check route',{type:'submit',className:'primary'});
-        const note = el('p','Blue lines show a route; dashed red marks an unconfirmed leg. This checks built base collisions only, not quest logic or portal travel.',{className:'field-hint'});
+        const note = el('p','Red tiles show built server collisions. Blue lines show a route; dashed red marks an unconfirmed leg. This does not check quest logic or portal travel.',{className:'field-hint'});
         const status = el('p','',{role:'status'}), results = el('ol','',{className:'walkthrough-results'}), host = el('div');
         choose.append(el('label','Map clicks set',{htmlFor:picker.id}),picker);
         tools.append(choose,submit);
@@ -40,7 +40,7 @@
         }
         function overlay() {
             const valid = points();
-            map?.set({collisions:true,links,points:valid.flatMap((p,i) => p ? [{...p,label:String(i+1)}] : []),
+            map?.set({collisions:'server',links,points:valid.flatMap((p,i) => p ? [{...p,label:String(i+1)}] : []),
                 selected:valid[selected] ? valid.slice(0,selected).filter(Boolean).length : -1});
         }
         function edited() {
@@ -77,7 +77,7 @@
             event.preventDefault();
             if (!form.reportValidity()) return;
             const token=++sequence, values=new URLSearchParams({mapId});
-            stops.forEach(([key],i)=>{for(const axis of ['X','Y'])values.set(key+axis,fields[i][axis].value);});
+            stops.forEach(([key],i)=>{for(const axis of ['X','Y'])values.set(key+axis,String(fields[i][axis].valueAsNumber));});
             submit.disabled=true;links=[];results.replaceChildren();status.textContent='Checking both legs…';overlay();
             try {
                 const result=await request('./api/map-validation/walkthrough?'+values);
