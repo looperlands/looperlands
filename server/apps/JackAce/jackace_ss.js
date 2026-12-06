@@ -179,12 +179,12 @@ class JackAce {
         if (playerState.reward <= stake) return;
 
         playerState.winStreak++;
-        this.publishWinStreak(playerState.roundId, playerState.player, playerState.winStreak, playerState.walletId);
+        this.publishWinStreak(playerState.roundId, playerState.player, playerState.winStreak);
     }
 
-    async publishWinStreak(roundId, player, winStreak, walletId) {
+    async publishWinStreak(roundId, player, winStreak) {
         try {
-            await this.platformClient.recordMinigameScore('jackace.win-streak', roundId, player, winStreak, walletId);
+            await this.platformClient.recordMinigameScore('jackace.win-streak', roundId, player, winStreak);
         } catch (error) {
             this.errorEncountered('JACKACE ERROR', 'publishWinStreak', 'Unable to record win streak', String(error), player);
         }

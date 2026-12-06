@@ -1510,7 +1510,7 @@ WS.socketIOServer = Server.extend({
                     }
                 }
 
-                luckyfunkz.recordSettledSpin(platformClient, sessionData.nftId, spinResponse, spinCost, sessionData.walletId)
+                luckyfunkz.recordSettledSpin(platformClient, sessionData.nftId, spinResponse, spinCost)
                     .catch(error => console.warn('LuckyFUNKZ score recording failed:', error.message));
 
                 const response = {

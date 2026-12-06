@@ -56,8 +56,8 @@ function command(player, action, platform) {
         return;
     }
     const ride = player.turtleRide = Course.create(Course.launch(berth));
-    const runId = randomUUID(), {nftId, walletId} = player;
-    ride.recordScore = gates => platform.recordMinigameScore('turtlesurfer.gates', runId, nftId, gates, walletId);
+    const runId = randomUUID(), nftId = player.nftId;
+    ride.recordScore = gates => platform.recordMinigameScore('turtlesurfer.gates', runId, nftId, gates);
     ride.dock = {x:ride.start.x, y:berth.y};
     ride.lastTick = Date.now();
     player.clearTarget();

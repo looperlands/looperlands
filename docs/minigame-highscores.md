@@ -52,17 +52,27 @@ Deploy the companion `looperlands-platform` migration `Version20261201120000` an
 
 Mapmaker saves scores in its local platform state. The Space Owls world preview has a temporary score store for its fixture session.
 
-## Five-point world-record bonus
+## Verified Pinball scores and five-point world-record bonus
 
-The Platform credits five spendable daily points for a strictly better global score
-that overtakes a different, identified player. The three server-scored boards
-qualify (Turtle Surfer, JackAce, LuckyFUNKZ). Browser-reported boards including pinball
-continue recording highscores but are not eligible. Ties, empty boards, repeated
-submissions, and improvements over one's own best (even on another avatar) do not
-pay. Older records without a recorded player wallet keep their place but cannot
-trigger a payout. The bonus does not complete a daily goal or advance a weekly streak.
+Dragonforge, Lunaria Orbit, and Nexus Undertow use the same fixed-tick engine in
+the cabinet and on the server. At the cabinet, the active session receives a
+table-bound run ticket. The cabinet submits timed control inputs (flippers,
+plunger, and nudges) and engine ticks, not its score. The world server replays
+them, accepts only a completed three-ball game, and computes the recorded score.
+Time, input count and concurrent validation are bounded. Replay validation
+cannot prove that a human, rather than a bot, generated legal inputs.
+
+The Platform credits five spendable daily points if the verified score strictly
+beats the global record of another identified player. The three Pinball tables
+are the **only** reward boards. Ties, empty boards, identical-wallet improvements
+(including on a different avatar), repeated submissions, and older records without
+a recorded player wallet do not pay. Existing records keep their place. This
+bonus does not complete a daily goal or advance a weekly streak.
 
 The existing score-write call optionally includes `playerWallet`, taken from the
-server-backed session or ride at settlement, not from a browser payload. Deploy the
-companion Platform migration and reward code first; older Platform versions simply
-ignore this optional field. Rewards start once the updated world servers report results.
+server-backed session after replay, not from the browser proof. The Platform
+returns `pointsAwarded`, including on same-run retries without awarding again.
+Deploy the companion Platform migration and reward code first; older Platform
+versions ignore the optional field and cannot award points. Roll out the new
+world servers and rebuilt client together. Older browser-only Pinball
+submissions are no longer accepted by the new world servers.

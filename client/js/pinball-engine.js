@@ -46,6 +46,7 @@
 
         restart() {
             this.accumulator = 0;
+            this.simulationTicks = 0;
             this.score = 0;
             this.balls = 3;
             this.modeTime = 0;
@@ -172,6 +173,7 @@
         }
 
         tick() {
+            this.simulationTicks++;
             for (const flipper of this.flippers) this.moveFlipper(flipper);
             if (this.phase === 'ready') {
                 if (this.launchHeld) this.charge = Math.min(1, this.charge + TIME_STEP / 0.78);
@@ -465,5 +467,24 @@
         }
     }
 
-    return {BALL_RADIUS, PinballEngine};
+    // Shared by the real cabinet and the server. Inputs are recorded before the next tick.
+    function applyInput(engine, action) {
+        switch (action) {
+        case 'L+': engine.setFlipper('left', true); break;
+        case 'L-': engine.setFlipper('left', false); break;
+        case 'R+': engine.setFlipper('right', true); break;
+        case 'R-': engine.setFlipper('right', false); break;
+        case 'P+': engine.setLaunch(true); break;
+        case 'P-': engine.setLaunch(false); break;
+        case 'P!': engine.cancelLaunch(); break;
+        case 'N-': engine.nudge(-1); break;
+        case 'N0': engine.nudge(0); break;
+        case 'N+': engine.nudge(1); break;
+        default: return false;
+        }
+        return true;
+    }
+
+    return {BALL_RADIUS, PinballEngine, applyInput, TICKS_PER_SECOND: 1 / TIME_STEP,
+        REPLAY_VERSION: 1, MAX_REPLAY_TICKS: 30 * 60 * (1 / TIME_STEP), MAX_REPLAY_INPUTS: 6000};
 });
