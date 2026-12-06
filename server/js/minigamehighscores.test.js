@@ -85,9 +85,9 @@ test('platform client retries the identical result after ambiguous delivery and 
     const put = jest.fn().mockRejectedValueOnce(new Error('timeout')).mockResolvedValueOnce({data: {accepted: true}});
     platform.client = {put};
     const run = randomUUID();
-    await expect(platform.recordMinigameScore('jackace.win-streak', run, 'abc', 3)).resolves.toEqual({accepted: true});
+    await expect(platform.recordMinigameScore('jackace.win-streak', run, 'abc', 3, 'signed-in-wallet')).resolves.toEqual({accepted: true});
     expect(put.mock.calls[0]).toEqual(put.mock.calls[1]);
-    expect(put.mock.calls[0][1]).toEqual({nftId: 'abc', direction: 'desc', value: 3});
+    expect(put.mock.calls[0][1]).toEqual({nftId: 'abc', direction: 'desc', value: 3, playerWallet: 'signed-in-wallet'});
     put.mockRejectedValueOnce({response: {status: 409}});
     await expect(platform.recordMinigameScore('jackace.win-streak', run, 'abc', 4)).rejects.toMatchObject({response: {status: 409}});
     expect(put).toHaveBeenCalledTimes(3);
@@ -118,4 +118,12 @@ test.each(['pinball.dragonforge', 'pinball.lunaria-orbit', 'pinball.nexus-undert
     expect(platform.recordMinigameScore).toHaveBeenCalledWith(boardId, runId, 'Looper A', 4800);
     expect((await call('get', boardId)).data.board).toMatchObject({source: 'client', direction: 'desc'});
     expect(platform.getMinigameScores).toHaveBeenCalledWith(boardId, 'Looper A');
+});
+
+test('a browser-scored board is never sent with a wallet eligible for record rewards', async () => {
+    const platform = Object.create(LooperLandsPlatformClient.prototype);
+    const put = jest.fn().mockResolvedValue({data: {accepted: true}});
+    platform.client = {put};
+    await platform.recordMinigameScore('pinball.dragonforge', randomUUID(), 'abc', 250, 'signed-in-wallet');
+    expect(put.mock.calls[0][1]).toEqual({nftId: 'abc', direction: 'desc', value: 250});
 });

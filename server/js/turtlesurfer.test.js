@@ -59,6 +59,7 @@ test('mount requires the berth and finishes at a walkable dock tile on dismount 
     player.x = 39; player.y = 274;
     const platform = {recordMinigameScore:jest.fn().mockResolvedValue({accepted:true})};
     player.nftId = 'reef-rider';
+    player.walletId = 'reef-rider-wallet';
     Ride.command(player,'mount',platform);
     const run = player.turtleRide, gates = Course.gates(start);
     let time = run.lastTick;
@@ -77,7 +78,7 @@ test('mount requires the berth and finishes at a walkable dock tile on dismount 
     Ride.command(player,'leave');
     Ride.tick(player,time+400);
     expect(platform.recordMinigameScore.mock.calls).toEqual([
-        ['turtlesurfer.gates',expect.stringMatching(/^[0-9a-f-]{36}$/),player.nftId,31]
+        ['turtlesurfer.gates',expect.stringMatching(/^[0-9a-f-]{36}$/),player.nftId,31,player.walletId]
     ]);
 
     expect(player).toMatchObject({x:39,y:274,turtleRide:null});

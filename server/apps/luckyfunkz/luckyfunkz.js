@@ -32,9 +32,9 @@ async function getSpin(platformClient, linesPlayed, betPerLine) {
     console.error('Exceeded maximum retry attempts. Exiting.');
 }
 
-async function recordSettledSpin(platformClient, nftId, spin, spinCost) {
+async function recordSettledSpin(platformClient, nftId, spin, spinCost, walletId) {
     const multiplier = Math.round(1000 * spin.payout / spinCost);
-    return platformClient.recordMinigameScore('luckyfunkz.best-multiplier', spin.runId, nftId, multiplier);
+    return platformClient.recordMinigameScore('luckyfunkz.best-multiplier', spin.runId, nftId, multiplier, walletId);
 }
 
 // calculate the reward

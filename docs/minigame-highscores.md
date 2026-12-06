@@ -51,3 +51,18 @@ Deploy the companion `looperlands-platform` migration `Version20261201120000` an
 - `GET /api/game/minigame-highscores/{boardId}?nftId=…` returns `{entries, personalBest}`. Each entry contains `rank`, `name`, `value` and `isMe`. The world server adds the display metadata.
 
 Mapmaker saves scores in its local platform state. The Space Owls world preview has a temporary score store for its fixture session.
+
+## Five-point world-record bonus
+
+The Platform credits five spendable daily points for a strictly better global score
+that overtakes a different, identified player. The three server-scored boards
+qualify (Turtle Surfer, JackAce, LuckyFUNKZ). Browser-reported boards including pinball
+continue recording highscores but are not eligible. Ties, empty boards, repeated
+submissions, and improvements over one's own best (even on another avatar) do not
+pay. Older records without a recorded player wallet keep their place but cannot
+trigger a payout. The bonus does not complete a daily goal or advance a weekly streak.
+
+The existing score-write call optionally includes `playerWallet`, taken from the
+server-backed session or ride at settlement, not from a browser payload. Deploy the
+companion Platform migration and reward code first; older Platform versions simply
+ignore this optional field. Rewards start once the updated world servers report results.

@@ -18,7 +18,7 @@ function spinRoute() {
     const res = {status: jest.fn().mockReturnThis(), json: jest.fn(), send: jest.fn()};
     vm.runInNewContext(source.slice(start, end), {
         app: {get: (_, callback) => { handle = callback; }},
-        cache: {get: () => ({nftId: 'looper', entityId: 1, mapId: 'main'})},
+        cache: {get: () => ({nftId: 'looper', walletId: 'wallet', entityId: 1, mapId: 'main'})},
         self: {worldsMap: {main: {getPlayerById: () => player}}},
         Types: {Entities: {GOLD: 1}}, CORNHOLE: 'casino', console: {warn: jest.fn(), error: jest.fn()},
         platformClient, dao, luckyfunkz
@@ -34,7 +34,7 @@ test('each settled spin publishes its own run and payout per total stake, indepe
     const calls = platformClient.recordMinigameScore.mock.calls;
     expect(calls).toHaveLength(2);
     for (const call of calls) {
-        expect(call).toEqual(['luckyfunkz.best-multiplier', expect.stringMatching(/^[a-f0-9-]{36}$/), 'looper', 1333]);
+        expect(call).toEqual(['luckyfunkz.best-multiplier', expect.stringMatching(/^[a-f0-9-]{36}$/), 'looper', 1333, 'wallet']);
     }
     expect(calls[0][1]).not.toBe(calls[1][1]);
     expect(dao.transferResourceFromTo.mock.invocationCallOrder[0]).toBeLessThan(platformClient.recordMinigameScore.mock.invocationCallOrder[0]);

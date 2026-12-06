@@ -165,7 +165,7 @@ test('a committed natural payout with a lost receipt can replay the entire DEAL 
     const runId = game.playerGameStates.one.actionRecovery.roundId;
     expect(recordScore).not.toHaveBeenCalled();
     expect((await request('DEAL', {playerBet: 10})).statusCode).toBe(200);
-    expect(recordScore.mock.calls).toEqual([['jackace.win-streak', runId, 'player', 1]]);
+    expect(recordScore.mock.calls).toEqual([['jackace.win-streak', runId, 'player', 1, 'wallet']]);
     expect(balances.get('player')).toBe(25);
     expect(dao.transferItems.mock.calls[0][0].requestId).toBe(dao.transferItems.mock.calls[2][0].requestId);
     expect(dao.transferItems.mock.calls[1][0].requestId).toBe(dao.transferItems.mock.calls[3][0].requestId);

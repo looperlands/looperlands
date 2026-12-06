@@ -263,12 +263,13 @@ class LooperLandsPlatformClient {
         return result.data;
     }
 
-    async recordMinigameScore(boardId, runId, nftId, value) {
+    async recordMinigameScore(boardId, runId, nftId, value, playerWallet) {
         const {boards, acceptsScore} = require('./minigameboards');
         const board = boards.get(boardId);
         if (!acceptsScore(board, value)) throw new Error('Invalid minigame score');
         const endpoint = '/api/game/minigame-highscores/' + encodeURIComponent(boardId) + '/runs/' + encodeURIComponent(runId);
         const body = {nftId, value, direction: board.direction};
+        if (board.source === 'server' && playerWallet) body.playerWallet = playerWallet;
         for (let attempt = 0; ; attempt++) {
             try {
                 return (await this.client.put(endpoint, body, {timeout: 3000})).data;
