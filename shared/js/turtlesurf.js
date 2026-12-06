@@ -2,11 +2,11 @@
     if (typeof define === 'function' && define.amd) define(factory);
     else if (typeof module !== 'undefined') module.exports = factory();
 }(function () {
-    const lane = 3.2;
+    const lane = 3.2, missLimit = 4;
     const sections = [
-        {name:'Pier slalom', offsets:[0, -.8, 1.1, -1.25, .6, 1.4, -1.45, .2], width:1.05},
-        {name:'Shark grounds', offsets:[-1.6, 1.65, .45, -1.75, 1.35, -1.2, -1.8, 1.7, -.5, 1.4], width:.8},
-        {name:'Home sprint', offsets:[1.65, -1.75, .7, -1.6, 1.8, -.65, -1.85, 1.6, -1.55, .4, 1.8, -1.8, 0], width:.64}
+        {name:'Pier slalom', offsets:[0, -.8, 1.1, -1.25, .6, 1.4, -1.45, .2], width:1.28},
+        {name:'Shark grounds', offsets:[-1.6, 1.65, .45, -1.75, 1.35, -1.2, -1.8, 1.7, -.5, 1.4], width:1.02},
+        {name:'Home sprint', offsets:[1.65, -1.75, .7, -1.6, 1.8, -.65, -1.85, 1.6, -1.55, .4, 1.8, -1.8, 0], width:.82}
     ];
     // Control points in tiles relative to the empty berth at (39,277).
     const bends = [[0,0],[32,5],[67,21],[105,9],[112,33],[78,51],[42,37],[7,55],
@@ -27,7 +27,7 @@
     }
     const length = path[path.length-1].distance, duration = 96;
     function lapSpeed(lap) {
-        return Math.min(3.2, .72 + .56*(lap-1));
+        return Math.min(3.2, .82 + .48*(lap-1));
     }
     function clockRate(lap) {
         return (lapSpeed(lap) + lapSpeed(lap+1))/2;
@@ -59,7 +59,7 @@
         });
     });
     function gateWidth(mark, lap) {
-        return mark.width / (1 + .26*(lap-1));
+        return mark.width / (1 + .20*(lap-1));
     }
     function gates(start, lap = 1) {
         return marks.map(mark => {
@@ -72,19 +72,24 @@
     }
     function advance(run, dt) {
         if (run.phase !== 'riding') return;
+        if (run.seconds < 0) {
+            // Keep the launch countdown in real seconds, separate from ride speed.
+            const countdown = Math.min(dt, -run.seconds);
+            run.seconds += countdown;
+            dt -= countdown;
+            if (dt <= 0) return;
+        }
         const previous=run.seconds;
         const rate=clockRate(run.lap);
         run.seconds=previous+dt*rate;
-        if (run.seconds<=0) return;
-        dt=(run.seconds-Math.max(previous,0))/rate;
         const t=run.seconds, progress=run.lap-1+t/duration;
-        const swell=(.65+.65*Math.min(4,progress))*Math.sin(.86*t+.004*t*t) + (.17+.23*Math.min(4,progress))*Math.sin(2.15*t);
+        const swell=(.55+.60*Math.min(4,progress))*Math.sin(.86*t+.004*t*t) + (.15+.20*Math.min(4,progress))*Math.sin(2.15*t);
         const beforeRoll=run.roll;
         run.roll=Math.max(-1,Math.min(1,beforeRoll+dt*(swell+run.lean*1.95-.17*beforeRoll)));
         run.edge=Math.abs(run.roll)>=.9 ? run.edge+dt : 0;
         const f=frame(run.start,t,run.lap);
         Object.assign(run,position(f,run.roll*f.lane));
-        if (run.edge>=Math.max(.22,.8-.35*progress)) { run.phase='wipeout'; return; }
+        if (run.edge>=Math.max(.32,.95-.30*progress)) { run.phase='wipeout'; return; }
         const mark=marks[run.passed];
         if (mark && t>=mark.seconds) {
             const crossing=(mark.seconds-previous)/(dt*rate);
@@ -93,7 +98,7 @@
             run.misses=run.clean ? 0 : run.misses+1;
             if (run.clean) run.cleared++;
             run.passed++;
-            if (run.misses===3) { run.phase='missed'; return; }
+            if (run.misses===missLimit) { run.phase='missed'; return; }
         }
         if (t>=duration) {
             run.seconds=(t-duration)*clockRate(run.lap+1)/rate;
@@ -104,5 +109,5 @@
     function launch(trigger) {
         return {x: trigger.x + (trigger.w ?? trigger.width) - 1, y: trigger.y + 3};
     }
-    return {duration,lane,clockRate,gateCount:marks.length,frame,position,gates,create,advance,launch};
+    return {duration,lane,missLimit,clockRate,gateCount:marks.length,frame,position,gates,create,advance,launch};
 }));

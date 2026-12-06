@@ -53,7 +53,7 @@ define(['../../shared/js/turtlesurf'], function (Course) {
                     this.bites.set(id,{x:actor.x,y:actor.y,at:now});
                     if (local) {
                         this.hud.textContent = 'Shark strike!';
-                        const reason = state.phase === 'missed' ? 'Three misses in a row' : 'Lost your balance';
+                        const reason = state.phase === 'missed' ? Course.missLimit + ' misses in a row' : 'Lost your balance';
                         this.riderFeedback(state, reason, false);
                         this.dockResult = reason + ' · Lap ' + state.lap + ' · Gates cleared: ' + state.cleared;
                         this.callout.textContent = this.dockResult;
@@ -83,10 +83,11 @@ define(['../../shared/js/turtlesurf'], function (Course) {
                 }
                 const passed = state.passed;
                 if (passed !== previous?.state.passed && passed) {
-                    const label = state.clean ? 'Clean gate! +1' : state.misses === 2 ? 'Last chance!' : 'Miss!';
+                    const lastChance = state.misses === Course.missLimit - 1;
+                    const label = state.clean ? 'Clean gate! +1' : lastChance ? 'Last chance!' : 'Miss!';
                     this.riderFeedback(state, label, state.clean);
-                    this.callout.textContent = state.clean ? label : state.misses + '/3 misses · ' +
-                        (state.misses === 2 ? 'Clear the next gate to stay on!' : 'Clear a gate to recover.');
+                    this.callout.textContent = state.clean ? label : state.misses + '/' + Course.missLimit + ' misses · ' +
+                        (lastChance ? 'Clear the next gate to stay on!' : 'Clear a gate to recover.');
                     game.audioManager?.playSound(state.clean ? 'loot' : 'noloot');
                 }
                 const gate = this.gates[passed];
