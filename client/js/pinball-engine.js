@@ -4,6 +4,8 @@
 })(function ({BOARD_WIDTH, BOARD_HEIGHT, PLUNGER}) {
     const BALL_RADIUS = 5;
     const TIME_STEP = 1 / 240;
+    // Slow the ball without adding latency to the flippers or changing real-time timers.
+    const BALL_STEP = TIME_STEP * 0.8;
     const GRAVITY = 520;
     const SPEED_LIMIT = 1530;
     const RAIL_RADIUS = 2;
@@ -180,10 +182,10 @@
             this.tickTimers();
             const ball = this.ball;
             const previousY = ball.y;
-            ball.vy += GRAVITY * TIME_STEP;
+            ball.vy += GRAVITY * BALL_STEP;
             this.limitSpeed();
-            ball.x += ball.vx * TIME_STEP;
-            ball.y += ball.vy * TIME_STEP;
+            ball.x += ball.vx * BALL_STEP;
+            ball.y += ball.vy * BALL_STEP;
 
             this.table.walls.forEach((wall, index) => this.contactRail(wall, index, previousY));
             this.table.bumpers.forEach((bumper, index) => this.contactBumper(bumper, index));
