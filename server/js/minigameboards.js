@@ -8,7 +8,7 @@ const boards = new Map([
         ['pocketpool.' + mode, {name: 'Pocket Pool · ' + label, metric: 'Most balls pocketed in one uninterrupted turn',
             unit: 'balls', singularUnit: 'ball', direction: 'desc', source: 'client', min: 1, max}]),
     ...[['dragonforge', 'Dragonforge'], ['lunaria-orbit', 'Lunaria Orbit'], ['nexus-undertow', 'Nexus Undertow']].map(([table, name]) =>
-        ['pinball.' + table, {name, metric: 'Highest score in one pinball game', unit: 'points', direction: 'desc', source: 'client', min: 0}]),
+        ['pinball.' + table, {name, metric: 'Highest score in one pinball game', unit: 'points', direction: 'desc', source: 'replay', min: 0}]),
     ['penguinglide.fewest-moves', {name: 'Penguin Glide', metric: 'Fewest moves · all 13 mazes', unit: 'moves', direction: 'asc', source: 'client', min: 149}]
 ]);
 

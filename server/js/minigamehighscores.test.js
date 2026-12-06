@@ -11,9 +11,12 @@ function fixture() {
     const routes = {};
     const app = Object.fromEntries(['get', 'post', 'put'].map(method => [method, (_, handler) => {routes[method] = handler;}]));
     const session = {entityId: 1, nftId: 'Looper A', walletId: 'wallet', mapId: 'main'};
-    const player = {sessionId: 'one', walletId: 'wallet'};
+    const player = {sessionId: 'one', walletId: 'wallet', x: 10, y: 10};
     const platform = {recordMinigameScore: jest.fn(), getMinigameScores: jest.fn().mockResolvedValue({entries: [], personalBest: null})};
-    installMinigameHighscores(app, {get: () => session}, () => ({main: {getPlayerById: () => player}}), platform);
+    const triggers = Object.fromEntries(['dragonforge', 'lunaria-orbit', 'nexus-undertow'].map(name =>
+        [name, {minigame: 'pinball.' + name, x: 10, y: 10, w: 1, h: 1}]));
+    const world = {getPlayerById: () => player, map: {triggers}};
+    installMinigameHighscores(app, {get: () => session}, () => ({main: world}), platform);
     const call = async (method, boardId, params = {}, body = {}) => {
         const res = {statusCode: 200, status(code) {this.statusCode = code; return this;}, set: jest.fn(), json(data) {this.data = data;}};
         await routes[method]({params: {sessionId: 'one', boardId, ...params}, body}, res);
@@ -85,11 +88,11 @@ test('platform client retries the identical result after ambiguous delivery and 
     const put = jest.fn().mockRejectedValueOnce(new Error('timeout')).mockResolvedValueOnce({data: {accepted: true}});
     platform.client = {put};
     const run = randomUUID();
-    await expect(platform.recordMinigameScore('jackace.win-streak', run, 'abc', 3)).resolves.toEqual({accepted: true});
+    await expect(platform.recordMinigameScore('pinball.dragonforge', run, 'abc', 3, 'signed-in-wallet')).resolves.toEqual({accepted: true});
     expect(put.mock.calls[0]).toEqual(put.mock.calls[1]);
-    expect(put.mock.calls[0][1]).toEqual({nftId: 'abc', direction: 'desc', value: 3});
+    expect(put.mock.calls[0][1]).toEqual({nftId: 'abc', direction: 'desc', value: 3, playerWallet: 'signed-in-wallet'});
     put.mockRejectedValueOnce({response: {status: 409}});
-    await expect(platform.recordMinigameScore('jackace.win-streak', run, 'abc', 4)).rejects.toMatchObject({response: {status: 409}});
+    await expect(platform.recordMinigameScore('pinball.dragonforge', run, 'abc', 4)).rejects.toMatchObject({response: {status: 409}});
     expect(put).toHaveBeenCalledTimes(3);
 });
 
@@ -106,16 +109,78 @@ test.each([['solo', 15], ['cpu', 8], ['duel', 8]])('pool %s records a positive s
     expect(platform.recordMinigameScore).toHaveBeenCalledWith(board, runId, 'Looper A', max);
 });
 
-test.each(['pinball.dragonforge', 'pinball.lunaria-orbit', 'pinball.nexus-undertow'])('%s saves and reads scores for its own table', async boardId => {
-    const {call, platform} = fixture();
-    const start = await call('post', boardId);
-    expect(start.statusCode).toBe(201);
-    const {runId} = start.data;
-    const other = boardId === 'pinball.dragonforge' ? 'pinball.lunaria-orbit' : 'pinball.dragonforge';
-    expect((await call('put', other, {runId}, {value: 4800})).statusCode).toBe(404);
-    expect((await call('put', boardId, {runId}, {value: -1})).statusCode).toBe(400);
-    expect((await call('put', boardId, {runId}, {value: 4800})).data).toEqual({recorded: true});
-    expect(platform.recordMinigameScore).toHaveBeenCalledWith(boardId, runId, 'Looper A', 4800);
-    expect((await call('get', boardId)).data.board).toMatchObject({source: 'client', direction: 'desc'});
-    expect(platform.getMinigameScores).toHaveBeenCalledWith(boardId, 'Looper A');
+const {PinballEngine, applyInput, REPLAY_VERSION} = require('../../client/js/pinball-engine');
+const {PINBALL_TABLES} = require('../../client/js/pinball-tables');
+const {validProof, replayScore} = require('./pinballreplay');
+
+function playedRun(boardId) {
+    const engine = new PinballEngine(PINBALL_TABLES[boardId]);
+    const inputs = [];
+    function send(action) {
+        inputs.push([engine.simulationTicks, action]);
+        applyInput(engine, action);
+    }
+    for (let ball = 0; ball < 3; ball++) {
+        send('P+');
+        for (let tick = 0; tick < 72; tick++) engine.tick();
+        send('P-');
+        while (engine.phase === 'playing' && engine.simulationTicks < 30000) engine.tick();
+        if (engine.simulationTicks >= 30000) throw new Error('Test ball never drained.');
+    }
+    return {value: engine.score, replay: {version: REPLAY_VERSION, ticks: engine.simulationTicks, inputs}};
+}
+
+test.each(Object.keys(PINBALL_TABLES))('%s ranks only server-computed completed scores', async boardId => {
+    const {call, player, platform} = fixture();
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(100000);
+    try {
+        player.x = 50;
+        expect((await call('post', boardId)).statusCode).toBe(403);
+        player.x = 10;
+        const {statusCode, data: {runId}} = await call('post', boardId);
+        expect(statusCode).toBe(201);
+        const {value, replay} = playedRun(boardId);
+        expect(value).toBeGreaterThan(0);
+        expect(await replayScore(boardId, replay)).toBe(value);
+        expect((await call('put', boardId, {runId}, {replay})).statusCode).toBe(400);
+        clock.mockReturnValue(300000);
+        expect((await call('put', boardId, {runId}, {value})).statusCode).toBe(400);
+        expect((await call('put', boardId, {runId}, {value, replay})).statusCode).toBe(400);
+        const other = Object.keys(PINBALL_TABLES).find(id => id !== boardId);
+        expect((await call('put', other, {runId}, {replay})).statusCode).toBe(404);
+        expect(platform.recordMinigameScore).not.toHaveBeenCalled();
+        platform.recordMinigameScore.mockReturnValueOnce({accepted: true, pointsAwarded: 5});
+        expect((await call('put', boardId, {runId}, {replay})).data).toEqual({recorded: true, pointsAwarded: 5});
+        expect((await call('put', boardId, {runId}, {replay})).data).toEqual({recorded: true, pointsAwarded: 0});
+        expect(platform.recordMinigameScore).toHaveBeenNthCalledWith(1, boardId, runId, 'Looper A', value, 'wallet');
+        expect(platform.recordMinigameScore).toHaveBeenNthCalledWith(2, boardId, runId, 'Looper A', value, 'wallet');
+        expect((await call('put', boardId, {runId}, {replay: {...replay, ticks: replay.ticks + 1}})).statusCode).toBe(409);
+        expect((await call('get', boardId)).data.board).toMatchObject({source: 'replay', direction: 'desc'});
+    } finally { clock.mockRestore(); }
+});
+
+test('rejects invalid input streams, unfinished games, and ticks after game over', async () => {
+    const board = 'pinball.dragonforge';
+    const {replay} = playedRun(board);
+    expect(validProof(replay, 600000)).toBe(true);
+    for (const invalid of [
+        {...replay, version: 2},
+        {...replay, ticks: 432001},
+        {...replay, inputs: [[-1, 'P+']]},
+        {...replay, inputs: [[0, 'score']]},
+        {...replay, inputs: [[0, 'P+', 5000]]},
+        {...replay, inputs: [[replay.ticks, 'P-']]},
+        {...replay, inputs: [[1, 'P+'], [0, 'P-']]},
+        {...replay, inputs: Array.from({length: 6001}, () => [0, 'P+'])}
+    ]) expect(validProof(invalid, 600000)).toBe(false);
+    expect(await replayScore(board, {...replay, ticks: replay.ticks - 1})).toBeNull();
+    expect(await replayScore(board, {...replay, ticks: replay.ticks + 1})).toBeNull();
+});
+
+test('a browser-scored board is never sent with a wallet eligible for record rewards', async () => {
+    const platform = Object.create(LooperLandsPlatformClient.prototype);
+    const put = jest.fn().mockResolvedValue({data: {accepted: true}});
+    platform.client = {put};
+    await platform.recordMinigameScore('spaceowls.classic', randomUUID(), 'abc', 250, 'signed-in-wallet');
+    expect(put.mock.calls[0][1]).toEqual({nftId: 'abc', direction: 'desc', value: 250});
 });

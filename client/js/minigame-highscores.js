@@ -30,7 +30,7 @@
 
     function render(body, {board, personalBest, entries}) {
         body.replaceChildren(node('h3', board.name), node('p', board.metric, 'll-score-metric'),
-            node('small', board.source === 'client' ? 'Client-reported' : 'Server-scored'));
+            node('small', board.source === 'replay' ? 'New runs verified by server' : board.source === 'client' ? 'Client-reported' : 'Server-scored'));
         body.append(node('p', personalBest
             ? 'Personal best · #' + personalBest.rank + ' · ' + scoreText(personalBest.value, board)
             : 'Complete a ranked run to set your personal best.', 'll-score-best'));
@@ -94,6 +94,9 @@
         },
         async startRun(boardId) {
             return (await request(endpoint(boardId) + '/runs', 'POST')).runId;
+        },
+        async finishPinballRun(boardId, runId, replay) {
+            return request(endpoint(boardId) + '/runs/' + encodeURIComponent(runId), 'PUT', {replay});
         },
         async finishRun(boardId, runId, value) {
             return request(endpoint(boardId) + '/runs/' + encodeURIComponent(runId), 'PUT', {value});

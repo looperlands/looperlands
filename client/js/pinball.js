@@ -1,5 +1,5 @@
 define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
-    function ({PinballEngine}, {PINBALL_TABLES, PLUNGER}, PinballView, PinballAudio) {
+    function ({PinballEngine, applyInput, REPLAY_VERSION, MAX_REPLAY_TICKS, MAX_REPLAY_INPUTS}, {PINBALL_TABLES, PLUNGER}, PinballView, PinballAudio) {
         const heldKeys = {
             ArrowLeft: 'left', KeyA: 'left', ShiftLeft: 'left',
             ArrowRight: 'right', KeyD: 'right', ShiftRight: 'right', Space: 'launch'
@@ -171,7 +171,7 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
                 if (event.repeat) return;
                 this.audio.unlock();
                 if (action) this.press(event.code, action);
-                else this.engine.nudge(nudge);
+                else this.recordInput(nudge === 0 ? 'N0' : nudge < 0 ? 'N-' : 'N+');
             }
 
             onPointerDown(event, button) {
@@ -197,7 +197,7 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
                 if (action === 'restart') this.restart();
                 if (action === 'nudge') {
                     this.audio.unlock();
-                    this.engine.nudge(0);
+                    this.recordInput('N0');
                     this.canvas.focus({preventScroll: true});
                 }
                 if (action === 'scores') {
@@ -229,7 +229,7 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
                 this.inputs.delete(source);
                 if ([...this.inputs.values()].includes(action)) return;
                 if (action === 'launch' && cancelled) {
-                    this.engine.cancelLaunch();
+                    this.recordInput('P!');
                     this.dialog.querySelector('[data-hold="launch"]').classList.remove('is-held');
                 } else {
                     this.setHeld(action, false);
@@ -238,7 +238,7 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
 
             releaseAll() {
                 this.inputs.clear();
-                this.engine.cancelLaunch();
+                this.recordInput('P!');
                 this.setHeld('left', false);
                 this.setHeld('right', false);
                 this.dialog.querySelector('[data-hold="launch"]').classList.remove('is-held');
@@ -250,11 +250,25 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
                         this.hud.welcome.hidden = true;
                         this.audio.play({type: 'charge', x: PLUNGER.x});
                     }
-                    this.engine.setLaunch(held);
+                    this.recordInput(held ? 'P+' : 'P-');
                 } else {
-                    this.engine.setFlipper(action, held);
+                    this.recordInput((action === 'left' ? 'L' : 'R') + (held ? '+' : '-'));
                 }
                 this.dialog.querySelector('[data-hold="' + action + '"]').classList.toggle('is-held', held);
+            }
+
+            recordInput(action) {
+                // Start at the first state-changing input, including a flipper
+                // held before the ball is launched. The untouched idle ticks are irrelevant.
+                if (!this.ticket && this.engine.phase === 'ready' && ['P+', 'L+', 'R+'].includes(action)) {
+                    this.replayStartTick = this.engine.simulationTicks;
+                    this.replayInputs = [];
+                    this.ticket = window.LooperHighscores?.startRun(this.table.id).catch(() => null) || Promise.resolve(null);
+                }
+                if (this.ticket && this.engine.phase !== 'over' && this.replayInputs.length <= MAX_REPLAY_INPUTS) {
+                    this.replayInputs.push([this.engine.simulationTicks - this.replayStartTick, action]);
+                }
+                applyInput(this.engine, action);
             }
 
             onEvent(event) {
@@ -266,9 +280,6 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
                 }
                 if (event.type === 'launch') {
                     this.hud.welcome.hidden = true;
-                    if (!event.saved && !this.ticket) {
-                        this.ticket = window.LooperHighscores?.startRun(this.table.id).catch(() => null) || Promise.resolve(null);
-                    }
                 }
                 if (event.type === 'over') this.finish();
             }
@@ -277,14 +288,22 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
                 if (this.receipt) return;
                 const ticket = this.ticket;
                 const score = this.engine.score;
+                const proof = ticket && {
+                    version: REPLAY_VERSION,
+                    ticks: this.engine.simulationTicks - this.replayStartTick,
+                    inputs: this.replayInputs.slice()
+                };
                 this.hud.result.hidden = false;
                 this.hud.finalScore.textContent = count.format(score);
                 this.hud.receipt.textContent = 'Saving global score…';
                 this.dialog.querySelector('[data-action="restart"]').focus({preventScroll: true});
                 this.receipt = Promise.resolve(ticket).then(runId => {
-                    if (!runId) throw new Error('Ranked run unavailable');
-                    return window.LooperHighscores.finishRun(this.table.id, runId, score);
-                }).then(() => 'Global score saved.', () => 'Global score unavailable.').then(message => {
+                    if (!runId || proof.ticks > MAX_REPLAY_TICKS || proof.inputs.length > MAX_REPLAY_INPUTS) {
+                        throw new Error('Ranked run unavailable');
+                    }
+                    return window.LooperHighscores.finishPinballRun(this.table.id, runId, proof);
+                }).then(result => result?.pointsAwarded === 5 ? 'New world record! +5 daily points.' : 'Global score saved.',
+                    () => 'Global score unavailable.').then(message => {
                     if (this.game.arcadeSession === this && this.ticket === ticket) this.hud.receipt.textContent = message;
                 });
             }
