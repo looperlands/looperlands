@@ -2,7 +2,7 @@
 (function (root) {
     'use strict';
     const radius = 11, step = 1 / 120, shotLimit = 36;
-    const rollingDeceleration = 115; // Table pixels per second squared.
+    const rollingDeceleration = 104; // Table pixels per second squared.
     const table = {left: 28, right: 484, top: 28, bottom: 242};
     const pockets = [table.top, table.bottom].flatMap(y => [table.left, 256, table.right].map(x => ({x, y})));
     const spot = {x: 170, y: 154};
@@ -41,9 +41,38 @@
             (game.mode === 'solo' || inGroup(ball.id, game.turn))).length;
     }
 
+    function shotSpeed(power) {
+        return 75 + Math.min(1, Math.max(0, power)) * 365;
+    }
+
+    // Only the first unobstructed contact; no banks or pocket predictions.
+    function aimGuide(game, angle, power) {
+        const [cue, ...objects] = game.balls;
+        const dx = Math.cos(angle), dy = Math.sin(angle), diameter = 2 * radius;
+        const railX = dx > 0 ? table.right - radius : table.left + radius;
+        const railY = dy > 0 ? table.bottom - radius : table.top + radius;
+        const speed = shotSpeed(power);
+        let distance = Math.min(180, speed ** 2 / (2 * rollingDeceleration),
+            dx === 0 ? Infinity : (railX - cue.x) / dx,
+            dy === 0 ? Infinity : (railY - cue.y) / dy);
+        let target = null;
+        for (const ball of objects) {
+            if (ball.sunk) continue;
+            const x = ball.x - cue.x, y = ball.y - cue.y;
+            const projection = x * dx + y * dy;
+            const lateral = x * dy - y * dx;
+            if (projection <= 0 || Math.abs(lateral) >= diameter) continue;
+            const contact = Math.max(0, projection - Math.sqrt(diameter ** 2 - lateral ** 2));
+            if (contact >= distance) continue;
+            distance = contact;
+            target = ball;
+        }
+        return {x: cue.x + dx * distance, y: cue.y + dy * distance, distance, target};
+    }
+
     function shoot(game, angle, power) {
         if (game.phase !== 'aim' || !Number.isFinite(angle) || !Number.isFinite(power)) return false;
-        const cue = game.balls[0], speed = 75 + Math.min(1, Math.max(0, power)) * 365;
+        const cue = game.balls[0], speed = shotSpeed(power);
         cue.vx = Math.cos(angle) * speed;
         cue.vy = Math.sin(angle) * speed;
         game.targetsBefore = targetsLeft(game);
@@ -166,7 +195,7 @@
         if (live.every(ball => !ball.vx && !ball.vy)) settle(game);
     }
 
-    const api = {create, shoot, tick, step, rollingDeceleration, radius, table, pockets, shotLimit, inGroup};
+    const api = {create, shoot, tick, step, rollingDeceleration, aimGuide, radius, table, pockets, shotLimit, inGroup};
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.PocketPool = api;
 })(typeof window !== 'undefined' ? window : globalThis);
