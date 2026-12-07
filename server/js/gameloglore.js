@@ -25,9 +25,9 @@ const watchReports = new Map([
 ]);
 
 const joinNotes = new Map([
-    ['main', 'The Town Watch has stamped the paperwork. The monsters have not.'],
-    ['duckville', 'The ducks have declined to issue a statement.'],
-    ['m88n2', 'The docks are open. The sharks were not consulted.'],
+    ['main', ['The Town Watch marks another traveller on the roll.', 'A new name on the Town Watch’s rounds.']],
+    ['duckville', ['Duckville’s docks have a visitor.', 'The ducks have declined to comment.']],
+    ['m88n2', ['Another Looper arrives at the docks.', 'One more traveller on the reef.']],
 ]);
 const milestones = new Map([
     [5, 'The Town Watch upgrades the report from “probably fine” to “promising.”'],
@@ -55,10 +55,12 @@ function createGameLog(now = Date.now) {
 
     function join(player, mapId) {
         const base = `👋 **${safeName(player.name) || 'Player'}** joined the game.`;
-        const note = joinNotes.get(mapId), at = now();
-        if (!note || at - (arrivals.get(mapId) ?? -Infinity) < joinInterval) return line(base);
-        arrivals.set(mapId, at);
-        return line(base, note);
+        const notes = joinNotes.get(mapId), at = now();
+        const previous = arrivals.get(mapId);
+        if (!notes || at - (previous?.at ?? -Infinity) < joinInterval) return line(base);
+        const index = ((previous?.index ?? -1) + 1) % notes.length;
+        arrivals.set(mapId, {at, index});
+        return line(base, notes[index]);
     }
 
     function fish(player, catchInfo) {
@@ -97,7 +99,7 @@ function createGameLog(now = Date.now) {
         const report = openCase(player);
         if (report && !report.levelNoted && (report.kind === 'ogre' || report.kind === 'cobogre')) {
             report.levelNoted = true;
-            return line(base, 'The ogre incident has officially been reclassified as field training.');
+            return line(base, 'Town Watch: progress noted after the ogre encounter.');
         }
         return line(base, milestones.get(value));
     }

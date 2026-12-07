@@ -74,7 +74,8 @@ exports.completeQuest = function (cache, sessionId, questID, options = {}) {
     if (!questsByID[questID] || !onMap(questsByID[questID], sessionData) || !availability.isAvailable(questsByID[questID].availability, options.now)) return false;
     if (!questState.hasChoices(sessionData.gameData, questsByID[questID].requiredChoices)) return false;
     if (questsByID[questID]?.objectives && !objectives.ready(sessionData.gameData, questsByID[questID])) return false;
-    if (!completeQuest(questID, sessionData, options)) return false;
+    const player = PlayerEventBroker.playerEventBrokers[sessionId]?.player;
+    if (!completeQuest(questID, sessionData, {...options, player})) return false;
     cache.set(sessionId, sessionData);
 
     let quest = questsByID[questID];
@@ -106,7 +107,7 @@ function handleInProgressQuests(npcQuests, sessionData, broker, cache, sessionId
                 quest.amount = progress.length; quest.done = progress.filter(o => o.done).length; quest.remaining = quest.amount - quest.done;
             }
             const isCompleted = quest.objectives ? objectives.ready(sessionData.gameData, quest) : eventConsumer.completionCheckers[quest.eventType](quest, sessionData);
-            if (isCompleted && (!quest.returnToNpc || quest.returnToNpc === quest.npc) && completeQuest(questID, sessionData)) {
+            if (isCompleted && (!quest.returnToNpc || quest.returnToNpc === quest.npc) && completeQuest(questID, sessionData, {player: broker?.player})) {
                 broker.player.handleCompletedQuests([quest]);
                 cache.set(sessionId, sessionData);
                 return { text: quest.endText };
@@ -153,7 +154,7 @@ function handleReturnToNpcQuests(quests, sessionData, npcId, cache, sessionId, b
                 quest.amount = progress.length; quest.done = progress.filter(o => o.done).length; quest.remaining = quest.amount - quest.done;
             }
             const isCompleted = quest.objectives ? objectives.ready(sessionData.gameData, quest) : eventConsumer.completionCheckers[quest.eventType](quest, sessionData);
-                if (isCompleted && completeQuest(questID, sessionData)) {
+                if (isCompleted && completeQuest(questID, sessionData, {player: broker?.player})) {
                     broker.player.handleCompletedQuests([quest]);
                     cache.set(sessionId, sessionData);
                     return { text: quest.endText };

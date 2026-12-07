@@ -20,7 +20,7 @@ test('a species line preserves the original message and its dedupe key', () => {
 test('one player arrival gets a map-specific aside without suppressing later joins', () => {
     let time = 0;
     const log = createGameLog(() => time);
-    expect(log.join({name: 'Nova'}, 'duckville')[0]).toContain('ducks have declined');
+    expect(log.join({name: 'Nova'}, 'duckville')[0]).toContain('docks have a visitor');
     expect(log.join({name: 'Pip'}, 'duckville')).toEqual(Array(2).fill('👋 **Pip** joined the game.'));
     time += 180_000;
     expect(log.join({name: 'Jax'}, 'duckville')[0]).toContain('ducks have declined');
@@ -32,7 +32,7 @@ test('a recent ogre death colors one level-up and the real comeback closes the c
     const player = {name: 'Nova', mapId: 'main'};
     expect(log.death(player, ogre)[0]).toContain('Suspect large');
     expect(log.level({name: 'Pip', mapId: 'main'}, 3)[0]).not.toContain('ogre');
-    expect(log.level(player, 3)[0]).toContain('reclassified as field training');
+    expect(log.level(player, 3)[0]).toContain('progress noted after the ogre encounter');
     expect(log.level(player, 4)[0]).not.toContain('ogre');
     expect(log.comeback(player, 'rat', () => 'rat')).toBeNull();
     expect(log.comeback(player, 'ogre', () => 'ogre')[0]).toContain('Case closed');

@@ -16,13 +16,14 @@ function fixture() {
     const triggers = Object.fromEntries(['dragonforge', 'lunaria-orbit', 'nexus-undertow'].map(name =>
         [name, {minigame: 'pinball.' + name, x: 10, y: 10, w: 1, h: 1}]));
     const world = {getPlayerById: () => player, map: {triggers}};
-    installMinigameHighscores(app, {get: () => session}, () => ({main: world}), platform);
+    const sendCard = jest.fn();
+    installMinigameHighscores(app, {get: () => session}, () => ({main: world}), platform, sendCard);
     const call = async (method, boardId, params = {}, body = {}) => {
         const res = {statusCode: 200, status(code) {this.statusCode = code; return this;}, set: jest.fn(), json(data) {this.data = data;}};
         await routes[method]({params: {sessionId: 'one', boardId, ...params}, body}, res);
         return res;
     };
-    return {player, platform, call};
+    return {player, platform, call, sendCard};
 }
 
 test('the public catalog describes every ranked game without a session', () => {
@@ -131,7 +132,7 @@ function playedRun(boardId) {
 }
 
 test.each(Object.keys(PINBALL_TABLES))('%s ranks only server-computed completed scores', async boardId => {
-    const {call, player, platform} = fixture();
+    const {call, player, platform, sendCard} = fixture();
     const clock = jest.spyOn(Date, 'now').mockReturnValue(100000);
     try {
         player.x = 50;
@@ -149,9 +150,19 @@ test.each(Object.keys(PINBALL_TABLES))('%s ranks only server-computed completed 
         const other = Object.keys(PINBALL_TABLES).find(id => id !== boardId);
         expect((await call('put', other, {runId}, {replay})).statusCode).toBe(404);
         expect(platform.recordMinigameScore).not.toHaveBeenCalled();
-        platform.recordMinigameScore.mockReturnValueOnce({accepted: true, pointsAwarded: 5});
-        expect((await call('put', boardId, {runId}, {replay})).data).toEqual({recorded: true, pointsAwarded: 5});
         expect((await call('put', boardId, {runId}, {replay})).data).toEqual({recorded: true, pointsAwarded: 0});
+        expect(sendCard).not.toHaveBeenCalled();
+        platform.recordMinigameScore.mockResolvedValue({accepted: true, pointsAwarded: 5});
+        sendCard.mockRejectedValueOnce(new Error('Discord unavailable'));
+        const repeated = await Promise.all([
+            call('put', boardId, {runId}, {replay}), call('put', boardId, {runId}, {replay}),
+        ]);
+        expect(repeated.map(res => res.data)).toEqual(Array(2).fill({recorded: true, pointsAwarded: 5}));
+        expect(sendCard).toHaveBeenCalledTimes(1);
+        expect(sendCard).toHaveBeenCalledWith({
+            type: 'record', key: `pinball-record:${boardId}:${runId}`, player,
+            boardName: PINBALL_TABLES[boardId].name, score: value, pointsAwarded: 5
+        });
         expect(platform.recordMinigameScore).toHaveBeenNthCalledWith(1, boardId, runId, 'Looper A', value, 'wallet');
         expect(platform.recordMinigameScore).toHaveBeenNthCalledWith(2, boardId, runId, 'Looper A', value, 'wallet');
         expect((await call('put', boardId, {runId}, {replay: {...replay, ticks: replay.ticks + 1}})).statusCode).toBe(409);

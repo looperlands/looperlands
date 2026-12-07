@@ -4,6 +4,7 @@ const objectives = require('./objectives');
 const availability = require('../contentavailability');
 const {badges} = require('../seasonalbadges');
 const questState = require('./queststate');
+const {announceQuestAfterSave} = require('./game-log-quest');
 
 const PlayerEventConsumer = require('./playereventconsumer.js').PlayerEventConsumer;
 const platform = require('../looperlandsplatformclient.js');
@@ -79,7 +80,7 @@ class PlayerQuestEventConsumer extends PlayerEventConsumer {
 
             if (completionCheckerFN(quest, event.playerCache, event)) {
                 if(!quest.needToReturn && !quest.returnToNpc) {
-                    if (this.completeQuest(event.playerCache, questKey, quest)) changedQuests.push(quest);
+                    if (this.completeQuest(event.playerCache, questKey, quest, {player: event.data?.player})) changedQuests.push(quest);
                 } else {
                     saved.completed = true;
                 }
@@ -101,12 +102,12 @@ class PlayerQuestEventConsumer extends PlayerEventConsumer {
                 const active = event.playerCache.gameData.quests[quests.STATES.IN_PROGRESS].find(row => (row.questKey || row.id) === key);
                 if (active) active.completed = true;
             }
-            else if (this.completeQuest(event.playerCache, key, quest)) changedQuests.push(quest);
+            else if (this.completeQuest(event.playerCache, key, quest, {player: event.data?.player})) changedQuests.push(quest);
         }
         return {changedQuests, quests: event.playerCache.gameData.quests, objectiveProgress: true};
     }
 
-    completeQuest(playerCache, questKey, quest, {now, effects = dao, rental = platformClient} = {}) {
+    completeQuest(playerCache, questKey, quest, {now, effects = dao, rental = platformClient, player} = {}) {
         if (!availability.isAvailable(quest.availability, now) || quest.mapId && quest.mapId !== playerCache.mapId) return false;
         if (!questState.hasChoices(playerCache.gameData, quest.requiredChoices)) return false;
         if(quests.hasCompletedQuest(questKey, playerCache)) {
@@ -115,11 +116,9 @@ class PlayerQuestEventConsumer extends PlayerEventConsumer {
 
         if (quest.objectives && !objectives.ready(playerCache.gameData, quest)) return false;
 
-        if (badges.has(questKey)) {
-            effects.setQuestStatus(playerCache.nftId, questKey, quests.STATES.COMPLETED, playerCache.walletId);
-        } else {
-            effects.setQuestStatus(playerCache.nftId, questKey, quests.STATES.COMPLETED);
-        }
+        const saved = badges.has(questKey)
+            ? effects.setQuestStatus(playerCache.nftId, questKey, quests.STATES.COMPLETED, playerCache.walletId)
+            : effects.setQuestStatus(playerCache.nftId, questKey, quests.STATES.COMPLETED);
         let completedQuests = playerCache.gameData.quests[quests.STATES.COMPLETED];
         let questInCacheFormat = {questKey: questKey, status: quests.STATES.COMPLETED};
         if (!completedQuests) {
@@ -166,6 +165,8 @@ class PlayerQuestEventConsumer extends PlayerEventConsumer {
             gameData.items[quest.reward.item] = itemCount + quest.reward.amount;
         }
         playerCache.gameData = gameData;
+        // A preview supplies different persistence effects and never posts publicly.
+        if (effects === dao) announceQuestAfterSave(player, playerCache.nftId, questKey, saved);
         return true;
     }
 }

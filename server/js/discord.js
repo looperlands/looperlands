@@ -58,6 +58,19 @@ exports.sendMessage = async (message, factualKey) => {
     }
 }
 
+// Highlight cards use the existing game-log channel. The event identity never leaves the server.
+exports.sendGameLogCard = async event => {
+    const channel = client.channels.cache.get(GAME_LOG_CHANNEL);
+    if (!channel || typeof event?.key !== 'string' || !event.key) return;
+    const key = 'game-log-card:' + event.type + ':' + event.key;
+    if (cache.get(key) !== undefined) return;
+    cache.set(key, true, 86400);
+    try {
+        const payload = await require('./gamelogcards').cardPayload(event);
+        if (payload) await channel.send(payload);
+    } catch { /* Discord is best-effort and never determines a gameplay outcome. */ }
+};
+
 exports.sendToDevChannel = async (message, embed = false) => {
     const channels = [GAME_ERROR_CHANNEL];
     await sendMessageToChannel(channels, message, embed);
