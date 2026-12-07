@@ -30,5 +30,20 @@ test('game log sends one mention-free message keyed by the original facts', asyn
     expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0][0]).toMatchObject({embeds: [{description: '**Nova** completed **The Spider Queen**.'}],
         allowedMentions: {parse: []}});
+    await discord.exports.sendGameLogCard({...event, key: 'another-quest'});
+    await discord.exports.sendGameLogCard({...event, type: 'join', key: 'ordinary-join'});
+    expect(send).toHaveBeenCalledTimes(1);
+
+    await discord.exports.sendGameLogCard({
+        type: 'record', key: 'genuine-record', player: event.player,
+        boardName: 'Dragonforge', score: 48200, pointsAwarded: 5
+    });
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls[1][0].embeds[0].fields).toContainEqual({name: 'Reward', value: '+5 daily points', inline: true});
+
+    const cooldown = [...cache.keys()].find(key => key.includes('quest-cooldown'));
+    cache.delete(cooldown); // Simulate the short delay expiring in NodeCache.
+    await discord.exports.sendGameLogCard({...event, key: 'quest-after-cooldown'});
+    expect(send).toHaveBeenCalledTimes(3);
     expect(login).not.toHaveBeenCalled();
 });

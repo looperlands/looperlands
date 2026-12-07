@@ -58,16 +58,28 @@ exports.sendMessage = async (message, factualKey) => {
     }
 }
 
+const QUEST_HIGHLIGHT_COOLDOWN_SECONDS = 90;
+
 // Highlight cards use the existing game-log channel. The event identity never leaves the server.
 exports.sendGameLogCard = async event => {
     const channel = client.channels.cache.get(GAME_LOG_CHANNEL);
-    if (!channel || typeof event?.key !== 'string' || !event.key) return;
+    if (!channel || typeof event?.key !== 'string' || !event.key ||
+        (event.type !== 'record' && event.type !== 'quest')) return;
     const key = 'game-log-card:' + event.type + ':' + event.key;
     if (cache.get(key) !== undefined) return;
+    const questCooldown = 'game-log-card:quest-cooldown:' + GAME_LOG_CHANNEL;
+    if (event.type === 'quest' && cache.get(questCooldown) !== undefined) return;
     cache.set(key, true, 86400);
     try {
         const payload = await require('./gamelogcards').cardPayload(event);
-        if (payload) await channel.send(payload);
+        if (!payload) return;
+        // Check again after optional portrait retrieval so concurrent quest finishes
+        // still fill only one slot. A verified world record doesn't share this slot.
+        if (event.type === 'quest') {
+            if (cache.get(questCooldown) !== undefined) return;
+            cache.set(questCooldown, true, QUEST_HIGHLIGHT_COOLDOWN_SECONDS);
+        }
+        await channel.send(payload);
     } catch { /* Discord is best-effort and never determines a gameplay outcome. */ }
 };
 
