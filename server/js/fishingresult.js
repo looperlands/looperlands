@@ -1,3 +1,5 @@
+const gameLog = require('./gameloglore');
+
 // A successful result consumes the server-selected catch exactly once.
 async function completeFishingCatch(player, success, bullseye, {lakes, messages, discord, names}) {
     const fish = player.pendingFish;
@@ -11,6 +13,7 @@ async function completeFishingCatch(player, success, bullseye, {lakes, messages,
     const experience = (bullseye === true ? Math.round(fish.exp * 1.5) : fish.exp) * quantity;
     const mapId = player.mapId;
     await player.playerEventBroker.lootEvent({kind: fish.name}, quantity, {source: 'catch'});
+    const name = names.getName(fish.name);
     const activity = {target: String(fish.name), quantity, lake: fish.lakeName, rarity: lakes[fish.lakeName].fish[fish.name]};
     player.server.server.activity?.record(player, 'fishing', activity);
     player.incrementNFTSpecialItemExperience(experience, rod);
@@ -19,10 +22,10 @@ async function completeFishingCatch(player, success, bullseye, {lakes, messages,
     player.handleExperience(experience);
     // Present only an awarded catch, using the rarity of these waters.
     player.server.pushToPlayer(player, new messages.FishingCatch({
-        fish: fish.name, name: names.getName(fish.name), rarity: activity.rarity,
+        fish: fish.name, name, rarity: activity.rarity,
         quantity, experience, perfect: bullseye === true, mapId, requiredLevel: fish.lakeLvl
     }));
-    discord.sendMessage(`🐟 **${player.name}** caught *${names.getName(fish.name)}!*${quantity === 1 ? '' : ' **[x2]**'} (Lake Level ${fish.lakeLvl})`);
+    discord.sendMessage(...gameLog.fish(player, {id: fish.name, name, quantity, lakeLevel: fish.lakeLvl, rarity: activity.rarity}));
     return activity;
 }
 module.exports = {completeFishingCatch};

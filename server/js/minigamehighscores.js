@@ -2,9 +2,11 @@ const {createHash, randomUUID} = require('crypto');
 const {boards, acceptsScore} = require('./minigameboards');
 const {validProof, replayScore} = require('./pinballreplay');
 
+const sendRecordCard = card => require('./discord').sendGameLogCard(card);
+
 // Browser games may report a result only for a recent playthrough of their own board.
 // Keep a small window so a restart can overlap delivery of the preceding result.
-function installMinigameHighscores(app, sessions, worlds, platform) {
+function installMinigameHighscores(app, sessions, worlds, platform, sendCard = sendRecordCard) {
     const ticketsByPlayer = new WeakMap();
     let activeReplays = 0;
     const base = '/session/:sessionId/highscores/:boardId';
@@ -89,7 +91,16 @@ function installMinigameHighscores(app, sessions, worlds, platform) {
             }
             if (!acceptsScore(board, ticket.value)) return res.status(400).json({error: 'The Pinball run did not finish.'});
             const receipt = await platform.recordMinigameScore(boardId, runId, nftId, ticket.value, player.walletId);
-            return res.json({recorded: true, pointsAwarded: receipt?.pointsAwarded === 5 ? 5 : 0});
+            const pointsAwarded = receipt?.pointsAwarded === 5 ? 5 : 0;
+            if (pointsAwarded && !ticket.recordCardQueued) {
+                // A repeated platform receipt confirms the same award. Claim it synchronously
+                // on the session-bound ticket before scheduling the best-effort Discord send.
+                ticket.recordCardQueued = true;
+                const card = {type: 'record', key: `pinball-record:${boardId}:${runId}`, player,
+                    boardName: board.name, score: ticket.value, pointsAwarded};
+                void Promise.resolve().then(() => sendCard(card)).catch(() => {});
+            }
+            return res.json({recorded: true, pointsAwarded});
         }
 
         const value = req.body?.value;

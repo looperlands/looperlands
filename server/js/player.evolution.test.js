@@ -23,6 +23,7 @@ function setup() {
             if (name === './avatarappearance') return appearance;
             if (name === './formulas') return {level: xp => 1 + Math.floor(xp / 100), MAX_LEVEL: 9999};
             if (name === './discord.js') return {sendMessage: jest.fn()};
+            if (name === './gameloglore') return require('./gameloglore');
             if (name === './experiencesync.js') return require('./experiencesync');
             if (name === './dao.js') return {updateExperience: save, saveAvatarMapAndCheckpoint: jest.fn()};
             if (name === './format') return {check: () => true};

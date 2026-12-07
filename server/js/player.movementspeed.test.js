@@ -21,6 +21,7 @@ function setup() {
             if (name === './playerclassmodifiers.js') return {PlayerClassModifiers: function () {this.moveSpeed = 1;}};
             if (name === './looperlandsplatformclient.js') return {LooperLandsPlatformClient: function () {}};
             if (name === './discord.js') return {sendMessage: jest.fn()};
+            if (name === './gameloglore') return require('./gameloglore');
             if (name === './dao.js') return {saveAvatarMapAndCheckpoint: jest.fn()};
             if (name === './worldclock') return {syncPlayer: jest.fn()};
             return {};

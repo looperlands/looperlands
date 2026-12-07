@@ -18,6 +18,8 @@ var cls = require("./lib/class"),
     Types = require("../../shared/js/gametypes"),
     dao = require("./dao.js"),
     discord = require("./discord.js"),
+    gameLog = require("./gameloglore"),
+    AltNames = require("../../shared/js/altnames"),
     Fieldeffect = require('./fieldeffect');
 const TurtleSurfer = require('./turtlesurfer');
 const quests = require("./quests/quests");
@@ -889,6 +891,10 @@ module.exports = World = cls.Class.extend({
                 // Distribute exp first, so the multiplier doesnt apply to this kill (that would be OP)
                 this.handleExpMultiplierOnDeath(mob);
                 if (attacker.type === 'player') {
+                    if (!attacker.isBot?.() && damage > 0) {
+                        const comeback = gameLog.comeback(attacker, kind, () => AltNames.getName(kind));
+                        if (comeback) discord.sendMessage(...comeback);
+                    }
                     mob.dmgTakenArray.forEach(function (arrElem) {
                         let accomplice = self.getEntityById(arrElem.id);
                         if (accomplice !== undefined && accomplice.type === 'player' && !accomplice.isBot()) {

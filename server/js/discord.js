@@ -35,16 +35,18 @@ if (process.env.DISCORD_TOKEN === undefined) {
     console.warn("DISCORD_TOKEN environment variable not set");
 }
 
-exports.sendMessage = async (message) => {
+exports.sendMessage = async (message, factualKey) => {
     const channels = [GAME_LOG_CHANNEL];
     try {
         for (let channelId of channels) {
             let channel = client.channels.cache.get(channelId);
 
             try {
-                if (cache.get(message + channelId) === undefined) {
-                    cache.set(message + channelId, true, 60 * 5);
-                    await channel.send(`${MESSAGE_PREFIX}${message}`);
+                const key = (factualKey ?? message) + channelId;
+                if (cache.get(key) === undefined) {
+                    cache.set(key, true, 60 * 5);
+                    const content = `${MESSAGE_PREFIX}${message}`;
+                    await channel.send(factualKey === undefined ? content : {content, allowedMentions: {parse: []}});
                 }
             } catch (e) {
                 //console.log(message, e);
@@ -55,6 +57,31 @@ exports.sendMessage = async (message) => {
         //console.log(e);
     }
 }
+
+const QUEST_HIGHLIGHT_COOLDOWN_SECONDS = 90;
+
+// Highlight cards use the existing game-log channel. The event identity never leaves the server.
+exports.sendGameLogCard = async event => {
+    const channel = client.channels.cache.get(GAME_LOG_CHANNEL);
+    if (!channel || typeof event?.key !== 'string' || !event.key ||
+        (event.type !== 'record' && event.type !== 'quest')) return;
+    const key = 'game-log-card:' + event.type + ':' + event.key;
+    if (cache.get(key) !== undefined) return;
+    const questCooldown = 'game-log-card:quest-cooldown:' + GAME_LOG_CHANNEL;
+    if (event.type === 'quest' && cache.get(questCooldown) !== undefined) return;
+    cache.set(key, true, 86400);
+    try {
+        const payload = await require('./gamelogcards').cardPayload(event);
+        if (!payload) return;
+        // Check again after optional portrait retrieval so concurrent quest finishes
+        // still fill only one slot. A verified world record doesn't share this slot.
+        if (event.type === 'quest') {
+            if (cache.get(questCooldown) !== undefined) return;
+            cache.set(questCooldown, true, QUEST_HIGHLIGHT_COOLDOWN_SECONDS);
+        }
+        await channel.send(payload);
+    } catch { /* Discord is best-effort and never determines a gameplay outcome. */ }
+};
 
 exports.sendToDevChannel = async (message, embed = false) => {
     const channels = [GAME_ERROR_CHANNEL];

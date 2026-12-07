@@ -13,6 +13,7 @@ var cls = require("./lib/class"),
 
 const TurtleSurfer = require('./turtlesurfer');
 const discord = require('./discord.js');
+const gameLog = require('./gameloglore');
 const chat = require("./chat.js");
 const {isHolidayCommand} = require('./holidaypreview');
 const {effects} = require('../../shared/js/pixelfxcatalog');
@@ -225,7 +226,7 @@ module.exports = Player = Character.extend({
             }
             self.server.server.fieldGuide?.reconcile(self).catch(error => console.error('[field-guide]', error.message));
             if (!self.isBot() && !resumeState) {
-                discord.sendMessage(`👋 **${self.name}** joined the game.`);
+                discord.sendMessage(...gameLog.join(self, playerCache.mapId));
             }
             dao.saveAvatarMapAndCheckpoint(playerCache.nftId, playerCache.mapId, playerCache.checkpointId);
             self.mapId = playerCache.mapId;
@@ -806,10 +807,10 @@ module.exports = Player = Character.extend({
             let killer = mob.type === 'hazard' ? (mob.name || 'a map hazard') : AltNames.getName(kindString);
 
             if (mob instanceof Player) {
-                discord.sendMessage(`💀 **${this.name}** ganked by **${mob.name}**.`);
+                discord.sendMessage(...gameLog.death(this, {type: 'pvp', name: mob.name}));
                 this.updatePVPStats(mob);
             } else {
-                discord.sendMessage(`💀 **${this.name}** killed by *${killer}*.`);
+                discord.sendMessage(...gameLog.death(this, {type: mob.type, kind: kindString, name: killer}));
             }
 
             this.isDead = true;
@@ -870,7 +871,7 @@ module.exports = Player = Character.extend({
         const level = Formulas.level(xp);
         if (level <= Formulas.MAX_LEVEL && this.level < level) {
             this.level = level;
-            discord.sendMessage(`💪 **${this.name}** advanced to level ${level}`);
+            discord.sendMessage(...gameLog.level(this, level));
             this.updateHitPoints();
             this.updateAvatarAppearance();
         }
