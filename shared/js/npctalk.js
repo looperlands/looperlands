@@ -873,13 +873,14 @@
 
         "m88ntownies": [
             "Heyyy! What's up?",
-            "We're The Townies! Are you on Taiko yet?",
-            "A new NFT collection of all my friends are on Taiko!",
-            'You can <a target="_blank" href="https://on.mintpad.co/townies">mint your Townie NFTs</a> directly on Mintpad.',
+            "We're The Townies! We're all over the blockchain and we love to party!",
+            'We have a collection on Bitcoin... <a target="_blank" href="https://unisat.io/market/collection?collectionId=taproot-townies">purchase your Taproot Townie NFTs</a> here.',
+            'A collection on Base... <a target="_blank" href="https://based-townies.mintopia.top/">mint your Townie NFTs</a> here.',
+            'And a collection on Taiko... <a target="_blank" href="https://on.mintpad.co/townies">mint your Townie NFTs</a> here.',
             "Then just talk to m88nwalker if you want to upgrade and have it integrated like me.",
             "Wanna know something else cool?...",
             "If you get lucky and mint a legendary Zombie Townie...",
-            'You get to pick out another one from the <a target="_blank" href="https://loopexchange.art/collection/zombie-townies">Zombie Townies collection</a> on Loopring for free!',
+            'You get to pick out another one from the <a target="_blank" href="https://looperlands.io/assets/0x1E8Ab2Cc09bE581530Bb9F3Ac94353f6f7412239/Zombie%20Townies">Zombie Townies collection</a> on Loopring for free!',
             "Join the Townie Clan!"
         ],
 
