@@ -150,15 +150,22 @@ test.each(Object.keys(PINBALL_TABLES))('%s ranks only server-computed completed 
         const other = Object.keys(PINBALL_TABLES).find(id => id !== boardId);
         expect((await call('put', other, {runId}, {replay})).statusCode).toBe(404);
         expect(platform.recordMinigameScore).not.toHaveBeenCalled();
+        for (const invalidReceipt of [undefined, {accepted: true}, {pointsAwarded: '5'}]) {
+            platform.recordMinigameScore.mockResolvedValueOnce(invalidReceipt);
+            expect((await call('put', boardId, {runId}, {replay})).data).toEqual({recorded: true, pointsAwarded: null});
+        }
+        platform.recordMinigameScore.mockResolvedValueOnce({accepted: true, pointsAwarded: 0});
         expect((await call('put', boardId, {runId}, {replay})).data).toEqual({recorded: true, pointsAwarded: 0});
         expect(sendCard).not.toHaveBeenCalled();
         platform.recordMinigameScore.mockResolvedValue({accepted: true, pointsAwarded: 5});
-        sendCard.mockRejectedValueOnce(new Error('Discord unavailable'));
+        const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        sendCard.mockRejectedValueOnce(Object.assign(new Error('Discord unavailable'), {code: 'ECONNRESET'}));
         const repeated = await Promise.all([
             call('put', boardId, {runId}, {replay}), call('put', boardId, {runId}, {replay}),
         ]);
         expect(repeated.map(res => res.data)).toEqual(Array(2).fill({recorded: true, pointsAwarded: 5}));
         expect(sendCard).toHaveBeenCalledTimes(1);
+        expect(warn).toHaveBeenCalledWith('Pinball Discord card delivery failed', {boardId, runId, error: 'ECONNRESET'});
         expect(sendCard).toHaveBeenCalledWith({
             type: 'record', key: `pinball-record:${boardId}:${runId}`, player,
             boardName: PINBALL_TABLES[boardId].name, score: value, pointsAwarded: 5
@@ -167,7 +174,7 @@ test.each(Object.keys(PINBALL_TABLES))('%s ranks only server-computed completed 
         expect(platform.recordMinigameScore).toHaveBeenNthCalledWith(2, boardId, runId, 'Looper A', value, 'wallet');
         expect((await call('put', boardId, {runId}, {replay: {...replay, ticks: replay.ticks + 1}})).statusCode).toBe(409);
         expect((await call('get', boardId)).data.board).toMatchObject({source: 'replay', direction: 'desc'});
-    } finally { clock.mockRestore(); }
+    } finally { jest.restoreAllMocks(); }
 });
 
 test('rejects invalid input streams, unfinished games, and ticks after game over', async () => {

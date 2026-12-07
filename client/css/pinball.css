@@ -133,6 +133,7 @@
 .pinball-actions { display: flex; flex-wrap: wrap; gap: 5px; }
 .pinball-actions :is([data-action="start"], [data-action="restart"]) { flex: 1; border-color: var(--pinball-accent); }
 .pinball-result { text-align: center; }
+.pinball-result [data-hud="receipt"] { margin-bottom: 8px; }
 .pinball-result strong { display: block; margin-block: 4px; color: #ffe192; font-size: 32px; }
 .pinball-controls {
     display: none;

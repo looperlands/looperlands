@@ -72,6 +72,17 @@ bonus does not complete a daily goal or advance a weekly streak.
 The existing score-write call optionally includes `playerWallet`, taken from the
 server-backed session after replay, not from the browser proof. The Platform
 returns `pointsAwarded`, including on same-run retries without awarding again.
+The cabinet shows a Daily Points card for a confirmed five-point award. If the
+player has already restarted or left the cabinet, the card appears back in the
+world during the same session. A missing reward result from an older Platform
+is shown as “Global score saved. Reward status unavailable.” The cabinet retries
+temporary submission failures on the original ticket.
+
+In production the world server sends confirmed five-point records to the
+Discord game log. A channel cache miss triggers a channel lookup. If delivery
+fails after the Discord client's retries, the server logs the board and run ID.
+Mapmaker uses its local Points Exchange balance and the same record rules.
+
 Deploy the companion Platform migration and reward code first; older Platform
 versions ignore the optional field and cannot award points. Roll out the new
 world servers and rebuilt client together. Older browser-only Pinball

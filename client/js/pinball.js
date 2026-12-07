@@ -36,7 +36,7 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
                     <section class="pinball-card pinball-result" data-hud="result" hidden>
                         <h3>Game over</h3>
                         <strong data-hud="finalScore"></strong>
-                        <p data-hud="receipt" role="status"></p>
+                        <div data-hud="receipt" role="status"></div>
                         <div class="pinball-actions">
                             <button type="button" data-action="restart">Play again</button>
                             <button type="button" data-action="scores">Highscores</button>
@@ -263,6 +263,8 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
                 if (!this.ticket && this.engine.phase === 'ready' && ['P+', 'L+', 'R+'].includes(action)) {
                     this.replayStartTick = this.engine.simulationTicks;
                     this.replayInputs = [];
+                    this.runSession = this.game.sessionId;
+                    this.runWallet = this.game.app?.storage?.walletId;
                     this.ticket = window.LooperHighscores?.startRun(this.table.id).catch(() => null) || Promise.resolve(null);
                 }
                 if (this.ticket && this.engine.phase !== 'over' && this.replayInputs.length <= MAX_REPLAY_INPUTS) {
@@ -287,6 +289,11 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
             finish() {
                 if (this.receipt) return;
                 const ticket = this.ticket;
+                const session = this.runSession;
+                const wallet = this.runWallet;
+                const app = this.game.app;
+                const sameSession = () => this.game.sessionId === session && app?.storage?.walletId === wallet &&
+                    (!app?.game || app.game === this.game);
                 const score = this.engine.score;
                 const proof = ticket && {
                     version: REPLAY_VERSION,
@@ -302,9 +309,21 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
                         throw new Error('Ranked run unavailable');
                     }
                     return window.LooperHighscores.finishPinballRun(this.table.id, runId, proof);
-                }).then(result => result?.pointsAwarded === 5 ? 'New world record! +5 daily points.' : 'Global score saved.',
-                    () => 'Global score unavailable.').then(message => {
-                    if (this.game.arcadeSession === this && this.ticket === ticket) this.hud.receipt.textContent = message;
+                }).then(result => {
+                    if (!sameSession()) return;
+                    const current = this.game.arcadeSession === this && this.ticket === ticket;
+                    if (result?.pointsAwarded === 5) {
+                        const rewards = app?.eventBoard?.dailyReward;
+                        if (rewards) rewards.announcePinballRecord(this.table.name, result.pointsAwarded, current ? this.hud.receipt : null);
+                        else if (current) this.hud.receipt.textContent = 'New world record! +5 daily points.';
+                    } else if (current) {
+                        let message = 'Global score saved.';
+                        if (result?.pointsAwarded === 0) message += ' No daily points awarded. Beat another player’s verified table record to earn 5.';
+                        if (result?.pointsAwarded === null) message += ' Reward status unavailable.';
+                        this.hud.receipt.textContent = message;
+                    }
+                }, () => {
+                    if (sameSession() && this.game.arcadeSession === this && this.ticket === ticket) this.hud.receipt.textContent = 'Global score unavailable.';
                 });
             }
 

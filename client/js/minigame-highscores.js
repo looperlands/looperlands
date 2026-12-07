@@ -11,7 +11,7 @@
             headers: body ? {'Content-Type': 'application/json'} : {},
             body: body && JSON.stringify(body)
         });
-        if (!response.ok) throw new Error('Highscores are unavailable.');
+        if (!response.ok) throw Object.assign(new Error('Highscores are unavailable.'), {status: response.status});
         return response.json();
     }
 
@@ -96,7 +96,17 @@
             return (await request(endpoint(boardId) + '/runs', 'POST')).runId;
         },
         async finishPinballRun(boardId, runId, replay) {
-            return request(endpoint(boardId) + '/runs/' + encodeURIComponent(runId), 'PUT', {replay});
+            const url = endpoint(boardId) + '/runs/' + encodeURIComponent(runId);
+            for (let attempt = 0; ; attempt++) {
+                try {
+                    return await request(url, 'PUT', {replay});
+                } catch (error) {
+                    const status = error.status;
+                    if (attempt >= 2 || (status && status < 500 && status !== 408 && status !== 429)) throw error;
+                    // A busy verifier or lost acknowledgement can be retried on the same ticket.
+                    await new Promise(resolve => setTimeout(resolve, 400 * (attempt + 1)));
+                }
+            }
         },
         async finishRun(boardId, runId, value) {
             return request(endpoint(boardId) + '/runs/' + encodeURIComponent(runId), 'PUT', {value});

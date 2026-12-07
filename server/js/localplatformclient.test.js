@@ -1,6 +1,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const {randomUUID} = require('crypto');
 global.Types = {};
 const {LocalPlatformClient} = require('./localplatformclient');
 
@@ -173,4 +174,54 @@ test('daily play survives restart, deduplicates avatars and ignores idle time', 
         const restarted = new LocalPlatformClient({dataDir});
         expect((await restarted.getEventBoard('0xabc')).dailyPlay).toMatchObject({points:6, activeDays:3, checkedInToday:false});
     } finally {jest.useRealTimers();}
+});
+
+const pinballTable = 'pinball.dragonforge';
+const challengerWallet = '0xc23456789abcdef0123456789abcdef012345678';
+
+test.each([pinballTable, 'pinball.lunaria-orbit', 'pinball.nexus-undertow'])('a %s takeover credits spendable points once across retries and restarts', async board => {
+    await expect(client.recordMinigameScore(board, randomUUID(), avatar, 100, wallet)).resolves.toEqual({accepted: true, pointsAwarded: 0});
+    const run = randomUUID();
+    const record = platform => platform.recordMinigameScore(board, run, 'challenger', 110, challengerWallet);
+    const receipt = {accepted: true, pointsAwarded: 5};
+    await expect(Promise.all([record(client), record(client)])).resolves.toEqual([receipt, receipt]);
+
+    const restarted = new LocalPlatformClient({dataDir});
+    await expect(record(restarted)).resolves.toEqual(receipt);
+    await expect(restarted.recordMinigameScore(board, run, 'challenger', 110, wallet)).rejects.toMatchObject({response: {status: 409}});
+    await expect(restarted.getPointsProgress(challengerWallet)).resolves.toMatchObject({
+        balance: {earned: 5, spent: 0, available: 5}, objectives: {dailyCompleted: false, weeklyDays: 0}
+    });
+    await expect(restarted.getPointsProgress(wallet)).resolves.toMatchObject({balance: {available: 0}});
+    await expect(restarted.getMinigameScores(board, 'challenger')).resolves.toMatchObject({personalBest: {rank: 1, value: 110}});
+});
+
+test('tying or improving the same wallet’s record on another avatar never pays', async () => {
+    const score = (nftId, value, playerWallet) => client.recordMinigameScore(pinballTable, randomUUID(), nftId, value, playerWallet);
+    const noReward = {accepted: true, pointsAwarded: 0};
+    await score(avatar, 100, wallet);
+    await expect(score('second', 100, challengerWallet)).resolves.toEqual(noReward);
+    await expect(score('second', 90, challengerWallet)).resolves.toEqual(noReward);
+    await expect(score('alt', 101, wallet.toUpperCase() + ':ethereum')).resolves.toEqual(noReward);
+    await expect(client.getPointsProgress(wallet)).resolves.toMatchObject({balance: {available: 0}});
+    await expect(client.getPointsProgress(challengerWallet)).resolves.toMatchObject({balance: {available: 0}});
+});
+
+test('legacy records keep their rank and never retroactively pay or acquire a wallet on retry', async () => {
+    const oldId = randomUUID();
+    client.change(state => {state.minigameScores = {[pinballTable]: {[oldId]: {nftId: avatar, value: 100, achieved: 1}}};});
+    const restarted = new LocalPlatformClient({dataDir});
+    const noReward = {accepted: true, pointsAwarded: 0};
+    await expect(restarted.getMinigameScores(pinballTable, avatar)).resolves.toMatchObject({personalBest: {rank: 1, value: 100}});
+    await expect(restarted.recordMinigameScore(pinballTable, oldId, avatar, 100, wallet)).resolves.toEqual(noReward);
+    await expect(restarted.recordMinigameScore(pinballTable, randomUUID(), 'known', 125, challengerWallet)).resolves.toEqual(noReward);
+    await expect(restarted.recordMinigameScore(pinballTable, randomUUID(), avatar, 130, wallet)).resolves.toMatchObject({pointsAwarded: 5});
+});
+
+test('only Pinball boards issue record bonuses, and scores are isolated by table', async () => {
+    await client.recordMinigameScore(pinballTable, randomUUID(), avatar, 100, wallet);
+    await expect(client.recordMinigameScore('pinball.lunaria-orbit', randomUUID(), 'challenger', 200, challengerWallet)).resolves.toMatchObject({pointsAwarded: 0});
+    await client.recordMinigameScore('spaceowls.classic', randomUUID(), avatar, 100, wallet);
+    await expect(client.recordMinigameScore('spaceowls.classic', randomUUID(), 'challenger', 200, challengerWallet)).resolves.toEqual({accepted: true});
+    await expect(client.getPointsProgress(challengerWallet)).resolves.toMatchObject({balance: {available: 0}});
 });
