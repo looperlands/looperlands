@@ -5,6 +5,34 @@ window.createPoolPainter = function (canvas, pool) {
     const board = document.querySelector('#table-art'), balls = document.querySelector('#ball-art');
     const rollingBalls = window.PoolBallRenderer.create(balls, pool.radius);
     const {left, right, top, bottom} = pool.table;
+    function guide(cue, game, angle, power) {
+        const contact = pool.aimGuide(game, angle, power);
+        ctx.strokeStyle = '#fff6cfa8';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2,4]);
+        if (contact.distance > pool.radius + 3) {
+            ctx.beginPath();
+            ctx.moveTo(cue.x + Math.cos(angle) * (pool.radius + 3),
+                cue.y + Math.sin(angle) * (pool.radius + 3));
+            ctx.lineTo(contact.x, contact.y);
+            ctx.stroke();
+        }
+        if (!contact.target) return;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(contact.x, contact.y, pool.radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const target = contact.target;
+        const dx = (target.x - contact.x) / (pool.radius * 2);
+        const dy = (target.y - contact.y) / (pool.radius * 2);
+        ctx.strokeStyle = '#bdebf080';
+        ctx.setLineDash([2,3]);
+        ctx.beginPath();
+        ctx.moveTo(target.x + dx * (pool.radius + 2), target.y + dy * (pool.radius + 2));
+        ctx.lineTo(target.x + dx * 36, target.y + dy * 36);
+        ctx.stroke();
+    }
     function draw(game, angle, power, cueStyle = 'solid') {
         rollingBalls.track(game);
         ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -14,9 +42,11 @@ window.createPoolPainter = function (canvas, pool) {
             const ghost = cueStyle === 'ghost';
             ctx.save();
             ctx.beginPath(); ctx.rect(left,top,right-left,bottom-top); ctx.clip();
-            ctx.translate(cue.x,cue.y); ctx.rotate(angle);
-            ctx.strokeStyle = ghost ? '#bdebf080' : '#fff6cfa8'; ctx.lineWidth = 1;
-            ctx.setLineDash([2,4]); ctx.beginPath(); ctx.moveTo(pool.radius+3,0); ctx.lineTo(104,0); ctx.stroke();
+            if (ghost) {
+                ctx.translate(cue.x,cue.y); ctx.rotate(angle);
+                ctx.strokeStyle = '#bdebf080'; ctx.lineWidth = 1;
+                ctx.setLineDash([2,4]); ctx.beginPath(); ctx.moveTo(pool.radius+3,0); ctx.lineTo(104,0); ctx.stroke();
+            } else guide(cue, game, angle, power);
             ctx.restore();
             ctx.save(); ctx.translate(cue.x,cue.y); ctx.rotate(angle);
             if (ghost) ctx.globalAlpha = 0.62;

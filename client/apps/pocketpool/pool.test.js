@@ -111,3 +111,51 @@ test('a solo run can count all fourteen colors and the legal eight', () => {
     expect(game.phase).toBe('won');
     expect(game.bestStreaks[0]).toBe(15);
 });
+
+test('aim assist previews the first glancing contact, not a farther or sunk ball', () => {
+    const game = pool.create();
+    const [cue, nearest, farther, sunk] = game.balls;
+    game.balls.slice(4).forEach(ball => {ball.sunk = true;});
+    Object.assign(cue, {x: 100, y: 120});
+    Object.assign(nearest, {x: 165, y: 130});
+    Object.assign(farther, {x: 194, y: 120});
+    Object.assign(sunk, {x: 134, y: 120, sunk: true});
+    const guide = pool.aimGuide(game, 0, 1);
+    expect(guide.target).toBe(nearest);
+    expect(guide.y).toBe(120);
+    expect(Math.hypot(nearest.x - guide.x, nearest.y - guide.y)).toBeCloseTo(pool.radius * 2);
+    expect(pool.aimGuide(game, 0, 0).target).toBeNull();
+});
+
+test('aim assist stops at the cushion without showing a bank', () => {
+    const game = pool.create();
+    Object.assign(game.balls[0], {x: 60, y: 135});
+    const guide = pool.aimGuide(game, Math.PI, 1);
+    expect(guide.target).toBeNull();
+    expect(guide.x).toBeCloseTo(pool.table.left + pool.radius);
+});
+
+test('gentle shots roll slightly farther than before and come to a complete stop', () => {
+    const game = pool.create();
+    const cue = game.balls[0];
+    Object.assign(cue, {x: 100, y: 135});
+    game.balls.slice(1).forEach(ball => {if (ball.id !== 8) ball.sunk = true;});
+    pool.shoot(game, 0, 0);
+    finishShot(game);
+    expect(cue.x - 100).toBeGreaterThan(25);
+    expect(cue.x - 100).toBeLessThan(29);
+    expect(cue.vx).toBe(0);
+});
+
+test('the match break hits the rack and settles on the shared simulation', () => {
+    const game = pool.create('match');
+    const one = game.balls.find(ball => ball.id === 1);
+    expect(pool.aimGuide(game, 0, 1).target).toBe(one);
+    pool.shoot(game, 0, 1);
+    let contacts = 0;
+    for (let i = 0; i < 1200 && game.phase === 'rolling'; i++) {
+        pool.tick(game, type => {if (type === 'ball') contacts++;});
+    }
+    expect(contacts).toBeGreaterThan(4);
+    expect(game.phase).not.toBe('rolling');
+});
