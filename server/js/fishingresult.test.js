@@ -22,6 +22,7 @@ test('awarded catches use the server-selected fish, lake and quantity',async()=>
     expect(player.server.server.activity.record).toHaveBeenCalledWith(player,'fishing',data);
     expect(player.handleExperience).toHaveBeenCalledWith(10);
     expect(player.pendingFish).toBeNull();
+    expect(dependencies.discord.sendMessage).toHaveBeenCalledWith('🐟 **Angler** caught *Guppy!* (Lake Level 1)', '🐟 **Angler** caught *Guppy!* (Lake Level 1)');
     expect(player.server.pushToPlayer.mock.calls[0][1].serialize()).toEqual([
         require('../../shared/js/gametypes').Messages.FISHING_CATCH,
         {fish:'cobguppy',name:'Guppy',rarity:'common',quantity:1,experience:10,perfect:false,mapId:'cobsfarm',requiredLevel:1}
@@ -33,6 +34,7 @@ test('failed catches consume the attempt without loot, XP or competition activit
     expect(player.playerEventBroker.lootEvent).not.toHaveBeenCalled();
     expect(player.server.server.activity.record).not.toHaveBeenCalled();
     expect(player.handleExperience).not.toHaveBeenCalled();
+    expect(dependencies.discord.sendMessage).not.toHaveBeenCalled();
     expect(player.server.pushToPlayer).not.toHaveBeenCalled();
 });
 test('double catches record two fish while retaining bullseye experience',async()=>{

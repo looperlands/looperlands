@@ -35,16 +35,18 @@ if (process.env.DISCORD_TOKEN === undefined) {
     console.warn("DISCORD_TOKEN environment variable not set");
 }
 
-exports.sendMessage = async (message) => {
+exports.sendMessage = async (message, factualKey) => {
     const channels = [GAME_LOG_CHANNEL];
     try {
         for (let channelId of channels) {
             let channel = client.channels.cache.get(channelId);
 
             try {
-                if (cache.get(message + channelId) === undefined) {
-                    cache.set(message + channelId, true, 60 * 5);
-                    await channel.send(`${MESSAGE_PREFIX}${message}`);
+                const key = (factualKey ?? message) + channelId;
+                if (cache.get(key) === undefined) {
+                    cache.set(key, true, 60 * 5);
+                    const content = `${MESSAGE_PREFIX}${message}`;
+                    await channel.send(factualKey === undefined ? content : {content, allowedMentions: {parse: []}});
                 }
             } catch (e) {
                 //console.log(message, e);
