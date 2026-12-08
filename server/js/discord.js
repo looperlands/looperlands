@@ -1,4 +1,5 @@
-const { Client, GatewayIntentBits, EmbedBuilder } = require('discord.js')
+const { Client, GatewayIntentBits, EmbedBuilder, MessagePayload } = require('discord.js')
+const {createHash} = require('node:crypto');
 const NodeCache = require("node-cache");
 const cache = new NodeCache();
 
@@ -62,9 +63,10 @@ const QUEST_HIGHLIGHT_COOLDOWN_SECONDS = 90;
 
 // Highlight cards use the existing game-log channel. The event identity never leaves the server.
 exports.sendGameLogCard = async event => {
+    if (typeof event?.key !== 'string' || !event.key || (event.type !== 'record' && event.type !== 'quest')) return;
+    const record = event.type === 'record';
     const channel = client.channels.cache.get(GAME_LOG_CHANNEL);
-    if (!channel || typeof event?.key !== 'string' || !event.key ||
-        (event.type !== 'record' && event.type !== 'quest')) return;
+    if (record ? process.env.NODE_ENV !== 'production' : !channel) return;
     const key = 'game-log-card:' + event.type + ':' + event.key;
     if (cache.get(key) !== undefined) return;
     const questCooldown = 'game-log-card:quest-cooldown:' + GAME_LOG_CHANNEL;
@@ -73,14 +75,25 @@ exports.sendGameLogCard = async event => {
     try {
         const payload = await require('./gamelogcards').cardPayload(event);
         if (!payload) return;
+        if (record) {
+            const destination = channel || await client.channels.fetch(GAME_LOG_CHANNEL, {allowUnknownGuild: true});
+            if (!destination?.send) throw new Error('Discord game-log channel unavailable');
+            // discord.js 14.11 retries transient sends but only serializes the nonce,
+            // so set its uniqueness flag on the wire payload before sending.
+            const nonce = createHash('sha256').update(key).digest('hex').slice(0, 24);
+            const message = MessagePayload.create(destination, {...payload, nonce}).resolveBody();
+            message.body.enforce_nonce = true;
+            await destination.send(message);
+            return;
+        }
         // Check again after optional portrait retrieval so concurrent quest finishes
         // still fill only one slot. A verified world record doesn't share this slot.
-        if (event.type === 'quest') {
-            if (cache.get(questCooldown) !== undefined) return;
-            cache.set(questCooldown, true, QUEST_HIGHLIGHT_COOLDOWN_SECONDS);
-        }
+        if (cache.get(questCooldown) !== undefined) return;
+        cache.set(questCooldown, true, QUEST_HIGHLIGHT_COOLDOWN_SECONDS);
         await channel.send(payload);
-    } catch { /* Discord is best-effort and never determines a gameplay outcome. */ }
+    } catch (error) {
+        if (record) throw error;
+    }
 };
 
 exports.sendToDevChannel = async (message, embed = false) => {

@@ -91,14 +91,16 @@ function installMinigameHighscores(app, sessions, worlds, platform, sendCard = s
             }
             if (!acceptsScore(board, ticket.value)) return res.status(400).json({error: 'The Pinball run did not finish.'});
             const receipt = await platform.recordMinigameScore(boardId, runId, nftId, ticket.value, player.walletId);
-            const pointsAwarded = receipt?.pointsAwarded === 5 ? 5 : 0;
-            if (pointsAwarded && !ticket.recordCardQueued) {
+            const pointsAwarded = [0, 5].includes(receipt?.pointsAwarded) ? receipt.pointsAwarded : null;
+            if (pointsAwarded === 5 && !ticket.recordCardQueued) {
                 // A repeated platform receipt confirms the same award. Claim it synchronously
                 // on the session-bound ticket before scheduling the best-effort Discord send.
                 ticket.recordCardQueued = true;
                 const card = {type: 'record', key: `pinball-record:${boardId}:${runId}`, player,
                     boardName: board.name, score: ticket.value, pointsAwarded};
-                void Promise.resolve().then(() => sendCard(card)).catch(() => {});
+                void Promise.resolve().then(() => sendCard(card)).catch(error => {
+                    console.warn('Pinball Discord card delivery failed', {boardId, runId, error: error?.code ?? error?.name});
+                });
             }
             return res.json({recorded: true, pointsAwarded});
         }

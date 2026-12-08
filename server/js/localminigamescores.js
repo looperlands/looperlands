@@ -1,19 +1,35 @@
 // The mapmaker's offline platform uses its existing transactional JSON save.
 const {boards, acceptsScore} = require('./minigameboards');
+const {creditPinballRecord, walletKey} = require('./localpointsstore');
 
-function record(state, boardId, runId, nftId, value) {
+function record(client, state, boardId, runId, nftId, value, playerWallet) {
     const board = boards.get(boardId);
     if (!acceptsScore(board, value) || !/^[0-9a-f-]{36}$/i.test(runId)) throw new Error('Invalid minigame result');
     state.minigameScores ||= {};
     const runs = state.minigameScores[boardId] ||= {};
-    if (runs[runId]) {
-        if (runs[runId].nftId !== nftId || runs[runId].value !== value) {
+    const pinball = board.source === 'replay' && boardId.startsWith('pinball.');
+    const wallet = pinball && playerWallet ? walletKey(playerWallet) : null;
+    const previous = runs[runId];
+    if (previous) {
+        if (previous.nftId !== nftId || previous.value !== value || (previous.playerWallet && previous.playerWallet !== wallet)) {
             throw Object.assign(new Error('Conflicting minigame result'), {response: {status: 409}});
         }
-    } else {
-        runs[runId] = {nftId, value, achieved: Date.now()};
+        return pinball ? {accepted: true, pointsAwarded: previous.pointsAwarded || 0} : {accepted: true};
     }
-    return {accepted: true};
+
+    const run = {nftId, value, achieved: Date.now()};
+    if (pinball) {
+        // Runs are saved in acceptance order. Matching the leader never transfers the record.
+        let leader;
+        for (const entry of Object.values(runs)) {
+            if (!leader || entry.value > leader.value) leader = entry;
+        }
+        run.playerWallet = wallet;
+        run.pointsAwarded = wallet && leader?.playerWallet && leader.playerWallet !== wallet && value > leader.value
+            ? creditPinballRecord(client, state, wallet, boardId, runId) : 0;
+    }
+    runs[runId] = run;
+    return pinball ? {accepted: true, pointsAwarded: run.pointsAwarded} : {accepted: true};
 }
 
 function standings(state, boardId, nftId) {

@@ -60,6 +60,12 @@ function awardBadge(client, state, wallet, badge) {
     unlockCosmetics(owned);
     data.unlocks = [...owned];
 }
+function creditPinballRecord(client, state, wallet, boardId, runId) {
+    const {entries} = account(client, state, wallet);
+    const id = 'pinball-record:' + boardId + ':' + runId;
+    entries[id] ||= {amount: 5};
+    return entries[id].amount;
+}
 function rewards(client,state,wallet) {
     const data = account(client,state,wallet);
     return {unlocks:[...data.unlocks],selectedTitle:data.selectedTitle,selectedHit:data.selectedHit || null,selectedTrail:data.selectedTrail || null,rewards:catalog.rewards};
@@ -124,4 +130,4 @@ function selectHit(client,state,wallet,hit) {
     data.selectedHit = hit;
     return rewards(client,state,wallet);
 }
-module.exports = {awardBadge,progress,record,overview,rewards,purchase,selectTitle,selectTrail,selectHit};
+module.exports = {awardBadge,creditPinballRecord,walletKey:key,progress,record,overview,rewards,purchase,selectTitle,selectTrail,selectHit};

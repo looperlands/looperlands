@@ -124,6 +124,48 @@ test('blocked storage still suppresses repeated challenge notifications',()=>{
     expect(reward.considerObjectives(data)).toBe(true);reward.destroy();expect(new Reward(app).considerObjectives(data)).toBe(false);
 });
 
+test('renders the record card inside the cabinet result without consuming daily goal or streak receipts', () => {
+    const reward = new Reward(app), result = element('div');
+    reward.announcePinballRecord('Dragonforge', 5, result);
+    expect(result.children[0].className).toBe('dr-content');
+    expect(result.textContent).toBe('New world record! +5 daily points Dragonforge');
+    expect(reward.root.hidden).toBe(true);
+    expect(browserStorage.setItem).not.toHaveBeenCalled();
+});
+
+test('a delayed record waits for a visible world view, then shows once', () => {
+    const reward = new Reward(app);
+    document.querySelector = jest.fn(() => ({}));
+    reward.announcePinballRecord('Lunaria Orbit', 5, null);
+    reward.considerPinballRecord(false);
+    expect(reward.root.hidden).toBe(true);
+    document.querySelector.mockReturnValue(null);
+    app.game.minigameLoaded = true;
+    reward.considerPinballRecord(false);
+    expect(reward.root.hidden).toBe(true);
+    app.game.minigameLoaded = false;
+    reward.considerPinballRecord(true);
+    expect(reward.root.hidden).toBe(true);
+    reward.considerPinballRecord(false);
+    expect(reward.root.textContent).toBe('New world record! +5 daily points Lunaria Orbit');
+    expect(reward.root.hidden).toBe(false);
+    jest.advanceTimersByTime(5000);
+    reward.considerPinballRecord(false);
+    expect(reward.root.hidden).toBe(true);
+    expect(browserStorage.setItem).not.toHaveBeenCalled();
+});
+
+test.each(['wallet', 'session'])('a queued pinball card expires after changing %s', key => {
+    const reward = new Reward(app);
+    document.querySelector = () => null;
+    reward.announcePinballRecord('Nexus Undertow', 5, null);
+    if (key === 'wallet') app.storage.walletId = 'new-wallet';
+    else app.game.sessionId = 'new-session';
+    reward.considerPinballRecord(false);
+    expect(reward.root.hidden).toBe(true);
+    expect(reward.pendingRecords).toHaveLength(0);
+});
+
 test('challenge celebrations stamp the quest seal, burst once and honor sound and motion preferences',()=>{
     app.game.audioManager={playSound:jest.fn()};const reward=new Reward(app);reward.considerObjectives(objectives());
     const content=reward.root.children[0];expect(content.className).toContain('dr-objective');expect(content.children[0].className).toBe('quest-seal dr-complete-seal');
