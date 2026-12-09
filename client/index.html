@@ -919,6 +919,50 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
             </form>
         </header>
         <canvas id="christmas-postcard-preview" role="img" aria-label="Your Christmas postcard preview"></canvas>
+        <fieldset class="postcard-lens" aria-describedby="postcard-lens-help">
+            <legend>Photo controls</legend>
+            <p id="postcard-lens-help">Drag the photo, or use the arrow buttons to reframe.</p>
+            <div class="postcard-lens-tools">
+                <label>Zoom
+                    <select id="postcard-zoom">
+                        <option value="0">Wide</option>
+                        <option value="1" selected>Normal</option>
+                        <option value="2">Close</option>
+                        <option value="3">Detail</option>
+                    </select>
+                </label>
+                <label>Light
+                    <select id="postcard-light">
+                        <option value="dark">Darker</option>
+                        <option value="normal" selected>Natural</option>
+                        <option value="bright">Brighter</option>
+                    </select>
+                </label>
+                <label>Focus
+                    <select id="postcard-depth">
+                        <option value="detail" selected>All sharp</option>
+                        <option value="portrait">Soft edges</option>
+                    </select>
+                </label>
+            </div>
+            <div class="postcard-lens-tools postcard-pan" role="group" aria-label="Move the frame">
+                <button type="button" aria-label="Frame left" data-postcard-pan="-1,0">←</button>
+                <button type="button" aria-label="Frame up" data-postcard-pan="0,-1">↑</button>
+                <button type="button" aria-label="Frame down" data-postcard-pan="0,1">↓</button>
+                <button type="button" aria-label="Frame right" data-postcard-pan="1,0">→</button>
+                <button id="postcard-reset" type="button">Reset photo</button>
+            </div>
+            <div class="postcard-lens-tools postcard-shutter-tools">
+                <label>Shutter
+                    <select id="postcard-shutter-mode" aria-describedby="postcard-shutter-help">
+                        <option value="instant">Freeze</option>
+                        <option value="motion">Motion trail</option>
+                    </select>
+                </label>
+                <button id="postcard-retake" type="button">Retake photo</button>
+            </div>
+            <p id="postcard-shutter-help">Retake to apply. Motion trail blends movement across ⅕ second.</p>
+        </fieldset>
         <label class="postcard-note" for="christmas-postcard-greeting">Your greeting
             <input id="christmas-postcard-greeting" type="text" maxlength="64" autocomplete="off">
         </label>

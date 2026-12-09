@@ -421,19 +421,45 @@ function finishDraw() {
 
 function captureWorldPhoto(mapId, composite, player) {
     if (!photoRequest) return;
-    const {port, mapId: expectedMap, expiresAt} = photoRequest;
-    photoRequest = null;
+    const request = photoRequest;
+    const {port, mapId: expectedMap, expiresAt, exposure} = request;
+    let pending = false;
     try {
+        const now = performance.now();
         if (Date.now() > expiresAt) return;
         if (mapId !== expectedMap) {
             port.postMessage(null);
             return;
         }
         const {width, height} = canvases.combined;
-        const photo = new OffscreenCanvas(width, height);
-        const ctx = photo.getContext('2d');
+        if (request.sample && (request.sample.width !== width || request.sample.height !== height)) {
+            port.postMessage(null);
+            return;
+        }
+        if (request.lastSample !== undefined && now - request.lastSample < 40 && now - request.started < exposure) {
+            pending = true;
+            return;
+        }
+        const sample = request.sample || new OffscreenCanvas(width, height);
+        const ctx = sample.getContext('2d');
+        if (request.sample) ctx.clearRect(0, 0, width, height);
         ctx.imageSmoothingEnabled = false;
         drawWorldComposite(ctx, composite, false);
+        let photo = sample;
+        if (exposure) {
+            request.sample = sample;
+            request.started ??= now;
+            request.lastSample = now;
+            request.count = (request.count || 0) + 1;
+            photo = request.accumulated ||= new OffscreenCanvas(width, height);
+            const acc = photo.getContext('2d');
+            acc.globalAlpha = 1 / request.count;
+            acc.drawImage(sample, 0, 0);
+            if (now - request.started < exposure) {
+                pending = true;
+                return;
+            }
+        }
         const bitmap = photo.transferToImageBitmap();
         const {view, scale} = composite;
         const focus = view && player ? {
@@ -445,7 +471,10 @@ function captureWorldPhoto(mapId, composite, player) {
         port.postMessage(null);
         console.warn('Unable to capture world photo', error);
     } finally {
-        port.close();
+        if (!pending) {
+            photoRequest = null;
+            port.close();
+        }
     }
 }
 
@@ -653,7 +682,7 @@ onmessage = (e) => {
         drawWaiters.push(e.ports[0]);
     } else if (e.data.type === 'captureWorldPhoto') {
         photoRequest?.port.close();
-        photoRequest = {port: e.ports[0], mapId: e.data.mapId, expiresAt: e.data.expiresAt};
+        photoRequest = {port: e.ports[0], mapId: e.data.mapId, expiresAt: e.data.expiresAt, exposure: e.data.longExposure === true ? 200 : 0};
     } else if (e.data.type === "setTileset") {
         const generation = ++tilesetGeneration;
         const {requestId, src} = e.data;

@@ -268,3 +268,58 @@ body.game #christmas-postcard-button:not([hidden]) {
     #christmas-postcard button,
     .postcard-actions a { min-height: 42px; }
 }
+
+.postcard-lens {
+    min-inline-size: 0;
+    margin: 6px 0;
+    padding: 4px 8px 7px;
+    color: #fff0cf;
+    border: 2px solid #9c6647;
+    background: #261b24;
+}
+
+.postcard-lens p { margin: 0 0 4px; font-size: .88em; color: #e6ca9d; }
+.postcard-lens-tools { display: flex; flex-wrap: wrap; gap: 5px 8px; }
+.postcard-lens-tools label { display: grid; gap: 2px; flex: 1 1 84px; }
+.postcard-lens-tools select {
+    min-width: 0;
+    min-height: 34px;
+    width: 100%;
+    padding: 2px 6px;
+    background: #422f35;
+    color: #fff0cf;
+    border: 2px solid #9c6647;
+    border-radius: 0;
+    font: inherit;
+}
+.postcard-lens-tools select:focus-visible { outline: 2px solid #fff0b5; outline-offset: 1px; }
+.postcard-pan, .postcard-shutter-tools { margin-top: 5px; }
+.postcard-shutter-tools { align-items: end; }
+#postcard-shutter-help { margin-top: 4px; }
+.postcard-pan button { min-width: 36px; }
+#christmas-postcard-preview { touch-action: none; cursor: grab; }
+#christmas-postcard-preview:active { cursor: grabbing; }
+@media (pointer: coarse) {
+    .postcard-lens-tools select { min-height: 44px; }
+    #christmas-postcard .postcard-pan button { min-width: 44px; min-height: 44px; }
+}
+
+
+#christmas-postcard.postcard-photo-only {
+    border: 4px solid #9c6647;
+    border-image: none;
+    box-shadow: inset 0 0 0 2px #e6ca9d, 0 6px 0 #19141b;
+    padding: 8px 12px;
+}
+#christmas-postcard.postcard-photo-only .postcard-note,
+#christmas-postcard.postcard-photo-only .postcard-socials,
+#christmas-postcard.postcard-photo-only #christmas-postcard-gif { display: none; }
+
+/* The local Map Maker clock wraps across the HUD on phones. */
+@media (max-width: 1000px) {
+    #canvasborder:has(> #shadow-preview.active) > #christmas-postcard-button {
+        top: auto;
+        bottom: 42px;
+        left: 8px;
+    }
+}

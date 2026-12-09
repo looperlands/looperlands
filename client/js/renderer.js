@@ -155,7 +155,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 });
             },
 
-            captureWorldPhoto: function(mapId) {
+            captureWorldPhoto: function(mapId, longExposure = false) {
                 const {port1, port2} = new MessageChannel();
                 const timeout = 4000;
                 return new Promise((resolve, reject) => {
@@ -169,7 +169,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         if (data) resolve(data);
                         else reject(new Error('World photo unavailable'));
                     };
-                    this.worker.postMessage({type: 'captureWorldPhoto', mapId, expiresAt: Date.now() + timeout}, [port2]);
+                    this.worker.postMessage({type: 'captureWorldPhoto', mapId, longExposure, expiresAt: Date.now() + timeout}, [port2]);
                 });
             },
 

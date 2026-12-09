@@ -1384,6 +1384,27 @@ test('a world photo uses a clean composite and leaves the display and subsequent
     expect(port.postMessage).toHaveBeenCalledTimes(1);
 });
 
+test('a long exposure blends sampled clean world frames and resolves only after its shutter window', () => {
+    const worker = setup(), port = {postMessage: jest.fn(), close: jest.fn()};
+    let now = 1000;
+    worker.sandbox.performance = {now: () => now};
+    worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'main', longExposure: true, expiresAt: Date.now() + 4000}, ports: [port]});
+    for (const time of [1000, 1010, 1050, 1100, 1150]) {
+        now = time;
+        worker.send({...frame(), mapId: 'main'});
+    }
+    expect(port.postMessage).not.toHaveBeenCalled();
+    now = 1200;
+    worker.send({...frame(), mapId: 'main'});
+    const [{bitmap}, transfer] = port.postMessage.mock.lastCall;
+    expect(transfer).toEqual([bitmap]);
+    const samples = bitmap.photo.ctx.drawImage.mock.calls;
+    expect(samples).toHaveLength(5);
+    expect(new Set(samples.map(([canvas]) => canvas)).size).toBe(1);
+    expect(samples[0][0].ctx.drawImage.mock.calls).not.toContainEqual([worker.canvases.text, 0, 0]);
+    expect(port.close).toHaveBeenCalledTimes(1);
+});
+
 test('a photo request cannot return a frame from another map', () => {
     const worker = setup(), port = {postMessage: jest.fn(), close: jest.fn()};
     worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'main', expiresAt: Date.now() + 4000}, ports: [port]});
