@@ -36,6 +36,7 @@ define(['christmaspostcard-art'], function (Art) {
             this.game = game;
             this.trigger = document.getElementById('christmas-postcard-button');
             this.dialog = document.getElementById('christmas-postcard');
+            this.title = document.getElementById('christmas-postcard-title');
             this.preview = document.getElementById('christmas-postcard-preview');
             this.viewfinder = document.getElementById('christmas-postcard-shutter');
             this.socials = Array.from(this.dialog.querySelectorAll('[data-postcard-platform]'));
@@ -63,6 +64,7 @@ define(['christmaspostcard-art'], function (Art) {
                 this.clearDraft();
                 if (!this.trigger.hidden && !this.trigger.disabled) this.trigger.focus();
             }, options);
+            this.bindLens(options);
             this.greeting.addEventListener('input', () => this.updateCard(), options);
             this.share.addEventListener('click', () => void this.shareCard(), options);
             for (const link of this.socials) {
@@ -72,10 +74,73 @@ define(['christmaspostcard-art'], function (Art) {
             this.gif.download = filename + '.gif';
         }
 
-        setAvailable(available) {
+        bindLens(options) {
+            this.lensFields = Object.fromEntries(['zoom', 'light', 'depth'].map(name =>
+                [name, document.getElementById('postcard-' + name)]));
+            this.shutterMode = document.getElementById('postcard-shutter-mode');
+            this.retake = document.getElementById('postcard-retake');
+            this.retake.addEventListener('click', () => void this.retakePhoto(), options);
+            this.scratch = document.createElement('canvas');
+            this.scratch.width = 120;
+            this.scratch.height = 65;
+            for (const [name, input] of Object.entries(this.lensFields)) {
+                input.addEventListener('change', () => {
+                    this.settings = {...this.settings, [name]: name === 'zoom' ? Number(input.value) : input.value};
+                    this.updateCard();
+                }, options);
+            }
+            document.getElementById('postcard-reset').addEventListener('click', () => {
+                this.resetLens();
+                this.shutterMode.value = 'instant';
+                this.updateCard();
+            }, options);
+            for (const button of this.dialog.querySelectorAll('[data-postcard-pan]')) {
+                const [x, y] = button.dataset.postcardPan.split(',').map(Number);
+                button.addEventListener('click', () => this.pan(x * .1, y * .1), options);
+            }
+            this.preview.addEventListener('pointerdown', event => {
+                if (!event.isPrimary || event.button !== 0 || !this.photo) return;
+                const rect = this.preview.getBoundingClientRect();
+                const y = (event.clientY - rect.top) / rect.height * Art.height;
+                const x = (event.clientX - rect.left) / rect.width * Art.width;
+                if (y < Art.photo.y || y > Art.photo.y + Art.photo.height ||
+                    x < Art.photo.x || x > Art.photo.x + Art.photo.width) return;
+                this.drag = {x: event.clientX, y: event.clientY, id: event.pointerId, settings: this.settings};
+                this.preview.setPointerCapture(event.pointerId);
+            }, options);
+            this.preview.addEventListener('pointermove', event => {
+                if (this.drag?.id !== event.pointerId) return;
+                const rect = this.preview.getBoundingClientRect();
+                this.pan((this.drag.x - event.clientX) / (rect.width * Art.photo.width / Art.width),
+                    (this.drag.y - event.clientY) / (rect.height * Art.photo.height / Art.height), this.drag.settings);
+            }, options);
+            this.preview.addEventListener('lostpointercapture', event => {
+                if (this.drag?.id === event.pointerId) this.drag = null;
+            }, options);
+        }
+
+        resetLens() {
+            const zoom = this.photo?.focus ? Art.defaultFraming.zoom : 0;
+            this.settings = {...Art.defaultFraming, zoom};
+            for (const [name, field] of Object.entries(this.lensFields)) field.value = this.settings[name];
+        }
+
+        pan(dx, dy, start = this.settings) {
+            if (!this.photo) return;
+            const {image, focus} = this.photo;
+            const next = Art.panPhoto(image, focus, start, dx, dy);
+            if (next.x === this.settings.x && next.y === this.settings.y) return;
+            this.settings = next;
+            this.updateCard();
+        }
+
+        setAvailable(available, seasonal = false) {
             this.available = available;
+            this.seasonal = seasonal;
+            this.trigger.setAttribute('aria-label', seasonal ? 'Christmas postcard' : 'World camera');
+            this.trigger.title = seasonal ? 'Take a Christmas postcard photo' : 'Take a world photo';
             this.trigger.hidden = !available;
-            if (available && !this.logoLoad) {
+            if (available && seasonal && !this.logoLoad) {
                 this.logoLoad = loadLogo().then(logo => {
                     this.logo = logo;
                     if (logo && this.dialog.open && !this.listeners.signal.aborted) this.updateCard();
@@ -97,11 +162,12 @@ define(['christmaspostcard-art'], function (Art) {
         async takePhoto() {
             if (this.trigger.disabled || this.dialog.open || this.listeners.signal.aborted) return;
             if (!this.canCapture()) {
-                this.game.showNotification('Return to the world to take a Christmas photo.');
+                this.game.showNotification('Return to the world to take a photo.');
                 return;
             }
             const {game} = this;
             const {map, sessionId} = game;
+            const seasonal = this.seasonal;
             const place = game.getViewScene()?.name || names[map.mapId] || map.mapId;
             this.trigger.disabled = true;
             this.viewfinder.classList.add('framing');
@@ -112,21 +178,27 @@ define(['christmaspostcard-art'], function (Art) {
                     return;
                 }
                 const sender = game.player.title?.trim() || game.player.name?.trim() || 'A Looper';
-                this.photo = {image, focus, sender, place};
-                this.preview.setAttribute('aria-label', 'Christmas postcard from ' + sender + ' at ' + place);
+                this.photo = {image, focus, sender, place, seasonal};
+                this.dialog.classList.toggle('postcard-photo-only', !seasonal);
+                this.title.textContent = seasonal ? 'Christmas postcard' : 'World camera';
+                this.png.download = (seasonal ? filename : 'looperlands-photo') + '.png';
+                this.preview.setAttribute('aria-label', seasonal ?
+                    'Christmas postcard from ' + sender + ' at ' + place : 'Photo at ' + place);
                 await this.playShutter();
                 if (this.photo?.image !== image) return;
                 if (game.map !== map || game.sessionId !== sessionId || !this.canCapture()) {
                     this.clearDraft();
                     return;
                 }
+                this.resetLens();
+                this.shutterMode.value = 'instant';
                 this.greeting.value = defaultGreeting;
                 game.keyboardHandler?.handleBlur();
                 game.touchListener?.reset();
                 this.dialog.showModal();
                 this.updateCard();
                 this.previewStarted = performance.now();
-                this.animation = requestAnimationFrame(time => this.animate(time));
+                if (seasonal) this.animation = requestAnimationFrame(time => this.animate(time));
             } catch (error) {
                 this.clearDraft();
                 if (this.dialog.open) this.dialog.close();
@@ -137,6 +209,35 @@ define(['christmaspostcard-art'], function (Art) {
                     this.trigger.disabled = false;
                     if (!this.dialog.open && !this.trigger.hidden) this.trigger.focus();
                 }
+            }
+        }
+
+        async retakePhoto() {
+            if (this.retake.disabled || !this.dialog.open || !this.photo || !this.canCapture()) return;
+            const {game} = this;
+            const {map, sessionId} = game;
+            const previous = this.photo;
+            const slow = this.shutterMode.value === 'motion';
+            this.retake.disabled = true;
+            this.status.textContent = 'Taking a new photo…';
+            try {
+                const {bitmap: image, focus} = await game.renderer.captureWorldPhoto(map.mapId, slow);
+                if (game.map !== map || game.sessionId !== sessionId || !this.canCapture() ||
+                    !this.dialog.open || this.photo !== previous || this.listeners.signal.aborted) {
+                    image.close();
+                    if (this.photo === previous && this.dialog.open) {
+                        this.status.textContent = 'The world changed before the photo was ready.';
+                    }
+                    return;
+                }
+                previous.image.close();
+                this.photo = {...previous, image, focus};
+                game.audioManager.playSound('postcard-shutter');
+                this.updateCard();
+            } catch (_) {
+                if (this.dialog.open && this.photo === previous) this.status.textContent = 'Retake failed. Your previous photo is still here.';
+            } finally {
+                this.retake.disabled = false;
             }
         }
 
@@ -160,7 +261,7 @@ define(['christmaspostcard-art'], function (Art) {
         updateCard() {
             if (!this.photo) return;
             const greeting = this.greeting.value.trim() || defaultGreeting;
-            Art.drawCard(this.base.getContext('2d'), {...this.photo, logo: this.logo}, greeting);
+            Art.drawCard(this.base.getContext('2d'), {...this.photo, settings: this.settings, scratch: this.scratch, logo: this.logo}, greeting);
             this.paintPreview(.18);
             this.clearExports();
             this.status.textContent = preparingExports;
@@ -171,7 +272,7 @@ define(['christmaspostcard-art'], function (Art) {
         paintPreview(offset) {
             const ctx = this.preview.getContext('2d');
             ctx.drawImage(this.base, 0, 0);
-            Art.drawMotion(ctx, offset);
+            if (this.photo?.seasonal) Art.drawMotion(ctx, offset);
         }
 
         animate(time) {
@@ -184,9 +285,38 @@ define(['christmaspostcard-art'], function (Art) {
         }
 
         prepareExports(draft) {
+            if (!this.photo.seasonal) {
+                this.prepareWorldPng(draft);
+                return;
+            }
             this.paintPreview(.18);
             this.preview.toBlob(blob => this.readyFile(draft, blob, 'png'));
             this.encodeGif(draft);
+        }
+
+        prepareWorldPng(draft, scale = 1) {
+            const picture = document.createElement('canvas');
+            const {x, y, width, height} = Art.photo;
+            picture.width = Math.floor(width * scale);
+            picture.height = Math.floor(height * scale);
+            const ctx = picture.getContext('2d');
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(this.base, x, y, width, height, 0, 0, picture.width, picture.height);
+            picture.toBlob(blob => {
+                if (this.draft !== draft) return;
+                // Keep clean photos compatible with the 1 MiB gallery limit without changing typical exports.
+                if (blob?.size > 1024 * 1024 && scale === 1) {
+                    this.prepareWorldPng(draft, .75);
+                    return;
+                }
+                if (blob && blob.size <= 1024 * 1024) {
+                    draft.pngUrl = URL.createObjectURL(blob);
+                    setLink(this.png, draft.pngUrl);
+                    this.status.textContent = '';
+                } else {
+                    this.status.textContent = 'The photo could not be exported. Retake to retry.';
+                }
+            });
         }
 
         async encodeGif(draft) {
@@ -312,6 +442,7 @@ define(['christmaspostcard-art'], function (Art) {
             this.lastPreview = undefined;
             this.photo?.image.close();
             this.photo = null;
+            this.drag = null;
             this.clearExports();
         }
 

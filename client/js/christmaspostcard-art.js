@@ -13,20 +13,74 @@
         ctx.fillRect(x, y, w, h);
     }
 
-    function framePhoto(sourceWidth, sourceHeight, hero) {
+    const defaultFraming = Object.freeze({zoom: 1, x: 0, y: 0, light: 'normal', depth: 'detail'});
+    const zooms = [1, 1.48, 2, 3];
+    const exposurePresets = {dark: {color: '#172434', alpha: .2}, bright: {color: '#fff2d6', alpha: .17}};
+
+    function clamp(value, max) {
+        return Math.max(0, Math.min(max, value));
+    }
+
+    function framePhoto(sourceWidth, sourceHeight, hero, settings) {
         const visibleHero = hero && hero.x >= 0 && hero.x <= sourceWidth && hero.y >= 0 && hero.y <= sourceHeight;
         const cover = Math.max(photo.width / sourceWidth, photo.height / sourceHeight);
-        const scale = visibleHero ? cover * 1.48 : cover;
-        const w = photo.width / scale;
-        const h = photo.height / scale;
-        if (!visibleHero) return {crop: [(sourceWidth - w) / 2, (sourceHeight - h) / 2, w, h]};
-
-        const left = Math.max(0, Math.min(sourceWidth - w, hero.x - w / 2));
-        const top = Math.max(0, Math.min(sourceHeight - h, hero.y - h * .53));
+        const zoom = settings ? zooms[clamp(settings.zoom, zooms.length - 1)] : visibleHero ? zooms[1] : zooms[0];
+        const w = Math.max(1, Math.round(photo.width / (cover * zoom)));
+        const h = Math.max(1, Math.round(photo.height / (cover * zoom)));
+        const x = clamp(visibleHero ? hero.x - w / 2 : (sourceWidth - w) / 2, sourceWidth - w);
+        const y = clamp(visibleHero ? hero.y - h * .53 : (sourceHeight - h) / 2, sourceHeight - h);
+        const left = Math.round(clamp(x + (settings?.x || 0), sourceWidth - w));
+        const top = Math.round(clamp(y + (settings?.y || 0), sourceHeight - h));
+        const focusVisible = visibleHero && hero.x >= left && hero.x <= left + w && hero.y >= top && hero.y <= top + h;
         return {
             crop: [left, top, w, h],
-            hero: {x: photo.x + (hero.x - left) * scale, y: photo.y + (hero.y - top) * scale}
+            ...(focusVisible ? {hero: {x: photo.x + (hero.x - left) * photo.width / w, y: photo.y + (hero.y - top) * photo.height / h}} : {})
         };
+    }
+
+    function panPhoto(image, focus, settings, dx, dy) {
+        const rest = framePhoto(image.width, image.height, focus, {...settings, x: 0, y: 0}).crop;
+        const [left, top, width, height] = framePhoto(image.width, image.height, focus, settings).crop;
+        return {
+            ...settings,
+            x: clamp(Math.round(left + dx * width), image.width - width) - rest[0],
+            y: clamp(Math.round(top + dy * height), image.height - height) - rest[1]
+        };
+    }
+
+    function drawLens(ctx, image, framing, settings, scratch) {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(image, ...framing.crop, photo.x, photo.y, photo.width, photo.height);
+        if (settings?.depth === 'portrait' && scratch) {
+            const focus = framing.hero || {x: photo.x + photo.width / 2, y: photo.y + photo.height / 2};
+            const soft = scratch.getContext('2d');
+            soft.imageSmoothingEnabled = true;
+            soft.drawImage(image, ...framing.crop, 0, 0, scratch.width, scratch.height);
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(photo.x, photo.y, photo.width, photo.height);
+            ctx.clip();
+            // Fall off in coarse steps; keep the subject's pixels untouched.
+            for (const [radius, opacity] of [[.43, .23], [.57, .38], [.73, .55]]) {
+                ctx.beginPath();
+                ctx.rect(photo.x, photo.y, photo.width, photo.height);
+                ctx.ellipse(focus.x, focus.y, photo.width * radius / 2, photo.height * radius / 1.25, 0, 0, 2 * Math.PI);
+                ctx.save();
+                ctx.clip('evenodd');
+                ctx.globalAlpha = opacity;
+                ctx.drawImage(scratch, photo.x, photo.y, photo.width, photo.height);
+                ctx.restore();
+            }
+            ctx.restore();
+        }
+        const exposure = exposurePresets[settings?.light];
+        if (exposure) {
+            ctx.save();
+            ctx.globalAlpha = exposure.alpha;
+            ctx.globalCompositeOperation = settings.light === 'dark' ? 'multiply' : 'screen';
+            fill(ctx, exposure.color, photo.x, photo.y, photo.width, photo.height);
+            ctx.restore();
+        }
     }
 
     function lightHero(ctx, hero) {
@@ -81,13 +135,20 @@
         ctx.strokeRect(21, 21, width - 42, height - 42);
     }
 
-    function drawCard(ctx, {image, focus, sender, place, logo}, greeting) {
-        drawBorder(ctx);
+    function drawCard(ctx, {image, focus, sender, place, logo, settings, scratch, seasonal = true}, greeting) {
+        if (seasonal) drawBorder(ctx);
+        else fill(ctx, "#261b24", 0, 0, width, height);
         fill(ctx, '#16322f', 30, 30, 900, 492);
         fill(ctx, '#101e23', photo.x, photo.y, photo.width, photo.height);
-        const framing = framePhoto(image.width, image.height, focus);
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(image, ...framing.crop, photo.x, photo.y, photo.width, photo.height);
+        const framing = framePhoto(image.width, image.height, focus, settings);
+        drawLens(ctx, image, framing, settings, scratch);
+        if (!seasonal) {
+            ctx.fillStyle = '#e6ca9d';
+            drawCaption(ctx, 'L O O P E R L A N D S   /   P H O T O', 46, 558, 864, 'bold 15px monospace');
+            ctx.fillStyle = '#fff0cf';
+            drawCaption(ctx, place, 46, 609, 864, 'bold 36px monospace');
+            return;
+        }
         if (framing.hero) lightHero(ctx, framing.hero);
         if (logo) {
             const logoWidth = 162;
@@ -152,5 +213,5 @@
         ctx.restore();
     }
 
-    return {width, height, loopMilliseconds, framePhoto, drawCard, drawMotion};
+    return {width, height, loopMilliseconds, photo, defaultFraming, framePhoto, panPhoto, drawCard, drawMotion};
 });

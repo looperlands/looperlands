@@ -7554,6 +7554,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     self.combatPrototype?.connect(self.client.connection);
                     self.client.pixelFx_callback = packet => self.pixelFx.receive(packet);
                     self.playerPositionReady = true;
+                    self.app.christmasPostcards?.setAvailable(true, self.app.christmasPostcards.seasonal);
                     if (self.app.settings?.getMovementSpeedLimit) {
                         self.setMovementSpeedLimit(self.app.settings.getMovementSpeedLimit());
                     }
@@ -8482,7 +8483,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         self.previewTimeMode = config?.previewTimeMode;
                         self.holidayPreviewClock = config?.holidayPreviewClock;
                         self.christmasWeather = config?.christmasWeather;
-                        self.app.christmasPostcards?.setAvailable(config?.christmasPostcards === true);
+                        self.app.christmasPostcards?.setAvailable(true, config?.christmasPostcards === true);
                         self.worldAmbience.setConfig(config);
                         self.worldFx?.configure?.(config);
                         self.combatPrototype?.configure(config);

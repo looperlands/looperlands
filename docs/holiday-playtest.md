@@ -12,6 +12,18 @@ Open [the Christmas playtest](http://127.0.0.1:8076/holiday/). For New Year, ope
 
 Each start button puts you near a seasonal location. Choose the same character to keep progress between stops. Choose a fresh character to investigate again. The time shown in the game is independent of the calendar date used to open each pack.
 
+## World camera and Christmas postcards
+
+Open the camera beside the game controls. Outside the holiday, the **World camera** saves a clean PNG locally. During the Christmas postcard event, the same camera keeps the greeting, festive border and PNG/GIF exports. Taking or downloading a photo does not publish it.
+
+- **Zoom:** Wide, Normal, Close or Detail. Drag the photograph or use the arrow buttons to reframe inside the captured world view.
+- **Light:** Darker, Natural or Brighter, without softening the sprites.
+- **Focus:** All sharp or Soft edges. Soft edges is a portrait effect around the player when visible, not a reconstruction of world depth.
+- **Shutter:** Freeze takes one frame. Select Motion trail and press **Retake photo** to blend world movement across ⅕ second. Try it where something is moving; a static scene can look the same.
+- **Reset photo** resets the settings and framing; **Retake photo** uses the current shutter choice with the live scene.
+
+Use the `off-season` preview to check the year-round camera and the `christmas` preview to check the postcard. Neither preview publishes images to the site.
+
 ## Christmas on Santa’s Island
 
 Start at **Santa’s Island · meet Pip** on Duckville. Talk to Pip outside the igloo and accept the case. The Journal records your leads. Explore the landing yard and the rigging workshop at Paradise Point West before filing your report. Wrong answers give feedback and can be retried.
