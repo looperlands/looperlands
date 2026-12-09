@@ -14,6 +14,6 @@ define(function () {
         m88n: 'The Nexus',
         m88n2: 'The Nexus',
         bitcorn: 'ARIEL',
-        robits: 'CyberCity'
+        robits: 'Cyber City'
     });
 });

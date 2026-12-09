@@ -1,10 +1,16 @@
-define(['christmaspostcard-art'], function (Art) {
+define(['christmaspostcard-art', 'mapnames'], function (Art, mapNames) {
     const defaultGreeting = 'Warm wishes this Christmas!';
     const preparingExports = 'Preparing downloads…';
-    const names = {main: 'Main', duckville: 'Duckville', m88n2: 'M88N2'};
     const filename = 'looperlands-christmas-postcard';
     const christmasCaption = 'My Christmas postcard from ';
     const xCaption = christmasCaption + '@LooperLands ❄️';
+
+    function photoPlace(game, mapId) {
+        if (Object.prototype.hasOwnProperty.call(mapNames, mapId)) return mapNames[mapId];
+        const sceneName = game.getViewScene()?.name?.trim();
+        return sceneName && sceneName !== mapId ? sceneName : 'LooperLands';
+    }
+
     const platforms = {
         instagram: {
             name: 'Instagram', url: 'https://www.instagram.com/', format: 'png',
@@ -168,7 +174,7 @@ define(['christmaspostcard-art'], function (Art) {
             const {game} = this;
             const {map, sessionId} = game;
             const seasonal = this.seasonal;
-            const place = game.getViewScene()?.name || names[map.mapId] || map.mapId;
+            const place = photoPlace(game, map.mapId);
             this.trigger.disabled = true;
             this.viewfinder.classList.add('framing');
             try {
