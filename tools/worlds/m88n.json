@@ -1,12 +1,5 @@
 {
   "version": 1,
-  "waterSurfaces": [
-    {
-      "id": "ocean", "name": "Ocean and island shores", "kind": "ocean",
-      "x": 0, "y": 0, "width": 172, "height": 500,
-      "tiles": [294, 298, 302, 720, 846, 1819, 2095, 2233, 2371, 2509, 2647, 2785, 2923, 3061, 3199, 3337, 3475, 3613, 3889]
-    }
-  ],
   "rules": [],
   "dialogues": [
     {
@@ -190,8 +183,8 @@
     {
       "sceneId": "1943",
       "cycle": true,
-      "dayDarkness": 0.0,
-      "nightDarkness": 0.0,
+      "dayDarkness": 0,
+      "nightDarkness": 0,
       "color": "#142438",
       "music": null,
       "particles": [
@@ -239,6 +232,87 @@
     }
   ],
   "sequences": [],
+  "ambientSounds": [],
+  "placedFx": [
+    {
+      "id": "fx_1",
+      "name": "Confetti",
+      "effect": "ui/confetti",
+      "x": 55,
+      "y": 140,
+      "width": 5,
+      "height": 1,
+      "scale": 0.5,
+      "background": "transparent",
+      "hazard": null
+    },
+    {
+      "id": "fx_2",
+      "name": "Confetti",
+      "effect": "ui/confetti",
+      "x": 149,
+      "y": 145,
+      "width": 5,
+      "height": 1,
+      "scale": 0.5,
+      "background": "transparent",
+      "hazard": null
+    },
+    {
+      "id": "fx_3",
+      "name": "Feather burst",
+      "effect": "holy/feather-burst",
+      "x": 148,
+      "y": 153,
+      "width": 7,
+      "height": 6,
+      "scale": 0.5,
+      "background": "transparent",
+      "hazard": {
+        "warningMs": 750,
+        "activeMs": 2000,
+        "cooldownMs": 500,
+        "damage": 100,
+        "tickMs": 500,
+        "impactMs": 0,
+        "placement": "random",
+        "areaWidth": 2,
+        "areaHeight": 2
+      }
+    }
+  ],
+  "waterSurfaces": [
+    {
+      "id": "ocean",
+      "name": "Ocean and island shores",
+      "kind": "ocean",
+      "x": 0,
+      "y": 0,
+      "width": 172,
+      "height": 500,
+      "tiles": [
+        294,
+        298,
+        302,
+        720,
+        846,
+        1819,
+        2095,
+        2233,
+        2371,
+        2509,
+        2647,
+        2785,
+        2923,
+        3061,
+        3199,
+        3337,
+        3475,
+        3613,
+        3889
+      ]
+    }
+  ],
   "weather": {
     "mode": "fixed",
     "type": "sunrays",

@@ -1247,11 +1247,11 @@
         ],
         "WENMOONBIT":  [
             "Hey there, I'm wenmoon. I was sent here by m88nwalker, welcome to LooperLands!",
-            "There are many different galaxies in LooperLands, our home is The Nexus.",
+            "There are many different galaxies in LooperLands, my home is The Nexus.",
             "Come check it out sometime, Paradise Point is where you're gonna want to start.",
             'On X? <a target="_blank" href="https://twitter.com/moonwalker_nfts">Give us a follow</a> to stay updated.',
             'How about Discord? <a target="_blank" href="https://discord.gg/bjjNewZegM">Checkout PLANET M88NWALKER</a> for lots more!',
-            "Check out our collections <a target='_blank' href='https://loopexchange.art/profile/0x1e8ab2cc09be581530bb9f3ac94353f6f7412239'>here</a>!",
+            // "Check out our collections <a target='_blank' href='https://loopexchange.art/profile/0x1e8ab2cc09be581530bb9f3ac94353f6f7412239'>here</a>!",
             "Have fun exploring LooperLands!"
         ],
         "FEDORABIT":  [
