@@ -213,7 +213,8 @@ body.game #christmas-postcard-button:not([hidden]) {
     line-height: 1;
 }
 
-#christmas-postcard-gif[href] {
+#christmas-postcard-gif[href],
+#christmas-postcard #postcard-share-memory:not(:disabled) {
     border-image: url('../img/common/christmas-postcard-control-primary.png') 6 fill stretch;
     color: #2b2023;
 }
@@ -247,16 +248,20 @@ body.game #christmas-postcard-button:not([hidden]) {
 }
 
 #christmas-postcard-button:disabled,
+#christmas-postcard #postcard-share-memory:disabled,
 .postcard-actions a[aria-disabled='true'] {
     opacity: .58;
     cursor: wait;
 }
 
-#christmas-postcard-status {
+#christmas-postcard-status,
+#postcard-memory-status {
     min-height: 1.3em;
     margin: 4px 0 0;
     color: #f2dcb5;
 }
+
+#postcard-memory-status:empty { display: none; }
 
 @media (max-width: 520px) {
     #christmas-postcard-button { left: 52px; }

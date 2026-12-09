@@ -1,4 +1,4 @@
-define(['christmaspostcard-art', 'mapnames'], function (Art, mapNames) {
+define(['christmaspostcard-art', 'mapnames', 'memoryhandoff'], function (Art, mapNames, MemoryHandoff) {
     const defaultGreeting = 'Warm wishes this Christmas!';
     const preparingExports = 'Preparing downloads…';
     const filename = 'looperlands-christmas-postcard';
@@ -51,6 +51,8 @@ define(['christmaspostcard-art', 'mapnames'], function (Art, mapNames) {
             this.gif = document.getElementById('christmas-postcard-gif');
             this.share = document.getElementById('christmas-postcard-share');
             this.status = document.getElementById('christmas-postcard-status');
+            this.memory = document.getElementById('postcard-share-memory');
+            this.memoryStatus = document.getElementById('postcard-memory-status');
             this.motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
             this.base = document.createElement('canvas');
             this.base.width = this.preview.width = Art.width;
@@ -73,6 +75,7 @@ define(['christmaspostcard-art', 'mapnames'], function (Art, mapNames) {
             this.bindLens(options);
             this.greeting.addEventListener('input', () => this.updateCard(), options);
             this.share.addEventListener('click', () => void this.shareCard(), options);
+            this.memory.addEventListener('click', () => this.shareMemory(), options);
             for (const link of this.socials) {
                 link.addEventListener('click', event => this.shareOnPlatform(event, link), options);
             }
@@ -270,6 +273,7 @@ define(['christmaspostcard-art', 'mapnames'], function (Art, mapNames) {
             Art.drawCard(this.base.getContext('2d'), {...this.photo, settings: this.settings, scratch: this.scratch, logo: this.logo}, greeting);
             this.paintPreview(.18);
             this.clearExports();
+            this.memory.disabled = false;
             this.status.textContent = preparingExports;
             const draft = this.draft = {};
             this.exportTimer = setTimeout(() => this.prepareExports(draft), 300);
@@ -300,29 +304,50 @@ define(['christmaspostcard-art', 'mapnames'], function (Art, mapNames) {
             this.encodeGif(draft);
         }
 
-        prepareWorldPng(draft, scale = 1) {
+        shareMemory() {
+            if (!this.photo || this.memory.disabled) return;
+            const source = this.worldPhotoCanvas();
+            this.memoryTransfer?.abort();
+            this.memoryTransfer = new AbortController();
+            this.memoryStatus.textContent = 'Opening Memories…';
+            MemoryHandoff.share(window, () => this.encodeWorldPhoto(source),
+                message => { this.memoryStatus.textContent = message; }, this.memoryTransfer.signal);
+        }
+
+        worldPhotoCanvas() {
             const picture = document.createElement('canvas');
             const {x, y, width, height} = Art.photo;
-            picture.width = Math.floor(width * scale);
-            picture.height = Math.floor(height * scale);
-            const ctx = picture.getContext('2d');
+            picture.width = width;
+            picture.height = height;
+            picture.getContext('2d').drawImage(this.base, x, y, width, height, 0, 0, width, height);
+            return picture;
+        }
+
+        async encodeWorldPhoto(picture) {
+            const encode = canvas => new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+            const limit = 1024 * 1024;
+            const original = await encode(picture);
+            if (!original || original.size <= limit) return original;
+            const smaller = document.createElement('canvas');
+            smaller.width = Math.floor(picture.width * .75);
+            smaller.height = Math.floor(picture.height * .75);
+            const ctx = smaller.getContext('2d');
             ctx.imageSmoothingEnabled = false;
-            ctx.drawImage(this.base, x, y, width, height, 0, 0, picture.width, picture.height);
-            picture.toBlob(blob => {
-                if (this.draft !== draft) return;
-                // Keep clean photos compatible with the 1 MiB gallery limit without changing typical exports.
-                if (blob?.size > 1024 * 1024 && scale === 1) {
-                    this.prepareWorldPng(draft, .75);
-                    return;
-                }
-                if (blob && blob.size <= 1024 * 1024) {
-                    draft.pngUrl = URL.createObjectURL(blob);
-                    setLink(this.png, draft.pngUrl);
-                    this.status.textContent = '';
-                } else {
-                    this.status.textContent = 'The photo could not be exported. Retake to retry.';
-                }
-            });
+            ctx.drawImage(picture, 0, 0, smaller.width, smaller.height);
+            const blob = await encode(smaller);
+            return blob && blob.size <= limit ? blob : null;
+        }
+
+        async prepareWorldPng(draft) {
+            const blob = await this.encodeWorldPhoto(this.worldPhotoCanvas());
+            if (this.draft !== draft) return;
+            if (blob) {
+                draft.pngUrl = URL.createObjectURL(blob);
+                setLink(this.png, draft.pngUrl);
+                this.status.textContent = '';
+            } else {
+                this.status.textContent = 'The photo could not be exported. Retake to retry.';
+            }
         }
 
         async encodeGif(draft) {
@@ -449,6 +474,9 @@ define(['christmaspostcard-art', 'mapnames'], function (Art, mapNames) {
             this.photo?.image.close();
             this.photo = null;
             this.drag = null;
+            this.memoryTransfer?.abort();
+            this.memory.disabled = true;
+            this.memoryStatus.textContent = '';
             this.clearExports();
         }
 
