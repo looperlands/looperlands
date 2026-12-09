@@ -318,7 +318,8 @@ body.game #christmas-postcard-button:not([hidden]) {
 /* The local Map Maker clock wraps across the HUD on phones. */
 @media (max-width: 1000px) {
     #canvasborder:has(> #shadow-preview.active) > #christmas-postcard-button {
-        top: 72px;
+        top: auto;
+        bottom: 42px;
         left: 8px;
     }
 }
