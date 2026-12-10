@@ -62,7 +62,16 @@
         }
         const sprites = checkbox('Entity sprites', restored.sprites !== false), collisions = checkbox('Collisions', !!restored.collisions), grid = checkbox('Tile grid', !!restored.grid);
         layerOptions.append(sprites.wrap,collisions.wrap,grid.wrap);layers.append(layerOptions);toolbar.append(layers);
-        const expand = button('Expand map',()=>{const expanded=workspace.classList.toggle('inspector-expanded');expand.textContent=expanded?'Exit expanded view':'Expand map';expand.setAttribute('aria-pressed',String(expanded));expand.classList.toggle('inspector-expanded-exit',expanded);(expanded?workspace:toolbar).append(expand);});toolbar.append(expand);
+        const expand = button('Expand map', () => {
+            const restoreFocus = document.activeElement === expand;
+            const expanded = workspace.classList.toggle('inspector-expanded');
+            expand.textContent = expanded ? 'Exit expanded view' : 'Expand map';
+            expand.setAttribute('aria-pressed', String(expanded));
+            expand.classList.toggle('inspector-expanded-exit', expanded);
+            (expanded ? workspace : toolbar).append(expand);
+            if (restoreFocus) expand.focus({preventScroll: true});
+        }, {ariaPressed: 'false'});
+        toolbar.append(expand);
         parent.append(toolbar);
         const notice = el('p','',{className:'inspector-notice field-hint',role:'status',ariaLive:'polite'});main.append(notice);
         if (data.sources.stale) notice.append('Source changes are visible here. Build the map to update the game. ',el('a','Build this map',{href:href('build',{map:data.mapId})}));
