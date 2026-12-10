@@ -1532,7 +1532,7 @@ let Properties = {
     balloondogg: {
         level: 6,
         drops: {
-            m88ndreamseeds: 5,
+            m88ndreamseeds: 1,
             m88nmap: 3,
             taikoboost: 20,
             GOLD: 20,
@@ -1544,7 +1544,7 @@ let Properties = {
     balloondoga: {
         level: 8,
         drops: {
-            m88ndreamseeds: 8,
+            m88ndreamseeds: 3,
             m88nmap: 5,
             taikoboost: 20,
             GOLD: 20,
@@ -1557,7 +1557,7 @@ let Properties = {
     balloondogv: {
         level: 10,
         drops: {
-            m88ndreamseeds: 10,
+            m88ndreamseeds: 5,
             m88nmap: 7,
             m88nsteak: 1,
             m88nmail: 1,
@@ -1584,7 +1584,7 @@ let Properties = {
     balloonhotdogr: {
         level: 20,
         drops: {
-            m88ndreamseeds: 20,
+            m88ndreamseeds: 10,
             m88nmap: 10,
             m88nsteak: 1,
             m88nmail: 1,
@@ -1599,7 +1599,7 @@ let Properties = {
     balloongiraffeo: {
         level: 40,
         drops: {
-            m88ndreamseeds: 30,
+            m88ndreamseeds: 20,
             m88nmap: 15,
             m88nsteak: 1,
             m88nmail: 1,
@@ -2110,12 +2110,13 @@ let Properties = {
         friendly: true, //not actually friendly, just AoE immune
         hp: 1,
         drops: {
-            m88ndirt: 94,
+            m88ndirt: 93,
             m88nsourworm: 1,
             m88nsourworm2: 1,
             m88ngoldworm: 1,
             m88ndiamondworm: 1,
             m88ngrub: 1,
+            m88ngravityseeds: 1,
             m88ngem: 1,
         },
         respawnDelay: 4000000 //one hour
@@ -2159,8 +2160,8 @@ let Properties = {
         drops: {
             flask: 25,
             loopring: 5,
-            m88ngoldclover: 15,
-            m88nluckyclover: 5,
+            m88ngoldclover: 5,
+            m88nluckyclover: 1,
             m88nluckygoldclover: 1
         },
         messages: ['Ribbit!', 'Touch me, I am definitely not poisonous...', 'I live in the poinsonous pond, does not seem to bother me...'],
@@ -2174,8 +2175,8 @@ let Properties = {
         drops: {
             flask: 35,
             loopring: 5,
-            m88ngoldclover: 15,
-            m88nluckyclover: 5,
+            m88ngoldclover: 5,
+            m88nluckyclover: 1,
             m88nluckygoldclover: 1
         },
         messages: ['Ribbit!', 'Touch me, I am definitely not poisonous...', 'I live in the poinsonous pond, does not seem to bother me...'],
@@ -2189,8 +2190,8 @@ let Properties = {
         drops: {
             flask: 45,
             loopring: 5,
-            m88ngoldclover: 15,
-            m88nluckyclover: 5,
+            m88ngoldclover: 5,
+            m88nluckyclover: 1,
             m88nluckygoldclover: 1
         },
         messages: ['Ribbit!', 'Touch me, I am definitely not poisonous...', 'I live in the poinsonous pond, does not seem to bother me...'],
@@ -2204,8 +2205,8 @@ let Properties = {
         drops: {
             flask: 55,
             loopring: 5,
-            m88ngoldclover: 15,
-            m88nluckyclover: 5,
+            m88ngoldclover: 5,
+            m88nluckyclover: 1,
             m88nluckygoldclover: 1
         },
         messages: ['Ribbit!', 'Touch me, I am definitely not poisonous...', 'I live in the poinsonous pond, does not seem to bother me...'],
@@ -2219,8 +2220,8 @@ let Properties = {
         drops: {
             flask: 65,
             loopring: 5,
-            m88ngoldclover: 15,
-            m88nluckyclover: 5,
+            m88ngoldclover: 5,
+            m88nluckyclover: 1,
             m88nluckygoldclover: 1
         },
         messages: ['Ribbit!', 'Touch me, I am definitely not poisonous...', 'I live in the poinsonous pond, does not seem to bother me...'],
@@ -2233,8 +2234,8 @@ let Properties = {
         level: 69,
         drops: {
             loopring: 75,
-            m88nluckyclover: 15,
-            m88nluckygoldclover: 5,
+            m88nluckyclover: 5,
+            m88nluckygoldclover: 1,
             m88nluckydiamondclover: 1
         },
         messages: ['Boo!', 'Pet me, I definitely do not bite...', 'Do not trust anything that is alive...'],
@@ -2249,7 +2250,7 @@ let Properties = {
             flask: 45,
             loopring: 5,
             m88ngrub: 15,
-            m88ngravityseeds: 1
+            m88ngravityseeds: 5
         },
         messages: ['Greetings!', 'I like to snack on m88n grubs. Do you?', 'I am the first form of life on Lunaria...', 'Please do not hurt me, I am trying to evolve.'],
         armorMod: 1.2,
@@ -2264,7 +2265,7 @@ let Properties = {
             flask: 45,
             loopring: 5,
             m88ngrub: 30,
-            m88ngravityseeds: 3
+            m88ngravityseeds: 10
         },
         messages: ['Greetings!', 'I like to snack on m88n grubs. Do you?', 'I can feel myself changing...', 'Please do not hurt me, I am trying to evolve into something more powerful.'],
         armorMod: 1.4,
@@ -2279,7 +2280,7 @@ let Properties = {
             flask: 45,
             loopring: 5,
             m88ngrub: 10,
-            m88nspicyseeds: 4
+            m88nspicyseeds: 15
         },
         messages: ['Greetings!', 'I like to snack on spicy seeds. Do you?', 'I can feel myself charging up...', 'I came down here from Lunaria, searching for warmth.'],
         armorMod: 1.8,
@@ -2294,7 +2295,7 @@ let Properties = {
             flask: 45,
             loopring: 5,
             m88ngrub: 50,
-            m88ngravityseeds: 5,
+            m88ngravityseeds: 20,
             m88nglowstick: 2
         },
         messages: ['Greetings!', 'I like to snack on m88n grubs. Do you?', 'I can feel myself charging up...', 'I really like that plasma lake, for drinking/bathing/whatever.'],
@@ -2324,7 +2325,7 @@ let Properties = {
         drops: {
             flask: 45,
             loopring: 5,
-            m88nspicyseeds: 4
+            m88nspicyseeds: 10
         },
         messages: ['Ahhhhh!', 'I am coming for you!', 'You cannot avoid me or my flames...', 'You should have never come down here!'],
         armorMod: 1.6,
@@ -2339,7 +2340,7 @@ let Properties = {
             flask: 45,
             loopring: 5,
             m88ngrub: 50,
-            m88ngravityseeds: 5
+            m88ngravityseeds: 20
         },
         messages: ['Greetings!', 'I like to snack on m88n grubs. Do you?', 'This side of Lunaria is pretty cool, I like the other side better...', 'I need to find a new source of xenon, have you seen any?'],
         armorMod: 2.2,
