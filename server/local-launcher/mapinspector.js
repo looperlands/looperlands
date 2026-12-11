@@ -84,7 +84,13 @@
         const hint = el('p','Drag to pan · Scroll to zoom · Escape to cancel placement',{className:'map-art-hint field-hint'});main.append(canvas,hint);
         const jump = el('form','',{className:'inspector-jump'}), jumpX = numberInput('Go to tile X','inspector-jump-x',1,data.width-1), jumpY = numberInput('Go to tile Y','inspector-jump-y',1,data.height-1);
         jump.append(jumpX.wrap,jumpY.wrap,el('button','Go to tile',{type:'submit'}));
-        jump.onsubmit=event=>{event.preventDefault();const p={x:Number(jumpX.input.value),y:Number(jumpY.input.value)};center(p);pick(p);};main.append(jump);
+        jump.onsubmit = event => {
+            event.preventDefault();
+            const tile = {x: Number(jumpX.input.value), y: Number(jumpY.input.value)};
+            center(tile);
+            if (mode === 'inspect') pick(tile);
+        };
+        main.append(jump);
         const inspectPanel = el('div','',{className:'inspector-inspect-panel'}), detail = el('section','',{className:'inspector-detail',ariaLabel:'Selected map object',tabIndex:-1});
         inspectPanel.append(detail);
         const search = el('input','',{type:'search',id:'inspector-object-search',value:query,placeholder:'Name, type, ID or tile',ariaLabel:'Search map objects'});

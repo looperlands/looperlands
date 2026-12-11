@@ -1,11 +1,11 @@
 define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animation', 'sprite', 'tile',
         'warrior', 'gameclient', 'audio', 'updater', 'transition', 'combatfeedback', 'toolimpactfeedback',
         'item', 'mob', 'npc', 'player', 'character', 'chest', 'mobs', 'exceptions', 'fieldeffect', 'config', 'float', 'projectile', 'tileactions',
-        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'dartsfeedback', '../../shared/js/gametypes', '../../shared/js/altnames'],
+        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'dartsfeedback', 'pinball-room-audio', '../../shared/js/gametypes', '../../shared/js/altnames'],
 
     function (FootstepFeedback, InfoManager, BubbleManager, Renderer, Mapx, Animation, Sprite, AnimatedTile,
               Warrior, GameClient, AudioManager, Updater, Transition, CombatFeedback, ToolImpactFeedback,
-              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, DartsFeedback) {
+              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, DartsFeedback, PinballRoomAudio) {
         const vendingMachineLakes = new Set(['m88nDreamPond3', 'mrmchipmachine', 'mrmsodamachine']);
 
         var Game = Class.extend({
@@ -6329,9 +6329,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 var self = this;
                 this.penguinCrossing?.close({rearm: false});
                 this.arcadeSession?.close({resumeMusic: false, rearm: false});
-                if (this.turtleSurfer) window.LooperHighscores.close('turtlesurfer.gates');
+                if (this.turtleSurfer) window.LooperHighscores.close('turtlesurfer.precision');
                 this.piano?.destroy();
                 this.piano = null;
+                this.pinballRoomAudio?.close();
+                this.pinballRoomAudio = null;
                 this.turtleSurfer = null;
                 this.beachWaves?.close();
                 this.beachWaves = null;
@@ -6360,6 +6362,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     if (self.map !== map) return;
                     const piano = Object.values(map.triggers || {}).find(t => t.minigame === 'piano');
                     if (piano) self.piano = new NexusPiano(self, piano);
+                    if (mapId === 'duckville') self.pinballRoomAudio = new PinballRoomAudio(self);
                     const berth = Object.values(map.triggers || {}).find(t => t.minigame === 'turtlesurfer');
                     if (berth) self.turtleSurfer = new TurtleSurfer(self, berth);
                     const board = Object.values(map.triggers || {}).find(t => t.minigame === 'darts');
@@ -8553,6 +8556,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.client.pianoEvent = event => self.piano?.receive(event);
+                    self.client.pinballCue = (id, type, note) => self.pinballRoomAudio?.receive(id, type, note);
                     self.client.onSound(self.handleSound);
                     self.client.onMusic(self.handleMusic);
                     self.client.onLayer(self.handleLayer);
@@ -8566,6 +8570,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                     self.client.onDisconnected(function (message) {
                         self.piano?.quiet();
+                        self.pinballRoomAudio?.close();
                         self.beachWaves?.close();
                         self.penguinCrossing?.close({rearm: false});
                         self.app.fishingCatch?.clear();

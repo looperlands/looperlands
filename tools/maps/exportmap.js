@@ -6,6 +6,8 @@ var util = require('util'),
     fs = require("fs"),
     processMap = require('./processmap'),
     log = new Log(console.debug);
+const addPinballCabinets = require('./pinballcabinettriggers');
+const addBowlingLane = require('./bowlinglanetrigger');
     
 var source = process.argv[2],
     destination = process.argv[3],
@@ -19,12 +21,11 @@ if(!source || !destination) {
 
 function main() {
     getTiledJSONmap(source, function(json) {
-        var options = { mode: mode || "server" },
-            map = processMap(json, options);
-        
-        // Both normal export destinations consume the same compact lane placement.
-        const isBowlingMap = /^world_(client_duckville|server_duckville\.json)$/.test(path.basename(destination));
-        var jsonMap = JSON.stringify(isBowlingMap ? require('./bowlinglanetrigger')(map) : map); // Save the processed map object as JSON data
+        const mapId = path.basename(destination).match(/^world_(?:client|server)_([A-Za-z0-9_-]+)(?:\.json)?$/)?.[1];
+        const withPinball = addPinballCabinets(processMap(json, {mode: mode || "server"}), mapId);
+        // All exports reuse the same trigger placement, including the worker script.
+        const map = mapId === 'duckville' ? addBowlingLane(withPinball) : withPinball;
+        const jsonMap = JSON.stringify(map);
         
         if(mode === "client") {
             // map in a .json file for ajax loading
@@ -33,8 +34,7 @@ function main() {
             });
             
             // map in a .js file for web worker loading
-            jsonMap = "var mapData = "+JSON.stringify(map);
-            fs.writeFile(destination+".js", jsonMap, function(err, file) {
+            fs.writeFile(destination+".js", "var mapData = " + jsonMap, function(err, file) {
                 console.log("Finished processing map file: "+ destination + ".js was saved.");
             });
         } else {

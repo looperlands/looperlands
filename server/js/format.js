@@ -9,6 +9,7 @@ var _ = require('underscore'),
             this.formats[Types.Messages.BEACH_WAVES] = ['s', 'n', 'n'];
             this.formats[Types.Messages.BOWLING] = ['s', 'n', 'n', 'n', 'n'];
             this.formats[Types.Messages.PIANO] = ['s', 'n'];
+            this.formats[Types.Messages.PINBALL_CUE] = ['n', 's', 'n'];
             this.formats[Types.Messages.TURTLE_SURF] = ['s'];
             this.formats[Types.Messages.DARTS] = ['s'];
             this.formats[Types.Messages.HELLO] = ['s', 'n', 'n', 's'],

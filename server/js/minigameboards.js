@@ -1,7 +1,10 @@
+const {songs, scoreBoard} = require('../../shared/js/piano');
+
 const boards = new Map([
     ['luckyfunkz.best-multiplier', {name: 'LuckyFUNKZ', metric: 'Best payout multiplier', unit: '×', scale: 1000, direction: 'desc', source: 'server', min: 0, max: 42069000}],
     ['jackace.win-streak', {name: 'JackAce', metric: 'Longest winning streak', unit: 'wins', direction: 'desc', source: 'server', min: 1}],
-    ['turtlesurfer.gates', {name: 'Turtle Surfer', metric: 'Most gates cleared in one ride', unit: 'gates', singularUnit: 'gate', direction: 'desc', source: 'server', min: 1}],
+    ['turtlesurfer.precision', {name: 'Turtle Surfer', metric: 'Best precision score in one ride', unit: 'points', direction: 'desc', source: 'server', min: 100}],
+    ['turtlesurfer.gates', {name: 'Turtle Surfer · Classic', metric: 'Most gates cleared in one ride (archive)', unit: 'gates', singularUnit: 'gate', direction: 'desc', source: 'server', min: 1}],
     ['ufochase.classic', {name: 'Duckville UFO Chase', metric: 'Highest score in one chase', unit: 'points', direction: 'desc', source: 'client', min: 0}],
     ['spaceowls.classic', {name: 'Space Owls', metric: 'Classic highscore', unit: 'points', direction: 'desc', source: 'client', min: 0}],
     ['darts.nexus-nine', {name: 'Nexus Darts · Nexus Nine', metric: 'Best nine-dart card', unit: 'points', direction: 'desc', source: 'server', min: 0, max: 501}],
@@ -10,6 +13,10 @@ const boards = new Map([
             unit: 'balls', singularUnit: 'ball', direction: 'desc', source: 'client', min: 1, max}]),
     ...[['dragonforge', 'Dragonforge'], ['lunaria-orbit', 'Lunaria Orbit'], ['nexus-undertow', 'Nexus Undertow']].map(([table, name]) =>
         ['pinball.' + table, {name, metric: 'Highest score in one pinball game', unit: 'points', direction: 'desc', source: 'replay', min: 0}]),
+    ...Array.from(songs.entries()).filter(([, song]) => song).map(([index, song]) =>
+        [scoreBoard(index), {name: 'Nexus Grand · ' + song.title, metric: 'Best performance · timing, holds and streaks',
+            unit: 'points', direction: 'desc', source: 'server', min: 1,
+            max: 4 * song.notes.reduce((sum, note) => sum + (note.hold ? 200 : 100), 0)}]),
     ['penguinglide.fewest-moves', {name: 'Penguin Glide', metric: 'Fewest moves · all 13 mazes', unit: 'moves', direction: 'asc', source: 'client', min: 149}]
 ]);
 

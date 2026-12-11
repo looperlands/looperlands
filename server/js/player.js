@@ -12,6 +12,7 @@ var cls = require("./lib/class"),
     AltNames = require("../../shared/js/altnames");
 
 const TurtleSurfer = require('./turtlesurfer');
+const relayPinballCue = require('./pinball-sound');
 const discord = require('./discord.js');
 const gameLog = require('./gameloglore');
 const chat = require("./chat.js");
@@ -131,7 +132,8 @@ module.exports = Player = Character.extend({
         if (self.server?.pianoRoom?.isSeated(self) &&
             [Types.Messages.AGGRO, Types.Messages.ATTACK, Types.Messages.HIT, Types.Messages.SHOOT, Types.Messages.HURT].includes(action)) return;
         if (action === Types.Messages.BOWLING) return self.server.bowling?.command(self, ...message.slice(1));
-        if (action === Types.Messages.PIANO) return self.server.pianoRoom?.command(self, message[1], message[2]);
+        if (action === Types.Messages.PIANO) return self.server.pianoRoom?.command(self, message[1], message[2], platformClient);
+        if (action === Types.Messages.PINBALL_CUE) return relayPinballCue(self, message[1], message[2], message[3]);
         if (action === Types.Messages.TURTLE_SURF) return TurtleSurfer.command(self, message[1], platformClient);
         if (action === Types.Messages.DARTS) {
             if (message[1] === 'open') self.server.darts?.open(self, platformClient);

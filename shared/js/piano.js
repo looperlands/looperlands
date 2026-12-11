@@ -483,5 +483,7 @@
         }
         damp(pitch, sound) { this.notes.delete(pitch); sound('off', pitch); }
     }
-    return {songs, pitchName, Keys, minPitch: 36, maxPitch: 95};
+    // Song indices are append-only socket IDs. Bump the relevant board version if its chart or scoring changes.
+    const scoreBoard = index => 'piano.song-' + index + '-v1';
+    return {songs, pitchName, Keys, scoreBoard, minPitch: 36, maxPitch: 95};
 }));

@@ -76,7 +76,8 @@ Types = {
         BEACH_WAVES: 73,
         BOWLING: 77,
         DARTS: 74,
-        PIANO: 75
+        PIANO: 75,
+        PINBALL_CUE: 80
     },
 
     Entities: {

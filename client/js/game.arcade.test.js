@@ -137,6 +137,12 @@ test('Duckville prompt tracks the cabinet as the camera moves and the render sca
     expect(f.prompt.style).toEqual({});
 });
 
+const configuredCabinets = [
+    ['duckville', 'pinball.lunaria-orbit', 1358, {x: 142, y: 137, w: 1, h: 1, promptAnchor: '142.5,135.5'}],
+    ['duckville', 'pinball.nexus-undertow', 1359, {x: 144, y: 137, w: 1, h: 1, promptAnchor: '144.5,135.5'}],
+    ['duckville', 'pinball.dragonforge', 1361, {x: 146, y: 137, w: 1, h: 1, promptAnchor: '146.5,135.5'}],
+];
+
 const cabinets = [
     ['duckville', 'darts', 1393, {x: 137, y: 136, w: 2, h: 3, promptAnchor: '138,135.5'}],
     ['duckville', 'piano', 1394, {x: 145, y: 147, w: 1, h: 1, promptAnchor: '145.5,145.5'}],
@@ -171,7 +177,7 @@ test.each(cabinets)('%s %s cabinet %i source and all three exports agree on a wa
             // Older exports omit editor metadata; compare the runtime contract in both formats.
             const {objectId, name, ...expected} = processMap(input, {mode}).triggers.find(t => t.minigame === minigame);
             const map = JSON.parse(fs.readFileSync(path.join(root, `${mode}/maps/world_${mode}_${mapId}.json`), 'utf8'));
-            const cabinetIds = cabinets.filter(([world, game]) => world === mapId && game === minigame).map(row => row[2]);
+            const cabinetIds = [...cabinets, ...configuredCabinets].filter(([world, game]) => world === mapId && game === minigame).map(row => row[2]);
             expect(map.triggers.filter(t => t.minigame === minigame).map(t => t.id).sort()).toEqual(cabinetIds.sort());
             const triggers = map.triggers.filter(t => t.id === triggerId)
                 .map(({objectId, name, ...trigger}) => trigger);
@@ -180,6 +186,10 @@ test.each(cabinets)('%s %s cabinet %i source and all three exports agree on a wa
             for (let y = expected.y; y < expected.y + expected.h; y++) {
                 for (let x = expected.x; x < expected.x + expected.w; x++) {
                     const tile = y * map.width + x;
+                    if (minigame.startsWith('pinball.')) {
+                        expect(map.triggers.filter(t => t.minigame && x >= t.x && x < t.x + t.w &&
+                            y >= t.y && y < t.y + t.h).map(t => t.id)).toEqual([triggerId]);
+                    }
                     expect(map.collisions).not.toContain(tile);
                     if (mode === 'client') expect(map.blocking).not.toContain(tile);
                 }
@@ -205,6 +215,31 @@ test('the bowling placement reproduces the walkable two-seat entrance in all Duc
         if (kind === 'client') {
             const worker = fs.readFileSync(require.resolve('../maps/world_client_duckville.js'), 'utf8');
             expect(JSON.parse(worker.replace(/^var mapData = /,''))).toEqual(result);
+        }
+    }
+});
+
+test('Duckville cabinet config reproduces both map exports and the worker data', () => {
+    const root = require('path').resolve(__dirname, '../..');
+    const addPinballCabinets = require('../../tools/maps/pinballcabinettriggers');
+    const ids = new Set(configuredCabinets.map(row => row[2]));
+    for (const mode of ['client', 'server']) {
+        const map = require(`../../${mode}/maps/world_${mode}_duckville.json`);
+        const baseline = {...map, triggers: map.triggers.filter(trigger => !ids.has(trigger.id))};
+        const rebuilt = addPinballCabinets(baseline, 'duckville');
+        expect(rebuilt).toEqual(map);
+        expect(addPinballCabinets(baseline, 'm88n2')).toBe(baseline);
+        for (const [, minigame, id, placement] of configuredCabinets) {
+            expect(rebuilt.triggers.filter(trigger => trigger.id === id)).toEqual([
+                expect.objectContaining({id, minigame, ...placement})
+            ]);
+        }
+        expect(() => addPinballCabinets(map, 'duckville')).toThrow('conflicts with another trigger');
+        const blocked = {...baseline, collisions: [...baseline.collisions, 137 * map.width + 142]};
+        expect(() => addPinballCabinets(blocked, 'duckville')).toThrow('must have a walkable entrance');
+        if (mode === 'client') {
+            const worker = fs.readFileSync(root + '/client/maps/world_client_duckville.js', 'utf8');
+            expect(JSON.parse(worker.replace(/^var mapData = /, ''))).toEqual(rebuilt);
         }
     }
 });
