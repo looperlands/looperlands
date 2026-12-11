@@ -1440,3 +1440,20 @@ test('Christmas snow follows authored exposure and legacy outdoor bounds while s
     expect(render({darkness: 0})).toBeUndefined();
     expect(render({...area, weatherExposure: 'outdoor'}, null)).toBeUndefined();
 });
+
+test('ground warning light survives opaque terrain, but not actors or overhead scenery', () => {
+    const worker = setup(), ground = ctx => ctx.drawImage('warning', 0, 0);
+    ground.layer = 'ground';
+    worker.sandbox.emissionRegistry = {
+        draw() {},
+        backgroundEmission() {return [ground, ctx => ctx.drawImage('lava', 0, 0)];}
+    };
+    vm.runInContext('rendererExtensions = emissionRegistry', worker.sandbox);
+    const packet = frame();
+    packet.renderData.find(command => command.type === 'entities').entityData = [];
+    worker.send(packet);
+    const mask = worker.allocations.find(canvas => canvas.ctx.drawImage.mock.calls.some(call => call[0] === 'warning'));
+    const layers = mask.ctx.drawImage.mock.calls.map(call => call[0]);
+    expect(layers.slice(0,4)).toEqual(['lava',worker.canvases.background,'warning',worker.canvases.highEntities]);
+    expect(layers[4]).toBeDefined(); // pointForeground's actor/scenery stencil
+});

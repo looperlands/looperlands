@@ -1590,11 +1590,14 @@ function drawBackgroundEmission(ctx, view) {
         scale: 1, viewportWidth: width, viewportHeight: height, lightIntensity: GLOBAL_LIGHT_INTENSITY});
     if (!painters.length) return;
     const emission = scratchCanvas(backgroundEmissionScratch, width, height);
-    for (const paint of painters) paint(emission.ctx);
-    // Lava is behind terrain, roofs, actors, and depth-sorted scenery. Remove
-    // their opaque pixels BEFORE applying this post-darkness screen contribution.
+    // Background light (e.g. lava) is behind opaque terrain. Ground light
+    // sits on it. Both stay behind the same roofs, actors and sorted scenery.
+    for (const paint of painters) if (paint.layer !== 'ground') paint(emission.ctx);
     emission.ctx.globalCompositeOperation = 'destination-out';
     emission.ctx.drawImage(canvases.background, 0, 0, width, height);
+    emission.ctx.globalCompositeOperation = 'source-over';
+    for (const paint of painters) if (paint.layer === 'ground') paint(emission.ctx);
+    emission.ctx.globalCompositeOperation = 'destination-out';
     emission.ctx.drawImage(canvases.highEntities, 0, 0, width, height);
     const foreground = frameEmissionForeground?.();
     if (foreground) emission.ctx.drawImage(foreground.canvas, 0, 0, width, height);

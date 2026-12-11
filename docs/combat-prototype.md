@@ -32,7 +32,7 @@ Open **Game Settings (C)** and choose **Combat**, **Display**, **Interface**, or
 
 The existing **Combat & Tool Impact Effects** checkbox controls hit bursts and recoil. Every new option defaults to On, including Camera Shake, while explicitly saved preferences are preserved. OS reduced motion continues to suppress motion.
 
-Charged-attack ground warnings and the charge cue remain visible. Lunge and Slam mark their tiles with a faint gold fill and short corner marks, leaving the center clear instead of drawing a boxed X. They strengthen toward impact while retaining the same tile coverage and timing.
+Charged-attack ground warnings and the charge cue remain visible. Lunge and Slam mark their tiles with a faint gold fill and short corner marks, leaving the center clear instead of drawing a boxed X. Paired amber ticks close in three steps along exposed edges of the server-provided tiles. Their halves meet in ivory only on the Lunge or Slam impact phase; reduced motion uses fixed spacing during windup. A masked light pass keeps the ticks readable at night behind actors and overhead scenery, without lighting adjacent safe tiles or changing attack timing.
 
 ## Runtime and compatibility
 

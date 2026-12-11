@@ -4,15 +4,71 @@
         if (!root.MobHealthBars) importScripts('mobhealthbar-worker.js');
         if (!root.AttackWarning) importScripts('attackwarning-worker.js');
         const renderer = factory(root.MobHealthBars, root.AttackWarning);
-        root.RendererExtensions.register('combat-prototype-ground', {layer:'ground', draw:renderer.ground});
+        root.RendererExtensions.register('combat-prototype-ground', {layer:'ground', draw:renderer.ground, backgroundEmission:renderer.backgroundEmission});
         root.RendererExtensions.register('combat-prototype', {layer:'foreground', draw:renderer.draw});
     }
 })(typeof self !== 'undefined' ? self : null, function(HealthBars, Warning) {
     const healthBars = new HealthBars.Bars();
     const warningTile = Warning.tile;
+
+    // A pair of amber ticks converges on each exposed edge. The two halves
+    // only join on the server's impact phase, never on a late windup frame.
+    function drawEdge(ctx, x, y, vertical, length, impact, emission) {
+        if (!emission) {
+            ctx.fillStyle = 'rgba(57,23,37,.82)';
+            ctx.fillRect(x, y, vertical ? 3 : 12, vertical ? 12 : 3);
+        }
+        ctx.fillStyle = impact ? '#fff5cb' : '#ffbd50';
+        const near = 1, far = 11 - length;
+        if (vertical) {
+            ctx.fillRect(x+1,y+near,1,length);
+            ctx.fillRect(x+1,y+far,1,length);
+        } else {
+            ctx.fillRect(x+near,y+1,length,1);
+            ctx.fillRect(x+far,y+1,length,1);
+        }
+    }
+
+    function drawLane(ctx, state, view, emission = false) {
+        const {lane,phase} = state;
+        if (!lane?.length) return;
+        const impact = phase === 'lunge' || phase === 'impact';
+        const progress = phase === 'windup' ? Math.max(0, Math.min(1, 1-(state.until-state.now)/(state.windup||850))) : 1;
+        const length = impact ? 5 : state.reducedMotion ? 3 : 2 + Math.min(2,Math.floor(progress*3));
+        // At most nine tiles. Use the actual footprint: doors and walls can
+        // remove any tile, so a rectangle around the mob would be misleading.
+        const has = (x,y) => lane.some(tile=>tile.x===x && tile.y===y);
+        for (const tile of lane) {
+            const x = tile.x*16-view.cameraX, y = tile.y*16-view.cameraY;
+            if (!emission) warningTile(ctx,x,y,progress,impact);
+            if (!has(tile.x,tile.y-1)) drawEdge(ctx,x+2,y,false,length,impact,emission);
+            if (!has(tile.x,tile.y+1)) drawEdge(ctx,x+2,y+13,false,length,impact,emission);
+            if (!has(tile.x-1,tile.y)) drawEdge(ctx,x,y+2,true,length,impact,emission);
+            if (!has(tile.x+1,tile.y)) drawEdge(ctx,x+13,y+2,true,length,impact,emission);
+        }
+    }
+
     const renderer = {
+        backgroundEmission(state, view) {
+            if (view.lightIntensity >= 1) return null;
+            // Match the ground pass at fractional camera positions. Only
+            // request the existing masked light surface for visible warnings.
+            const cameraX = -Math.round(-view.cameraX), cameraY = -Math.round(-view.cameraY);
+            const visible = attack => attack.lane?.some(tile => {
+                const x = tile.x*16-cameraX, y = tile.y*16-cameraY;
+                return x+16>0 && y+16>0 && x<view.viewportWidth && y<view.viewportHeight;
+            });
+            if (!visible(state) && !state.fieldAttacks?.some(visible)) return null;
+            return ctx => {
+                ctx.globalAlpha = 1-view.lightIntensity;
+                const origin = {cameraX,cameraY};
+                drawLane(ctx,state,origin,true);
+                for (const attack of state.fieldAttacks || []) drawLane(ctx,attack,origin,true);
+            };
+        },
         ground(ctx, state, view) {
             for (const attack of state.fieldAttacks || []) renderer.ground(ctx,attack,view);
+            drawLane(ctx,state,view);
             if (state.pattern === 'slam') { renderer.slamGround(ctx,state,view);return; }
             if (state.phase === 'windup') {
                 const progress = Math.max(0, Math.min(1, 1-(state.until-state.now)/(state.windup||850)));
@@ -22,18 +78,8 @@
                 ctx.fillStyle = `rgba(255,120,55,${.18+progress*.25+pulse*.12})`; ctx.fill();
                 ctx.strokeStyle = '#ffcf80'; ctx.lineWidth = 1; ctx.stroke();
             }
-            for (const tile of state.lane || []) {
-                const x=tile.x*16-view.cameraX, y=tile.y*16-view.cameraY;
-                const progress=state.phase==='windup'?Math.max(0,Math.min(1,1-(state.until-state.now)/(state.windup||850))):1;
-                warningTile(ctx,x,y,progress,state.phase==='lunge');
-            }
         },
         slamGround(ctx,state,view) {
-            const progress=state.phase==='windup'?Math.max(0,Math.min(1,1-(state.until-state.now)/state.windup)):1;
-            for(const tile of state.lane||[]){
-                const x=tile.x*16-view.cameraX,y=tile.y*16-view.cameraY;
-                warningTile(ctx,x,y,progress,state.phase==='impact');
-            }
             const age=state.now-state.impactAt;
             if(!state.impactAt||age<0||age>=400)return;
             const x=state.mobX+8-view.cameraX,y=state.mobY+14-view.cameraY;

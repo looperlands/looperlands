@@ -10,7 +10,7 @@ function context() {
 
 test('ground warnings use native world pixels and the current camera position',()=>{
     const ctx=context();renderer.ground(ctx,{phase:'windup',mobX:160,mobY:304,until:1850,now:1000,lane:[{x:10,y:20}]},{cameraX:80,cameraY:160,scale:1,displayScale:3});
-    expect(ctx.rects).toEqual([[81,161,14,14]]);
+    expect(ctx.rects.filter(([, ,w,h])=>w===14 && h===14)).toEqual([[81,161,14,14]]);
 });
 
 test('foreground health and labels use display scale so they stay attached to the mob',()=>{
@@ -71,7 +71,7 @@ test.each(['lunge','slam'])('%s warnings retain tile coverage using short corner
     const ctx=context();
     renderer.ground(ctx,{pattern,phase:'windup',mobX:160,mobY:320,now:1000,until:2000,windup:1000,lane:[{x:10,y:20}]},
         {cameraX:80,cameraY:160,scale:1});
-    expect(ctx.rects).toEqual([[81,161,14,14]]);
+    expect(ctx.rects.filter(([, ,w,h])=>w===14 && h===14)).toEqual([[81,161,14,14]]);
     expect(ctx.strokeRect).not.toHaveBeenCalled();
     const starts=ctx.moveTo.mock.calls,ends=ctx.lineTo.mock.calls;
     expect(starts).toHaveLength(4);expect(ends).toHaveLength(8);
@@ -89,4 +89,53 @@ test.each(['windup','lunge','impact','recovery','round'])('ordinary enemies have
     const ctx=context();renderer.draw(ctx,{mobX:160,mobY:320,mob:{id:2},ordinary:true,phase,now:1000,until:1850,event:{label:'Reset'}},
         {cameraX:80,cameraY:160,scale:1});
     expect(ctx.strokeText).not.toHaveBeenCalled();expect(ctx.fillText).not.toHaveBeenCalled();
+});
+
+function chargeMarks(lane, options={}) {
+    const ctx=context();
+    renderer.ground(ctx,{fieldAttacks:[{
+        phase:'windup',pattern:'slam',now:1000,until:2000,windup:1000,
+        mobX:160,mobY:320,lane,...options
+    }]},{cameraX:160,cameraY:320,scale:1});
+    // Ignore the existing translucent tile wash and the separate impact dust.
+    return ctx.rects.filter(([, ,w,h])=>w!==14 && (w===1 || h===1));
+}
+
+test.each(['slam','lunge'])('%s marks only exposed edges of the server tiles',pattern=>{
+    const lane=[{x:10,y:20},{x:11,y:20},{x:10,y:21}];
+    const marks=chargeMarks(lane,{pattern});
+    expect(marks.length).toBeGreaterThan(0);
+    for(const [x,y,w,h] of marks){
+        const column=Math.floor(x/16),row=Math.floor(y/16);
+        expect(lane).toContainEqual({x:column+10,y:row+20});
+        expect(x%16+w).toBeLessThanOrEqual(16);
+        expect(y%16+h).toBeLessThanOrEqual(16);
+        if(h===1) expect(lane).not.toContainEqual({x:column+10,y:row+20+(y%16<8?-1:1)});
+        if(w===1) expect(lane).not.toContainEqual({x:column+10+(x%16<8?-1:1),y:row+20});
+    }
+    // The clipped bottom-right tile stays safe; both inside edges of the L are marked.
+    expect(marks.some(([x,y,,h])=>x>=16 && y>=13 && h===1)).toBe(true);
+    expect(marks.some(([x,y,w])=>x>=13 && y>=16 && w===1)).toBe(true);
+});
+
+test('the charge closes in steps, locks only at impact and stays still in reduced motion',()=>{
+    const lane=[{x:10,y:20}];
+    const at=now=>chargeMarks(lane,{now});
+    expect(at(1000)).not.toEqual(at(1500));
+    expect(at(1500)).not.toEqual(at(1910));
+    expect(at(1910)).toEqual(at(2200));
+    expect(chargeMarks(lane,{phase:'impact'})).not.toEqual(at(1910));
+    expect(chargeMarks(lane,{now:1000,reducedMotion:true})).toEqual(chargeMarks(lane,{now:1950,reducedMotion:true}));
+});
+
+test('night light traces only visible charge ticks on the snapped ground grid',()=>{
+    const view={cameraX:160.5,cameraY:319.8,lightIntensity:.2,viewportWidth:120,viewportHeight:80};
+    const lane=[{x:10,y:20}], state={fieldAttacks:[{phase:'windup',now:1550,until:2000,windup:1000,lane}]};
+    expect(renderer.backgroundEmission({},view)).toBeNull();
+    expect(renderer.backgroundEmission(state,{...view,cameraX:400})).toBeNull();
+    expect(renderer.backgroundEmission(state,{...view,lightIntensity:1})).toBeNull();
+    const ctx=context();
+    renderer.backgroundEmission(state,view)(ctx);
+    expect(ctx.rects).toEqual(chargeMarks(lane,{now:1550}));
+    expect(ctx.globalAlpha).toBeLessThan(1);
 });

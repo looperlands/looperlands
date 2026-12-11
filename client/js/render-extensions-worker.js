@@ -37,7 +37,7 @@
                 try {
                     const painter = extension.backgroundEmission(data[id], view);
                     if (typeof painter !== 'function') continue;
-                    painters.push(context => {
+                    const paint = context => {
                         if (!extensions.has(id)) return;
                         context.save();
                         try {painter(context);}
@@ -45,7 +45,9 @@
                             extensions.delete(id);
                             console.error('Disabled render extension ' + id + ': ' + error.message);
                         } finally {context.restore();}
-                    });
+                    };
+                    paint.layer = extension.layer;
+                    painters.push(paint);
                 } catch (error) {
                     extensions.delete(id);
                     console.error('Disabled render extension ' + id + ': ' + error.message);

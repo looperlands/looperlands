@@ -100,3 +100,12 @@ test('emission painters are lazy, isolated, and do not affect other scene extens
     expect(context.restore).toHaveBeenCalledTimes(1);
     expect(registry.backgroundEmission({mist:{}}, {cameraX:0})).toHaveLength(0);
 });
+
+test('masked emission keeps ground and background painters distinguishable', () => {
+    const registry = createRegistry();
+    for (const layer of ['background', 'ground']) {
+        registry.register(layer,{layer,draw(){},backgroundEmission:()=>()=>{}});
+    }
+    const paints = registry.backgroundEmission({ground:{},background:{}},{});
+    expect(paints.map(paint=>paint.layer)).toEqual(['background','ground']);
+});
