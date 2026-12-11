@@ -1,20 +1,79 @@
 #!/usr/bin/python3
-import sys
-from lxml import etree
+import base64
+import binascii
 import json
 import shutil
+import struct
+import sys
 import tempfile
+import zlib
 from contextlib import ExitStack
+from lxml import etree
+
+
+MAX_COMPRESSED_LAYER_TILES = 1_000_000
 
 
 def attributes(el):
     return {key: int(value) if value.isdigit() else value for key, value in el.attrib.items()}
 
-def process(el, tagname):
-    # Normalize Tiled CSV layers to the exporter's tile list.
-    if el.tag == 'data' and el.get('encoding') == 'csv':
-        data = {'tile': [{'gid': int(gid.strip())} for gid in el.text.split(',') if gid.strip()]}
-        return {'data': data} if tagname else data
+def compressed_tiles(data, layer):
+    label = f"Tile layer {layer.get('name', '<unnamed>')!r}"
+
+    def invalid(reason):
+        raise ValueError(f"{label}: {reason}")
+
+    if data.get('encoding') != 'base64' or data.get('compression') != 'zlib':
+        invalid("use XML, CSV, or base64 with zlib compression")
+
+    try:
+        width, height = (int(layer.get(key, '')) for key in ('width', 'height'))
+    except ValueError:
+        invalid("compressed data needs positive layer width and height")
+    if width <= 0 or height <= 0 or len(data):
+        invalid("compressed data needs a finite layer with positive dimensions and no chunks")
+    if width * height > MAX_COMPRESSED_LAYER_TILES:
+        invalid(f"compressed layer exceeds {MAX_COMPRESSED_LAYER_TILES:,} tiles")
+
+    encoded = ''.join((data.text or '').split())
+    try:
+        packed = base64.b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError):
+        invalid("invalid base64 tile data")
+
+    size = width * height * 4
+    decoder = zlib.decompressobj()
+    try:
+        raw = decoder.decompress(packed, size + 1)
+    except zlib.error:
+        invalid("invalid zlib tile data")
+
+    if len(raw) > size:
+        invalid(f"decompressed tile data exceeds the expected {size} bytes")
+    if not decoder.eof:
+        invalid("truncated zlib tile data")
+    if decoder.unused_data or decoder.unconsumed_tail:
+        invalid("trailing bytes after zlib tile data")
+    if len(raw) != size:
+        invalid(f"expected {size} decompressed tile bytes, got {len(raw)}")
+
+    # Global tile IDs carry flip flags in their high bits. Keep all four bytes.
+    return [{'gid': gid} for gid, in struct.iter_unpack('<I', raw)]
+
+
+def process(el, tagname, parent=None):
+    if el.tag == 'data':
+        if el.get('encoding') == 'csv':
+            tiles = [{'gid': int(gid.strip())} for gid in el.text.split(',') if gid.strip()]
+        elif parent is not None and parent.tag == 'layer' and (
+            el.get('encoding') is not None or el.get('compression') is not None
+        ):
+            tiles = compressed_tiles(el, parent)
+        else:
+            tiles = None
+        if tiles is not None:
+            data = {'tile': tiles}
+            return {'data': data} if tagname else data
     attrs = attributes(el)
     
     children = [child for child in el if isinstance(child.tag, str)]
@@ -24,12 +83,12 @@ def process(el, tagname):
         for c in children:
             if c.tag not in sibs:
                 sibs[c.tag] = []
-            sibs[c.tag].append(process(c, False))
+            sibs[c.tag].append(process(c, False, el))
         for k in sibs.keys():
             attrs.update({k: sibs[k]})
     else:
         for c in children:
-            attrs.update(process(c, True))
+            attrs.update(process(c, True, el))
     
     if tagname:
         return {el.tag: attrs}
@@ -80,5 +139,8 @@ def convert(source, destination):
 
 
 if __name__ == '__main__':
-    convert(sys.argv[1], sys.argv[2])
+    try:
+        convert(sys.argv[1], sys.argv[2])
+    except ValueError as error:
+        sys.exit(f"Could not convert TMX: {error}")
     print("Finished converting TMX to JSON.")
