@@ -9,7 +9,8 @@ self.RendererExtensions.register('pinball-cabinet', {
             const age = view.healthTime - cabinet.at;
             if (cabinet.sceneId !== view.sceneId || !Number.isFinite(age) || age < 0 || age >= 440) continue;
             const x = Math.round(cabinet.anchor.x * 16 - view.cameraX);
-            const y = Math.round(cabinet.anchor.y * 16 - view.cameraY);
+            // Map prompt anchors mark the wall one tile above the cabinet art.
+            const y = Math.round((cabinet.anchor.y + 1) * 16 - view.cameraY);
             if (x + 8 < 0 || y + 9 < 0 || (x - 8) * scale > ctx.canvas.width ||
                 (y - 10) * scale > ctx.canvas.height) continue;
 

@@ -20,10 +20,10 @@ function fixture() {
 test('launch marker advances in pixel steps at the current camera scale', () => {
     const {draw, context} = fixture();
     draw();
-    expect(context.fillRect.mock.calls.slice(0, 3)).toEqual([[70, 70, 20, 8], [72, 72, 16, 4], [86, 86, 4, 4]]);
+    expect(context.fillRect.mock.calls.slice(0, 3)).toEqual([[70, 102, 20, 8], [72, 104, 16, 4], [86, 118, 4, 4]]);
     context.fillRect.mockClear();
     draw({healthTime: 1210});
-    expect(context.fillRect.mock.calls[2]).toEqual([86, 80, 4, 4]);
+    expect(context.fillRect.mock.calls[2]).toEqual([86, 112, 4, 4]);
 });
 
 test('reduced motion shows only a stable signal; expired and out-of-scene cues draw nothing', () => {
