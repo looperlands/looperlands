@@ -5,6 +5,7 @@
     const id = 'outer-arcade-fx';
     const effects = new WeakMap();
     const duration = {
+        penguinglide: {solve: 670},
         spaceowls: {flyby: 640, pickup: 470, wave: 600}
     };
 

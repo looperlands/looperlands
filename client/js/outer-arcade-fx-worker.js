@@ -10,6 +10,17 @@
         }));
     }
 
+    const penguin = ['..111..', '.1231..', '122441.', '.13211.', '.13311.', '.14441.'];
+    const icePalette = {'1': '#142d46', '2': '#77b9db', '3': '#ecfbff', '4': '#f4b65e'};
+
+    function drawPenguin(ctx, progress, x, y, scale, reduced) {
+        const slide = reduced ? 0 : Math.round((progress - .5) * 18);
+        ctx.fillStyle = '#92eafa';
+        ctx.fillRect(x + (slide - 8) * scale, y + 3 * scale, 6 * scale, scale);
+        ctx.fillRect(x + (slide - 5) * scale, y + 5 * scale, 5 * scale, scale);
+        pixels(ctx, penguin, icePalette, x + (slide - 3) * scale, y - 3 * scale, scale);
+    }
+
     const owl = ['.1...1.', '1211121', '1231321', '.11211.', '..111..'];
     const saucer = ['...11...', '..1221..', '11333311', '12444421', '..1..1..'];
     const saucerPalette = {'1': '#372852', '2': '#dc9efd', '3': '#ec79e3', '4': '#fff7b2'};
@@ -37,6 +48,7 @@
             const y = Math.round((cue.y - view.cameraY) * view.scale);
             if (x + 24 * view.scale < 0 || x - 24 * view.scale > ctx.canvas.width ||
                 y + 16 * view.scale < 0 || y - 16 * view.scale > ctx.canvas.height) continue;
+            if (cue.kind === 'penguinglide') drawPenguin(ctx, age / cue.duration, x, y, view.scale, view.reducedMotion);
             if (cue.kind === 'spaceowls') drawOwl(ctx, cue, age / cue.duration, x, y, view.scale, view.reducedMotion);
         }
     }
