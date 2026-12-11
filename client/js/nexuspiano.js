@@ -3,6 +3,10 @@ define(['../../shared/js/piano', 'piano-audio', 'piano-view'], function (Piano, 
         constructor(game, bench) {
             this.game = game; this.bench = bench;
             this.scene = game.map.getCurrentScene({gridX: bench.x, gridY: bench.y});
+            this.audienceNotes = [];
+            this.audienceAnchor = {x: bench.promptAnchor?.x ?? bench.x + (bench.width ?? 1) / 2,
+                y: bench.promptAnchor?.y ?? bench.y - 1.5};
+            game.renderer?.registerExtension?.('piano-audience-worker.js');
             this.audio = new PianoAudio(() => game.audioManager?.soundscape?.context, () => this.volume());
         }
         volume() {
@@ -35,6 +39,7 @@ define(['../../shared/js/piano', 'piano-audio', 'piano-view'], function (Piano, 
             switch (event.type) {
             case 'sync':
                 if (event.own && !this.view) { this.command('leave'); return; }
+                this.clearAudienceNotes();
                 this.own = event.own;
                 this.ranked = !!event.ranked;
                 this.playing = event.mode !== 'idle';
@@ -44,7 +49,10 @@ define(['../../shared/js/piano', 'piano-audio', 'piano-view'], function (Piano, 
                 this.volume();
                 if (event.own) this.view.sync(event.mode, event.song, this.ranked, event.difficulty);
                 break;
-            case 'on': this.audio.on(event.pitch, event.at); break;
+            case 'on':
+                this.audio.on(event.pitch, event.at);
+                this.showAudienceNote(event.pitch);
+                break;
             case 'off': this.audio.off(event.pitch, event.at); break;
             case 'quiet': this.quiet(); break;
             case 'seat': this.view?.seat(event.canRank, event.chartVariants); break;
@@ -58,6 +66,21 @@ define(['../../shared/js/piano', 'piano-audio', 'piano-view'], function (Piano, 
                 this.view?.released(event.reason);
                 break;
             }
+        }
+        showAudienceNote(pitch) {
+            const {renderer, currentTime, player} = this.game;
+            if (this.own || !this.playing || !player || player.isDead || !this.scene?.contains(player) ||
+                !Number.isInteger(pitch) || pitch < 0 || pitch > 127 || !Number.isFinite(currentTime)) return;
+            const notes = this.audienceNotes;
+            if (currentTime - (notes.at(-1)?.at ?? -Infinity) < 70) return;
+            this.audienceNotes = [...notes.filter(note => currentTime - note.at < 950).slice(-7),
+                {pitch, at: currentTime}];
+            renderer?.setExtensionData('piano-audience', {anchor: this.audienceAnchor, notes: this.audienceNotes});
+        }
+        clearAudienceNotes() {
+            if (!this.audienceNotes.length) return;
+            this.audienceNotes = [];
+            this.game.renderer?.setExtensionData('piano-audience', null);
         }
         played(action, value, lane) {
             if (!this.own || !this.playing) return;
@@ -74,6 +97,7 @@ define(['../../shared/js/piano', 'piano-audio', 'piano-view'], function (Piano, 
             this.view = null;
         }
         quiet() {
+            this.clearAudienceNotes();
             this.own = this.playing = this.ranked = false;
             this.audio.quiet();
             this.game.audioManager?.setMusicDucking(1);
