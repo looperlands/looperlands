@@ -1,6 +1,8 @@
+const {randomUUID} = require('node:crypto');
 const TableChat = require('./tablechat');
 const Rules = require('../../client/apps/bowling/rules');
 const Types = require('../../shared/js/gametypes');
+const {bowlingBoard} = require('../js/minigameboards');
 
 class BowlingLane {
     constructor(world, area, clock = Date.now) {
@@ -27,7 +29,8 @@ class BowlingLane {
     }
     publish() {
         this.seats.forEach((p, seat) => this.send(p, {type:'table', seat, revision:this.revision,
-            game:this.game, chatScope:this.chat.scope(this.chatPlayers()), names:this.seats.map(player => player.name)}));
+            game:this.game, scoreStatus:this.game?.done && this.game.cards.length === 1 ?
+                (this.ranked ? 'saving' : 'unranked') : undefined, chatScope:this.chat.scope(this.chatPlayers()), names:this.seats.map(player => player.name)}));
     }
     forget(player, reason = 'left') {
         if (!this.seats.includes(player)) return;
@@ -36,10 +39,10 @@ class BowlingLane {
         }
         if (this.shot) this.spectatorCue({type:'spectator-stop'});
         this.seats = [];
-        this.game = this.shot = null;
+        this.game = this.shot = this.ranked = null;
         this.revision++;
     }
-    command(player, action, revision, position, angle, power) {
+    command(player, action, revision, position, angle, power, platform) {
         if (action === 'leave') return this.forget(player);
         if (!this.present(player)) return;
         const now = this.clock();
@@ -48,6 +51,8 @@ class BowlingLane {
             if (this.seats.length && (action !== 'versus' || this.game)) return this.send(player, {type:'busy'});
             this.seats.push(player);
             this.game = (action === 'solo' || this.seats.length === 2) ? Rules.create(this.seats.length) : null;
+            this.ranked = action === 'solo' && player.nftId && typeof platform?.recordMinigameScore === 'function'
+                ? {id:randomUUID(), nftId:player.nftId, platform} : null;
             this.deadline = now + 120000;
             this.revision++;
             return this.publish();
@@ -63,6 +68,16 @@ class BowlingLane {
         const shot = {mask:this.game.mask, release};
         for (const p of this.seats) this.send(p, {type:'roll', ...shot});
         this.spectatorCue({type:'spectator-roll', ...shot});
+    }
+    async saveScore(player, ranked, value, revision) {
+        let status = 'saved';
+        try {
+            await ranked.platform.recordMinigameScore(bowlingBoard, ranked.id, ranked.nftId, value);
+        } catch (error) {
+            status = 'unavailable';
+            console.warn('Bowling score delivery failed:', error.message);
+        }
+        if (this.ranked === ranked && this.present(player)) this.send(player, {type:'score-status', revision, status});
     }
     spectatorCue(event) {
         if (!this.scene) return;
@@ -90,6 +105,9 @@ class BowlingLane {
         Rules.record(this.game, shot.outcome.remaining);
         this.shot = null;
         this.publish();
+        if (this.game.done && this.ranked) {
+            void this.saveScore(this.seats[0], this.ranked, Rules.scores(this.game.cards[0]).at(-1), this.revision);
+        }
     }
 }
 module.exports = BowlingLane;

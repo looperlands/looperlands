@@ -139,3 +139,126 @@ test('only two seated bowlers can chat, without advancing the lane', () => {
     lane.talk(a,'Not delivered',chatScope);
     expect(b.events.at(-1).chat.text).toBe('Good roll');
 });
+
+function rollNext(lane, player, advance, [position, angle, power]) {
+    lane.command(player, 'roll', lane.revision, position, angle, power);
+    expect(lane.shot).toBeTruthy();
+    advance(lane.shot.outcome.duration + 400);
+}
+
+const strike = [0, 11, 80];
+const gutter = [100, 100, 100];
+const flush = () => new Promise(resolve => setImmediate(resolve));
+
+test('a completed ten-frame solo game records the authoritative result exactly once', async () => {
+    const {lane, a, advance} = fixture();
+    a.nftId = 'starting-looper';
+    const platform = {recordMinigameScore: jest.fn().mockResolvedValue({})};
+    lane.command(a, 'solo', 0, 0, 0, 0, platform);
+    a.nftId = 'different-looper';
+    for (let i = 0; i < 11; i++) rollNext(lane, a, advance, strike);
+    expect(lane.game.done).toBe(false);
+    expect(platform.recordMinigameScore).not.toHaveBeenCalled();
+    rollNext(lane, a, advance, strike);
+    expect(lane.game.done).toBe(true);
+    expect(a.events.at(-1)).toMatchObject({type:'table', scoreStatus:'saving'});
+    const revision = lane.revision;
+    lane.command(a, 'roll', revision, ...strike);
+    lane.command(a, 'roll', revision, ...gutter);
+    advance(1000);
+    await flush();
+    expect(platform.recordMinigameScore).toHaveBeenCalledTimes(1);
+    expect(platform.recordMinigameScore).toHaveBeenCalledWith(
+        'bowling.tenpin-solo-v1', expect.stringMatching(/^[0-9a-f-]{36}$/), 'starting-looper', 300);
+    expect(a.events.at(-1)).toMatchObject({type:'score-status', revision, status:'saved'});
+});
+
+test('head-to-head, incomplete solo and a solo without an authenticated Looper do not rank', async () => {
+    const {lane, a, b, advance} = fixture();
+    a.nftId = 'looper';
+    b.nftId = 'opponent';
+    const rank = {recordMinigameScore: jest.fn().mockResolvedValue({})};
+    lane.command(a, 'versus', 0, 0, 0, 0, rank);
+    lane.command(b, 'versus', 0, 0, 0, 0, rank);
+    for (let i = 0; i < 24; i++) rollNext(lane, lane.seats[lane.game.turn], advance, strike);
+    expect(lane.game.done).toBe(true);
+    lane.command(a, 'leave');
+    lane.command(a, 'solo', 0, 0, 0, 0, rank);
+    rollNext(lane, a, advance, strike);
+    a.x--;
+    advance(10);
+    a.x++;
+    expect(lane.game).toBeNull();
+    delete a.nftId;
+    lane.command(a, 'solo', 0, 0, 0, 0, rank);
+    for (let i = 0; i < 20; i++) rollNext(lane, a, advance, gutter);
+    expect(lane.game.done).toBe(true);
+    await flush();
+    expect(rank.recordMinigameScore).not.toHaveBeenCalled();
+});
+
+test('a late score failure after leaving cannot overwrite the next game', async () => {
+    const {lane, a, advance} = fixture();
+    a.nftId = 'looper';
+    let reject;
+    const platform = {recordMinigameScore: jest.fn(() => new Promise((resolve, fail) => { reject = fail; }))};
+    const log = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+        lane.command(a, 'solo', 0, 0, 0, 0, platform);
+        for (let i = 0; i < 20; i++) rollNext(lane, a, advance, gutter);
+        await flush();
+        expect(platform.recordMinigameScore).toHaveBeenCalledWith('bowling.tenpin-solo-v1', expect.any(String), 'looper', 0);
+        lane.command(a, 'leave');
+        lane.command(a, 'solo', 0, 0, 0, 0, platform);
+        reject(new Error('offline'));
+        await flush();
+        expect(a.events.at(-1)).toMatchObject({type:'table', game:{done:false}});
+        expect(a.events.some(event => event.type === 'score-status')).toBe(false);
+    } finally { log.mockRestore(); }
+});
+
+test('solo results appear in real standings, while browser submissions are rejected', async () => {
+    const {mkdtempSync, rmSync} = require('node:fs');
+    const {tmpdir} = require('node:os');
+    const {join} = require('node:path');
+    const {randomUUID} = require('node:crypto');
+    const {LocalPlatformClient} = require('../js/localplatformclient');
+    const {installMinigameHighscores} = require('../js/minigamehighscores');
+    const dataDir = mkdtempSync(join(tmpdir(), 'll-bowling-scores-'));
+    const {lane, a, b, advance} = fixture();
+    const boardId = 'bowling.tenpin-solo-v1', base = '/session/:sessionId/highscores/:boardId';
+    Object.assign(a, {nftId:'looper-a', walletId:'wallet-a', sessionId:'session-a'});
+    b.nftId = 'looper-b';
+    try {
+        const writer = new LocalPlatformClient({dataDir});
+        async function complete(player, release, rolls) {
+            lane.command(player, 'solo', 0, 0, 0, 0, writer);
+            for (let i = 0; i < rolls; i++) rollNext(lane, player, advance, release);
+            await flush();
+            expect(player.events.at(-1)).toMatchObject({status:'saved'});
+            lane.command(player, 'leave');
+        }
+        await complete(a, strike, 12);
+        await complete(b, gutter, 20);
+        await complete(a, gutter, 20);
+        const routes = new Map();
+        const app = Object.fromEntries(['get', 'post', 'put'].map(method =>
+            [method, (url, handler) => routes.set(method + ' ' + url, handler)]));
+        const mapId = 'duckville', session = {...a, entityId:a.id, mapId};
+        const world = {getPlayerById: id => lane.world.players[id]};
+        installMinigameHighscores(app, new Map([[a.sessionId, session]]), () => ({[mapId]:world}),
+            new LocalPlatformClient({dataDir}));
+        async function request(route) {
+            const res = {code:200, status(n) {this.code = n; return this;}, set:jest.fn(), json(data) {this.data = data;}};
+            await routes.get(route)({params:{sessionId:a.sessionId, boardId, runId:randomUUID()}, body:{value:300}}, res);
+            return res;
+        }
+        const {data:catalog} = await request('get /minigame-boards');
+        expect(catalog).toContainEqual(expect.objectContaining({id:boardId, source:'server', direction:'desc'}));
+        const {data:standings} = await request('get ' + base);
+        expect(standings.entries.map(({rank, value, isMe}) => [rank, value, isMe])).toEqual([[1, 300, true], [2, 0, false]]);
+        expect(standings.personalBest).toMatchObject({rank:1, value:300});
+        expect((await request('post ' + base + '/runs')).code).toBe(403);
+        expect((await request('put ' + base + '/runs/:runId')).code).toBe(403);
+    } finally { rmSync(dataDir, {recursive:true, force:true}); }
+});

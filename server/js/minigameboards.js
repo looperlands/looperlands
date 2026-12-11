@@ -1,6 +1,8 @@
 const {songs, scoreBoard} = require('../../shared/js/piano');
 const {maxBoardScore} = require('../../shared/js/piano-difficulty');
 
+const bowlingBoard = 'bowling.tenpin-solo-v1';
+
 const boards = new Map([
     ['luckyfunkz.best-multiplier', {name: 'LuckyFUNKZ', metric: 'Best payout multiplier', unit: '×', scale: 1000, direction: 'desc', source: 'server', min: 0, max: 42069000}],
     ['jackace.win-streak', {name: 'JackAce', metric: 'Longest winning streak', unit: 'wins', direction: 'desc', source: 'server', min: 1}],
@@ -9,6 +11,7 @@ const boards = new Map([
     ['ufochase.classic', {name: 'Duckville UFO Chase', metric: 'Highest score in one chase', unit: 'points', direction: 'desc', source: 'client', min: 0}],
     ['spaceowls.classic', {name: 'Space Owls', metric: 'Classic highscore', unit: 'points', direction: 'desc', source: 'client', min: 0}],
     ['darts.nexus-nine', {name: 'Nexus Darts · Nexus Nine', metric: 'Best nine-dart card', unit: 'points', direction: 'desc', source: 'server', min: 0, max: 501}],
+    [bowlingBoard, {name: 'Nexus Bowling', metric: 'Best solo ten-frame game', unit: 'points', direction: 'desc', source: 'server', min: 0, max: 300}],
     ...[['solo', 'Solo', 15], ['cpu', 'vs CPU', 8], ['duel', 'Two players', 8]].map(([mode, label, max]) =>
         ['pocketpool.' + mode, {name: 'Pocket Pool · ' + label, metric: 'Most balls pocketed in one uninterrupted turn',
             unit: 'balls', singularUnit: 'ball', direction: 'desc', source: 'client', min: 1, max}]),
@@ -30,4 +33,4 @@ function acceptsScoreDifficulty(boardId, board, difficulty) {
         /^piano[.]song-(?:0|[1-9][0-9]*)-v1$/.test(boardId) && ['beginner', 'normal', 'expert'].includes(difficulty));
 }
 
-module.exports = {boards, acceptsScore, acceptsScoreDifficulty};
+module.exports = {boards, bowlingBoard, acceptsScore, acceptsScoreDifficulty};
