@@ -1,5 +1,7 @@
 define(['pinball-audio', 'pinball-tables', '../../shared/js/pinball-cues'],
     function (PinballAudio, {PINBALL_TABLES}, {validCue, cueGroup}) {
+        const visualCues = new Set(['launch', 'flip-hit', 'sling', 'bumper', 'target', 'save', 'drain']);
+        const visualId = 'pinball-cabinet';
         return class PinballRoomAudio {
             constructor(game) {
                 this.game = game;
@@ -11,6 +13,7 @@ define(['pinball-audio', 'pinball-tables', '../../shared/js/pinball-cues'],
                         if (scene) this.cabinets.set(trigger.id, {trigger, scene});
                     }
                 }
+                if (this.cabinets.size) game.renderer?.registerExtension('pinball-cabinet-worker.js');
             }
 
             volume(cabinet) {
@@ -28,8 +31,9 @@ define(['pinball-audio', 'pinball-tables', '../../shared/js/pinball-cues'],
                 const {mapId, player, audioManager} = this.game;
                 const context = audioManager?.soundscape?.context;
                 const cabinet = this.cabinets.get(id);
-                if (mapId !== 'duckville' || !cabinet || !validCue(type, index) ||
-                    context?.state !== 'running' || !this.volume(cabinet)) return;
+                if (mapId !== 'duckville' || !cabinet || !validCue(type, index)) return;
+                this.showCabinetCue(cabinet, type, index);
+                if (context?.state !== 'running' || !this.volume(cabinet)) return;
 
                 // Bound the mix across all cabinets, without swallowing distinct cues.
                 const group = cueGroup(type);
@@ -42,7 +46,25 @@ define(['pinball-audio', 'pinball-tables', '../../shared/js/pinball-cues'],
                 cabinet.audio.play({type, index}, pan);
             }
 
+            showCabinetCue(cabinet, type, index) {
+                const {player, arcadeSession, map, renderer, currentTime} = this.game;
+                const {trigger, scene} = cabinet;
+                if (!renderer || !player || player.isDead || arcadeSession || !visualCues.has(type) ||
+                    !trigger.promptAnchor || scene.id == null || map.getCurrentScene(player) !== scene ||
+                    !Number.isFinite(currentTime)) return;
+
+                const {accent, secondary} = PINBALL_TABLES[trigger.minigame].colors;
+                cabinet.visual = {anchor: trigger.promptAnchor, sceneId: scene.id, type, index,
+                    accent, secondary, at: currentTime};
+                // At most one small local effect per physical cabinet. A new
+                // cue updates this collection, not the network or game clock.
+                const active = [...this.cabinets.values()].flatMap(({visual}) =>
+                    visual && currentTime - visual.at < 440 ? [visual] : []);
+                renderer.setExtensionData(visualId, active);
+            }
+
             close() {
+                this.game.renderer?.setExtensionData(visualId, null);
                 for (const {audio} of this.cabinets.values()) audio?.close();
                 this.cabinets.clear();
             }
