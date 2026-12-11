@@ -80,3 +80,9 @@ test('a sideways drag stays in the starting limits and filters nonfinite input',
     timed.setPosition(3.1);
     expect(timed.position).toBe(3);
 });
+
+test.each([
+    ['ArrowLeft', -1], ['KeyA', -1], ['ArrowRight', 1], ['KeyD', 1], ['Space', 0], ['KeyS', 0]
+])('%s maps to a stance direction of %i', (code, direction) => {
+    expect(timing.positionDirection(code)).toBe(direction);
+});

@@ -74,7 +74,7 @@
         id('hint').textContent = phase === 'charge' ? 'Position and aim locked. Release in the gold zone.' :
             phase === 'setting' ? 'The pinsetter is clearing the lane.' :
             ['roll','pending'].includes(phase) ? 'Aim locked. Watch the pins.' :
-            active ? 'Slide left or right, then tap the lane or press Space to lock aim.' : 'Watch the lane until your turn.';
+            active ? 'Use ←/→, A/D or the slider. Press Space or tap the lane to lock aim.' : 'Watch the lane until your turn.';
         id('frame').textContent = game ? 'Frame ' + game.frame + ' / 10' : 'Lane one';
         id('status').textContent = message;
         scorecards(game);
@@ -213,11 +213,13 @@
         return !!node?.closest?.('input, textarea, select, [contenteditable="true"]');
     }
     window.addEventListener('keydown', e => {
-        if (chat.node.contains(e.target) || editing(e.target) || !mine() || e.ctrlKey || e.altKey || e.metaKey) return;
-        if (canPosition() && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
+        if (chat.node.contains(e.target) || !mine() || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
+        const direction = timing.positionDirection(e.code);
+        const isEditing = editing(e.target);
+        if (canPosition() && direction && (!isEditing || e.target === positionInput)) {
             e.preventDefault();
-            setPosition(attempt.position + (e.code === 'ArrowLeft' ? -10 : 10));
-        } else if ((e.code === 'Space' || e.code === 'Enter') && e.target.tagName !== 'BUTTON') {
+            setPosition(attempt.position + direction * 10);
+        } else if (!isEditing && (e.code === 'Space' || e.code === 'Enter') && e.target.tagName !== 'BUTTON') {
             e.preventDefault();
             if (!e.repeat) deliver();
         }
