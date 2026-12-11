@@ -34,33 +34,37 @@ define(['../../shared/js/piano', 'piano-audio', 'piano-view'], function (Piano, 
             case 'sync':
                 if (event.own && !this.view) { this.command('leave'); return; }
                 this.own = event.own;
+                this.ranked = !!event.ranked;
                 this.playing = event.mode !== 'idle';
                 this.keys = new Piano.Keys();
                 this.audio.sync(event);
+                if (event.own && this.ranked) this.command('score-ready');
                 this.volume();
-                if (event.own) this.view.sync(event.mode, event.song);
+                if (event.own) this.view.sync(event.mode, event.song, this.ranked);
                 break;
             case 'on': this.audio.on(event.pitch, event.at); break;
             case 'off': this.audio.off(event.pitch, event.at); break;
             case 'quiet': this.quiet(); break;
-            case 'seat': this.view?.seat(); break;
+            case 'seat': this.view?.seat(event.canRank); break;
             case 'queued': this.view?.queued(); break;
             case 'waiting': this.view?.waiting(event.remaining); break;
             case 'no-wait': this.view?.waiting(0); break;
-            case 'finished': this.view?.finish(); break;
+            case 'finished': this.view?.finish(event); break;
+            case 'score-result': this.view?.scoreResult(event); break;
             case 'released':
                 this.quiet();
                 this.view?.released(event.reason);
                 break;
             }
         }
-        played(action, value) {
+        played(action, value, lane) {
             if (!this.own || !this.playing) return;
             const sound = (type, pitch) => this.audio[type](pitch);
             if (action === 'down') this.keys.press(value, this.audio.elapsed, sound);
             if (action === 'up') this.keys.lift(value, sound);
             if (action === 'pedal') this.keys.pedal(!!value, sound);
-            this.command(action, value);
+            if (this.ranked && lane !== undefined) this.command('lane-' + action, lane);
+            else this.command(action, value);
         }
         close() {
             if (this.own) this.quiet();
@@ -68,7 +72,7 @@ define(['../../shared/js/piano', 'piano-audio', 'piano-view'], function (Piano, 
             this.view = null;
         }
         quiet() {
-            this.own = this.playing = false;
+            this.own = this.playing = this.ranked = false;
             this.audio.quiet();
             this.game.audioManager?.setMusicDucking(1);
         }

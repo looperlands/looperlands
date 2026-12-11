@@ -1,4 +1,4 @@
-define(['../../shared/js/piano', 'piano-performance', 'infomanager'], function ({songs, pitchName}, Performance, InfoManager) {
+define(['../../shared/js/piano', '../../shared/js/piano-performance', 'infomanager'], function ({songs, pitchName, scoreBoard}, Performance, InfoManager) {
     const freeCodes = ['KeyA','KeyW','KeyS','KeyE','KeyD','KeyF','KeyT','KeyG','KeyY','KeyH','KeyU','KeyJ','KeyK'];
     const natural = [0,2,4,5,7,9,11];
     const colors = ['#b2dcbe','#edc47f','#aacae9','#d9afcd'];
@@ -21,6 +21,7 @@ define(['../../shared/js/piano', 'piano-performance', 'infomanager'], function (
                 <div class="ng-tracks" role="group" aria-label="Song selection"></div>
                 <div class="ng-actions"><button type="button" data-act="song" class="ng-primary">Play this song</button>
                 <button type="button" data-act="free">Free play</button></div>
+                <div class="ng-actions"><button type="button" data-act="track-scores" hidden>Global highscores</button></div>
                 <details class="ng-bind"><summary>Song keys &amp; credits</summary><div role="group" aria-label="Lane bindings"></div>
                     <p>Grand piano recordings by <a href="https://github.com/Tonejs/audio/blob/master/salamander/README" target="_blank" rel="noopener">Alexander Holm</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></p></details></div>
         </section>
@@ -40,7 +41,9 @@ define(['../../shared/js/piano', 'piano-performance', 'infomanager'], function (
                 <button type="button" data-act="pedal" aria-pressed="false">Sustain <kbd>Space</kbd></button></div></div>
         </section>
         <section class="ng-recap" hidden><small>End of set</small><h2></h2><p class="ng-summary"></p>
-            <button type="button" class="ng-primary" data-act="menu">Back to set list</button></section>
+            <p class="ng-ranking" role="status"></p><div class="ng-actions">
+            <button type="button" class="ng-primary" data-act="menu">Back to set list</button>
+            <button type="button" data-act="result-scores" hidden>Global highscores</button></div></section>
         <footer class="ng-foot"><span class="ng-lamp"></span><span class="ng-status" role="status"></span></footer>`;
 
     function button(text, label) {
@@ -130,7 +133,12 @@ define(['../../shared/js/piano', 'piano-performance', 'infomanager'], function (
         enableMenu(enabled) {
             for (const act of ['song','free']) this.find('[data-act="'+act+'"]').disabled = !enabled;
         }
-        seat() { this.seated = true; this.enableMenu(true); this.show('menu'); this.select(this.selection); }
+        seat(canRank) {
+            this.seated = true; this.canRank = !!canRank;
+            this.find('[data-act="track-scores"]').hidden = !this.canRank;
+            this.find('[data-act="song"]').textContent = this.canRank ? 'Play ranked song' : 'Play this song';
+            this.enableMenu(true); this.show('menu'); this.select(this.selection);
+        }
         queued() { this.status('Someone is playing. You can listen here. You have the next available turn.'); }
         waiting(remaining) {
             if (!remaining) { this.deadline = 0; this.status('The bench is yours.'); return; }
@@ -167,7 +175,12 @@ define(['../../shared/js/piano', 'piano-performance', 'infomanager'], function (
             switch (b.dataset.act) {
             case 'exit': this.close(); break;
             case 'song': case 'free':
-                if (this.seated) { this.enableMenu(false); this.piano.command(b.dataset.act, this.selection); } break;
+                if (this.seated) {
+                    const action = b.dataset.act === 'song' && this.canRank ? 'ranked-song' : b.dataset.act;
+                    this.enableMenu(false); this.piano.command(action, this.selection);
+                } break;
+            case 'track-scores': this.openScores(scoreBoard(this.selection)); break;
+            case 'result-scores': if (this.resultBoard) this.openScores(this.resultBoard); break;
             case 'stop': this.pause(); break;
             case 'menu': this.show('menu'); this.select(this.selection); this.enableMenu(this.seated); break;
             case 'pedal': this.latch = !this.latch; this.pedal(); break;
@@ -175,7 +188,7 @@ define(['../../shared/js/piano', 'piano-performance', 'infomanager'], function (
             case 'upper': this.shift(12); break;
             }
         }
-        sync(mode, index) {
+        sync(mode, index, ranked) {
             this.changeKey = null; this.resetInputs(); this.clearChart(); this.mode = mode;
             if (mode === 'idle') {
                 if (this.find('.ng-recap').hidden) { this.show('menu'); this.select(this.selection); }
@@ -185,7 +198,7 @@ define(['../../shared/js/piano', 'piano-performance', 'infomanager'], function (
             this.find('.ng-chart').hidden = mode !== 'song';
             this.find('.ng-free').hidden = mode !== 'free';
             if (mode === 'song') {
-                const song = songs[index]; this.performance = new Performance(song, event => this.feedback(event));
+                const song = songs[index]; this.performance = new Performance(song, event => this.feedback(event), ranked);
                 this.find('.ng-name').textContent = song.title;
                 this.find('.ng-eyebrow').textContent = [song.source, song.level, song.bpm+' BPM'].filter(Boolean).join('  /  ');
                 const lanes = new Set(song.notes.map(note => note.lane));
@@ -264,14 +277,16 @@ define(['../../shared/js/piano', 'piano-performance', 'infomanager'], function (
             const strike = this.mode === 'song' ? this.performance?.strike(Number(key.dataset.lane), this.piano.audio.elapsed) : null;
             if (this.mode === 'song' && !strike) return;
             const pitch = strike?.pitch ?? Number(key.dataset.pitch);
-            this.inputs.set(id, {key, pitch, heldNote: strike?.heldNote}); key.classList.add('ng-down');
-            this.piano.played('down', pitch);
+            const lane = this.mode === 'song' ? Number(key.dataset.lane) : undefined;
+            this.inputs.set(id, {key, pitch, lane, heldNote: strike?.heldNote}); key.classList.add('ng-down');
+            this.piano.played('down', pitch, lane);
         }
         lift(id) {
             const input = this.inputs.get(id); if (!input) return;
             this.inputs.delete(id); input.key.classList.remove('ng-down');
             this.performance?.lift(input.heldNote, this.piano.audio.elapsed);
-            if (![...this.inputs.values()].some(other => other.pitch === input.pitch)) this.piano.played('up', input.pitch);
+            const otherOwnsPitch = [...this.inputs.values()].some(other => other.pitch === input.pitch);
+            if (!otherOwnsPitch || this.piano.ranked) this.piano.played('up', input.pitch, input.lane);
         }
         resetInputs() {
             for (const id of this.inputs.keys()) this.lift(id);
@@ -334,20 +349,37 @@ define(['../../shared/js/piano', 'piano-performance', 'infomanager'], function (
             }
             this.raf = requestAnimationFrame(this.frame);
         }
-        finish() {
+        finish(result) {
             const p = this.performance; if (!p) return;
             p.advance(p.song.duration + p.song.good);
+            const {score, accuracy, best} = result.id ? result : p;
+            this.resultId = result.id; this.resultBoard = result.board;
             this.find('.ng-recap h2').textContent = p.song.title;
-            this.find('.ng-summary').textContent = format(p.score) + ' points · ' + p.accuracy + '% accuracy · ' + p.best + ' best streak';
+            this.find('.ng-summary').textContent = format(score) + ' points · ' + accuracy + '% accuracy · ' + best + ' best streak';
+            this.find('.ng-ranking').textContent = this.resultId ? 'Saving your ranked score…' : '';
+            const scores = this.find('[data-act="result-scores"]');
+            scores.hidden = !this.resultBoard; scores.disabled = !!this.resultId;
             this.show('recap');
-            const fullCombo = p.streak === p.groups.size;
-            this.status(p.earned === p.maximum ? 'Perfect performance. Take a bow!' : fullCombo ? 'Full combo! Take a bow.' : 'Thanks for playing.');
+            const perfect = result.id ? result.perfect : p.earned === p.maximum;
+            const fullCombo = result.id ? result.fullCombo : p.streak === p.groups.size;
+            this.status(perfect ? 'Perfect performance. Take a bow!' : fullCombo ? 'Full combo! Take a bow.' : 'Thanks for playing.');
             this.find('[data-act="menu"]').focus({preventScroll: true});
+        }
+        openScores(board) {
+            this.openBoard = board;
+            window.LooperHighscores?.open(board);
+        }
+        scoreResult({id, status}) {
+            if (id !== this.resultId) return;
+            this.find('.ng-ranking').textContent = status === 'saved' ? 'Saved to global highscores.'
+                : status === 'empty' ? 'No points to rank.' : 'Could not save your score.';
+            this.find('[data-act="result-scores"]').disabled = false;
         }
         close(settings = {}) {
             if (this.game.arcadeSession !== this) return;
             this.resetInputs(); this.clearChart(); this.controls.abort(); this.piano.close();
             this.game.arcadeSession = null; this.game.minigameLoaded = false;
+            if (this.openBoard) window.LooperHighscores?.close(this.openBoard);
             this.dialog.close(); this.dialog.remove(); this.game.touchListener?.reset();
             this.previousFocus?.focus?.({preventScroll: true});
             if (settings.rearm !== false) this.options.onClose?.();

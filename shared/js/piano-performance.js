@@ -3,9 +3,10 @@
     else if (typeof module !== 'undefined') module.exports = factory();
 }(function () {
     class Performance {
-        constructor(song, feedback) {
+        constructor(song, feedback = () => {}, precise = false) {
             this.song = song;
             this.feedback = feedback;
+            this.precise = precise;
             this.notes = song.notes.map(note => ({...note, grade: null, holding: false}));
             this.groups = new Map();
             for (const note of this.notes) {
@@ -39,11 +40,17 @@
             if (!note) return {pitch: byDistance[0].pitch, heldNote: null};
             const group = this.groups.get(note.at);
             group.multiplier ??= this.multiplier;
-            note.grade = Math.abs(note.at-time) <= this.song.perfect ? 100 : 60;
+            const error = Math.abs(note.at - time);
+            const perfect = error <= this.song.perfect;
+            note.grade = this.precise ? this.timingPoints(error, perfect) : perfect ? 100 : 60;
             note.holding = note.hold > 0;
             this.settle(group);
-            this.award(note.grade === 100 ? 'Perfect' : 'Good', note.grade, group.multiplier);
+            this.award(perfect ? 'Perfect' : 'Good', note.grade, group.multiplier);
             return {pitch: note.pitch, heldNote: note.holding ? note : null};
+        }
+        timingPoints(error, perfect) {
+            if (perfect) return 100 - Math.ceil(20 * error / this.song.perfect);
+            return 80 - Math.ceil(20 * (error - this.song.perfect) / (this.song.good - this.song.perfect));
         }
         lift(note, time) {
             if (!note?.holding) return;
