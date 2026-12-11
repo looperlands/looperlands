@@ -200,19 +200,25 @@
         if (!scoreCue.hidden && now >= hideScoreAt) scoreCue.hidden = true;
         const mask = table()?.mask ?? rules.fullRack;
         const setter = cycle ? pinsetter.pose(now - cycle.start, cycle.remaining, mask) : null;
+        const sweepY = setter?.sweep == null ? null : Math.round(66 + setter.sweep*37);
         const rack = frame?.pins ?? rules.pins.map((p,i) => {
-            if ((setter?.mask ?? mask) & (1<<i)) return {...p,rise:setter?.rise ?? 0};
+            if ((setter?.mask ?? mask) & (1<<i)) {
+                if (setter && !setter.respot && !setter.clear && sweepY !== null && sweepY >= screenY(p.y))
+                    return {x:p.x,y:(sweepY + 3 - 75)/.77,fall:13};
+                return {...p,rise:setter?.rise ?? 0};
+            }
             const dead = cycle?.deadwood[i];
-            if (setter && !setter.clear && dead?.fall && (setter.sweep === null || screenY(dead.y) > 66 + setter.sweep*37))
-                return {...dead,rise:0,sweeping:true};
-            return null;
+            return setter && !setter.clear && dead?.fall && (sweepY === null || screenY(dead.y) > sweepY) ? dead : null;
         });
         ctx.save();ctx.beginPath();ctx.rect(36,54,76,205);ctx.clip();
         for (let i = rack.length-1; i >= 0; i--) {
-            const p = rack[i]; if (!p || (p.fall > 42 && !p.sweeping)) continue;
+            const p = rack[i]; if (!p) continue;
             const pose = Math.min(4,Math.floor((p.fall || 0)/3));
             const x = screenX(p.x), y = screenY(p.y);
-            ctx.fillStyle = '#66484a';ctx.fillRect(x-3,y-1,7,2);
+            if (p.fall && (x < 47 || x > 99 || y < 64 || y > 108)) continue;
+            if (!p.rise) {
+                ctx.fillStyle = '#66484a';ctx.fillRect(x-3,y-1,7,2);
+            }
             sprite(0,pose,x,y-6+(pose ? 2 : 0)-(p.rise || 0),p.dir < 0);
         }
         const ball = frame?.ball ?? {x:0,y:rules.startY};
@@ -248,10 +254,7 @@
         }
         ctx.restore();
         const deck = setter?.table ?? 0;
-        if (setter?.sweep != null) {
-            const y = Math.round(66 + setter.sweep*37);
-            ctx.drawImage(machine,0,48,59,9,44,y,59,9);
-        }
+        if (sweepY !== null) ctx.drawImage(machine,0,48,59,9,44,sweepY,59,9);
         ctx.drawImage(machine,0,34,59,9,44,55 + deck,59,9);
         ctx.drawImage(machine,0,57,59,12,44,48,59,12);
         if (phase === 'charge') {

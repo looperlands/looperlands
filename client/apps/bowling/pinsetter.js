@@ -14,7 +14,7 @@
             age < 620 ? 0 : age < 785 ? 1 - lift : 1 - clamp((age - 785) / 175);
         const sweep = age < 290 || age >= 620 ? null :
             age < 485 ? (age - 290) / 195 : (620 - age) / 135;
-        const mask = age < 485 ? (respot || age < 290 ? remaining : 0) : nextMask;
+        const mask = age < 485 ? remaining : nextMask;
         const rise = age < 485 && !respot ? 0 : Math.round(23 * lift);
         return {mask, rise, table:Math.round(20 * table), sweep, clear:age >= 485, respot};
     }

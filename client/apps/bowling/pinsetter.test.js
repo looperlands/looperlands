@@ -13,8 +13,8 @@ test('lifts and re-spots exactly the surviving pins on a second ball', () => {
 
 test('sweeps the old deck before lowering a fresh rack', () => {
     const standing = 1<<9;
-    expect(pose(290, standing, ten)).toMatchObject({mask:0, sweep:0, clear:false});
-    expect(pose(484, standing, ten).mask).toBe(0);
+    expect(pose(290, standing, ten)).toMatchObject({mask:standing, sweep:0, clear:false});
+    expect(pose(484, standing, ten).mask).toBe(standing);
     expect(pose(485, standing, ten)).toMatchObject({mask:ten, rise:23, sweep:1, clear:true});
     expect(pose(790, 0, ten)).toMatchObject({mask:ten, rise:0, clear:true});
 });
