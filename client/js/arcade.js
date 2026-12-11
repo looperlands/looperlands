@@ -86,7 +86,7 @@
 
     const cabinets = {
         chess: {title: 'Nexus Chess', credit: 'DUCKVILLE', avatar: false, boards: []},
-        bowling: {title: 'Nexus Bowling', credit: 'DUCKVILLE', avatar: false, boards: []},
+        bowling: {title: 'Nexus Bowling', credit: 'DUCKVILLE', avatar: false, boards: ['bowling.tenpin-solo-v1']},
         darts: {title: 'Nexus Darts', credit: 'DUCKVILLE', avatar: true, boards: ['darts.nexus-nine']},
         spaceowls: {title: 'Space Owls', credit: 'M88N LABS × LOOPERLANDS', avatar: true, boards: ['spaceowls.classic']},
         pocketpool: {title: 'Pocket Pool', credit: 'DUCKVILLE', avatar: false, boards: ['pocketpool.solo', 'pocketpool.cpu', 'pocketpool.duel']}
@@ -324,9 +324,9 @@
                 clearTimeout(timeout); showLoadError();
             } else if (event.data.type === 'close') close();
             else if (event.data.type === 'focus-exit') closeButton.focus();
-            else if (event.data.type === 'start-run' && !darts) scores?.start(event.data.play);
+            else if (event.data.type === 'start-run' && !darts && !bowling) scores?.start(event.data.play);
             else if (event.data.type === 'open-highscores') scores?.open(() => !closed);
-            else if (event.data.type === 'result') {
+            else if (event.data.type === 'result' && !bowling) {
                 const {score, level} = event.data;
                 if (Number.isSafeInteger(score) && score >= 0 && Number.isSafeInteger(level) && level > 0) {
                     result = {score, level, verified: false};

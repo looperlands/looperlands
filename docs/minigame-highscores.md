@@ -10,6 +10,7 @@ Each board ranks one all-time personal best per Looper across worlds and cabinet
 | `turtlesurfer.gates` | Classic archive: most gates cleared across all laps of one ride. Historical results stay separate and are not converted. | Server-judged crossings |
 | `piano.song-<index>-v1` | Best completed performance per Nexus Grand arrangement | Server-scored lane timing, holds and streaks |
 | `darts.nexus-nine` | Points on a completed nine-dart card at the Nexus Arcade board, up to 501 | Server-scored from the horizontal and vertical lock times |
+| `bowling.tenpin-solo-v1` | Best completed solo ten-frame game, including tenth-frame bonus balls, up to 300. Head-to-head does not rank. | Server-simulated rolls and pinfall |
 | `ufochase.classic` | Highest points when clearing the arena or losing the last life. All three lives share one playthrough. | Client-reported |
 | `spaceowls.classic` | Highest points in one completed playthrough | Client-reported |
 | `penguinglide.fewest-moves` | Fewest moves in the solved paths of all 13 mazes. Undo and maze restarts discard the superseded path. | Client-reported |

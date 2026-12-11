@@ -75,7 +75,24 @@
         return totals[0] === totals[1] ? 'Tie game · ' + totals[0] :
             room.names[totals.indexOf(Math.max(...totals))] + ' wins · ' + Math.max(...totals);
     }
+    function showScoreStatus(status) {
+        const labels = {
+            saving: 'Saving global score…',
+            saved: 'Global score saved',
+            unavailable: 'Could not save global score',
+            unranked: 'This game was not ranked'
+        };
+        const notice = id('score-status');
+        notice.textContent = labels[status] || '';
+        notice.hidden = !notice.textContent;
+        id('scores').disabled = status === 'saving';
+    }
     guest.onBowling(event => {
+        if (event.type === 'score-status') {
+            if (room?.revision === event.revision && table()?.done) showScoreStatus(event.status);
+            return;
+        }
+        if (['table', 'busy', 'closed'].includes(event.type)) showScoreStatus(event.scoreStatus);
         if (event.type === 'chat') return chat.receive(event.chat);
         if (event.type === 'table') chat.setScope(event.chatScope);
         if (event.type === 'busy' || event.type === 'closed') chat.setScope(null);
@@ -114,6 +131,7 @@
                 event.reason === 'opponent-left' ? 'Your opponent left the lane' : 'Choose your game');
         }
     });
+    id('scores').onclick = () => guest.send('open-highscores');
     id('solo').onclick = () => send('solo');
     id('versus').onclick = () => send('versus');
     id('leave').onclick = () => send('leave');
@@ -216,7 +234,8 @@
         requestAnimationFrame(draw);
     }
     try {
-        await Promise.all([guest.connect({standaloneAvatar:false}),art.decode(),pieces.decode()]);
+        const [context] = await Promise.all([guest.connect({standaloneAvatar:false}),art.decode(),pieces.decode()]);
+        id('scores').hidden = !context.globalScores;
         if (window.parent === window) {
             id('modes').hidden = true; id('status').textContent = 'Visit lane one in the Nexus Arcade';
         }

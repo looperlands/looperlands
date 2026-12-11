@@ -137,7 +137,7 @@ module.exports = Player = Character.extend({
             else if (message[1] === 'bowling') self.server.bowling?.talk(self, message[2], message[3]);
             return;
         }
-        if (action === Types.Messages.BOWLING) return self.server.bowling?.command(self, ...message.slice(1));
+        if (action === Types.Messages.BOWLING) return self.server.bowling?.command(self, message[1], message[2], message[3], message[4], message[5], platformClient);
         if (action === Types.Messages.PIANO) return self.server.pianoRoom?.command(self, message[1], message[2], platformClient);
         if (action === Types.Messages.CABINET_CUE) return relayCabinetCue(self, message[1], message[2], message[3]);
         if (action === Types.Messages.PINBALL_CUE) return relayPinballCue(self, message[1], message[2], message[3]);
