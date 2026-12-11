@@ -128,3 +128,41 @@ test('missing uploads fail quietly without repeated requests; bundled presets fa
     expect(engine.errors.get(uploaded)).toMatch(/unavailable/); expect(engine.voices.size).toBe(0);
     engine.update([fire()], {x: 10, y: 10}); await settle(); engine.update([fire()], {x: 10, y: 10}); expect(engine.voices.size).toBe(1);
 });
+
+function materialSamples(material, footstep, rate = 44100) {
+    const {engine, context} = setup();
+    context.sampleRate = rate;
+    let seed = 40;
+    const random = jest.spyOn(Math, 'random').mockImplementation(() => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 2 ** 32;
+    });
+    try { return engine.materialBuffer(context, material, footstep).getChannelData(0); }
+    finally { random.mockRestore(); }
+}
+
+test.each([8000, 44100, 48000])('sand and soil steps have equal level but distinct brightness at %d Hz', rate => {
+    const sand = materialSamples('sand', true, rate), soil = materialSamples('soil', true, rate);
+    const rms = data => Math.sqrt(data.reduce((sum, value) => sum + value ** 2, 0) / data.length);
+    const variation = data => data.reduce((sum, value, i) => sum + (value - (data[i - 1] || 0)) ** 2, 0);
+    expect(sand).not.toEqual(soil);
+    expect(rms(sand)).toBeCloseTo(.026, 4);
+    expect(rms(soil)).toBeCloseTo(rms(sand), 4);
+    expect(variation(sand)).toBeGreaterThan(variation(soil) * 3);
+    for (const samples of [sand, soil]) {
+        expect(samples[0]).toBe(0);
+        expect(Math.abs(samples.at(-1))).toBe(0);
+        expect(samples.every(value => Number.isFinite(value) && Math.abs(value) <= .8)).toBe(true);
+    }
+});
+
+test('dry material tool impacts still use the same unmodified material cue', () => {
+    const sand = materialSamples('sand', false), soil = materialSamples('soil', false);
+    expect(sand).toEqual(soil);
+    expect(sand).toHaveLength(7056);
+    for (const material of ['ground', 'water']) {
+        const sound = materialSamples(material, true);
+        expect(sound).toHaveLength(3308);
+        expect(sound.some(value => Math.abs(value) > .05)).toBe(true);
+    }
+});

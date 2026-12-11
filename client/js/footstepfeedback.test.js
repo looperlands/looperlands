@@ -73,3 +73,46 @@ test('swimming across sand makes water sounds and resumes sand footprints on the
     game.player.x += 12;
     expect(feedback.getFrame(1200)[0].surface).toBe('sand');
 });
+
+test('the real Main beach boundary produces soil then sand even under one scene name', () => {
+    const {feedback, game} = setup();
+    const main = require('../maps/world_client_main.json');
+    const column = 40, soilRow = 253, sandRow = 254;
+    const index = row => row * main.width + column;
+    const blocked = new Set([...main.collisions, ...main.blocking]);
+    expect(blocked.has(index(soilRow))).toBe(false);
+    expect(blocked.has(index(sandRow))).toBe(false);
+    expect(main.data[index(soilRow)][0]).toBe(35);
+    expect(main.data[index(sandRow)][0]).toBe(320);
+    game.map = main;
+    game.player.x = column * main.tilesize;
+    game.player.y = (soilRow - 1) * main.tilesize;
+    feedback.getFrame(1000);
+    game.player.y += main.tilesize;
+    expect(feedback.getFrame(1100).at(-1).surface).toBe('soil');
+    game.player.y += main.tilesize;
+    expect(feedback.getFrame(1200).at(-1).surface).toBe('sand');
+    expect(game.audioManager.playFootstep.mock.calls).toEqual([['soil'], ['sand']]);
+});
+
+test('water takes priority and other maps or unknown GIDs retain scene fallback', () => {
+    const {feedback, game} = setup();
+    game.player.getScene = () => ({name: 'Town'});
+    game.map = {width: 10, height: 10, tilesize: 16, data: []};
+    game.map.data[3 * 10 + 3] = [999, 0x80000140]; // Decoration over flipped sand.
+    feedback.getFrame(1000);
+    game.map.waterSurfaces = {sample: () => ({depth: 1})};
+    game.player.x += 12;
+    expect(feedback.getFrame(1100)).toEqual([]);
+    expect(game.audioManager.playFootstep).toHaveBeenLastCalledWith('water');
+    delete game.map.waterSurfaces;
+    game.player.x -= 12; feedback.getFrame(1200);
+    expect(game.audioManager.playFootstep).toHaveBeenLastCalledWith('ground');
+    game.player.x += 12; feedback.getFrame(1300);
+    expect(game.audioManager.playFootstep).toHaveBeenLastCalledWith('sand');
+
+    game.mapId = 'another-map'; feedback.getFrame(1400);
+    game.player.x -= 12; feedback.getFrame(1500);
+    game.player.x += 12; feedback.getFrame(1600);
+    expect(game.audioManager.playFootstep).toHaveBeenLastCalledWith('ground');
+});

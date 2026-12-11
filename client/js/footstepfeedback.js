@@ -1,4 +1,26 @@
 define(function () {
+    // Opaque walkable tiles from Main's tilesheet, not scene-name guesses.
+    // These GIDs are local to Main; other maps fall back to their region.
+    const mainSurfaces = new Map([
+        ...[15, 16, 35, 36].map(gid => [gid, 'soil']),
+        ...[153, 154, 155, 156, 173, 174, 175, 176].map(gid => [gid, 'grass']),
+        ...[299, 300, 319, 320, 335, 336, 339, 355, 356, 359, 360, 400].map(gid => [gid, 'sand'])
+    ]);
+
+    function tileSurfaceAt(mapId, map, x, y) {
+        if (mapId !== 'main' || !map?.data || !(map.tilesize > 0)) return null;
+        const column = Math.floor(x / map.tilesize), row = Math.floor(y / map.tilesize);
+        if (!(column >= 0 && row >= 0 && column < map.width && row < map.height)) return null;
+        const cell = map.data[row * map.width + column];
+        // The exported stack puts topmost tiles first. Untagged decorations
+        // are not themselves a surface; keep looking for ground underneath.
+        for (const gid of Array.isArray(cell) ? cell : [cell]) {
+            const material = mainSurfaces.get(gid & 0x0FFFFFFF);
+            if (material) return material;
+        }
+        return null;
+    }
+
     function surfaceFor(name) {
         if (/beach|desert/i.test(name || '')) return 'sand';
         if (/forest/i.test(name || '')) return 'grass';
@@ -37,7 +59,9 @@ define(function () {
                 if (this.distance >= 12 && time - this.lastStep >= 90) {
                     this.distance %= 12;
                     this.lastStep = time;
-                    const surface = this.game.map?.waterSurfaces?.sample(player.x + 8, player.y + 15) ? 'water' : surfaceFor(player.getScene()?.name);
+                    const map = this.game.map, footX = player.x + 8, footY = player.y + 15;
+                    const surface = map?.waterSurfaces?.sample(footX, footY) ? 'water'
+                        : tileSurfaceAt(this.game.mapId, map, footX, footY) || surfaceFor(player.getScene()?.name);
                     this.game.audioManager?.playFootstep(surface);
                     if (!reduced && effects && surface !== 'stone' && surface !== 'water') {
                         this.steps.push({x: player.x + 8, y: player.y + 14, startedAt: time,

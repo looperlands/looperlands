@@ -42,6 +42,30 @@
         return buffer;
     }
 
+    function dryFootstep(out, rate, sand) {
+        const blend = 1 - Math.exp(-2 * Math.PI * (sand ? 2600 : 280) / rate);
+        const pitch = 110 * (.92 + Math.random() * .16);
+        let low = 0, power = 0, peak = 0;
+        for (let i = 0; i < out.length; i++) {
+            const t = i / rate, noise = Math.random() * 2 - 1;
+            low += blend * (noise - low);
+            // Sand scatters into short bright grains; packed soil has a
+            // low, damped thump and little high-frequency energy.
+            const texture = sand
+                ? (noise - low) * (.8 + .2 * Math.sin(t * 2 * Math.PI * 53)) * Math.exp(-t / .011)
+                : (low * .45 + Math.sin(t * 2 * Math.PI * pitch) * .22) * Math.exp(-t / .017);
+            const value = texture * Math.min(1, t / .003, (out.length - 1 - i) / (rate * .005));
+            out[i] = value;
+            power += value * value;
+            peak = Math.max(peak, Math.abs(value));
+        }
+        if (power > 0) {
+            // Match RMS so material sounds different without a volume jump.
+            const gain = Math.min(.026 / Math.sqrt(power / out.length), .8 / peak);
+            for (let i = 0; i < out.length; i++) out[i] *= gain;
+        }
+    }
+
     class Soundscape {
         constructor(host = window, doc = document) {
             this.host = host; this.doc = doc; this.voices = new Map(); this.cues = new Set();
@@ -154,6 +178,10 @@
         materialBuffer(c, material, footstep) {
             const duration = footstep ? .075 : .16;
             const buffer = c.createBuffer(1, Math.ceil(c.sampleRate * duration), c.sampleRate), out = buffer.getChannelData(0);
+            if (footstep && (material === 'sand' || material === 'soil')) {
+                dryFootstep(out, c.sampleRate, material === 'sand');
+                return buffer;
+            }
             const frequency = (material === 'stone' ? 1250 : material === 'wood' ? 340 : 160) * (.9 + Math.random() * .2);
             let low = 0;
             for (let i = 0; i < out.length; i++) {

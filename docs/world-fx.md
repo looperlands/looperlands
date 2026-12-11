@@ -4,6 +4,14 @@ Six effects are enabled by default: tile-stage particles, loot bounce, reactive 
 
 Loot bounces only on fresh drops; loading existing items does not replay it. The bounce preserves collision and gameplay coordinates. Fireflies move away from nearby players; leaves swirl when players move through them.
 
+## Footstep materials
+
+The player's feet sample the wet surface first, then a short list of verified
+walkable tiles on Main's tilesheet. Sand, packed dirt and grass can sound
+different inside the same scene. Untagged tiles and other maps keep their
+existing region sound. The dry sand and dirt cues are synthesized at the same
+level, independently of tool impacts. No maps or samples need to be rebuilt.
+
 ## Mapmaker ambience
 
 Add a custom **String** property named `ambience` to a scene rectangle in Tiled. Choose `forest`, `meadow`, `fireflies`, `beach`, `cave`, `campfire`, or `none`. No NPC schedule is needed. A JSON string supports multiple particle types:
