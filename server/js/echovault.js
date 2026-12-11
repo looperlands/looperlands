@@ -108,18 +108,26 @@ class EchoVault {
         }
     }
 
-    step(player, s, x, y, now) {
-        if (x === player.x && y === player.y) return;
+    canEnter(s, x, y) {
         const gate = Layout.gateAt(x,y);
+        return (gate < 0 || !!((1 << gate)&s.mask)) && this.world.isValidPosition(x,y);
+    }
+
+    step(player, s, x, y, now) {
+        const dx = x - player.x, dy = y - player.y;
+        if (dx === 0 && dy === 0) return;
+        const diagonal = dx !== 0 && dy !== 0;
         if (!Number.isInteger(x) || !Number.isInteger(y) ||
-            Math.abs(x-player.x)+Math.abs(y-player.y) !== 1 ||
-            !this.world.isValidPosition(x,y) || (gate >= 0 && !((1 << gate)&s.mask)) || now < s.nextStep) {
+            Math.max(Math.abs(dx),Math.abs(dy)) !== 1 ||
+            !this.canEnter(s,x,y) ||
+            (diagonal && (!this.canEnter(s,x,player.y) || !this.canEnter(s,player.x,y))) ||
+            now < s.nextStep) {
             // Invalidate queued predicted steps after correction; they belonged to the old route.
             s.epoch++; this.send(player,s,now,true);
             return;
         }
-        // Permit two closely batched legal steps after jitter, not unbounded fast movement.
-        const cost = Math.max(35, player.getMoveSpeed() * .85);
+        // Match the client's longer diagonal travel time, with the same jitter allowance.
+        const cost = Math.max(35, player.getMoveSpeed() * .85) * Math.hypot(dx,dy);
         s.nextStep = Math.max(s.nextStep + cost, now);
         this.move(player,x,y);
         const stage = Layout.stageAt(x);

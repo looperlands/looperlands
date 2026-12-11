@@ -76,3 +76,40 @@ test('the clock chamber requires replaying the clock before the violet seal', ()
     expect(packet(a)).toMatchObject({mask:7, rune:true, stage:2});
     expect(Layout.chambers[2].gate).toEqual([50,12]);
 });
+
+test('accepts a diagonal pathfinder step across open floor and records it for the echo', () => {
+    const {tick,player,packet,command,game} = setup();
+    const a=player(10);
+    tick();
+    tick(170);
+    command(a,'step',5,11);
+    expect([a.x,a.y]).toEqual([5,11]);
+    expect(game.attempts.get(a).track.at(-1)).toMatchObject({x:5,y:11});
+    tick(6100);
+    command(a,'cast');
+    expect(packet(a)).toMatchObject({ghost:{x:5,y:11},player:[5,11]});
+});
+
+test('rejects a diagonal if either neighboring tile clips a wall or a private gate', () => {
+    const {tick,player,packet,command} = setup();
+    const againstWall=player(11,23,9);
+    const aroundGate=player(12,16,11);
+    tick(170);
+    command(againstWall,'step',24,10);
+    expect(packet(againstWall)).toMatchObject({correction:true,player:[23,9]});
+    command(aroundGate,'step',17,12);
+    expect(packet(aroundGate)).toMatchObject({correction:true,player:[16,11],mask:0});
+});
+
+test('charges diagonal movement for the distance traveled', () => {
+    const {tick,player,packet,command} = setup();
+    const a=player(13,5,12);
+    tick();
+    command(a,'step',6,11);
+    tick(125); // Enough for the 102 ms cardinal allowance, not a 144 ms diagonal.
+    command(a,'step',7,11);
+    expect(packet(a)).toMatchObject({correction:true,player:[6,11]});
+    tick(45);
+    command(a,'step',7,11);
+    expect([a.x,a.y]).toEqual([7,11]);
+});
