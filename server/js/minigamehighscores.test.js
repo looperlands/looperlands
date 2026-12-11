@@ -59,7 +59,7 @@ test('browser tickets are bound to player, session and board, with score authori
     expect(platform.recordMinigameScore).not.toHaveBeenCalled();
     player.sessionId = 'one';
     platform.recordMinigameScore.mockRejectedValueOnce(new Error('offline'));
-    expect((await call('put', board, {runId}, {value: 10, nftId: 'spoofed'})).statusCode).toBe(503);
+    expect((await call('put', board, {runId}, {value: 10, nftId: 'spoofed', difficulty: 'expert'})).statusCode).toBe(503);
     expect((await call('put', board, {runId}, {value: 20})).statusCode).toBe(409);
     expect((await call('put', board, {runId}, {value: 10})).statusCode).toBe(200);
     expect(platform.recordMinigameScore).toHaveBeenLastCalledWith(board, runId, 'Looper A', 10);
@@ -201,4 +201,49 @@ test('a browser-scored board is never sent with a wallet eligible for record rew
     platform.client = {put};
     await platform.recordMinigameScore('spaceowls.classic', randomUUID(), 'abc', 250, 'signed-in-wallet');
     expect(put.mock.calls[0][1]).toEqual({nftId: 'abc', direction: 'desc', value: 250});
+});
+
+test('optional piano difficulty is copied exactly once into the signed score payload and survives transport retries', async () => {
+    const platform = Object.create(LooperLandsPlatformClient.prototype);
+    const put = jest.fn().mockRejectedValueOnce(new Error('timeout')).mockResolvedValue({data: {accepted:true}});
+    platform.client = {put};
+    const run = randomUUID(), id = 'piano.song-22-v1';
+    await expect(platform.recordMinigameScore(id, run, 'abc', 100, 'ignored-wallet', {difficulty:'expert'})).resolves.toEqual({accepted:true});
+    expect(put.mock.calls[0]).toEqual(put.mock.calls[1]);
+    expect(put.mock.calls[0][1]).toEqual({nftId:'abc', value:100, direction:'desc', difficulty:'expert'});
+    await platform.recordMinigameScore(id, randomUUID(), 'abc', 100);
+    expect(put.mock.calls[2][1]).toEqual({nftId:'abc', value:100, direction:'desc'});
+    for (const [board, difficulty] of [[id,'Expert'],[id,null],['piano.song-022-v1','expert'],['pinball.dragonforge','expert'],['turtlesurfer.precision','beginner']]) {
+        await expect(platform.recordMinigameScore(board, randomUUID(), 'abc', 100, undefined, {difficulty})).rejects.toThrow('Invalid minigame score');
+    }
+    expect(put).toHaveBeenCalledTimes(3);
+});
+
+test('local standings preserve the metadata of the strictly winning piano run only, even after restart', async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), 'll-piano-difficulty-'));
+    const id = 'piano.song-22-v1';
+    try {
+        const platform = new LocalPlatformClient({dataDir});
+        const record = (nft, value, difficulty, run = randomUUID()) =>
+            platform.recordMinigameScore(id, run, nft, value, undefined, {difficulty});
+        await record('legacy', 200);
+        await record('legacy', 200, 'expert');
+        expect((await platform.getMinigameScores(id, 'legacy')).personalBest).not.toHaveProperty('difficulty');
+        const winningRun = randomUUID();
+        await record('ranked', 400, 'beginner', winningRun);
+        await record('ranked', 400, 'beginner', winningRun);
+        await expect(record('ranked', 400, 'expert', winningRun)).rejects.toMatchObject({response:{status:409}});
+        await record('ranked', 400, 'expert');
+        await record('ranked', 390, 'normal');
+        await record('other', 400, 'expert');
+        const reloaded = new LocalPlatformClient({dataDir});
+        const result = await reloaded.getMinigameScores(id, 'ranked');
+        expect(result.personalBest).toMatchObject({rank:1, value:400, difficulty:'beginner'});
+        expect(result.entries.find(entry => entry.name === 'other')).toMatchObject({rank:1, value:400, difficulty:'expert'});
+        expect(result.entries.find(entry => entry.name === 'legacy')).not.toHaveProperty('difficulty');
+        await expect(platform.recordMinigameScore('turtlesurfer.precision', randomUUID(), 'abc', 100, undefined, {difficulty:'normal'}))
+            .rejects.toThrow('Invalid minigame result');
+        await record('ranked', 401, 'normal');
+        expect((await platform.getMinigameScores(id, 'ranked')).personalBest).toMatchObject({value:401, difficulty:'normal'});
+    } finally { rmSync(dataDir, {recursive:true, force:true}); }
 });
