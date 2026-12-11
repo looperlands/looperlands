@@ -1,3 +1,4 @@
+const TableChat = require('./tablechat');
 const {Chess} = require('chess.js');
 const {Messages} = require('../../shared/js/gametypes');
 const {contains} = require('../../shared/js/gameplayzones');
@@ -19,6 +20,7 @@ class ChessRoom {
     constructor(chairs, clock = Date.now) {
         this.chairs = chairs;
         this.clock = clock;
+        this.chat = new TableChat(clock);
         this.reset();
     }
 
@@ -55,13 +57,25 @@ class ChessRoom {
         player.send([Messages.CHESS, data]);
     }
 
+    chatPlayers() {
+        return COLOURS.map(side => this.seats[side]?.player).filter(player => player && canSit(player) && this.seatOf(player) === this.chair(player));
+    }
+
+    talk(player, text, scope) {
+        const players = this.chatPlayers();
+        // Old chess clients can still process the snapshot without knowing about chat.
+        this.chat.send(players, player, player.name, text, scope, (recipient, chat) => {
+            this.send(recipient, {...this.snapshot(this.seatOf(recipient)), chat});
+        });
+    }
+
     snapshot(colour, error = null) {
         const seats = Object.fromEntries(COLOURS.map(side => [
             side, this.seats[side] ? {name: this.seats[side].name, connected: !!this.seats[side].player} : null
         ]));
         return {
             colour, seats, fen: this.game.fen(), turn: this.game.turn(), last: this.last, result: this.result,
-            started: this.started, check: this.game.inCheck(), error,
+            started: this.started, check: this.game.inCheck(), error, chatScope: this.chat.scope(this.chatPlayers()),
             legal: this.started && !this.result && seats.w?.connected && seats.b?.connected && this.game.turn() === colour
                 ? this.game.moves({verbose: true}).map(({from, to, promotion}) => from + to + (promotion || '')) : [],
             canClaimDraw: this.started && !this.result && this.game.turn() === colour && this.canClaimDraw()

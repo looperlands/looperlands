@@ -1,6 +1,7 @@
 (async function () {
     'use strict';
     const rules = window.NexusBowling, guest = window.LooperArcadeGuest;
+    const chat = window.LooperTableChat.create((text, scope) => guest.send('table-chat-send', {text, scope}));
     const id = name => document.getElementById(name);
     const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
     const art = new Image(), pieces = new Image();
@@ -75,6 +76,9 @@
             room.names[totals.indexOf(Math.max(...totals))] + ' wins · ' + Math.max(...totals);
     }
     guest.onBowling(event => {
+        if (event.type === 'chat') return chat.receive(event.chat);
+        if (event.type === 'table') chat.setScope(event.chatScope);
+        if (event.type === 'busy' || event.type === 'closed') chat.setScope(null);
         if (event.type === 'roll') {
             const result = rules.simulate(event.mask, event.release, true);
             const {pins, kind} = timing.pinResult(event.mask, result.remaining);
@@ -131,7 +135,7 @@
         deliver();
     });
     window.addEventListener('keydown', e => {
-        if ((e.code !== 'Space' && e.code !== 'Enter') || !mine() || e.target.tagName === 'BUTTON' ||
+        if (chat.node.contains(e.target) || (e.code !== 'Space' && e.code !== 'Enter') || !mine() || e.target.tagName === 'BUTTON' ||
             e.ctrlKey || e.altKey || e.metaKey) return;
         e.preventDefault();
         if (!e.repeat) deliver();
@@ -207,7 +211,7 @@
             strengthTrack.classList.toggle('clean', timing.goodPower(power));
         }
         const pressed = !!navigator.getGamepads?.()[0]?.buttons[0]?.pressed;
-        if (pressed && !gamepadPressed) deliver();
+        if (pressed && !gamepadPressed && !chat.node.contains(document.activeElement)) deliver();
         gamepadPressed = pressed;
         requestAnimationFrame(draw);
     }

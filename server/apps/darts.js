@@ -1,3 +1,4 @@
+const TableChat = require('./tablechat');
 const {randomUUID} = require('crypto');
 const rules = require('../../client/apps/darts/rules');
 
@@ -15,6 +16,7 @@ function newCard() {
 class DartsRoom {
     constructor(world, area) {
         this.world = world;
+        this.chat = new TableChat();
         this.area = area;
         this.visitors = new Set();
         this.seats = [];
@@ -100,14 +102,28 @@ class DartsRoom {
         return this.game ? 'match' : 'waiting';
     }
 
+    chatPlayers() {
+        return this.game ? this.seats.filter(peer => this.visitors.has(peer) && !peer.solo &&
+            (!peer.player || this.nearby(peer.player))) : [];
+    }
+
+    talk(peer, text, scope) {
+        const players = this.chatPlayers();
+        const name = peer.player?.name || 'Player ' + (this.seats.indexOf(peer) + 1);
+        this.chat.send(players, peer, name, text, scope, (recipient, chat) => recipient.socket.emit('chat', chat));
+    }
+
     send(peer) {
         const seat = this.seatOf(peer);
         const match = this.game && !peer.solo;
         const mode = this.mode(peer);
         const privateGame = peer.training || peer.card;
         const deadline = match ? this.active()?.until || this.deadline : peer.training?.deadline || 0;
+        const chatPlayers = this.chatPlayers();
+        const chatScope = this.chat.scope(chatPlayers);
         const ownName = peer.player?.name || 'Player 1';
         peer.socket.emit('table', {
+            chatScope: chatPlayers.includes(peer) ? chatScope : null,
             mode, seat: match ? seat : 0, host: seat === 0, size: this.size, bestOf: this.bestOf,
             variant: this.variant, offer: match && seat >= 0 && this.offer?.from !== peer ? this.offer?.variant : undefined,
             game: match ? this.game : privateGame.game, revision: match ? this.revision : peer.cardRevision,
@@ -212,6 +228,7 @@ class DartsRoom {
 
     command(peer, input) {
         const action = input?.action;
+        if (action === 'chat') return this.talk(peer, input.text, input.scope);
         if (action === 'throw') return this.throw(peer, input);
         if (action === 'solo' || action === 'cpu') {
             const variant = input.variant ?? 'nine';

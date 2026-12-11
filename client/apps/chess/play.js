@@ -1,5 +1,6 @@
 (() => {
     const guest = window.LooperArcadeGuest;
+    const chat = window.LooperTableChat.create((text, scope) => guest.send('table-chat-send', {text, scope}));
     const board = document.querySelector('#board');
     const status = document.querySelector('#status');
     const filesLabel = document.querySelector('.files');
@@ -161,6 +162,7 @@
                 : !next.seats.w?.connected || !next.seats.b?.connected ? 'Opponent disconnected. Their chair is held for one minute.'
                     : (next.turn === next.colour ? 'Your turn' : 'Opponent’s turn') + (next.check ? ' · Check' : ''));
     });
+    window.LooperTableChat.bindChess(chat);
     renderBoard();
     if (window.parent === window) status.textContent = 'Play from the two chairs in the Nexus Arcade.';
     else guest.connect({standaloneAvatar: false}).then(() => { guest.send('loaded'); commands('open'); })

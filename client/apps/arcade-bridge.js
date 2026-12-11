@@ -30,6 +30,7 @@ window.LooperArcadeGuest = (() => {
     });
     window.addEventListener('keydown', event => {
         if (event.target.closest?.('dialog[open]')) return;
+        if (event.key === 'Escape' && event.target.closest?.('.ll-table-chat')?.querySelector('section:not([hidden])')) return;
         if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); close(); }
         if (embedded && event.key === 'Tab') {
             const nodes = focusableControls();

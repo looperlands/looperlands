@@ -107,3 +107,20 @@ test('leaving a chair ends the game and clears once both leave', () => {
     enter(white);
     expect(state(white)).toMatchObject({started: false, result: null});
 });
+
+test('chess chat ignores the turn, rejects outsiders and stops when a chair is vacated', () => {
+    const {room, white, black, player, enter, state} = table();
+    enter(white);
+    room.talk(white, 'Waiting', state(white).chatScope);
+    expect(state(white).chat).toBeUndefined();
+    enter(black);
+    const scope = state(black).chatScope;
+    room.talk(player('Visitor', 145), 'Outside', scope);
+    expect(state(white).chat).toBeUndefined();
+    room.talk(black, 'Good luck', scope);
+    expect(state(white).chat).toEqual({author: 'Bob', text: 'Good luck', mine: false});
+    expect(state(black).chat.mine).toBe(true);
+    room.command(black, 'leave', '');
+    room.talk(white, 'Not delivered', scope);
+    expect(state(white).chat).toBeUndefined();
+});

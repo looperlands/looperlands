@@ -1,3 +1,4 @@
+const TableChat = require('./tablechat');
 const Rules = require('../../client/apps/bowling/rules');
 const Types = require('../../shared/js/gametypes');
 
@@ -6,6 +7,7 @@ class BowlingLane {
         this.world = world;
         this.area = area;
         this.clock = clock;
+        this.chat = new TableChat(clock);
         this.scene = world.map.getSceneAt(area.x, area.y);
         this.source = {x:area.x + .5, y:area.y - 5, radius:16, volume:1};
         this.seats = [];
@@ -16,9 +18,15 @@ class BowlingLane {
         const {x,y,w,h} = this.area;
         return !p.isDead && !p.disconnected && !p.isBot() && p.x >= x && p.x < x+w && p.y >= y && p.y < y+h;
     }
+    chatPlayers() {
+        return this.game ? this.seats.filter(player => this.present(player)) : [];
+    }
+    talk(player, text, scope) {
+        this.chat.send(this.chatPlayers(), player, player.name, text, scope, (recipient, chat) => this.send(recipient, {type: 'chat', chat}));
+    }
     publish() {
         this.seats.forEach((p, seat) => this.send(p, {type:'table', seat, revision:this.revision,
-            game:this.game, names:this.seats.map(player => player.name)}));
+            game:this.game, chatScope:this.chat.scope(this.chatPlayers()), names:this.seats.map(player => player.name)}));
     }
     forget(player, reason = 'left') {
         if (!this.seats.includes(player)) return;

@@ -138,6 +138,26 @@
             panel.addEventListener(type, event => event.stopPropagation());
         }
         const closeButton = panel.querySelector('button');
+        const chatbox = game.app?.socialChat?.panel;
+        const chatHome = chatbox ? document.createComment('world chat position') : null;
+        let worldChatButton;
+        if (chatbox) {
+            chatbox.before(chatHome);
+            worldChatButton = document.createElement('button');
+            worldChatButton.type = 'button';
+            worldChatButton.className = 'game-button ll-arcade-world-chat';
+            worldChatButton.textContent = 'World chat';
+            worldChatButton.setAttribute('aria-controls', 'chatbox');
+            closeButton.before(worldChatButton);
+            worldChatButton.addEventListener('click', () => {
+                if (panel.contains(chatbox) && chatbox.classList.contains('active')) {
+                    game.app.hideChat();
+                } else {
+                    panel.append(chatbox);
+                    game.app.showChat();
+                }
+            });
+        }
         const status = panel.querySelector('[role="status"]');
         const frame = document.createElement('iframe');
         frame.title = cabinet.title + ' — free play';
@@ -173,6 +193,10 @@
             transition.finish(settings.rearm !== false);
             window.removeEventListener('message', onMessage);
             document.removeEventListener('keydown', onKey, true);
+            if (chatHome) {
+                if (panel.contains(chatbox)) game.app.hideChat();
+                chatHome.replaceWith(chatbox);
+            }
             // Destroying the browsing context stops all game loops, listeners and sound.
             panel.remove();
             if (created) container.remove();
@@ -194,9 +218,20 @@
         };
         function onKey(event) {
             if (!panel.contains(event.target) && event.target !== document.body) return;
+            if (chatbox && panel.contains(chatbox) && chatbox.classList.contains('active')) {
+                if (event.key === 'Escape' && chatbox.contains(event.target)) {
+                    event.preventDefault(); event.stopImmediatePropagation();
+                    game.app.hideChat();
+                    worldChatButton.focus({preventScroll:true});
+                    return;
+                }
+                if (event.key === 'Tab') return;
+            }
             if (event.key === 'Escape') {
                 event.preventDefault(); event.stopImmediatePropagation(); close();
             } else if (event.key === 'Tab') {
+                if (worldChatButton && !event.shiftKey && event.target === worldChatButton) return;
+                if (worldChatButton && event.shiftKey && event.target === closeButton) return;
                 // Parent document focus stays in the modal. Guest handles its own boundary.
                 event.preventDefault(); event.stopImmediatePropagation();
                 frame.contentWindow.focus();
@@ -217,6 +252,13 @@
         }
         function onMessage(event) {
             if (!isGuestMessage(event, frame, window.location.origin)) return;
+            if ((chess || bowling) && event.data.type === 'table-chat-send') {
+                const {text, scope} = event.data;
+                if (typeof text === 'string' && text.length <= 240 && Number.isSafeInteger(scope)) {
+                    game.client.sendMessage([Types.Messages.TABLE_CHAT, cabinetId, text, scope]);
+                }
+                return;
+            }
             if (chess && event.data.type === 'chess-command') {
                 const {action, input} = event.data;
                 if (['open', 'claim'].includes(action)) game.client.sendMessage([Types.Messages.CHESS, action, '']);
@@ -265,11 +307,13 @@
         window.addEventListener('message', onMessage);
         document.addEventListener('keydown', onKey, true);
         closeButton.focus();
-        active = game.arcadeSession = chess ? {close, blocksWorldGamepad: true, receiveChess}
-            : darts ? {close, blocksWorldGamepad: true, receiveDarts} : {close};
+        const whileOpen = receive => state => { if (!closed) receive(state); };
+        active = game.arcadeSession = chess ? {close, blocksWorldGamepad: true, receiveChess: whileOpen(receiveChess)}
+            : darts ? {close, blocksWorldGamepad: true, receiveDarts: whileOpen(receiveDarts)} : {close};
         if (bowling) {
             active.blocksWorldGamepad = true;
             active.receiveBowling = state => {
+                if (closed) return;
                 if (state.type === 'roll') game.audioManager?.playBowlingRoll?.(state);
                 if (state.type === 'closed') game.audioManager?.stopBowlingRoll?.();
                 frame.contentWindow.postMessage({channel: 'looper-arcade-v1', type: 'bowling', state}, window.location.origin);
