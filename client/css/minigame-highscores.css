@@ -31,3 +31,55 @@
 .ll-highscores th:last-child, .ll-highscores td:last-child { text-align: right; }
 .ll-highscores tr { border-bottom: 1px solid var(--panel-line); }
 .ll-highscores .ll-score-you { color: var(--panel-gold); background: #4a3339; }
+
+/* A deliberately non-interactive status: play, exit and accessibility focus stay put. */
+.ll-record {
+    position: fixed;
+    z-index: 10100;
+    inset: max(10px, env(safe-area-inset-top)) 0 auto;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(90vw, 30rem);
+    margin: 0 auto;
+    padding: 10px 18px 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+    border: 2px solid #a0dbda;
+    background: #1b2334;
+    color: #fff0cf;
+    box-shadow: inset 0 0 0 2px #405b67, -4px 0 #101321, 4px 0 #101321, 0 4px #101321;
+    font: 16px/1.2 AdvoCut, GraphicPixel, monospace;
+}
+.ll-record[data-kind="world"], .ll-record[data-kind="first"] {
+    border-color: #ffd582;
+    box-shadow: inset 0 0 0 2px #90754c, -4px 0 #101321, 4px 0 #101321, 0 4px #101321;
+}
+.ll-record:not([data-reduced]) { animation: ll-record-enter 450ms steps(6,end) both; }
+.ll-record-medal {
+    width: 26px; height: 32px; flex: 0 0 26px;
+    background: linear-gradient(90deg, #e0b871 0 25%, #ffe3a3 25% 75%, #a57445 75%);
+    clip-path: polygon(20% 0,80% 0,80% 13%,100% 13%,100% 57%,80% 57%,80% 71%,65% 71%,65% 86%,76% 86%,76% 100%,24% 100%,24% 86%,35% 86%,35% 71%,20% 71%,20% 57%,0 57%,0 13%,20% 13%);
+}
+.ll-record[data-kind="personal"] .ll-record-medal {
+    background: linear-gradient(90deg,#589db2 0 25%,#beeae8 25% 75%,#39788e 75%);
+    transform: scale(.8);
+}
+.ll-record-text { display: grid; gap: 3px; min-width: 0; }
+.ll-record-title { display: block; font-size: clamp(19px,4vw,28px); color: #fff0c1; }
+.ll-record-score { font-size: 14px; color: #d5e4e8; overflow-wrap: anywhere; }
+.ll-record-points { color: #181a24; background: #ffda81; justify-self: start; padding: 3px 6px; margin-top: 2px; }
+.ll-record:not([data-reduced]) .ll-record-points { animation: ll-record-reward 400ms 200ms steps(5,end) both; }
+@keyframes ll-record-enter {
+    from { opacity: 0; transform: translateY(-12px); }
+    65% { opacity: 1; transform: translateY(3px); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes ll-record-reward {
+    from { opacity: 0; transform: translateX(-8px); }
+    to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ll-record:not([data-reduced]), .ll-record:not([data-reduced]) .ll-record-points { animation: none; }
+}
