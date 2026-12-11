@@ -26,6 +26,7 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             this.movement_callback = null;
         
             this.handlers = [];
+            this.handlers[Types.Messages.PIANO] = data => this.pianoEvent?.(data[1]);
             this.handlers[Types.Messages.BEACH_WAVES] = data => this.beachState?.(data[1]);
             this.handlers[Types.Messages.TURTLE_SURF] = data => this.surfState?.(data[1], data[2]);
             this.handlers[Types.Messages.WELCOME] = this.receiveWelcome;
