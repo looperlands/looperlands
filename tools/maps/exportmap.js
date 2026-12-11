@@ -6,6 +6,7 @@ var util = require('util'),
     fs = require("fs"),
     processMap = require('./processmap'),
     log = new Log(console.debug);
+const addPinballCabinets = require('./pinballcabinettriggers');
     
 var source = process.argv[2],
     destination = process.argv[3],
@@ -19,8 +20,8 @@ if(!source || !destination) {
 
 function main() {
     getTiledJSONmap(source, function(json) {
-        var options = { mode: mode || "server" },
-            map = processMap(json, options);
+        const mapId = path.basename(destination).match(/^world_(?:client|server)_([A-Za-z0-9_-]+)(?:\.json)?$/)?.[1];
+        const map = addPinballCabinets(processMap(json, {mode: mode || "server"}), mapId);
         
         var jsonMap = JSON.stringify(map); // Save the processed map object as JSON data
         

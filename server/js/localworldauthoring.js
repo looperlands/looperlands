@@ -31,7 +31,11 @@ function readDocument(root, mapId) {
     if (!fs.existsSync(file)) return empty();
     const raw = fs.readFileSync(file, 'utf8');if (Buffer.byteLength(raw) > 262144) fail('World authoring source exceeds 256 KB.');
     let value;try {value = JSON.parse(raw);} catch (_) {fail('Repair tools/worlds/' + mapId + '.json: invalid JSON.', 422);}
-    fields(value, ['version','rules','dialogues','atmosphere','scenes','sceneBaseline','sequences','weather','ambientSounds','placedFx','waterSurfaces'], 'World authoring source');
+    fields(value, ['version','rules','dialogues','atmosphere','scenes','sceneBaseline','sequences','weather','ambientSounds','placedFx','waterSurfaces','pinballCabinets'], 'World authoring source');
+    if (value.pinballCabinets !== undefined) {
+        if (mapId !== 'duckville') fail('Pinball cabinets require Duckville.');
+        list(value.pinballCabinets, 100, 'Pinball cabinets');
+    }
     if (value.weather != null) require('../../client/js/sceneenvironment').weather(value.weather);
     if (value.sceneBaseline !== undefined) validateScenes(value.sceneBaseline, {width: Number.MAX_SAFE_INTEGER, height: Number.MAX_SAFE_INTEGER});
     if (value.version !== 1) fail('World authoring source requires version: 1.');

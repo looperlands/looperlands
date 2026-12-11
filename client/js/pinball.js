@@ -1,5 +1,5 @@
-define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
-    function ({PinballEngine, applyInput, REPLAY_VERSION, MAX_REPLAY_TICKS, MAX_REPLAY_INPUTS}, {PINBALL_TABLES, PLUNGER}, PinballView, PinballAudio) {
+define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio', '../../shared/js/pinball-cues'],
+    function ({PinballEngine, applyInput, REPLAY_VERSION, MAX_REPLAY_TICKS, MAX_REPLAY_INPUTS}, {PINBALL_TABLES, PLUNGER}, PinballView, PinballAudio, cues) {
         const heldKeys = {
             ArrowLeft: 'left', KeyA: 'left', ShiftLeft: 'left',
             ArrowRight: 'right', KeyD: 'right', ShiftRight: 'right', Space: 'launch'
@@ -58,6 +58,8 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
                 this.table = PINBALL_TABLES[boardId];
                 if (!this.table) throw new Error('This pinball table is unavailable.');
                 this.options = options;
+                const cabinet = game.player.triggerArea;
+                if (cabinet?.minigame === boardId) this.cabinetId = cabinet.id;
                 this.blocksWorldGamepad = true;
                 this.inputs = new Map();
                 this.dialog = document.createElement('dialog');
@@ -276,6 +278,7 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
             onEvent(event) {
                 this.view.event(event);
                 this.audio.play(event);
+                this.relayCue(event);
                 if (event.type === 'save') this.saveMessageTime = 1.7;
                 if (event.type === 'special' || event.type === 'skill-shot') {
                     this.notice = {text: event.label + ' · +' + count.format(event.points), time: 2.4};
@@ -284,6 +287,15 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio'],
                     this.hud.welcome.hidden = true;
                 }
                 if (event.type === 'over') this.finish();
+            }
+
+            relayCue({type, index = 0}) {
+                if (this.cabinetId === undefined || this.game.arcadeSession !== this) return;
+                const note = index % 5;
+                const now = performance.now();
+                if (!cues.validCue(type, note) || now < (this.nextCueAt ?? 0)) return;
+                this.nextCueAt = now + cues.interval;
+                this.game.client?.sendMessage([Types.Messages.PINBALL_CUE, this.cabinetId, type, note]);
             }
 
             finish() {
