@@ -58,13 +58,13 @@
         };
     }
 
-    clatter.roll = function ({mask, release}) {
+    clatter.roll = function ({mask, release}, {pins = true} = {}) {
         return context => {
             const {frames, duration} = Rules.simulate(mask, release, true);
             const buffer = make(context, duration / 1000), samples = buffer.getChannelData(0);
             const step = Rules.stepMs / 1000;
             const delays = [];
-            frames.forEach((frame, i) => frame.pins.forEach(pin => { if (pin?.fall === 1) delays.push(i * step); }));
+            if (pins) frames.forEach((frame, i) => frame.pins.forEach(pin => { if (pin?.fall === 1) delays.push(i * step); }));
 
             // Follow the same fixed-step trajectory as the canvas, including impact deceleration.
             const random = noise(44729);

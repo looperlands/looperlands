@@ -3,6 +3,23 @@ const Lane = require('./bowling');
 const rules = require('../../client/apps/bowling/rules');
 const Types = require('../../shared/js/gametypes');
 
+test('a solo gutter ball is audible without an impact and a cancelled roll stops', () => {
+    const {lane,a,near,far,wall,advance} = fixture();
+    lane.command(a,'solo');
+    lane.command(a,'roll',lane.revision,100,100,100);
+    const outcome = lane.shot.outcome;
+    expect(outcome.remaining).toBe(rules.fullRack);
+    expect(near.events.map(event => event.type)).toEqual(['spectator-roll']);
+    advance(outcome.duration + 400);
+    expect(near.events.map(event => event.type)).toEqual(['spectator-roll']);
+    lane.command(a,'roll',lane.revision,0,11,80);
+    lane.command(a,'leave');
+    expect(near.events.map(event => event.type)).toEqual(['spectator-roll','spectator-roll','spectator-stop']);
+    expect(far.events).toEqual(near.events);
+    expect(wall.events).toEqual([]);
+    expect(a.events.some(event => event.type.startsWith('spectator-'))).toBe(false);
+});
+
 function play(rolls) {
     const game = rules.create(1);
     for (const n of rolls) {
@@ -38,7 +55,10 @@ test('pending bonuses and a partially standing rack survive the first ball', () 
 });
 function fixture() {
     let now = 1000;
-    const scene = {x:125,y:133,w:26,h:18}, world = {players:{}, map:{getSceneAt:(x,y) => x >= 125 && y >= 133 ? scene : undefined}};
+    const scene = {x:125,y:133,w:26,h:18, name:'Nexus Arcade'};
+    const other = {x:90,y:133,w:35,h:15, name:'Nexus Arcade'};
+    const world = {players:{}, map:{getSceneAt:(x,y) => [scene, other].find(r =>
+        x >= r.x && x < r.x+r.w && y >= r.y && y < r.y+r.h)}};
     const lane = new Lane(world,{x:128,y:143,w:2,h:1},() => now);
     function visitor(id,x,y) {
         const events = [];
@@ -51,7 +71,7 @@ function fixture() {
     const far=visitor('Far',149,146), wall=visitor('Other scene',123,138);
     return {lane,a,b,near,far,wall, advance(ms) {now+=ms;lane.tick();}};
 }
-test('both seats replay one immutable release; only nearby spectators receive its compact positional impact', () => {
+test('both seats replay one release; spectators in the exact scene get one roll and one impact', () => {
     const {lane,a,b,near,far,wall,advance}=fixture();
     lane.command(a,'versus');expect(a.events.at(-1).game).toBeNull();
     lane.command(b,'versus');const revision=lane.revision;
@@ -70,13 +90,16 @@ test('both seats replay one immutable release; only nearby spectators receive it
     expect(lane.shot.outcome.remaining).toBe(first.remaining);
     expect(first.remaining).toBe(0);
     advance(first.impactMs-1);
-    expect(near.events).toEqual([]);
+    const spectatorRoll = {...release,type:'spectator-roll',source:lane.source};
+    expect(near.events).toEqual([spectatorRoll]);
+    expect(far.events).toEqual([spectatorRoll]);
+    expect(wall.events).toEqual([]);
     advance(1);advance(20);advance(first.duration);
     const impact = p => p.events.filter(e => e.type === 'impact');
     for (const p of [a,b]) expect(impact(p)).toEqual([]);
     expect(impact(near)).toEqual([{type:'impact',source:lane.source,count:10}]);
-    expect(far.events).toEqual([]);expect(wall.events).toEqual([]);
-    expect(near.events).toHaveLength(1);
+    expect(impact(far)).toEqual(impact(near));expect(wall.events).toEqual([]);
+    expect(near.events).toHaveLength(2);
     expect(a.events.at(-1).game).toEqual(b.events.at(-1).game);
     expect(a.events.at(-1).game).toMatchObject({turn:1,mask:1023,frame:1,cards:[[[10]],[[]]]});
     lane.command(b,'roll',revision,0,0,100);expect(lane.shot).toBeNull();
@@ -91,7 +114,7 @@ test('a gutter leaves the entire rack, solo occupies one lane and walking away r
     lane.command(a,'roll',lane.revision,100,100,100);
     advance(5000);
     expect(lane.game).toMatchObject({mask:1023,cards:[[[0]]]});
-    expect(near.events).toEqual([]);
+    expect(near.events.map(event => event.type)).toEqual(['spectator-roll']);
     a.y++;advance(100);expect(lane.seats).toHaveLength(0);
 });
 

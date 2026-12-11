@@ -144,6 +144,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
             const bowlingVoice = active && game.minigameLoaded ? this.bowlingVoice : undefined;
             this.soundscape.update([...(map?.ambientSounds || []), ...sceneSounds], this.listenerPosition(),
                 !!(active && !game.minigameLoaded), bowlingVoice);
+            this.updateBowlingSpectator();
         },
 
         listenerPosition: function () {
@@ -175,11 +176,44 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
             this.bowlingVoice = null;
         },
 
+        bowlingSpectatorPosition: function (source) {
+            const g = this.game, map = g.map, player = g.player;
+            if (!source || !this.enabled || !this.volumes.sound || !g.started || g.isStopped || g.disconnected ||
+                g.minigameLoaded || !player || player.isDead || map?.mapId !== 'duckville') return null;
+            if (map.getCurrentScene) {
+                const room = map.getCurrentScene({gridX: Math.floor(source.x), gridY: Math.floor(source.y)});
+                if (!room || map.getCurrentScene(player) !== room) return null;
+            }
+            return AmbientConfig.spatial(source, this.listenerPosition());
+        },
+
+        playBowlingSpectator: function (event) {
+            this.stopBowlingSpectator();
+            const position = this.bowlingSpectatorPosition(event.source);
+            if (!position || position.gain <= 0) return;
+            // Impacts arrive separately from the lane, including for listeners who join mid-shot.
+            const voice = this.soundscape.playCue(bowlingClatter.roll(event, {pins: false}), position);
+            if (voice) this.bowlingSpectator = {source: event.source, voice};
+        },
+
+        updateBowlingSpectator: function () {
+            if (!this.bowlingSpectator) return;
+            const {source, voice} = this.bowlingSpectator;
+            const position = this.bowlingSpectatorPosition(source);
+            if (!position || position.gain <= 0 || !this.soundscape.cues.has(voice)) return this.stopBowlingSpectator();
+            const now = this.soundscape.context.currentTime;
+            voice.gain.gain.setTargetAtTime(position.gain, now, .08);
+            voice.pan?.pan.setTargetAtTime(position.pan, now, .08);
+        },
+
+        stopBowlingSpectator: function () {
+            if (this.bowlingSpectator) this.soundscape.stopCue(this.bowlingSpectator.voice);
+            this.bowlingSpectator = null;
+        },
+
         playBowlingImpact: function ({source, count}) {
-            const g = this.game;
-            if (!this.enabled || !g.started || g.isStopped || g.disconnected || g.player?.isDead || g.map?.mapId !== 'duckville') return;
-            const position = AmbientConfig.spatial(source, this.listenerPosition());
-            if (position.gain > 0) this.soundscape.playCue(bowlingClatter(count), position);
+            const position = this.bowlingSpectatorPosition(source);
+            if (position?.gain > 0) this.soundscape.playCue(bowlingClatter(count), position);
         },
 
         playToolImpact: function (material, x, y) {

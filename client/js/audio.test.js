@@ -506,7 +506,7 @@ test('full sliders reproduce the reference mix across native and Web Audio chann
 test('bowling spectator impacts attenuate in the world, respecting mute, map and radius', () => {
     const {manager} = setup();
     const g = manager.game;
-    Object.assign(g, {started:true, map:{mapId:'duckville'}, minigameLoaded:true});
+    Object.assign(g, {started:true, map:{mapId:'duckville'}, minigameLoaded:false});
     const context = manager.soundscape.context = {state:'running',createBuffer:(channels,length) => {
         const data = new Float32Array(length);
         return {getChannelData:() => data};
@@ -555,5 +555,39 @@ test('bowling keeps its roll during arcade ambience suppression and cancels it o
     expect(gain.setTargetAtTime).toHaveBeenCalledWith(0, 1, .012);
     manager.setVolumes({sound:0});
     manager.playBowlingRoll(event);
+    expect(connect).toHaveBeenCalledTimes(1);
+});
+
+test('spectator bowling roll uses the FX bus, attenuates and stops on a scene change', () => {
+    const {manager} = setup();
+    const scene = {id: 1339}, other = {id: 1184};
+    const map = {mapId:'duckville',isLoaded:true,getCurrentScene:point => point.gridX > 0 ? scene : other};
+    Object.assign(manager.game, {started:true,map});
+    manager.ambientMap = map;
+    const voice = {source:{stop:jest.fn(),disconnect:jest.fn()}, gain:{gain:{setTargetAtTime:jest.fn()},disconnect:jest.fn()}};
+    manager.soundscape.context = {state:'running',currentTime:1,
+        createBuffer:(channels,length) => {
+            const data = new Float32Array(length);
+            return {getChannelData:() => data};
+        }};
+    const connect = manager.soundscape.connect = jest.fn(() => voice);
+    const event = {mask:1023,release:{position:0,angle:11,power:80},source:{x:1,y:1,radius:36,volume:.85}};
+    manager.setVolumes({music:0,sound:.5});
+    manager.playBowlingSpectator(event);
+    expect(connect).toHaveBeenCalledTimes(1);
+    expect(connect.mock.lastCall[1]).toBe(false);
+    expect(connect.mock.lastCall[0].getChannelData(0).some(sample => Math.abs(sample) > .05)).toBe(true);
+    manager.game.player.gridX = 25;
+    manager.updateAmbience();
+    expect(voice.gain.gain.setTargetAtTime.mock.lastCall[0]).toBeGreaterThan(0);
+    expect(voice.gain.gain.setTargetAtTime.mock.lastCall[0]).toBeLessThan(connect.mock.lastCall[2]);
+    manager.game.player.gridX = 0;
+    manager.updateAmbience();
+    expect(voice.source.stop).toHaveBeenCalledWith(1.055);
+    manager.playBowlingImpact({...event,count:9});
+    manager.game.player.gridX = 1;
+    manager.setVolumes({sound:0});
+    manager.playBowlingSpectator(event);
+    manager.playBowlingImpact({...event,count:9});
     expect(connect).toHaveBeenCalledTimes(1);
 });
