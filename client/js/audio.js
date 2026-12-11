@@ -18,7 +18,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds'], 
             this.musicPlayer = new MusicPlayer();
             this.streamMusic = new MusicPlayer();
             this.areas = [];
-            this.volumes = {music: 1, sound: 1, ambient: 1};
+            this.volumes = {music: 1, sound: 1, ambient: 1, piano: 1};
             this.outputVolumes = {};
             this.setVolumes(this.volumes);
             this.musicNames = [
@@ -70,12 +70,18 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds'], 
                 if (Number.isFinite(values[key])) this.volumes[key] = Math.max(0, Math.min(1, values[key]));
                 this.outputVolumes[key] = this.volumes[key] * BASE_MIX[key];
             }
-            this.musicPlayer.setVolume(this.outputVolumes.music);
-            this.streamMusic.setVolume(this.outputVolumes.music);
+            if (Number.isFinite(values.piano)) this.volumes.piano = Math.max(0, Math.min(1, values.piano));
+            this.setMusicDucking(this.musicDucking ?? 1);
             this.soundscape.setVolumes(this.outputVolumes.sound, this.outputVolumes.ambient);
             for (const channels of Object.values(this.sounds)) for (const sound of channels || []) sound.volume = this.outputVolumes.sound;
             for (const sound of Object.values(this.soundEffects)) sound.volume?.(this.outputVolumes.sound);
             if (this.impactGain) this.impactGain.gain.value = this.enabled ? this.outputVolumes.sound : 0;
+        },
+
+        setMusicDucking: function (level) {
+            this.musicDucking = level;
+            this.musicPlayer.setVolume(this.outputVolumes.music * level);
+            this.streamMusic.setVolume(this.outputVolumes.music * level);
         },
 
         disable: function () {

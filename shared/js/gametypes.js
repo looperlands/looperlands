@@ -73,7 +73,8 @@ Types = {
         AVATAR_APPEARANCE: 70,
         FISHING_CATCH: 71,
         TURTLE_SURF: 72,
-        BEACH_WAVES: 73
+        BEACH_WAVES: 73,
+        PIANO: 75
     },
 
     Entities: {

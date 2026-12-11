@@ -60,6 +60,11 @@ const MINIGAME_MENU =
  MINIGAME LOADER
 ****************/
 async function loadMinigame(minigame, app, options = {}) {
+    if (minigame === 'piano') {
+        if (!app.piano) throw new Error('The grand piano is unavailable.');
+        $("#minigameprompt").removeClass("active").off();
+        return app.piano.open(options);
+    }
     if (minigame === 'turtlesurfer') {
         if (!app.turtleSurfer) throw new Error('The turtle is unavailable.');
         $("#minigameprompt").removeClass("active").off();

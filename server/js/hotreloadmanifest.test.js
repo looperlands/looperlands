@@ -56,7 +56,7 @@ test('the artifact exports only allowed source bodies and verifies their content
 test('rebuilding the same release ignores timestamp-based client cache metadata but rejects changed assets', () => {
     const {clientFingerprint, recordClientBuild} = require('../../bin/mapmaker-client');
     const {HotReload} = require('./hotreload');
-    for (const relative of ['bin/mapmaker-client.js', 'shared/js/placedfxconfig.js', 'shared/js/pixelfxcatalog.js', 'shared/js/mapmakerentities.json']) {
+    for (const relative of ['bin/mapmaker-client.js', 'shared/js/placedfxconfig.js', 'shared/js/pixelfxcatalog.js', 'shared/js/piano.js', 'shared/js/mapmakerentities.json']) {
         fs.writeFileSync(path.join(root, relative), 'build input');
     }
     fs.cpSync(path.join(root, 'client'), path.join(root, 'client-build'), {recursive: true});
