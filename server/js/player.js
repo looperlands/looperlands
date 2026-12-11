@@ -129,6 +129,7 @@ module.exports = Player = Character.extend({
         }
 
         if (action === Types.Messages.TURTLE_SURF) return TurtleSurfer.command(self, message[1], platformClient);
+        if (action === Types.Messages.DARTS) return self.server.darts?.command(self, message, platformClient);
         if (self.turtleRide && ![Types.Messages.WHO, Types.Messages.ZONE, Types.Messages.HURT,
             Types.Messages.CHAT, Types.Messages.CHAT_SEND, Types.Messages.CHAT_SYNC].includes(action)) return;
 
@@ -701,6 +702,7 @@ module.exports = Player = Character.extend({
         if (self.disconnected) return;
         self.disconnected = true;
         self.server.beachWaves?.forgetPlayer(self);
+        self.server.darts?.disconnect(self);
         cancelFishing(self);
         delete self.pendingCompanionFollow;
         self.server.server.clientReloads?.disconnected(self);

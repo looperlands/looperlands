@@ -7,9 +7,10 @@ const server = startWorldPreview({name: 'ufo-chase', port, page, maps: ['duckvil
 // Give successive pool playtesters different avatars and approach tiles so both
 // can reach the table while the first Looper stands at the rail.
 let poolVisits = 0;
+let dartsVisits = 0;
 // The pinball cabinets have a walkable approach immediately to their left.
 const pinballApproaches = {'/pinball/dragonforge': 114, '/pinball/lunaria-orbit': 116, '/pinball/nexus-undertow': 118};
-server.app.get([page, '/penguin-glide', '/pocket-pool', ...Object.keys(pinballApproaches)], async (req, res) => {
+server.app.get([page, '/penguin-glide', '/pocket-pool', '/darts', ...Object.keys(pinballApproaches)], async (req, res) => {
     try {
         const base = process.env.APP_URL;
         const catalog = await fetch(base + '/local/api/catalog');
@@ -17,6 +18,12 @@ server.app.get([page, '/penguin-glide', '/pocket-pool', ...Object.keys(pinballAp
         const {defaults, avatars} = await catalog.json();
         let player = {...defaults, mapId: 'duckville', x: req.path === '/penguin-glide' ? 95 : 97, y: 139, title: 'Arcade explorer'};
         if (pinballApproaches[req.path]) player = {...player, x: pinballApproaches[req.path], y: 138};
+        if (req.path === '/darts') {
+            const visit = dartsVisits++;
+            player = {...player, walletId: '0x' + require('crypto').randomBytes(20).toString('hex'),
+                nftId: avatars[visit % avatars.length].nftId, x: 137 + visit % 2, y: 138 - Math.floor(visit / 2) % 3,
+                title: 'Darts player ' + (visit + 1)};
+        }
         if (req.path === '/pocket-pool') {
             const visit = poolVisits++;
             const walletId = '0x' + require('crypto').randomBytes(20).toString('hex');

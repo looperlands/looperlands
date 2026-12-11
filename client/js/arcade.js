@@ -73,6 +73,7 @@
     }
 
     const cabinets = {
+        darts: {title: 'Nexus Darts', credit: 'DUCKVILLE', avatar: true, boards: ['darts.nexus-nine']},
         spaceowls: {title: 'Space Owls', credit: 'M88N LABS × LOOPERLANDS', avatar: true, boards: ['spaceowls.classic']},
         pocketpool: {title: 'Pocket Pool', credit: 'DUCKVILLE', avatar: false, boards: ['pocketpool.solo', 'pocketpool.cpu', 'pocketpool.duel']}
     };
@@ -107,7 +108,8 @@
         previous.children.forEach(([child]) => { child.hidden = true; });
         container.className = 'active clickable ll-arcade-open';
         container.removeAttribute('style');
-        const transition = dissolveAvatar(game);
+        const darts = cabinetId === 'darts';
+        const transition = darts ? {duration: 0, finish() {}} : dissolveAvatar(game);
         if (transition.duration) {
             container.classList.add('ll-arcade-entering');
             container.style.opacity = '0';
@@ -147,6 +149,7 @@
         const close = (settings = {}) => {
             if (closed) return;
             closed = true;
+            if (darts) sendDarts({action: 'leave'});
             for (const board of sessions.keys()) highscores.close?.(board);
             clearTimeout(timeout);
             clearTimeout(entryTimer);
@@ -183,8 +186,22 @@
                 frame.contentWindow.postMessage({channel: 'looper-arcade-v1', type: 'focus-entry', last: event.shiftKey}, window.location.origin);
             }
         }
+        function sendDarts({action, revision = 0, x = 0, y = 0, held = 0}) {
+            game.client.sendMessage([Types.Messages.DARTS, action, revision, x, y, held]);
+        }
+        function receiveDarts(state) {
+            const actorId = state.actors?.[state.game?.pending[0]];
+            const actor = actorId && game.getEntityById(actorId);
+            let avatar;
+            if (actor && actor !== game.player) {
+                // A nearby player may still be loading their sprite when a turn begins.
+                try { avatar = avatarContext({player: actor}, document.baseURI).avatar; } catch {}
+            }
+            frame.contentWindow.postMessage({channel: 'looper-arcade-v1', type: 'darts', state, avatar}, window.location.origin);
+        }
         function onMessage(event) {
             if (!isGuestMessage(event, frame, window.location.origin)) return;
+            if (darts && event.data.type === 'darts') return sendDarts(event.data);
             // Older Space Owls guests omit the board because the cabinet has only one.
             const board = event.data.board ?? (cabinet.boards.length === 1 ? cabinet.boards[0] : null);
             const scores = sessions.get(board);
@@ -199,7 +216,7 @@
                 status.textContent = 'Your avatar could not load. Return to the world and try again.';
             } else if (event.data.type === 'close') close();
             else if (event.data.type === 'focus-exit') closeButton.focus();
-            else if (event.data.type === 'start-run') scores?.start(event.data.play);
+            else if (event.data.type === 'start-run' && !darts) scores?.start(event.data.play);
             else if (event.data.type === 'open-highscores') scores?.open(() => !closed);
             else if (event.data.type === 'result') {
                 const {score, level} = event.data;
@@ -220,7 +237,7 @@
         window.addEventListener('message', onMessage);
         document.addEventListener('keydown', onKey, true);
         closeButton.focus();
-        active = game.arcadeSession = {close};
+        active = game.arcadeSession = darts ? {close, blocksWorldGamepad: true, receiveDarts} : {close};
         return active;
     }
     const api = {open, avatarContext, isGuestMessage, dissolveAvatar, scoreSession};

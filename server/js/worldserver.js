@@ -269,6 +269,7 @@ module.exports = World = cls.Class.extend({
                 area.offset = a.offset;
                 area.delay = a.delay;
                 self.triggerAreas[a.id] = area;
+                if (a.minigame === 'darts') self.darts = new (require('../apps/darts'))(self, a);
             });
 
             // Spawn static chests
@@ -310,6 +311,7 @@ module.exports = World = cls.Class.extend({
         var updateCount = 0;
 
         setInterval(function () {
+            self.darts?.tick();
             if (self.getPlayerCount() < 1) {
                 return;
             }

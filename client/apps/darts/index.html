@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Nexus Darts · Duckville</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="darts.css">
+</head>
+<body>
+<main>
+    <header>
+        <h1>Nexus <em>Darts</em></h1>
+        <nav aria-label="Cabinet">
+            <button id="scores" hidden>Highscores</button>
+            <button id="sound" aria-pressed="true">Sound on</button>
+            <button id="help" aria-label="How to play">?</button>
+        </nav>
+    </header>
+    <section id="stage">
+        <div id="lane">
+            <canvas id="board" width="900" height="900" tabindex="0" aria-label="Dartboard. Tap or drag to aim, or use the arrows. Hold Space and release on gold, or press twice."></canvas>
+            <div id="line"><canvas id="looper" width="64" height="64" aria-hidden="true"></canvas></div>
+        </div>
+        <section id="slate" aria-label="Scorecard">
+            <div id="modes">
+                <button id="solo" aria-pressed="true">Nexus Nine</button>
+                <button id="duel" aria-pressed="false">301 <small>2–4P</small></button>
+            </div>
+            <div id="summary">
+                <div><span id="who">Called target</span><strong id="call">20</strong></div>
+                <div class="total"><span id="progress">Dart 1 / 9</span><strong id="score">0</strong><small id="limit"> / 501</small></div>
+            </div>
+            <div id="ledger"></div>
+            <div id="release">
+                <div class="labels"><span id="aim">Aim</span><span id="cue">Release on gold</span></div>
+                <div id="meter"><i></i><b></b></div>
+            </div>
+            <div id="status" role="status" aria-atomic="true"></div>
+            <div id="actions">
+                <button id="draw" class="primary" disabled>Loading…</button>
+                <button id="main" class="primary" hidden></button>
+                <button id="back" hidden></button>
+            </div>
+            <div id="instructions">Drag to aim · Hold or tap twice to throw</div>
+        </section>
+    </section>
+</main>
+<dialog aria-labelledby="guide">
+    <h2 id="guide">How to play</h2>
+    <p>Tap or drag on the board to aim. Arrow keys or a stick make fine adjustments. Hold Shift for bigger steps.</p>
+    <p>Hold the draw button, Space or gamepad A. Release when the moving ring meets the gold circle. Two quick presses work too. You can adjust the sight during the draw.</p>
+    <p><b>Nexus Nine</b> gives you three darts each at 20, 19 and bull. Only the called target counts. The thin middle band triples, the outer rim doubles. Bulls pay 25 or 50. A perfect card scores 501.</p>
+    <p><b>301</b> starts with a closest-to-bull contest. Take three darts in 30 seconds. Reach zero on a double or inner bull. Going below zero, leaving one or finishing on a single or triple busts the visit and restores your score.</p>
+    <p>Lowest score after eight visits wins. Tied leaders play for closest bull until one wins. The opener rotates on a rematch.</p>
+    <form method="dialog"><button class="primary">Got it</button></form>
+</dialog>
+<script src="../arcade-bridge.js"></script>
+<script src="rules.js"></script>
+<script src="board.js"></script>
+<script src="play.js"></script>
+</body>
+</html>

@@ -15,14 +15,17 @@ window.LooperArcadeGuest = (() => {
         return [...document.querySelectorAll('button, a, input')].filter(node => node.getClientRects().length && !node.disabled);
     }
     let scoreStatusHandler;
+    let dartsHandler;
     window.addEventListener('message', event => {
         if (!embedded || event.origin !== window.location.origin || event.source !== window.parent || event.data?.channel !== channel) return;
         if (event.data.type === 'score-status') scoreStatusHandler?.(event.data);
+        if (event.data.type === 'darts') dartsHandler?.(event.data.state, event.data.avatar);
         if (event.data.type !== 'focus-entry') return;
         const controls = focusableControls();
         (event.data.last ? controls.at(-1) : controls[0])?.focus();
     });
     window.addEventListener('keydown', event => {
+        if (event.target.closest?.('dialog[open]')) return;
         if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); close(); }
         if (embedded && event.key === 'Tab') {
             const nodes = focusableControls();
@@ -47,5 +50,6 @@ window.LooperArcadeGuest = (() => {
             send('ready');
         });
     }
-    return {connect, send, close, onScoreStatus(handler) { scoreStatusHandler = handler; }};
+    return {connect, send, close, onScoreStatus(handler) { scoreStatusHandler = handler; },
+        onDarts(handler) { dartsHandler = handler; }};
 })();
