@@ -5,9 +5,10 @@
     const id = 'outer-arcade-fx';
     const effects = new WeakMap();
     const duration = {
-        penguinglide: {solve: 670},
         spaceowls: {flyby: 640, pickup: 470, wave: 600}
     };
+
+    duration.penguinglide = {solve: 670};
 
     function cue(game, cabinet, type, level) {
         const {player, map, renderer, currentTime} = game;
