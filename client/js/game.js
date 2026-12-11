@@ -1,11 +1,11 @@
 define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animation', 'sprite', 'tile',
         'warrior', 'gameclient', 'audio', 'updater', 'transition', 'combatfeedback', 'toolimpactfeedback',
         'item', 'mob', 'npc', 'player', 'character', 'chest', 'mobs', 'exceptions', 'fieldeffect', 'config', 'float', 'projectile', 'tileactions',
-        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'dartsfeedback', 'pinball-room-audio', '../../shared/js/tilevisibility', '../../shared/js/gametypes', '../../shared/js/altnames'],
+        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', '../../shared/js/tilevisibility', '../../shared/js/gametypes', '../../shared/js/altnames'],
 
     function (FootstepFeedback, InfoManager, BubbleManager, Renderer, Mapx, Animation, Sprite, AnimatedTile,
               Warrior, GameClient, AudioManager, Updater, Transition, CombatFeedback, ToolImpactFeedback,
-              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, DartsFeedback, PinballRoomAudio, TileVisibility) {
+              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, DartsFeedback, playDartsRoomSound, PinballRoomAudio, TileVisibility) {
         const vendingMachineLakes = new Set(['m88nDreamPond3', 'mrmchipmachine', 'mrmsodamachine']);
 
         var Game = Class.extend({
@@ -7464,6 +7464,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     else self.arcadeSession?.receiveBowling?.(event);
                 };
                 this.client.dartsState = state => {
+                    if (state.roomSound) return playDartsRoomSound(self, state.roomSound);
                     if (!state.floor) return self.arcadeSession?.receiveDarts?.(state);
                     if (!self.dartsBoard) return;
                     const {impact, ...floor} = state.floor;
