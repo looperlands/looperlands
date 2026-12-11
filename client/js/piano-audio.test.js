@@ -62,3 +62,83 @@ test('a removed Beginner note is played automatically for the pianist and a list
     expert.sync('song', 6, omitted.at-15, [], 'expert');
     expect(expert.voices.every(voice => voice.kind !== 'lead')).toBe(true);
 });
+
+function arcadePiano() {
+    const Piano = require('../../shared/js/piano');
+    let Audio, NexusPiano;
+    const context = {state: 'running', currentTime: 10};
+    const performance = {now: () => 100000};
+    const timers = {setInterval: jest.fn(), clearInterval: jest.fn()};
+    vm.runInNewContext(fs.readFileSync(require.resolve('./piano-audio'), 'utf8'), {
+        define: (_, factory) => { Audio = factory(Piano, Difficulty); }, performance, ...timers
+    });
+    vm.runInNewContext(fs.readFileSync(require.resolve('./nexuspiano'), 'utf8'), {
+        define: (_, factory) => { NexusPiano = factory(Piano, Audio); }
+    });
+
+    const audioManager = {
+        enabled: true, musicDucking: 1, volumes: {sound: 1, piano: .75, music: 1},
+        soundscape: {context},
+        setMusicDucking(value) { this.musicDucking = value; }
+    };
+    const player = {gridX: 5, gridY: 6};
+    const game = {player, audioManager, map: {getCurrentScene: () => ({contains: p => p.gridY === 6})}};
+    const piano = new NexusPiano(game, {x: 5, y: 6, width: 1});
+    piano.view = {sync: jest.fn()};
+    const {audio} = piano;
+    audio.context = context;
+    audio.bus = {gain: {setTargetAtTime: jest.fn()}};
+    audio.prepare = () => context;
+    audio.voice = jest.fn();
+    const gain = () => audio.bus.gain.setTargetAtTime.mock.lastCall[0];
+    const sync = own => piano.receive({type: 'sync', own, mode: 'song', song: 0, elapsed: 150, notes: []});
+    return {piano, audioManager, player, gain, sync};
+}
+
+test('streamed piano notes and accompaniment follow Sound Effects without depending on Music', () => {
+    const {piano, audioManager, gain, sync} = arcadePiano();
+    sync(false);
+    piano.receive({type: 'on', pitch: 60, at: 100});
+    expect(piano.audio.voice).toHaveBeenCalledWith('lead', 60, 100);
+    expect(piano.audio.voice).toHaveBeenCalledWith('bass', expect.any(Number), 0, expect.any(Number));
+    const full = .68 * .75;
+    expect(gain()).toBeCloseTo(full);
+
+    audioManager.volumes.music = 0;
+    piano.audio.tick();
+    expect(gain()).toBeCloseTo(full);
+
+    audioManager.volumes.sound = .25;
+    piano.audio.tick();
+    expect(gain()).toBeCloseTo(full * .25);
+    expect(audioManager.musicDucking).toBe(.16);
+
+    audioManager.volumes.sound = 0;
+    piano.audio.tick();
+    expect(gain()).toBe(0);
+    expect(audioManager.musicDucking).toBe(1);
+});
+
+test('Room piano, master mute and leaving the arcade still silence streamed notes', () => {
+    const {piano, audioManager, player, gain, sync} = arcadePiano();
+    sync(false);
+    audioManager.volumes.piano = 0;
+    piano.audio.tick();
+    expect(gain()).toBe(0);
+    audioManager.volumes.piano = 1;
+    audioManager.enabled = false;
+    piano.audio.tick();
+    expect(gain()).toBe(0);
+    audioManager.enabled = true;
+    player.gridY = 7;
+    piano.audio.tick();
+    expect(gain()).toBe(0);
+});
+
+test('the performer keeps their existing Room piano level independent of Music and Sound Effects', () => {
+    const {audioManager, gain, sync} = arcadePiano();
+    audioManager.volumes.sound = 0;
+    audioManager.volumes.music = 0;
+    sync(true);
+    expect(gain()).toBeCloseTo(.68 * .75);
+});

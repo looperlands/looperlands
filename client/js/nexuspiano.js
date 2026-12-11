@@ -9,8 +9,10 @@ define(['../../shared/js/piano', 'piano-audio', 'piano-view'], function (Piano, 
             const {player, audioManager} = this.game;
             const volume = audioManager?.enabled && !player.isDead && this.scene?.contains(player) ? (audioManager.volumes.piano ?? 1) : 0;
             const distance = Math.hypot(player.gridX - this.bench.x - (this.bench.width-1)/2, player.gridY - this.bench.y);
+            // The performer keeps the room-piano level; listeners also follow Sound Effects.
+            const effects = audioManager?.volumes.sound ?? 1;
             // Even the opposite wall is in earshot. Stepping through the door silences the grand.
-            const gain = volume * (this.own ? 1 : Math.max(.32, 1 - distance * .034));
+            const gain = volume * (this.own ? 1 : effects * Math.max(.32, 1 - distance * .034));
             const duck = gain > 0 && this.playing ? .16 : 1;
             if (audioManager && (audioManager.musicDucking ?? 1) !== duck) audioManager.setMusicDucking(duck);
             return .68 * gain;
