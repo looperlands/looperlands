@@ -5,7 +5,8 @@
     const id = 'outer-arcade-fx';
     const effects = new WeakMap();
     const duration = {
-        spaceowls: {flyby: 640, pickup: 470, wave: 600}
+        spaceowls: {flyby: 640, pickup: 470, wave: 600},
+        ufochase: {capture: 580}
     };
 
     function cue(game, cabinet, type, level) {

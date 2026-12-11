@@ -29,6 +29,20 @@
         }
     }
 
+    const ufo = ['...11...', '..1221..', '11333311', '13444431', '..1111..'];
+    const ufoPalette = {'1': '#173a4a', '2': '#c1eaff', '3': '#639bd6', '4': '#9df8f2'};
+
+    function drawUfo(ctx, progress, x, y, scale, reduced) {
+        const rise = reduced ? 0 : Math.round(progress * 6);
+        pixels(ctx, ufo, ufoPalette, x - 4 * scale, y - (5 + rise) * scale, scale);
+        ctx.fillStyle = '#9bfff2';
+        const length = reduced ? 4 : Math.max(1, Math.round(7 * (1 - progress)));
+        for (let dy = 0; dy < length; dy += 2) {
+            const spread = Math.round(dy / 2);
+            ctx.fillRect(x - spread * scale, y + (dy - rise) * scale, (spread * 2 + 1) * scale, scale);
+        }
+    }
+
     function draw(ctx, cues, view) {
         for (const cue of cues) {
             const age = view.healthTime - cue.at;
@@ -38,6 +52,7 @@
             if (x + 24 * view.scale < 0 || x - 24 * view.scale > ctx.canvas.width ||
                 y + 16 * view.scale < 0 || y - 16 * view.scale > ctx.canvas.height) continue;
             if (cue.kind === 'spaceowls') drawOwl(ctx, cue, age / cue.duration, x, y, view.scale, view.reducedMotion);
+            if (cue.kind === 'ufochase') drawUfo(ctx, age / cue.duration, x, y, view.scale, view.reducedMotion);
         }
     }
     return {layer: 'foreground', draw};

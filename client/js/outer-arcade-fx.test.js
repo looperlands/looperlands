@@ -48,3 +48,16 @@ test('draws crisp grounded pixels only in scene and unexpired; reduced motion us
     expect(frame({healthTime:1110})).not.toEqual(frame({healthTime:1500}));
     expect(frame({healthTime:1110,reducedMotion:true})).toEqual(frame({healthTime:1500,reducedMotion:true}));
 });
+
+test('UFO capture draws a tractor beam at the UFO cabinet, not at Space Owls', () => {
+    const world = game();
+    world.map.triggers[1331] = {x:97,y:138,minigame:'ufochase',promptAnchor:{x:97.5,y:137}};
+    cue(world, 1190, 'capture', 2);
+    expect(world.renderer.setExtensionData).not.toHaveBeenCalled();
+    cue(world, 1331, 'capture', 2);
+    const [, cues] = world.renderer.setExtensionData.mock.lastCall;
+    expect(cues[0]).toMatchObject({kind:'ufochase',x:1560,duration:580});
+    const ctx = {canvas:{width:500,height:300},fillRect:jest.fn()};
+    draw(ctx, cues, {scale:1, cameraX:1500,cameraY:2100,healthTime:1150,sceneId:1184,reducedMotion:true});
+    expect(ctx.fillRect).toHaveBeenCalledWith(60,88,1,1);
+});
