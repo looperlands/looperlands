@@ -19,15 +19,17 @@ function fixture() {
 test('a cabinet cue reaches nearby world players in the same room once and excludes its source', () => {
     const {playerAt, source} = fixture();
     const nearby = playerAt(143, 139);
-    const excluded = [source, playerAt(133, 137), playerAt(139, 137), playerAt(145, 146),
+    const farSameRoom = playerAt(155, 146);
+    const excluded = [source, playerAt(139, 137),
         playerAt(142, 139, {isDead: true}), playerAt(142, 139, {disconnected: true}),
         playerAt(142, 139, {isBot: () => true})];
     relayPinballCue(source, 1358, 'launch', 0, 1000);
-    relayPinballCue(source, 1358, 'bumper', 2, 1100);
+    relayPinballCue(source, 1358, 'target', 2, 1100);
     expect(nearby.send.mock.calls).toEqual([[[Messages.PINBALL_CUE, 1358, 'launch', 0]]]);
     relayPinballCue(source, 1358, 'target', 4, 1150);
     expect(nearby.send).toHaveBeenLastCalledWith([Messages.PINBALL_CUE, 1358, 'target', 4]);
     expect(nearby.send).toHaveBeenCalledTimes(2);
+    expect(farSameRoom.send.mock.calls).toEqual(nearby.send.mock.calls);
     excluded.forEach(player => expect(player.send).not.toHaveBeenCalled());
 });
 
@@ -42,4 +44,16 @@ test('relay requires a known cue, a player at a pinball trigger and the Duckvill
     world.id = 'world_m88n2';
     relayPinballCue(source, 1358, 'launch', 0, 2000);
     expect(nearby.send).not.toHaveBeenCalled();
+});
+
+test('manual flipper, ball contact and bumper have independent bounded room streams', () => {
+    const {playerAt, source} = fixture();
+    const listener = playerAt(143, 139);
+    for (const [type, time] of [['launch', 1000], ['bumper', 1001], ['flipper', 1002],
+        ['flip-hit', 1003], ['button', 1004], ['bumper', 1005], ['flipper', 1006],
+        ['flip-hit', 1007], ['bumper', 1151]]) {
+        relayPinballCue(source, 1358, type, 0, time);
+    }
+    expect(listener.send.mock.calls.map(([[, , type]]) => type))
+        .toEqual(['launch', 'bumper', 'flipper', 'flip-hit', 'bumper']);
 });

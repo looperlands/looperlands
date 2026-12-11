@@ -293,8 +293,11 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio', '..
                 if (this.cabinetId === undefined || this.game.arcadeSession !== this) return;
                 const note = index % 5;
                 const now = performance.now();
-                if (!cues.validCue(type, note) || now < (this.nextCueAt ?? 0)) return;
-                this.nextCueAt = now + cues.interval;
+                if (!cues.validCue(type, note)) return;
+                const group = cues.cueGroup(type);
+                this.cueCooldowns ??= new Map();
+                if (now < (this.cueCooldowns.get(group) ?? 0)) return;
+                this.cueCooldowns.set(group, now + cues.interval);
                 this.game.client?.sendMessage([Types.Messages.PINBALL_CUE, this.cabinetId, type, note]);
             }
 

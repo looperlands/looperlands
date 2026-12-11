@@ -1,5 +1,5 @@
 const {Messages} = require('../../shared/js/gametypes');
-const {radius, interval, validCue} = require('../../shared/js/pinball-cues');
+const {interval, validCue, cueGroup} = require('../../shared/js/pinball-cues');
 const {PINBALL_TABLES} = require('../../client/js/pinball-tables');
 
 const nextCueAt = new WeakMap();
@@ -19,13 +19,16 @@ module.exports = function relayPinballCue(player, cabinetId, type, note, now = D
         player.y < cabinet.y || player.y >= cabinet.y + cabinet.h) return;
 
     const room = world.map.getSceneAt(cabinet.x, cabinet.y);
-    if (!room || now < (nextCueAt.get(cabinet) ?? 0)) return;
-    nextCueAt.set(cabinet, now + interval);
+    if (!room) return;
+    let cooldowns = nextCueAt.get(cabinet);
+    if (!cooldowns) nextCueAt.set(cabinet, cooldowns = new Map());
+    const group = cueGroup(type);
+    if (now < (cooldowns.get(group) ?? 0)) return;
+    cooldowns.set(group, now + interval);
 
     const message = [Messages.PINBALL_CUE, cabinetId, type, note];
     for (const listener of Object.values(world.players)) {
         if (listener !== player && present(listener) &&
-            Math.hypot(listener.x - cabinet.x, listener.y - cabinet.y) < radius &&
             world.map.getSceneAt(listener.x, listener.y) === room) {
             listener.send(message);
         }
