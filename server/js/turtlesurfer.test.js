@@ -81,7 +81,7 @@ test('mount requires the berth and finishes at a walkable dock tile on dismount 
     Ride.command(player,'leave');
     Ride.tick(player,time+400);
     expect(platform.recordMinigameScore.mock.calls).toEqual([
-        ['turtlesurfer.precision',expect.stringMatching(/^[0-9a-f-]{36}$/),player.nftId,run.score]
+        ['turtlesurfer.precision',expect.stringMatching(/^[0-9a-f-]{36}$/),player.nftId,run.score,player.walletId]
     ]);
 
     expect(player).toMatchObject({x:39,y:274,turtleRide:null});

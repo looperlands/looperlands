@@ -1,3 +1,4 @@
+const {sendRecordReceipt} = require('../js/minigamerecordreceipt');
 const {randomUUID} = require('node:crypto');
 const TableChat = require('./tablechat');
 const Rules = require('../../client/apps/bowling/rules');
@@ -52,7 +53,7 @@ class BowlingLane {
             this.seats.push(player);
             this.game = (action === 'solo' || this.seats.length === 2) ? Rules.create(this.seats.length) : null;
             this.ranked = action === 'solo' && player.nftId && typeof platform?.recordMinigameScore === 'function'
-                ? {id:randomUUID(), nftId:player.nftId, platform} : null;
+                ? {id:randomUUID(), nftId:player.nftId, wallet:player.walletId, platform} : null;
             this.deadline = now + 120000;
             this.revision++;
             return this.publish();
@@ -70,14 +71,16 @@ class BowlingLane {
         this.spectatorCue({type:'spectator-roll', ...shot});
     }
     async saveScore(player, ranked, value, revision) {
-        let status = 'saved';
+        let status = 'saved', receipt;
         try {
-            await ranked.platform.recordMinigameScore(bowlingBoard, ranked.id, ranked.nftId, value);
+            receipt = await ranked.platform.recordMinigameScore(bowlingBoard, ranked.id, ranked.nftId, value, ranked.wallet);
         } catch (error) {
             status = 'unavailable';
             console.warn('Bowling score delivery failed:', error.message);
         }
-        if (this.ranked === ranked && this.present(player)) this.send(player, {type:'score-status', revision, status});
+        if (this.ranked !== ranked || !this.present(player)) return;
+        this.send(player, {type:'score-status', revision, status});
+        sendRecordReceipt(player, bowlingBoard, ranked.id, value, receipt);
     }
     spectatorCue(event) {
         // Map authoring can replace scene objects without recreating the lane.
