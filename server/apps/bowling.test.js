@@ -1,0 +1,95 @@
+global.Types = {};
+const Lane = require('./bowling');
+const rules = require('../../client/apps/bowling/rules');
+const Types = require('../../shared/js/gametypes');
+
+function play(rolls) {
+    const game = rules.create(1);
+    for (const n of rolls) {
+        let mask = game.mask;
+        for (let i = 0; i < n; i++) {
+            expect(mask).not.toBe(0);
+            mask &= mask - 1;
+        }
+        rules.record(game,mask);
+    }
+    return game;
+}
+test.each([
+    [Array(12).fill(10), 300], [Array(21).fill(5), 150], [Array(20).fill(0),0],
+    [[...Array(18).fill(0),10,7,3],20], [[...Array(18).fill(0),8,2,10],20],
+    [[...Array(18).fill(0),10,0,7],17]
+])('ten frames and tenth-frame bonus racks', (rolls, total) => {
+    const game = play(rolls);
+    expect(game.done).toBe(true);
+    expect(game.cards[0]).toHaveLength(10);
+    expect(rules.scores(game.cards[0]).at(-1)).toBe(total);
+});
+test('pending bonuses and a partially standing rack survive the first ball', () => {
+    expect(rules.scores([[10],[4]])).toEqual([]);
+    expect(rules.scores([[10],[4,3]])).toEqual([17,24]);
+    expect(rules.scores([[3,7],[]])).toEqual([]);
+    const game = play([4]);
+    expect(rules.count(game.mask)).toBe(6);
+    const strikeOnFullRack = {position:-40,angle:20,power:80};
+    const next = rules.simulate(game.mask,strikeOnFullRack,true);
+    expect(next.frames[0].pins.filter(Boolean)).toHaveLength(6);
+    expect(next.remaining & ~game.mask).toBe(0);
+});
+function fixture() {
+    let now = 1000;
+    const scene = {x:125,y:133,w:26,h:18}, world = {players:{}, map:{getSceneAt:(x,y) => x >= 125 && y >= 133 ? scene : undefined}};
+    const lane = new Lane(world,{x:128,y:143,w:2,h:1},() => now);
+    function visitor(id,x,y) {
+        const events = [];
+        return world.players[id] = {id, name:id, x,y,events,isBot:() => false,send:([opcode,event]) => {
+            expect(opcode).toBe(Types.Messages.BOWLING);
+            events.push(JSON.parse(JSON.stringify(event)));
+        }};
+    }
+    const a=visitor('Ada',128,143), b=visitor('Bo',129,143), near=visitor('Spectator',132,144);
+    const far=visitor('Far',149,146), wall=visitor('Other scene',123,138);
+    return {lane,a,b,near,far,wall, advance(ms) {now+=ms;lane.tick();}};
+}
+test('both seats replay one immutable release, share pin state and hear one positional impact with nearby spectators', () => {
+    const {lane,a,b,near,far,wall,advance}=fixture();
+    lane.command(a,'versus');expect(a.events.at(-1).game).toBeNull();
+    lane.command(b,'versus');const revision=lane.revision;
+    lane.command(b,'roll',revision,0,0,100);
+    lane.command(a,'roll',revision,0,0,999);
+    expect(lane.shot).toBeFalsy();
+    lane.command(a,'roll',revision,-40,20,80);
+    const release = a.events.at(-1);
+    expect(b.events.at(-1)).toEqual(release);
+    const first = rules.simulate(release.mask, release.release, true);
+    lane.command(a,'roll',lane.revision,100,100,100);
+    lane.command(a,'steer',lane.revision,100,100,100);
+    lane.command(b,'roll',revision,100,-100,10);
+    const second = rules.simulate(release.mask,b.events.at(-1).release,true);
+    expect(first.frames).toEqual(second.frames);
+    expect(lane.shot.outcome.remaining).toBe(first.remaining);
+    expect(first.remaining).toBe(0);
+    advance(first.impactMs-1);
+    expect(near.events).toEqual([]);
+    advance(1);advance(20);advance(first.duration);
+    const impact = p => p.events.filter(e => e.type === 'impact');
+    for (const p of [a,b,near]) expect(impact(p)).toEqual([{type:'impact',source:lane.source,count:10}]);
+    expect(far.events).toEqual([]);expect(wall.events).toEqual([]);
+    expect(near.events).toHaveLength(1);
+    expect(a.events.at(-1).game).toEqual(b.events.at(-1).game);
+    expect(a.events.at(-1).game).toMatchObject({turn:1,mask:1023,frame:1,cards:[[[10]],[[]]]});
+    lane.command(b,'roll',revision,0,0,100);expect(lane.shot).toBeNull();
+    lane.command(b,'leave');expect(a.events.at(-1).reason).toBe('opponent-left');
+    lane.command(a,'solo');expect(lane.game.cards).toEqual([[[]]]);
+});
+test('a gutter leaves the entire rack, solo occupies one lane and walking away releases it', () => {
+    const {lane,a,b,near,advance}=fixture();
+    lane.command(near,'solo');expect(lane.seats).toHaveLength(0);
+    lane.command(a,'solo');lane.command(b,'versus');
+    expect(b.events.at(-1).type).toBe('busy');
+    lane.command(a,'roll',lane.revision,100,100,100);
+    advance(5000);
+    expect(lane.game).toMatchObject({mask:1023,cards:[[[0]]]});
+    expect(near.events).toEqual([]);
+    a.y++;advance(100);expect(lane.seats).toHaveLength(0);
+});

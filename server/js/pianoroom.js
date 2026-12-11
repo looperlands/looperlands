@@ -1,5 +1,9 @@
-const {songs, Keys, minPitch, maxPitch} = require('../../shared/js/piano');
+const {randomUUID} = require('crypto');
+const {performance} = require('perf_hooks');
+const {songs, Keys, scoreBoard, minPitch, maxPitch} = require('../../shared/js/piano');
+const Performance = require('../../shared/js/piano-performance');
 const Types = require('../../shared/js/gametypes');
+const MAX_SCORE_SYNC_DELAY = 175;
 
 function contains(rect, player) {
     return player.x >= rect.x && player.y >= rect.y && player.x < rect.x + rect.w && player.y < rect.y + rect.h;
@@ -11,7 +15,7 @@ class PianoRoom {
         const room = bench && world.map.getSceneAt(bench.x, bench.y);
         return room ? new PianoRoom(world, bench, room) : null;
     }
-    constructor(world, bench, room, clock = Date.now) {
+    constructor(world, bench, room, clock = () => performance.now()) {
         this.world = world; this.bench = bench; this.room = room; this.clock = clock;
         this.audience = new Set();
         this.queue = new Set();
@@ -23,7 +27,7 @@ class PianoRoom {
     }
     snapshot(player, now) {
         this.send(player, 'sync', {own: player === this.owner, mode: this.mode, song: this.song,
-            elapsed: now - this.origin, notes: Array.from(this.keys.notes.values(), n => ({pitch: n.pitch, at: n.at}))});
+            elapsed: now - this.origin, ...(player === this.owner && this.ranked ? {ranked: true} : {}), notes: Array.from(this.keys.notes.values(), n => ({pitch: n.pitch, at: n.at}))});
     }
     syncAudience(now, refresh = false) {
         for (const p of Object.values(this.world.players)) {
@@ -33,8 +37,8 @@ class PianoRoom {
             } else if (this.audience.delete(p) && !p.disconnected) this.send(p, 'quiet');
         }
     }
-    start(mode, index, now) {
-        this.mode = mode; this.song = index;
+    start(mode, index, now, ranked = null) {
+        this.mode = mode; this.song = index; this.ranked = ranked;
         this.keys = new Keys();
         this.origin = now + (mode === 'song' ? songs[index].countIn : 0);
         this.snapshot(this.owner, now);
@@ -48,7 +52,7 @@ class PianoRoom {
         this.owner = player;
         this.limitFrom = now; this.presses = 0;
         this.waitUntil = this.queue.size ? now + 90000 : 0;
-        this.send(player, 'seat');
+        this.send(player, 'seat', {canRank: !!player.nftId});
         this.start('idle', -1, now);
         if (this.waitUntil) this.send(player, 'waiting', {remaining: 90000});
     }
@@ -57,6 +61,7 @@ class PianoRoom {
         if (!this.owner.disconnected) this.send(this.owner, 'released', {reason});
         for (const p of this.audience) if (!p.disconnected) this.send(p, 'quiet');
         this.owner = null;
+        this.ranked = null;
         this.audience.clear();
         for (const next of this.queue) {
             this.queue.delete(next);
@@ -84,8 +89,8 @@ class PianoRoom {
         }
         if (!this.queue.size) this.waitUntil = 0;
         if (!this.present(this.owner, this.bench)) return this.vacate(now, 'left');
-        if (this.mode === 'song' && now >= this.origin + songs[this.song].duration + 350) {
-            this.send(this.owner, 'finished');
+        if (this.songEnded(now)) {
+            this.finish(now);
             if (this.queue.size) return this.vacate(now, 'next');
             this.start('idle', -1, now);
         } else if (this.mode !== 'song' && this.waitUntil && now >= this.waitUntil) {
@@ -96,7 +101,58 @@ class PianoRoom {
             this.nextAudienceAt = now + 100;
         }
     }
-    command(player, action, value) {
+    songEnded(now) {
+        return this.mode === 'song' && now >= this.origin + songs[this.song].duration + 350 + (this.ranked?.delay ?? 0);
+    }
+    finish(now) {
+        const owner = this.owner, ranked = this.ranked;
+        this.ranked = null;
+        if (!ranked) { this.send(owner, 'finished'); return; }
+        const {id, nftId, platform, judge, board} = ranked;
+        judge.advance(now - this.origin - (ranked.delay ?? 0));
+        const {score, accuracy, best, earned, maximum, streak, groups} = judge;
+        this.send(owner, 'finished', {id, board, score, accuracy, best,
+            perfect: earned === maximum, fullCombo: streak === groups.size});
+        if (!score) {
+            this.send(owner, 'score-result', {id, status: 'empty'});
+            return;
+        }
+        const report = status => { if (!owner.disconnected) this.send(owner, 'score-result', {id, status}); };
+        Promise.resolve().then(() => platform.recordMinigameScore(board, id, nftId, score))
+            .then(receipt => report(receipt?.accepted === true ? 'saved' : 'unavailable'), () => report('unavailable'));
+    }
+    startRanked(player, index, now, platform) {
+        if (!player.nftId || typeof platform?.recordMinigameScore !== 'function') {
+            this.start('song', index, now);
+            return;
+        }
+        this.start('song', index, now, {id: randomUUID(), nftId: player.nftId, platform, board: scoreBoard(index),
+            judge: new Performance(songs[index], undefined, true), lanes: new Map(), started: now});
+    }
+    canPress(now) {
+        if (now - this.limitFrom >= 1000) { this.limitFrom = now; this.presses = 0; }
+        return ++this.presses <= 40;
+    }
+    playRanked(action, lane, now, at, sound) {
+        if (!Number.isInteger(lane) || lane < 0 || lane > 3) return;
+        const {judge, lanes} = this.ranked;
+        if (!['lane-up', 'lane-down'].includes(action)) return;
+        this.ranked.delay ??= 0;
+        const judgedAt = at - this.ranked.delay;
+        if (action === 'lane-up') {
+            const note = lanes.get(lane);
+            if (!note) return;
+            lanes.delete(lane);
+            judge.lift(note.heldNote, judgedAt);
+            if (![...lanes.values()].some(other => other.pitch === note.pitch)) this.keys.lift(note.pitch, sound);
+        } else if (action === 'lane-down' && !lanes.has(lane) && this.canPress(now)) {
+            const note = judge.strike(lane, judgedAt);
+            if (!note) return;
+            lanes.set(lane, note);
+            this.keys.press(note.pitch, at, sound);
+        }
+    }
+    command(player, action, value, platform) {
         const now = this.clock();
         if (action === 'leave') {
             if (player === this.owner) this.vacate(now, 'left');
@@ -117,6 +173,7 @@ class PianoRoom {
             return;
         }
         if (player !== this.owner) return;
+        if (this.songEnded(now)) { this.tick(now); return; }
         if (action === 'stop') {
             if (this.mode !== 'idle') {
                 if (this.queue.size) this.vacate(now, 'next');
@@ -126,7 +183,10 @@ class PianoRoom {
         }
         if (this.mode === 'idle') {
             if (action === 'free') this.start('free', -1, now);
-            else if (action === 'song' && Number.isInteger(value) && songs[value]) this.start('song', value, now);
+            else if (Number.isInteger(value) && songs[value]) {
+                if (action === 'song') this.start('song', value, now);
+                if (action === 'ranked-song') this.startRanked(player, value, now, platform);
+            }
             return;
         }
         const at = now - this.origin;
@@ -135,14 +195,19 @@ class PianoRoom {
                 if (this.present(listener, this.room)) this.send(listener, type, {pitch, at});
             }
         };
-        if (action === 'pedal' && this.mode === 'free' && (value === 1 || value === 0)) {
+        if (this.ranked) {
+            if (action === 'score-ready' && value === 0 && this.ranked.delay === undefined) {
+                // The client mirrors the game clock on receipt of sync. Bound the observed round trip
+                // and lock it once, before notes are playable, instead of trusting event timestamps.
+                this.ranked.delay = at < 0 ? Math.min(MAX_SCORE_SYNC_DELAY, now - this.ranked.started) : 0;
+                return;
+            }
+            this.playRanked(action, value, now, at, sound);
+        } else if (action === 'pedal' && this.mode === 'free' && (value === 1 || value === 0)) {
             this.keys.pedal(value === 1, sound);
         } else if (Number.isInteger(value) && value >= minPitch && value <= maxPitch) {
             if (action === 'up') this.keys.lift(value, sound);
-            if (action === 'down') {
-                if (now - this.limitFrom >= 1000) { this.limitFrom = now; this.presses = 0; }
-                if (++this.presses <= 40) this.keys.press(value, at, sound);
-            }
+            if (action === 'down' && this.canPress(now)) this.keys.press(value, at, sound);
         }
     }
 }

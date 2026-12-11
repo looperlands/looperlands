@@ -70,7 +70,9 @@ function setup({safari = true, webAudio = true, howler = true, local = true, mp3
     vm.runInContext(fs.readFileSync(require.resolve('./soundscape'), 'utf8'), sandbox);
     sandbox.define = factory => {sandbox.FishingSounds = factory();};
     vm.runInContext(fs.readFileSync(require.resolve('./fishingsounds'), 'utf8'), sandbox);
-    sandbox.define = (dependencies, factory) => {sandbox.AudioManager = factory(sandbox.Area, sandbox.MusicPlayer, sandbox.AmbientConfig, sandbox.Soundscape, sandbox.FishingSounds);};
+    sandbox.define = factory => {sandbox.BowlingClatter = factory();};
+    vm.runInContext(fs.readFileSync(require.resolve('./bowling-clatter'), 'utf8'), sandbox);
+    sandbox.define = (dependencies, factory) => {sandbox.AudioManager = factory(sandbox.Area, sandbox.MusicPlayer, sandbox.AmbientConfig, sandbox.Soundscape, sandbox.FishingSounds, sandbox.BowlingClatter);};
     vm.runInContext(fs.readFileSync(require.resolve('./audio'), 'utf8'), sandbox);
     const manager = new sandbox.AudioManager({renderer: {mobile}, player: {gridX: 1, gridY: 1}});
     const dispatch = event => documentListeners.get(event)?.forEach(callback => callback());
@@ -499,4 +501,28 @@ test('full sliders reproduce the reference mix across native and Web Audio chann
     expect(manager.musicPlayer.sound.volume).toBe(.13);
     expect(manager.sounds.hit1[0].volume).toBe(0);
     expect(manager.soundscape.ambientVolume).toBe(.44);
+});
+
+test('bowling impacts reach the bowler and attenuate in the world, respecting mute, map and radius', () => {
+    const {manager} = setup();
+    const g = manager.game;
+    Object.assign(g, {started:true, map:{mapId:'duckville'}, minigameLoaded:true});
+    const context = manager.soundscape.context = {state:'running',createBuffer:(channels,length) => {
+        const data = new Float32Array(length);
+        return {getChannelData:() => data};
+    }};
+    const connect = manager.soundscape.connect = jest.fn(() => ({}));
+    const event = {source:{x:1,y:1,radius:16,volume:1},count:8};
+    manager.playBowlingImpact(event);
+    const [buffer,,close] = connect.mock.lastCall;
+    expect(buffer.getChannelData(0).some(v => Math.abs(v) > .2)).toBe(true);
+    g.player.gridX = 9; g.minigameLoaded = false;
+    manager.playBowlingImpact(event);
+    expect(connect.mock.lastCall[2]).toBeLessThan(close);
+    expect(connect.mock.lastCall[2]).toBeGreaterThan(0);
+    g.player.gridX = 17; manager.playBowlingImpact(event);
+    g.player.gridX = 1; g.map.mapId = 'm88n2'; manager.playBowlingImpact(event);
+    g.map.mapId = 'duckville'; manager.enabled = false; manager.playBowlingImpact(event);
+    expect(connect).toHaveBeenCalledTimes(2);
+    expect(context.state).toBe('running');
 });

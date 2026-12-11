@@ -1,6 +1,12 @@
 global.Types = {};
 const PianoRoom = require('./pianoroom');
-const {songs} = require('../../shared/js/piano');
+const {songs, scoreBoard} = require('../../shared/js/piano');
+const {randomUUID} = require('crypto');
+const {mkdtempSync, rmSync} = require('fs');
+const {tmpdir} = require('os');
+const {join} = require('path');
+const {LocalPlatformClient} = require('./localplatformclient');
+const {installMinigameHighscores} = require('./minigamehighscores');
 const Types = require('../../shared/js/gametypes');
 
 function fixture() {
@@ -16,7 +22,7 @@ function fixture() {
         }};
     }
     const a=player(1,bench.x,bench.y), b=player(2,bench.x,bench.y), listener=player(3,128,136), outside=player(4,110,138);
-    const command = (p,op,v=0) => room.command(p,op,v);
+    const command = (p,op,v=0,platform) => room.command(p,op,v,platform);
     function advance(ms) { time += ms; room.tick(); }
     return {room,world,a,b,listener,outside,command,advance};
 }
@@ -114,4 +120,122 @@ test('polyphony is bounded and damping still works after a burst of notes', () =
     expect(room.keys.notes.size).toBe(8); expect(notes(listener).filter(([type])=>type==='on')).toHaveLength(40);
     for(let i=48;i<60;i++) command(a,'up',i);
     expect(room.keys.notes.size).toBe(0);
+});
+
+function playRankedSong({command, advance}, player, platform, delay, syncDelay = 0) {
+    const song = songs[0];
+    command(player, 'sit');
+    command(player, 'ranked-song', 0, platform);
+    advance(syncDelay);
+    command(player, 'score-ready');
+    let elapsed = -song.countIn + syncDelay;
+    for (const note of song.notes) {
+        const at = note.at + delay + syncDelay;
+        advance(at - elapsed);
+        command(player, 'lane-down', note.lane);
+        command(player, 'lane-down', note.lane); // repeated key-down cannot strike another note
+        command(player, 'lane-up', note.lane);
+        elapsed = at;
+    }
+    advance(song.duration + 351 + syncDelay - elapsed);
+    return player.events.findLast(event => event.type === 'finished');
+}
+const settleScore = () => new Promise(resolve => setImmediate(resolve));
+
+test('equal hits produce different scores on the real per-song standings route', async () => {
+    const f = fixture();
+    const {a, b, command, listener, outside, world} = f;
+    Object.assign(a, {nftId: 'precise', walletId: 'a', sessionId: 'session-a'});
+    Object.assign(b, {nftId: 'imprecise', walletId: 'b', sessionId: 'session-b'});
+    const dataDir = mkdtempSync(join(tmpdir(), 'll-piano-scores-'));
+    const platform = new LocalPlatformClient({dataDir});
+    try {
+        const loose = playRankedSong(f, b, platform, 80);
+        await settleScore();
+        command(b, 'leave');
+        const tight = playRankedSong(f, a, platform, 0, 100);
+        await settleScore();
+        expect(tight).toMatchObject({board: scoreBoard(0), accuracy: 100, best: songs[0].notes.length});
+        expect(loose.best).toBe(tight.best);
+        expect(loose.accuracy).toBeLessThan(tight.accuracy);
+        expect(loose.score).toBeLessThan(tight.score);
+        expect(a.events).toContainEqual({type: 'score-result', id: tight.id, status: 'saved'});
+        expect(b.events).toContainEqual({type: 'score-result', id: loose.id, status: 'saved'});
+        expect(notes(listener).filter(([type]) => type === 'on')).toHaveLength(2 * songs[0].notes.length);
+        expect(notes(outside)).toEqual([]);
+        expect(listener.events.some(event => 'board' in event || 'ranked' in event)).toBe(false);
+
+        const routes = new Map();
+        const app = Object.fromEntries(['get', 'post', 'put'].map(method =>
+            [method, (url, handler) => routes.set(method + ' ' + url, handler)]));
+        world.getPlayerById = id => world.players[id];
+        const sessions = new Map([['session-a', {...a, entityId: a.id, mapId: 'duckville'}]]);
+        installMinigameHighscores(app, sessions, () => ({duckville: world}), new LocalPlatformClient({dataDir}));
+        const query = async (method, boardId, more = {}) => {
+            const path = '/session/:sessionId/highscores/:boardId' + ({get:'', post:'/runs', put:'/runs/:runId'})[method];
+            const res = {code: 200, status(n) { this.code = n; return this; }, set: jest.fn(), json(json) { this.data = json; }};
+            await routes.get(method + ' ' + path)({params: {sessionId: 'session-a', boardId, ...more}, body: {value: 9999}}, res);
+            return res;
+        };
+        const {data} = await query('get', scoreBoard(0));
+        expect(data.board).toMatchObject({source: 'server', direction: 'desc'});
+        expect(data.entries.map(row => [row.name, row.rank, row.value])).toEqual([
+            ['precise', 1, tight.score], ['imprecise', 2, loose.score]
+        ]);
+        expect(data.personalBest.value).toBe(tight.score);
+        expect((await query('get', scoreBoard(1))).data.entries).toEqual([]);
+        expect((await query('post', scoreBoard(0))).code).toBe(403);
+        expect((await query('put', scoreBoard(0), {runId: randomUUID()})).code).toBe(403);
+    } finally { rmSync(dataDir, {recursive: true, force: true}); }
+});
+
+test('practice, Free play, aborts, forged pitch input and other players do not create ranked results', async () => {
+    const {room, a, b, command, advance} = fixture();
+    a.nftId = 'pianist';
+    const platform = {recordMinigameScore: jest.fn()};
+    const song = songs[0];
+    command(a, 'sit');
+    command(a, 'free');
+    advance(1000);
+    command(a, 'stop');
+    command(a, 'song', 0, platform);
+    advance(song.countIn + song.duration + 351);
+    command(a, 'ranked-song', 0, platform);
+    advance(song.countIn);
+    command(a, 'down', song.notes[0].pitch);
+    command(a, 'lane-down', 100);
+    command(b, 'lane-down', song.notes[0].lane);
+    expect(room.ranked.judge.score).toBe(0);
+    advance(song.duration + 351);
+    expect(a.events.at(-2)).toMatchObject({type:'score-result', status:'empty'});
+    command(a, 'ranked-song', 0, platform);
+    advance(song.countIn);
+    command(a, 'lane-down', song.notes[0].lane);
+    expect(room.ranked.judge.score).toBeGreaterThan(0);
+    command(a, 'stop');
+    advance(song.duration + 351);
+    await settleScore();
+    expect(platform.recordMinigameScore).not.toHaveBeenCalled();
+});
+
+test('a failed global save leaves the server result intact without claiming that it ranked', async () => {
+    const f = fixture();
+    f.a.nftId = 'pianist';
+    const platform = {recordMinigameScore: jest.fn().mockRejectedValue(new Error('offline'))};
+    const result = playRankedSong(f, f.a, platform, 0);
+    await settleScore();
+    expect(result.score).toBeGreaterThan(0);
+    expect(f.a.events.at(-1)).toEqual({type: 'score-result', id: result.id, status: 'unavailable'});
+    expect(platform.recordMinigameScore).toHaveBeenCalledTimes(1);
+});
+
+test('the first score clock calibration is bounded and does not change on later replies', () => {
+    const {a, room, command, advance} = fixture();
+    a.nftId = 'pianist';
+    command(a, 'sit');
+    command(a, 'ranked-song', 0, {recordMinigameScore: jest.fn()});
+    advance(750); command(a, 'score-ready');
+    expect(room.ranked.delay).toBe(175);
+    advance(600); command(a, 'score-ready');
+    expect(room.ranked.delay).toBe(175);
 });
