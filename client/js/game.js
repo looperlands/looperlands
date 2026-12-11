@@ -10668,13 +10668,26 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         }
                     }
 
-                    const layoutWidth = bubble.dialogueText ? this.bubbleManager.container?.[0]?.clientWidth : 0;
+                    const layout = bubble.dialogueText ? this.bubbleManager.container?.[0] : null;
                     const position = (width, height) => {
-                        const centered = x - (width - t) / 2 - charOffsetX;
-                        const left = layoutWidth ? Math.max(8, Math.min(layoutWidth - width - 8, centered)) : centered;
+                        const speakerX = x + t / 2 - charOffsetX;
+                        const centered = speakerX - width / 2;
                         const top = y - offsetY - charOffsetY + lineHeight - height - (extraYOffset || 0) * s;
+                        if (!layout?.clientWidth) {
+                            bubble.element.css('left', centered + 'px');
+                            bubble.element.css('top', Math.max(top, 0) + 'px');
+                            return;
+                        }
+                        const left = Math.max(8, Math.min(layout.clientWidth - width - 8, centered));
+                        // Keep the text away from the NPC even when there is no room above their sprite.
+                        const belowTop = y + 3 * t + 8;
+                        const below = top < 8 && belowTop + height <= layout.clientHeight - 8;
                         bubble.element.css('left', left + 'px');
-                        bubble.element.css('top', Math.max(top, 0) + 'px');
+                        bubble.element.css('top', (below ? belowTop : Math.max(top, 8)) + 'px');
+                        // Only the card is clamped. Keep its tail near the actual speaker.
+                        const tail = Math.max(9, Math.min(width - 9, speakerX - left));
+                        bubble.element[0].style.setProperty('--dialogue-tail-x', Math.round(tail) + 'px');
+                        bubble.element.toggleClass('dialogue-below', below);
                     };
                     const width = bubble.element.outerWidth(true), height = bubble.element.outerHeight(true);
                     position(width, height);
