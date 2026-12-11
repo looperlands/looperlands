@@ -48,3 +48,12 @@ test('wood roll has a low, soft attack texture rather than a bright buzz before 
     expect(rms(approach)).toBeGreaterThan(.04);
     expect(rms(changes) / rms(approach)).toBeLessThan(.25);
 });
+
+test('spectator roll leaves clatter to the separate authoritative impact event', () => {
+    const release = {position:0,angle:11,power:80}, mask = rules.fullRack;
+    const hit = rules.simulate(mask,release).impactMs / 1000;
+    const solo = render(release,mask), remote = sound.roll({release,mask},{pins:false})(context);
+    expect(pick(remote,.15,.4)).toEqual(pick(solo,.15,.4));
+    expect(rms(pick(remote,hit,hit+.05))).toBeLessThan(rms(pick(solo,hit,hit+.05)) / 2);
+    expect(remote.duration).toBe(solo.duration);
+});

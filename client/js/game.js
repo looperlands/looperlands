@@ -7460,7 +7460,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.client.surfState = (id, state) => self.turtleSurfer?.receive(id, state);
                 this.client.chessState = state => self.arcadeSession?.receiveChess?.(state);
                 this.client.bowlingEvent = event => {
-                    if (event.type === 'impact') self.audioManager?.playBowlingImpact(event);
+                    if (event.type === 'spectator-roll') self.audioManager?.playBowlingSpectator(event);
+                    else if (event.type === 'spectator-stop') self.audioManager?.stopBowlingSpectator();
+                    else if (event.type === 'impact') self.audioManager?.playBowlingImpact(event);
                     else self.arcadeSession?.receiveBowling?.(event);
                 };
                 this.client.dartsState = state => {

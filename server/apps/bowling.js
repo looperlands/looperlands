@@ -7,7 +7,8 @@ class BowlingLane {
         this.area = area;
         this.clock = clock;
         this.scene = world.map.getSceneAt(area.x, area.y);
-        this.source = {x:area.x + .5, y:area.y - 5, radius:16, volume:1};
+        const {w = 0, h = 0} = this.scene || {};
+        this.source = {x:area.x + .5, y:area.y - 5, radius:Math.hypot(w, h) + 12, volume:.85};
         this.seats = [];
         this.revision = 0;
     }
@@ -25,6 +26,7 @@ class BowlingLane {
         for (const p of this.seats) {
             if (!p.disconnected) this.send(p, {type:'closed', reason:p === player ? reason : 'opponent-left'});
         }
+        if (this.shot) this.spectatorCue({type:'spectator-stop'});
         this.seats = [];
         this.game = this.shot = null;
         this.revision++;
@@ -50,17 +52,16 @@ class BowlingLane {
         this.shot = {outcome, started:now, sounded:false};
         this.revision++;
         this.deadline = now + 120000;
-        for (const p of this.seats) this.send(p, {type:'roll', mask:this.game.mask, release});
+        const shot = {mask:this.game.mask, release};
+        for (const p of this.seats) this.send(p, {type:'roll', ...shot});
+        this.spectatorCue({type:'spectator-roll', ...shot});
     }
-    impact(count) {
-        const {x,y,radius} = this.source;
-        const room = this.scene;
-        if (!room) return;
-        for (const p of Object.values(this.world.players)) {
-            if (this.seats.includes(p) || p.isDead || p.disconnected || p.isBot() ||
-                p.x < room.x || p.x >= room.x+room.w || p.y < room.y || p.y >= room.y+room.h ||
-                Math.hypot(p.x-x,p.y-y) >= radius) continue;
-            this.send(p, {type:'impact', source:this.source, count});
+    spectatorCue(event) {
+        if (!this.scene) return;
+        for (const player of Object.values(this.world.players)) {
+            if (this.seats.includes(player) || player.isDead || player.disconnected || player.isBot() ||
+                this.world.map.getSceneAt(player.x, player.y) !== this.scene) continue;
+            this.send(player, {...event, source:this.source});
         }
     }
     tick() {
@@ -74,7 +75,8 @@ class BowlingLane {
         const elapsed = now - shot.started;
         if (!shot.sounded && shot.outcome.impactMs !== null && elapsed >= shot.outcome.impactMs) {
             shot.sounded = true;
-            this.impact(Rules.count(this.game.mask) - Rules.count(shot.outcome.remaining));
+            const count = Rules.count(this.game.mask) - Rules.count(shot.outcome.remaining);
+            if (count) this.spectatorCue({type:'impact', count});
         }
         if (elapsed < shot.outcome.duration + 400) return;
         Rules.record(this.game, shot.outcome.remaining);
