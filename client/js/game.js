@@ -6329,7 +6329,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 var self = this;
                 this.penguinCrossing?.close({rearm: false});
                 this.arcadeSession?.close({resumeMusic: false, rearm: false});
-                if (this.turtleSurfer) window.LooperHighscores.close('turtlesurfer.gates');
+                if (this.turtleSurfer) window.LooperHighscores.close('turtlesurfer.precision');
                 this.piano?.destroy();
                 this.piano = null;
                 this.pinballRoomAudio?.close();
