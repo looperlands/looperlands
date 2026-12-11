@@ -7,21 +7,35 @@
   <link rel="stylesheet" href="chess.css">
 </head>
 <body>
-  <main class="table">
-    <header><span>NEXUS ARCADE / TWO PLAYERS</span><h1>Nexus Chess</h1></header>
+  <main class="table" aria-label="Nexus Chess">
     <div class="game">
-      <div id="board" class="board" aria-label="Chessboard" role="group"></div>
-      <aside class="ledger">
-        <p id="players">Take a seat across from a friend.</p>
-        <p id="status" role="status">Connecting to the table…</p>
-        <div id="promotion" hidden>
-          <p>Promote pawn to:</p>
-          <button type="button" value="q">Queen</button><button type="button" value="r">Rook</button>
-          <button type="button" value="b">Bishop</button><button type="button" value="n">Knight</button>
-        </div>
-        <button id="claim" type="button" hidden>Claim draw</button>
-        <p class="hint">Select a piece, then a marked square. Use arrow keys to navigate, and Enter or Space to select.</p>
-      </aside>
+      <section class="seat seat-white" aria-label="White seat">
+        <span class="seat-side">White</span>
+        <strong id="white-player">Empty chair</strong>
+        <span class="seat-state" id="white-turn"></span>
+      </section>
+      <div class="frame">
+        <div class="ranks" aria-hidden="true"></div>
+        <div id="board" class="board" aria-label="Chessboard" role="group"></div>
+        <div class="files" aria-hidden="true"></div>
+      </div>
+      <section class="seat seat-black" aria-label="Black seat">
+        <span class="seat-side">Black</span>
+        <strong id="black-player">Empty chair</strong>
+        <span class="seat-state" id="black-turn"></span>
+      </section>
+    </div>
+    <div class="ledger">
+      <p id="status" role="status">Connecting to the table…</p>
+      <div id="promotion" hidden>
+        <p>Promote pawn to:</p>
+        <button type="button" value="q">Queen</button><button type="button" value="r">Rook</button>
+        <button type="button" value="b">Bishop</button><button type="button" value="n">Knight</button>
+      </div>
+      <button id="claim" type="button" hidden>Claim draw</button>
+      <details class="hint"><summary>Controls</summary>
+        <p>Select a piece, then a marked square. With a keyboard, use arrow keys to navigate, and Enter or Space to select.</p>
+      </details>
     </div>
   </main>
   <script src="../arcade-bridge.js"></script>
