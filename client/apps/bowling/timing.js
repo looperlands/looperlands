@@ -4,6 +4,11 @@
 })(globalThis, function (rules) {
     'use strict';
     const sweep = (ms, leg) => 1 - Math.abs(Math.max(0, ms) / leg % 2 - 1);
+    const positionDirection = code => {
+        if (code === 'ArrowLeft' || code === 'KeyA') return -1;
+        if (code === 'ArrowRight' || code === 'KeyD') return 1;
+        return 0;
+    };
     const goodPower = power => power >= 72 && power <= 90;
 
     function create() {
@@ -48,5 +53,5 @@
     }
 
     const scoreTotal = card => rules.scores(card).at(-1) ?? 0;
-    return {create, goodPower, pinResult, scoreTotal};
+    return {create, positionDirection, goodPower, pinResult, scoreTotal};
 });
