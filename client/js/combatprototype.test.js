@@ -430,3 +430,14 @@ test('live mob swings report the visible tile without changing normal HURT or pr
     prototype.clear();prototype.liveSocket.emit.mockClear();prototype.reportMobAttack(mob);
     expect(prototype.liveSocket.emit).not.toHaveBeenCalled();
 });
+
+test('field charge follows the sprite name baseline including the ground offset',()=>{
+    const {prototype,packet,game,mob,player,renderer}=setup();
+    player.id=1;mob.cancelPath=jest.fn();mob.sprite={offsetY:-28,groundOffsetY:3};
+    game.getEntityById=id=>id===100?mob:undefined;
+    prototype.receive({...packet,live:true,mob:null,phase:'field',event:null,combo:null,fieldAttacks:[{
+        id:8,pattern:'slam',phase:'windup',windup:1000,until:Date.now()+1000,direction:{x:0,y:1},lane:[{x:4,y:4}],mob:packet.mob,targetId:1}]});
+    expect(renderer.setExtensionData).toHaveBeenLastCalledWith('combat-prototype',expect.objectContaining({
+        fieldAttacks:[expect.objectContaining({labelY:64-28+3})]
+    }));
+});
