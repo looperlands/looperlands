@@ -3,7 +3,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 const source = '/img/parallax/clouds.png';
 function mockContext(canvas) {
     const ctx = {canvas, globalAlpha: 1, filter: 'none'};
-    for (const method of ['beginPath', 'rect', 'clip', 'drawImage', 'translate', 'rotate', 'scale', 'fillRect', 'clearRect']) ctx[method] = jest.fn();
+    for (const method of ['beginPath', 'rect', 'clip', 'drawImage', 'translate', 'rotate', 'setTransform', 'scale', 'fillRect', 'clearRect']) ctx[method] = jest.fn();
     const stack = [];
     ctx.save = jest.fn(() => stack.push({globalAlpha:ctx.globalAlpha, filter:ctx.filter}));
     ctx.restore = jest.fn(() => Object.assign(ctx, stack.pop()));
@@ -480,6 +480,40 @@ test('repeated curved sprites have different headings rather than rotating as on
         spacingX: 160, spacingY: 400, orbitRadius: 24, orbitPeriod: 7, rotateToPath: true});
     await ready(s); s.ctx.rotate.mockClear(); s.renderer.foreground(s.ctx, s.state, s.view);
     expect(new Set(s.ctx.rotate.mock.calls.map(([angle]) => angle)).size).toBeGreaterThan(1);
+});
+
+test.each(['bird', 'dragon'])('%s strokes preserve the spine and glide on a stable camera-independent phase', async kind => {
+    const s = setup();
+    Object.assign(s.layer, {image: '/img/parallax/' + kind + '-shadow.png', width: 48, height: 48,
+        repeatX: false, repeatY: false, factorX: 1, factorY: 1, offsetX: 200, offsetY: 260,
+        orbitRadius: 16, orbitPeriod: 7, rotateToPath: true, activeSceneOnly: true});
+    s.state.scenes[0].id = s.view.sceneId = 'outdoor';
+    await ready(s);
+    const frame = (time, view = s.view) => {
+        s.ctx.drawImage.mockClear();
+        s.renderer.foreground(s.ctx, s.state, {...view, parallaxTime: time});
+        return s.ctx.drawImage.mock.calls[0];
+    };
+    const glide = frame(0, {...s.view, reducedMotion: true});
+    expect(glide).toEqual([s.canvases[0], -24, -24, 48, 48]);
+    expect(s.canvases).toHaveLength(1);
+    let beats = 0;
+    for (let ms = 0; ms < 5200; ms += 50) {
+        const pose = frame(ms);
+        if (pose[0] === glide[0]) continue;
+        beats++;
+        const ctx = pose[0].getContext('2d');
+        const [left, right] = ctx.setTransform.mock.calls.slice(-2);
+        expect(left[1]).toBe(-right[1]);
+        expect(ctx.drawImage.mock.calls.at(-3)).toEqual([glide[0], 19, 0, 10, 48, 19, 0, 10, 48]);
+        expect(frame(ms, {...s.view, cameraX: 102.5})).toEqual(pose);
+        expect(ctx.setTransform.mock.calls.at(-1)).toEqual(right);
+        expect(frame(ms, {...s.view, reducedMotion: true})).toEqual(glide);
+    }
+    expect(beats).toBeGreaterThan(0);
+    expect(beats).toBeLessThan(52);
+    expect(s.canvases).toHaveLength(2);
+    expect(frame(300, {...s.view, sceneId: 'cave'})).toBeUndefined();
 });
 
 test('individual flight varies speed, turn direction and scale smoothly without changing identities on camera motion', async () => {

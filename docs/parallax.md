@@ -202,6 +202,11 @@ The main map's outdoor Town, Beach, Forest, Graveyard, Desert, Lavaland and Part
 beach regions have individual bird shadows with varied headings. Shadows render
 on the ground before characters and lighting; they remain attached to the terrain
 when the camera moves. Reduced motion pauses their flight like other drift layers.
+The two winged silhouettes alternate glides with a single slow dragon stroke or
+two quicker bird beats. Wings fold and sweep back around fixed shoulders before
+rotation. Other path-following art stays rigid. Reduced motion keeps the original
+open wings. One scratch canvas, capped at 864 × 864 (3× the authored dragon),
+is reused during strokes; glides draw straight from the existing raster cache.
 Both assets have a subtle feathered penumbra baked into their alpha by imagegen,
 so no blur filter runs every frame.
 
