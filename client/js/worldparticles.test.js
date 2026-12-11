@@ -40,7 +40,7 @@ test('leaf wake reacts only to a moving nearby player and remains camera-continu
     expect(WorldParticles.react(point, 'leaves', 1, {cameraX: 500, cameraY: 10}, fx)).toBe(point);
 });
 
-function draw(type, daylight) {
+function draw(type, daylight, point = {x: 20, y: 20, scale: 2, seed: 0.5}, elapsed = 10) {
     const pixels = [];
     const context = {
         globalCompositeOperation: 'source-over', save() {}, restore() {}, translate() {}, rotate() {},
@@ -53,7 +53,7 @@ function draw(type, daylight) {
             pixels.push({rect, gradient, color: color.match(/[\d.]+/g).map(Number), blend: this.globalCompositeOperation});
         },
     };
-    WorldParticles.draw(context, {x: 20, y: 20, scale: 2, seed: 0.5}, type, 10, daylight);
+    WorldParticles.draw(context, point, type, elapsed, daylight);
     return pixels;
 }
 
@@ -97,4 +97,21 @@ test('night opacity dims ordinary particles while retaining configurable luminou
     alphas.length=0;WorldParticles.drawEffect(ctx,p,{type:'fireflies',nightOpacity:.2},1,0);expect(alphas[0]).toBe(.2);
     alphas.length=0;WorldParticles.drawEffect(ctx,p,{type:'leaves',nightOpacity:0},1,1);expect(alphas[0]).toBe(1);
     expect(ctx.globalAlpha).toBe(1);
+});
+
+test.each([1, 2, 3])('drifting leaves turn edge-on without subpixel edges at %ix', scale => {
+    const point = {x: 17.3 * scale, y: 29.8 * scale, scale, seed: 0};
+    function frame(elapsed) {
+        const pixels = draw('leaves', 1, point, elapsed).map(pixel => pixel.rect);
+        expect(pixels.flat().every(Number.isInteger)).toBe(true);
+        return pixels;
+    }
+    const edge = frame(0);
+    const quarterTurn = Math.PI / (2 * 0.9);
+    const face = frame(quarterTurn);
+    const back = frame(3 * quarterTurn);
+    const area = pixels => pixels.reduce((sum, [, , w, h]) => sum + Math.abs(w) * h, 0);
+    expect(area(edge)).toBeLessThan(area(face));
+    expect(face).not.toEqual(back);
+    expect(frame(0)).toEqual(edge);
 });
