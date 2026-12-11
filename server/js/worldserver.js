@@ -22,6 +22,7 @@ var cls = require("./lib/class"),
     AltNames = require("../../shared/js/altnames"),
     Fieldeffect = require('./fieldeffect');
 const TurtleSurfer = require('./turtlesurfer');
+const {clearTileLine} = require('../../shared/js/tilevisibility');
 const quests = require("./quests/quests");
 const {NpcBehavior, loadConfig: loadNpcBehaviorConfig} = require('./npcbehavior');
 const {definitions} = require('./worlddefinitions');
@@ -99,13 +100,10 @@ module.exports = World = cls.Class.extend({
                 player.playerEventBroker.observePlace().catch(error => self.pushToPlayer(player, new Messages.Chat(player, error.message, true)));
                 //console.debug(player.name + " is moving to (" + x + ", " + y + ").");
 
-                if (self.isNexusArcadeTile(x, y)) {
-                    self.releasePlayerAggro(player, mob => !self.isNexusArcadeTile(mob.spawningX, mob.spawningY));
-                }
                 player.forEachAttacker(function (mob) {
                     var target = self.getEntityById(mob.target);
                     if (target) {
-                        var pos = self.findPositionNextTo(mob, target);
+                        var pos = self.findMobPursuitPosition(mob, target);
                         if (pos) {
                             if (mob.distanceToSpawningPoint(pos.x, pos.y) > 25) {
                                 mob.clearTarget();
@@ -206,7 +204,7 @@ module.exports = World = cls.Class.extend({
         this.onEntityAttack(function (attacker) {
             var target = self.getEntityById(attacker.target);
             if (target && attacker.type === "mob") {
-                var pos = self.findPositionNextTo(attacker, target);
+                var pos = self.findMobPursuitPosition(attacker, target);
                 if (pos) {
                     self.moveEntity(attacker, pos.x, pos.y);
                 }
@@ -777,43 +775,34 @@ module.exports = World = cls.Class.extend({
         this.forEachMob(callback);
     },
 
-    isNexusArcadeTile: function (x, y) {
-        return this.id === 'world_duckville' && this.map?.getSceneAt?.(x, y)?.name === 'Nexus Arcade';
-    },
-
-    blocksMobFromArcade: function (mob, x, y) {
-        // Keep nearby enemies out without disabling the mobs authored in its side rooms.
-        return this.isNexusArcadeTile(x, y) && !this.isNexusArcadeTile(mob.spawningX, mob.spawningY);
+    hasMobSight: function (mob, target) {
+        return clearTileLine(mob.x, mob.y, target.x, target.y, (x, y) => this.isValidPosition(x, y));
     },
 
     handleMobHate: function (mobId, playerId, hatePoints) {
-        var mob = this.getEntityById(mobId),
-            player = this.getEntityById(playerId);
+        const mob = this.getEntityById(mobId);
+        const player = this.getEntityById(playerId);
+        if (!player || !mob || !this.hasMobSight(mob, player) || this.pianoRoom?.isSeated(player) ||
+            (player.turtleRide && TurtleSurfer.sheltered(player, mob))) return false;
 
-        if (player && mob && !this.blocksMobFromArcade(mob, player.x, player.y) &&
-            !this.pianoRoom?.isSeated(player) && !(player.turtleRide && TurtleSurfer.sheltered(player, mob))) {
-            mob.increaseHateFor(playerId, hatePoints);
-            player.addHater(mob);
-
-            if (mob.hitPoints > 0) { // only choose a target if still alive
-                this.chooseMobTarget(mob);
-            }
-        }
+        mob.increaseHateFor(playerId, hatePoints);
+        player.addHater(mob);
+        if (mob.hitPoints > 0) this.chooseMobTarget(mob);
+        return mob.hitPoints > 0 && mob.target === playerId;
     },
 
     chooseMobTarget: function (mob, hateRank) {
-        var player = this.getEntityById(mob.getHatedPlayerId(hateRank));
+        const targetId = mob.getHatedPlayerId(hateRank, id => {
+            const player = this.getEntityById(id);
+            return player && this.hasMobSight(mob, player);
+        });
+        const player = this.getEntityById(targetId);
+        if (!player) return;
 
-        // If the mob is not already attacking the player, create an attack link between them.
-        if (player && !this.blocksMobFromArcade(mob, player.x, player.y)) {
-            this.clearMobAggroLink(mob);
-
-            player.addAttacker(mob);
-            mob.setTarget(player);
-
-            this.broadcastAttacker(mob);
-            //console.debug(mob.id + " is now attacking " + player.id);
-        }
+        this.clearMobAggroLink(mob);
+        player.addAttacker(mob);
+        mob.setTarget(player);
+        this.broadcastAttacker(mob);
     },
 
     onEntityAttack: function (callback) {
@@ -1099,7 +1088,14 @@ module.exports = World = cls.Class.extend({
         this.handleEntityGroupMembership(npc);
     },
 
-    findPositionNextTo: function (entity, target) {
+    findMobPursuitPosition: function (mob, target) {
+        if (!this.hasMobSight(mob, target)) return false;
+        // The client animates the chase; the server tracks its destination for snapshots.
+        // Checking only the destination tile lets this projection jump through a wall.
+        return this.findPositionNextTo(mob, target, position => this.hasMobSight(mob, position));
+    },
+
+    findPositionNextTo: function (entity, target, canUse = () => true) {
         if (entity.isStationary?.()) return false;
         let positions = ['N', 'S', 'W', 'E'];
 
@@ -1108,7 +1104,7 @@ module.exports = World = cls.Class.extend({
             let side = positions[randArrPos];
 
             let pos = entity.getPositionNextTo(target, side);
-            if (this.isValidPosition(pos.x, pos.y) && !this.blocksMobFromArcade(entity, pos.x, pos.y)) {
+            if (this.isValidPosition(pos.x, pos.y) && canUse(pos)) {
                 return pos;
             }
             positions.splice(randArrPos, 1);

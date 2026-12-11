@@ -365,12 +365,9 @@ module.exports = Player = Character.extend({
             if (self.move_callback) {
                 const baseHateAggroHate = 5;
                 const hate = self.playerClassModifiers.hate * baseHateAggroHate;
-                self.server.handleMobHate(message[1], self.id, hate);
-
-                // Handle special attack timeouts on encounter start
-                let mob = self.server.getEntityById(message[1]);
-                if (mob) {
-                    self.server.handleMobSpecial(mob);
+                if (self.server.handleMobHate(message[1], self.id, hate)) {
+                    // Start encounter specials only after server-authorized aggro.
+                    self.server.handleMobSpecial(self.server.getEntityById(message[1]));
                 }
             }
         }

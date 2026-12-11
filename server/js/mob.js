@@ -105,10 +105,10 @@ module.exports = Mob = Character.extend({
         }
     },
     
-    getHatedPlayerId: function(hateRank) {
+    getHatedPlayerId: function(hateRank, canTarget = () => true) {
         var i, playerId,
-            sorted = _.sortBy(this.hatelist, function(obj) { return obj.hate; }),
-            size = _.size(this.hatelist);
+            sorted = _.sortBy(this.hatelist.filter(entry => canTarget(entry.id)), function(obj) { return obj.hate; }),
+            size = sorted.length;
         
         if(hateRank && hateRank <= size) {
             i = size - hateRank;
