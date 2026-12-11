@@ -2,7 +2,7 @@ const {songs} = require('./piano');
 const Performance = require('./piano-performance');
 const {modes, allowsVariants, chartFor, perfectScore, scoreScale, maxBoardScore, backingFor, bindingsFor} = require('./piano-difficulty');
 
-const originals = songs.filter(allowsVariants);
+const songsWithVariants = songs.filter(allowsVariants);
 const melody = song => song.notes.map(({at,pitch,hold}) => [at,pitch,hold]);
 
 function perform(song, delay = 0) {
@@ -19,7 +19,7 @@ function perform(song, delay = 0) {
     return judge;
 }
 
-test.each(originals)('$title offers simpler two-key and genuine six-key charts without changing the melody', song => {
+test.each(songsWithVariants)('$title offers simpler two-key and genuine six-key charts without changing the melody', song => {
     const snapshot = JSON.stringify(song);
     const easy = chartFor(song, 'beginner'), expert = chartFor(song, 'expert');
     expect(chartFor(song, 'normal')).toBe(song);
@@ -36,7 +36,7 @@ test.each(originals)('$title offers simpler two-key and genuine six-key charts w
     expect(JSON.stringify(song)).toBe(snapshot);
 });
 
-test.each(originals)('$title scores all three modes on the original Normal score scale', song => {
+test.each(songsWithVariants)('$title scores all three modes on the original Normal score scale', song => {
     const originalMax = perfectScore(song);
     for (const [mode, {weight}] of Object.entries(modes)) {
         const chart = chartFor(song, mode), tight = perform(chart), loose = perform(chart, 30);
@@ -53,7 +53,8 @@ test.each(originals)('$title scores all three modes on the original Normal score
 });
 
 test('other arrangements retain their exact charts, accompaniment and existing scale', () => {
-    expect(originals).toHaveLength(8);
+    expect(songs.filter(song => song.collection === 'originals')).toHaveLength(8);
+    expect(songs.filter(song => song.collection === 'worlds')).toHaveLength(2);
     for (const song of songs.filter(s => !allowsVariants(s))) {
         expect(chartFor(song, 'beginner')).toBe(song);
         expect(chartFor(song, 'expert')).toBe(song);
