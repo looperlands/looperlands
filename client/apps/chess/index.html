@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nexus Chess</title>
+  <link rel="stylesheet" href="chess.css">
+</head>
+<body>
+  <main class="table">
+    <header><span>NEXUS ARCADE / TWO PLAYERS</span><h1>Nexus Chess</h1></header>
+    <div class="game">
+      <div id="board" class="board" aria-label="Chessboard" role="group"></div>
+      <aside class="ledger">
+        <p id="players">Take a seat across from a friend.</p>
+        <p id="status" role="status">Connecting to the table…</p>
+        <div id="promotion" hidden>
+          <p>Promote pawn to:</p>
+          <button type="button" value="q">Queen</button><button type="button" value="r">Rook</button>
+          <button type="button" value="b">Bishop</button><button type="button" value="n">Knight</button>
+        </div>
+        <button id="claim" type="button" hidden>Claim draw</button>
+        <p class="hint">Select a piece, then a marked square. Use arrow keys to navigate, and Enter or Space to select.</p>
+      </aside>
+    </div>
+  </main>
+  <script src="../arcade-bridge.js"></script>
+  <script src="play.js"></script>
+</body>
+</html>

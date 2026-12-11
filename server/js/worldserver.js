@@ -260,6 +260,7 @@ module.exports = World = cls.Class.extend({
             });
 
             self.pianoRoom = require('./pianoroom').fromMap(self);
+            self.chess = require('../apps/chess').fromMap(self);
             self.turtleBerth = Object.values(self.map.triggers || {}).find(t => t.minigame === 'turtlesurfer');
             // Create all trigger areas
             _.each(self.map.triggers, function (a) {
@@ -315,6 +316,7 @@ module.exports = World = cls.Class.extend({
         setInterval(function () {
             self.bowling?.tick();
             self.darts?.tick();
+            self.chess?.tick();
             if (self.getPlayerCount() < 1) {
                 return;
             }
@@ -601,6 +603,7 @@ module.exports = World = cls.Class.extend({
     removePlayer: function (player) {
         this.bowling?.forget(player);
         this.pianoRoom?.forget(player);
+        this.chess?.forget(player);
         this.server.cache.del(player.sessionId);
         if (player.group) player.broadcast(player.despawn());
         this.removeEntity(player);

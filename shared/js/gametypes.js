@@ -77,6 +77,7 @@ Types = {
         BOWLING: 77,
         DARTS: 74,
         PIANO: 75,
+        CHESS: 76,
         PINBALL_CUE: 80
     },
 

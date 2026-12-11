@@ -31,6 +31,7 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             this.handlers[Types.Messages.BEACH_WAVES] = data => this.beachState?.(data[1]);
             this.handlers[Types.Messages.BOWLING] = data => this.bowlingEvent?.(data[1]);
             this.handlers[Types.Messages.DARTS] = data => this.dartsState?.(data[1]);
+            this.handlers[Types.Messages.CHESS] = data => this.chessState?.(data[1]);
             this.handlers[Types.Messages.TURTLE_SURF] = data => this.surfState?.(data[1], data[2]);
             this.handlers[Types.Messages.WELCOME] = this.receiveWelcome;
             this.handlers[Types.Messages.MOVE] = this.receiveMove;

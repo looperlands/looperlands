@@ -222,11 +222,12 @@ test('the bowling placement reproduces the walkable two-seat entrance in all Duc
 test('Duckville cabinet config reproduces both map exports and the worker data', () => {
     const root = require('path').resolve(__dirname, '../..');
     const addPinballCabinets = require('../../tools/maps/pinballcabinettriggers');
+    const addChessChairs = require('../../tools/maps/chesschairtriggers');
     const ids = new Set(configuredCabinets.map(row => row[2]));
     for (const mode of ['client', 'server']) {
         const map = require(`../../${mode}/maps/world_${mode}_duckville.json`);
-        const baseline = {...map, triggers: map.triggers.filter(trigger => !ids.has(trigger.id))};
-        const rebuilt = addPinballCabinets(baseline, 'duckville');
+        const baseline = {...map, triggers: map.triggers.filter(trigger => !ids.has(trigger.id) && trigger.minigame !== 'chess')};
+        const rebuilt = addChessChairs(addPinballCabinets(baseline, 'duckville'), 'duckville');
         expect(rebuilt).toEqual(map);
         expect(addPinballCabinets(baseline, 'm88n2')).toBe(baseline);
         for (const [, minigame, id, placement] of configuredCabinets) {

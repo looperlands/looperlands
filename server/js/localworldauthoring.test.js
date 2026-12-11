@@ -276,3 +276,15 @@ test('water drafts are optional per map, revision-checked, and validated before 
     expect((await W.readTool(root,'one','water')).entries).toEqual([pond]);
     expect((await save(saved.revision,[])).entries).toEqual([]);
 });
+
+test('Duckville authoring loads chess chair coordinates without dropping cabinet config', () => {
+    write('server/config.json', {maps: ['duckville', 'other']});
+    const chessChairs = [{id: 1402, x: 144, y: 140}, {id: 1403, x: 147, y: 140}];
+    const pinballCabinets = [{id: 1358, x: 142, y: 137, minigame: 'pinball.lunaria-orbit'}];
+    write('tools/worlds/duckville.json', {version: 1, chessChairs, pinballCabinets});
+    expect(W.readDocument(root, 'duckville')).toMatchObject({chessChairs, pinballCabinets});
+    write('tools/worlds/other.json', {version: 1, chessChairs});
+    expect(() => W.readDocument(root, 'other')).toThrow('Chess chairs require Duckville');
+    write('tools/worlds/duckville.json', {version: 1, chessChairs: chessChairs.slice(1)});
+    expect(() => W.readDocument(root, 'duckville')).toThrow('exactly two chairs');
+});

@@ -1,5 +1,9 @@
 {
   "version": 1,
+  "chessChairs": [
+    {"id": 1402, "x": 144, "y": 140},
+    {"id": 1403, "x": 147, "y": 140}
+  ],
   "pinballCabinets": [
     {"id": 1358, "x": 142, "y": 137, "minigame": "pinball.lunaria-orbit"},
     {"id": 1359, "x": 144, "y": 137, "minigame": "pinball.nexus-undertow"},

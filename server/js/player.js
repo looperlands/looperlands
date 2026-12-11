@@ -135,6 +135,7 @@ module.exports = Player = Character.extend({
         if (action === Types.Messages.PIANO) return self.server.pianoRoom?.command(self, message[1], message[2], platformClient);
         if (action === Types.Messages.PINBALL_CUE) return relayPinballCue(self, message[1], message[2], message[3]);
         if (action === Types.Messages.TURTLE_SURF) return TurtleSurfer.command(self, message[1], platformClient);
+        if (action === Types.Messages.CHESS) return self.server.chess?.command(self, message[1], message[2]);
         if (action === Types.Messages.DARTS) {
             if (message[1] === 'open') self.server.darts?.open(self, platformClient);
             if (message[1] === 'leave') self.server.darts?.leave(self);

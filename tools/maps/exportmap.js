@@ -8,6 +8,7 @@ var util = require('util'),
     log = new Log(console.debug);
 const addPinballCabinets = require('./pinballcabinettriggers');
 const addBowlingLane = require('./bowlinglanetrigger');
+const addChessChairs = require('./chesschairtriggers');
     
 var source = process.argv[2],
     destination = process.argv[3],
@@ -24,7 +25,7 @@ function main() {
         const mapId = path.basename(destination).match(/^world_(?:client|server)_([A-Za-z0-9_-]+)(?:\.json)?$/)?.[1];
         const withPinball = addPinballCabinets(processMap(json, {mode: mode || "server"}), mapId);
         // All exports reuse the same trigger placement, including the worker script.
-        const map = mapId === 'duckville' ? addBowlingLane(withPinball) : withPinball;
+        const map = mapId === 'duckville' ? addChessChairs(addBowlingLane(withPinball), mapId) : withPinball;
         const jsonMap = JSON.stringify(map);
         
         if(mode === "client") {

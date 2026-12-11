@@ -31,10 +31,20 @@ function readDocument(root, mapId) {
     if (!fs.existsSync(file)) return empty();
     const raw = fs.readFileSync(file, 'utf8');if (Buffer.byteLength(raw) > 262144) fail('World authoring source exceeds 256 KB.');
     let value;try {value = JSON.parse(raw);} catch (_) {fail('Repair tools/worlds/' + mapId + '.json: invalid JSON.', 422);}
-    fields(value, ['version','rules','dialogues','atmosphere','scenes','sceneBaseline','sequences','weather','ambientSounds','placedFx','waterSurfaces','pinballCabinets'], 'World authoring source');
+    fields(value, ['version','rules','dialogues','atmosphere','scenes','sceneBaseline','sequences','weather','ambientSounds','placedFx','waterSurfaces','pinballCabinets','chessChairs'], 'World authoring source');
     if (value.pinballCabinets !== undefined) {
         if (mapId !== 'duckville') fail('Pinball cabinets require Duckville.');
         list(value.pinballCabinets, 100, 'Pinball cabinets');
+    }
+    if (value.chessChairs !== undefined) {
+        if (mapId !== 'duckville') fail('Chess chairs require Duckville.');
+        list(value.chessChairs, 2, 'Chess chairs');
+        if (value.chessChairs.length !== 2) fail('Nexus Chess needs exactly two chairs.');
+        for (const chair of value.chessChairs) {
+            fields(chair, ['id','x','y'], 'Chess chair');
+            number(chair.id, 1, Number.MAX_SAFE_INTEGER, 'Chess chair ID', true);
+            for (const coordinate of ['x','y']) number(chair[coordinate], 0, Number.MAX_SAFE_INTEGER, 'Chess chair coordinate', true);
+        }
     }
     if (value.weather != null) require('../../client/js/sceneenvironment').weather(value.weather);
     if (value.sceneBaseline !== undefined) validateScenes(value.sceneBaseline, {width: Number.MAX_SAFE_INTEGER, height: Number.MAX_SAFE_INTEGER});
