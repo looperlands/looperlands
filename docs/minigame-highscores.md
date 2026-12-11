@@ -91,3 +91,19 @@ Deploy the companion Platform migration and reward code first; older Platform
 versions ignore the optional field and cannot award points. Roll out the new
 world servers and rebuilt client together. Older browser-only Pinball
 submissions are no longer accepted by the new world servers.
+
+### Duckville UFO Chase replay (protocol 1)
+
+Upgraded clients can request a seeded run at the Duckville cabinet. The Game Server
+binds the seed to the current Looper, session and ticket, then recomputes the final
+score against Duckville's exported collision grid and tunnels at 30 ticks/second.
+A proof must contain the chronological turn inputs and finish exactly on the winning
+or final-lost tick. Proofs are bounded to 20 active minutes and 6,000 inputs (8 per tick);
+the verifier also checks the elapsed server time and limits concurrent replays.
+A network timeout does not prevent local play.
+
+The board ID, direction and historic rows stay unchanged. Legacy clients can still
+save an **unverified** score using the old run ticket; no wallet is forwarded for
+that result and it cannot earn Daily Points. The Platform requires the companion
+trusted-board allowlist addition for UFO Chase record rewards. A higher verified
+result does not earn points for replacing a legacy leader with unknown ownership.

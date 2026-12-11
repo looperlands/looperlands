@@ -8,6 +8,7 @@
     const directions = {up:[0,-1], down:[0,1], left:[-1,0], right:[1,0]};
     const reverse = {up:'down', down:'up', left:'right', right:'left'};
     const tickRate = 30, units = 24;
+    const replay = Object.freeze({version:1, maxTicks:36000, maxInputs:6000, maxPerTick:8});
     const powerTicks = 10 * tickRate;
     const inside = (x,y) => x >= bounds.x && y >= bounds.y && x < bounds.x+width && y < bounds.y+height;
     const tileAt = (x,y) => (y-bounds.y)*width + x-bounds.x;
@@ -222,5 +223,5 @@
             }
         }
     }
-    return {bounds, width, height, neighbors, spawn, hangar, exits, tickRate, worldPoint, tileAt, create, steer, point, tick, powerTicks};
+    return {replay, bounds, width, height, neighbors, spawn, hangar, exits, tickRate, worldPoint, tileAt, create, steer, point, tick, powerTicks};
 });

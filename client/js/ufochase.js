@@ -118,6 +118,8 @@ define(['ufochase-engine'], function (createArena) {
             window.LooperRecords?.dismiss(this.dialog);
             this.run = this.arena.create();
             this.ticket = null;
+            this.loadingSeed = false;
+            this.replay = null;
             this.receipt = null;
             this.scoreStatus.textContent = '';
             this.displayedScore = null;
@@ -126,14 +128,17 @@ define(['ufochase-engine'], function (createArena) {
         }
         finishRankedRun() {
             if (this.receipt) return;
-            const run = this.run;
+            const run = this.run, replay = this.replay, {version} = this.arena.replay;
             this.scoreStatus.textContent = 'Saving global score…';
-            this.receipt = this.ticket.then(runId => {
-                if (!runId) throw new Error('Ranked run unavailable');
-                return window.LooperHighscores.finishRun(boardId,runId,run.score).then(receipt => {
+            this.receipt = Promise.resolve(this.ticket).then(ticket => {
+                if (!ticket?.runId || replay?.overflow) throw new Error('Ranked run unavailable');
+                const result = replay
+                    ? window.LooperHighscores.finishUfoRun(boardId,ticket.runId,{version,ticks:run.ticks,inputs:replay.inputs})
+                    : window.LooperHighscores.finishRun(boardId,ticket.runId,run.score);
+                return result.then(receipt => {
                     if (this.game.arcadeSession === this && this.run === run) {
-                        window.LooperRecords?.show(receipt, {boardId,runId,value:run.score,scope:this.dialog,
-                            reduced:this.game.app?.settings?.getReducedMotion?.()});
+                        window.LooperRecords?.show(receipt,{boardId,runId:ticket.runId,value:receipt?.value ?? run.score,
+                            scope:this.dialog,reduced:this.game.app?.settings?.getReducedMotion?.()});
                     }
                 });
             }).then(() => 'Global score saved.', () => 'Global score unavailable.').then(message => {
@@ -153,10 +158,46 @@ define(['ufochase-engine'], function (createArena) {
             this.steer('left');
         }
         steer(direction) {
-            if (this.transition) return;
-            this.arena.steer(this.run,direction);
-            if (this.run.phase !== 'playing') return;
-            if (!this.ticket) this.ticket = window.LooperHighscores.startRun(boardId).catch(() => null);
+            if (this.transition || this.loadingSeed || !['ready','playing'].includes(this.run.phase)) return;
+            if (!this.ticket) {
+                if (this.arena.neighbors[this.arena.spawn][direction] === undefined) return;
+                this.loadRun(direction);
+                return;
+            }
+            this.applyDirection(direction);
+        }
+
+        loadRun(direction) {
+            const ready = this.run, scores = window.LooperHighscores, config = this.arena.replay;
+            this.loadingSeed = true;
+            this.scoreStatus.textContent = 'Preparing chase…';
+            const request = typeof scores?.startUfoRun === 'function'
+                ? scores.startUfoRun(boardId,config.version)
+                : Promise.resolve(scores?.startRun(boardId)).then(runId => ({runId}));
+            this.ticket = request.catch(() => null);
+            void this.ticket.then(ticket => {
+                if (this.run !== ready || this.game.arcadeSession !== this) return;
+                this.loadingSeed = false;
+                if (this.transition) return;
+                if (ticket?.ufoReplay === config.version && Number.isInteger(ticket.seed) && ticket.seed >= 0 && ticket.seed <= 0xffffffff) {
+                    this.run = this.arena.create(ticket.seed);
+                    this.replay = {inputs:[], sameTick:0, overflow:false};
+                }
+                this.scoreStatus.textContent = '';
+                this.applyDirection(direction);
+            });
+        }
+
+        applyDirection(direction) {
+            const run = this.run, proof = this.replay;
+            this.arena.steer(run,direction);
+            if (run.phase !== 'playing') return;
+            if (proof && !proof.overflow) {
+                const {maxTicks,maxInputs,maxPerTick} = this.arena.replay;
+                proof.sameTick = proof.inputs.at(-1)?.[0] === run.ticks ? proof.sameTick + 1 : 1;
+                proof.overflow = run.ticks >= maxTicks || proof.inputs.length >= maxInputs || proof.sameTick > maxPerTick;
+                if (!proof.overflow) proof.inputs.push([run.ticks,direction]);
+            }
             this.introAt = null;
             this.card.hidden = true;
             this.surface.focus({preventScroll:true});

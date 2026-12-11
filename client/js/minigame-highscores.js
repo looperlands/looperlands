@@ -5,9 +5,9 @@
         return '/session/' + encodeURIComponent(sessionId) + '/highscores/' + encodeURIComponent(boardId);
     }
 
-    async function request(url, method = 'GET', body) {
+    async function request(url, method = 'GET', body, signal) {
         const response = await fetch(url, {
-            method, credentials: 'same-origin', cache: 'no-store',
+            method, credentials: 'same-origin', cache: 'no-store', signal,
             headers: body ? {'Content-Type': 'application/json'} : {},
             body: body && JSON.stringify(body)
         });
@@ -91,6 +91,20 @@
         }
     }
 
+    async function finishReplay(boardId, runId, replay) {
+        const url = endpoint(boardId) + '/runs/' + encodeURIComponent(runId);
+        for (let attempt = 0; ; attempt++) {
+            try {
+                return await request(url, 'PUT', {replay});
+            } catch (error) {
+                const status = error.status;
+                if (attempt >= 2 || (status && status < 500 && status !== 408 && status !== 429)) throw error;
+                // A busy verifier or lost acknowledgement can be retried on the same ticket.
+                await new Promise(resolve => setTimeout(resolve, 400 * (attempt + 1)));
+            }
+        }
+    }
+
     window.LooperHighscores = {
         open,
         close(boardId) {
@@ -99,17 +113,15 @@
         async startRun(boardId) {
             return (await request(endpoint(boardId) + '/runs', 'POST')).runId;
         },
-        async finishPinballRun(boardId, runId, replay) {
-            const url = endpoint(boardId) + '/runs/' + encodeURIComponent(runId);
-            for (let attempt = 0; ; attempt++) {
-                try {
-                    return await request(url, 'PUT', {replay});
-                } catch (error) {
-                    const status = error.status;
-                    if (attempt >= 2 || (status && status < 500 && status !== 408 && status !== 429)) throw error;
-                    // A busy verifier or lost acknowledgement can be retried on the same ticket.
-                    await new Promise(resolve => setTimeout(resolve, 400 * (attempt + 1)));
-                }
+        finishPinballRun: finishReplay,
+        finishUfoRun: finishReplay,
+        async startUfoRun(boardId, version) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 3500);
+            try {
+                return await request(endpoint(boardId) + '/runs', 'POST', {ufoReplay:version}, controller.signal);
+            } finally {
+                clearTimeout(timeout);
             }
         },
         async finishRun(boardId, runId, value) {

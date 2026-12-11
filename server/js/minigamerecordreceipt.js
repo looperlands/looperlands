@@ -1,6 +1,6 @@
 const rewardedBoards = new Set([
     'pinball.dragonforge', 'pinball.lunaria-orbit', 'pinball.nexus-undertow',
-    'bowling.tenpin-solo-v1', 'turtlesurfer.precision'
+    'bowling.tenpin-solo-v1', 'turtlesurfer.precision', 'ufochase.classic'
 ]);
 
 function supportsRecordReward(boardId) {
