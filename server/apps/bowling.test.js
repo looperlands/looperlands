@@ -20,6 +20,29 @@ test('a solo gutter ball is audible without an impact and a cancelled roll stops
     expect(a.events.some(event => event.type.startsWith('spectator-'))).toBe(false);
 });
 
+test('a scene reload does not strand a lane on its old scene object', () => {
+    const {lane,a,near,far,wall,advance} = fixture();
+    const previousLookup = lane.world.map.getSceneAt;
+    const refreshed = new Map();
+    lane.world.map.getSceneAt = (x,y) => {
+        const previous = previousLookup(x,y);
+        if (!previous) return;
+        if (!refreshed.has(previous)) refreshed.set(previous, {...previous});
+        return refreshed.get(previous);
+    };
+    lane.command(a,'solo');
+    lane.command(a,'roll',lane.revision,0,11,80);
+    advance(lane.shot.outcome.duration + 400);
+    expect(near.events.map(event => event.type)).toEqual(['spectator-roll','impact']);
+    expect(far.events).toEqual(near.events);
+    expect(wall.events).toEqual([]);
+
+    lane.world.map.getSceneAt = () => undefined;
+    lane.command(a,'roll',lane.revision,0,11,80);
+    expect(near.events).toHaveLength(2);
+    expect(wall.events).toEqual([]);
+});
+
 function play(rolls) {
     const game = rules.create(1);
     for (const n of rolls) {
