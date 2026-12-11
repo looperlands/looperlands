@@ -58,7 +58,7 @@ test('both seats replay one immutable release, share pin state and hear one posi
     lane.command(b,'roll',revision,0,0,100);
     lane.command(a,'roll',revision,0,0,999);
     expect(lane.shot).toBeFalsy();
-    lane.command(a,'roll',revision,-40,20,80);
+    lane.command(a,'roll',revision,0,11,80);
     const release = a.events.at(-1);
     expect(b.events.at(-1)).toEqual(release);
     const first = rules.simulate(release.mask, release.release, true);

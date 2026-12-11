@@ -161,7 +161,7 @@
         if (!scoreCue.hidden && now >= hideScoreAt) scoreCue.hidden = true;
         const mask = table()?.mask ?? rules.fullRack;
         const rack = frame?.pins ?? rules.pins.map((p,i) => mask & (1<<i) ? p : null);
-        ctx.save();ctx.beginPath();ctx.rect(36,54,76,189);ctx.clip();
+        ctx.save();ctx.beginPath();ctx.rect(36,54,76,205);ctx.clip();
         for (let i = rack.length-1; i >= 0; i--) {
             const p = rack[i]; if (!p || p.fall > 42) continue;
             const pose = Math.min(4,Math.floor((p.fall || 0)/3));
@@ -169,22 +169,23 @@
             ctx.fillStyle = '#66484a';ctx.fillRect(x-3,y-1,7,2);
             sprite(0,pose,x,y-6+(pose ? 2 : 0),p.dir < 0);
         }
-        const ball = frame?.ball ?? {x:0,y:198};
+        const ball = frame?.ball ?? {x:0,y:rules.startY};
         if (!frame && mine() && ['aim','charge'].includes(phase)) {
             attempt.tick(now);
             const aim = attempt.angle ?? 0;
-            const targets = mask === rules.fullRack ? [-12, 12] :
+            const pocket = Math.round(3.4 / ((rules.startY-rules.pins[0].y)*rules.aimSlope));
+            const targets = mask === rules.fullRack ? [-pocket, pocket] :
                 rules.pins.filter((pin,i) => mask & (1<<i))
-                    .map(pin => Math.round(pin.x / ((198-pin.y)*.0017)));
+                    .map(pin => Math.round(pin.x / ((rules.startY-pin.y)*rules.aimSlope)));
             function mark(angle, color, size) {
                 ctx.fillStyle = color;
-                ctx.fillRect(screenX(105 * angle * .0017)-size/2,screenY(ball.y-105),size,4);
+                ctx.fillRect(screenX(124 * angle * rules.aimSlope)-size/2,screenY(ball.y-124),size,4);
             }
             targets.forEach(angle => mark(angle,'#ecb753',4));
-            const onMark = targets.some(angle => Math.abs(angle - aim) <= 5);
+            const onMark = targets.some(angle => Math.abs(angle - aim) <= 4);
             ctx.fillStyle = onMark ? '#ffeb90' : '#d8fff1';
-            for (let dy = 8; dy <= 104; dy += 8)
-                ctx.fillRect(screenX(dy*aim*.0017),screenY(ball.y-dy),2,2);
+            for (let dy = 8; dy <= 120; dy += 8)
+                ctx.fillRect(screenX(dy*aim*rules.aimSlope),screenY(ball.y-dy),2,2);
             mark(aim,onMark ? '#ffeb90' : '#8ef8db',3);
         }
         if (frame || mine()) sprite(1,frame ? Math.floor(index/3)%4 : 0,screenX(ball.x),screenY(ball.y));

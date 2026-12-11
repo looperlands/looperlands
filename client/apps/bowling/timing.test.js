@@ -43,3 +43,12 @@ test('reports the pin count, then only officially scored points after strike and
     expect(timing.pinResult(rules.fullRack, 0)).toEqual({pins:10, kind:'strike'});
     expect(timing.pinResult(7, 7)).toEqual({pins:0, kind:'miss'});
 });
+
+test('the longer approach gives the same release more time and lateral travel before reaching the rack', () => {
+    const {frames} = rules.simulate(0, {position:0,angle:50,power:80}, true);
+    const atOldStart = frames.findIndex(frame => frame.ball.y <= 198);
+    const atHeadPin = frames.findIndex(frame => frame.ball.y <= rules.pins[0].y);
+    expect(rules.startY).toBe(222);
+    expect(atOldStart).toBeGreaterThan(7);
+    expect(frames[atHeadPin].ball.x).toBeGreaterThan(15);
+});
