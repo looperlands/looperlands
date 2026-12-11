@@ -3,9 +3,11 @@ self.RendererExtensions.register('piano-audience', {
     draw(ctx, {anchor, notes}, view) {
         const x = anchor.x * 16 - view.cameraX;
         const y = anchor.y * 16 - view.cameraY;
-        if (x < -32 || x > ctx.canvas.width + 32 || y < -12 || y > ctx.canvas.height + 38) return;
+        const scale = view.scale;
+        if (x < -32 || x > ctx.canvas.width / scale + 32 || y < -12 || y > ctx.canvas.height / scale + 38) return;
         const colors = ['#ffe3a2', '#b6e8df', '#f7beda'];
         ctx.save();
+        ctx.scale(scale, scale);
         for (const {at, pitch} of notes) {
             const age = view.healthTime - at;
             if (age < 0 || age > (view.reducedMotion ? 350 : 950)) continue;

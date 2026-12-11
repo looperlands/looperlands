@@ -65,14 +65,15 @@ test('worker avoids expired notes or drift with reduced motion', () => {
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'piano-audience-worker.js'), 'utf8'), {
         self: {RendererExtensions: {register: (_, feature) => { draw = feature.draw; }}}
     });
-    const ctx = {canvas: {width: 240, height: 240}, save: jest.fn(), restore: jest.fn(), fillRect: jest.fn()};
+    const ctx = {canvas: {width: 240, height: 240}, save: jest.fn(), restore: jest.fn(), scale: jest.fn(), fillRect: jest.fn()};
     const state = {anchor: {x: 5, y: 5}, notes: [{at: 0, pitch: 60}]};
-    draw(ctx, state, {cameraX: 0, cameraY: 0, healthTime: 200, reducedMotion: true});
+    draw(ctx, state, {cameraX: 0, cameraY: 0, scale: 2, healthTime: 200, reducedMotion: true});
     const still = ctx.fillRect.mock.calls[0];
+    expect(ctx.scale).toHaveBeenLastCalledWith(2, 2);
     ctx.fillRect.mockClear();
-    draw(ctx, state, {cameraX: 0, cameraY: 0, healthTime: 200, reducedMotion: false});
+    draw(ctx, state, {cameraX: 0, cameraY: 0, scale: 2, healthTime: 200, reducedMotion: false});
     expect(ctx.fillRect.mock.calls[0][1]).toBeLessThan(still[1]);
     ctx.fillRect.mockClear();
-    draw(ctx, state, {cameraX: 0, cameraY: 0, healthTime: 951, reducedMotion: false});
+    draw(ctx, state, {cameraX: 0, cameraY: 0, scale: 2, healthTime: 951, reducedMotion: false});
     expect(ctx.fillRect).not.toHaveBeenCalled();
 });
