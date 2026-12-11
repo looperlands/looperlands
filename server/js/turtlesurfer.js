@@ -1,3 +1,4 @@
+const {sendRecordReceipt} = require('./minigamerecordreceipt');
 const {randomUUID} = require('crypto');
 const Course = require('../../shared/js/turtlesurf');
 const Types = require('../../shared/js/gametypes');
@@ -57,8 +58,13 @@ function command(player, action, platform) {
         return;
     }
     const ride = player.turtleRide = Course.create(Course.launch(berth));
-    const runId = randomUUID(), nftId = player.nftId;
-    ride.recordScore = score => platform.recordMinigameScore('turtlesurfer.precision', runId, nftId, score);
+    const board = 'turtlesurfer.precision';
+    const runId = randomUUID(), nftId = player.nftId, wallet = player.walletId;
+    player.lastRankedTurtleRun = runId;
+    ride.recordScore = async score => {
+        const receipt = await platform.recordMinigameScore(board, runId, nftId, score, wallet);
+        if (player.lastRankedTurtleRun === runId) sendRecordReceipt(player, board, runId, score, receipt);
+    };
     ride.dock = {x:ride.start.x, y:berth.y};
     ride.lastTick = Date.now();
     player.clearTarget();

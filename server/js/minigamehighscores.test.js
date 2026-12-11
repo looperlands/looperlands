@@ -66,6 +66,28 @@ test('browser tickets are bound to player, session and board, with score authori
     expect((await call('get', board)).data).toMatchObject({board: {source: 'client'}, entries: [], personalBest: null});
 });
 
+test('raw browser scores receive only persisted PB classification and never forward a reward wallet', async () => {
+    const {call, platform} = fixture();
+    const board = 'spaceowls.classic';
+    const {data: {runId}} = await call('post', board);
+    platform.recordMinigameScore.mockResolvedValue({accepted: true, personalBest: true, worldRecord: true, pointsAwarded: 5});
+    const result = await call('put', board, {runId}, {value: 100, pointsAwarded: 5, playerWallet: 'arbitrary'});
+    expect(platform.recordMinigameScore).toHaveBeenCalledWith(board, runId, 'Looper A', 100);
+    expect(result.data).toEqual({recorded: true, boardId: board, runId, value: 100, personalBest: true});
+});
+
+test('record event never grants Darts points or infers acceptance from a number', () => {
+    const {sendRecordReceipt} = require('./minigamerecordreceipt');
+    const Types = require('../../shared/js/gametypes');
+    const player = {send: jest.fn()};
+    const runId = randomUUID();
+    sendRecordReceipt(player, 'bowling.tenpin-solo-v1', runId, 120, {pointsAwarded: 5});
+    expect(player.send).not.toHaveBeenCalled();
+    sendRecordReceipt(player, 'darts.nexus-nine', runId, 501, {accepted: true, personalBest: true, worldRecord: true, pointsAwarded: 5});
+    expect(player.send).toHaveBeenCalledWith([Types.Messages.MINIGAME_RECORD, {boardId: 'darts.nexus-nine', runId, value: 501,
+        personalBest: true, worldRecord: null, firstRecord: null, pointsAwarded: null}]);
+});
+
 test('local playtest saves the best per Looper across restarts, including tied and off-page personal ranks', async () => {
     const dataDir = mkdtempSync(join(tmpdir(), 'll-scores-'));
     try {
@@ -152,10 +174,10 @@ test.each(Object.keys(PINBALL_TABLES))('%s ranks only server-computed completed 
         expect(platform.recordMinigameScore).not.toHaveBeenCalled();
         for (const invalidReceipt of [undefined, {accepted: true}, {pointsAwarded: '5'}]) {
             platform.recordMinigameScore.mockResolvedValueOnce(invalidReceipt);
-            expect((await call('put', boardId, {runId}, {replay})).data).toEqual({recorded: true, pointsAwarded: null});
+            expect((await call('put', boardId, {runId}, {replay})).data).toMatchObject({recorded: true, pointsAwarded: null});
         }
         platform.recordMinigameScore.mockResolvedValueOnce({accepted: true, pointsAwarded: 0});
-        expect((await call('put', boardId, {runId}, {replay})).data).toEqual({recorded: true, pointsAwarded: 0});
+        expect((await call('put', boardId, {runId}, {replay})).data).toMatchObject({recorded: true, pointsAwarded: 0});
         expect(sendCard).not.toHaveBeenCalled();
         platform.recordMinigameScore.mockResolvedValue({accepted: true, pointsAwarded: 5});
         const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
@@ -163,7 +185,7 @@ test.each(Object.keys(PINBALL_TABLES))('%s ranks only server-computed completed 
         const repeated = await Promise.all([
             call('put', boardId, {runId}, {replay}), call('put', boardId, {runId}, {replay}),
         ]);
-        expect(repeated.map(res => res.data)).toEqual(Array(2).fill({recorded: true, pointsAwarded: 5}));
+        expect(repeated.map(res => res.data)).toMatchObject(Array(2).fill({recorded: true, boardId, runId, value, pointsAwarded: 5}));
         expect(sendCard).toHaveBeenCalledTimes(1);
         expect(warn).toHaveBeenCalledWith('Pinball Discord card delivery failed', {boardId, runId, error: 'ECONNRESET'});
         expect(sendCard).toHaveBeenCalledWith({
@@ -208,9 +230,9 @@ test('optional piano difficulty is copied exactly once into the signed score pay
     const put = jest.fn().mockRejectedValueOnce(new Error('timeout')).mockResolvedValue({data: {accepted:true}});
     platform.client = {put};
     const run = randomUUID(), id = 'piano.song-22-v1';
-    await expect(platform.recordMinigameScore(id, run, 'abc', 100, 'ignored-wallet', {difficulty:'expert'})).resolves.toEqual({accepted:true});
+    await expect(platform.recordMinigameScore(id, run, 'abc', 100, 'authenticated-wallet', {difficulty:'expert'})).resolves.toEqual({accepted:true});
     expect(put.mock.calls[0]).toEqual(put.mock.calls[1]);
-    expect(put.mock.calls[0][1]).toEqual({nftId:'abc', value:100, direction:'desc', difficulty:'expert'});
+    expect(put.mock.calls[0][1]).toEqual({nftId:'abc', value:100, direction:'desc', difficulty:'expert', playerWallet:'authenticated-wallet'});
     await platform.recordMinigameScore(id, randomUUID(), 'abc', 100);
     expect(put.mock.calls[2][1]).toEqual({nftId:'abc', value:100, direction:'desc'});
     for (const [board, difficulty] of [[id,'Expert'],[id,null],['piano.song-022-v1','expert'],['pinball.dragonforge','expert'],['turtlesurfer.precision','beginner']]) {

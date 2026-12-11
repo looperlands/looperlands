@@ -18,8 +18,9 @@ function fixture() {
     const world = {players: {}, releasePlayerAggro:jest.fn(), map: {triggers: [{...bench, minigame:'piano'}], getSceneAt: () => scene}};
     const room = new PianoRoom(world, bench, scene, () => time);
     function player(id,x,y) {
-        const events = [];
-        return world.players[id] = {id,x,y,events,clearTarget:jest.fn(),isBot:()=>false,send: ([opcode,event]) => {
+        const events = [], recordReceipts = [];
+        return world.players[id] = {id,x,y,events,recordReceipts,clearTarget:jest.fn(),isBot:()=>false,send: ([opcode,event]) => {
+            if (opcode === Types.Messages.MINIGAME_RECORD) return recordReceipts.push(event);
             expect(opcode).toBe(Types.Messages.PIANO); events.push(event);
         }};
     }
