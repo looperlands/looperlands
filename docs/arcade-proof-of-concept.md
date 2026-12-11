@@ -62,3 +62,7 @@ A potion powers the Looper for 10 seconds and returns to its corner after 30 sec
 The cabinet immediately left of UFO Chase in Nexus Arcade opens Penguin Glide. Step in front of it and press **E** or click **Play**. It shares the 13 Santa’s Island mazes and fewest-moves leaderboard with the sign at the rink. Once you stop on the flag, press **Space** or choose **Next maze** to continue. **Escape** returns you to the cabinet.
 
 The same local preview server offers [Penguin Glide](http://127.0.0.1:8088/penguin-glide), which starts one step below the cabinet. Its [Pixel Studio frame](../art/arcade/penguin-glide-cabinet.pxa) exports at 1×.
+
+### Pinball cabinets above the chess table
+
+Edit their trigger IDs, walkable approach tiles and table IDs in `tools/worlds/duckville.json` under `pinballCabinets`. The map exporter adds these triggers to both client formats and the server map. Re-export Duckville after editing the cabinet list. The cabinet art and the other arcade entrances are authored in Tiled.
