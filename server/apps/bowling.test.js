@@ -3,6 +3,23 @@ const Lane = require('./bowling');
 const rules = require('../../client/apps/bowling/rules');
 const Types = require('../../shared/js/gametypes');
 
+test('a solo gutter ball is audible without an impact and a cancelled roll stops', () => {
+    const {lane,a,near,far,wall,advance} = fixture();
+    lane.command(a,'solo');
+    lane.command(a,'roll',lane.revision,100,100,100);
+    const outcome = lane.shot.outcome;
+    expect(outcome.remaining).toBe(rules.fullRack);
+    expect(near.events.map(event => event.type)).toEqual(['spectator-roll']);
+    advance(outcome.duration + 400);
+    expect(near.events.map(event => event.type)).toEqual(['spectator-roll']);
+    lane.command(a,'roll',lane.revision,0,11,80);
+    lane.command(a,'leave');
+    expect(near.events.map(event => event.type)).toEqual(['spectator-roll','spectator-roll','spectator-stop']);
+    expect(far.events).toEqual(near.events);
+    expect(wall.events).toEqual([]);
+    expect(a.events.some(event => event.type.startsWith('spectator-'))).toBe(false);
+});
+
 function play(rolls) {
     const game = rules.create(1);
     for (const n of rolls) {
@@ -99,21 +116,4 @@ test('a gutter leaves the entire rack, solo occupies one lane and walking away r
     expect(lane.game).toMatchObject({mask:1023,cards:[[[0]]]});
     expect(near.events.map(event => event.type)).toEqual(['spectator-roll']);
     a.y++;advance(100);expect(lane.seats).toHaveLength(0);
-});
-
-test('a solo gutter ball is audible without an impact and a cancelled roll stops', () => {
-    const {lane,a,near,far,wall,advance} = fixture();
-    lane.command(a,'solo');
-    lane.command(a,'roll',lane.revision,100,100,100);
-    const outcome = lane.shot.outcome;
-    expect(outcome.remaining).toBe(rules.fullRack);
-    expect(near.events.map(event => event.type)).toEqual(['spectator-roll']);
-    advance(outcome.duration + 400);
-    expect(near.events.map(event => event.type)).toEqual(['spectator-roll']);
-    lane.command(a,'roll',lane.revision,0,11,80);
-    lane.command(a,'leave');
-    expect(near.events.map(event => event.type)).toEqual(['spectator-roll','spectator-roll','spectator-stop']);
-    expect(far.events).toEqual(near.events);
-    expect(wall.events).toEqual([]);
-    expect(a.events.some(event => event.type.startsWith('spectator-'))).toBe(false);
 });
