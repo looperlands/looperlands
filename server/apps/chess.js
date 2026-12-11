@@ -146,7 +146,7 @@ class ChessRoom {
         }
     }
 
-    cueSpectators(captured) {
+    cueSpectators(move) {
         const {world} = this;
         if (world?.id !== 'world_duckville') return;
         const {x, y} = this.chairs[0];
@@ -156,7 +156,8 @@ class ChessRoom {
         const now = this.clock();
         if (now < this.spectatorCueAt) return;
         this.spectatorCueAt = now + 140;
-        const packet = [Messages.CHESS, {type: 'spectator-cue', captured}];
+        const packet = [Messages.CHESS, {type: 'spectator-cue', captured: !!move.captured, position: this.game.fen().split(' ')[0],
+            from: move.from, to: move.to}];
         for (const listener of Object.values(world.players)) {
             if (canSit(listener) && !this.seatOf(listener) && world.map.getSceneAt(listener.x, listener.y) === scene) {
                 listener.send(packet);
@@ -194,7 +195,7 @@ class ChessRoom {
         else if (repeats >= 5) this.finish(null, 'fivefold repetition');
         else if (halfMoves >= 150) this.finish(null, 'seventy-five-move rule');
         this.publish();
-        this.cueSpectators(!!move.captured);
+        this.cueSpectators(move);
     }
 }
 

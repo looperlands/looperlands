@@ -162,5 +162,8 @@ test('only accepted human moves make distinct cues for present bystanders in the
     advance(200);
     move(white, 'e4d5'); // harder double knock
     for (const listener of [nearby, farSameScene]) expect(cues(listener)).toEqual([false, true]);
+    const floor = nearby.send.mock.calls.at(-1)[0][1];
+    expect(floor).toEqual({type: 'spectator-cue', captured: true,
+        position: 'rnbqkbnr/ppp1pppp/8/3P4/8/8/PPPP1PPP/RNBQKBNR', from: 'e4', to: 'd5'});
     for (const listener of list.filter(p => p !== nearby && p !== farSameScene)) expect(cues(listener)).toEqual([]);
 });

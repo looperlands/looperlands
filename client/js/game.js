@@ -6340,6 +6340,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.renderer.setExtensionData?.('turtle-surfer', null);
                 this.renderer.setExtensionData?.('darts', null);
                 this.dartsBoard = null;
+                this.chessSpectator = null;
+                this.renderer.setExtensionData?.('chess-spectator', null);
                 this.mapId = mapId;
                 this.tileStageRevisions = {};
                 this.combatFeedback.clear();
@@ -6370,6 +6372,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         self.dartsBoard = {anchor: board.promptAnchor, line: board.y + board.height - 1, marks: []};
                         self.renderer.registerExtension('darts-worker.js');
                         self.renderer.setExtensionData('darts', self.dartsBoard);
+                    }
+                    const chess = Object.values(map.triggers || {}).find(t => t.minigame === 'chess');
+                    if (chess?.promptAnchor) {
+                        self.chessSpectator = {anchor: chess.promptAnchor, scene: map.getCurrentScene({gridX: chess.x, gridY: chess.y})};
+                        self.renderer.registerExtension('chess-spectator-worker.js');
                     }
                     console.log("Map loaded.");
                     var tilesetIndex = self.renderer.upscaledRendering ? 0 : self.renderer.scale - 1;
@@ -10130,6 +10137,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 const entityScene = entity.getScene();
                 const currentScene = this.map.getCurrentScene(entity);
                 if (entityScene !== currentScene) {
+                    if (currentScene !== this.chessSpectator?.scene) this.renderer.setExtensionData?.('chess-spectator', null);
                     if (currentScene) {
                         this.camera.setBoundingBox(currentScene.x, currentScene.y, currentScene.width, currentScene.height);
 
@@ -10274,6 +10282,13 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 if (state?.type !== 'spectator-cue') return this.arcadeSession?.receiveChess?.(state);
                 if (typeof state.captured !== 'boolean') return;
                 this.audioManager?.playSound(state.captured ? 'chess-capture' : 'chess-tap', false);
+                const board = this.chessSpectator;
+                if (!board?.scene || this.map.getCurrentScene(this.player) !== board.scene ||
+                    typeof state.position !== 'string' || state.position.length > 71 ||
+                    !/^[1-8prnbqkPRNBQK/]+$/.test(state.position) ||
+                    ![state.from, state.to].every(square => typeof square === 'string' && /^[a-h][1-8]$/.test(square))) return;
+                this.renderer.setExtensionData('chess-spectator', {anchor: board.anchor, position: state.position,
+                    from: state.from, to: state.to, captured: state.captured, at: this.currentTime});
             },
 
             handleSound(sound) {
