@@ -51,6 +51,7 @@
             start(play) {
                 if (!Number.isSafeInteger(play) || play < 1 || (run && play <= run.play)) return;
                 run = {play, ticket: highscores.startRun(boardId).catch(() => null)};
+                return true;
             },
             finish(play, value) {
                 if (!run || run.play !== play || run.finished) return;
@@ -102,6 +103,7 @@
         const highscores = window.LooperHighscores;
         context.globalScores = !!highscores;
         const sessions = new Map();
+        let currentBoard;
         let container = document.getElementById('minigame');
         if (container?.classList.contains('active')) throw new Error('Close the other mini-game first.');
         const created = !container;
@@ -329,10 +331,11 @@
             const scores = sessions.get(board);
             if (event.data.type === 'ready') {
                 sessions.clear();
+                currentBoard = null;
                 window.LooperRecords?.dismiss(panel);
                 if (highscores) for (const id of cabinet.boards) {
                     const session = scoreSession(highscores, id, (receipt, context) => {
-                        if (!closed && sessions.get(id) === session) showRecord(receipt, context);
+                        if (!closed && currentBoard === id && sessions.get(id) === session) showRecord(receipt, context);
                     });
                     sessions.set(id, session);
                 }
@@ -343,9 +346,9 @@
                 clearTimeout(timeout); showLoadError();
             } else if (event.data.type === 'close') close();
             else if (event.data.type === 'focus-exit') closeButton.focus();
-            else if (event.data.type === 'start-run' && !darts && !bowling && scores) {
+            else if (event.data.type === 'start-run' && !darts && !bowling && scores?.start(event.data.play)) {
+                currentBoard = board;
                 window.LooperRecords?.dismiss(panel);
-                scores.start(event.data.play);
             }
             else if (event.data.type === 'open-highscores') scores?.open(() => !closed);
             else if (event.data.type === 'result' && !bowling) {
