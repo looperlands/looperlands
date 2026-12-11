@@ -2,8 +2,8 @@ const {randomUUID} = require('crypto');
 const {mkdtempSync, rmSync} = require('fs');
 const {tmpdir} = require('os');
 const {join} = require('path');
-const {installMinigameHighscores} = require('./minigamehighscores');
 global.Types = {};
+const {installMinigameHighscores} = require('./minigamehighscores');
 const {LocalPlatformClient} = require('./localplatformclient');
 const {LooperLandsPlatformClient} = require('./looperlandsplatformclient');
 

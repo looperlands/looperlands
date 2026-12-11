@@ -1,4 +1,3 @@
-const Types = require('../../shared/js/gametypes');
 const rewardedBoards = new Set([
     'pinball.dragonforge', 'pinball.lunaria-orbit', 'pinball.nexus-undertow',
     'bowling.tenpin-solo-v1', 'turtlesurfer.precision'
@@ -26,7 +25,8 @@ function sendRecordReceipt(player, boardId, runId, value, receipt) {
     if (boardId === 'darts.nexus-nine') receipt = {accepted: true, personalBest: receipt.personalBest};
     const event = formatRecordReceipt(boardId, runId, value, receipt);
     if (event.personalBest || event.worldRecord || event.firstRecord || event.pointsAwarded === 5) {
-        player.send([Types.Messages.MINIGAME_RECORD, event]);
+        const {Messages} = require('../../shared/js/gametypes');
+        player.send([Messages.MINIGAME_RECORD, event]);
     }
 }
 
