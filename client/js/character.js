@@ -619,6 +619,7 @@ define(['entity', 'transition', 'timer', 'attacktiming'], function(Entity, Trans
          */
         waitToAttack: function(character) {
             this.unconfirmedTarget = character;
+            this.attackAckDeadline = Date.now() + 1000;
         },
     
         /**
@@ -627,7 +628,7 @@ define(['entity', 'transition', 'timer', 'attacktiming'], function(Entity, Trans
          * @returns {Boolean} Whether this character is waiting to attack.
          */
         isWaitingToAttack: function(character) {
-            return (this.unconfirmedTarget === character);
+            return this.unconfirmedTarget === character && Date.now() < this.attackAckDeadline;
         },
     
         /**

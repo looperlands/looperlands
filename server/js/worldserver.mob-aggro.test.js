@@ -11,9 +11,10 @@ function setup() {
     vm.createContext(sandbox);
     vm.runInContext(fs.readFileSync(require.resolve('./lib/class'), 'utf8'), sandbox);
     const dependencies = {
-        './lib/class': sandbox.exports, underscore: _, './properties': Properties,
+        './lib/class': sandbox.exports, './npc': function () {}, underscore: _, './properties': Properties,
         '../../shared/js/gametypes': Types,
-        './utils': {randomOrientation: () => Types.Orientations.DOWN, random: () => 0},
+        '../../shared/js/tilevisibility': require('../../shared/js/tilevisibility'),
+        './utils': {randomOrientation: () => Types.Orientations.DOWN, random: () => 0, distanceTo: require('./utils').distanceTo},
         './formulas': {gaussianRangeRandom: () => 0}, './format': {check: () => true},
         './looperlandsplatformclient.js': {LooperLandsPlatformClient: function () {}},
         './quests/playereventbroker.js': {PlayerEventBroker: function () {}},
@@ -52,8 +53,8 @@ function setup() {
         world.players[id] = player;
         return player;
     }
-    function addMob(id = 7) {
-        const mob = new Mob(id, Types.Entities.RAT, 10, 12);
+    function addMob(id = 7, kind = Types.Entities.RAT, x = 10, y = 12) {
+        const mob = new Mob(id, kind, x, y);
         mob.onMove(world.onMobMoveCallback.bind(world));
         mob.onExitCombat(jest.fn());
         world.entities[id] = mob;
@@ -169,4 +170,93 @@ test('boarding drops pursuing sharks, keeps other enemies and permits shark aggr
     require('./turtlesurfer').tick(rider,Date.now()+400);
     world.handleMobHate(shark.id,rider.id,5);
     expect(shark.target).toBe(rider.id);
+});
+
+function useDuckvilleCollision(world) {
+    const map = require('../maps/world_server_duckville.json');
+    const collisions = new Set(map.collisions);
+    world.map.isOutOfBounds = (x, y) => x <= 0 || y <= 0 || x >= map.width || y >= map.height;
+    world.map.isColliding = (x, y) => collisions.has(y * map.width + x);
+}
+
+test.each([false, true])('the real Duckville wall stops the Saw with a second player present: %s', secondPlayer => {
+    const {world, addPlayer, addMob} = setup();
+    useDuckvilleCollision(world);
+    const player = addPlayer(1, 135, 148);
+    const observer = secondPlayer ? addPlayer(2, 136, 148) : null;
+    const saw = addMob(7, Types.Entities.M88NSAW, 135, 155);
+    expect(world.isValidPosition(135, 147)).toBe(true);
+    expect(world.isValidPosition(135, 152)).toBe(false);
+    world.handleMobSpecial = jest.fn();
+    player.move_callback = jest.fn();
+    player.playerClassModifiers = {hate: 1};
+    player.handleMessage([Types.Messages.AGGRO, saw.id]);
+
+    for (const recipient of [player, observer].filter(Boolean)) {
+        recipient.group = 'nearby';
+        world.groups.nearby = {entities: {[saw.id]: saw}};
+        world.pushToPlayer = jest.fn();
+        world.pushSpawnsToPlayer(recipient, [saw.id]);
+        const [[, packet]] = world.pushToPlayer.mock.calls;
+        expect(packet.serialize().slice(3, 5)).toEqual([135, 155]);
+    }
+    expect(saw.target).toBeNull();
+    expect(player.attackers).toEqual({});
+    expect(saw.hatelist).toEqual([]);
+    expect(world.handleMobSpecial).not.toHaveBeenCalled();
+});
+
+test('an active chase and a fresh aggro both respect live collision when a doorway closes', async () => {
+    const {world, addPlayer, addMob} = setup();
+    let doorOpen = true;
+    world.map.isColliding = (x, y) => y === 8 && (x !== 10 || !doorOpen);
+    world.pushToggledLayersTo = jest.fn();
+    world.pushTileStagesTo = jest.fn();
+    const player = addPlayer(1, 10, 10);
+    const mob = addMob(7, Types.Entities.RAT, 10, 6);
+    player.playerEventBroker.observePlace = () => Promise.resolve();
+    world.enter_callback(player);
+    // Acquire the player while still on the same side of the door.
+    player.setPosition(10, 7);
+    expect(world.handleMobHate(mob.id, player.id, 5)).toBe(true);
+    expect([mob.x, mob.y]).toEqual([10, 6]);
+
+    doorOpen = false;
+    player.setPosition(10, 10);
+    player.move_callback(10, 10);
+    expect([mob.x, mob.y]).toEqual([10, 6]);
+    expect(world.handleMobHate(mob.id, player.id, 5)).toBe(false);
+    expect(mob.hatelist[0].hate).toBe(5);
+
+    doorOpen = true;
+    player.move_callback(10, 10);
+    expect([mob.x, mob.y]).toEqual([10, 9]);
+});
+
+test('a clear line to the player does not allow projection to a far-side attack tile', () => {
+    const {world, addPlayer, addMob} = setup();
+    const player = addPlayer(1, 10, 10);
+    const mob = addMob(7, Types.Entities.RAT, 10, 12);
+    world.map.isColliding = (x, y) => (x === 9 || x === 11) && y === 11;
+    const getPosition = mob.getPositionNextTo.bind(mob);
+    mob.getPositionNextTo = (target, side) => getPosition(target, side === 'N' ? 'W' : side);
+    // The open tile to the west is tried first but the diagonal is blocked.
+    expect(world.hasMobSight(mob, player)).toBe(true);
+    expect(world.hasMobSight(mob, {x: 9, y: 10})).toBe(false);
+    expect(world.hasMobSight(mob, {x: 11, y: 10})).toBe(false);
+    expect(world.findMobPursuitPosition(mob, player)).toEqual({x: 10, y: 11});
+});
+
+test('a higher-hate player behind a wall does not block the reachable second player', () => {
+    const {world, addPlayer, addMob} = setup();
+    const outside = addPlayer(1, 10, 7);
+    const nearby = addPlayer(2, 11, 6);
+    const mob = addMob(7, Types.Entities.RAT, 10, 6);
+    world.map.isColliding = (_x, y) => y === 8;
+    expect(world.handleMobHate(mob.id, outside.id, 100)).toBe(true);
+    outside.setPosition(10, 10);
+    expect(world.handleMobHate(mob.id, nearby.id, 5)).toBe(true);
+    expect(mob.target).toBe(nearby.id);
+    expect(outside.attackers).toEqual({});
+    expect(nearby.attackers[mob.id]).toBe(mob);
 });
