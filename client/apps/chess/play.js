@@ -15,8 +15,20 @@
     const files = 'abcdefgh';
     const atlas = 'PNBRQKpnbrqk';
     const names = {p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king'};
-    let state, selected, promotions = [], focusIndex = 0, boardSide;
-    const commands = (action, input) => guest.send('chess-command', {action, input});
+    const modePicker = document.querySelector('#chess-modes');
+    const playPerson = document.querySelector('#play-person');
+    const cpuSettings = document.querySelector('#cpu-settings');
+    const modesBack = document.querySelector('#chess-modes-back');
+    const startFen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+    let state, selected, promotions = [], focusIndex = 0, boardSide, worker, mode, playerName, showLocalChess;
+    function onMatchState(handler) {
+        showLocalChess = handler;
+        guest.onChess(next => { if (mode === 'human') handler(next); });
+    }
+    function commands(action, input) {
+        if (mode === 'cpu' && action === 'move') worker?.postMessage({type: 'move', move: input});
+        if (mode === 'human') guest.send('chess-command', {action, input});
+    }
     const colourName = color => color === 'w' ? 'White' : 'Black';
 
     const squares = Array.from({length: 64}, (_, index) => {
@@ -61,7 +73,7 @@
     }
 
     function renderBoard() {
-        const cells = state?.fen ? fenBoard(state.fen) : {};
+        const cells = fenBoard(state?.fen || startFen);
         const rotated = state?.colour === 'b';
         if (rotated !== boardSide) {
             boardSide = rotated;
@@ -107,6 +119,49 @@
         commands('move', move);
         restoreBoardFocus();
     });
+    function returnToModes(message = 'Choose an opponent.') {
+        worker?.terminate();
+        worker = undefined;
+        mode = null;
+        modePicker.hidden = false;
+        modesBack.hidden = true;
+        showLocalChess({seats: {}, fen: startFen});
+        status.textContent = message;
+        cpuSettings.querySelector('button').focus();
+    }
+    modesBack.addEventListener('click', () => returnToModes());
+    window.addEventListener('pagehide', () => worker?.terminate());
+
+    cpuSettings.addEventListener('submit', event => {
+        event.preventDefault();
+        if (mode) return;
+        try {
+            worker = new Worker('cpu-worker.mjs', {type: 'module'});
+        } catch {
+            returnToModes('CPU chess could not load. Try again or play a person.');
+            return;
+        }
+        mode = 'cpu';
+        modePicker.hidden = true;
+        modesBack.hidden = false;
+        status.textContent = 'Starting a private CPU game…';
+        worker.onmessage = ({data}) => showLocalChess(data);
+        worker.onerror = event => {
+            event.preventDefault();
+            returnToModes('CPU chess could not load. Try again or play a person.');
+        };
+        worker.postMessage({type: 'start', color: cpuSettings.elements.side.value,
+            level: cpuSettings.elements.strength.value, name: playerName});
+        restoreBoardFocus();
+    });
+    playPerson.addEventListener('click', () => {
+        if (mode) return;
+        mode = 'human';
+        modePicker.hidden = true;
+        status.textContent = 'Connecting to the table…';
+        commands('open');
+        restoreBoardFocus();
+    });
     claim.addEventListener('click', () => commands('claim'));
     board.addEventListener('click', event => {
         const button = event.target.closest('button');
@@ -149,7 +204,7 @@
         image.onerror = () => { if (seat.portrait === request) seat.portrait = null; };
         image.src = src;
     });
-    guest.onChess(next => {
+    onMatchState(next => {
         const lastFen = state?.fen;
         const previousSeats = state?.seats;
         state = next;
@@ -170,7 +225,10 @@
         }
         claim.hidden = !next.canClaimDraw;
         if (next.unavailable) {
+            mode = null;
+            modePicker.hidden = false;
             status.textContent = next.unavailable;
+            playPerson.focus();
             return;
         }
         for (const [side, display] of Object.entries(sides)) {
@@ -189,10 +247,13 @@
             ? (next.result.winner ? colourName(next.result.winner) + ' wins' : 'Draw') + ' · ' + next.result.reason
             : !next.started ? 'Waiting for a second player.'
                 : !next.seats.w?.connected || !next.seats.b?.connected ? 'Opponent disconnected. Their chair is held for one minute.'
-                    : (next.turn === next.colour ? 'Your turn' : 'Opponent’s turn') + (next.check ? ' · Check' : ''));
+                    : (next.turn === next.colour ? 'Your turn' : next.cpu ? 'CPU is thinking…' : 'Opponent’s turn') + (next.check ? ' · Check' : ''));
     });
     renderBoard();
-    if (window.parent === window) status.textContent = 'Play from the two chairs in the Nexus Arcade.';
-    else guest.connect({standaloneAvatar: false}).then(() => { guest.send('loaded'); commands('open'); })
-        .catch(() => guest.send('error'));
+    if (window.parent === window) status.textContent = 'Play CPU here, or visit the Nexus Arcade to play a person.';
+    else guest.connect({standaloneAvatar: false}).then(context => {
+        playerName = context.name;
+        playPerson.disabled = false;
+        guest.send('loaded');
+    }).catch(() => guest.send('error'));
 })();

@@ -33,7 +33,28 @@
       </section>
     </div>
     <div class="ledger">
-      <p id="status" role="status">Connecting to the table…</p>
+      <p id="status" role="status">Choose an opponent.</p>
+      <div id="chess-modes" class="chess-modes">
+        <button id="play-person" type="button" disabled>Play a person</button>
+        <form id="cpu-settings">
+          <label>Strength
+            <select name="strength">
+              <option value="easy">Easy</option>
+              <option value="standard" selected>Standard</option>
+              <option value="strong">Strong</option>
+            </select>
+          </label>
+          <label>Play as
+            <select name="side">
+              <option value="w">White</option>
+              <option value="b">Black</option>
+            </select>
+          </label>
+          <button type="submit">Play CPU</button>
+        </form>
+        <small>CPU games are private practice and do not reserve a chair.</small>
+      </div>
+      <button id="chess-modes-back" type="button" hidden>Back to game modes</button>
       <div id="promotion" hidden>
         <p>Promote pawn to:</p>
         <button type="button" value="q">Queen</button><button type="button" value="r">Rook</button>
