@@ -37,8 +37,19 @@
             const y = Math.round((cue.y - view.cameraY) * view.scale);
             if (x + 24 * view.scale < 0 || x - 24 * view.scale > ctx.canvas.width ||
                 y + 16 * view.scale < 0 || y - 16 * view.scale > ctx.canvas.height) continue;
+            if (cue.kind === 'luckyfunkz') drawLucky(ctx, age / cue.duration, x, y, view.scale, view.reducedMotion);
             if (cue.kind === 'spaceowls') drawOwl(ctx, cue, age / cue.duration, x, y, view.scale, view.reducedMotion);
         }
     }
+    function drawLucky(ctx, progress, x, y, scale, reduced) {
+        const lit = reduced || progress < .72;
+        ctx.fillStyle = '#2c2348';
+        ctx.fillRect(x - 5 * scale, y - 3 * scale, 10 * scale, 5 * scale);
+        for (const offset of [-3, 0, 3]) {
+            ctx.fillStyle = lit ? '#9eb6ff' : '#687291';
+            ctx.fillRect(x + (offset - 1) * scale, y - 2 * scale, 2 * scale, 2 * scale);
+        }
+    }
+
     return {layer: 'foreground', draw};
 });

@@ -39,6 +39,7 @@ const Properties = require('./properties.js')
 const Types = require("../../shared/js/gametypes");
 const platform = require('./looperlandsplatformclient.js');
 const luckyfunkz = require('../apps/luckyfunkz/luckyfunkz');
+const lightLuckyCabinet = require('./lucky-cabinet-light');
 const MinigameController = require('./minigamecontroller.js');
 const DialogueController = require('./dialoguecontroller.js');
 const {npcForPlayer} = require('./npcinteraction');
@@ -1520,6 +1521,8 @@ WS.socketIOServer = Server.extend({
                     winningLines: winningLines
                 };
                 res.status(200).send(response);
+                try { lightLuckyCabinet(player); }
+                catch (error) { console.warn('LuckyFUNKZ cabinet light failed:', error.message); }
             } catch (error) {
                 console.error('Error during getSpin:', error);
                 res.status(500).json({message: 'Internal server error'});
