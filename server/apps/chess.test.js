@@ -8,7 +8,7 @@ function table() {
     let now = 0;
     const room = ChessRoom.fromMap({map: serverMap});
     room.clock = () => now;
-    const player = (id, x, y = 141) => ({sessionId: id, name: id, x, y, hasEnteredGame: true,
+    const player = (id, x, y = 141) => ({id: x, sessionId: id, name: id, x, y, hasEnteredGame: true,
         isBot: () => false, send: jest.fn()});
     const white = player('Alice', 144);
     const black = player('Bob', 147);
@@ -34,7 +34,13 @@ test('joins by map chair and rejects unrelated outsiders, bots and occupied chai
     expect(state(third).unavailable).toMatch(/busy/);
     expect(JSON.stringify(state(white))).not.toContain('sessionId');
     enter(black);
+    const seats = {
+        w: {name: 'Alice', connected: true, entityId: white.id},
+        b: {name: 'Bob', connected: true, entityId: black.id}
+    };
     expect(state(black)).toMatchObject({colour: 'b', started: true, legal: []});
+    expect(state(black).seats).toEqual(seats);
+    expect(state(white).seats).toEqual(seats);
     move(third, 'e2e4');
     expect(room.game.get('e2')).toMatchObject({type: 'p'});
 });
@@ -87,16 +93,17 @@ test('holds the original rematch seat for its reconnecting session; expiry award
     enter(white); enter(black); move(white, 'e2e4');
     white.disconnected = true;
     room.forget(white);
-    expect(state(black).seats.w.connected).toBe(false);
+    expect(state(black).seats.w).toEqual({name: 'Alice', connected: false, entityId: white.id});
     enter(player('Stranger', 144));
-    const resumed = player('Alice', 144);
+    const resumed = {...player('Alice', 144), id: 203};
     advance(30000); enter(resumed);
     expect(room.game.get('e4')).toMatchObject({type: 'p'});
-    expect(state(black).seats.w.connected).toBe(true);
+    expect(state(black).seats.w).toEqual({name: 'Alice', connected: true, entityId: 203});
     resumed.disconnected = true;
     room.forget(resumed);
     advance(60001);
     expect(state(black).result).toEqual({winner: 'b', reason: 'disconnect'});
+    expect(state(black).seats.w).toBeNull();
 });
 
 test('leaving a chair ends the game and clears once both leave', () => {

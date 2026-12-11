@@ -5,8 +5,8 @@
     const filesLabel = document.querySelector('.files');
     const ranksLabel = document.querySelector('.ranks');
     const sides = {
-        w: {name: document.querySelector('#white-player'), turn: document.querySelector('#white-turn')},
-        b: {name: document.querySelector('#black-player'), turn: document.querySelector('#black-turn')}
+        w: {name: document.querySelector('#white-player'), turn: document.querySelector('#white-turn'), avatar: document.querySelector('#white-avatar')},
+        b: {name: document.querySelector('#black-player'), turn: document.querySelector('#black-turn'), avatar: document.querySelector('#black-avatar')}
     };
     const promotion = document.querySelector('#promotion');
     const claim = document.querySelector('#claim');
@@ -125,8 +125,31 @@
         event.preventDefault();
         squares[focusIndex + offset].focus();
     });
+    guest.onChessPortrait(({side, entityId, portrait}) => {
+        if (state?.seats?.[side]?.entityId !== entityId || !sides[side]) return;
+        const seat = sides[side];
+        const {src, width, height, row} = portrait;
+        const key = JSON.stringify([src, width, height, row]);
+        if (seat.portrait?.key === key) return;
+        const image = new Image();
+        const request = seat.portrait = {key};
+        image.onload = () => {
+            if (request !== seat.portrait || width > image.naturalWidth || (row + 1) * height > image.naturalHeight) return;
+            const canvas = seat.avatar;
+            const ctx = canvas.getContext('2d');
+            const scale = canvas.width / Math.max(width, height);
+            const w = Math.round(width * scale), h = Math.round(height * scale);
+            ctx.imageSmoothingEnabled = false;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(image, 0, row * height, width, height, Math.round((canvas.width - w) / 2), canvas.height - h, w, h);
+            canvas.hidden = false;
+        };
+        image.onerror = () => { if (seat.portrait === request) seat.portrait = null; };
+        image.src = src;
+    });
     guest.onChess(next => {
         const lastFen = state?.fen;
+        const previousSeats = state?.seats;
         state = next;
         if (lastFen !== next.fen || !next.legal?.length) {
             selected = null;
@@ -148,8 +171,13 @@
             status.textContent = next.unavailable;
             return;
         }
-        for (const [side, {name, turn}] of Object.entries(sides)) {
+        for (const [side, display] of Object.entries(sides)) {
+            const {name, turn, avatar} = display;
             const seat = next.seats[side];
+            if (seat?.entityId !== previousSeats?.[side]?.entityId) {
+                display.portrait = null;
+                avatar.hidden = true;
+            }
             const active = next.started && !next.result && next.turn === side && next.seats.w?.connected && next.seats.b?.connected;
             name.textContent = seat?.name || 'Empty chair';
             turn.textContent = active ? 'To move' : seat && !seat.connected ? 'Rejoining' : '';

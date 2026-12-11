@@ -1,4 +1,4 @@
-const {avatarContext, isGuestMessage, scoreSession} = require('./arcade');
+const {avatarContext, chessPortrait, isGuestMessage, scoreSession} = require('./arcade');
 const base = 'http://127.0.0.1:8026/';
 const animations = {idle_up: {length: 2, row: 5}, walk_right: {length: 4, row: 1}};
 function game(sprite = {}) {
@@ -123,4 +123,15 @@ test('a failed start or abandoned run never publishes a score', async () => {
     session.start(2);
     await expect(session.finish(2, 50)).resolves.toBeFalsy();
     expect(client.finishRun).not.toHaveBeenCalled();
+});
+
+test('chess resolves the actual local and nearby world sprites without fallback or account data', () => {
+    const local = game({scale: 2, filepath: 'img/2/clotharmor.png', animationData: {idle_down: {row: 8}}});
+    local.player.id = 1;
+    const remote = {id: 2, getArmorSprite: () => ({width: 48, height: 32, dynamicNFT: true, scale: 3,
+        filepath: 'https://assets.example/custom.png', animationData: {idle_down: {row: 5}}})};
+    local.getEntityById = id => id === 2 ? remote : undefined;
+    expect(chessPortrait(local, 1, base)).toEqual({src: base + 'img/2/clotharmor.png', width: 64, height: 64, row: 8});
+    expect(chessPortrait(local, 2, base)).toEqual({src: 'https://assets.example/custom.png', width: 48, height: 32, row: 5});
+    expect(chessPortrait(local, 3, base)).toBeNull();
 });

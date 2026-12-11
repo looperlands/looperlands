@@ -132,7 +132,24 @@ body {
     box-shadow: inset 0 0 0 2px #4c5650, 2px 3px 0 #2d2630;
 }
 .seat-side { color: #f0c77c; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; }
-.seat strong { width: 100%; overflow-wrap: anywhere; font-size: clamp(12px, 1.8vw, 17px); }
+.seat-player {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 100%;
+    min-width: 0;
+}
+.seat-avatar {
+    flex: none;
+    width: clamp(24px, 4.2vw, 42px);
+    height: auto;
+    border: 1px solid #6c6850;
+    background: #122023;
+    box-shadow: inset 0 0 0 1px #303f3c;
+    image-rendering: pixelated;
+}
+.seat strong { min-width: 0; overflow-wrap: anywhere; font-size: clamp(12px, 1.8vw, 17px); }
 .seat-state { color: #c9d4c2; font-size: 11px; min-height: 1em; }
 .seat.turn { border-color: #ffe09b; box-shadow: inset 0 0 0 2px #657248, 2px 3px 0 #2d2630; }
 .seat.turn .seat-side::before { content: '▸ '; }
