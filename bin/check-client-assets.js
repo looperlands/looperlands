@@ -3,7 +3,6 @@ const path = require('path');
 const acorn = require('acorn');
 
 const buildDir = path.resolve(process.argv[2] || path.join(__dirname, '../client-build'));
-const html = fs.readFileSync(path.join(buildDir, 'index.html'), 'utf8');
 const missing = new Set();
 
 function checkAsset(asset, baseDir = buildDir) {
@@ -83,7 +82,7 @@ function checkBundledAssets() {
             }
         }
         // The optimizer embeds JSON as named text modules; these remain available
-        // after the standalone sprites directory is removed from the final build.
+        // after the production build prunes the loose sprite metadata.
         if (node.type === 'CallExpression' && node.callee.name === 'define' &&
             /^text!\.\.\/sprites\/.+\.json$/.test(node.arguments[0]?.value || '')) {
             const factory = node.arguments[node.arguments.length - 1];
@@ -131,20 +130,25 @@ function checkBundledAssets() {
     }
 }
 
-for (const script of html.matchAll(/<script\b[^>]*>/gi)) {
-    for (const attribute of script[0].matchAll(/\b(src|data-main)=["']([^"']+)["']/gi)) {
-        let asset = attribute[2];
-        if (/^(?:[a-z]+:)?\/\//i.test(asset) || /^[a-z]+:/i.test(asset)) {
-            continue;
+function checkEntryScripts(entry) {
+    const html = fs.readFileSync(entry, 'utf8');
+    for (const script of html.matchAll(/<script\b[^>]*>/gi)) {
+        for (const attribute of script[0].matchAll(/\b(src|data-main)=["']([^"']+)["']/gi)) {
+            let asset = attribute[2].split(/[?#]/)[0];
+            if (attribute[1].toLowerCase() === 'data-main' && !asset.endsWith('.js')) asset += '.js';
+            checkAsset(asset, path.dirname(entry));
         }
-        asset = asset.split(/[?#]/)[0].replace(/^\//, '');
-        if (attribute[1].toLowerCase() === 'data-main' && !asset.endsWith('.js')) {
-            asset += '.js';
-        }
-        checkAsset(asset);
     }
 }
 
+checkEntryScripts(path.join(buildDir, 'index.html'));
+const appsDir = path.join(buildDir, 'apps');
+if (fs.existsSync(appsDir)) {
+    for (const app of fs.readdirSync(appsDir, {withFileTypes: true})) {
+        const entry = path.join(appsDir, app.name, 'index.html');
+        if (app.isDirectory() && fs.existsSync(entry)) checkEntryScripts(entry);
+    }
+}
 checkRuntimeDependencies(path.join(buildDir, 'js'));
 checkBundledAssets();
 
