@@ -68,7 +68,8 @@
 
             // Follow the same fixed-step trajectory as the canvas, including impact deceleration.
             const random = noise(44729);
-            let low = 0, mid = 0, turn = 0;
+            const seams = [176, 147, 112, 90, 54, 29];
+            let seam = 0, contact = 0, roughness = 0, rumble = 0, texture = 0;
             for (let i = 0; i < samples.length; i++) {
                 const t = i / rate, index = Math.floor(t / step);
                 const frame = frames[index];
@@ -81,16 +82,21 @@
                 const gutter = clamp((Math.abs(x) - 30) / 7, 0, 1);
                 const deckFade = clamp((y + 13) / 34, 0, 1);
                 const launchFade = Math.min(1, t / .083);
+                // Soft, broadband contact instead of a repeating rotation tone.
                 const n = random();
-                low += .027 * (n - low);
-                mid += (.11 + speed * .085) * (n - mid);
-                turn += (18 + 34 * speed) * tau / rate;
-                const grain = .61 + .22 * Math.sin(turn) + .08 * Math.sin(turn * 2.83);
-                const wood = (low * .95 + (mid - low) * .19) * grain;
-                const rail = low * .38 + (mid - low) * .09;
-                const setDown = low * Math.exp(-32 * t) * .32;
+                contact += (.12 + speed * .065) * (n - contact);
+                rumble += .031 * (contact - rumble);
+                texture += .091 * (contact - texture);
+                if (seam < seams.length && y <= seams[seam]) {
+                    roughness = (.19 + speed * .32) * (seam % 2 ? .65 : 1);
+                    seam++;
+                }
+                roughness *= .997;
+                const wood = rumble * (.95 + roughness) + (texture - rumble) * .19;
+                const rail = rumble * .35 + (texture - rumble) * .06;
+                const setDown = rumble * Math.exp(-34 * t) * .54;
                 samples[i] = (wood * (1 - gutter) + rail * gutter + setDown) *
-                    (.66 + speed * .6) * deckFade * launchFade;
+                    (.30 + speed * .52) * deckFade * launchFade;
             }
             addPins(samples, delays);
             finish(samples);

@@ -40,3 +40,11 @@ test('faster roll sounds firmer, gutter becomes quieter, and a miss does not cre
     expect(rms(pick(gutter, .55, .7))).toBeLessThan(rms(pick(fast, .55, .7)) * .7);
     expect(gutter.getChannelData(0).every(v => Math.abs(v) < .3)).toBe(true);
 });
+
+test('wood roll has a low, soft attack texture rather than a bright buzz before pin contact', () => {
+    const fast = render({position:0, angle:0, power:100});
+    const approach = pick(fast, .15, .55);
+    const changes = approach.slice(1).map((value, i) => value - approach[i]);
+    expect(rms(approach)).toBeGreaterThan(.04);
+    expect(rms(changes) / rms(approach)).toBeLessThan(.25);
+});
