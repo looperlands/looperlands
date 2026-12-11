@@ -144,6 +144,9 @@
         lastTime = performance.now(); remainder = 0;
         animation = requestAnimationFrame(animate);
     }
+    function shareReplay(angle, strength) {
+        guest.send('pool-shot', {cue: window.PocketPoolSpectator.encode(game, angle, strength)});
+    }
     function takeShot() {
         if (!canShoot()) return;
         canvas.focus({preventScroll:true});
@@ -155,6 +158,7 @@
         } else if (pool.shoot(game,angle,strength)) {
             startRun();
             shareShot = true;
+            shareReplay(angle, strength);
             playShotCue('cue', 75+365*strength); sync(); startAnimation();
         }
     }
@@ -210,6 +214,7 @@
             pending = true;
             angle = payload.angle;
             shareShot = game.turn === seat || cpuOpponent;
+            if (shareShot) shareReplay(angle, payload.power);
             pool.shoot(game, angle, payload.power);
             playShotCue('cue', 75+365*payload.power); startAnimation();
         } else if (type === 'rematch-offer') {

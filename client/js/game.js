@@ -6339,6 +6339,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.beachWaves = null;
                 this.renderer.setExtensionData?.('turtle-surfer', null);
                 this.renderer.setExtensionData?.('darts', null);
+                this.renderer.setExtensionData?.('pocketpool-spectator', null);
                 this.dartsBoard = null;
                 this.mapId = mapId;
                 this.tileStageRevisions = {};
@@ -6362,7 +6363,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     if (self.map !== map) return;
                     const piano = Object.values(map.triggers || {}).find(t => t.minigame === 'piano');
                     if (piano) self.piano = new NexusPiano(self, piano);
-                    if (mapId === 'duckville') self.pinballRoomAudio = new PinballRoomAudio(self);
+                    if (mapId === 'duckville') {
+                        self.pinballRoomAudio = new PinballRoomAudio(self);
+                        self.renderer.registerExtension('pocketpool-spectator-worker.js');
+                    }
                     const berth = Object.values(map.triggers || {}).find(t => t.minigame === 'turtlesurfer');
                     if (berth) self.turtleSurfer = new TurtleSurfer(self, berth);
                     const board = Object.values(map.triggers || {}).find(t => t.minigame === 'darts');
@@ -7457,7 +7461,20 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     self.beachWaves ||= new BeachWaves(self);
                     self.beachWaves.receive(state);
                 };
-                this.client.cabinetCue = (id, type, level) => CabinetAudio.play(this, id, type, level);
+                this.client.cabinetCue = (id, type, level) => {
+                    if (typeof type === 'string' && type.startsWith('pool-shot:')) {
+                        const cabinet = self.map?.triggers?.[id];
+                        if (self.mapId !== 'duckville' || cabinet?.minigame !== 'pocketpool' || !cabinet.promptAnchor ||
+                            self.disconnected || self.minigameLoaded || self.player?.isDead) return;
+                        const scene = self.map.getCurrentScene({gridX:cabinet.x, gridY:cabinet.y});
+                        if (scene && self.map.getCurrentScene(self.player) === scene) {
+                            self.renderer.setExtensionData('pocketpool-spectator', {type, at:self.currentTime,
+                                anchor:cabinet.promptAnchor, sceneId:scene.id});
+                        }
+                        return;
+                    }
+                    CabinetAudio.play(this, id, type, level);
+                };
                 this.client.surfState = (id, state) => self.turtleSurfer?.receive(id, state);
                 this.client.chessState = state => self.handleChess(state);
                 this.client.bowlingEvent = event => {

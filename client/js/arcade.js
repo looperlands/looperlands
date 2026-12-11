@@ -285,6 +285,13 @@
         }
         function onMessage(event) {
             if (!isGuestMessage(event, frame, window.location.origin)) return;
+            if (cabinetId === 'pocketpool' && event.data.type === 'pool-shot') {
+                const {cue} = event.data;
+                if (typeof cue === 'string' && cue.length <= 1024 && cue.startsWith('pool-shot:')) {
+                    game.emitCabinetCue?.(cabinetId, cue, 0);
+                }
+                return;
+            }
             if (event.data.type === 'cabinet-cue' && (cabinetId === 'pocketpool' || cabinetId === 'spaceowls')) {
                 const {cue, level} = event.data;
                 if (typeof cue === 'string' && cue.length <= 16 && Number.isInteger(level) && level >= 0 && level <= 4) {

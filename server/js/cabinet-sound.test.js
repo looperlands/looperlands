@@ -49,3 +49,20 @@ test('pool requires a recent shot from the same Looper and limits repeated and e
     expect(near.send).toHaveBeenCalledTimes(17);
     expect(near.send.mock.calls.slice(0,3).map(([packet])=>packet[2])).toEqual(['cue','ball','pocket']);
 });
+
+test('Pocket Pool relays one sanitized replay to its room without changing the existing sound cadence', () => {
+    const {add,trigger,near,far,other,dead}=fixture();
+    const cabinet=trigger('pocketpool'), actor=add('actor',cabinet.x,cabinet.y);
+    const pool=require('../../client/apps/pocketpool/pool');
+    const spectator=require('../../client/apps/pocketpool/spectator');
+    const replay=spectator.encode(pool.create(),0,.82);
+    relay(actor,cabinet.id,spectator.prefix + '{}',0,1000);
+    relay(actor,cabinet.id,replay,1,1000);
+    expect(near.send).not.toHaveBeenCalled();
+    relay(actor,cabinet.id,replay,0,1000);
+    relay(actor,cabinet.id,spectator.encode(pool.create(),.8,.82),0,1001);
+    relay(actor,cabinet.id,'cue',3,1002);
+    expect(near.send.mock.calls.map(([packet])=>packet[2])).toEqual([replay,'cue']);
+    expect(far.send).toHaveBeenCalledTimes(2);
+    for(const listener of [other,dead,actor]) expect(listener.send).not.toHaveBeenCalled();
+});
