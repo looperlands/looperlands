@@ -398,3 +398,16 @@ test('an invalid holiday command stays private and shows usage', () => {
     expect(instance.error).toHaveBeenCalledWith('Use /holiday christmas, /holiday new-year or /holiday off.');
     expect(instance.app.game.client.sendSocialChat).not.toHaveBeenCalled();
 });
+
+test('the arcade World chat button mirrors unread messages until its cabinet closes', () => {
+    const {instance} = unreadChat();
+    const arcade = unreadChat().button;
+    instance.receive(Types.Messages.CHAT_MESSAGE, incomingMessage('before-opening-the-cabinet'));
+    instance.setArcadeBadge(arcade);
+    expect(arcade.getAttribute('aria-label')).toBe('World chat · 1 unread message');
+    instance.receive(Types.Messages.CHAT_MESSAGE, incomingMessage('while-playing', 'direct'));
+    expect(arcade.getAttribute('data-unread-count')).toBe('2');
+    instance.setArcadeBadge(null);
+    instance.receive(Types.Messages.CHAT_MESSAGE, incomingMessage('after-closing'));
+    expect(arcade.getAttribute('data-unread-count')).toBe('2');
+});

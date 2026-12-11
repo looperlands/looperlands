@@ -161,6 +161,7 @@
             worldChatButton.textContent = 'World chat';
             worldChatButton.setAttribute('aria-controls', 'chatbox');
             closeButton.before(worldChatButton);
+            game.app.socialChat.setArcadeBadge?.(worldChatButton);
             worldChatButton.addEventListener('click', () => {
                 if (panel.contains(chatbox) && chatbox.classList.contains('active')) {
                     game.app.hideChat();
@@ -207,6 +208,7 @@
             window.removeEventListener('message', onMessage);
             document.removeEventListener('keydown', onKey, true);
             if (chatHome) {
+                game.app.socialChat.setArcadeBadge?.(null);
                 if (panel.contains(chatbox)) game.app.hideChat();
                 chatHome.replaceWith(chatbox);
             }
