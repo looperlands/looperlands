@@ -4,15 +4,20 @@
     const chat = window.LooperTableChat.create((text, scope) => guest.send('table-chat-send', {text, scope}));
     const id = name => document.getElementById(name);
     const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
-    const art = new Image(), pieces = new Image();
-    art.src = 'approach.png'; pieces.src = 'pieces.png';
+    const art = new Image(), pieces = new Image(), machine = new Image();
+    art.src = 'approach.png'; pieces.src = 'pieces.png'; machine.src = 'pinsetter.png';
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const timing = window.NexusBowlingTiming, attempt = timing.create();
+    const timing = window.NexusBowlingTiming, attempt = timing.create(), pinsetter = window.NexusPinsetter;
     const powerStage = id('power-stage');
     const strengthTrack = document.querySelector('.timing-track');
     const cursor = document.querySelector('.timing-cursor');
+    const {pose, sprites} = window.NexusBowler;
+    const bowler = sprites();
+    const stance = id('stance'), positionInput = id('start-position');
+    const canPosition = () => mine() && phase === 'aim';
+    let drag, gamepadSide = 0, repeatAt = 0;
     const pinCue = id('pin-cue'), scoreCue = id('score-cue');
-    let room, phase = 'menu', shot, latest = '', hideScoreAt = 0, gamepadPressed = false;
+    let room, phase = 'menu', shot, cycle, latest = '', hideScoreAt = 0, gamepadPressed = false;
     const table = () => room?.game;
     const mine = () => table() && !table().done && room.seat === table().turn;
     const send = (action, values) => guest.send('bowling-command', {action, revision:room?.revision || 0, ...values});
@@ -61,10 +66,15 @@
         id('leave').hidden = !room;
         powerStage.hidden = !['charge','pending'].includes(phase);
         id('roll').disabled = !active;
-        id('roll').textContent = phase === 'charge' ? 'Release ball' : phase === 'roll' || phase === 'pending' ? 'Rolling' : 'Lock aim';
-        id('hint').textContent = phase === 'charge' ? 'Aim locked. Release in the gold zone.' :
-            phase === 'roll' || phase === 'pending' ? 'Aim locked. Watch the pins.' :
-            active ? 'Tap the lane or press Space to lock the moving aim.' : 'Watch the lane until your turn.';
+        stance.hidden = !active;
+        positionInput.disabled = !canPosition();
+        positionInput.value = attempt.position;
+        positionInput.setAttribute('aria-valuetext', positionDescription(attempt.position));
+        id('roll').textContent = phase === 'charge' ? 'Release ball' : phase === 'setting' ? 'Setting pins' : ['roll','pending'].includes(phase) ? 'Rolling' : 'Lock aim';
+        id('hint').textContent = phase === 'charge' ? 'Position and aim locked. Release in the gold zone.' :
+            phase === 'setting' ? 'The pinsetter is clearing the lane.' :
+            ['roll','pending'].includes(phase) ? 'Aim locked. Watch the pins.' :
+            active ? 'Slide left or right, then tap the lane or press Space to lock aim.' : 'Watch the lane until your turn.';
         id('frame').textContent = game ? 'Frame ' + game.frame + ' / 10' : 'Lane one';
         id('status').textContent = message;
         scorecards(game);
@@ -87,6 +97,9 @@
         notice.hidden = !notice.textContent;
         id('scores').disabled = status === 'saving';
     }
+    guest.onBowlingAvatar(({actorId, avatar}) => {
+        if (room?.actors?.includes(actorId)) bowler.set(actorId, avatar);
+    });
     guest.onBowling(event => {
         if (event.type === 'score-status') {
             if (room?.revision === event.revision && table()?.done) showScoreStatus(event.status);
@@ -103,12 +116,16 @@
             const game = table();
             if (!game) return;
             const turn = game.turn;
-            shot = {result, start:performance.now(), pins, kind, turn, scoreBefore:timing.scoreTotal(game.cards[turn])};
+            cycle = null;
+            shot = {result, start:performance.now(), pins, kind, turn, release:event.release, actorId:room.actors?.[turn],
+                scoreBefore:timing.scoreTotal(game.cards[turn])};
             clearCues();
             phase = 'roll'; display('Ball in play');
         } else if (event.type === 'table') {
             const completed = shot;
-            room = event; shot = null;
+            const previous = table();
+            room = event; shot = cycle = null; drag = undefined;
+            bowler.clearExcept(event.actors ?? []);
             pinCue.hidden = true;
             const game = table();
             if (completed && game) {
@@ -119,18 +136,29 @@
                     hideScoreAt = performance.now() + 1050;
                 }
             }
-            phase = game ? 'aim' : 'waiting';
-            if (game) attempt.reset(performance.now());
-            if (!game) return display('Waiting for an opponent at lane one…');
-            if (game.done) return display(finish(game));
-            const turn = mine() ? 'Your throw' : room.names[game.turn] + ' to bowl';
-            display(latest ? latest + ' · ' + turn : turn);
+            if (completed && game && !reducedMotion.matches &&
+                (completed.pins || game.turn !== previous.turn || game.frame !== previous.frame || game.done)) {
+                cycle = {start:performance.now(), remaining:completed.result.remaining,
+                    deadwood:completed.result.frames.at(-1).pins};
+                phase = 'setting';
+                return display('Setting pins · ' + latest);
+            }
+            showNextTurn();
         } else if (event.type === 'busy' || event.type === 'closed') {
-            room = shot = null; latest = ''; phase = 'menu'; clearCues();
+            room = shot = cycle = null; drag = undefined; bowler.clearExcept([]); latest = ''; phase = 'menu'; clearCues();
             display(event.type === 'busy' ? 'Lane occupied · try again shortly' :
                 event.reason === 'opponent-left' ? 'Your opponent left the lane' : 'Choose your game');
         }
     });
+    function showNextTurn() {
+        const game = table();
+        phase = game ? 'aim' : 'waiting';
+        if (game) attempt.reset(performance.now());
+        if (!game) return display('Waiting for an opponent at lane one…');
+        if (game.done) return display(finish(game));
+        const turn = mine() ? 'Your throw' : room.names[game.turn] + ' to bowl';
+        display(latest ? latest + ' · ' + turn : turn);
+    }
     id('scores').onclick = () => guest.send('open-highscores');
     id('solo').onclick = () => send('solo');
     id('versus').onclick = () => send('versus');
@@ -146,30 +174,81 @@
             send('roll', action.release);
         }
     }
+    function positionDescription(value) {
+        return value === 0 ? 'Center' : Math.abs(value) + (value < 0 ? ' left' : ' right');
+    }
+    function setPosition(value) {
+        if (!canPosition() || !attempt.setPosition(value)) return;
+        positionInput.value = attempt.position;
+        positionInput.setAttribute('aria-valuetext', positionDescription(attempt.position));
+    }
     id('roll').onclick = deliver;
-    canvas.addEventListener('pointerdown', event => {
-        if (!event.isPrimary || event.button !== 0 || !mine()) return;
-        event.preventDefault();
-        deliver();
-    });
-    window.addEventListener('keydown', e => {
-        if (chat.node.contains(e.target) || (e.code !== 'Space' && e.code !== 'Enter') || !mine() || e.target.tagName === 'BUTTON' ||
-            e.ctrlKey || e.altKey || e.metaKey) return;
-        e.preventDefault();
-        if (!e.repeat) deliver();
-    });
+    positionInput.addEventListener('input', () => setPosition(positionInput.valueAsNumber));
     const screenX = x => Math.round(73 + x*.70);
     const screenY = y => Math.round(75 + y*.77);
+    function approachPoint(event) {
+        const rect = canvas.getBoundingClientRect();
+        return {x:(event.clientX-rect.left)*canvas.width/rect.width, y:(event.clientY-rect.top)*canvas.height/rect.height};
+    }
+    function placeFromLane(x) {
+        setPosition(10 * Math.round((x-73)/(rules.startX(10)*.70)));
+    }
+    canvas.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0 || !mine()) return;
+        const p = approachPoint(event);
+        if (canPosition() && p.y >= screenY(rules.startY)-4 && p.x >= 37 && p.x <= 109) {
+            drag = event.pointerId;
+            canvas.setPointerCapture(drag);
+            placeFromLane(p.x);
+        } else deliver();
+        event.preventDefault();
+    });
+    canvas.addEventListener('pointermove', event => {
+        if (drag === event.pointerId) placeFromLane(approachPoint(event).x);
+    });
+    for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+        canvas.addEventListener(type, event => { if (drag === event.pointerId) drag = undefined; });
+    }
+    function editing(node) {
+        return !!node?.closest?.('input, textarea, select, [contenteditable="true"]');
+    }
+    window.addEventListener('keydown', e => {
+        if (chat.node.contains(e.target) || editing(e.target) || !mine() || e.ctrlKey || e.altKey || e.metaKey) return;
+        if (canPosition() && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
+            e.preventDefault();
+            setPosition(attempt.position + (e.code === 'ArrowLeft' ? -10 : 10));
+        } else if ((e.code === 'Space' || e.code === 'Enter') && e.target.tagName !== 'BUTTON') {
+            e.preventDefault();
+            if (!e.repeat) deliver();
+        }
+    });
+    function gamepad(now) {
+        const pad = navigator.getGamepads?.()[0];
+        const pressed = !!pad?.buttons[0]?.pressed;
+        const focused = document.hasFocus() && !chat.node.contains(document.activeElement) && !editing(document.activeElement);
+        const direction = pad?.buttons[14]?.pressed || pad?.axes[0] < -.45 ? -1 :
+            pad?.buttons[15]?.pressed || pad?.axes[0] > .45 ? 1 : 0;
+        if (focused && canPosition() && direction && (direction !== gamepadSide || now >= repeatAt)) {
+            setPosition(attempt.position + direction * 10);
+            repeatAt = now + (direction !== gamepadSide ? 260 : 88);
+        }
+        if (pressed && !gamepadPressed && focused) deliver();
+        gamepadPressed = pressed;
+        gamepadSide = direction;
+    }
     function sprite(row, pose, x, y, mirror = false) {
         ctx.save(); ctx.translate(x,y); if (mirror) ctx.scale(-1,1);
         ctx.drawImage(pieces,pose*24,row*24,24,24,-9,-9,18,18); ctx.restore();
     }
     function draw(now) {
         ctx.imageSmoothingEnabled = false; ctx.drawImage(art,0,0);
-        // Preserve the lounge's pinsetter, wood and gutters. The live rack replaces its painted pins.
-        ctx.fillStyle = '#423340'; ctx.fillRect(49,62,49,28);
-        ctx.fillStyle = '#74504c'; ctx.fillRect(49,80,49,10);
-        ctx.fillStyle = '#ae7851'; ctx.fillRect(49,88,49,4);
+        // The left lane retains the lounge side posts and gutters. The machine
+        // covers its painted rack, then layers the live pins and moving parts.
+        ctx.drawImage(machine,0,0,49,34,49,62,49,34);
+        if (cycle && (now - cycle.start >= pinsetter.duration || reducedMotion.matches)) {
+            cycle = null;
+            showNextTurn();
+        }
         const index = shot ? Math.min(shot.result.frames.length-1, Math.floor((now-shot.start)/rules.stepMs)) : 0;
         const frame = shot?.result.frames[Math.max(0,index)];
         const impactAge = shot?.result.impactMs == null ? Infinity : now - shot.start - shot.result.impactMs;
@@ -182,35 +261,50 @@
         }
         if (!scoreCue.hidden && now >= hideScoreAt) scoreCue.hidden = true;
         const mask = table()?.mask ?? rules.fullRack;
-        const rack = frame?.pins ?? rules.pins.map((p,i) => mask & (1<<i) ? p : null);
+        const setter = cycle ? pinsetter.pose(now - cycle.start, cycle.remaining, mask) : null;
+        const sweepY = setter?.sweep == null ? null : Math.round(66 + setter.sweep*37);
+        const rack = frame?.pins ?? rules.pins.map((p,i) => {
+            if ((setter?.mask ?? mask) & (1<<i)) {
+                if (setter && !setter.respot && !setter.clear && sweepY !== null && sweepY >= screenY(p.y))
+                    return {x:p.x,y:(sweepY + 3 - 75)/.77,fall:13};
+                return {...p,rise:setter?.rise ?? 0};
+            }
+            const dead = cycle?.deadwood[i];
+            return setter && !setter.clear && dead?.fall && (sweepY === null || screenY(dead.y) > sweepY) ? dead : null;
+        });
         ctx.save();ctx.beginPath();ctx.rect(36,54,76,205);ctx.clip();
         for (let i = rack.length-1; i >= 0; i--) {
-            const p = rack[i]; if (!p || p.fall > 42) continue;
+            const p = rack[i]; if (!p) continue;
             const pose = Math.min(4,Math.floor((p.fall || 0)/3));
             const x = screenX(p.x), y = screenY(p.y);
-            ctx.fillStyle = '#66484a';ctx.fillRect(x-3,y-1,7,2);
-            sprite(0,pose,x,y-6+(pose ? 2 : 0),p.dir < 0);
+            if (p.fall && (x < 47 || x > 99 || y < 64 || y > 108)) continue;
+            if (!p.rise) {
+                ctx.fillStyle = '#66484a';ctx.fillRect(x-3,y-1,7,2);
+            }
+            sprite(0,pose,x,y-6+(pose ? 2 : 0)-(p.rise || 0),p.dir < 0);
         }
-        const ball = frame?.ball ?? {x:0,y:rules.startY};
+        const rollingAge = shot ? now - shot.start : 0;
+        const ball = rollingAge >= rules.stepMs && frame ? frame.ball :
+            {x:rules.startX(shot?.release.position ?? attempt.position),y:rules.startY};
         if (!frame && mine() && ['aim','charge'].includes(phase)) {
             attempt.tick(now);
             const aim = attempt.angle ?? 0;
-            const pocket = Math.round(3.4 / ((rules.startY-rules.pins[0].y)*rules.aimSlope));
-            const targets = mask === rules.fullRack ? [-pocket, pocket] :
+            const pocket = (x => Math.round((x-ball.x) / ((rules.startY-rules.pins[0].y)*rules.aimSlope)));
+            const targets = mask === rules.fullRack ? [pocket(-3.4), pocket(3.4)] :
                 rules.pins.filter((pin,i) => mask & (1<<i))
-                    .map(pin => Math.round(pin.x / ((rules.startY-pin.y)*rules.aimSlope)));
+                    .map(pin => Math.round((pin.x-ball.x) / ((rules.startY-pin.y)*rules.aimSlope)));
             function mark(angle, color, size) {
                 ctx.fillStyle = color;
-                ctx.fillRect(screenX(124 * angle * rules.aimSlope)-size/2,screenY(ball.y-124),size,4);
+                ctx.fillRect(screenX(ball.x + 124 * angle * rules.aimSlope)-size/2,screenY(ball.y-124),size,4);
             }
             targets.forEach(angle => mark(angle,'#ecb753',4));
             const onMark = targets.some(angle => Math.abs(angle - aim) <= 4);
             ctx.fillStyle = onMark ? '#ffeb90' : '#d8fff1';
             for (let dy = 8; dy <= 120; dy += 8)
-                ctx.fillRect(screenX(dy*aim*rules.aimSlope),screenY(ball.y-dy),2,2);
+                ctx.fillRect(screenX(ball.x + dy*aim*rules.aimSlope),screenY(ball.y-dy),2,2);
             mark(aim,onMark ? '#ffeb90' : '#8ef8db',3);
         }
-        if (frame || mine()) sprite(1,frame ? Math.floor(index/3)%4 : 0,screenX(ball.x),screenY(ball.y));
+        if (frame) sprite(1,Math.floor(index/3)%4,screenX(ball.x),screenY(ball.y));
         if (!reducedMotion.matches && impactAge >= 0 && impactAge < 240) {
             const contact = shot.result.frames[Math.floor(shot.result.impactMs / rules.stepMs)].ball;
             const travel = Math.floor(impactAge / (shot.kind === 'strike' ? 12 : 18));
@@ -223,18 +317,26 @@
             }
         }
         ctx.restore();
+        const deck = setter?.table ?? 0;
+        if (sweepY !== null) ctx.drawImage(machine,0,48,59,9,44,sweepY,59,9);
+        ctx.drawImage(machine,0,34,59,9,44,55 + deck,59,9);
+        ctx.drawImage(machine,0,57,59,12,44,48,59,12);
+        if (shot || mine() && ['aim','charge','pending'].includes(phase)) {
+            const current = pose(phase, phase === 'pending' ? 1 : (attempt.power ?? 0)/100, rollingAge, reducedMotion.matches);
+            const x = screenX(rules.startX(shot?.release.position ?? attempt.position)), y = screenY(rules.startY);
+            bowler.draw(ctx, shot ? shot.actorId : room.actors?.[room.seat], x, y, current);
+            if (!shot) sprite(1,0,x,y+current.hand);
+        }
         if (phase === 'charge') {
             const power = attempt.power ?? 0;
             cursor.style.left = power + '%';
             strengthTrack.classList.toggle('clean', timing.goodPower(power));
         }
-        const pressed = !!navigator.getGamepads?.()[0]?.buttons[0]?.pressed;
-        if (pressed && !gamepadPressed && !chat.node.contains(document.activeElement)) deliver();
-        gamepadPressed = pressed;
+        gamepad(now);
         requestAnimationFrame(draw);
     }
     try {
-        const [context] = await Promise.all([guest.connect({standaloneAvatar:false}),art.decode(),pieces.decode()]);
+        const [context] = await Promise.all([guest.connect({standaloneAvatar:false}),art.decode(),pieces.decode(),machine.decode()]);
         id('scores').hidden = !context.globalScores;
         if (window.parent === window) {
             id('modes').hidden = true; id('status').textContent = 'Visit lane one in the Nexus Arcade';

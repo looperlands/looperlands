@@ -7,12 +7,20 @@
     const goodPower = power => power >= 72 && power <= 90;
 
     function create() {
-        let phase, since, angle, power;
+        let phase, since, angle, power, position = 0;
         return {
             get angle() { return angle; },
             get power() { return power; },
+            get position() { return position; },
+            setPosition(value) {
+                if (phase !== 'aim' || !Number.isFinite(value)) return false;
+                const next = Math.round(Math.max(-rules.maxPosition, Math.min(rules.maxPosition, value)));
+                if (position === next) return false;
+                position = next;
+                return true;
+            },
             reset(now) {
-                phase = 'aim'; since = now; angle = power = null;
+                phase = 'aim'; since = now; angle = power = null; position = 0;
             },
             tick(now) {
                 const elapsed = now - since;
@@ -26,7 +34,7 @@
                 }
                 if (phase === 'power' && power !== null) {
                     phase = 'released';
-                    return {kind:'release', release:{position:0, angle, power}};
+                    return {kind:'release', release:{position, angle, power}};
                 }
                 return {kind:'wait'};
             },

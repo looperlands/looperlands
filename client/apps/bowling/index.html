@@ -11,11 +11,15 @@
 <section class="console">
 <header class="marquee"><h1>Tenpin Club</h1><p>Nexus Arcade <span>·</span> 10 frames</p></header>
 <div class="readout"><span id="frame">Lane one</span><strong id="status" role="status">Choose your game</strong></div>
-<div id="modes"><button id="solo">Solo</button><button id="versus">Head-to-head</button><p class="hall-hint">Two taps per shot. First aim, then release.</p></div>
+<div id="modes"><button id="solo">Solo</button><button id="versus">Head-to-head</button><p class="hall-hint">Pick your starting spot, lock your aim, then time the release.</p></div>
 <div id="controls" hidden>
+<div id="stance" class="stance" hidden>
+  <label for="start-position">Start position</label>
+  <input id="start-position" type="range" min="-100" max="100" step="10" value="0" aria-valuetext="Center">
+</div>
 <div id="power-stage" hidden><span>Release timing</span><div class="timing-track" aria-hidden="true"><span class="timing-zone"></span><span class="timing-cursor"></span></div></div>
 <button id="roll">Lock aim</button>
-<p id="hint">Tap the lane or press Space to lock the moving aim.</p>
+<p id="hint">Slide left or right, then tap the lane or press Space to lock aim.</p>
 </div>
 <div id="cards" aria-label="Scorecards"></div>
 <p id="score-status" role="status" hidden></p>
@@ -23,4 +27,4 @@
 <button id="leave" hidden>Leave lane</button>
 </section></main>
 <script src="../arcade-bridge.js"></script><script src="rules.js"></script><script src="timing.js"></script><script src="../table-chat.js"></script>
-  <script src="play.js"></script></body></html>
+  <script src="pinsetter.js"></script><script src="bowler.js"></script><script src="play.js"></script></body></html>

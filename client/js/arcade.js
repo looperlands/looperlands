@@ -185,7 +185,7 @@
         game.player.pathRequestId = (game.player.pathRequestId || 0) + 1;
         game.minigameLoaded = true;
         game.audioManager?.fadeOutCurrentMusic?.(0.05);
-        let result = null, closed = false, chessPortraitTimer;
+        let result = null, closed = false, chessPortraitTimer, bowlingAvatarTimer;
         function showLoadError() {
             status.hidden = false;
             status.textContent = cabinet.title + ' could not load. Return to the world and try again.';
@@ -204,6 +204,7 @@
             clearTimeout(timeout);
             clearTimeout(entryTimer);
             clearTimeout(chessPortraitTimer);
+            clearTimeout(bowlingAvatarTimer);
             transition.finish(settings.rearm !== false);
             window.removeEventListener('message', onMessage);
             document.removeEventListener('keydown', onKey, true);
@@ -364,6 +365,26 @@
                 if (state.type === 'roll') game.audioManager?.playBowlingRoll?.(state);
                 if (state.type === 'closed') game.audioManager?.stopBowlingRoll?.();
                 frame.contentWindow.postMessage({channel: 'looper-arcade-v1', type: 'bowling', state}, window.location.origin);
+                if (state.type === 'table' || state.type === 'closed' || state.type === 'busy') clearTimeout(bowlingAvatarTimer);
+                if (state.type !== 'table' || !Array.isArray(state.actors)) return;
+                const pending = new Set(state.actors);
+                function sendAvatars(attempt = 0) {
+                    if (closed) return;
+                    for (const actorId of pending) {
+                        const actor = actorId === game.player.id ? game.player : game.getEntityById(actorId);
+                        try {
+                            const {avatar} = avatarContext({player: actor}, document.baseURI);
+                            frame.contentWindow.postMessage({
+                                channel: 'looper-arcade-v1', type: 'bowling-avatar', actorId, avatar
+                            }, window.location.origin);
+                            pending.delete(actorId);
+                        } catch {
+                            // The player's world sprite can arrive after the room snapshot.
+                        }
+                    }
+                    if (pending.size && attempt < 20) bowlingAvatarTimer = setTimeout(() => sendAvatars(attempt + 1), 250);
+                }
+                sendAvatars();
             };
         }
         return active;
