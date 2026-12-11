@@ -4,7 +4,7 @@ const COMBAT_VISUAL_SETTINGS = Object.freeze([
     'finisherShatterEnabled', 'intenseCombatEffectsEnabled'
 ]);
 
-const AUDIO_VOLUME_DEFAULTS = Object.freeze({music: 100, sound: 100, ambient: 100});
+const AUDIO_VOLUME_DEFAULTS = Object.freeze({music: 100, sound: 100, ambient: 100, piano: 100});
 
 function normalizeMovementSpeedLimit(value) {
     if (typeof value === 'string') value = value.trim() === '' ? undefined : Number(value);

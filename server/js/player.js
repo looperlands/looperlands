@@ -128,6 +128,9 @@ module.exports = Player = Character.extend({
             return;
         }
 
+        if (self.server?.pianoRoom?.isSeated(self) &&
+            [Types.Messages.AGGRO, Types.Messages.ATTACK, Types.Messages.HIT, Types.Messages.SHOOT, Types.Messages.HURT].includes(action)) return;
+        if (action === Types.Messages.PIANO) return self.server.pianoRoom?.command(self, message[1], message[2]);
         if (action === Types.Messages.TURTLE_SURF) return TurtleSurfer.command(self, message[1], platformClient);
         if (action === Types.Messages.DARTS) {
             if (message[1] === 'open') self.server.darts?.open(self, platformClient);
@@ -770,7 +773,7 @@ module.exports = Player = Character.extend({
     },
 
     handleHurt: function (mob, damage) {
-        if ((this.turtleRide && TurtleSurfer.sheltered(this, mob)) || mob?.turtleRide) return;
+        if (this.server?.pianoRoom?.isSeated(this) || (this.turtleRide && TurtleSurfer.sheltered(this, mob)) || mob?.turtleRide) return;
         if (mob && this.hitPoints > 0 && !this.invincible && !this.clientReloadPending) {
             if (damage === undefined) {
                 let level = this.getLevel();

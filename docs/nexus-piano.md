@@ -1,0 +1,43 @@
+# Nexus Grand
+
+The grand is in the southeast corner of the Duckville Nexus Arcade bowling lounge. Step onto the piano stool and press **E** or tap **Play**. Regular world players in that lounge hear the performance. A second pianist can wait at the bench for the next turn.
+
+## Play a song
+
+**Classics & film** opens first. These shorter arrangements give the melody to the player and keep the accompaniment on the sampled grand.
+
+| Piece | Composer | Level | Duration |
+| --- | --- | --- | --- |
+| Una Mattina (Intouchables) | Ludovico Einaudi | Easy | 40 seconds |
+| Gymnopédie No. 1 | Erik Satie | Easy | 39 seconds |
+| Comptine d’un autre été (Amélie) | Yann Tiersen | Intermediate | 40 seconds |
+| Für Elise | Ludwig van Beethoven | Intermediate | 38 seconds |
+| Turkish March | Wolfgang Amadeus Mozart | Advanced | 41 seconds |
+
+**Lounge originals** contains the seven original songs.
+
+| Song | Pace | Part |
+| --- | --- | --- |
+| Last Frame Waltz | 72 BPM, 40 seconds | Just D and F, one note at a time |
+| Moonlit Pier | 68 BPM, 42 seconds | Two keys over soft arpeggios |
+| Honeybee Hop | 74 BPM, 39 seconds | Two keys over a twelve-bar blues shuffle |
+| After Hours | 80 BPM, 48 seconds | Four keys and sustained notes |
+| Paper Lanterns | 88 BPM, 41 seconds | A minor-key waltz with overlapping holds |
+| Neon Rag | 100 BPM, 38 seconds | Swung offbeats and two-note chords |
+| Rooftop Samba | 96 BPM, 40 seconds | Syncopated phrases and two-key chords |
+
+Use **D F J K** or tap the four ivory keys as the pitch markers reach the brass line. The set list lets you change the keyboard bindings. The count-in is private. Skipping a note leaves a rest. Pressing an active lane early or late still plays the nearest pitch in that lane for the room. An out-of-window press earns no points and an early tap leaves the note available for a timed hit. Perfect hits earn 100 base points, Good hits earn 60, and completed holds earn another 100. Ten, twenty and thirty consecutive groups increase the next group's multiplier. Accuracy uses base points. The end card also shows the score and longest streak.
+
+## Free play
+
+Play the white keys with **A S D F G H J K** and the black keys with **W E T Y U**. **Z / X** shift octaves. Hold **Space** for sustain or tap the pedal to latch it. The on-screen keyboard supports chords. Free play has no timer unless another player is waiting. The next player gets the bench after the current song or after at most 90 seconds of free play.
+
+**Settings → Audio → Room piano** controls the grand independently. Set it to zero to mute the performance on your device. The overall game mute also applies. A browser may need one click, tap or keypress in the game to allow audio playback.
+
+## Local multiplayer playtest
+
+Build with `node bin/build-client.js` and start `UFO_CHASE_PORT=8097 node bin/local-ufo-chase-preview.js`. [Take the bench](http://127.0.0.1:8097/piano) in one browser and [enter as a listener](http://127.0.0.1:8097/piano/listen) in another. Each link creates a separate local game session. The pianist starts one tile south of the stool. Press **Up**, then **E**. The listener can walk around and does not need to open the piano.
+
+Try tapping early and again on time, playing a note after a miss, skipping another note, releasing a hold early, then playing a C–E–G chord under the sustain pedal. Enter during a held chord and leave via the arcade door. The sound should join in progress, respect the room boundary and stop when the player leaves the bench.
+
+[Recording credits and license](../client/audio/piano/CREDITS.md)

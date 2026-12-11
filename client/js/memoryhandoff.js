@@ -17,7 +17,7 @@ define(function () {
         return site;
     }
 
-    function share(window, makePng, report, signal) {
+    function share(window, makePng, report, signal, location) {
         const target = new URL('/player/memories', destination(window));
         const nonce = window.crypto.randomUUID();
         target.searchParams.set('cameraOrigin', window.location.origin);
@@ -49,7 +49,7 @@ define(function () {
                 const blob = await makePng();
                 if (!active || signal?.aborted || popup.closed) return;
                 if (!blob || blob.type !== 'image/png' || blob.size > limit) throw new Error();
-                popup.postMessage({type: prefix + 'photo', nonce, blob}, target.origin);
+                popup.postMessage({type: prefix + 'photo', nonce, blob, location}, target.origin);
                 stop();
                 report('Finish your Memory in the new tab. Nothing has been uploaded.');
             } catch {

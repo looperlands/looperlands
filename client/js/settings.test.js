@@ -298,14 +298,17 @@ test('fullscreen changes persist before refitting through the shared viewport la
 });
 
 test('audio defaults are balanced and a saved zero survives reopening and applying settings', () => {
-    expect(setup().settings.getAudioVolumes()).toEqual({music: 1, sound: 1, ambient: 1});
+    expect(setup().settings.getAudioVolumes()).toEqual({music: 1, sound: 1, ambient: 1, piano: 1});
     const {settings, elements, values, app} = setup({musicVolume: '0', soundVolume: '45', ambientVolume: '60'});
     app.game.audioManager.setVolumes = jest.fn();
-    expect(settings.getAudioVolumes()).toEqual({music: 0, sound: .45, ambient: .6});
+    expect(settings.getAudioVolumes()).toEqual({music: 0, sound: .45, ambient: .6, piano: 1});
     const slider = elements.get('soundVolume'); slider.value = '30';
     slider.addEventListener.mock.calls.find(([event]) => event === 'input')[1]();
     expect(elements.get('soundVolumeValue').textContent).toBe('30%');
-    expect(app.game.audioManager.setVolumes).toHaveBeenCalledWith({music: 0, sound: .3, ambient: .6});
-    expect(setup(Object.fromEntries(values)).settings.getAudioVolumes()).toEqual({music: 0, sound: .3, ambient: .6});
-    settings.setSettings(); expect(app.game.audioManager.setVolumes).toHaveBeenLastCalledWith({music: 0, sound: .3, ambient: .6});
+    expect(app.game.audioManager.setVolumes).toHaveBeenCalledWith({music: 0, sound: .3, ambient: .6, piano: 1});
+    const piano = elements.get('pianoVolume'); piano.value = '0';
+    piano.addEventListener.mock.calls.find(([event]) => event === 'input')[1]();
+    expect(elements.get('pianoVolumeValue').textContent).toBe('0%');
+    expect(setup(Object.fromEntries(values)).settings.getAudioVolumes()).toEqual({music: 0, sound: .3, ambient: .6, piano: 0});
+    settings.setSettings(); expect(app.game.audioManager.setVolumes).toHaveBeenLastCalledWith({music: 0, sound: .3, ambient: .6, piano: 0});
 });

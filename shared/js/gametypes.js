@@ -74,7 +74,8 @@ Types = {
         FISHING_CATCH: 71,
         TURTLE_SURF: 72,
         BEACH_WAVES: 73,
-        DARTS: 74
+        DARTS: 74,
+        PIANO: 75
     },
 
     Entities: {

@@ -259,6 +259,7 @@ module.exports = World = cls.Class.extend({
                 self.mobAreas.push(area);
             });
 
+            self.pianoRoom = require('./pianoroom').fromMap(self);
             self.turtleBerth = Object.values(self.map.triggers || {}).find(t => t.minigame === 'turtlesurfer');
             // Create all trigger areas
             _.each(self.map.triggers, function (a) {
@@ -318,6 +319,7 @@ module.exports = World = cls.Class.extend({
             if (self.npcBehavior) self.npcBehavior.tick();
             self.scenes?.tick();
             self.beachWaves?.tick();
+            self.pianoRoom?.tick();
             if (!self.npcBehavior) self.scenes?.sync(self);
             self.server.tileActionsController?.localSequences?.tick(self).catch(error => console.error('Interaction timer failed:', error.message));
             if (self.turtleBerth) {
@@ -595,6 +597,7 @@ module.exports = World = cls.Class.extend({
     },
 
     removePlayer: function (player) {
+        this.pianoRoom?.forget(player);
         this.server.cache.del(player.sessionId);
         if (player.group) player.broadcast(player.despawn());
         this.removeEntity(player);
@@ -769,7 +772,7 @@ module.exports = World = cls.Class.extend({
         var mob = this.getEntityById(mobId),
             player = this.getEntityById(playerId);
 
-        if (player && mob && !(player.turtleRide && TurtleSurfer.sheltered(player, mob))) {
+        if (player && mob && !this.pianoRoom?.isSeated(player) && !(player.turtleRide && TurtleSurfer.sheltered(player, mob))) {
             mob.increaseHateFor(playerId, hatePoints);
             player.addHater(mob);
 

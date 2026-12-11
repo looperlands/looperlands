@@ -481,7 +481,7 @@ test('confirmed impact bass follows the effects slider and mute even on a shared
 });
 test('full sliders reproduce the reference mix across native and Web Audio channels', () => {
     const {manager} = setup({safari: false});
-    expect(manager.volumes).toEqual({music: 1, sound: 1, ambient: 1});
+    expect(manager.volumes).toEqual({music: 1, sound: 1, ambient: 1, piano: 1});
     manager.playMusicByName('village');
     manager.playStreamMusic('https://example.com/music.mp3');
     expect(manager.musicPlayer.sound.volume).toBe(.13);

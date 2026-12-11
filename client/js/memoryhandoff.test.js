@@ -34,7 +34,7 @@ function setup(location = 'https://game.looperlands.io/') {
 
 test('photo leaves the game only for the expected window, origin and handshake', async () => {
     const h = setup('https://game.looperlands.io/?memorySite=https://elsewhere.test');
-    handoff.share(h.window, h.makePng, h.report, h.lifetime.signal);
+    handoff.share(h.window, h.makePng, h.report, h.lifetime.signal, 'The Nexus');
     expect(h.window.open).toHaveBeenCalledWith(
         site + '/player/memories?cameraOrigin=https%3A%2F%2Fgame.looperlands.io&cameraDraft=' + nonce, '_blank'
     );
@@ -45,7 +45,7 @@ test('photo leaves the game only for the expected window, origin and handshake',
     await h.message();
     await h.message();
     expect(h.popup.postMessage).toHaveBeenCalledTimes(1);
-    expect(h.popup.postMessage).toHaveBeenCalledWith({type: 'looperlands.memory.photo', nonce, blob}, site);
+    expect(h.popup.postMessage).toHaveBeenCalledWith({type: 'looperlands.memory.photo', nonce, blob, location: 'The Nexus'}, site);
     expect(h.report).toHaveBeenLastCalledWith(expect.stringContaining('Nothing has been uploaded'));
 });
 
