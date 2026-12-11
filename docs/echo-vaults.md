@@ -28,10 +28,14 @@ through the regular game's movement renderer and input; the server verifies
 adjacency, terrain, pace and private gate state. The echo samples these accepted
 positions against a monotonic server clock, not a path submitted by the client.
 
-The cave has its own tileset, torch lights and occluders, with slow, separate
-mist planes. The gameplay seal inlays are drawn in world pixels by the
+The rooms have different materials: sandstone and a woven runner in the first,
+a fractured slate-and-root span in the second, and a bronze astrolabe on lapis in
+the final chamber. Torch lights and occluders accent the masonry; the low-opacity
+mist moves at a different depth to the floor. The gameplay seal inlays are drawn in world pixels by the
 renderer so they move with the normal camera. Assets and light settings are
-authored in Tiled and `tools/worlds/echovaults.json`.
+authored in Tiled and `tools/worlds/echovaults.json`. The layered source atlas is
+[`art/maps/echo-vaults.pxa`](../art/maps/echo-vaults.pxa), with Pixel Studio PNG
+exports at 1×, 2×, and 3×.
 
 ## Local preview
 

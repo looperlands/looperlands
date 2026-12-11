@@ -6,9 +6,9 @@
     {
       "sceneId": "3",
       "cycle": false,
-      "dayDarkness": 0.61,
-      "nightDarkness": 0.61,
-      "color": "#20243b",
+      "dayDarkness": 0.45,
+      "nightDarkness": 0.45,
+      "color": "#24213a",
       "music": null,
       "particles": [
         {
@@ -25,9 +25,9 @@
             "height": 192,
             "factorX": 0.9,
             "factorY": 0.93,
-            "opacity": 0.11,
-            "driftX": 0.35,
-            "driftY": -0.15,
+            "opacity": 0.06,
+            "driftX": 0.22,
+            "driftY": -0.1,
             "activeSceneOnly": true
           }
         ]

@@ -79,10 +79,10 @@ test('vault terrain has its editable atlas, indoor mist, torch flicker and cast 
     expect(client.shadows.length).toBeGreaterThan(10);
     expect(fs.readFileSync(path.join(root, 'art/maps/echo-vaults.pxa'), 'utf8')).toMatch(/^PXA 2\n/);
     const [scene] = runtime.applyMap(root, layout.MAP, client).scenes;
-    expect(scene).toMatchObject({name:'Echo Vaults', weatherExposure:'indoor', dn_cycle:false, darkness:0.61});
-    expect(scene.parallax.layers).toContainEqual(expect.objectContaining({image:'/img/parallax/mist.png'}));
+    expect(scene).toMatchObject({name:'Echo Vaults', weatherExposure:'indoor', dn_cycle:false, darkness:0.45});
+    expect(scene.parallax.layers).toContainEqual(expect.objectContaining({image:'/img/parallax/mist.png', opacity:0.06}));
     for (const scale of [1, 2, 3]) {
         const png = fs.readFileSync(path.join(root, `client/img/${scale}/tilesheet_echovaults.png`));
-        expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([128 * scale, 48 * scale]);
+        expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([128 * scale, 288 * scale]);
     }
 });
