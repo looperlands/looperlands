@@ -32,3 +32,12 @@ test('follows the tenth-frame authoritative fill ball rather than blindly resett
     expect(game.turn).toBe(1);
     expect(pose(790, 0, game.mask).mask).toBe(ten);
 });
+
+test.each([[ten,'strike'], [1<<2,'spare']])('sets a fresh rack after %s remaining pins are cleared (%s)', (before,kind) => {
+    const game = rules.create(1);
+    if (kind === 'spare') rules.record(game, before);
+    rules.record(game, 0);
+    expect(game.frame).toBe(2);
+    expect(pose(400, 0, game.mask).mask).toBe(0);
+    expect(pose(785, 0, game.mask)).toMatchObject({mask:ten,rise:0});
+});
