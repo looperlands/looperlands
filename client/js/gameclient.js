@@ -27,6 +27,7 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
         
             this.handlers = [];
             this.handlers[Types.Messages.PIANO] = data => this.pianoEvent?.(data[1]);
+            this.handlers[Types.Messages.ECHO_VAULT] = data => this.echoVaultState?.(data[1]);
             this.handlers[Types.Messages.CABINET_CUE] = data => this.cabinetCue?.(data[1], data[2], data[3]);
             this.handlers[Types.Messages.PINBALL_CUE] = data => this.pinballCue?.(data[1], data[2], data[3]);
             this.handlers[Types.Messages.BEACH_WAVES] = data => this.beachState?.(data[1]);
@@ -987,6 +988,10 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
                               Types.getKindFromString(player.getSpriteName()),
                               Types.getKindFromString(player.getWeaponName()),
                               this.sessionId]);
+        },
+
+        sendEchoVault: function(type,x,y,epoch) {
+            this.sendMessage([Types.Messages.ECHO_VAULT,type,x,y,epoch]);
         },
 
         sendMove: function(x, y) {

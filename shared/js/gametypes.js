@@ -80,7 +80,8 @@ Types = {
         CHESS: 76,
         PINBALL_CUE: 80,
         TABLE_CHAT: 81,
-        CABINET_CUE: 82
+        CABINET_CUE: 82,
+        ECHO_VAULT: 83
     },
 
     Entities: {

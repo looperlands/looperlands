@@ -14,6 +14,7 @@ var cls = require("./lib/class"),
 const TurtleSurfer = require('./turtlesurfer');
 const relayPinballCue = require('./pinball-sound');
 const relayCabinetCue = require('./cabinet-sound');
+const EchoVaultLayout = require('../../shared/js/echovaultlayout');
 const discord = require('./discord.js');
 const gameLog = require('./gameloglore');
 const chat = require("./chat.js");
@@ -132,6 +133,9 @@ module.exports = Player = Character.extend({
 
         if (self.server?.pianoRoom?.isSeated(self) &&
             [Types.Messages.AGGRO, Types.Messages.ATTACK, Types.Messages.HIT, Types.Messages.SHOOT, Types.Messages.HURT].includes(action)) return;
+        const echoVault = self.server.scenes?.get?.('echo-vault');
+        if (action === Types.Messages.ECHO_VAULT) return echoVault?.command(self, ...message.slice(1));
+        if (echoVault && [Types.Messages.MOVE, Types.Messages.SUMMON_FOLLOW, Types.Messages.LOOTMOVE, Types.Messages.TELEPORT].includes(action)) return;
         if (action === Types.Messages.TABLE_CHAT) {
             if (message[1] === 'chess') self.server.chess?.talk(self, message[2], message[3]);
             else if (message[1] === 'bowling') self.server.bowling?.talk(self, message[2], message[3]);
@@ -210,7 +214,8 @@ module.exports = Player = Character.extend({
                 }
             }
 
-            if (playerCache.x !== undefined && playerCache.y !== undefined &&
+            if (echoVault) self.setPosition(EchoVaultLayout.entry.x, EchoVaultLayout.entry.y);
+            else if (playerCache.x !== undefined && playerCache.y !== undefined &&
                 (!resumeState || self.server.isValidPosition(playerCache.x, playerCache.y))) {
                 self.setPosition(playerCache.x, playerCache.y);
             } else {
@@ -841,8 +846,13 @@ module.exports = Player = Character.extend({
     revive: function () {
         if (!this.hasEnteredGame || !this.isDead) return false;
         this.clearTarget();
-        const checkpointId = this.revivePosition ? undefined : this.lastCheckpoint?.id;
-        if (this.revivePosition) {
+        const echoVault = this.server.scenes?.get?.('echo-vault');
+        const checkpointId = this.revivePosition || echoVault ? undefined : this.lastCheckpoint?.id;
+        if (echoVault) {
+            echoVault.forget(this);
+            this.setPosition(EchoVaultLayout.entry.x, EchoVaultLayout.entry.y);
+            this.revivePosition = null;
+        } else if (this.revivePosition) {
             this.setPosition(this.revivePosition.x, this.revivePosition.y);
             this.revivePosition = null;
         } else this.updatePosition();

@@ -1,11 +1,11 @@
 define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animation', 'sprite', 'tile',
         'warrior', 'gameclient', 'audio', 'updater', 'transition', 'combatfeedback', 'toolimpactfeedback',
         'item', 'mob', 'npc', 'player', 'character', 'chest', 'mobs', 'exceptions', 'fieldeffect', 'config', 'float', 'projectile', 'tileactions',
-        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', 'cabinet-audio', '../../shared/js/tilevisibility', '../../shared/js/gametypes', '../../shared/js/altnames'],
+        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', 'cabinet-audio', 'echovault', '../../shared/js/tilevisibility', '../../shared/js/gametypes', '../../shared/js/altnames'],
 
     function (FootstepFeedback, InfoManager, BubbleManager, Renderer, Mapx, Animation, Sprite, AnimatedTile,
               Warrior, GameClient, AudioManager, Updater, Transition, CombatFeedback, ToolImpactFeedback,
-              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, TileVisibility) {
+              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, EchoVault, TileVisibility) {
         const vendingMachineLakes = new Set(['m88nDreamPond3', 'mrmchipmachine', 'mrmsodamachine']);
 
         var Game = Class.extend({
@@ -6340,6 +6340,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.renderer.setExtensionData?.('turtle-surfer', null);
                 this.renderer.setExtensionData?.('darts', null);
                 this.dartsBoard = null;
+                this.echoVault?.destroy();
+                this.echoVault = null;
                 this.mapId = mapId;
                 this.tileStageRevisions = {};
                 this.combatFeedback.clear();
@@ -7569,6 +7571,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     }
                 });
 
+                this.client.echoVaultState = state => self.echoVault?.receive(state);
                 this.client.onWorldTime(time => self.syncLocalWorldTime(time));
                 this.client.onWelcome(function (id, name, x, y, hp, title, serverTimeOffset, buildInfo, avatarAppearance) {
                     self.app.settings?.setBuildInfo?.(buildInfo);
@@ -7640,6 +7643,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         setTimeout(() => self.renderStatistics(), 1000);
                     }
 
+                    if (self.mapId === 'echovaults' && !self.echoVault) self.echoVault = new EchoVault(self);
+
                     self.player.onStartPathing(function (path) {
                         var i = path.length - 1,
                             x = path[i][0],
@@ -7649,7 +7654,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                         if (self.player.isMovingToLoot()) {
                             self.player.isLootMoving = false;
-                        } else if (!self.player.isAttacking()) {
+                        } else if (!self.player.isAttacking() && !self.echoVault) {
                             self.client.sendMove(x, y);
                         }
 
@@ -7667,7 +7672,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.player.onRooted(function (x, y) {
-                        self.client.sendMove(x, y);
+                        if (!self.echoVault) self.client.sendMove(x, y);
                     });
 
                     self.player.onCheckAggro(function () {
@@ -7707,6 +7712,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.player.onStep(function () {
+                        self.echoVault?.step(self.player.gridX,self.player.gridY);
                         self.beachWaves?.step();
                         self.combatPrototype?.reportPosition();
                         self.map.preloadNearDoors(self.player.gridX, self.player.gridY);
@@ -8576,6 +8582,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.client.onDisconnected(function (message) {
+                        self.echoVault?.destroy();
+                        self.echoVault = null;
                         self.piano?.quiet();
                         self.pinballRoomAudio?.close();
                         self.beachWaves?.close();
@@ -9721,7 +9729,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
              */
             findPath: function (character, x, y, ignoreList) {
                 let self = this;
-                let grid = this.finalPathingGrid;
+                let grid = character === this.player && this.echoVault ? this.echoVault.protectPath(this.finalPathingGrid) : this.finalPathingGrid;
                 return new Promise((resolve, reject) => {
                     let path = [];
 

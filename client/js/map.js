@@ -370,6 +370,7 @@ define(['jquery', 'area', 'mapassets', 'watersurfaces', 'waterreflections'], fun
         },
 
         isColliding: function (x, y) {
+            if (this.mapId === this.game?.mapId && this.game?.echoVault?.closedAt(x,y)) return true;
             if (this.isOutOfBounds(x, y) || !this.grid) {
                 return false;
             }

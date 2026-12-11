@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="172" height="500" tilewidth="16" tileheight="16" infinite="0" nextlayerid="88" nextobjectid="731">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="172" height="500" tilewidth="16" tileheight="16" infinite="0" nextlayerid="89" nextobjectid="733">
  <tileset firstgid="1" name="tilesheet" tilewidth="16" tileheight="16" tilecount="3740" columns="20">
   <image source="../../../client/img/1/tilesheet_main.png" width="320" height="3000"/>
   <tile id="0">
@@ -38503,6 +38503,11 @@
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
   </data>
  </layer>
+ <layer id="88" name="Echo Vaults entrance artwork" width="172" height="500">
+  <data encoding="base64" compression="zlib">
+   eJzt0jENACAQBMFvaEALIhCBfETggHdAQ0Izk2x/xUUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACvrRqxs9J+L4G7nj8d2fRXAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB47gBJMQLX
+  </data>
+ </layer>
  <objectgroup id="60" name="chests">
   <object id="1" x="2512" y="2256" width="16" height="16">
    <properties>
@@ -38692,6 +38697,14 @@
   </object>
  </objectgroup>
  <objectgroup id="62" name="doors">
+  <object id="731" name="Echo Vaults entrance" x="2064" y="2160" width="16" height="16">
+   <properties>
+    <property name="map" value="echovaults"/>
+    <property name="o" value="r"/>
+    <property name="x" value="4"/>
+    <property name="y" value="12"/>
+   </properties>
+  </object>
   <object id="22" x="1280" y="3376" width="16" height="16">
    <properties>
     <property name="cx" value="148"/>
@@ -40313,6 +40326,12 @@
   </data>
  </layer>
  <objectgroup id="81" name="triggers">
+  <object id="732" name="Echo Vaults approach" x="2048" y="2176" width="48" height="16">
+   <properties>
+    <property name="player_message" value="Echo Vaults — enter the stone arch to the north."/>
+    <property name="trigger" value="Echo Vaults"/>
+   </properties>
+  </object>
   <object id="605" name="Message" x="1216" y="4080" width="96" height="16">
    <properties>
     <property name="player_message" value="LuckyFUNKZ Slots now live at the CORNhole!"/>

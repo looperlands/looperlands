@@ -7,6 +7,7 @@ function register(target = definitions, options = {}) {
     }
     require('./main').register(target);
     require('./points-exchange').register(target);
+    target.register('echovaults', {id:'echo-vault', createScene: world => new (require('../js/echovault'))(world)});
     const root = options.root || require('path').resolve(__dirname, '../..');
     require('./seasons').register(root, target);
     const {createChristmasPostcardScene} = require('./christmas-postcards');

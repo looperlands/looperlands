@@ -24,7 +24,8 @@
         "oainteriors",
         "shortdestroyers",
         "robits",
-        "rl"
+        "rl",
+        "echovaults"
 
     ],
     "map_directory": "./server/maps/",

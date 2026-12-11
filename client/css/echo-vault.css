@@ -1,0 +1,23 @@
+.echo-vault {
+    position:fixed; z-index:120; top:8px; left:50%; transform:translateX(-50%);
+    box-sizing:border-box; width:min(430px, calc(100vw - 30px)); padding:8px 11px 9px;
+    background:#211a2d; border:1px solid #a47763; box-shadow:2px 3px #10101bc4;
+    font:13px/1.35 GraphicPixel,monospace; color:#ffe6bb;
+}
+.echo-vault-title{color:#fbd48d}
+.echo-vault-clock{float:right;color:#b9fae0}
+.echo-vault-track{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;margin:6px 0}
+.echo-vault-track i{height:6px;background:#453752}
+.echo-vault-track .echo-vault-segment-1{background:#686480}
+.echo-vault-track .echo-vault-segment-2{background:#b89ce4}
+.echo-vault-track .echo-vault-segment-3{background:#e8b16b}
+.echo-vault-track .echo-vault-segment-4{background:#98e6dc}
+.echo-vault-track .active{outline:1px solid #f4eed0}
+.echo-vault .echo-vault-hint,.echo-vault .echo-vault-message{padding:0;margin:3px 0;letter-spacing:normal;color:inherit;font:inherit}
+.echo-vault .echo-vault-message{color:#bcf5dc}
+.echo-vault-button{min-height:36px;margin:4px 5px 0 0;padding:1px 9px;background:#433046;color:#ffe9bf;border:1px solid #a47763;font:inherit;cursor:pointer;touch-action:manipulation}
+.echo-vault-button:first-of-type{background:#1b3c39;border-color:#76ad9f}
+.echo-vault-button:disabled{opacity:.55;cursor:default}
+.echo-vault-button:focus-visible{outline:2px solid #f4eed0;outline-offset:2px}
+body:is(.settings,.inventory,.credits) .echo-vault{display:none}
+@media (pointer:coarse){.echo-vault-button{min-height:44px}}
