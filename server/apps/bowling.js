@@ -57,7 +57,7 @@ class BowlingLane {
         const room = this.scene;
         if (!room) return;
         for (const p of Object.values(this.world.players)) {
-            if (p.isDead || p.disconnected || p.isBot() ||
+            if (this.seats.includes(p) || p.isDead || p.disconnected || p.isBot() ||
                 p.x < room.x || p.x >= room.x+room.w || p.y < room.y || p.y >= room.y+room.h ||
                 Math.hypot(p.x-x,p.y-y) >= radius) continue;
             this.send(p, {type:'impact', source:this.source, count});

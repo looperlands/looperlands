@@ -120,8 +120,11 @@
             source.start(0, loop ? Math.random() * buffer.duration : 0);
             return voice;
         }
-        update(entries, listener, active = true) {
-            if (!active || !this.enabled || this.doc.hidden) {this.clear(); return;}
+        update(entries, listener, active = true, keepCue) {
+            if (!active || !this.enabled || this.doc.hidden) {
+                this.clear(this.enabled && !this.doc.hidden ? keepCue : undefined);
+                return;
+            }
             if (!this.context || this.context.state !== 'running') return;
             const audible = entries.map(row => ({row, ...Config.spatial(row, listener)}))
                 .filter(v => v.gain > .001).sort((a, b) => b.gain - a.gain).slice(0, 8);
@@ -146,7 +149,15 @@
         }
         playCue(makeBuffer, position, level = 1) {
             if (!this.enabled || this.doc.hidden || this.context?.state !== 'running' || this.cues.size >= 16 || position.gain <= .001) return;
-            this.cues.add(this.connect(makeBuffer(this.context), false, position.gain * level, position.pan));
+            const voice = this.connect(makeBuffer(this.context), false, position.gain * level, position.pan);
+            this.cues.add(voice);
+            return voice;
+        }
+        stopCue(voice) {
+            if (!this.cues.has(voice)) return;
+            const now = this.context.currentTime;
+            voice.gain.gain.setTargetAtTime(0, now, .012);
+            voice.source.stop(now + .055);
         }
         cue(material, position = {gain: 1, pan: 0}, footstep = false) {
             this.playCue(c => this.materialBuffer(c, material, footstep), position, footstep ? .22 : .65);
@@ -169,11 +180,15 @@
             }
             return buffer;
         }
-        clear() {
+        clear(keepCue) {
             for (const controller of this.pending.values()) controller.abort();
             this.pending.clear();
-            for (const voice of [...this.voices.values(), ...this.cues]) {voice.source.stop(); voice.source.disconnect(); voice.gain.disconnect(); voice.pan?.disconnect();}
-            this.voices.clear(); this.cues.clear();
+            for (const voice of [...this.voices.values(), ...this.cues]) {
+                if (voice === keepCue) continue;
+                voice.source.stop(); voice.source.disconnect(); voice.gain.disconnect(); voice.pan?.disconnect();
+                this.cues.delete(voice);
+            }
+            this.voices.clear();
         }
         destroy() {
             this.clear(); this.destroyed = true;

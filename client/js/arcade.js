@@ -161,7 +161,10 @@
         const close = (settings = {}) => {
             if (closed) return;
             closed = true;
-            if (bowling) game.client.sendMessage([Types.Messages.BOWLING, 'leave', 0, 0, 0, 0]);
+            if (bowling) {
+                game.audioManager?.stopBowlingRoll?.();
+                game.client.sendMessage([Types.Messages.BOWLING, 'leave', 0, 0, 0, 0]);
+            }
             if (darts) game.client.sendMessage([Types.Messages.DARTS, 'leave']);
             if (chess) game.client.sendMessage([Types.Messages.CHESS, 'leave', '']);
             for (const board of sessions.keys()) highscores.close?.(board);
@@ -266,9 +269,11 @@
             : darts ? {close, blocksWorldGamepad: true, receiveDarts} : {close};
         if (bowling) {
             active.blocksWorldGamepad = true;
-            active.receiveBowling = state => frame.contentWindow.postMessage({
-                channel: 'looper-arcade-v1', type: 'bowling', state
-            }, window.location.origin);
+            active.receiveBowling = state => {
+                if (state.type === 'roll') game.audioManager?.playBowlingRoll?.(state);
+                if (state.type === 'closed') game.audioManager?.stopBowlingRoll?.();
+                frame.contentWindow.postMessage({channel: 'looper-arcade-v1', type: 'bowling', state}, window.location.origin);
+            };
         }
         return active;
     }
