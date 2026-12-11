@@ -131,6 +131,11 @@ module.exports = Player = Character.extend({
 
         if (self.server?.pianoRoom?.isSeated(self) &&
             [Types.Messages.AGGRO, Types.Messages.ATTACK, Types.Messages.HIT, Types.Messages.SHOOT, Types.Messages.HURT].includes(action)) return;
+        if (action === Types.Messages.TABLE_CHAT) {
+            if (message[1] === 'chess') self.server.chess?.talk(self, message[2], message[3]);
+            else if (message[1] === 'bowling') self.server.bowling?.talk(self, message[2], message[3]);
+            return;
+        }
         if (action === Types.Messages.BOWLING) return self.server.bowling?.command(self, ...message.slice(1));
         if (action === Types.Messages.PIANO) return self.server.pianoRoom?.command(self, message[1], message[2], platformClient);
         if (action === Types.Messages.PINBALL_CUE) return relayPinballCue(self, message[1], message[2], message[3]);

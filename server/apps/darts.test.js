@@ -10,10 +10,14 @@ function socketFor(ticket) {
     const handlers = {};
     const socket = {
         handshake: {auth: {ticket}},
+        chats: [],
         on(type, handler) {handlers[type] = handler;},
         emit(type, data) {
-            expect(type).toBe('table');
-            socket.state = structuredClone(data);
+            if (type === 'chat') socket.chats.push(data);
+            else {
+                expect(type).toBe('table');
+                socket.state = structuredClone(data);
+            }
         },
         disconnect() {
             socket.closed = true;
@@ -312,4 +316,24 @@ test('invalid game selections are ignored and a guest cannot shrink a larger wai
     second.do('board', {variant: 'order'});
     expect(host.state).toMatchObject({mode: 'waiting', size: 3, variant: '301'});
     expect(visit(3).state.mode).toBe('match');
+});
+
+test('darts chat only reaches occupied human seats, not visitors or practice', () => {
+    const {visit} = fixture();
+    const a = visit(1);
+    a.do('chat', {text: 'No opponent', scope: a.state.chatScope});
+    expect(a.chats).toEqual([]);
+    const b = visit(2), visitor = visit(3);
+    const scope = a.state.chatScope;
+    expect(b.state.chatScope).toBe(scope);
+    expect(visitor.state.chatScope).toBeNull();
+    visitor.do('chat', {text: 'Not seated', scope});
+    expect(a.chats).toEqual([]);
+    a.do('chat', {text: 'Good game', scope});
+    expect(a.chats).toEqual([{author: 'Looper 1', text: 'Good game', mine: true}]);
+    expect(b.chats).toEqual([{author: 'Looper 1', text: 'Good game', mine: false}]);
+    expect(visitor.chats).toEqual([]);
+    a.do('solo');
+    a.do('chat', {text: 'From practice', scope});
+    expect(b.chats).toHaveLength(1);
 });

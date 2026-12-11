@@ -1,5 +1,7 @@
 (() => {
     const guest = window.LooperArcadeGuest;
+    const chat = window.LooperTableChat.create((text, scope) => guest.send('table-chat-send', {text, scope}));
+    window.LooperTableChat.bindChess(chat);
     const board = document.querySelector('#board');
     const status = document.querySelector('#status');
     const filesLabel = document.querySelector('.files');

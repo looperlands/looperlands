@@ -7,7 +7,8 @@
     const help = byId('rules'), picker = byId('picker');
     const solo = byId('solo'), duel = byId('duel'), sound = byId('sound');
     const format = byId('format');
-    const online = window.arcadeConnection('/darts', ['table'], connection);
+    const online = window.arcadeConnection('/darts', ['table', 'chat'], connection);
+    const chat = window.LooperTableChat.create((text, scope) => send('chat', {text, scope}));
     const [context] = await Promise.all([guest.connect(), DartsBoard.ready]);
     const practice = (variant = 'nine') => ({mode: 'solo', game: Darts.create(1, null, 1, variant), seat: 0, names: ['You'], away: [], ready: []});
     let room = practice(), game = room.game, guide;
@@ -41,6 +42,7 @@
     }
 
     function connection(type, payload) {
+        if (type === 'chat') return chat.receive(payload);
         if (type === 'joining') return;
         joining = false;
         connected = type === 'table';
@@ -336,6 +338,7 @@
     }
 
     function receive(next) {
+        chat.setScope(next.chatScope);
         const previous = game;
         const fresh = room.mode !== next.mode || previous.variant !== next.game.variant || next.game.serial < previous.serial;
         if (picker.open && next.mode === 'match' && fresh) picker.close();
@@ -415,6 +418,7 @@
     }
     draw.onclick = event => { if (event.detail === 0) lock(); };
     window.addEventListener('keydown', event => {
+        if (chat.node.contains(event.target)) return;
         if ((help.open || picker.open) || event.ctrlKey || event.altKey || event.metaKey) return;
         if (event.target.tagName === 'BUTTON' && event.target !== draw) return;
         if (event.code !== 'Space' && event.code !== 'Enter') return;
@@ -425,7 +429,7 @@
     let gamepadPressed = false;
     function gamepad() {
         const pressed = !!navigator.getGamepads?.()[0]?.buttons[0]?.pressed;
-        if (pressed && !gamepadPressed && !(help.open || picker.open)) {
+        if (pressed && !gamepadPressed && !chat.node.contains(document.activeElement) && !(help.open || picker.open)) {
             if (!primary.hidden) primary.click();
             else lock();
         }

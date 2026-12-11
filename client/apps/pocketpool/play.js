@@ -53,16 +53,8 @@
         if (scored === run && !result.hidden) showRackScore();
     });
 
-    const chat = document.querySelector('#chat'), messages = document.querySelector('#messages');
-    const message = document.querySelector('#message');
+    const chat = window.LooperTableChat.create((text, scope) => online.send('chat', scope ? {text, scope} : text));
     let playerName, opponent;
-    chat.querySelector('form').addEventListener('submit', event => {
-        event.preventDefault();
-        if (chat.hidden || !message.value.trim()) return;
-        online.send('chat', message.value.trim());
-        message.value = '';
-        message.focus();
-    });
     let opponentAim, aimTimer, lastAim;
     function shareAim() {
         aimTimer = null;
@@ -109,7 +101,7 @@
             restart.disabled = match && rematch;
             result.querySelector('p').textContent = game.message;
             showRackScore();
-            if (!restart.disabled && !chat.contains(document.activeElement)) restart.focus({preventScroll:true});
+            if (!restart.disabled && !chat.node.contains(document.activeElement)) restart.focus({preventScroll:true});
         }
         paint();
     }
@@ -181,15 +173,8 @@
             }
             return;
         }
-        if (type === 'chat' || type === 'chat-delay') {
-            if (chat.hidden) return;
-            const line = document.createElement('p');
-            line.textContent = type === 'chat-delay' ? 'Message not sent. Please wait a moment.' : (payload.seat === seat ? 'You' : opponent) + ': ' + payload.text;
-            messages.append(line);
-            if (messages.children.length > 50) messages.firstElementChild.remove();
-            messages.scrollTop = messages.scrollHeight;
-            return;
-        }
+        if (type === 'chat') return chat.receive({author: opponent, mine: payload.seat === seat, ...payload});
+        if (type === 'chat-delay') return chat.receive({notice: 'Message not sent. Please wait a moment.'});
         opponentAim = lastAim = null;
         clearTimeout(aimTimer);
         aimTimer = null;
@@ -236,11 +221,8 @@
             };
             seats.textContent = labels[type];
         }
-        chat.hidden = seating !== 'match' || cpuOpponent;
-        if (chat.hidden) {
-            messages.replaceChildren();
-            message.value = '';
-        }
+        if (type === 'table') chat.setScope(cpuOpponent ? null : (payload.chatScope ?? 0));
+        else if (seating !== 'match') chat.setScope(null);
         cpu.hidden = seating !== 'waiting';
         mode.textContent = ['match','waiting','joining'].includes(seating) ? 'Play solo' : 'Join table';
         sync();
@@ -271,7 +253,7 @@
     document.addEventListener('visibilitychange', () => {if (document.hidden) stopCharging(true);});
     document.addEventListener('pointerdown', () => stopCharging(true));
     document.addEventListener('keydown', event => {
-        if (chat.contains(event.target)) return;
+        if (chat.node.contains(event.target)) return;
         if (!canShoot() || event.altKey || event.ctrlKey || event.metaKey) return;
         if ((event.code === 'Space' || event.key === 'Enter') && event.target.closest('button:not(#shoot)')) return;
         if (event.code === 'Space') {

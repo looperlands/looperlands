@@ -27,3 +27,15 @@
         position: relative; inset: auto; justify-content: flex-end; padding: 5px 8px;
     }
 }
+
+.ll-arcade-world-chat { margin-left: auto; }
+.ll-arcade-panel #chatbox.social-chat.active {
+    inset: 56px 10px auto auto;
+    width: min(680px, calc(100% - 20px));
+    height: min(455px, calc(100% - 66px));
+    min-height: 0;
+}
+@media (max-width: 470px) {
+    .ll-arcade-bar { gap: 5px; }
+    .ll-arcade-bar .game-button { padding-inline: 5px; }
+}

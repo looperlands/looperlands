@@ -94,3 +94,25 @@ test('a gutter leaves the entire rack, solo occupies one lane and walking away r
     expect(near.events).toEqual([]);
     a.y++;advance(100);expect(lane.seats).toHaveLength(0);
 });
+
+test('only two seated bowlers can chat, without advancing the lane', () => {
+    const {lane,a,b,near}=fixture();
+    lane.command(a,'solo');
+    lane.talk(a,'No opponent',a.events.at(-1).chatScope);
+    expect(a.events.at(-1).type).toBe('table');
+    lane.command(a,'leave');
+    lane.command(a,'versus');
+    lane.command(b,'versus');
+    const {chatScope}=a.events.at(-1), revision=lane.revision;
+    lane.talk(near,'Not seated',chatScope);
+    expect(a.events.at(-1).type).toBe('table');
+    lane.talk(b,'Good roll',chatScope);
+    expect(a.events.at(-1)).toEqual({type:'chat',chat:{author:'Bo',text:'Good roll',mine:false}});
+    expect(b.events.at(-1).chat.mine).toBe(true);
+    expect(near.events).toEqual([]);
+    expect(lane.revision).toBe(revision);
+    b.x--;
+    b.disconnected=true;
+    lane.talk(a,'Not delivered',chatScope);
+    expect(b.events.at(-1).chat.text).toBe('Good roll');
+});

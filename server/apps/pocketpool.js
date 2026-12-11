@@ -1,12 +1,13 @@
 // Each table has two seats and one authoritative simulation.
 const pool = require('../../client/apps/pocketpool/pool');
 const {chooseShot} = require('./pocketpool-cpu');
-const filterProfanity = require('../js/filterprofanity');
+const TableChat = require('./tablechat');
 const cpuSeat = Symbol('CPU');
 
 function installPocketPool(io) {
     const tables = io.of('/pocketpool');
     let table = null;
+    const chat = new TableChat();
 
     function send(players, name, data) {
         for (const player of players) if (player !== cpuSeat) player.emit(name, data);
@@ -18,7 +19,7 @@ function installPocketPool(io) {
     function publish(match) {
         const cpu = match.players[1] === cpuSeat;
         match.players.forEach((player, seat) => {
-            if (player !== cpuSeat) player.emit('table', {game:match.game, seat, revision:match.revision, cpu, opponent:playerName(match, 1-seat)});
+            if (player !== cpuSeat) player.emit('table', {game:match.game, seat, revision:match.revision, cpu, chatScope:chat.scope(match.players.filter(peer => peer !== cpuSeat)), opponent:playerName(match, 1-seat)});
         });
         if (cpu && match.game.turn === 1 && match.game.phase === 'aim') {
             match.timer = setTimeout(() => {
@@ -59,20 +60,16 @@ function installPocketPool(io) {
         if (match.players.length === 2) publish(match);
         else socket.emit('waiting');
 
-        let lastChat = -Infinity;
         socket.on('chat', input => {
-            const seat = match.players.indexOf(socket);
-            if (seat < 0 || match.players.length !== 2 || match.players.includes(cpuSeat) ||
-                typeof input !== 'string' || input.length > 240) return;
-            const message = input.replace(/[\p{Cc}\p{Cf}]/gu, ' ').trim();
-            if (!message) return;
-            if (Date.now() - lastChat < 750) {
-                socket.emit('chat-delay');
-                return;
-            }
-            lastChat = Date.now();
-            const text = filterProfanity(message);
-            send(match.players, 'chat', {seat, text});
+            const players = match.players.filter(player => player !== cpuSeat);
+            const seat = players.indexOf(socket);
+            if (seat < 0) return;
+            const text = typeof input === 'string' ? input : input?.text;
+            const scope = typeof input === 'string' ? chat.scope(players) : input?.scope;
+            chat.send(players, socket, playerName(match, seat), text, scope, (recipient, message) => {
+                if (message.notice) recipient.emit('chat-delay');
+                else recipient.emit('chat', {seat, text: message.text});
+            });
         });
 
         socket.on('add-cpu', () => {
