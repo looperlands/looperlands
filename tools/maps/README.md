@@ -38,6 +38,19 @@ You must run both commands in order to export the client and server map files. T
 
 **Warning:** depending on the `.tmx` filesize, the exporting process can take up to several minutes.
 
+### Tile layer encoding
+
+Existing XML tile layers and CSV layers still export as before. In Tiled, you
+can also choose **Base64 (zlib compressed)** for finite tile layers. The exporter
+validates each compressed layer against its declared dimensions (up to 1,000,000
+tiles per layer) and preserves the GIDs and their flip flags.
+
+This changes only how the editable TMX stores the grid. It does not merge
+layers, rewrite existing maps, or change the client or server map formats.
+Plain base64, other compression methods, and infinite-map chunks are not
+supported by this exporter.
+
+
 
 Things to know
 --------------
