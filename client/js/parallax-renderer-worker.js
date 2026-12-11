@@ -138,10 +138,48 @@
         const x = Math.cos(angle) * radius, y = Math.sin(angle) * radius * .65;
         const vx = -Math.sin(angle) * radius * angularSpeed, vy = Math.cos(angle) * radius * .65 * angularSpeed;
         const scaleVariation = finite(layer.scaleVariation, 0, 0, .75);
-        return {x: x * cos - y * sin, y: x * sin + y * cos,
+        return {x: x * cos - y * sin, y: x * sin + y * cos, seed,
             rotation: Math.atan2(vx * sin + vy * cos + finite(layer.driftY, 0, -32, 32),
                 vx * cos - vy * sin + finite(layer.driftX, 0, -32, 32)) + Math.PI / 2,
             scale: 1 + scaleVariation * (.65 * (unit(seed + 19) * 2 - 1) + .35 * Math.sin(seconds * .32 + unit(seed + 23) * Math.PI * 2))};
+    }
+
+    // Only these two silhouettes have outstretched wings and a vertical spine.
+    // The repeat cell, not the camera or render order, sets the beat phase.
+    function wingFold(image, seconds, seed) {
+        const dragon = image === '/img/parallax/dragon-shadow.png';
+        if (!dragon && image !== '/img/parallax/bird-shadow.png') return 0;
+        const period = dragon ? 5.2 : 3.2;
+        const phase = (seconds / period + unit(seed + 29)) % 1;
+        const stroke = phase * (dragon ? 4 : 9);
+        if (stroke >= (dragon ? 1 : 2)) return 0;
+        return Math.sin(Math.PI * stroke) ** 2 * (dragon ? .34 : .48);
+    }
+
+    // Articulate at integer shoulder pixels before rotation so translucent
+    // slices never overlap or show a seam. Reuse one bounded scratch surface.
+    let wings;
+    function drawFlight(ctx, raster, width, height, fold) {
+        if (!fold) {
+            ctx.drawImage(raster, -width / 2, -height / 2, width, height);
+            return;
+        }
+        const w = Math.min(864, raster.width), h = Math.min(864, raster.height);
+        if (!wings) wings = createCanvas(w, h);
+        if (wings.width < w) wings.width = w;
+        if (wings.height < h) wings.height = h;
+        const pose = wings.getContext('2d');
+        pose.clearRect(0, 0, w, h);
+        const arm = Math.round(w * .39), source = arm * raster.width / w;
+        const span = arm * (1 - fold), sweep = h * fold * .36;
+        pose.drawImage(raster, source, 0, raster.width - source * 2, raster.height, arm, 0, w - arm * 2, h);
+        pose.save();
+        pose.setTransform(1, -sweep / span, 0, 1, arm, 0);
+        pose.drawImage(raster, 0, 0, source, raster.height, -span, 0, span, h);
+        pose.setTransform(1, sweep / span, 0, 1, w - arm, 0);
+        pose.drawImage(raster, raster.width - source, 0, source, raster.height, 0, 0, span, h);
+        pose.restore();
+        ctx.drawImage(wings, 0, 0, w, h, -width / 2, -height / 2, width, height);
     }
 
     function drawLayer(ctx, layer, scene, view, clip, time, brightness) {
@@ -186,7 +224,8 @@
                     ctx.save();
                     ctx.translate((px + spriteWidth / 2) * scale, (py + spriteHeight / 2) * scale);
                     ctx.rotate(flight.rotation);
-                    ctx.drawImage(raster, -spriteWidth * scale / 2, -spriteHeight * scale / 2, spriteWidth * scale, spriteHeight * scale);
+                    drawFlight(ctx, raster, spriteWidth * scale, spriteHeight * scale,
+                        view.reducedMotion ? 0 : wingFold(layer.image, seconds, flight.seed));
                     ctx.restore();
                 } else ctx.drawImage(raster, px * scale, py * scale, spriteWidth * scale, spriteHeight * scale);
             }
