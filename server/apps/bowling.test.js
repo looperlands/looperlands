@@ -51,7 +51,7 @@ function fixture() {
     const far=visitor('Far',149,146), wall=visitor('Other scene',123,138);
     return {lane,a,b,near,far,wall, advance(ms) {now+=ms;lane.tick();}};
 }
-test('both seats replay one immutable release, share pin state and hear one positional impact with nearby spectators', () => {
+test('both seats replay one immutable release; only nearby spectators receive its compact positional impact', () => {
     const {lane,a,b,near,far,wall,advance}=fixture();
     lane.command(a,'versus');expect(a.events.at(-1).game).toBeNull();
     lane.command(b,'versus');const revision=lane.revision;
@@ -73,7 +73,8 @@ test('both seats replay one immutable release, share pin state and hear one posi
     expect(near.events).toEqual([]);
     advance(1);advance(20);advance(first.duration);
     const impact = p => p.events.filter(e => e.type === 'impact');
-    for (const p of [a,b,near]) expect(impact(p)).toEqual([{type:'impact',source:lane.source,count:10}]);
+    for (const p of [a,b]) expect(impact(p)).toEqual([]);
+    expect(impact(near)).toEqual([{type:'impact',source:lane.source,count:10}]);
     expect(far.events).toEqual([]);expect(wall.events).toEqual([]);
     expect(near.events).toHaveLength(1);
     expect(a.events.at(-1).game).toEqual(b.events.at(-1).game);

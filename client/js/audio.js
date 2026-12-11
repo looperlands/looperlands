@@ -138,9 +138,12 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
             const game = this.game, player = game.player, map = game.map;
             if (this.ambientMap !== map) {this.soundscape.clear(); this.ambientMap = map;}
             const sceneSounds = game.worldAmbience?.config?.ambientSounds || [];
+            const active = this.enabled && game.started && !game.isStopped && !game.disconnected &&
+                map?.isLoaded && player && !player.isDead;
+            // Keep the lane's own shot while world ambience is suppressed in the arcade.
+            const bowlingVoice = active && game.minigameLoaded ? this.bowlingVoice : undefined;
             this.soundscape.update([...(map?.ambientSounds || []), ...sceneSounds], this.listenerPosition(),
-                !!(this.enabled && game.started && !game.isStopped && !game.disconnected && !game.minigameLoaded &&
-                    map?.isLoaded && player && !player.isDead));
+                !!(active && !game.minigameLoaded), bowlingVoice);
         },
 
         listenerPosition: function () {
@@ -159,6 +162,17 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
             this.soundscape.playCue(FishingSounds[name], AmbientConfig.spatial({
                 x: source.gridX, y: source.gridY, radius: 9, volume: 1
             }, this.listenerPosition()));
+        },
+
+        playBowlingRoll: function (event) {
+            this.stopBowlingRoll();
+            if (!this.enabled || !this.volumes.sound) return;
+            this.bowlingVoice = this.soundscape.playCue(bowlingClatter.roll(event), {gain: 1.35, pan: 0});
+        },
+
+        stopBowlingRoll: function () {
+            if (this.bowlingVoice) this.soundscape.stopCue(this.bowlingVoice);
+            this.bowlingVoice = null;
         },
 
         playBowlingImpact: function ({source, count}) {

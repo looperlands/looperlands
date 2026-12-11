@@ -1,6 +1,7 @@
 /* Shared fixed-step lane. Only a release and the standing rack enter the simulation. */
 (function (root, factory) {
     if (typeof module === 'object' && module.exports) module.exports = factory();
+    else if (typeof define === 'function' && define.amd) define(factory);
     else root.NexusBowling = factory();
 })(globalThis, function () {
     'use strict';

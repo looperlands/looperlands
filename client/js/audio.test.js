@@ -70,7 +70,7 @@ function setup({safari = true, webAudio = true, howler = true, local = true, mp3
     vm.runInContext(fs.readFileSync(require.resolve('./soundscape'), 'utf8'), sandbox);
     sandbox.define = factory => {sandbox.FishingSounds = factory();};
     vm.runInContext(fs.readFileSync(require.resolve('./fishingsounds'), 'utf8'), sandbox);
-    sandbox.define = factory => {sandbox.BowlingClatter = factory();};
+    sandbox.define = Object.assign((_, factory) => {sandbox.BowlingClatter = factory(require('../apps/bowling/rules'));}, {amd: true});
     vm.runInContext(fs.readFileSync(require.resolve('./bowling-clatter'), 'utf8'), sandbox);
     sandbox.define = (dependencies, factory) => {sandbox.AudioManager = factory(sandbox.Area, sandbox.MusicPlayer, sandbox.AmbientConfig, sandbox.Soundscape, sandbox.FishingSounds, sandbox.BowlingClatter);};
     vm.runInContext(fs.readFileSync(require.resolve('./audio'), 'utf8'), sandbox);
@@ -406,7 +406,7 @@ test('ambience uses interpolated player tiles, clears map changes, and respects 
     manager.game.started = true; manager.game.player = {x: 168, y: 320};
     manager.game.map = {tilesize: 16, isLoaded: true, ambientSounds: [{id: 'fire'}]};
     manager.updateAmbience();
-    expect(update).toHaveBeenLastCalledWith([{id: 'fire'}], {x: 10.5, y: 20}, true);
+    expect(update).toHaveBeenLastCalledWith([{id: 'fire'}], {x: 10.5, y: 20}, true, undefined);
     expect(clear).toHaveBeenCalledTimes(1);
     manager.updateAmbience(); expect(clear).toHaveBeenCalledTimes(1);
     manager.game.map = {isLoaded: true}; manager.updateAmbience(); expect(clear).toHaveBeenCalledTimes(2);
@@ -423,14 +423,14 @@ test('scene sound sources join the map mix and expire without resetting existing
     manager.game.map = {tilesize: 16, isLoaded: true, ambientSounds: [mapSound]};
     manager.game.worldAmbience = {config: {ambientSounds: [seasonal]}};
     manager.setVolumes({ambient: .5}); manager.updateAmbience();
-    expect(update).toHaveBeenLastCalledWith([mapSound, seasonal], {x: 10, y: 20}, true);
+    expect(update).toHaveBeenLastCalledWith([mapSound, seasonal], {x: 10, y: 20}, true, undefined);
     expect(clear).toHaveBeenCalledTimes(1);
     manager.game.worldAmbience.config = {ambientSounds: []}; manager.updateAmbience();
-    expect(update).toHaveBeenLastCalledWith([mapSound], {x: 10, y: 20}, true);
+    expect(update).toHaveBeenLastCalledWith([mapSound], {x: 10, y: 20}, true, undefined);
     expect(clear).toHaveBeenCalledTimes(1);
     expect(manager.soundscape.ambientVolume).toBe(.44);
     manager.game.worldAmbience.config = null; manager.game.map = {isLoaded: true}; manager.updateAmbience();
-    expect(update).toHaveBeenLastCalledWith([], {x: 10, y: 20}, true);
+    expect(update).toHaveBeenLastCalledWith([], {x: 10, y: 20}, true, undefined);
     expect(clear).toHaveBeenCalledTimes(2);
 });
 
@@ -503,7 +503,7 @@ test('full sliders reproduce the reference mix across native and Web Audio chann
     expect(manager.soundscape.ambientVolume).toBe(.44);
 });
 
-test('bowling impacts reach the bowler and attenuate in the world, respecting mute, map and radius', () => {
+test('bowling spectator impacts attenuate in the world, respecting mute, map and radius', () => {
     const {manager} = setup();
     const g = manager.game;
     Object.assign(g, {started:true, map:{mapId:'duckville'}, minigameLoaded:true});
@@ -525,4 +525,35 @@ test('bowling impacts reach the bowler and attenuate in the world, respecting mu
     g.map.mapId = 'duckville'; manager.enabled = false; manager.playBowlingImpact(event);
     expect(connect).toHaveBeenCalledTimes(2);
     expect(context.state).toBe('running');
+});
+
+test('bowling keeps its roll during arcade ambience suppression and cancels it on leave', () => {
+    const {manager} = setup();
+    const map = {mapId:'duckville', isLoaded:true};
+    Object.assign(manager.game, {started:true, minigameLoaded:true, map});
+    manager.ambientMap = map;
+    const gain = {setTargetAtTime: jest.fn()};
+    const source = {stop:jest.fn(), disconnect:jest.fn()};
+    const voice = {source, gain:{gain, disconnect:jest.fn()}};
+    const other = {source:{stop:jest.fn(), disconnect:jest.fn()}, gain:{disconnect:jest.fn()}};
+    manager.soundscape.context = {state:'running',currentTime:1};
+    const connect = manager.soundscape.connect = jest.fn(() => voice);
+    const event = {mask:1023,release:{position:-40,angle:20,power:80}};
+    manager.soundscape.context.createBuffer = (channels,length) => {
+        const data = new Float32Array(length);
+        return {getChannelData:() => data};
+    };
+    manager.soundscape.cues.add(other);
+    manager.playBowlingRoll(event);
+    manager.updateAmbience();
+    expect(connect).toHaveBeenCalledTimes(1);
+    expect(manager.soundscape.cues.has(voice)).toBe(true);
+    expect(source.stop).not.toHaveBeenCalled();
+    expect(other.source.stop).toHaveBeenCalledTimes(1);
+    manager.stopBowlingRoll();
+    expect(source.stop).toHaveBeenCalledWith(1.055);
+    expect(gain.setTargetAtTime).toHaveBeenCalledWith(0, 1, .012);
+    manager.setVolumes({sound:0});
+    manager.playBowlingRoll(event);
+    expect(connect).toHaveBeenCalledTimes(1);
 });
