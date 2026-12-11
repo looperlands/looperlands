@@ -73,6 +73,7 @@
     }
 
     const cabinets = {
+        chess: {title: 'Nexus Chess', credit: 'DUCKVILLE', avatar: false, boards: []},
         darts: {title: 'Nexus Darts', credit: 'DUCKVILLE', avatar: true, boards: ['darts.nexus-nine']},
         spaceowls: {title: 'Space Owls', credit: 'M88N LABS × LOOPERLANDS', avatar: true, boards: ['spaceowls.classic']},
         pocketpool: {title: 'Pocket Pool', credit: 'DUCKVILLE', avatar: false, boards: ['pocketpool.solo', 'pocketpool.cpu', 'pocketpool.duel']}
@@ -109,13 +110,14 @@
         container.className = 'active clickable ll-arcade-open';
         container.removeAttribute('style');
         const darts = cabinetId === 'darts';
+        const chess = cabinetId === 'chess';
         if (darts) {
             context.combatInfo = {
                 combo: game.app.settings.isCombatInfoVisible('combo'),
                 comboPraise: game.app.settings.isCombatInfoVisible('comboPraise')
             };
         }
-        const transition = darts ? {duration: 0, finish() {}} : dissolveAvatar(game);
+        const transition = darts || chess ? {duration: 0, finish() {}} : dissolveAvatar(game);
         if (transition.duration) {
             container.classList.add('ll-arcade-entering');
             container.style.opacity = '0';
@@ -157,6 +159,7 @@
             if (closed) return;
             closed = true;
             if (darts) game.client.sendMessage([Types.Messages.DARTS, 'leave']);
+            if (chess) game.client.sendMessage([Types.Messages.CHESS, 'leave', '']);
             for (const board of sessions.keys()) highscores.close?.(board);
             clearTimeout(timeout);
             clearTimeout(entryTimer);
@@ -202,8 +205,19 @@
             }
             frame.contentWindow.postMessage({channel: 'looper-arcade-v1', type: 'darts', state, avatar}, window.location.origin);
         }
+        function receiveChess(state) {
+            frame.contentWindow.postMessage({channel: 'looper-arcade-v1', type: 'chess', state}, window.location.origin);
+        }
         function onMessage(event) {
             if (!isGuestMessage(event, frame, window.location.origin)) return;
+            if (chess && event.data.type === 'chess-command') {
+                const {action, input} = event.data;
+                if (['open', 'claim'].includes(action)) game.client.sendMessage([Types.Messages.CHESS, action, '']);
+                if (action === 'move' && typeof input === 'string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(input)) {
+                    game.client.sendMessage([Types.Messages.CHESS, action, input]);
+                }
+                return;
+            }
             if (darts && event.data.type === 'darts-open') return game.client.sendMessage([Types.Messages.DARTS, 'open']);
             if (darts && event.data.type === 'darts-actor') return receiveDarts({actor: event.data.actor});
             // Older Space Owls guests omit the board because the cabinet has only one.
@@ -240,7 +254,8 @@
         window.addEventListener('message', onMessage);
         document.addEventListener('keydown', onKey, true);
         closeButton.focus();
-        active = game.arcadeSession = darts ? {close, blocksWorldGamepad: true, receiveDarts} : {close};
+        active = game.arcadeSession = chess ? {close, blocksWorldGamepad: true, receiveChess}
+            : darts ? {close, blocksWorldGamepad: true, receiveDarts} : {close};
         return active;
     }
     const api = {open, avatarContext, isGuestMessage, dissolveAvatar, scoreSession};

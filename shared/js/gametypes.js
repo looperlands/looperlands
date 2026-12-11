@@ -76,6 +76,7 @@ Types = {
         BEACH_WAVES: 73,
         DARTS: 74,
         PIANO: 75,
+        CHESS: 76,
         PINBALL_CUE: 80
     },
 

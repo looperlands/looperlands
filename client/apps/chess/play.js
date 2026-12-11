@@ -1,0 +1,155 @@
+(() => {
+    const guest = window.LooperArcadeGuest;
+    const board = document.querySelector('#board');
+    const status = document.querySelector('#status');
+    const players = document.querySelector('#players');
+    const promotion = document.querySelector('#promotion');
+    const claim = document.querySelector('#claim');
+    const files = 'abcdefgh';
+    const atlas = 'PNBRQKpnbrqk';
+    const names = {p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king'};
+    let state, selected, promotions = [], focusIndex = 0;
+    const commands = (action, input) => guest.send('chess-command', {action, input});
+    const colourName = color => color === 'w' ? 'White' : 'Black';
+
+    const squares = Array.from({length: 64}, (_, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'square';
+        button.tabIndex = index === 0 ? 0 : -1;
+        board.append(button);
+        return button;
+    });
+
+    function fenBoard(fen) {
+        const cells = {};
+        fen.split(' ')[0].split('/').forEach((rank, row) => {
+            let column = 0;
+            for (const piece of rank) {
+                if (/^[1-8]$/.test(piece)) column += Number(piece);
+                else cells[files[column++] + (8 - row)] = piece;
+            }
+        });
+        return cells;
+    }
+
+    function choose(square) {
+        if (!state?.legal?.length) return;
+        promotion.hidden = true;
+        const moves = selected ? state.legal.filter(move => move.startsWith(selected + square)) : [];
+        if (moves.length > 1) {
+            promotions = moves;
+            promotion.hidden = false;
+            promotion.querySelector('button').focus();
+            return;
+        }
+        if (moves.length === 1) {
+            selected = null;
+            commands('move', moves[0]);
+            renderBoard();
+            return;
+        }
+        selected = state.legal.some(move => move.startsWith(square)) ? square : null;
+        renderBoard();
+    }
+
+    function renderBoard() {
+        const cells = state?.fen ? fenBoard(state.fen) : {};
+        const rotated = state?.colour === 'b';
+        const legal = new Set((state?.legal || []).filter(move => selected && move.startsWith(selected)).map(move => move.slice(2, 4)));
+        squares.forEach((button, index) => {
+            const row = Math.floor(index / 8), col = index % 8;
+            const square = files[rotated ? 7 - col : col] + (rotated ? 1 + row : 8 - row);
+            const piece = cells[square];
+            button.dataset.square = square;
+            button.classList.toggle('dark', (row + col) % 2 === 1);
+            button.classList.toggle('occupied', !!piece);
+            button.classList.toggle('selected', selected === square);
+            button.classList.toggle('legal', legal.has(square));
+            button.classList.toggle('last', state?.last?.slice(0, 2) === square || state?.last?.slice(2, 4) === square);
+            button.setAttribute('aria-label', [square, piece && colourName(/[A-Z]/.test(piece) ? 'w' : 'b') + ' ' + names[piece.toLowerCase()],
+                legal.has(square) && 'legal destination'].filter(Boolean).join(', '));
+            button.setAttribute('aria-pressed', String(selected === square));
+            button.replaceChildren();
+            if (piece) {
+                const sprite = document.createElement('span');
+                sprite.className = 'piece';
+                sprite.setAttribute('aria-hidden', 'true');
+                sprite.style.backgroundPosition = (atlas.indexOf(piece) * 100 / 11) + '% 0';
+                button.append(sprite);
+            }
+            if (row === 7 || col === 0) {
+                const coord = document.createElement('span');
+                coord.className = 'coord';
+                coord.setAttribute('aria-hidden', 'true');
+                coord.textContent = square;
+                button.append(coord);
+            }
+        });
+    }
+
+    function restoreBoardFocus() { squares[focusIndex].focus(); }
+    promotion.addEventListener('click', event => {
+        const value = event.target.closest('button')?.value;
+        const move = promotions.find(candidate => candidate.endsWith(value));
+        if (!move) return;
+        promotion.hidden = true;
+        selected = null;
+        commands('move', move);
+        restoreBoardFocus();
+    });
+    claim.addEventListener('click', () => commands('claim'));
+    board.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (button) choose(button.dataset.square);
+    });
+    board.addEventListener('focusin', event => {
+        const index = squares.indexOf(event.target);
+        if (index < 0 || index === focusIndex) return;
+        squares[focusIndex].tabIndex = -1;
+        event.target.tabIndex = 0;
+        focusIndex = index;
+    });
+    board.addEventListener('keydown', event => {
+        const row = Math.floor(focusIndex / 8), column = focusIndex % 8;
+        const offset = {ArrowLeft: column > 0 ? -1 : 0, ArrowRight: column < 7 ? 1 : 0,
+            ArrowUp: row > 0 ? -8 : 0, ArrowDown: row < 7 ? 8 : 0}[event.key];
+        if (offset === undefined) return;
+        event.preventDefault();
+        squares[focusIndex + offset].focus();
+    });
+    guest.onChess(next => {
+        const lastFen = state?.fen;
+        state = next;
+        if (lastFen !== next.fen || !next.legal?.length) {
+            selected = null;
+            promotion.hidden = true;
+        }
+        renderBoard();
+        if (lastFen && next.fen !== lastFen && next.last && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            const from = squares.find(button => button.dataset.square === next.last.slice(0, 2));
+            const to = squares.find(button => button.dataset.square === next.last.slice(2, 4));
+            const piece = to?.querySelector('.piece');
+            if (from && piece?.animate) {
+                const start = from.getBoundingClientRect(), end = to.getBoundingClientRect();
+                piece.animate([{transform: 'translate(' + (start.x - end.x) + 'px,' + (start.y - end.y) + 'px)'},
+                    {transform: 'translate(0,0)'}], {duration: 160, easing: 'steps(5, end)'});
+            }
+        }
+        claim.hidden = !next.canClaimDraw;
+        if (next.unavailable) {
+            status.textContent = next.unavailable;
+            return;
+        }
+        players.textContent = ['w', 'b'].map(side => colourName(side) + ': ' + (next.seats[side]?.name || 'Empty chair')).join('\n');
+        status.textContent = next.error || (next.result
+            ? (next.result.winner ? colourName(next.result.winner) + ' wins' : 'Draw') + ' · ' + next.result.reason
+            : !next.started ? 'Waiting for a second player.'
+                : !next.seats.w?.connected || !next.seats.b?.connected ? 'Opponent disconnected. Their chair is held for one minute.'
+                    : (next.turn === next.colour ? 'Your turn' : 'Opponent’s turn') + (next.check ? ' · Check' : ''));
+    });
+    renderBoard();
+    if (window.parent === window) status.textContent = 'Play from the two chairs in the Nexus Arcade.';
+    else guest.connect({standaloneAvatar: false}).then(() => { guest.send('loaded'); commands('open'); })
+        .catch(() => guest.send('error'));
+})();
