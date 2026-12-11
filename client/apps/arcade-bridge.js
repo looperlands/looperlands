@@ -12,7 +12,7 @@ window.LooperArcadeGuest = (() => {
     }
     document.querySelector('.back-link')?.addEventListener('click', event => { event.preventDefault(); close(); });
     function focusableControls() {
-        return [...document.querySelectorAll('button, a, input')].filter(node => node.getClientRects().length && !node.disabled && node.tabIndex >= 0);
+        return [...document.querySelectorAll('button, a, input, select')].filter(node => node.getClientRects().length && !node.disabled && node.tabIndex >= 0);
     }
     let scoreStatusHandler;
     let bowlingHandler;

@@ -18,17 +18,23 @@ function checkAsset(asset, baseDir = buildDir) {
     }
 }
 
-function checkRuntimeDependencies(directory) {
+function checkRuntimeDependencies(directory, documentDir = buildDir) {
     for (const entry of fs.readdirSync(directory, {withFileTypes: true})) {
         const file = path.join(directory, entry.name);
         if (entry.isDirectory()) {
-            checkRuntimeDependencies(file);
+            checkRuntimeDependencies(file, documentDir);
         } else if (/\.m?js$/.test(entry.name)) {
             const source = fs.readFileSync(file, 'utf8');
-            if (entry.name.endsWith('.mjs')) for (const dependency of source.matchAll(/\bfrom\s*(["'])([^"']+)\1/g)) checkAsset(dependency[2], path.dirname(file));
+            if (entry.name.endsWith('.mjs') && documentDir !== buildDir) {
+                for (const statement of acorn.parse(source, {ecmaVersion: 'latest', sourceType: 'module'}).body) {
+                    if (statement.source) checkAsset(statement.source.value, path.dirname(file));
+                }
+            } else if (entry.name.endsWith('.mjs')) {
+                for (const dependency of source.matchAll(/\bfrom\s*(["'])([^"']+)\1/g)) checkAsset(dependency[2], path.dirname(file));
+            }
             // Worker URLs resolve from the document; importScripts resolves from the worker.
             for (const worker of source.matchAll(/new\s+(?:Shared)?Worker\s*\(\s*(["'])([^"']+)\1\s*[,)]/g)) {
-                checkAsset(worker[2]);
+                checkAsset(worker[2], documentDir);
             }
             for (const dependency of source.matchAll(/\b(?:importScripts|loadImg)\s*\(\s*(["'])([^"']+)\1\s*\)/g)) {
                 checkAsset(dependency[2], path.dirname(file));
@@ -146,7 +152,10 @@ const appsDir = path.join(buildDir, 'apps');
 if (fs.existsSync(appsDir)) {
     for (const app of fs.readdirSync(appsDir, {withFileTypes: true})) {
         const entry = path.join(appsDir, app.name, 'index.html');
-        if (app.isDirectory() && fs.existsSync(entry)) checkEntryScripts(entry);
+        if (app.isDirectory() && fs.existsSync(entry)) {
+            checkEntryScripts(entry);
+            checkRuntimeDependencies(path.dirname(entry), path.dirname(entry));
+        }
     }
 }
 checkRuntimeDependencies(path.join(buildDir, 'js'));

@@ -163,3 +163,16 @@ test('verifies the atlas and optional paint images registered by the built shado
     write(folder + 'island.png');
     expect(check().status).toBe(0);
 });
+
+test('a bundled chess app includes its private CPU worker and local rules modules', () => {
+    write('apps/chess/index.html', '<script src="play.js"></script>');
+    write('apps/chess/play.js', "new Worker('cpu-worker.mjs', {type: 'module'});");
+    expect(check().stderr).toContain('apps/chess/cpu-worker.mjs');
+    write('apps/chess/cpu-worker.mjs', "import {Chess} from './chess-engine.mjs'; import './cpu-opponent.js';");
+    const result = check();
+    expect(result.stderr).toContain('apps/chess/chess-engine.mjs');
+    expect(result.stderr).toContain('apps/chess/cpu-opponent.js');
+    write('apps/chess/chess-engine.mjs');
+    write('apps/chess/cpu-opponent.js');
+    expect(check().status).toBe(0);
+});
