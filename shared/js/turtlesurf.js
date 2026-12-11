@@ -67,8 +67,12 @@
             return {...mark,width, left:position(f,mark.offset-width), right:position(f,mark.offset+width)};
         });
     }
+    function pointsForCrossing(distance, halfWidth) {
+        if (distance > halfWidth) return 0;
+        return 100 + Math.round(50 * (1 - distance / halfWidth));
+    }
     function create(start) {
-        return {start,...start,lap:1,seconds:-3,roll:0,lean:0,edge:0,passed:0,cleared:0,misses:0,phase:'riding'};
+        return {start,...start,lap:1,seconds:-3,roll:0,lean:0,edge:0,passed:0,cleared:0,score:0,gatePoints:0,misses:0,phase:'riding'};
     }
     function advance(run, dt) {
         if (run.phase !== 'riding') return;
@@ -94,7 +98,10 @@
         if (mark && t>=mark.seconds) {
             const crossing=(mark.seconds-previous)/(dt*rate);
             const crossingRoll=beforeRoll+(run.roll-beforeRoll)*crossing;
-            run.clean=Math.abs(crossingRoll*lane-mark.offset)<=gateWidth(mark,run.lap);
+            const distance=Math.abs(crossingRoll*lane-mark.offset);
+            run.gatePoints=pointsForCrossing(distance,gateWidth(mark,run.lap));
+            run.clean=run.gatePoints>0;
+            run.score+=run.gatePoints;
             run.misses=run.clean ? 0 : run.misses+1;
             if (run.clean) run.cleared++;
             run.passed++;

@@ -6,7 +6,8 @@ Each board ranks one all-time personal best per Looper across worlds and cabinet
 | --- | --- | --- |
 | `luckyfunkz.best-multiplier` | Highest payout divided by the total stake, rounded to 0.001× | Settled server spin |
 | `jackace.win-streak` | Most consecutive profitable rounds in one table session. Break-even preserves the streak. A loss or table reset ends it. | Settled server round, including splits, doubles and insurance |
-| `turtlesurfer.gates` | Most gates cleared across all laps of one ride. Dismounting or wiping out with at least one clear records the run. | Server-judged crossings |
+| `turtlesurfer.precision` | Total points across one ride: 100–150 per clear based on the crossing's distance from gate centre relative to gate width; misses give no points. Dismount or wipeout with at least one clear records the run. | Server-judged crossings |
+| `turtlesurfer.gates` | Classic archive: most gates cleared across all laps of one ride. Historical results stay separate and are not converted. | Server-judged crossings |
 | `piano.song-<index>-v1` | Best completed performance per Nexus Grand arrangement | Server-scored lane timing, holds and streaks |
 | `darts.nexus-nine` | Points on a completed nine-dart card at the Nexus Arcade board, up to 501 | Server-scored from the horizontal and vertical lock times |
 | `ufochase.classic` | Highest points when clearing the arena or losing the last life. All three lives share one playthrough. | Client-reported |

@@ -1,5 +1,10 @@
 {
   "version": 1,
+  "pinballCabinets": [
+    {"id": 1358, "x": 142, "y": 137, "minigame": "pinball.lunaria-orbit"},
+    {"id": 1359, "x": 144, "y": 137, "minigame": "pinball.nexus-undertow"},
+    {"id": 1361, "x": 146, "y": 137, "minigame": "pinball.dragonforge"}
+  ],
   "rules": [],
   "dialogues": [
     {

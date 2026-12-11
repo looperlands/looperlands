@@ -36,16 +36,25 @@ define(['pinball-tables'], function ({BOARD_WIDTH}) {
             return volume > 0;
         }
 
+        attach(context) {
+            if (this.context === context) return;
+            this.master?.disconnect();
+            this.context = context;
+            this.master = context.createGain();
+            this.updateVolume();
+            this.master.connect(context.destination);
+            this.noiseBuffer = null;
+            this.lastPlayed.clear();
+        }
+
         unlock() {
             if (this.closed || !this.updateVolume()) return;
             try {
                 if (!this.context) {
                     const Context = window.AudioContext || window.webkitAudioContext;
                     if (!Context) return;
-                    this.context = new Context();
-                    this.master = this.context.createGain();
-                    this.updateVolume();
-                    this.master.connect(this.context.destination);
+                    this.attach(new Context());
+                    this.ownsContext = true;
                 }
                 const context = this.context;
                 if (context.state !== 'running') {
@@ -62,7 +71,7 @@ define(['pinball-tables'], function ({BOARD_WIDTH}) {
         close() {
             this.closed = true;
             this.master?.disconnect();
-            if (this.context && this.context.state !== 'closed') this.context.close().catch(() => {});
+            if (this.ownsContext && this.context?.state !== 'closed') this.context?.close().catch(() => {});
             this.lastPlayed.clear();
             this.context = this.master = this.noiseBuffer = this.pendingCue = null;
         }
@@ -135,7 +144,7 @@ define(['pinball-tables'], function ({BOARD_WIDTH}) {
             }
         }
 
-        play(event) {
+        play(event, worldPan) {
             if (!this.context || !this.updateVolume()) return;
             const {type, x, index = 0} = event;
             if (this.context.state !== 'running') {
@@ -144,7 +153,7 @@ define(['pinball-tables'], function ({BOARD_WIDTH}) {
                 return;
             }
             const time = this.context.currentTime;
-            const pan = Number.isFinite(x) ? clamp(2 * x / BOARD_WIDTH - 1, -1, 1) * .64 : 0;
+            const pan = worldPan ?? (Number.isFinite(x) ? clamp(2 * x / BOARD_WIDTH - 1, -1, 1) * .64 : 0);
             const strength = clamp((event.speed ?? 540) / 600, .48, 1.15);
             // Adjacent rail segments can report the same contact. Give it one tick sound.
             const key = type === 'rail' ? type : type + (event.side ?? index);
@@ -210,7 +219,7 @@ define(['pinball-tables'], function ({BOARD_WIDTH}) {
                 this.tone(wave, root / 2, root / 2, .28, .065, 0, time);
                 break;
             case 'save':
-                this.tune([0, 7, 12], time, .06);
+                this.tune([0, 7, 12], time, .06, worldPan ?? 0);
                 break;
             case 'tilt':
                 this.tone('square', 174, 123, .16, .075, 0, time);
