@@ -76,9 +76,10 @@ test('checks literal dynamic imports relative to the importing script', () => {
     expect(check().status).toBe(0);
 });
 
-test('production pruning retains the highscores entry script, on-demand arcade and shadow dependencies', () => {
-    write('index.html', '<script src="js/minigame-highscores.js"></script>');
+test('production pruning retains the highscores and record UI scripts, on-demand arcade and shadow dependencies', () => {
+    write('index.html', '<script src="js/minigame-highscores.js"></script><script src="js/minigame-record.js"></script>');
     write('js/minigame-highscores.js');
+    write('js/minigame-record.js');
     write('js/minigame.js', "import('./arcade.js');");
     write('js/arcade.js');
     write('js/renderer-webworker.js', "importScripts('height-shadows-worker.js'); importScripts('sceneenvironment.js');");

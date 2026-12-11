@@ -1,3 +1,4 @@
+const {formatRecordReceipt} = require('./minigamerecordreceipt');
 const {createHash, randomBytes, randomUUID} = require('crypto');
 const {boards, acceptsScore} = require('./minigameboards');
 const {validProof, replayScore} = require('./pinballreplay');
@@ -100,7 +101,8 @@ function installMinigameHighscores(app, sessions, worlds, platform, sendCard = s
             }
             if (!acceptsScore(board, ticket.value)) return res.status(400).json({error: 'The Pinball run did not finish.'});
             const receipt = await platform.recordMinigameScore(boardId, runId, nftId, ticket.value, player.walletId);
-            const pointsAwarded = [0, 5].includes(receipt?.pointsAwarded) ? receipt.pointsAwarded : null;
+            const event = formatRecordReceipt(boardId, runId, ticket.value, receipt);
+            const {pointsAwarded} = event;
             if (pointsAwarded === 5 && !ticket.recordCardQueued) {
                 // A repeated platform receipt confirms the same award. Claim it synchronously
                 // on the session-bound ticket before scheduling the best-effort Discord send.
@@ -111,7 +113,7 @@ function installMinigameHighscores(app, sessions, worlds, platform, sendCard = s
                     console.warn('Pinball Discord card delivery failed', {boardId, runId, error: error?.code ?? error?.name});
                 });
             }
-            return res.json({recorded: true, pointsAwarded});
+            return res.json({recorded: true, ...event});
         }
 
         if (ticket.seed !== undefined) {
@@ -139,18 +141,16 @@ function installMinigameHighscores(app, sessions, worlds, platform, sendCard = s
             }
             if (!acceptsScore(board, ticket.value)) return res.status(400).json({error: 'The UFO Chase run did not finish.'});
             const receipt = await platform.recordMinigameScore(boardId, runId, nftId, ticket.value, ticket.walletId);
-            const flag = name => typeof receipt?.[name] === 'boolean' ? receipt[name] : null;
-            return res.json({recorded:true, boardId, runId, value:ticket.value, personalBest:flag('personalBest'),
-                worldRecord:flag('worldRecord'), firstRecord:flag('firstRecord'),
-                pointsAwarded:[0, 5].includes(receipt?.pointsAwarded) ? receipt.pointsAwarded : null});
+            return res.json({recorded:true, ...formatRecordReceipt(boardId, runId, ticket.value, receipt)});
         }
 
         const value = req.body?.value;
         if (!acceptsScore(board, value)) return res.status(400).json({error: 'Invalid score.'});
         if (ticket.value !== undefined && ticket.value !== value) return res.status(409).json({error: 'This run already has a different result.'});
         ticket.value = value;
-        await platform.recordMinigameScore(boardId, runId, nftId, value);
-        return res.json({recorded: true});
+        const receipt = await platform.recordMinigameScore(boardId, runId, nftId, value);
+        const {personalBest} = formatRecordReceipt(boardId, runId, value, receipt);
+        return res.json({recorded: true, boardId, runId, value, personalBest});
     }, true));
 }
 

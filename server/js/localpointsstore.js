@@ -60,9 +60,10 @@ function awardBadge(client, state, wallet, badge) {
     unlockCosmetics(owned);
     data.unlocks = [...owned];
 }
-function creditPinballRecord(client, state, wallet, boardId, runId) {
+function creditMinigameRecord(client, state, wallet, boardId, runId) {
     const {entries} = account(client, state, wallet);
-    const id = 'pinball-record:' + boardId + ':' + runId;
+    const prefix = boardId.startsWith('pinball.') ? 'pinball-record:' : 'minigame-record:';
+    const id = prefix + boardId + ':' + runId;
     entries[id] ||= {amount: 5};
     return entries[id].amount;
 }
@@ -130,4 +131,4 @@ function selectHit(client,state,wallet,hit) {
     data.selectedHit = hit;
     return rewards(client,state,wallet);
 }
-module.exports = {awardBadge,creditPinballRecord,walletKey:key,progress,record,overview,rewards,purchase,selectTitle,selectTrail,selectHit};
+module.exports = {awardBadge,creditMinigameRecord,walletKey:key,progress,record,overview,rewards,purchase,selectTitle,selectTrail,selectHit};

@@ -1,3 +1,4 @@
+const {sendRecordReceipt} = require('../js/minigamerecordreceipt');
 const TableChat = require('./tablechat');
 const {randomUUID} = require('crypto');
 const rules = require('../../client/apps/darts/rules');
@@ -171,14 +172,18 @@ class DartsRoom {
 
     async record(peer) {
         const {card, player, platform} = peer;
+        const board = 'darts.nexus-nine', value = card.game.scores[0];
+        let receipt;
         try {
-            await platform.recordMinigameScore('darts.nexus-nine', card.run, player.nftId, card.game.scores[0]);
+            receipt = await platform.recordMinigameScore(board, card.run, player.nftId, value);
             card.saved = true;
         } catch (error) {
             card.saved = false;
             console.warn('Nexus Nine score delivery failed:', error.message);
         }
-        if (peer.card === card && this.visitors.has(peer)) this.send(peer);
+        if (peer.card !== card || !this.visitors.has(peer)) return;
+        this.send(peer);
+        sendRecordReceipt(player, board, card.run, value, receipt);
     }
 
     afterVisit() {

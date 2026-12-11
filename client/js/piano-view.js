@@ -158,6 +158,7 @@ define(['../../shared/js/piano', '../../shared/js/piano-performance', '../../sha
             } else this.close();
         }
         show(which) {
+            if (which !== 'recap') window.LooperRecords?.dismiss(this.dialog);
             for (const name of ['menu','playing','recap']) this.find('.ng-'+name).hidden = name !== which;
             if (which === 'menu') this.find('[data-song="' + this.selection + '"]').focus({preventScroll: true});
         }
@@ -378,7 +379,7 @@ define(['../../shared/js/piano', '../../shared/js/piano-performance', '../../sha
             const p = this.performance; if (!p) return;
             p.advance(p.song.duration + p.song.good);
             const {score, accuracy, best} = result.id ? result : p;
-            this.resultId = result.id; this.resultBoard = result.board;
+            this.resultId = result.id; this.resultBoard = result.board; this.resultDifficulty = result.difficulty;
             this.find('.ng-recap h2').textContent = p.song.title;
             const difficulty = result.id && Difficulty.allowsVariants(p.song) ? Difficulty.modes[result.difficulty ?? 'normal'].label + ' · ' : '';
             this.find('.ng-summary').textContent = difficulty + format(score) + ' points · ' + accuracy + '% accuracy · ' + best + ' best streak';
@@ -395,6 +396,13 @@ define(['../../shared/js/piano', '../../shared/js/piano-performance', '../../sha
             this.openBoard = board;
             window.LooperHighscores?.open(board);
         }
+        receiveRecord(receipt) {
+            if (this.find('.ng-recap').hidden || receipt?.runId !== this.resultId || receipt.boardId !== this.resultBoard) return;
+            const label = Difficulty.modes[this.resultDifficulty]?.label;
+            const title = 'Nexus Grand · ' + this.performance.song.title + (label ? ' · ' + label : '');
+            window.LooperRecords?.show(receipt, {...receipt, scope:this.dialog, title,
+                reduced:this.game.app.settings.getReducedMotion()});
+        }
         scoreResult({id, status}) {
             if (id !== this.resultId) return;
             this.find('.ng-ranking').textContent = status === 'saved' ? 'Saved to global highscores.'
@@ -406,6 +414,7 @@ define(['../../shared/js/piano', '../../shared/js/piano-performance', '../../sha
             this.resetInputs(); this.clearChart(); this.controls.abort(); this.piano.close();
             this.game.arcadeSession = null; this.game.minigameLoaded = false;
             if (this.openBoard) window.LooperHighscores?.close(this.openBoard);
+            window.LooperRecords?.dismiss(this.dialog);
             this.dialog.close(); this.dialog.remove(); this.game.touchListener?.reset();
             this.previousFocus?.focus?.({preventScroll: true});
             if (settings.rearm !== false) this.options.onClose?.();

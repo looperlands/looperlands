@@ -2,8 +2,8 @@ const {randomUUID} = require('crypto');
 const {mkdtempSync, rmSync} = require('fs');
 const {tmpdir} = require('os');
 const {join} = require('path');
-const {installMinigameHighscores} = require('./minigamehighscores');
 global.Types = {};
+const {installMinigameHighscores} = require('./minigamehighscores');
 const {LocalPlatformClient} = require('./localplatformclient');
 const {LooperLandsPlatformClient} = require('./looperlandsplatformclient');
 
@@ -65,6 +65,28 @@ test('browser tickets are bound to player, session and board, with score authori
     expect((await call('put', board, {runId}, {value: 10})).statusCode).toBe(200);
     expect(platform.recordMinigameScore).toHaveBeenLastCalledWith(board, runId, 'Looper A', 10);
     expect((await call('get', board)).data).toMatchObject({board: {source: 'client'}, entries: [], personalBest: null});
+});
+
+test('raw browser scores receive only persisted PB classification and never forward a reward wallet', async () => {
+    const {call, platform} = fixture();
+    const board = 'spaceowls.classic';
+    const {data: {runId}} = await call('post', board);
+    platform.recordMinigameScore.mockResolvedValue({accepted: true, personalBest: true, worldRecord: true, pointsAwarded: 5});
+    const result = await call('put', board, {runId}, {value: 100, pointsAwarded: 5, playerWallet: 'arbitrary'});
+    expect(platform.recordMinigameScore).toHaveBeenCalledWith(board, runId, 'Looper A', 100);
+    expect(result.data).toEqual({recorded: true, boardId: board, runId, value: 100, personalBest: true});
+});
+
+test('record event never grants Darts points or infers acceptance from a number', () => {
+    const {sendRecordReceipt} = require('./minigamerecordreceipt');
+    const Types = require('../../shared/js/gametypes');
+    const player = {send: jest.fn()};
+    const runId = randomUUID();
+    sendRecordReceipt(player, 'bowling.tenpin-solo-v1', runId, 120, {pointsAwarded: 5});
+    expect(player.send).not.toHaveBeenCalled();
+    sendRecordReceipt(player, 'darts.nexus-nine', runId, 501, {accepted: true, personalBest: true, worldRecord: true, pointsAwarded: 5});
+    expect(player.send).toHaveBeenCalledWith([Types.Messages.MINIGAME_RECORD, {boardId: 'darts.nexus-nine', runId, value: 501,
+        personalBest: true, worldRecord: null, firstRecord: null, pointsAwarded: null}]);
 });
 
 test('local playtest saves the best per Looper across restarts, including tied and off-page personal ranks', async () => {
@@ -153,10 +175,10 @@ test.each(Object.keys(PINBALL_TABLES))('%s ranks only server-computed completed 
         expect(platform.recordMinigameScore).not.toHaveBeenCalled();
         for (const invalidReceipt of [undefined, {accepted: true}, {pointsAwarded: '5'}]) {
             platform.recordMinigameScore.mockResolvedValueOnce(invalidReceipt);
-            expect((await call('put', boardId, {runId}, {replay})).data).toEqual({recorded: true, pointsAwarded: null});
+            expect((await call('put', boardId, {runId}, {replay})).data).toMatchObject({recorded: true, pointsAwarded: null});
         }
         platform.recordMinigameScore.mockResolvedValueOnce({accepted: true, pointsAwarded: 0});
-        expect((await call('put', boardId, {runId}, {replay})).data).toEqual({recorded: true, pointsAwarded: 0});
+        expect((await call('put', boardId, {runId}, {replay})).data).toMatchObject({recorded: true, pointsAwarded: 0});
         expect(sendCard).not.toHaveBeenCalled();
         platform.recordMinigameScore.mockResolvedValue({accepted: true, pointsAwarded: 5});
         const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
@@ -164,7 +186,7 @@ test.each(Object.keys(PINBALL_TABLES))('%s ranks only server-computed completed 
         const repeated = await Promise.all([
             call('put', boardId, {runId}, {replay}), call('put', boardId, {runId}, {replay}),
         ]);
-        expect(repeated.map(res => res.data)).toEqual(Array(2).fill({recorded: true, pointsAwarded: 5}));
+        expect(repeated.map(res => res.data)).toMatchObject(Array(2).fill({recorded: true, boardId, runId, value, pointsAwarded: 5}));
         expect(sendCard).toHaveBeenCalledTimes(1);
         expect(warn).toHaveBeenCalledWith('Pinball Discord card delivery failed', {boardId, runId, error: 'ECONNRESET'});
         expect(sendCard).toHaveBeenCalledWith({
@@ -209,9 +231,9 @@ test('optional piano difficulty is copied exactly once into the signed score pay
     const put = jest.fn().mockRejectedValueOnce(new Error('timeout')).mockResolvedValue({data: {accepted:true}});
     platform.client = {put};
     const run = randomUUID(), id = 'piano.song-22-v1';
-    await expect(platform.recordMinigameScore(id, run, 'abc', 100, 'ignored-wallet', {difficulty:'expert'})).resolves.toEqual({accepted:true});
+    await expect(platform.recordMinigameScore(id, run, 'abc', 100, 'authenticated-wallet', {difficulty:'expert'})).resolves.toEqual({accepted:true});
     expect(put.mock.calls[0]).toEqual(put.mock.calls[1]);
-    expect(put.mock.calls[0][1]).toEqual({nftId:'abc', value:100, direction:'desc', difficulty:'expert'});
+    expect(put.mock.calls[0][1]).toEqual({nftId:'abc', value:100, direction:'desc', difficulty:'expert', playerWallet:'authenticated-wallet'});
     await platform.recordMinigameScore(id, randomUUID(), 'abc', 100);
     expect(put.mock.calls[2][1]).toEqual({nftId:'abc', value:100, direction:'desc'});
     for (const [board, difficulty] of [[id,'Expert'],[id,null],['piano.song-022-v1','expert'],['pinball.dragonforge','expert'],['turtlesurfer.precision','beginner']]) {
@@ -249,17 +271,8 @@ test('local standings preserve the metadata of the strictly winning piano run on
     } finally { rmSync(dataDir, {recursive:true, force:true}); }
 });
 
-test('seeded UFO run saves one server-derived score, while old raw UFO submits remain unattributed', async () => {
+function playUfoFixture(seed) {
     const {arena,REPLAY_VERSION:version} = require('./uforeplay');
-    const {call,player,platform} = fixture('duckville');
-    const board = 'ufochase.classic';
-    expect((await call('post', board, {}, {ufoReplay:version})).statusCode).toBe(403);
-    player.x = player.y = 20;
-    const {data:{runId,seed,ufoReplay}} = await call('post', board, {}, {ufoReplay:version});
-    expect(ufoReplay).toBe(version);
-    expect(Number.isInteger(seed)).toBe(true);
-    expect((await call('put', board, {runId}, {value:140})).statusCode).toBe(400);
-
     const run = arena.create(seed), inputs = [];
     while (run.ticks < 3000 && !['lost','won'].includes(run.phase)) {
         if (run.phase === 'ready') {
@@ -270,6 +283,21 @@ test('seeded UFO run saves one server-derived score, while old raw UFO submits r
     }
     expect(run.phase).toBe('lost');
     const replay = {version, ticks:run.ticks, inputs};
+    return {replay, run};
+}
+
+test('seeded UFO run saves one server-derived score, while old raw UFO submits remain unattributed', async () => {
+    const {REPLAY_VERSION:version} = require('./uforeplay');
+    const {call,player,platform} = fixture('duckville');
+    const board = 'ufochase.classic';
+    expect((await call('post', board, {}, {ufoReplay:version})).statusCode).toBe(403);
+    player.x = player.y = 20;
+    const {data:{runId,seed,ufoReplay}} = await call('post', board, {}, {ufoReplay:version});
+    expect(ufoReplay).toBe(version);
+    expect(Number.isInteger(seed)).toBe(true);
+    expect((await call('put', board, {runId}, {value:140})).statusCode).toBe(400);
+
+    const {replay, run} = playUfoFixture(seed);
     const clock = jest.spyOn(Date,'now').mockReturnValue(Date.now() + 60000);
     try {
         platform.recordMinigameScore.mockResolvedValue({accepted:true, pointsAwarded:5});
@@ -281,6 +309,37 @@ test('seeded UFO run saves one server-derived score, while old raw UFO submits r
     }
     const {data:legacy} = await call('post',board);
     expect(legacy).not.toHaveProperty('seed');
-    expect((await call('put',board,{runId:legacy.runId},{value:run.score})).data).toEqual({recorded:true});
+    const oldReceipt = (await call('put',board,{runId:legacy.runId},{value:run.score})).data;
+    expect(oldReceipt).toMatchObject({recorded:true});
+    expect(oldReceipt).not.toHaveProperty('pointsAwarded');
+    expect(oldReceipt).not.toHaveProperty('worldRecord');
     expect(platform.recordMinigameScore).toHaveBeenLastCalledWith(board,legacy.runId,'Looper A',run.score);
+});
+
+test('verified UFO replay traverses the real local ledger and credits rival takeover exactly once', async () => {
+    const body = {ufoReplay:require('./uforeplay').REPLAY_VERSION};
+    const {player, call, platform} = fixture('duckville');
+    const board = 'ufochase.classic';
+    const dataDir = mkdtempSync(join(tmpdir(),'ll-ufo-ledger-'));
+    const clock = jest.spyOn(Date,'now');
+    try {
+        const local = new LocalPlatformClient({dataDir});
+        platform.recordMinigameScore.mockImplementation(local.recordMinigameScore.bind(local));
+        player.x = player.y = 20;
+        const {data:{seed,runId}} = await call('post',board,{},body);
+        const {replay,run} = playUfoFixture(seed);
+        expect(run.score).toBeGreaterThan(10);
+        clock.mockReturnValue(Date.now() + 60000);
+        await local.recordMinigameScore(board,randomUUID(),'Verified rival',run.score - 10,'rival');
+        const submit = () => call('put',board,{runId},{replay});
+        for (const result of [await submit(), await submit()]) {
+            expect(result.data).toEqual({recorded:true,boardId:board,runId,value:run.score,personalBest:true,
+                firstRecord:false,worldRecord:true,pointsAwarded:5});
+        }
+        await expect(local.getPointsProgress(player.walletId)).resolves.toMatchObject({balance:{available:5}});
+        await expect(local.getMinigameScores(board,'Looper A')).resolves.toMatchObject({personalBest:{rank:1,value:run.score}});
+    } finally {
+        clock.mockRestore();
+        rmSync(dataDir,{recursive:true,force:true});
+    }
 });

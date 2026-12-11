@@ -135,3 +135,24 @@ test('chess resolves the actual local and nearby world sprites without fallback 
     expect(chessPortrait(local, 2, base)).toEqual({src: 'https://assets.example/custom.png', width: 48, height: 32, row: 5});
     expect(chessPortrait(local, 3, base)).toBeNull();
 });
+
+test('only the current run can present its result; replay still preserves older score delivery', async () => {
+    let finishFirst;
+    const receipt = {recorded:true, personalBest:true};
+    const client = {startRun:jest.fn().mockResolvedValueOnce('older').mockResolvedValueOnce('newer'),
+        finishRun:jest.fn(runBoard => runBoard === 'spaceowls.classic' ?
+            new Promise(resolve => {finishFirst ??= resolve;}) : Promise.resolve(receipt))};
+    const present = jest.fn();
+    const session = scoreSession(client,'spaceowls.classic',present);
+    session.start(1);
+    const first = session.finish(1,20);
+    await Promise.resolve();
+    await Promise.resolve();
+    client.finishRun.mockResolvedValue(receipt);
+    session.start(2);
+    expect(await session.finish(2,40)).toBe(true);
+    finishFirst(receipt);
+    expect(await first).toBe(true);
+    expect(present).toHaveBeenCalledTimes(1);
+    expect(present).toHaveBeenCalledWith(receipt,{boardId:'spaceowls.classic',runId:'newer',value:40});
+});

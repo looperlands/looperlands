@@ -84,8 +84,9 @@ function fixture() {
         x >= r.x && x < r.x+r.w && y >= r.y && y < r.y+r.h)}};
     const lane = new Lane(world,{x:128,y:143,w:2,h:1},() => now);
     function visitor(id,x,y) {
-        const events = [];
-        return world.players[id] = {id, name:id, x,y,events,isBot:() => false,send:([opcode,event]) => {
+        const events = [], recordReceipts = [];
+        return world.players[id] = {id, name:id, x,y,events,recordReceipts,isBot:() => false,send:([opcode,event]) => {
+            if (opcode === Types.Messages.MINIGAME_RECORD) return recordReceipts.push(event);
             expect(opcode).toBe(Types.Messages.BOWLING);
             events.push(JSON.parse(JSON.stringify(event)));
         }};
@@ -192,7 +193,7 @@ test('a completed ten-frame solo game records the authoritative result exactly o
     await flush();
     expect(platform.recordMinigameScore).toHaveBeenCalledTimes(1);
     expect(platform.recordMinigameScore).toHaveBeenCalledWith(
-        'bowling.tenpin-solo-v1', expect.stringMatching(/^[0-9a-f-]{36}$/), 'starting-looper', 300);
+        'bowling.tenpin-solo-v1', expect.stringMatching(/^[0-9a-f-]{36}$/), 'starting-looper', 300, undefined);
     expect(a.events.at(-1)).toMatchObject({type:'score-status', revision, status:'saved'});
 });
 
@@ -230,7 +231,7 @@ test('a late score failure after leaving cannot overwrite the next game', async 
         lane.command(a, 'solo', 0, 0, 0, 0, platform);
         for (let i = 0; i < 20; i++) rollNext(lane, a, advance, gutter);
         await flush();
-        expect(platform.recordMinigameScore).toHaveBeenCalledWith('bowling.tenpin-solo-v1', expect.any(String), 'looper', 0);
+        expect(platform.recordMinigameScore).toHaveBeenCalledWith('bowling.tenpin-solo-v1', expect.any(String), 'looper', 0, undefined);
         lane.command(a, 'leave');
         lane.command(a, 'solo', 0, 0, 0, 0, platform);
         reject(new Error('offline'));
@@ -251,7 +252,7 @@ test('solo results appear in real standings, while browser submissions are rejec
     const {lane, a, b, advance} = fixture();
     const boardId = 'bowling.tenpin-solo-v1', base = '/session/:sessionId/highscores/:boardId';
     Object.assign(a, {nftId:'looper-a', walletId:'wallet-a', sessionId:'session-a'});
-    b.nftId = 'looper-b';
+    Object.assign(b, {nftId:'looper-b', walletId:'wallet-b'});
     try {
         const writer = new LocalPlatformClient({dataDir});
         async function complete(player, release, rolls) {
@@ -261,9 +262,14 @@ test('solo results appear in real standings, while browser submissions are rejec
             expect(player.events.at(-1)).toMatchObject({status:'saved'});
             lane.command(player, 'leave');
         }
-        await complete(a, strike, 12);
         await complete(b, gutter, 20);
+        expect(b.recordReceipts).toHaveLength(1);
+        expect(b.recordReceipts[0]).toMatchObject({boardId, firstRecord: true, pointsAwarded: 0});
+        await complete(a, strike, 12);
         await complete(a, gutter, 20);
+        expect(a.recordReceipts).toHaveLength(1);
+        expect(a.recordReceipts[0]).toMatchObject({boardId, value:300, worldRecord: true, pointsAwarded: 5});
+        expect(await writer.getPointsProgress(a.walletId)).toMatchObject({balance:{available:5}});
         const routes = new Map();
         const app = Object.fromEntries(['get', 'post', 'put'].map(method =>
             [method, (url, handler) => routes.set(method + ' ' + url, handler)]));

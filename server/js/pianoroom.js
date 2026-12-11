@@ -1,3 +1,4 @@
+const {sendRecordReceipt} = require('./minigamerecordreceipt');
 const {randomUUID} = require('crypto');
 const {performance} = require('perf_hooks');
 const {songs, Keys, scoreBoard, minPitch, maxPitch} = require('../../shared/js/piano');
@@ -42,6 +43,7 @@ class PianoRoom {
     }
     start(mode, index, now, ranked = null) {
         this.mode = mode; this.song = index; this.ranked = ranked;
+        if (mode !== 'idle') this.lastRankedId = ranked?.id ?? null;
         this.keys = new Keys();
         this.origin = now + (mode === 'song' ? songs[index].countIn : 0);
         this.snapshot(this.owner, now);
@@ -65,6 +67,7 @@ class PianoRoom {
         for (const p of this.audience) if (!p.disconnected) this.send(p, 'quiet');
         this.owner = null;
         this.ranked = null;
+        this.lastRankedId = null;
         this.audience.clear();
         for (const next of this.queue) {
             this.queue.delete(next);
@@ -111,7 +114,7 @@ class PianoRoom {
         const owner = this.owner, ranked = this.ranked;
         this.ranked = null;
         if (!ranked) { this.send(owner, 'finished'); return; }
-        const {id, nftId, platform, judge, board, difficulty, scale} = ranked;
+        const {id, nftId, wallet, platform, judge, board, difficulty, scale} = ranked;
         judge.advance(now - this.origin - (ranked.delay ?? 0));
         const {accuracy, best, earned, maximum, streak, groups} = judge;
         const score = Math.round(judge.score * scale);
@@ -122,8 +125,11 @@ class PianoRoom {
             return;
         }
         const report = status => { if (!owner.disconnected) this.send(owner, 'score-result', {id, status}); };
-        Promise.resolve().then(() => platform.recordMinigameScore(board, id, nftId, score, undefined, {difficulty}))
-            .then(receipt => report(receipt?.accepted === true ? 'saved' : 'unavailable'), () => report('unavailable'));
+        Promise.resolve().then(() => platform.recordMinigameScore(board, id, nftId, score, wallet, {difficulty}))
+            .then(receipt => {
+                report(receipt?.accepted === true ? 'saved' : 'unavailable');
+                if (this.owner === owner && this.lastRankedId === id) sendRecordReceipt(owner, board, id, score, receipt);
+            }, () => report('unavailable'));
     }
     startRanked(player, index, now, platform, difficulty) {
         if (difficulty !== 'normal' && !allowsVariants(songs[index])) return;
@@ -131,7 +137,7 @@ class PianoRoom {
             this.start('song', index, now);
             return;
         }
-        this.start('song', index, now, {id: randomUUID(), nftId: player.nftId, platform, board: scoreBoard(index),
+        this.start('song', index, now, {id: randomUUID(), nftId: player.nftId, wallet: player.walletId, platform, board: scoreBoard(index),
             difficulty, scale: scoreScale(songs[index], difficulty),
             judge: new Performance(chartFor(songs[index], difficulty), undefined, true), lanes: new Map(), started: now});
     }

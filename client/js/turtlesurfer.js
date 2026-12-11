@@ -119,6 +119,7 @@ define(['../../shared/js/turtlesurf'], function (Course) {
         }
 
         open() {
+            window.LooperRecords?.dismiss(document.body);
             const game = this.game;
             game.arcadeSession = this;
             game.minigameLoaded = true;
@@ -168,6 +169,7 @@ define(['../../shared/js/turtlesurf'], function (Course) {
         }
 
         close({rearm = true} = {}) {
+            if (this.dialog) window.LooperRecords?.dismiss(this.dialog);
             this.controls?.abort();
             if (this.dialog?.open) this.dialog.close();
             const game = this.game;

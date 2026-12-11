@@ -115,6 +115,7 @@ define(['ufochase-engine'], function (createArena) {
             button.focus({preventScroll:true});
         }
         resetRun() {
+            window.LooperRecords?.dismiss(this.dialog);
             this.run = this.arena.create();
             this.ticket = null;
             this.loadingSeed = false;
@@ -131,15 +132,15 @@ define(['ufochase-engine'], function (createArena) {
             this.scoreStatus.textContent = 'Saving global score…';
             this.receipt = Promise.resolve(this.ticket).then(ticket => {
                 if (!ticket?.runId || replay?.overflow) throw new Error('Ranked run unavailable');
-                if (replay) {
-                    return window.LooperHighscores.finishUfoRun(boardId,ticket.runId,{version,ticks:run.ticks,inputs:replay.inputs}).then(receipt => {
-                        if (this.game.arcadeSession === this && this.run === run) {
-                            window.LooperRecords?.show(receipt,{boardId,runId:ticket.runId,value:receipt?.value ?? run.score,
-                                scope:this.dialog,reduced:this.game.app?.settings?.getReducedMotion?.()});
-                        }
-                    });
-                }
-                return window.LooperHighscores.finishRun(boardId,ticket.runId,run.score);
+                const result = replay
+                    ? window.LooperHighscores.finishUfoRun(boardId,ticket.runId,{version,ticks:run.ticks,inputs:replay.inputs})
+                    : window.LooperHighscores.finishRun(boardId,ticket.runId,run.score);
+                return result.then(receipt => {
+                    if (this.game.arcadeSession === this && this.run === run) {
+                        window.LooperRecords?.show(receipt,{boardId,runId:ticket.runId,value:receipt?.value ?? run.score,
+                            scope:this.dialog,reduced:this.game.app?.settings?.getReducedMotion?.()});
+                    }
+                });
             }).then(() => 'Global score saved.', () => 'Global score unavailable.').then(message => {
                 if (this.game.arcadeSession === this && this.run === run) this.scoreStatus.textContent = message;
             });
@@ -396,6 +397,7 @@ define(['ufochase-engine'], function (createArena) {
         close(settings = {}) {
             if (this.game.arcadeSession !== this) return;
             window.LooperHighscores.close(boardId);
+            window.LooperRecords?.dismiss(this.dialog);
             this.controls.abort();
             this.viewObserver.disconnect();
             this.dialog.close();
