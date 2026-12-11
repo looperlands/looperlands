@@ -131,3 +131,36 @@ test('chess chat ignores the turn, rejects outsiders and stops when a chair is v
     room.talk(white, 'Not delivered', scope);
     expect(state(white).chat).toBeUndefined();
 });
+
+test('only accepted human moves make distinct cues for present bystanders in the exact arcade scene', () => {
+    const {white, black, player, enter, move, room, advance} = table();
+    const nearby = player('Nearby', 145, 138);
+    const farSameScene = player('Far', 126, 149);
+    const otherArcadeFloor = player('Other floor', 124, 141);
+    const nextScene = player('Next scene', 151, 141);
+    const dead = {...player('Dead', 145, 138), isDead: true};
+    const disconnected = {...player('Disconnected', 145, 138), disconnected: true};
+    const bot = {...player('Bot', 145, 138), isBot: () => true};
+    const notEntered = {...player('Still loading', 145, 138), hasEnteredGame: false};
+    const list = [white, black, nearby, farSameScene, otherArcadeFloor, nextScene, dead, disconnected, bot, notEntered];
+    const getSceneAt = require('../js/map').prototype.getSceneAt.bind(serverMap);
+    room.world = {id: 'world_duckville', map: {getSceneAt}, players: Object.fromEntries(list.map(listener => [listener.name, listener]))};
+    const cues = listener => listener.send.mock.calls.flatMap(([packet]) =>
+        packet[0] === Messages.CHESS && packet[1].type === 'spectator-cue' ? [packet[1].captured] : []);
+
+    enter(white);
+    move(white, 'e2e4');
+    expect(cues(nearby)).toEqual([]);
+    enter(black);
+    move(nearby, 'e2e4');
+    move(black, 'd7d5'); // out of turn
+    move(white, 'e2e5'); // illegal
+    expect(cues(nearby)).toEqual([]);
+
+    move(white, 'e2e4'); // ordinary tap
+    move(black, 'd7d5'); // within the sound rate limit
+    advance(200);
+    move(white, 'e4d5'); // harder double knock
+    for (const listener of [nearby, farSameScene]) expect(cues(listener)).toEqual([false, true]);
+    for (const listener of list.filter(p => p !== nearby && p !== farSameScene)) expect(cues(listener)).toEqual([]);
+});

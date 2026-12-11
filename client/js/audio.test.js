@@ -591,3 +591,30 @@ test('spectator bowling roll uses the FX bus, attenuates and stops on a scene ch
     manager.playBowlingImpact({...event,count:9});
     expect(connect).toHaveBeenCalledTimes(1);
 });
+
+test('both chess effects use Sound Effects volume on decoded Safari audio and HTML media', () => {
+    const decoded = setup();
+    const media = setup({safari: false, mp3: false});
+    for (const {manager} of [decoded, media]) {
+        manager.setVolumes({sound: .4, music: 0});
+        expect(manager.outputVolumes.sound).toBeCloseTo(.036);
+        for (const name of ['chess-tap', 'chess-capture']) {
+            manager.playSound(name, false);
+            if (manager.soundEffects[name]) {
+                expect(manager.soundEffects[name].volume).toHaveBeenLastCalledWith(manager.outputVolumes.sound);
+                expect(manager.soundEffects[name].play).toHaveBeenCalledTimes(1);
+            } else {
+                const channel = manager.sounds[name][0];
+                expect(channel.src).toBe('audio/sounds/' + name + '.ogg');
+                expect(channel.volume).toBe(manager.outputVolumes.sound);
+                expect(channel.play).toHaveBeenCalledTimes(1);
+            }
+        }
+        manager.setVolumes({music: 1, sound: 0});
+        expect(manager.outputVolumes.sound).toBe(0);
+        for (const name of ['chess-tap', 'chess-capture']) {
+            if (manager.soundEffects[name]) expect(manager.soundEffects[name].volume).toHaveBeenLastCalledWith(0);
+            else expect(manager.sounds[name][0].volume).toBe(0);
+        }
+    }
+});

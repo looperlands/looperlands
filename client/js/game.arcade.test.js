@@ -244,3 +244,15 @@ test('Duckville cabinet config reproduces both map exports and the worker data',
         }
     }
 });
+
+test('routes spectator chess cues to Sound Effects only, not to the chess iframe', () => {
+    const {game} = fixture();
+    game.audioManager = {playSound: jest.fn()};
+    game.arcadeSession = {receiveChess: jest.fn()};
+    for (const captured of [false, true, 'unknown']) methods.handleChess.call(game, {type: 'spectator-cue', captured});
+    expect(game.audioManager.playSound.mock.calls).toEqual([['chess-tap', false], ['chess-capture', false]]);
+    expect(game.arcadeSession.receiveChess).not.toHaveBeenCalled();
+    const board = {fen: 'position', turn: 'w'};
+    methods.handleChess.call(game, board);
+    expect(game.arcadeSession.receiveChess).toHaveBeenCalledWith(board);
+});
