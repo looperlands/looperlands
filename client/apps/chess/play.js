@@ -21,6 +21,16 @@
     const modesBack = document.querySelector('#chess-modes-back');
     const startFen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     let state, selected, promotions = [], focusIndex = 0, boardSide, worker, mode, playerName, showLocalChess;
+    function playMoveSound(cue) {
+        if (window.parent !== window) {
+            guest.send('chess-sound', {cue});
+            return;
+        }
+        // The standalone CPU board has no world AudioManager.
+        const sound = new Audio('../../audio/sounds/' + cue + '.mp3');
+        sound.volume = .18;
+        sound.play()?.catch(() => {});
+    }
     function onMatchState(handler) {
         showLocalChess = handler;
         guest.onChess(next => { if (mode === 'human') handler(next); });
@@ -207,6 +217,7 @@
     onMatchState(next => {
         const lastFen = state?.fen;
         const previousSeats = state?.seats;
+        if (mode) window.LooperChessMoveSounds(state, next).forEach(playMoveSound);
         state = next;
         if (lastFen !== next.fen || !next.legal?.length) {
             selected = null;

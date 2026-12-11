@@ -299,6 +299,13 @@
                 }
                 return;
             }
+            if (chess && event.data.type === 'chess-sound') {
+                const {cue} = event.data;
+                if (['chess-tap', 'chess-capture', 'chess-check', 'chess-mate'].includes(cue)) {
+                    game.audioManager?.playSound(cue, false);
+                }
+                return;
+            }
             if (chess && event.data.type === 'chess-command') {
                 const {action, input} = event.data;
                 if (['open', 'claim'].includes(action)) game.client.sendMessage([Types.Messages.CHESS, action, '']);
