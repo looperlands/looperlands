@@ -2,13 +2,18 @@
     const guest = window.LooperArcadeGuest;
     const board = document.querySelector('#board');
     const status = document.querySelector('#status');
-    const players = document.querySelector('#players');
+    const filesLabel = document.querySelector('.files');
+    const ranksLabel = document.querySelector('.ranks');
+    const sides = {
+        w: {name: document.querySelector('#white-player'), turn: document.querySelector('#white-turn')},
+        b: {name: document.querySelector('#black-player'), turn: document.querySelector('#black-turn')}
+    };
     const promotion = document.querySelector('#promotion');
     const claim = document.querySelector('#claim');
     const files = 'abcdefgh';
     const atlas = 'PNBRQKpnbrqk';
     const names = {p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king'};
-    let state, selected, promotions = [], focusIndex = 0;
+    let state, selected, promotions = [], focusIndex = 0, boardSide;
     const commands = (action, input) => guest.send('chess-command', {action, input});
     const colourName = color => color === 'w' ? 'White' : 'Black';
 
@@ -56,6 +61,13 @@
     function renderBoard() {
         const cells = state?.fen ? fenBoard(state.fen) : {};
         const rotated = state?.colour === 'b';
+        if (rotated !== boardSide) {
+            boardSide = rotated;
+            const labels = (parent, values) => parent.replaceChildren(...Array.from(values, value =>
+                Object.assign(document.createElement('span'), {textContent: value})));
+            labels(filesLabel, rotated ? 'hgfedcba' : files);
+            labels(ranksLabel, rotated ? '12345678' : '87654321');
+        }
         const legal = new Set((state?.legal || []).filter(move => selected && move.startsWith(selected)).map(move => move.slice(2, 4)));
         squares.forEach((button, index) => {
             const row = Math.floor(index / 8), col = index % 8;
@@ -64,11 +76,13 @@
             button.dataset.square = square;
             button.classList.toggle('dark', (row + col) % 2 === 1);
             button.classList.toggle('occupied', !!piece);
+            const checked = state?.check && piece === (state.turn === 'w' ? 'K' : 'k');
+            button.classList.toggle('checked', !!checked);
             button.classList.toggle('selected', selected === square);
             button.classList.toggle('legal', legal.has(square));
             button.classList.toggle('last', state?.last?.slice(0, 2) === square || state?.last?.slice(2, 4) === square);
             button.setAttribute('aria-label', [square, piece && colourName(/[A-Z]/.test(piece) ? 'w' : 'b') + ' ' + names[piece.toLowerCase()],
-                legal.has(square) && 'legal destination'].filter(Boolean).join(', '));
+                legal.has(square) && 'legal destination', checked && 'in check'].filter(Boolean).join(', '));
             button.setAttribute('aria-pressed', String(selected === square));
             button.replaceChildren();
             if (piece) {
@@ -77,13 +91,6 @@
                 sprite.setAttribute('aria-hidden', 'true');
                 sprite.style.backgroundPosition = (atlas.indexOf(piece) * 100 / 11) + '% 0';
                 button.append(sprite);
-            }
-            if (row === 7 || col === 0) {
-                const coord = document.createElement('span');
-                coord.className = 'coord';
-                coord.setAttribute('aria-hidden', 'true');
-                coord.textContent = square;
-                button.append(coord);
             }
         });
     }
@@ -141,7 +148,13 @@
             status.textContent = next.unavailable;
             return;
         }
-        players.textContent = ['w', 'b'].map(side => colourName(side) + ': ' + (next.seats[side]?.name || 'Empty chair')).join('\n');
+        for (const [side, {name, turn}] of Object.entries(sides)) {
+            const seat = next.seats[side];
+            const active = next.started && !next.result && next.turn === side && next.seats.w?.connected && next.seats.b?.connected;
+            name.textContent = seat?.name || 'Empty chair';
+            turn.textContent = active ? 'To move' : seat && !seat.connected ? 'Rejoining' : '';
+            name.closest('.seat').classList.toggle('turn', !!active);
+        }
         status.textContent = next.error || (next.result
             ? (next.result.winner ? colourName(next.result.winner) + ' wins' : 'Draw') + ' · ' + next.result.reason
             : !next.started ? 'Waiting for a second player.'
