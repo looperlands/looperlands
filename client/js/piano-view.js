@@ -5,8 +5,9 @@ define(['../../shared/js/piano', 'piano-performance', 'infomanager'], function (
     const levels = ['Easy', 'Intermediate', 'Advanced'];
     const setList = [...songs].sort((a,b) => levels.indexOf(a.level) - levels.indexOf(b.level));
     const collections = [
-        {name: 'Classics & film', tracks: setList.filter(song => song.composer)},
-        {name: 'Lounge originals', tracks: setList.filter(song => !song.composer)}
+        {name: 'Games', tracks: setList.filter(song => song.collection === 'games')},
+        {name: 'Classics & film', tracks: setList.filter(song => song.collection === 'classics')},
+        {name: 'Originals', tracks: setList.filter(song => song.collection === 'originals')}
     ];
     const numberFormat = new Intl.NumberFormat();
     const format = n => numberFormat.format(n);

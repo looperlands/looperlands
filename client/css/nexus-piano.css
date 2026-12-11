@@ -31,19 +31,19 @@
 .ng-book {min-width:0; padding:16px; background:linear-gradient(130deg,#283035,#1b2024);}
 .ng-heading {justify-content:space-between; margin-bottom:10px;}
 .ng-heading span {font-size:12px; color:var(--muted);}
-.ng-collections {display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-bottom:8px;}
+.ng-collections {display:grid; grid-template-columns:.8fr 1.4fr 1fr; gap:4px; margin-bottom:8px;}
 .ng-collections button {padding:4px; min-height:33px; color:#d9d3c6; border-color:#646561; font-size:14px;}
 .ng-collections button[aria-pressed=true] {background:#e4bf79; color:var(--ink); border-color:#ffe0a1;}
 .ng-tracks {display:grid; gap:5px; max-height:max(100px,calc(100dvh - 306px)); overflow-y:auto; overscroll-behavior:contain;
     scrollbar-width:thin; scrollbar-color:#8b815f #1a2022;}
-.ng-tracks button {text-align:left; display:flex; align-items:center; gap:10px; min-height:49px; background:#202527; border:1px solid #515452; padding:5px 10px;}
+.ng-tracks button {position:relative; text-align:left; display:flex; align-items:center; gap:8px; min-height:49px; background:#202527; border:1px solid #515452; padding:5px 10px;}
 .ng-tracks button[aria-pressed=true] {border-color:#d6b475; background:#353a34; box-shadow:inset 3px 0 #e7c182;}
 .nexus-grand .ng-tracks button:focus-visible {outline-offset:-3px;}
 .ng-tracks i {font-style:normal; color:#bfaa86; font-size:14px;}
 .ng-tracks span {display:grid;}
-.ng-tracks b {font-weight:normal; font-size:18px;}
-.ng-tracks small {font-size:13px; color:#c8c0af;}
-.ng-tracks em {margin-left:auto; color:var(--gold); font-style:normal; visibility:hidden;}
+.ng-tracks b {padding-right:16px; font-weight:normal; font-size:18px;}
+.ng-tracks small {font-size:13px; color:#c8c0af; text-wrap:balance;}
+.ng-tracks em {position:absolute; right:10px; top:5px; color:var(--gold); font-style:normal; visibility:hidden;}
 .ng-tracks [aria-pressed=true] em {visibility:visible;}
 .ng-actions {margin-top:12px; gap:6px;}.ng-actions button {flex:auto; white-space:nowrap; padding:6px;}
 .nexus-grand .ng-foot {position:static; inset:auto; text-align:left; opacity:1; width:auto; transition:none; min-height:38px; padding:8px 14px; color:#d5cebe; border-top:1px solid #59605a; font-size:14px; background:#202625;}
@@ -84,7 +84,7 @@
 .ng-summary {color:#f4d598;}
 @media (max-width:480px) {
     .ng-menu {grid-template-columns:1fr;}.ng-cover {min-height:89px; padding:9px 14px; background-size:auto,auto 175%; background-position:0 0,right center; border:0; border-bottom:1px solid #585746; background-image:linear-gradient(90deg,#161c20 22%,#161c20b0 55%,transparent),url('../img/nexus-grand.webp');}
-    .ng-tracks {max-height:max(100px,calc(100dvh - 373px));}
+    .ng-tracks {max-height:max(100px,calc(100dvh - 417px));}
     .ng-book {padding:10px 12px;}.ng-tracks button {min-height:43px; padding-block:3px;}.ng-foot {min-height:35px;}.ng-playing {padding:8px;}
     .ng-title:has(.ng-judgement) {flex-wrap:wrap;}
     .ng-title>div:first-child {max-width:calc(100% - 90px);}
@@ -94,6 +94,7 @@
     .ng-keybed small {font-size:8px;}.ng-keybed b {font-size:13px;}.ng-pedals {gap:4px;}.ng-pedals button {font-size:14px; padding:4px;}
 }
 @media (max-height:430px) and (min-width:481px) {
+    .ng-tracks {max-height:max(60px,calc(100dvh - 260px));}
     .ng-collections button {min-height:28px; padding:2px;}
     .ng-cover {min-height:170px;}.ng-book {padding:7px 12px;}.ng-tracks button {min-height:34px;}.ng-mast,.ng-foot {padding:4px 10px; min-height:26px;}
     .ng-playing {padding:4px 10px;}.ng-title {margin:0;}.ng-title h2 {font-size:20px;margin:0;}.ng-eyebrow {font-size:9px;}.ng-roll {height:30dvh;}.ng-lanekeys button {min-height:30px; padding:0;}

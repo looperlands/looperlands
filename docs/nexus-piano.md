@@ -4,17 +4,34 @@ The grand is in the southeast corner of the Duckville Nexus Arcade bowling loung
 
 ## Play a song
 
-**Classics & film** opens first. These shorter arrangements give the melody to the player and keep the accompaniment on the sampled grand.
+Choose from 22 short arrangements. Play the melody while the sampled grand provides the accompaniment. Easy songs use only **D** and **F**, with at least 800 ms between notes.
+
+**Games** opens first. Start with Zelda’s Lullaby for a two-key introduction. Select The Legend of Zelda for the original overworld theme.
+
+| Piece | Game or theme | Level | Duration |
+| --- | --- | --- | --- |
+| Zelda’s Lullaby | Ocarina of Time | Easy | 37 seconds |
+| Sweden | Minecraft | Easy | 44 seconds |
+| Super Mario Bros. | Ground Theme | Intermediate | 39 seconds |
+| The Legend of Zelda | Overworld | Intermediate | 42 seconds |
+| Pokémon Center | Pokémon Red & Blue | Intermediate | 40 seconds |
+| Song of Storms | Ocarina of Time | Intermediate | 38 seconds |
+| Tetris Theme | Korobeiniki | Advanced | 44 seconds |
+
+**Classics & film**
 
 | Piece | Composer | Level | Duration |
 | --- | --- | --- | --- |
 | Una Mattina (Intouchables) | Ludovico Einaudi | Easy | 40 seconds |
 | Gymnopédie No. 1 | Erik Satie | Easy | 39 seconds |
+| Canon in D | Johann Pachelbel | Easy | 42 seconds |
+| Ode to Joy | Ludwig van Beethoven | Easy | 52 seconds |
 | Comptine d’un autre été (Amélie) | Yann Tiersen | Intermediate | 40 seconds |
 | Für Elise | Ludwig van Beethoven | Intermediate | 38 seconds |
 | Turkish March | Wolfgang Amadeus Mozart | Advanced | 41 seconds |
+| The Entertainer | Scott Joplin | Advanced | 38 seconds |
 
-**Lounge originals** contains the seven original songs.
+**Originals** contains the seven songs written for the lounge.
 
 | Song | Pace | Part |
 | --- | --- | --- |
