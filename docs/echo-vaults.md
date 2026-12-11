@@ -1,8 +1,8 @@
 # Echo Vaults
 A three-chamber LooperLands adventure. In Main, walk into the new stone arch
 at **(129,135)** inside the Town inn. From outside, take the existing inn
-door at **(77,206)**. Inside, head north one tile, east three, then north to
-the arch. The portal drops
+door at **(77,206)**. Inside, head north one tile, east four, then north to
+the wall and west into the arch. This goes around the inn chest. The portal drops
 you at **(4,12)** in the vault. The retreat portal is one tile to the west;
 the final portal is beyond the third gate. Both return to **(129,138)** in Main.
 
@@ -42,6 +42,7 @@ node bin/local-echo-vaults-preview.js
 ```
 
 Open [the Echo Vaults start menu](http://127.0.0.1:18770/echo-vaults/).
+The test accounts start beside the chest, one column east of the arch.
 It includes fresh player-one and player-two test accounts, a night entrance
 and a shortcut directly inside. Use separate browser profiles for the two
 test accounts. The preview binds only to loopback and uses test accounts.
