@@ -2294,7 +2294,7 @@ let Properties = {
         drops: {
             flask: 45,
             loopring: 5,
-            m88ngrub: 50,
+            m88ngrub: 27,
             m88ngravityseeds: 20,
             m88nglowstick: 2
         },
@@ -2339,7 +2339,7 @@ let Properties = {
         drops: {
             flask: 45,
             loopring: 5,
-            m88ngrub: 50,
+            m88ngrub: 29,
             m88ngravityseeds: 20
         },
         messages: ['Greetings!', 'I like to snack on m88n grubs. Do you?', 'This side of Lunaria is pretty cool, I like the other side better...', 'I need to find a new source of xenon, have you seen any?'],
