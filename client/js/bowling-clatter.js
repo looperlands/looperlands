@@ -74,7 +74,7 @@
                 const t = i / rate, index = Math.floor(t / step);
                 const frame = frames[index];
                 if (!frame) break;
-                const prev = frames[index - 1]?.ball ?? {x:release.position * .25, y:198};
+                const prev = frames[index - 1]?.ball ?? {x:release.position * .25, y:Rules.startY ?? 198};
                 const progress = t / step - index;
                 const speed = clamp(Math.abs(frame.ball.y - prev.y) / 2.85, 0, 1);
                 const y = prev.y + (frame.ball.y - prev.y) * progress;

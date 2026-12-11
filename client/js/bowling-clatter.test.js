@@ -21,7 +21,7 @@ test('spectator clatter is deterministic, longer and more energetic for a strike
 });
 
 test('same rules clock: ball rolls from launch and stronger clatter starts at visible pin contact', () => {
-    const release = {position:-40, angle:20, power:80};
+    const release = {position:0, angle:11, power:80};
     const shot = rules.simulate(rules.fullRack, release);
     const buffer = render(release), hit = shot.impactMs / 1000;
     expect(shot.remaining).toBe(0);
