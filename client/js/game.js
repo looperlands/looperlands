@@ -7458,7 +7458,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     self.beachWaves.receive(state);
                 };
                 this.client.surfState = (id, state) => self.turtleSurfer?.receive(id, state);
-                this.client.chessState = state => self.arcadeSession?.receiveChess?.(state);
+                this.client.chessState = state => self.handleChess(state);
                 this.client.bowlingEvent = event => {
                     if (event.type === 'spectator-roll') self.audioManager?.playBowlingSpectator(event);
                     else if (event.type === 'spectator-stop') self.audioManager?.stopBowlingSpectator();
@@ -10259,6 +10259,12 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             handleNotify(message) {
                 self.showNotification(message);
+            },
+
+            handleChess(state) {
+                if (state?.type !== 'spectator-cue') return this.arcadeSession?.receiveChess?.(state);
+                if (typeof state.captured !== 'boolean') return;
+                this.audioManager?.playSound(state.captured ? 'chess-capture' : 'chess-tap', false);
             },
 
             handleSound(sound) {

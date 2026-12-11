@@ -14,11 +14,13 @@ class ChessRoom {
         const chairs = Object.values(world.map.triggers || {}).filter(trigger => trigger.minigame === 'chess');
         if (chairs.length !== 2) return null;
         chairs.sort((a, b) => a.x - b.x);
-        return new ChessRoom(chairs);
+        return new ChessRoom(chairs, Date.now, world);
     }
 
-    constructor(chairs, clock = Date.now) {
+    constructor(chairs, clock = Date.now, world = null) {
         this.chairs = chairs;
+        this.world = world;
+        this.spectatorCueAt = -Infinity;
         this.clock = clock;
         this.chat = new TableChat(clock);
         this.reset();
@@ -144,6 +146,24 @@ class ChessRoom {
         }
     }
 
+    cueSpectators(captured) {
+        const {world} = this;
+        if (world?.id !== 'world_duckville') return;
+        const {x, y} = this.chairs[0];
+        const scene = world.map.getSceneAt(x, y);
+        const other = this.chairs[1];
+        if (!scene || world.map.getSceneAt(other.x, other.y) !== scene) return;
+        const now = this.clock();
+        if (now < this.spectatorCueAt) return;
+        this.spectatorCueAt = now + 140;
+        const packet = [Messages.CHESS, {type: 'spectator-cue', captured}];
+        for (const listener of Object.values(world.players)) {
+            if (canSit(listener) && !this.seatOf(listener) && world.map.getSceneAt(listener.x, listener.y) === scene) {
+                listener.send(packet);
+            }
+        }
+    }
+
     command(player, action, input) {
         this.tick();
         if (action === 'open') return this.open(player);
@@ -159,14 +179,13 @@ class ChessRoom {
             return;
         }
         if (action !== 'move' || typeof input !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(input)) return;
+        let move;
         try {
-            const {from, to} = this.game.move({
-                from: input.slice(0, 2), to: input.slice(2, 4), promotion: input[4]
-            });
-            this.last = from + to;
+            move = this.game.move({from: input.slice(0, 2), to: input.slice(2, 4), promotion: input[4]});
         } catch {
             return this.send(player, this.snapshot(colour, 'That move is not legal.'));
         }
+        this.last = move.from + move.to;
         const repeats = this.recordPosition();
         const halfMoves = Number(this.game.fen().split(' ')[4]);
         if (this.game.isCheckmate()) this.finish(colour, 'checkmate');
@@ -175,6 +194,7 @@ class ChessRoom {
         else if (repeats >= 5) this.finish(null, 'fivefold repetition');
         else if (halfMoves >= 150) this.finish(null, 'seventy-five-move rule');
         this.publish();
+        this.cueSpectators(!!move.captured);
     }
 }
 
