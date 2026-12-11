@@ -36,9 +36,11 @@
             return states.get(ball);
         }
 
-        function track(game) {
+        function track(game, onDrop) {
             for (const ball of game.balls) {
                 const current = state(ball);
+                // Keep the last painted face for the drop. Never duplicate a respotted cue.
+                if (ball.id && ball.sunk && !current.sunk && current.canvas) onDrop?.(ball, current.canvas);
                 const dx = ball.x - current.x, dy = ball.y - current.y;
                 // Called each physics tick: a larger jump is a respot, never travel.
                 if (ball.sunk || current.sunk || Math.hypot(dx, dy) > radius * 2) {
