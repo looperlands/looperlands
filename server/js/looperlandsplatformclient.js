@@ -272,7 +272,7 @@ class LooperLandsPlatformClient {
         const endpoint = '/api/game/minigame-highscores/' + encodeURIComponent(boardId) + '/runs/' + encodeURIComponent(runId);
         const body = {nftId, value, direction: board.direction};
         if (difficulty !== undefined) body.difficulty = difficulty;
-        if (board.source === 'replay' && playerWallet) body.playerWallet = playerWallet;
+        if ((board.source === 'replay' || boardId === 'ufochase.classic') && playerWallet) body.playerWallet = playerWallet;
         for (let attempt = 0; ; attempt++) {
             try {
                 return (await this.client.put(endpoint, body, {timeout: 3000})).data;

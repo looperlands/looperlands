@@ -1,6 +1,9 @@
-const {createHash, randomUUID} = require('crypto');
+const {createHash, randomBytes, randomUUID} = require('crypto');
 const {boards, acceptsScore} = require('./minigameboards');
 const {validProof, replayScore} = require('./pinballreplay');
+
+const {REPLAY_VERSION: ufoReplayVersion, validUfoProof, replayUfoScore} = require('./uforeplay');
+const ufoBoard = 'ufochase.classic';
 
 const sendRecordCard = card => require('./discord').sendGameLogCard(card);
 
@@ -29,7 +32,7 @@ function installMinigameHighscores(app, sessions, worlds, platform, sendCard = s
             if (clientOnly && board.source === 'server') return res.status(403).json({error: 'This game records its own scores.'});
             res.set('Cache-Control', 'no-store');
             try {
-                return await action(req, res, board, session.nftId, player, world);
+                return await action(req, res, board, session.nftId, player, world, session);
             } catch (error) {
                 if (error.response?.status === 409) return res.status(409).json({error: 'This run already has a different result.'});
                 return res.status(503).json({error: 'Scores are temporarily unavailable.'});
@@ -42,13 +45,18 @@ function installMinigameHighscores(app, sessions, worlds, platform, sendCard = s
         return res.json({board, ...standings});
     }));
 
-    app.post(base + '/runs', handle((req, res, board, nftId, player, world) => {
-        if (board.source === 'replay') {
-            const {boardId} = req.params;
-            const adjacent = Object.values(world.map?.triggers || {}).some(area => area.minigame === boardId &&
+    app.post(base + '/runs', handle((req, res, board, nftId, player, world, session) => {
+        const {boardId, sessionId} = req.params;
+        const rankedUfo = boardId === ufoBoard && req.body?.ufoReplay === ufoReplayVersion;
+        const isPinball = board.source === 'replay';
+        if (rankedUfo || isPinball) {
+            const cabinet = rankedUfo ? 'ufochase' : boardId;
+            const adjacent = Object.values(world.map?.triggers || {}).some(area => area.minigame === cabinet &&
                 player.x >= area.x - 1 && player.x <= area.x + area.w &&
                 player.y >= area.y - 1 && player.y <= area.y + area.h);
-            if (player.isDead || !adjacent) return res.status(403).json({error: 'Start a ranked run at this Pinball cabinet.'});
+            if (player.isDead || !adjacent || (rankedUfo && (session.mapId !== 'duckville' || !player.walletId))) {
+                return res.status(403).json({error: 'Start a ranked run at this cabinet.'});
+            }
         }
         const now = Date.now();
         const tickets = (ticketsByPlayer.get(player) || []).filter(ticket => now - ticket.started < 24 * 3600000);
@@ -56,9 +64,10 @@ function installMinigameHighscores(app, sessions, worlds, platform, sendCard = s
             return res.status(429).json({error: 'Please wait before starting another ranked run.'});
         }
         const id = randomUUID();
-        tickets.push({id, boardId: req.params.boardId, sessionId: req.params.sessionId, nftId, started: now});
+        const seed = rankedUfo ? randomBytes(4).readUInt32LE() : undefined;
+        tickets.push({id, boardId, sessionId, nftId, started: now, seed, ...(rankedUfo && {walletId:player.walletId})});
         ticketsByPlayer.set(player, tickets.slice(-16));
-        return res.status(201).json({runId: id});
+        return res.status(201).json(rankedUfo ? {runId:id, seed, ufoReplay:ufoReplayVersion} : {runId:id});
     }, true));
 
     app.put(base + '/runs/:runId', handle(async (req, res, board, nftId, player) => {
@@ -103,6 +112,37 @@ function installMinigameHighscores(app, sessions, worlds, platform, sendCard = s
                 });
             }
             return res.json({recorded: true, pointsAwarded});
+        }
+
+        if (ticket.seed !== undefined) {
+            const proof = req.body?.replay;
+            if (req.body?.value !== undefined || !validUfoProof(proof, Date.now() - ticket.started)) {
+                return res.status(400).json({error: 'A completed UFO Chase replay is required.'});
+            }
+            const fingerprint = createHash('sha256').update(JSON.stringify([proof.version, proof.ticks, proof.inputs])).digest('hex');
+            if (ticket.fingerprint && ticket.fingerprint !== fingerprint) {
+                return res.status(409).json({error: 'This run already has a different result.'});
+            }
+            if (ticket.pending || (ticket.value === undefined && activeReplays >= 2)) {
+                return res.status(429).json({error: 'Please retry the same replay shortly.'});
+            }
+            if (ticket.value === undefined) {
+                ticket.fingerprint = fingerprint;
+                ticket.pending = true;
+                activeReplays++;
+                try {
+                    ticket.value = await replayUfoScore(ticket.seed, proof);
+                } finally {
+                    activeReplays--;
+                    ticket.pending = false;
+                }
+            }
+            if (!acceptsScore(board, ticket.value)) return res.status(400).json({error: 'The UFO Chase run did not finish.'});
+            const receipt = await platform.recordMinigameScore(boardId, runId, nftId, ticket.value, ticket.walletId);
+            const flag = name => typeof receipt?.[name] === 'boolean' ? receipt[name] : null;
+            return res.json({recorded:true, boardId, runId, value:ticket.value, personalBest:flag('personalBest'),
+                worldRecord:flag('worldRecord'), firstRecord:flag('firstRecord'),
+                pointsAwarded:[0, 5].includes(receipt?.pointsAwarded) ? receipt.pointsAwarded : null});
         }
 
         const value = req.body?.value;

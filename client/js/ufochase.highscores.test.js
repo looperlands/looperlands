@@ -4,48 +4,65 @@ const vm = require('vm');
 function cabinet(scores) {
     let Session;
     vm.runInNewContext(fs.readFileSync(require.resolve('./ufochase'),'utf8'), {
-        define: (_, factory) => { Session = factory(); }, window: {LooperHighscores: scores}
+        define: (_, factory) => {Session = factory();}, window: {LooperHighscores: scores}
     });
     const panel = Object.create(Session.prototype);
     Object.assign(panel, {
-        arena: {create: () => ({phase:'ready', score:0}), steer: run => {run.phase = 'playing';}},
+        arena: {replay:{version:1,maxTicks:36000,maxInputs:6000,maxPerTick:8}, spawn:0, neighbors:[{left:1,down:2}],
+            create:seed => ({phase:'ready',score:0,ticks:0,seed}), steer:run => {run.phase = 'playing';}},
         game: {arcadeSession:panel}, surface: {focus() {}}, card: {}, scoreStatus: {}
     });
     panel.resetRun();
     return panel;
 }
 
-test('all lives share one ticket, and a delayed result stays with its original playthrough on replay', async () => {
-    let issueTicket;
-    const scores = {startRun:jest.fn().mockImplementationOnce(() => new Promise(resolve => {issueTicket = resolve;}))
-        .mockResolvedValue('replay'), finishRun:jest.fn().mockResolvedValue({recorded:true}), open:jest.fn()};
+test('all lives share one server-selected seed and the replay keeps the prior run after restart', async () => {
+    let finish;
+    const scores = {startUfoRun:jest.fn().mockResolvedValue({runId:'first',seed:9,ufoReplay:1}),
+        finishUfoRun:jest.fn().mockImplementationOnce(() => new Promise(resolve => {finish = resolve;})), open:jest.fn()};
     const panel = cabinet(scores);
     await panel.openLeaderboard();
     expect(scores.open).toHaveBeenCalledWith('ufochase.classic');
-    expect(scores.startRun).not.toHaveBeenCalled();
+    expect(scores.startUfoRun).not.toHaveBeenCalled();
     panel.start();
-    panel.run.phase = 'ready';
+    await panel.ticket;
+    expect(panel.run.seed).toBe(9);
+    Object.assign(panel.run,{phase:'ready',ticks:30});
     panel.steer('down');
-    expect(scores.startRun).toHaveBeenCalledTimes(1);
-    expect(scores.finishRun).not.toHaveBeenCalled();
-    Object.assign(panel.run,{phase:'lost',score:420});
+    expect(scores.startUfoRun).toHaveBeenCalledTimes(1);
+    expect(scores.finishUfoRun).not.toHaveBeenCalled();
+    Object.assign(panel.run,{phase:'lost',score:420,ticks:900});
     panel.card.hidden = false;
     panel.finishRankedRun();
     panel.finishRankedRun();
     const standings = panel.openLeaderboard();
+    await Promise.resolve();
     panel.start();
-    issueTicket('first');
+    await panel.ticket;
+    finish({recorded:true});
     await standings;
-    expect(scores.startRun).toHaveBeenCalledTimes(2);
-    expect(scores.finishRun.mock.calls).toEqual([['ufochase.classic','first',420]]);
+    expect(scores.startUfoRun).toHaveBeenCalledTimes(2);
+    expect(scores.finishUfoRun.mock.calls).toEqual([['ufochase.classic','first',{version:1,ticks:900,inputs:[[0,'left'],[30,'down']]}]]);
     expect(scores.open).toHaveBeenCalledTimes(1);
     expect(panel.scoreStatus.textContent).toBe('');
 });
 
-test('a ticket failure still allows play and the final board remains available', async () => {
-    const scores = {startRun:jest.fn().mockRejectedValue(new Error('offline')),finishRun:jest.fn(),open:jest.fn()};
+test('a legacy ticket gets the old unverified score shape', async () => {
+    const scores = {startUfoRun:jest.fn().mockResolvedValue({runId:'legacy'}),finishRun:jest.fn().mockResolvedValue({recorded:true})};
     const panel = cabinet(scores);
     panel.steer('left');
+    await panel.ticket;
+    Object.assign(panel.run,{phase:'won',score:123});
+    panel.finishRankedRun();
+    await panel.receipt;
+    expect(scores.finishRun).toHaveBeenCalledWith('ufochase.classic','legacy',123);
+});
+
+test('a ticket failure still allows play and the final board remains available', async () => {
+    const scores = {startUfoRun:jest.fn().mockRejectedValue(new Error('offline')),finishRun:jest.fn(),open:jest.fn()};
+    const panel = cabinet(scores);
+    panel.steer('left');
+    await panel.ticket;
     expect(panel.run.phase).toBe('playing');
     panel.run.phase = 'won';
     panel.card.hidden = false;
