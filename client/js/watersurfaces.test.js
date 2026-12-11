@@ -69,6 +69,37 @@ test('movement emits distance-spaced wakes, one crossing splash, and clears on d
     update(410,9100); painter.track([],9120,false);
     expect(painter.actors.size).toBe(0);
 });
+test('shore crossings throw foam into the wet side, then leave only the original ring', () => {
+    const self = {WaterSurfaces:Water};
+    const raster = {fillRect:jest.fn()};
+    class Canvas { getContext() { return raster; } }
+    vm.runInNewContext(fs.readFileSync(require.resolve('./water-renderer-worker'),'utf8'), {self, OffscreenCanvas:Canvas});
+    const painter = new self.WaterPainter({wet:[],dry:[],sources:[]});
+    const ctx = {drawImage:jest.fn(),fillRect:jest.fn()};
+    const step = (x, t, wet, reduced = false) => painter.track([{
+        waterPlayer:'swimmer', waterX:x, waterY:32, ...(wet ? {immersion:.1} : {})
+    }], t, reduced);
+    step(32,0,false); step(34,40,true); step(32,80,false);
+    const [entry, exit] = painter.marks;
+    for (const mark of [entry,exit]) {
+        painter.drawMark(ctx, mark, pond, mark.now+120);
+        const [, , , , , left, , width] = ctx.drawImage.mock.calls.at(-1);
+        expect(left + width/2).toBeGreaterThan(mark.x);
+    }
+    expect(raster.fillRect).toHaveBeenCalled();
+    const baked = raster.fillRect.mock.calls.length;
+    painter.drawMark(ctx, entry, pond, 270);
+    expect(raster.fillRect).toHaveBeenCalledTimes(baked);
+    expect(ctx.drawImage.mock.calls[0][1]).not.toBe(ctx.drawImage.mock.calls[2][1]);
+    ctx.fillRect.mockClear();
+    painter.drawMark(ctx, entry, pond, 600);
+    expect(ctx.fillRect).toHaveBeenCalled();
+    for (const type of ['idle','wake']) painter.drawMark(ctx, {...entry,type}, pond, 150);
+    expect(ctx.drawImage).toHaveBeenCalledTimes(3);
+    step(35,120,true,true);
+    expect(painter.marks).toHaveLength(0);
+});
+
 const ocean = {id:'sea', name:'Sea', kind:'ocean', x:0, y:0, width:7, height:7, tiles:[4,5]};
 test('ocean immersion follows the visible tile around a deck, including its corners', () => {
     const tiles = Array(49).fill(4);

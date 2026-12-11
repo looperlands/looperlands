@@ -8,6 +8,37 @@
     const wrap = (value, span) => ((value % span) + span) % span;
     const actorOpacity = actor => Number.isFinite(actor.globalAlpha) ? actor.globalAlpha : 1;
 
+    // One half of the splash, bottom aligned. Bake both wings once at native resolution.
+    const foam = [
+        ['.....ww', '...wwwwa', '.waaabbb', '..bbb'],
+        ['........w', '.....w..wa', '.....aw.ww', '.....wawwaa', '...wwaaabb', '....bbbb'],
+        ['..........w', '..........a', '.......w', '.......ww...w', '.......bwa.wa', '.........www', '......wwwaaaa', '.....waaabbb', '......bbb'],
+        ['.............w', '.............a', '.........w', '..........a....w', '...............a', '...........w', '...........aa.w', '........wwwwwa', '.......aaabbb', '........bb'],
+        ['...............w', '...............a', '...........w', '.................w', '.............a', '..........ww..ww', '........aaaaabb', '.........bbb'],
+        ['................w', '.............a', '..................w', '............ww..aa', '.........aaa..bb'],
+        ['...............ww', '...........aa....a'],
+    ];
+    const frameWidth = 38, frameHeight = 10, frameMs = 60;
+    let splashSheet;
+    function bakeSplash() {
+        const sheet = new OffscreenCanvas(frameWidth * foam.length, frameHeight);
+        const ink = sheet.getContext('2d');
+        const colors = {w:'#f0fff2', a:'#88e5eb', b:'#347da6'};
+        foam.forEach((rows, frame) => {
+            const middle = frameWidth * frame + frameWidth / 2;
+            rows.forEach((row, i) => {
+                const y = frameHeight - rows.length + i;
+                for (let x = 0; x < row.length; x++) {
+                    if (row[x] === '.') continue;
+                    ink.fillStyle = colors[row[x]];
+                    ink.fillRect(middle + x, y, 1, 1);
+                    ink.fillRect(middle - x - 1, y, 1, 1);
+                }
+            });
+        });
+        return sheet;
+    }
+
     function oceanPath(area, left, top, right, bottom) {
         const path = new Path2D();
         let wet = false;
@@ -152,7 +183,9 @@
                 if (last && now >= last.now && now - last.now < 250 && distance <= 24) {
                     next.lastMark = last.lastMark;
                     if (wet !== last.wet) {
-                        this.mark('splash', wet ? x : last.x, wet ? y : last.y, now);
+                        // Point the crest into the water on entry and exit, leaving the ring at contact.
+                        const direction = distance ? (wet ? 1 : -1) / distance : 0;
+                        this.mark('splash', wet ? x : last.x, wet ? y : last.y, now, dx * direction, dy * direction);
                         next.lastMark = now;
                     } else if (wet && distance > 0) {
                         next.travel = last.travel + distance;
@@ -296,6 +329,13 @@
             if (shore(area, mark.x, mark.y) < -1) return;
             const p = (now - mark.now) / 950, flow = currents[area.flow] || [0, 0];
             const x = Math.round(mark.x + flow[0] * p * 5), y = Math.round(mark.y + flow[1] * p * 5);
+            if (mark.type === 'splash' && now - mark.now < frameMs * foam.length) {
+                const frame = Math.floor((now - mark.now) / frameMs);
+                const reach = Math.min(7, 2 + frame * 2);
+                ctx.drawImage(splashSheet ||= bakeSplash(), frame * frameWidth, 0, frameWidth, frameHeight,
+                    x + Math.round(mark.dx * reach) - frameWidth / 2, y + Math.round(mark.dy * reach) - frameHeight + 2,
+                    frameWidth, frameHeight);
+            }
             ctx.fillStyle = 'rgba(211,240,222,' + ((1 - p) * .8) + ')';
             if (mark.type === 'wake') {
                 for (const side of [-1, 1]) for (let i = 1; i < 5; i++) {
