@@ -39,7 +39,9 @@ function socketFor(ticket) {
 
 function fixture() {
     const floor = [];
-    const world = {map: {getGroupIdFromPosition: () => 'arcade'},
+    const arcade = {}, nextRoom = {};
+    const players = {};
+    const world = {map: {getGroupIdFromPosition: () => 'arcade', getSceneAt: x => x >= 125 && x < 151 ? arcade : nextRoom}, players,
         pushToAdjacentGroups: (_, message) => floor.push(structuredClone(message.serialize()[1].floor))};
     const room = new DartsRoom(world, {x: 137, y: 136, w: 2, h: 3});
     const platform = {recordMinigameScore: jest.fn().mockResolvedValue({accepted: true})};
@@ -51,25 +53,30 @@ function fixture() {
         },
         httpServer: {on: jest.fn()}
     }, () => [{darts: room}]);
+    function wander(id, x, {entered = true, dead = false, disconnected = false, bot = false} = {}) {
+        const player = {id, x, y: 138, hasEnteredGame: entered, isDead: dead, disconnected, isBot: () => bot, send: jest.fn()};
+        players[id] = player;
+        return player;
+    }
     function visit(id, x = 137) {
         if (!id) {
             const socket = socketFor();
             connect(socket);
             return socket;
         }
-        const player = {id, walletId: 'wallet' + id, nftId: 'nft' + id, name: 'Looper ' + id, x, y: 138, isBot: () => false,
-            send: ([type, data]) => {
-                expect(type).toBe(Messages.DARTS);
-                player.invite = data;
-            }};
+        const player = Object.assign(wander(id, x), {walletId: 'wallet' + id, nftId: 'nft' + id, name: 'Looper ' + id});
         room.open(player, platform);
+        const [type, data] = player.send.mock.calls.at(-1)[0];
+        expect(type).toBe(Messages.DARTS);
+        player.invite = data;
+        player.send.mockClear();
         const socket = socketFor(player.invite.ticket);
         socket.player = player;
         if (player.invite.ticket) connect(socket);
         return socket;
     }
     const advance = ms => {jest.advanceTimersByTime(ms); room.tick();};
-    return {room, visit, advance, floor, platform, connect};
+    return {room, visit, wander, advance, floor, platform, connect};
 }
 
 function openLeg(visit, advance) {
@@ -132,6 +139,31 @@ test('a world invite can only be redeemed once at the board, with no session or 
     advance(29500);
     expect(spectator.state.game).toMatchObject({event: 'timeout', pending: [1], marks: []});
     expect(floor.at(-1).marks).toEqual([]);
+});
+
+test('public accepted throws sound across their scene, never in the iframe or another scene', () => {
+    const {visit, wander, advance, floor} = fixture();
+    const a = visit(1);
+    const near = wander(10, 139), far = wander(11, 150), outside = wander(12, 151),
+        dead = wander(13, 135, {dead: true}), bot = wander(14, 135, {bot: true}),
+        joining = wander(15, 135, {entered: false}), disconnected = wander(16, 135, {disconnected: true});
+
+    a.throwAt(0, 0); // While waiting, Nexus Nine practice is private.
+    expect(near.send).not.toHaveBeenCalled();
+    const b = visit(2), watching = visit(3);
+    b.throwAt(0, 0); // Not the active thrower.
+    expect(near.send).not.toHaveBeenCalled();
+    a.throwAt(0, 0);
+    advance(500);
+    b.throwAt(-108, 108);
+    const packets = [false, true].map(miss => [[Messages.DARTS, {roomSound: {source: {x: 138, y: 135.5}, miss}}]]);
+    expect(near.send.mock.calls).toEqual(packets);
+    expect(far.send.mock.calls).toEqual(packets);
+    for (const listener of [a.player, b.player, watching.player, dead, bot, joining, disconnected, outside]) {
+        expect(listener.send).not.toHaveBeenCalled();
+    }
+    expect(floor.at(-1).impact.lastThrow.name).toBe('Miss');
+    expect(watching.state.game.lastThrow.name).toBe('Miss');
 });
 
 test('the board clears between visits, announces busts and rotates seats after a leg break', () => {

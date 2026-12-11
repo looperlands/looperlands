@@ -5,6 +5,7 @@ const rules = require('../../client/apps/darts/rules');
 const Practice = require('./darts-practice');
 
 const graceMs = 30000;
+const listeningForDarts = player => player.hasEnteredGame && !player.isDead && !player.disconnected && !player.isBot();
 const isVariant = variant => typeof variant === 'string' && Object.hasOwn(rules.variants, variant);
 
 function newCard() {
@@ -188,6 +189,24 @@ class DartsRoom {
         if (next?.until) next.timeLeft = rules.visitMs;
     }
 
+    playRoomSound(game) {
+        if (!this.world) return;
+        const {map, players} = this.world;
+        const {x, y, w} = this.area;
+        const room = map.getSceneAt(x, y);
+        if (!room) return;
+        // Iframe visitors already get the throw from the match state.
+        const watching = new Set([...this.visitors].map(peer => peer.player));
+        const source = {x: x + w / 2, y: y - .5};
+        const packet = require('../../shared/js/gametypes').Messages.DARTS;
+        const message = [packet, {roomSound: {source, miss: game.lastThrow.name === 'Miss'}}];
+        for (const listener of Object.values(players)) {
+            if (!listeningForDarts(listener) || watching.has(listener) ||
+                map.getSceneAt(listener.x, listener.y) !== room) continue;
+            listener.send(message);
+        }
+    }
+
     throw(peer, {mode, revision, horizontalMs, verticalMs}) {
         const match = this.game && !peer.solo;
         const game = match ? this.game : (peer.training || peer.card).game;
@@ -204,6 +223,7 @@ class DartsRoom {
             else if (game.result && peer.player) void this.record(peer);
             return this.send(peer);
         }
+        this.playRoomSound(game);
         this.revision++;
         if (!game.darts || game.result) this.afterVisit();
         this.publish();
