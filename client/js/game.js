@@ -6339,7 +6339,6 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.beachWaves = null;
                 this.renderer.setExtensionData?.('turtle-surfer', null);
                 this.renderer.setExtensionData?.('darts', null);
-                this.renderer.setExtensionData?.('pocketpool-spectator', null);
                 this.dartsBoard = null;
                 this.mapId = mapId;
                 this.tileStageRevisions = {};
@@ -6351,6 +6350,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.pickupFeedback?.clear();
                 this.infoManager.clear();
                 this.footstepFeedback?.clear();
+                this.renderer.setExtensionData?.('pocketpool-spectator', null);
 
                 this.audioManager?.soundscape?.clear();
                 if (this.map) this.map.stopStreamCheck();
