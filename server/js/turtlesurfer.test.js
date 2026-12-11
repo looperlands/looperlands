@@ -2,6 +2,8 @@ const fs = require('fs');
 const Course = require('../../shared/js/turtlesurf');
 global.Types = {};
 const Ride = require('./turtlesurfer');
+const Scores = require('./localminigamescores');
+const {installMinigameHighscores} = require('./minigamehighscores');
 const Water = require('../../client/js/watersurfaces');
 const clientMap = require('../../client/maps/world_client_m88n2.json');
 const serverMap = require('../maps/world_server_m88n2.json');
@@ -70,6 +72,8 @@ test('mount requires the berth and finishes at a walkable dock tile on dismount 
         Ride.tick(player,time+=85);
     }
     expect(run).toMatchObject({phase:'riding',lap:2,passed:0,cleared:31});
+    expect(run.score).toBeGreaterThan(31*100);
+    expect(run.score).toBeLessThanOrEqual(31*150);
     expect(Course.clockRate(2)).toBeGreaterThan(Course.clockRate(1));
     expect(Course.gates(start,2)[0].width).toBeLessThan(gates[0].width);
     expect(platform.recordMinigameScore).not.toHaveBeenCalled();
@@ -77,7 +81,7 @@ test('mount requires the berth and finishes at a walkable dock tile on dismount 
     Ride.command(player,'leave');
     Ride.tick(player,time+400);
     expect(platform.recordMinigameScore.mock.calls).toEqual([
-        ['turtlesurfer.gates',expect.stringMatching(/^[0-9a-f-]{36}$/),player.nftId,31]
+        ['turtlesurfer.precision',expect.stringMatching(/^[0-9a-f-]{36}$/),player.nftId,run.score]
     ]);
 
     expect(player).toMatchObject({x:39,y:274,turtleRide:null});
@@ -150,7 +154,7 @@ test('the last missed gate and a wipeout each settle once with their own run ID,
     for (const phase of ['missed','wipeout']) {
         Ride.command(player,'mount',platform);
         const run = player.turtleRide;
-        Object.assign(run,{cleared:2,passed:4,seconds:Course.gates(start)[4].seconds-.02,roll:-.7,misses:Course.missLimit-1});
+        Object.assign(run,{cleared:2,score:242,passed:4,seconds:Course.gates(start)[4].seconds-.02,roll:-.7,misses:Course.missLimit-1});
         if (phase === 'wipeout') Object.assign(run,{roll:1,edge:1,lean:1});
         Ride.tick(player,run.lastTick+100);
         expect(run.phase).toBe(phase);
@@ -162,8 +166,87 @@ test('the last missed gate and a wipeout each settle once with their own run ID,
     Ride.command(player,'mount',platform);
     Ride.command(player,'leave');
     const calls = platform.recordMinigameScore.mock.calls;
-    expect(calls.map(([board,,looper,gates])=>[board,looper,gates])).toEqual([
-        ['turtlesurfer.gates',player.nftId,2], ['turtlesurfer.gates',player.nftId,2]
+    expect(calls.map(([board,,looper,score])=>[board,looper,score])).toEqual([
+        ['turtlesurfer.precision',player.nftId,242], ['turtlesurfer.precision',player.nftId,242]
     ]);
     expect(calls[0][1]).not.toBe(calls[1][1]);
+});
+
+test.each([1, 2, 4])('lap %d rewards the crossing relative to gate width, regardless of side or pace', lap => {
+    const gate = Course.gates(start, lap)[0];
+    const dt = .12;
+    const crossing = normalizedDistance => {
+        const run = Course.create(start);
+        Object.assign(run, {lap, seconds: gate.seconds, roll: normalizedDistance * gate.width / Course.lane});
+        Course.advance(run, dt);
+        return run;
+    };
+
+    for (const [distance, points] of [[0, 150], [.5, 125], [-.5, 125], [.98, 101], [-.98, 101], [1.01, 0]]) {
+        const clear = Number(points > 0);
+        expect(crossing(distance)).toMatchObject({cleared: clear, score: points, gatePoints: points, misses: 1-clear});
+    }
+
+    // Leaving the centre after the marked crossing must not lower the earlier result.
+    const run = Course.create(start);
+    Object.assign(run, {lap, seconds: gate.seconds - .005 * Course.clockRate(lap), lean: 1});
+    Course.advance(run, dt);
+    expect(run.roll).not.toBe(0);
+    expect(run.cleared).toBe(1);
+    expect(run.gatePoints).toBeGreaterThan(crossing(run.roll * Course.lane / gate.width).gatePoints);
+    expect(run.score).toBe(run.gatePoints);
+});
+
+test('server-settled scores rank equal clear counts by precision, without changing the historical gate board', async () => {
+    const state = {};
+    const precision = 'turtlesurfer.precision';
+    const classic = 'turtlesurfer.gates';
+    const player = Object.assign(playerAt(39, 274), {sessionId: 'session', walletId: 'wallet'});
+    const platform = {
+        recordMinigameScore: async (...args) => Scores.record(null, state, ...args),
+        getMinigameScores: async (...args) => Scores.standings(state, ...args)
+    };
+    Scores.record(null, state, classic, '12345678-1234-1234-1234-123456789012', 'legacy', 310);
+    const gate = Course.gates(start)[0];
+    for (const [nftId, normalizedDistance, score] of [['edge', .9, 105], ['centre', 0, 150]]) {
+        player.nftId = nftId;
+        Ride.command(player, 'mount', platform);
+        const run = player.turtleRide;
+        Object.assign(run, {seconds: gate.seconds, roll: normalizedDistance * gate.width / Course.lane});
+        Ride.tick(player, run.lastTick+85);
+        expect(run).toMatchObject({cleared: 1, score});
+        const [packet] = player.broadcast.mock.lastCall;
+        expect(packet.serialize()[2]).toMatchObject({cleared: 1, score, gatePoints: score});
+        Ride.command(player, 'leave');
+        Ride.tick(player, run.transitionUntil+85);
+    }
+
+    const routes = new Map();
+    const app = {get: (path, handler) => routes.set('get '+path, handler),
+        post: (path, handler) => routes.set('post '+path, handler), put: jest.fn()};
+    const session = {entityId: player.id, nftId: player.nftId, walletId: player.walletId, mapId: 'm88n2'};
+    installMinigameHighscores(app, {get: () => session}, () => ({m88n2: {getPlayerById: () => player}}), platform);
+    const call = (path, boardId) => {
+        const res = {set: jest.fn(), json: jest.fn(), status: jest.fn().mockReturnThis()};
+        return routes.get(path)({params: {boardId, sessionId: player.sessionId}}, res).then(() => res);
+    };
+    const catalog = jest.fn();
+    routes.get('get /minigame-boards')({}, {json: catalog});
+    expect(catalog.mock.calls[0][0]).toEqual(expect.arrayContaining([
+        expect.objectContaining({id: precision, unit: 'points', source: 'server'}),
+        expect.objectContaining({id: classic, unit: 'gates'})
+    ]));
+    expect((await call('get /session/:sessionId/highscores/:boardId', precision)).json).toHaveBeenCalledWith(
+        expect.objectContaining({
+            entries: [
+                expect.objectContaining({name: 'centre', rank: 1, value: 150}),
+                expect.objectContaining({name: 'edge', rank: 2, value: 105})
+            ],
+            personalBest: expect.objectContaining({value: 150})
+        })
+    );
+    expect((await call('get /session/:sessionId/highscores/:boardId', classic)).json).toHaveBeenCalledWith(
+        expect.objectContaining({entries: [expect.objectContaining({name: 'legacy', rank: 1, value: 310})]})
+    );
+    expect((await call('post /session/:sessionId/highscores/:boardId/runs', precision)).status).toHaveBeenCalledWith(403);
 });

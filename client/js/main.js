@@ -99,7 +99,7 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
                     return false;
                 });
         
-                $('#turtle-surf-scores').click(() => window.LooperHighscores.open('turtlesurfer.gates'));
+                $('#turtle-surf-scores').click(() => window.LooperHighscores.open('turtlesurfer.precision'));
 
                 $('.clickable').click(function(event) {
                     event.stopPropagation();

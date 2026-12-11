@@ -1,7 +1,8 @@
 const boards = new Map([
     ['luckyfunkz.best-multiplier', {name: 'LuckyFUNKZ', metric: 'Best payout multiplier', unit: '×', scale: 1000, direction: 'desc', source: 'server', min: 0, max: 42069000}],
     ['jackace.win-streak', {name: 'JackAce', metric: 'Longest winning streak', unit: 'wins', direction: 'desc', source: 'server', min: 1}],
-    ['turtlesurfer.gates', {name: 'Turtle Surfer', metric: 'Most gates cleared in one ride', unit: 'gates', singularUnit: 'gate', direction: 'desc', source: 'server', min: 1}],
+    ['turtlesurfer.precision', {name: 'Turtle Surfer', metric: 'Best precision score in one ride', unit: 'points', direction: 'desc', source: 'server', min: 100}],
+    ['turtlesurfer.gates', {name: 'Turtle Surfer · Classic', metric: 'Most gates cleared in one ride (archive)', unit: 'gates', singularUnit: 'gate', direction: 'desc', source: 'server', min: 1}],
     ['ufochase.classic', {name: 'Duckville UFO Chase', metric: 'Highest score in one chase', unit: 'points', direction: 'desc', source: 'client', min: 0}],
     ['spaceowls.classic', {name: 'Space Owls', metric: 'Classic highscore', unit: 'points', direction: 'desc', source: 'client', min: 0}],
     ['darts.nexus-nine', {name: 'Nexus Darts · Nexus Nine', metric: 'Best nine-dart card', unit: 'points', direction: 'desc', source: 'server', min: 0, max: 501}],

@@ -12,7 +12,8 @@ function sheltered(player, mob) {
 
 function publish(player, run) {
     const state = {phase:run.phase, lap:run.lap, x:run.x, y:run.y, seconds:run.seconds,
-        roll:run.roll, cleared:run.cleared, passed:run.passed, clean:run.clean, misses:run.misses};
+        roll:run.roll, cleared:run.cleared, passed:run.passed, clean:run.clean, misses:run.misses,
+        score:run.score, gatePoints:run.gatePoints};
     const packet = [Types.Messages.TURTLE_SURF, player.id, state];
     player.broadcast({serialize: () => packet}, false);
 }
@@ -27,8 +28,8 @@ function returnToDock(player, run) {
 }
 
 function recordResult(run) {
-    if (run.cleared > 0) {
-        run.recordScore(run.cleared).catch(error => console.warn('Turtle Surfer score delivery failed:', error.message));
+    if (run.score > 0) {
+        run.recordScore(run.score).catch(error => console.warn('Turtle Surfer score delivery failed:', error.message));
     }
 }
 
@@ -57,7 +58,7 @@ function command(player, action, platform) {
     }
     const ride = player.turtleRide = Course.create(Course.launch(berth));
     const runId = randomUUID(), nftId = player.nftId;
-    ride.recordScore = gates => platform.recordMinigameScore('turtlesurfer.gates', runId, nftId, gates);
+    ride.recordScore = score => platform.recordMinigameScore('turtlesurfer.precision', runId, nftId, score);
     ride.dock = {x:ride.start.x, y:berth.y};
     ride.lastTick = Date.now();
     player.clearTarget();

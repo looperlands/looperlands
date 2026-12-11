@@ -47,7 +47,7 @@ define(['../../shared/js/turtlesurf'], function (Course) {
                     actor.pixelDissolve = {startedAt:worldTime,duration:dissolveTime,incoming:true};
                     if (local) {
                         this.close();
-                        game.showNotification('Back at the dock · Lap ' + state.lap + ' · ' + state.cleared + ' gates cleared');
+                        game.showNotification('Back at the dock · Lap ' + state.lap + ' · ' + state.cleared + ' gates · ' + state.score + ' pts');
                     }
                 } else {
                     this.bites.set(id,{x:actor.x,y:actor.y,at:now});
@@ -55,7 +55,7 @@ define(['../../shared/js/turtlesurf'], function (Course) {
                         this.hud.textContent = 'Shark strike!';
                         const reason = state.phase === 'missed' ? Course.missLimit + ' misses in a row' : 'Lost your balance';
                         this.riderFeedback(state, reason, false);
-                        this.dockResult = reason + ' · Lap ' + state.lap + ' · Gates cleared: ' + state.cleared;
+                        this.dockResult = reason + ' · Lap ' + state.lap + ' · ' + state.cleared + ' gates · ' + state.score + ' pts';
                         this.callout.textContent = this.dockResult;
                     }
                 }
@@ -84,7 +84,8 @@ define(['../../shared/js/turtlesurf'], function (Course) {
                 const passed = state.passed;
                 if (passed !== previous?.state.passed && passed) {
                     const lastChance = state.misses === Course.missLimit - 1;
-                    const label = state.clean ? 'Clean gate! +1' : lastChance ? 'Last chance!' : 'Miss!';
+                    const clear = state.gatePoints >= 145 ? 'Bullseye!' : 'Gate clear';
+                    const label = state.clean ? clear + ' +' + state.gatePoints : lastChance ? 'Last chance!' : 'Miss!';
                     this.riderFeedback(state, label, state.clean);
                     this.callout.textContent = state.clean ? label : state.misses + '/' + Course.missLimit + ' misses · ' +
                         (lastChance ? 'Clear the next gate to stay on!' : 'Clear a gate to recover.');
@@ -93,7 +94,8 @@ define(['../../shared/js/turtlesurf'], function (Course) {
                 const gate = this.gates[passed];
                 this.section.textContent = 'Lap ' + state.lap + ' · ' + (gate?.section || 'Pier turn');
                 this.updateCountdown(state);
-                this.hud.textContent = 'Cleared ' + state.cleared + (gate ? ' · Gate ' + (passed+1) + '/' + Course.gateCount : '');
+                this.hud.textContent = state.score + ' pts · ' + state.cleared + ' cleared' +
+                    (gate ? ' · Gate ' + (passed+1) + '/' + Course.gateCount : '');
             }
         }
 
@@ -132,7 +134,7 @@ define(['../../shared/js/turtlesurf'], function (Course) {
             this.dockResult = null;
             this.section = dialog.querySelector('header span');
             this.callout = dialog.querySelector('output');
-            this.callout.textContent = 'Lean ← or → to line up the gold marker with the green part of the bow.';
+            this.callout.textContent = 'Lean ← or → to line up the gold marker with the centre of the green part of the bow.';
             this.controls = new AbortController();
             const listen = (target, type, fn) => target.addEventListener(type, fn, {signal:this.controls.signal});
             const lean = value => {
