@@ -1,7 +1,7 @@
 (function (factory) {
-    if (typeof define === 'function' && define.amd) define(['../../shared/js/cabinet-cues'], factory);
-    else if (typeof module !== 'undefined') module.exports = factory(require('../../shared/js/cabinet-cues'));
-})(function ({interval}) {
+    if (typeof define === 'function' && define.amd) define(['../../shared/js/cabinet-cues', 'outer-arcade-fx'], factory);
+    else if (typeof module !== 'undefined') module.exports = factory(require('../../shared/js/cabinet-cues'), require('./outer-arcade-fx'));
+})(function ({interval}, worldFx) {
     const layers = {
         pocketpool: {
             cue: [[1100, 410, .05, .73], [320, 140, .065, .29]],
@@ -40,6 +40,7 @@
     }
 
     function play(game, id, type, level) {
+        worldFx.cue(game, id, type, level);
         const {player, map, audioManager: audio} = game;
         if (map?.mapId !== 'duckville' || !game.started || game.disconnected || game.isStopped ||
             game.minigameLoaded || !player || player.isDead || !audio?.enabled || !audio.volumes.sound) return;

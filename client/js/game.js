@@ -6339,6 +6339,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.beachWaves = null;
                 this.renderer.setExtensionData?.('turtle-surfer', null);
                 this.renderer.setExtensionData?.('darts', null);
+                this.renderer.setExtensionData?.('outer-arcade-fx', null);
                 this.dartsBoard = null;
                 this.mapId = mapId;
                 this.tileStageRevisions = {};
