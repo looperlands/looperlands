@@ -1,0 +1,112 @@
+PXA 2
+SIZE 46 18
+NAME "Space Owls • Lifeline"
+PAL #17152f #332760 #604598 #9671df #c3adff #125779 #1890ab #49e5de #baffee #fff3cc #ffca58 #c77326 #96294d #fa4059 #ff8190 #ffffff
+LAYER ship "Bonus saucer" 1 0
+PART craft 46 18
+# Curved canopy and glass reflections
+RECT 17 0 12 1 8
+RECT 15 1 16 1 7
+RECT 14 2 18 2 7
+RECT 13 4 20 2 6
+RECT 12 6 22 3 6
+RECT 17 1 12 1 5
+RECT 16 2 14 2 5
+RECT 15 4 16 2 5
+RECT 14 6 18 3 5
+RECT 18 2 10 1 0
+RECT 17 3 12 1 0
+RECT 16 4 14 5 0
+RECT 16 1 3 1 15
+RECT 14 3 2 2 8
+RECT 13 5 1 2 7
+RECT 31 5 1 2 7
+# Gold shoulder
+RECT 8 8 30 1 10
+RECT 5 9 36 1 10
+RECT 3 10 40 1 9
+RECT 1 11 44 1 11
+RECT 13 8 20 1 5
+RECT 14 9 18 1 6
+RECT 15 10 16 1 7
+RECT 16 8 14 1 0
+RECT 17 9 12 1 0
+RECT 18 10 10 1 0
+RECT 20 11 6 1 0
+# Hull, flight lights, underside
+RECT 0 12 46 2 2
+RECT 0 12 46 1 4
+RECT 2 13 42 2 1
+RECT 0 13 3 1 3
+RECT 43 13 3 1 3
+RECT 4 15 38 1 2
+RECT 8 16 30 1 1
+RECT 15 17 16 1 5
+RECT 18 17 10 1 7
+RECT 9 15 3 1 3
+RECT 34 15 3 1 3
+RECT 5 13 4 2 6
+RECT 13 13 4 2 6
+RECT 21 13 4 2 6
+RECT 29 13 4 2 6
+RECT 37 13 4 2 6
+ENDPART
+PART life 10 8
+SPAN 0 0 .EEE..EEE.
+SPAN 0 1 EFFDDDDDDD
+SPAN 0 2 EFDDDDDDDD
+SPAN 0 3 EDDDDDDDDC
+SPAN 0 4 .DDDDDDDC.
+SPAN 0 5 ..DDDDDC..
+SPAN 0 6 ...DDDC...
+SPAN 0 7 ....DC....
+ENDPART
+PART light 4 2
+RECT 0 0 4 2 10
+RECT 1 0 2 1 15
+ENDPART
+ANIM orbit "Running lights" 8
+FRAME f0 125 CLEAR
+CEL ship
+USE hull craft 0 0
+PIVOT hull 23 9
+USE heart life 18 3
+PIVOT heart CENTER
+USE lamp light 5 13
+PIVOT lamp CENTER
+FRAME f1 125 CLEAR
+CEL ship
+USE hull craft 0 0
+PIVOT hull 23 9
+USE heart life 18 3
+PIVOT heart CENTER
+USE lamp light 13 13
+PIVOT lamp CENTER
+FRAME f2 125 CLEAR
+CEL ship
+USE hull craft 0 0
+PIVOT hull 23 9
+USE heart life 18 3
+PIVOT heart CENTER
+USE lamp light 21 13
+PIVOT lamp CENTER
+FRAME f3 125 CLEAR
+CEL ship
+USE hull craft 0 0
+PIVOT hull 23 9
+USE heart life 18 3
+PIVOT heart CENTER
+USE lamp light 29 13
+PIVOT lamp CENTER
+FRAME f4 125 CLEAR
+CEL ship
+USE hull craft 0 0
+PIVOT hull 23 9
+USE heart life 18 3
+PIVOT heart CENTER
+USE lamp light 37 13
+PIVOT lamp CENTER
+BONE saucer ship hull PARENT -
+BONE cockpit ship heart PARENT saucer JOINT 23 7
+BONE signal ship lamp PARENT -
+END

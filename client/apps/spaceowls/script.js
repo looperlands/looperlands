@@ -13,6 +13,8 @@
   // ---------- Canvas & UI ----------
   const canvas  = document.getElementById("game");
   const ctx     = canvas.getContext("2d");
+  const lifeline = document.getElementById("lifeline");
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   const fitCanvas = () => {
     const bounds = canvas.parentElement.getBoundingClientRect();
     const width = Math.min(bounds.width, bounds.height * 1.6);
@@ -1467,17 +1469,24 @@ function backToStartScreen() {
     // player bullets
     for(const b of bullets){ drawBullet(b); }
 
-    // ---- Draw bonus UFO ----
-if (bonusUfo) {
-  ctx.save();
-  ctx.shadowColor = "#ff5d5d";
-  ctx.shadowBlur = 14;
-  ctx.fillStyle = "#ff4b4b";
-  ctx.fillRect(bonusUfo.x - bonusUfo.w/2, bonusUfo.y - bonusUfo.h/2, bonusUfo.w, bonusUfo.h);
-  // small "antenna" for flavor
-  ctx.fillRect(bonusUfo.x - 6, bonusUfo.y - bonusUfo.h/2 - 6, 12, 4);
-  ctx.restore();
-}
+    if (bonusUfo) {
+      const {x, y, w, h, vx} = bonusUfo;
+      const left = Math.round(x - w/2);
+      const top = Math.round(y - h/2);
+      ctx.save();
+      if (lifeline?.naturalWidth === 5*w && lifeline.naturalHeight === h) {
+        // Only the five running lights move. Keep the heart steady in both directions.
+        const beat = Math.floor(now / 125) % 5;
+        const frame = reducedMotion?.matches ? 2 : (vx < 0 ? 4 - beat : beat);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(lifeline, frame*w, 0, w, h, left, top, w, h);
+      } else {
+        // A missing sheet must never leave the player with an invisible target.
+        ctx.fillStyle = "#56ebce";
+        ctx.fillRect(left, top, w, h);
+      }
+      ctx.restore();
+    }
 
     // ETH twin
     if (ethTwin && ethTwin.alive && owlSprite) {
