@@ -99,6 +99,9 @@ module.exports = World = cls.Class.extend({
                 player.playerEventBroker.observePlace().catch(error => self.pushToPlayer(player, new Messages.Chat(player, error.message, true)));
                 //console.debug(player.name + " is moving to (" + x + ", " + y + ").");
 
+                if (self.isNexusArcadeTile(x, y)) {
+                    self.releasePlayerAggro(player, mob => !self.isNexusArcadeTile(mob.spawningX, mob.spawningY));
+                }
                 player.forEachAttacker(function (mob) {
                     var target = self.getEntityById(mob.target);
                     if (target) {
@@ -774,11 +777,21 @@ module.exports = World = cls.Class.extend({
         this.forEachMob(callback);
     },
 
+    isNexusArcadeTile: function (x, y) {
+        return this.id === 'world_duckville' && this.map?.getSceneAt?.(x, y)?.name === 'Nexus Arcade';
+    },
+
+    blocksMobFromArcade: function (mob, x, y) {
+        // Keep nearby enemies out without disabling the mobs authored in its side rooms.
+        return this.isNexusArcadeTile(x, y) && !this.isNexusArcadeTile(mob.spawningX, mob.spawningY);
+    },
+
     handleMobHate: function (mobId, playerId, hatePoints) {
         var mob = this.getEntityById(mobId),
             player = this.getEntityById(playerId);
 
-        if (player && mob && !this.pianoRoom?.isSeated(player) && !(player.turtleRide && TurtleSurfer.sheltered(player, mob))) {
+        if (player && mob && !this.blocksMobFromArcade(mob, player.x, player.y) &&
+            !this.pianoRoom?.isSeated(player) && !(player.turtleRide && TurtleSurfer.sheltered(player, mob))) {
             mob.increaseHateFor(playerId, hatePoints);
             player.addHater(mob);
 
@@ -792,7 +805,7 @@ module.exports = World = cls.Class.extend({
         var player = this.getEntityById(mob.getHatedPlayerId(hateRank));
 
         // If the mob is not already attacking the player, create an attack link between them.
-        if (player) {
+        if (player && !this.blocksMobFromArcade(mob, player.x, player.y)) {
             this.clearMobAggroLink(mob);
 
             player.addAttacker(mob);
@@ -1095,7 +1108,7 @@ module.exports = World = cls.Class.extend({
             let side = positions[randArrPos];
 
             let pos = entity.getPositionNextTo(target, side);
-            if (this.isValidPosition(pos.x, pos.y)) {
+            if (this.isValidPosition(pos.x, pos.y) && !this.blocksMobFromArcade(entity, pos.x, pos.y)) {
                 return pos;
             }
             positions.splice(randArrPos, 1);

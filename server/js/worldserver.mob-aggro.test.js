@@ -52,8 +52,8 @@ function setup() {
         world.players[id] = player;
         return player;
     }
-    function addMob(id = 7) {
-        const mob = new Mob(id, Types.Entities.RAT, 10, 12);
+    function addMob(id = 7, kind = Types.Entities.RAT, x = 10, y = 12) {
+        const mob = new Mob(id, kind, x, y);
         mob.onMove(world.onMobMoveCallback.bind(world));
         mob.onExitCombat(jest.fn());
         world.entities[id] = mob;
@@ -169,4 +169,83 @@ test('boarding drops pursuing sharks, keeps other enemies and permits shark aggr
     require('./turtlesurfer').tick(rider,Date.now()+400);
     world.handleMobHate(shark.id,rider.id,5);
     expect(shark.target).toBe(rider.id);
+});
+
+function nexusArcade() {
+    const fixture = setup();
+    const map = require('../maps/world_server_duckville.json');
+    const collisions = new Set(map.collisions);
+    fixture.world.id = 'world_duckville';
+    fixture.world.pushToggledLayersTo = jest.fn();
+    fixture.world.pushTileStagesTo = jest.fn();
+    fixture.world.map.getSceneAt = (x, y) => map.scenes.find(scene =>
+        x >= scene.x && x < scene.x + scene.w && y >= scene.y && y < scene.y + scene.h);
+    fixture.world.map.isColliding = (x, y) => collisions.has(y * map.width + x);
+    return fixture;
+}
+
+test('the graveyard Saw cannot aggro through the walls into the east Nexus Arcade', () => {
+    const {world, addPlayer, addMob} = nexusArcade();
+    // Two rows of blocking tiles separate these real positions, but the
+    // Saw's eight-tile aggro radius crosses them and the arcade boundary.
+    const player = addPlayer(1, 135, 148);
+    const saw = addMob(7, Types.Entities.M88NSAW, 135, 155);
+    expect(world.isValidPosition(player.x, player.y)).toBe(true);
+    expect(world.isValidPosition(saw.x, saw.y)).toBe(true);
+    expect(world.isValidPosition(135, 147)).toBe(true);
+    expect(world.map.getSceneAt(135, 147).name).toBe('Nexus Arcade');
+
+    world.handleMobHate(saw.id, player.id, 5);
+
+    expect(player.attackers).toEqual({});
+    expect(saw.target).toBeNull();
+    expect([saw.x, saw.y]).toEqual([135, 155]);
+});
+
+test('moving across the arcade boundary drops a pursuer without disabling outdoor encounters', () => {
+    const {world, addPlayer, addMob} = nexusArcade();
+    const player = addPlayer(1, 135, 155);
+    const saw = addMob(7, Types.Entities.M88NSAW, 135, 157);
+    player.playerEventBroker.observePlace = () => Promise.resolve();
+    world.enter_callback(player);
+
+    world.handleMobHate(saw.id, player.id, 5);
+    expect(saw.target).toBe(player.id);
+    // An attacker next to an outside player cannot take the inside tile.
+    const nearBoundary = world.findPositionNextTo(saw, {x: 135, y: 151});
+    expect(world.map.getSceneAt(nearBoundary.x, nearBoundary.y)?.name).not.toBe('Nexus Arcade');
+
+    player.setPosition(135, 150);
+    player.move_callback(player.x, player.y);
+    expect(player.attackers).toEqual({});
+    expect(saw.target).toBeNull();
+    jest.advanceTimersByTime(1000);
+    expect([saw.x, saw.y]).toEqual([135, 157]);
+});
+
+test('an outdoor Saw stays outside when its target takes a door to the arcade', async () => {
+    const {world, addPlayer, addMob, teleport} = nexusArcade();
+    const player = addPlayer(1, 135, 155);
+    const saw = addMob(7, Types.Entities.M88NSAW, 135, 157);
+    world.handleMobHate(saw.id, player.id, 5);
+    expect(saw.target).toBe(player.id);
+    // This is the existing door destination on the east floor.
+    await teleport(player, 140, 137);
+    expect([player.x, player.y]).toEqual([140, 137]);
+    world.handleMobHate(saw.id, player.id, 5);
+    expect(saw.target).toBeNull();
+    expect(world.isNexusArcadeTile(saw.x, saw.y)).toBe(false);
+});
+
+test('both arcade floors keep their authored friendly animals unchanged', () => {
+    const {world, addMob} = nexusArcade();
+    const monkey = addMob(7, Types.Entities.M88NBABYMONKEY, 143, 138);
+    const chimp = addMob(8, Types.Entities.M88NBABYCHIMP, 100, 140);
+    const saw = addMob(9, Types.Entities.M88NSAW, 135, 155);
+    expect(world.blocksMobFromArcade(chimp, 100, 140)).toBe(false);
+    expect(world.blocksMobFromArcade(monkey, 143, 138)).toBe(false);
+    expect(world.blocksMobFromArcade(saw, 100, 140)).toBe(true);
+    expect(world.blocksMobFromArcade(saw, 143, 138)).toBe(true);
+    world.id = 'world_other';
+    expect(world.blocksMobFromArcade(saw, 143, 138)).toBe(false);
 });
