@@ -323,11 +323,14 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio', '..
                     if (!runId || proof.ticks > MAX_REPLAY_TICKS || proof.inputs.length > MAX_REPLAY_INPUTS) {
                         throw new Error('Ranked run unavailable');
                     }
-                    return window.LooperHighscores.finishPinballRun(this.table.id, runId, proof);
-                }).then(result => {
+                    return window.LooperHighscores.finishPinballRun(this.table.id, runId, proof).then(result => ({runId,result}));
+                }).then(({runId,result}) => {
                     if (!sameSession()) return;
                     const current = this.game.arcadeSession === this && this.ticket === ticket;
-                    if (result?.pointsAwarded === 5) {
+                    if (current && window.LooperRecords?.show(result, {boardId:this.table.id, runId,
+                        value:result.value ?? score, scope:this.dialog, reduced:app?.settings?.getReducedMotion?.()})) {
+                        this.hud.receipt.textContent = 'Global score saved.';
+                    } else if (result?.pointsAwarded === 5) {
                         const rewards = app?.eventBoard?.dailyReward;
                         if (rewards) rewards.announcePinballRecord(this.table.name, result.pointsAwarded, current ? this.hud.receipt : null);
                         else if (current) this.hud.receipt.textContent = 'New world record! +5 daily points.';
@@ -343,6 +346,7 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio', '..
             }
 
             restart() {
+                window.LooperRecords?.dismiss(this.dialog);
                 this.releaseAll();
                 this.audio.unlock();
                 this.ticket = null;
@@ -408,6 +412,7 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio', '..
                 this.view.close();
                 this.audio.close();
                 window.LooperHighscores?.close(this.table.id);
+                window.LooperRecords?.dismiss(this.dialog);
                 this.dialog.close();
                 this.dialog.remove();
                 game.touchListener?.reset();

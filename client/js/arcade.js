@@ -45,7 +45,7 @@
     }
 
     // Each run captures its own server ticket, even if a replay starts before the first request returns.
-    function scoreSession(highscores, boardId) {
+    function scoreSession(highscores, boardId, present) {
         let run;
         return {
             start(play) {
@@ -54,12 +54,14 @@
             },
             finish(play, value) {
                 if (!run || run.play !== play || run.finished) return;
-                run.finished = run.ticket.then(async ticket => {
+                const final = run;
+                final.finished = final.ticket.then(async ticket => {
                     if (!ticket) return false;
-                    await highscores.finishRun(boardId, ticket, value);
+                    const receipt = await highscores.finishRun(boardId, ticket, value);
+                    if (run === final) present?.(receipt, {boardId, runId:ticket, value});
                     return true;
                 }).catch(() => false);
-                return run.finished;
+                return final.finished;
             },
             async open(stillOpen) {
                 await run?.finished;
@@ -194,6 +196,7 @@
         const close = (settings = {}) => {
             if (closed) return;
             closed = true;
+            window.LooperRecords?.dismiss(panel);
             if (bowling) {
                 game.audioManager?.stopBowlingRoll?.();
                 game.client.sendMessage([Types.Messages.BOWLING, 'leave', 0, 0, 0, 0]);
@@ -326,7 +329,13 @@
             const scores = sessions.get(board);
             if (event.data.type === 'ready') {
                 sessions.clear();
-                if (highscores) for (const id of cabinet.boards) sessions.set(id, scoreSession(highscores, id));
+                window.LooperRecords?.dismiss(panel);
+                if (highscores) for (const id of cabinet.boards) {
+                    const session = scoreSession(highscores, id, (receipt, context) => {
+                        if (!closed && sessions.get(id) === session) showRecord(receipt, context);
+                    });
+                    sessions.set(id, session);
+                }
                 frame.contentWindow.postMessage({channel: 'looper-arcade-v1', type: 'init', context}, window.location.origin);
             } else if (event.data.type === 'loaded') {
                 clearTimeout(timeout); status.hidden = true; frame.contentWindow.focus();
@@ -334,7 +343,10 @@
                 clearTimeout(timeout); showLoadError();
             } else if (event.data.type === 'close') close();
             else if (event.data.type === 'focus-exit') closeButton.focus();
-            else if (event.data.type === 'start-run' && !darts && !bowling) scores?.start(event.data.play);
+            else if (event.data.type === 'start-run' && !darts && !bowling && scores) {
+                window.LooperRecords?.dismiss(panel);
+                scores.start(event.data.play);
+            }
             else if (event.data.type === 'open-highscores') scores?.open(() => !closed);
             else if (event.data.type === 'result' && !bowling) {
                 const {score, level} = event.data;
@@ -355,9 +367,15 @@
         window.addEventListener('message', onMessage);
         document.addEventListener('keydown', onKey, true);
         closeButton.focus();
+        function showRecord(receipt, context) {
+            return window.LooperRecords?.show(receipt, {...context, scope:panel, reduced:game.app?.settings?.getReducedMotion?.()});
+        }
         const whileOpen = receive => state => { if (!closed) receive(state); };
         active = game.arcadeSession = chess ? {close, blocksWorldGamepad: true, receiveChess: whileOpen(receiveChess)}
             : darts ? {close, blocksWorldGamepad: true, receiveDarts: whileOpen(receiveDarts)} : {close};
+        active.receiveRecord = receipt => {
+            if (!closed && (darts || bowling) && cabinet.boards.includes(receipt?.boardId)) showRecord(receipt, receipt);
+        };
         if (bowling) {
             active.blocksWorldGamepad = true;
             active.receiveBowling = state => {

@@ -143,6 +143,7 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
         close({rearm = true} = {}) {
             if (!this.active) return;
             window.LooperHighscores?.close(boardId);
+            window.LooperRecords?.dismiss(this.dialog);
             this.controls.abort();
             this.canvasObserver?.disconnect();
             this.canvasObserver = null;
@@ -293,6 +294,7 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
         }
 
         startRun() {
+            window.LooperRecords?.dismiss(this.dialog);
             this.swipe = null;
             this.goldStars = 0;
             this.run = {
@@ -309,7 +311,11 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
             run.receipt = (async () => {
                 const ticket = await run.ticket;
                 if (!ticket) return false;
-                await window.LooperHighscores.finishRun(boardId, ticket, run.total);
+                const receipt = await window.LooperHighscores.finishRun(boardId, ticket, run.total);
+                if (this.active && this.run === run) {
+                    window.LooperRecords?.show(receipt, {boardId,runId:ticket,value:run.total,scope:this.dialog,
+                        reduced:this.settings.getReducedMotion()});
+                }
                 return true;
             })().catch(() => false).then(saved => {
                 run.saved = saved;

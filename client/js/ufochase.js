@@ -115,6 +115,7 @@ define(['ufochase-engine'], function (createArena) {
             button.focus({preventScroll:true});
         }
         resetRun() {
+            window.LooperRecords?.dismiss(this.dialog);
             this.run = this.arena.create();
             this.ticket = null;
             this.receipt = null;
@@ -129,7 +130,12 @@ define(['ufochase-engine'], function (createArena) {
             this.scoreStatus.textContent = 'Saving global score…';
             this.receipt = this.ticket.then(runId => {
                 if (!runId) throw new Error('Ranked run unavailable');
-                return window.LooperHighscores.finishRun(boardId,runId,run.score);
+                return window.LooperHighscores.finishRun(boardId,runId,run.score).then(receipt => {
+                    if (this.game.arcadeSession === this && this.run === run) {
+                        window.LooperRecords?.show(receipt, {boardId,runId,value:run.score,scope:this.dialog,
+                            reduced:this.game.app?.settings?.getReducedMotion?.()});
+                    }
+                });
             }).then(() => 'Global score saved.', () => 'Global score unavailable.').then(message => {
                 if (this.game.arcadeSession === this && this.run === run) this.scoreStatus.textContent = message;
             });
@@ -350,6 +356,7 @@ define(['ufochase-engine'], function (createArena) {
         close(settings = {}) {
             if (this.game.arcadeSession !== this) return;
             window.LooperHighscores.close(boardId);
+            window.LooperRecords?.dismiss(this.dialog);
             this.controls.abort();
             this.viewObserver.disconnect();
             this.dialog.close();

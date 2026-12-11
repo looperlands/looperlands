@@ -7466,6 +7466,17 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 };
                 this.client.cabinetCue = (id, type, level) => CabinetAudio.play(this, id, type, level);
                 this.client.surfState = (id, state) => self.turtleSurfer?.receive(id, state);
+                this.client.minigameRecord = receipt => {
+                    if (!receipt || self.disconnected) return;
+                    const session = self.arcadeSession;
+                    if (receipt.boardId === 'turtlesurfer.precision') {
+                        if (!session || session === self.turtleSurfer) {
+                            window.LooperRecords?.show(receipt, {...receipt,
+                                scope:self.turtleSurfer?.dialog?.open ? self.turtleSurfer.dialog : undefined,
+                                reduced:self.app.settings.getReducedMotion()});
+                        }
+                    } else session?.receiveRecord?.(receipt);
+                };
                 this.client.chessState = state => self.handleChess(state);
                 this.client.bowlingEvent = event => {
                     if (event.type === 'spectator-roll') {
