@@ -148,10 +148,11 @@
         game.minigameLoaded = true;
         game.audioManager?.fadeOutCurrentMusic?.(0.05);
         let result = null, closed = false;
-        const timeout = setTimeout(() => {
+        function showLoadError() {
             status.hidden = false;
-            status.textContent = 'The arcade could not load. Return to the world and try again.';
-        }, 15000);
+            status.textContent = cabinet.title + ' could not load. Return to the world and try again.';
+        }
+        const timeout = setTimeout(showLoadError, 15000);
         const close = (settings = {}) => {
             if (closed) return;
             closed = true;
@@ -215,8 +216,7 @@
             } else if (event.data.type === 'loaded') {
                 clearTimeout(timeout); status.hidden = true; frame.contentWindow.focus();
             } else if (event.data.type === 'error') {
-                clearTimeout(timeout); status.hidden = false;
-                status.textContent = 'Your avatar could not load. Return to the world and try again.';
+                clearTimeout(timeout); showLoadError();
             } else if (event.data.type === 'close') close();
             else if (event.data.type === 'focus-exit') closeButton.focus();
             else if (event.data.type === 'start-run' && !darts) scores?.start(event.data.play);

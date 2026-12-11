@@ -43,6 +43,18 @@ test('detects missing renderer and pathfinder workers referenced by built JavaSc
     expect(check().status).toBe(0);
 });
 
+test('resolves arcade entry scripts against the cabinet directory and the build root', () => {
+    write('apps/darts/index.html', '<script src="../../js/infomanager.js?v=1"></script><script src="/js/lib/class.js"></script><script src="board.js"></script>');
+    write('board.js');
+    const result = check();
+    expect(result.status).not.toBe(0);
+    for (const file of ['js/infomanager.js', 'js/lib/class.js', 'apps/darts/board.js']) {
+        expect(result.stderr).toContain(file);
+        write(file);
+    }
+    expect(check().status).toBe(0);
+});
+
 test('checks static worker imports relative to the worker and leaves dynamic map imports to runtime', () => {
     write('js/mapworker.js', "importScripts('lib/underscore.min.js'); importScripts('../maps/world_client_' + event.data + '.js');");
     write('js/renderer-webworker.js', "loadImg('../img/common/height-proxies/main.png');");
@@ -72,6 +84,10 @@ test('production pruning retains the highscores entry script, on-demand arcade a
     write('js/renderer-webworker.js', "importScripts('height-shadows-worker.js'); importScripts('sceneenvironment.js');");
     write('js/height-shadows-worker.js');
     write('js/sceneenvironment.js');
+    const darts = 'apps/darts/index.html';
+    const html = fs.readFileSync(path.join(__dirname, '../client', darts), 'utf8');
+    write(darts, html);
+    for (const [, src] of html.matchAll(/<script src="([^"]+)"/g)) write(path.posix.join(path.posix.dirname(darts), src));
     write('js/unused-module.js');
     const build = fs.readFileSync(path.join(__dirname, 'build.sh'), 'utf8');
     const pruning = build.match(/^find \$BUILDDIR\/js[\s\S]+?-delete$/m)[0];
