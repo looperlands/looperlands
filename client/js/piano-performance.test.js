@@ -1,4 +1,4 @@
-const Performance = require('./piano-performance');
+const Performance = require('../../shared/js/piano-performance');
 const {songs} = require('../../shared/js/piano');
 const note = (beat, lane=0, hold=0) => ({at: beat * 1000, pitch: 60 + lane, lane, hold});
 const run = notes => new Performance({notes, good: 240, perfect: 120}, jest.fn());
@@ -87,3 +87,14 @@ test('releasing the first half of a held chord early cannot restore the streak w
     p.lift(p.strike(0,1000).heldNote,1040); p.strike(1,1080);
     expect(p.score).toBe(200); expect(p.streak).toBe(0);
 });
+
+test.each([[0, 100], [60, 90], [120, 80], [121, 79], [180, 70], [240, 60]])(
+    'ranked onset precision scores %i ms offset as %i points on either side',
+    (offset, score) => {
+        for (const sign of [-1, 1]) {
+            const p = new Performance({notes:[note(1)], good:240, perfect:120}, undefined, true);
+            p.strike(0, 1000 + sign * offset);
+            expect(p.score).toBe(score);
+        }
+    }
+);
