@@ -5,16 +5,29 @@
     const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
     const art = new Image(), pieces = new Image();
     art.src = 'approach.png'; pieces.src = 'pieces.png';
-    let room, phase = 'menu', shot, chargeAt, latest = '';
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const timing = window.NexusBowlingTiming, attempt = timing.create();
+    const powerStage = id('power-stage');
+    const strengthTrack = document.querySelector('.timing-track');
+    const cursor = document.querySelector('.timing-cursor');
+    const pinCue = id('pin-cue'), scoreCue = id('score-cue');
+    let room, phase = 'menu', shot, latest = '', hideScoreAt = 0, gamepadPressed = false;
     const table = () => room?.game;
     const mine = () => table() && !table().done && room.seat === table().turn;
     const send = (action, values) => guest.send('bowling-command', {action, revision:room?.revision || 0, ...values});
-    const position = () => Number(id('position').value);
-    const angle = () => Number(id('angle').value);
-    // The sight oscillates while charging. Sample it once on release.
-    const sightAt = now => Math.round(Math.max(-100,Math.min(100,
-        angle() + (phase === 'charge' ? 19*Math.sin((now-chargeAt)/230) : 0))));
-    const powerAt = now => Math.round(100 * (1 - Math.abs(((now-chargeAt)/650 % 2) - 1)));
+    const pinsLabel = pins => pins + (pins === 1 ? ' pin' : ' pins');
+
+    function clearCues() {
+        pinCue.hidden = scoreCue.hidden = true;
+        hideScoreAt = 0;
+    }
+
+    function showPinCue(kind, pins) {
+        const label = kind === 'strike' ? 'STRIKE! · ' : kind === 'spare' ? 'SPARE! · ' : '';
+        pinCue.dataset.kind = kind;
+        pinCue.textContent = label + pinsLabel(pins);
+        pinCue.hidden = false;
+    }
     function rolls(frame) {
         return frame.map((n,i) => {
             if (i && n + frame[i-1] === 10 && frame[i-1] !== 10 && (i === 1 || frame[0] === 10)) return '/';
@@ -45,10 +58,12 @@
         id('modes').hidden = phase !== 'menu';
         id('controls').hidden = !game || game.done;
         id('leave').hidden = !room;
-        id('position').disabled = id('angle').disabled = !active || phase !== 'aim';
+        powerStage.hidden = !['charge','pending'].includes(phase);
         id('roll').disabled = !active;
-        id('roll').textContent = phase === 'charge' ? 'Release ball' : phase === 'roll' || phase === 'pending' ? 'Rolling' : 'Set power';
-        id('hint').textContent = phase === 'charge' ? 'Watch the sight and power. Press again to release.' : 'Choose your line, then time the release.';
+        id('roll').textContent = phase === 'charge' ? 'Release ball' : phase === 'roll' || phase === 'pending' ? 'Rolling' : 'Lock aim';
+        id('hint').textContent = phase === 'charge' ? 'Aim locked. Release in the gold zone.' :
+            phase === 'roll' || phase === 'pending' ? 'Aim locked. Watch the pins.' :
+            active ? 'Tap the lane or press Space to lock the moving aim.' : 'Watch the lane until your turn.';
         id('frame').textContent = game ? 'Frame ' + game.frame + ' / 10' : 'Lane one';
         id('status').textContent = message;
         scorecards(game);
@@ -62,21 +77,35 @@
     guest.onBowling(event => {
         if (event.type === 'roll') {
             const result = rules.simulate(event.mask, event.release, true);
-            const lastCount = rules.count(event.mask) - rules.count(result.remaining);
-            latest = lastCount === 10 ? 'Strike!' : result.remaining === 0 ? 'Spare!' :
-                lastCount ? lastCount + (lastCount === 1 ? ' pin' : ' pins') : 'Miss';
-            shot = {result, start:performance.now()};
+            const {pins, kind} = timing.pinResult(event.mask, result.remaining);
+            latest = kind === 'strike' ? 'Strike!' : kind === 'spare' ? 'Spare!' : pins ? pinsLabel(pins) : 'Miss';
+            const game = table();
+            if (!game) return;
+            const turn = game.turn;
+            shot = {result, start:performance.now(), pins, kind, turn, scoreBefore:timing.scoreTotal(game.cards[turn])};
+            clearCues();
             phase = 'roll'; display('Ball in play');
         } else if (event.type === 'table') {
+            const completed = shot;
             room = event; shot = null;
+            pinCue.hidden = true;
             const game = table();
+            if (completed && game) {
+                const points = timing.scoreTotal(game.cards[completed.turn]) - completed.scoreBefore;
+                if (points > 0) {
+                    scoreCue.textContent = '+' + points + ' pts';
+                    scoreCue.hidden = false;
+                    hideScoreAt = performance.now() + 1050;
+                }
+            }
             phase = game ? 'aim' : 'waiting';
+            if (game) attempt.reset(performance.now());
             if (!game) return display('Waiting for an opponent at lane one…');
             if (game.done) return display(finish(game));
             const turn = mine() ? 'Your throw' : room.names[game.turn] + ' to bowl';
             display(latest ? latest + ' · ' + turn : turn);
         } else if (event.type === 'busy' || event.type === 'closed') {
-            room = shot = null; latest = ''; phase = 'menu';
+            room = shot = null; latest = ''; phase = 'menu'; clearCues();
             display(event.type === 'busy' ? 'Lane occupied · try again shortly' :
                 event.reason === 'opponent-left' ? 'Your opponent left the lane' : 'Choose your game');
         }
@@ -85,18 +114,25 @@
     id('versus').onclick = () => send('versus');
     id('leave').onclick = () => send('leave');
     function deliver() {
-        if (!mine()) return;
-        if (phase === 'aim') {
-            phase = 'charge'; chargeAt = performance.now(); display('Time your release');
-        } else if (phase === 'charge') {
-            const now = performance.now(), power = powerAt(now), direction = sightAt(now);
-            phase = 'pending'; id('power').value = power;
-            display('Releasing…'); send('roll',{position:position(),angle:direction,power});
+        if (!mine() || !['aim','charge'].includes(phase)) return;
+        const action = attempt.press(performance.now());
+        if (action.kind === 'aim') {
+            phase = 'charge'; display('Time your release');
+        } else if (action.kind === 'release') {
+            phase = 'pending';
+            display(timing.goodPower(action.release.power) ? 'Clean release' : 'Releasing…');
+            send('roll', action.release);
         }
     }
     id('roll').onclick = deliver;
+    canvas.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0 || !mine()) return;
+        event.preventDefault();
+        deliver();
+    });
     window.addEventListener('keydown', e => {
-        if (e.code !== 'Space' || !mine() || e.target.tagName === 'BUTTON') return;
+        if ((e.code !== 'Space' && e.code !== 'Enter') || !mine() || e.target.tagName === 'BUTTON' ||
+            e.ctrlKey || e.altKey || e.metaKey) return;
         e.preventDefault();
         if (!e.repeat) deliver();
     });
@@ -114,9 +150,18 @@
         ctx.fillStyle = '#ae7851'; ctx.fillRect(49,88,49,4);
         const index = shot ? Math.min(shot.result.frames.length-1, Math.floor((now-shot.start)/rules.stepMs)) : 0;
         const frame = shot?.result.frames[Math.max(0,index)];
+        const impactAge = shot?.result.impactMs == null ? Infinity : now - shot.start - shot.result.impactMs;
+        if (shot) {
+            const showAt = shot.result.impactMs ?? Math.max(0, shot.result.duration - 230);
+            if (!shot.announced && now - shot.start >= showAt) {
+                shot.announced = true;
+                showPinCue(shot.kind, shot.pins);
+            }
+        }
+        if (!scoreCue.hidden && now >= hideScoreAt) scoreCue.hidden = true;
         const mask = table()?.mask ?? rules.fullRack;
         const rack = frame?.pins ?? rules.pins.map((p,i) => mask & (1<<i) ? p : null);
-        ctx.save();ctx.beginPath();ctx.rect(36,54,76,189);ctx.clip();
+        ctx.save();ctx.beginPath();ctx.rect(36,54,76,205);ctx.clip();
         for (let i = rack.length-1; i >= 0; i--) {
             const p = rack[i]; if (!p || p.fall > 42) continue;
             const pose = Math.min(4,Math.floor((p.fall || 0)/3));
@@ -124,15 +169,46 @@
             ctx.fillStyle = '#66484a';ctx.fillRect(x-3,y-1,7,2);
             sprite(0,pose,x,y-6+(pose ? 2 : 0),p.dir < 0);
         }
-        const ball = frame?.ball ?? {x:position()*.25,y:198};
-        if (!frame && mine() && phase !== 'roll') {
-            ctx.fillStyle = '#fff5c9';
-            for (let dy = 8; dy <= 48; dy += 8) ctx.fillRect(screenX(ball.x+dy*sightAt(now)*.0017),screenY(ball.y-dy),2,2);
+        const ball = frame?.ball ?? {x:0,y:rules.startY};
+        if (!frame && mine() && ['aim','charge'].includes(phase)) {
+            attempt.tick(now);
+            const aim = attempt.angle ?? 0;
+            const pocket = Math.round(3.4 / ((rules.startY-rules.pins[0].y)*rules.aimSlope));
+            const targets = mask === rules.fullRack ? [-pocket, pocket] :
+                rules.pins.filter((pin,i) => mask & (1<<i))
+                    .map(pin => Math.round(pin.x / ((rules.startY-pin.y)*rules.aimSlope)));
+            function mark(angle, color, size) {
+                ctx.fillStyle = color;
+                ctx.fillRect(screenX(124 * angle * rules.aimSlope)-size/2,screenY(ball.y-124),size,4);
+            }
+            targets.forEach(angle => mark(angle,'#ecb753',4));
+            const onMark = targets.some(angle => Math.abs(angle - aim) <= 4);
+            ctx.fillStyle = onMark ? '#ffeb90' : '#d8fff1';
+            for (let dy = 8; dy <= 120; dy += 8)
+                ctx.fillRect(screenX(dy*aim*rules.aimSlope),screenY(ball.y-dy),2,2);
+            mark(aim,onMark ? '#ffeb90' : '#8ef8db',3);
         }
         if (frame || mine()) sprite(1,frame ? Math.floor(index/3)%4 : 0,screenX(ball.x),screenY(ball.y));
+        if (!reducedMotion.matches && impactAge >= 0 && impactAge < 240) {
+            const contact = shot.result.frames[Math.floor(shot.result.impactMs / rules.stepMs)].ball;
+            const travel = Math.floor(impactAge / (shot.kind === 'strike' ? 12 : 18));
+            const count = Math.min(13, 3 + shot.pins);
+            for (let i = 0; i < count; i++) {
+                const angle = i * 2.4;
+                ctx.fillStyle = ['#fff3bc','#f5bc67','#78e6d3'][i % 3];
+                ctx.fillRect(Math.round(screenX(contact.x) + Math.cos(angle) * (4 + travel)),
+                    Math.round(screenY(contact.y) + Math.sin(angle) * travel * .70), 2, 2);
+            }
+        }
         ctx.restore();
-        if (phase === 'charge') id('power').value = powerAt(now);
-        else if (phase === 'aim') id('power').value = 0;
+        if (phase === 'charge') {
+            const power = attempt.power ?? 0;
+            cursor.style.left = power + '%';
+            strengthTrack.classList.toggle('clean', timing.goodPower(power));
+        }
+        const pressed = !!navigator.getGamepads?.()[0]?.buttons[0]?.pressed;
+        if (pressed && !gamepadPressed) deliver();
+        gamepadPressed = pressed;
         requestAnimationFrame(draw);
     }
     try {

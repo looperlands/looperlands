@@ -2,19 +2,21 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nexus Bowling</title><link rel="stylesheet" href="bowling.css"></head>
 <body><main>
-<section class="alley" aria-label="Bowling lane"><canvas width="146" height="288" aria-label="Lane one, ball and standing pins"></canvas><span class="sign">LANE 01</span></section>
+<section class="alley" aria-label="Bowling lane"><canvas width="232" height="276" aria-label="Lane one, ball and standing pins"></canvas><span class="sign">LANE 01</span>
+<div class="lane-cues" aria-live="polite" aria-atomic="true">
+  <span id="pin-cue" class="lane-cue" hidden></span>
+  <span id="score-cue" class="lane-cue points-cue" hidden></span>
+</div></section>
 <section class="console">
-<header><small>NEXUS ARCADE</small><h1>Tenpin Club</h1></header>
+<header class="marquee"><h1>Tenpin Club</h1><p>Nexus Arcade <span>·</span> 10 frames</p></header>
 <div class="readout"><span id="frame">Lane one</span><strong id="status" role="status">Choose your game</strong></div>
-<div id="modes"><button id="solo">Solo</button> <button id="versus">Head-to-head</button></div>
+<div id="modes"><button id="solo">Solo</button><button id="versus">Head-to-head</button><p class="hall-hint">Two taps per shot. First aim, then release.</p></div>
 <div id="controls" hidden>
-<label>Position <input id="position" type="range" min="-100" max="100" value="0"></label>
-<label>Direction <input id="angle" type="range" min="-100" max="100" value="0"></label>
-<div class="meter"><span>Power</span><progress id="power" max="100" value="0"></progress></div>
-<button id="roll">Set power</button>
-<p id="hint">Set your starting line, then lock your aim.</p>
+<div id="power-stage" hidden><span>Release timing</span><div class="timing-track" aria-hidden="true"><span class="timing-zone"></span><span class="timing-cursor"></span></div></div>
+<button id="roll">Lock aim</button>
+<p id="hint">Tap the lane or press Space to lock the moving aim.</p>
 </div>
 <div id="cards" aria-label="Scorecards"></div>
 <button id="leave" hidden>Leave lane</button>
 </section></main>
-<script src="../arcade-bridge.js"></script><script src="rules.js"></script><script src="play.js"></script></body></html>
+<script src="../arcade-bridge.js"></script><script src="rules.js"></script><script src="timing.js"></script><script src="play.js"></script></body></html>

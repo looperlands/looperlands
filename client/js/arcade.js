@@ -111,6 +111,7 @@
         container.className = 'active clickable ll-arcade-open';
         container.removeAttribute('style');
         const bowling = cabinetId === 'bowling';
+        if (bowling) container.classList.add('ll-arcade-open--bowling');
         const darts = cabinetId === 'darts';
         const chess = cabinetId === 'chess';
         if (darts) {
