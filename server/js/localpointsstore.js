@@ -62,7 +62,8 @@ function awardBadge(client, state, wallet, badge) {
 }
 function creditMinigameRecord(client, state, wallet, boardId, runId) {
     const {entries} = account(client, state, wallet);
-    const id = 'pinball-record:' + boardId + ':' + runId;
+    const prefix = boardId.startsWith('pinball.') ? 'pinball-record:' : 'minigame-record:';
+    const id = prefix + boardId + ':' + runId;
     entries[id] ||= {amount: 5};
     return entries[id].amount;
 }

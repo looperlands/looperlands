@@ -252,7 +252,7 @@ test('solo results appear in real standings, while browser submissions are rejec
     const {lane, a, b, advance} = fixture();
     const boardId = 'bowling.tenpin-solo-v1', base = '/session/:sessionId/highscores/:boardId';
     Object.assign(a, {nftId:'looper-a', walletId:'wallet-a', sessionId:'session-a'});
-    b.nftId = 'looper-b';
+    Object.assign(b, {nftId:'looper-b', walletId:'wallet-b'});
     try {
         const writer = new LocalPlatformClient({dataDir});
         async function complete(player, release, rolls) {
@@ -262,9 +262,14 @@ test('solo results appear in real standings, while browser submissions are rejec
             expect(player.events.at(-1)).toMatchObject({status:'saved'});
             lane.command(player, 'leave');
         }
-        await complete(a, strike, 12);
         await complete(b, gutter, 20);
+        expect(b.recordReceipts).toHaveLength(1);
+        expect(b.recordReceipts[0]).toMatchObject({boardId, firstRecord: true, pointsAwarded: 0});
+        await complete(a, strike, 12);
         await complete(a, gutter, 20);
+        expect(a.recordReceipts).toHaveLength(1);
+        expect(a.recordReceipts[0]).toMatchObject({boardId, value:300, worldRecord: true, pointsAwarded: 5});
+        expect(await writer.getPointsProgress(a.walletId)).toMatchObject({balance:{available:5}});
         const routes = new Map();
         const app = Object.fromEntries(['get', 'post', 'put'].map(method =>
             [method, (url, handler) => routes.set(method + ' ' + url, handler)]));

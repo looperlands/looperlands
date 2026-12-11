@@ -167,6 +167,13 @@ test('equal hits produce different scores on the real per-song standings route',
         expect(notes(listener).filter(([type]) => type === 'on')).toHaveLength(2 * songs[0].notes.length);
         expect(notes(outside)).toEqual([]);
         expect(listener.events.some(event => 'board' in event || 'ranked' in event)).toBe(false);
+        expect(b.recordReceipts).toEqual([{boardId:loose.board, runId:loose.id, value:loose.score, personalBest:true,
+            worldRecord:false, firstRecord:true, pointsAwarded:0}]);
+        expect(a.recordReceipts).toEqual([{boardId:tight.board, runId:tight.id, value:tight.score, personalBest:true,
+            worldRecord:true, firstRecord:false, pointsAwarded:5}]);
+        expect(listener.recordReceipts).toEqual([]);
+        expect(await platform.getPointsProgress(a.walletId)).toMatchObject({balance:{available:5}});
+
 
         const routes = new Map();
         const app = Object.fromEntries(['get', 'post', 'put'].map(method =>
