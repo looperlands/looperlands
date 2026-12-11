@@ -4,15 +4,15 @@
     const chat = window.LooperTableChat.create((text, scope) => guest.send('table-chat-send', {text, scope}));
     const id = name => document.getElementById(name);
     const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
-    const art = new Image(), pieces = new Image();
-    art.src = 'approach.png'; pieces.src = 'pieces.png';
+    const art = new Image(), pieces = new Image(), machine = new Image();
+    art.src = 'approach.png'; pieces.src = 'pieces.png'; machine.src = 'pinsetter.png';
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const timing = window.NexusBowlingTiming, attempt = timing.create();
+    const timing = window.NexusBowlingTiming, attempt = timing.create(), pinsetter = window.NexusPinsetter;
     const powerStage = id('power-stage');
     const strengthTrack = document.querySelector('.timing-track');
     const cursor = document.querySelector('.timing-cursor');
     const pinCue = id('pin-cue'), scoreCue = id('score-cue');
-    let room, phase = 'menu', shot, latest = '', hideScoreAt = 0, gamepadPressed = false;
+    let room, phase = 'menu', shot, cycle, latest = '', hideScoreAt = 0, gamepadPressed = false;
     const table = () => room?.game;
     const mine = () => table() && !table().done && room.seat === table().turn;
     const send = (action, values) => guest.send('bowling-command', {action, revision:room?.revision || 0, ...values});
@@ -61,9 +61,10 @@
         id('leave').hidden = !room;
         powerStage.hidden = !['charge','pending'].includes(phase);
         id('roll').disabled = !active;
-        id('roll').textContent = phase === 'charge' ? 'Release ball' : phase === 'roll' || phase === 'pending' ? 'Rolling' : 'Lock aim';
+        id('roll').textContent = phase === 'charge' ? 'Release ball' : phase === 'setting' ? 'Setting pins' : ['roll','pending'].includes(phase) ? 'Rolling' : 'Lock aim';
         id('hint').textContent = phase === 'charge' ? 'Aim locked. Release in the gold zone.' :
-            phase === 'roll' || phase === 'pending' ? 'Aim locked. Watch the pins.' :
+            phase === 'setting' ? 'The pinsetter is clearing the lane.' :
+            ['roll','pending'].includes(phase) ? 'Aim locked. Watch the pins.' :
             active ? 'Tap the lane or press Space to lock the moving aim.' : 'Watch the lane until your turn.';
         id('frame').textContent = game ? 'Frame ' + game.frame + ' / 10' : 'Lane one';
         id('status').textContent = message;
@@ -103,12 +104,14 @@
             const game = table();
             if (!game) return;
             const turn = game.turn;
+            cycle = null;
             shot = {result, start:performance.now(), pins, kind, turn, scoreBefore:timing.scoreTotal(game.cards[turn])};
             clearCues();
             phase = 'roll'; display('Ball in play');
         } else if (event.type === 'table') {
             const completed = shot;
-            room = event; shot = null;
+            const previous = table();
+            room = event; shot = cycle = null;
             pinCue.hidden = true;
             const game = table();
             if (completed && game) {
@@ -119,18 +122,29 @@
                     hideScoreAt = performance.now() + 1050;
                 }
             }
-            phase = game ? 'aim' : 'waiting';
-            if (game) attempt.reset(performance.now());
-            if (!game) return display('Waiting for an opponent at lane one…');
-            if (game.done) return display(finish(game));
-            const turn = mine() ? 'Your throw' : room.names[game.turn] + ' to bowl';
-            display(latest ? latest + ' · ' + turn : turn);
+            if (completed && game && !reducedMotion.matches &&
+                (completed.pins || game.turn !== previous.turn || game.frame !== previous.frame || game.done)) {
+                cycle = {start:performance.now(), remaining:completed.result.remaining,
+                    deadwood:completed.result.frames.at(-1).pins};
+                phase = 'setting';
+                return display('Setting pins · ' + latest);
+            }
+            showNextTurn();
         } else if (event.type === 'busy' || event.type === 'closed') {
-            room = shot = null; latest = ''; phase = 'menu'; clearCues();
+            room = shot = cycle = null; latest = ''; phase = 'menu'; clearCues();
             display(event.type === 'busy' ? 'Lane occupied · try again shortly' :
                 event.reason === 'opponent-left' ? 'Your opponent left the lane' : 'Choose your game');
         }
     });
+    function showNextTurn() {
+        const game = table();
+        phase = game ? 'aim' : 'waiting';
+        if (game) attempt.reset(performance.now());
+        if (!game) return display('Waiting for an opponent at lane one…');
+        if (game.done) return display(finish(game));
+        const turn = mine() ? 'Your throw' : room.names[game.turn] + ' to bowl';
+        display(latest ? latest + ' · ' + turn : turn);
+    }
     id('scores').onclick = () => guest.send('open-highscores');
     id('solo').onclick = () => send('solo');
     id('versus').onclick = () => send('versus');
@@ -166,10 +180,13 @@
     }
     function draw(now) {
         ctx.imageSmoothingEnabled = false; ctx.drawImage(art,0,0);
-        // Preserve the lounge's pinsetter, wood and gutters. The live rack replaces its painted pins.
-        ctx.fillStyle = '#423340'; ctx.fillRect(49,62,49,28);
-        ctx.fillStyle = '#74504c'; ctx.fillRect(49,80,49,10);
-        ctx.fillStyle = '#ae7851'; ctx.fillRect(49,88,49,4);
+        // The left lane retains the lounge side posts and gutters. The machine
+        // covers its painted rack, then layers the live pins and moving parts.
+        ctx.drawImage(machine,0,0,49,34,49,62,49,34);
+        if (cycle && (now - cycle.start >= pinsetter.duration || reducedMotion.matches)) {
+            cycle = null;
+            showNextTurn();
+        }
         const index = shot ? Math.min(shot.result.frames.length-1, Math.floor((now-shot.start)/rules.stepMs)) : 0;
         const frame = shot?.result.frames[Math.max(0,index)];
         const impactAge = shot?.result.impactMs == null ? Infinity : now - shot.start - shot.result.impactMs;
@@ -182,14 +199,21 @@
         }
         if (!scoreCue.hidden && now >= hideScoreAt) scoreCue.hidden = true;
         const mask = table()?.mask ?? rules.fullRack;
-        const rack = frame?.pins ?? rules.pins.map((p,i) => mask & (1<<i) ? p : null);
+        const setter = cycle ? pinsetter.pose(now - cycle.start, cycle.remaining, mask) : null;
+        const rack = frame?.pins ?? rules.pins.map((p,i) => {
+            if ((setter?.mask ?? mask) & (1<<i)) return {...p,rise:setter?.rise ?? 0};
+            const dead = cycle?.deadwood[i];
+            if (setter && !setter.clear && dead?.fall && (setter.sweep === null || screenY(dead.y) > 66 + setter.sweep*37))
+                return {...dead,rise:0,sweeping:true};
+            return null;
+        });
         ctx.save();ctx.beginPath();ctx.rect(36,54,76,205);ctx.clip();
         for (let i = rack.length-1; i >= 0; i--) {
-            const p = rack[i]; if (!p || p.fall > 42) continue;
+            const p = rack[i]; if (!p || (p.fall > 42 && !p.sweeping)) continue;
             const pose = Math.min(4,Math.floor((p.fall || 0)/3));
             const x = screenX(p.x), y = screenY(p.y);
             ctx.fillStyle = '#66484a';ctx.fillRect(x-3,y-1,7,2);
-            sprite(0,pose,x,y-6+(pose ? 2 : 0),p.dir < 0);
+            sprite(0,pose,x,y-6+(pose ? 2 : 0)-(p.rise || 0),p.dir < 0);
         }
         const ball = frame?.ball ?? {x:0,y:rules.startY};
         if (!frame && mine() && ['aim','charge'].includes(phase)) {
@@ -223,6 +247,13 @@
             }
         }
         ctx.restore();
+        const deck = setter?.table ?? 0;
+        if (setter?.sweep != null) {
+            const y = Math.round(66 + setter.sweep*37);
+            ctx.drawImage(machine,0,48,59,9,44,y,59,9);
+        }
+        ctx.drawImage(machine,0,34,59,9,44,55 + deck,59,9);
+        ctx.drawImage(machine,0,57,59,12,44,48,59,12);
         if (phase === 'charge') {
             const power = attempt.power ?? 0;
             cursor.style.left = power + '%';
@@ -234,7 +265,7 @@
         requestAnimationFrame(draw);
     }
     try {
-        const [context] = await Promise.all([guest.connect({standaloneAvatar:false}),art.decode(),pieces.decode()]);
+        const [context] = await Promise.all([guest.connect({standaloneAvatar:false}),art.decode(),pieces.decode(),machine.decode()]);
         id('scores').hidden = !context.globalScores;
         if (window.parent === window) {
             id('modes').hidden = true; id('status').textContent = 'Visit lane one in the Nexus Arcade';
