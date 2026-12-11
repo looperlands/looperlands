@@ -270,6 +270,7 @@ module.exports = World = cls.Class.extend({
                 area.offset = a.offset;
                 area.delay = a.delay;
                 self.triggerAreas[a.id] = area;
+                if (a.minigame === 'bowling') self.bowling = new (require('../apps/bowling'))(self, a);
                 if (a.minigame === 'darts') self.darts = new (require('../apps/darts').DartsRoom)(self, a);
             });
 
@@ -312,6 +313,7 @@ module.exports = World = cls.Class.extend({
         var updateCount = 0;
 
         setInterval(function () {
+            self.bowling?.tick();
             self.darts?.tick();
             if (self.getPlayerCount() < 1) {
                 return;
@@ -597,6 +599,7 @@ module.exports = World = cls.Class.extend({
     },
 
     removePlayer: function (player) {
+        this.bowling?.forget(player);
         this.pianoRoom?.forget(player);
         this.server.cache.del(player.sessionId);
         if (player.group) player.broadcast(player.despawn());

@@ -1,5 +1,5 @@
 
-define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds'], function (Area, MusicPlayer, AmbientConfig, Soundscape, FishingSounds) {
+define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', 'bowling-clatter'], function (Area, MusicPlayer, AmbientConfig, Soundscape, FishingSounds, bowlingClatter) {
 
     // At full sliders, reproduce the reference mix without changing spatial attenuation.
     const BASE_MIX = Object.freeze({music: .13, sound: .09, ambient: .88});
@@ -159,6 +159,13 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds'], 
             this.soundscape.playCue(FishingSounds[name], AmbientConfig.spatial({
                 x: source.gridX, y: source.gridY, radius: 9, volume: 1
             }, this.listenerPosition()));
+        },
+
+        playBowlingImpact: function ({source, count}) {
+            const g = this.game;
+            if (!this.enabled || !g.started || g.isStopped || g.disconnected || g.player?.isDead || g.map?.mapId !== 'duckville') return;
+            const position = AmbientConfig.spatial(source, this.listenerPosition());
+            if (position.gain > 0) this.soundscape.playCue(bowlingClatter(count), position);
         },
 
         playToolImpact: function (material, x, y) {

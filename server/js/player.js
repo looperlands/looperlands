@@ -130,6 +130,7 @@ module.exports = Player = Character.extend({
 
         if (self.server?.pianoRoom?.isSeated(self) &&
             [Types.Messages.AGGRO, Types.Messages.ATTACK, Types.Messages.HIT, Types.Messages.SHOOT, Types.Messages.HURT].includes(action)) return;
+        if (action === Types.Messages.BOWLING) return self.server.bowling?.command(self, ...message.slice(1));
         if (action === Types.Messages.PIANO) return self.server.pianoRoom?.command(self, message[1], message[2]);
         if (action === Types.Messages.TURTLE_SURF) return TurtleSurfer.command(self, message[1], platformClient);
         if (action === Types.Messages.DARTS) {

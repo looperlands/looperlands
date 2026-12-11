@@ -22,7 +22,9 @@ function main() {
         var options = { mode: mode || "server" },
             map = processMap(json, options);
         
-        var jsonMap = JSON.stringify(map); // Save the processed map object as JSON data
+        // Both normal export destinations consume the same compact lane placement.
+        const isBowlingMap = /^world_(client_duckville|server_duckville\.json)$/.test(path.basename(destination));
+        var jsonMap = JSON.stringify(isBowlingMap ? require('./bowlinglanetrigger')(map) : map); // Save the processed map object as JSON data
         
         if(mode === "client") {
             // map in a .json file for ajax loading

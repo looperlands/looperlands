@@ -7455,6 +7455,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     self.beachWaves.receive(state);
                 };
                 this.client.surfState = (id, state) => self.turtleSurfer?.receive(id, state);
+                this.client.bowlingEvent = event => {
+                    if (event.type === 'impact') self.audioManager?.playBowlingImpact(event);
+                    else self.arcadeSession?.receiveBowling?.(event);
+                };
                 this.client.dartsState = state => {
                     if (!state.floor) return self.arcadeSession?.receiveDarts?.(state);
                     if (!self.dartsBoard) return;
@@ -10223,7 +10227,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             self.showNotification(error.message || 'The arcade could not load. Please try again.');
                             rearm();
                         });
-                        const titles = {luckyfunkz: 'Lucky Funkz', turtlesurfer: 'Turtle Surfer', spaceowls: 'Space Owls', ufochase: 'Duckville UFO Chase', penguinglide: 'Penguin Glide', pocketpool: 'Pocket Pool', piano: 'Nexus Grand', darts: 'Nexus Darts',
+                        const titles = {luckyfunkz: 'Lucky Funkz', turtlesurfer: 'Turtle Surfer', spaceowls: 'Space Owls', ufochase: 'Duckville UFO Chase', penguinglide: 'Penguin Glide', pocketpool: 'Pocket Pool', piano: 'Nexus Grand', bowling: 'Nexus Bowling', darts: 'Nexus Darts',
                             'pinball.dragonforge': 'Dragonforge', 'pinball.lunaria-orbit': 'Lunaria Orbit', 'pinball.nexus-undertow': 'Nexus Undertow'};
                         prompt.attr('title', 'Play ' + (titles[trigger.minigame] || 'minigame'))
                             .addClass('active').one('click', launch);
