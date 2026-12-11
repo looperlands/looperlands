@@ -10,8 +10,7 @@ class BowlingLane {
         this.area = area;
         this.clock = clock;
         this.chat = new TableChat(clock);
-        this.scene = world.map.getSceneAt(area.x, area.y);
-        const {w = 0, h = 0} = this.scene || {};
+        const {w = 0, h = 0} = world.map.getSceneAt(area.x, area.y) || {};
         this.source = {x:area.x + .5, y:area.y - 5, radius:Math.hypot(w, h) + 12, volume:.85};
         this.seats = [];
         this.revision = 0;
@@ -81,10 +80,12 @@ class BowlingLane {
         if (this.ranked === ranked && this.present(player)) this.send(player, {type:'score-status', revision, status});
     }
     spectatorCue(event) {
-        if (!this.scene) return;
+        // Map authoring can replace scene objects without recreating the lane.
+        const scene = this.world.map.getSceneAt(this.area.x, this.area.y);
+        if (!scene) return;
         for (const player of Object.values(this.world.players)) {
             if (this.seats.includes(player) || player.isDead || player.disconnected || player.isBot() ||
-                this.world.map.getSceneAt(player.x, player.y) !== this.scene) continue;
+                this.world.map.getSceneAt(player.x, player.y) !== scene) continue;
             this.send(player, {...event, source:this.source});
         }
     }
