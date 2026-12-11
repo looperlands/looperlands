@@ -52,3 +52,31 @@ test('the longer approach gives the same release more time and lateral travel be
     expect(atOldStart).toBeGreaterThan(7);
     expect(frames[atHeadPin].ball.x).toBeGreaterThan(15);
 });
+
+test.each([-100,0,100])('stance %i enters the exact release and is immutable after aim lock', value => {
+    const timed = timing.create();
+    timed.reset(0);
+    timed.setPosition(value);
+    timed.tick(650);
+    expect(timed.press(660)).toEqual({kind:'aim'});
+    expect(timed.setPosition(-value)).toBe(false);
+    timed.tick(1360);
+    const release = timed.press(1370).release;
+    expect(release.position).toBe(value);
+    expect(rules.simulate(rules.fullRack, release, true).frames[0].ball.x).toBe(rules.startX(value));
+    expect(timed.setPosition(35)).toBe(false);
+    timed.reset(10000);
+    expect(timed.position).toBe(0);
+});
+
+test('a sideways drag stays in the starting limits and filters nonfinite input', () => {
+    const timed = timing.create();
+    timed.reset(0);
+    expect(timed.setPosition(NaN)).toBe(false);
+    expect(timed.setPosition(104)).toBe(true);
+    expect(timed.position).toBe(rules.maxPosition);
+    timed.setPosition(-700);
+    expect(timed.position).toBe(-rules.maxPosition);
+    timed.setPosition(3.1);
+    expect(timed.position).toBe(3);
+});

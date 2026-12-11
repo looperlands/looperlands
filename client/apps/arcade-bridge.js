@@ -15,7 +15,7 @@ window.LooperArcadeGuest = (() => {
         return [...document.querySelectorAll('button, a, input, select')].filter(node => node.getClientRects().length && !node.disabled && node.tabIndex >= 0);
     }
     let scoreStatusHandler;
-    let bowlingHandler;
+    let bowlingHandler, bowlingAvatarHandler;
     let dartsHandler;
     let chessHandler, chessPortraitHandler;
     window.addEventListener('message', event => {
@@ -24,6 +24,7 @@ window.LooperArcadeGuest = (() => {
         if (event.data.type === 'chess') chessHandler?.(event.data.state);
         if (event.data.type === 'chess-portrait') chessPortraitHandler?.(event.data);
         if (event.data.type === 'bowling') bowlingHandler?.(event.data.state);
+        if (event.data.type === 'bowling-avatar') bowlingAvatarHandler?.(event.data);
         if (event.data.type === 'darts') dartsHandler?.(event.data.state, event.data.avatar);
         if (event.data.type !== 'focus-entry') return;
         const controls = focusableControls();
@@ -57,7 +58,7 @@ window.LooperArcadeGuest = (() => {
         });
     }
     return {connect, send, close, onScoreStatus(handler) { scoreStatusHandler = handler; },
-        onBowling(handler) { bowlingHandler = handler; },
+        onBowling(handler) { bowlingHandler = handler; }, onBowlingAvatar(handler) { bowlingAvatarHandler = handler; },
         onDarts(handler) { dartsHandler = handler; }, onChess(handler) { chessHandler = handler; },
         onChessPortrait(handler) { chessPortraitHandler = handler; }};
 })();

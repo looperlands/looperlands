@@ -8,6 +8,8 @@
     const fullRack = 1023;
     const stepMs = 16;
     const startY = 222;
+    const maxPosition = 100;
+    const startX = position => position * .25;
     const aimSlope = .0017;
     const pins = [];
     for (let row = 0; row < 4; row++) {
@@ -16,7 +18,7 @@
     function simulate(mask, release, animate = false) {
         const bodies = pins.map((pin, i) => ({...pin, vx:0, vy:0, hit:-1, present:!!(mask & (1 << i))}));
         const speed = 1 + release.power * .0185;
-        const ball = {x:release.position * .25, y:startY, vx:release.angle * aimSlope * speed, vy:-speed};
+        const ball = {x:startX(release.position), y:startY, vx:release.angle * aimSlope * speed, vy:-speed};
         let gutter = false, remaining = mask, firstHit = null;
         const frames = [];
         function knock(i, vx, vy, step) {
@@ -111,5 +113,5 @@
         }
         return totals;
     }
-    return {fullRack, stepMs, startY, aimSlope, pins, simulate, create, record, count, scores};
+    return {fullRack, stepMs, startY, startX, maxPosition, aimSlope, pins, simulate, create, record, count, scores};
 });

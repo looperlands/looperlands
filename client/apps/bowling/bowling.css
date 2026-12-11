@@ -26,6 +26,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-o
 .hall-hint,#hint{color:#ead0b4;font:15px/1.08 Advocut,monospace;margin:5px 0 0}
 .hall-hint{flex-basis:100%}
 #leave{font-size:12px;padding:4px 7px;margin-top:8px;min-height:33px}
+.stance{display:grid;gap:1px;margin-top:5px}
+.stance input{margin:0;width:100%;height:30px;accent-color:var(--cyan);cursor:ew-resize;touch-action:pan-y}
+.stance input:disabled{opacity:.55;cursor:default}
 #power-stage{margin-top:8px;font:13px/1.1 GraphicPixel,monospace;color:#f6cb92}
 .timing-track{position:relative;height:12px;border:1px solid #986d7d;background:#13121c;margin-top:3px}
 .timing-zone{position:absolute;left:72%;width:18%;inset-block:0;background:#a17639}

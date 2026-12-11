@@ -262,3 +262,35 @@ test('solo results appear in real standings, while browser submissions are rejec
         expect((await request('put ' + base + '/runs/:runId')).code).toBe(403);
     } finally { rmSync(dataDir, {recursive:true, force:true}); }
 });
+
+test('stance is authoritative across two seats without sharing account data or accepting steering', () => {
+    const {lane,a,b,advance} = fixture();
+    a.nftId = b.nftId = 'not-for-cabinet';
+    a.walletId = b.walletId = 'private-wallet';
+    lane.command(a,'versus');
+    lane.command(b,'versus');
+    expect(a.events.at(-1).actors).toEqual([a.id,b.id]);
+    expect(b.events.at(-1).actors).toEqual([a.id,b.id]);
+    expect(JSON.stringify(a.events)).not.toMatch(/not-for-cabinet|private-wallet/);
+    let revision = lane.revision;
+    lane.command(b,'roll',revision,100,0,80); // Waiting player cannot start another shot.
+    lane.command(a,'roll',revision,101,0,80);
+    expect(lane.shot).toBeFalsy();
+    lane.command(a,'roll',revision,-100,0,80);
+    const left = a.events.at(-1);
+    expect(b.events.at(-1)).toEqual(left);
+    expect(rules.simulate(left.mask,left.release,true).frames[0].ball.x).toBe(-25);
+    lane.command(a,'steer',lane.revision,100,0,80);
+    expect(a.events.at(-1)).toEqual(left);
+    advance(10000);
+    if (lane.game.turn === 0) {
+        lane.command(a,'roll',lane.revision,0,90,75);
+        advance(10000);
+    }
+    expect(lane.game.turn).toBe(1);
+    revision = lane.revision;
+    lane.command(b,'roll',revision,100,0,80);
+    const right = a.events.at(-1);
+    expect(right).toEqual(b.events.at(-1));
+    expect(rules.simulate(right.mask,right.release,true).frames[0].ball.x).toBe(25);
+});

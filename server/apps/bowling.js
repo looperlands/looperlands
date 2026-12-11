@@ -30,7 +30,8 @@ class BowlingLane {
     publish() {
         this.seats.forEach((p, seat) => this.send(p, {type:'table', seat, revision:this.revision,
             game:this.game, scoreStatus:this.game?.done && this.game.cards.length === 1 ?
-                (this.ranked ? 'saving' : 'unranked') : undefined, chatScope:this.chat.scope(this.chatPlayers()), names:this.seats.map(player => player.name)}));
+                (this.ranked ? 'saving' : 'unranked') : undefined, chatScope:this.chat.scope(this.chatPlayers()), names:this.seats.map(player => player.name),
+            actors:this.seats.map(player => player.id)}));
     }
     forget(player, reason = 'left') {
         if (!this.seats.includes(player)) return;
@@ -59,7 +60,7 @@ class BowlingLane {
         }
         if (action !== 'roll' || !this.game || this.game.done || this.shot || this.seats[this.game.turn] !== player ||
             revision !== this.revision || ![position,angle,power].every(Number.isInteger) ||
-            Math.abs(position) > 100 || Math.abs(angle) > 100 || power < 0 || power > 100) return;
+            Math.abs(position) > Rules.maxPosition || Math.abs(angle) > 100 || power < 0 || power > 100) return;
         const release = {position, angle, power};
         const outcome = Rules.simulate(this.game.mask, release);
         this.shot = {outcome, started:now, sounded:false};
