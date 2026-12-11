@@ -2,6 +2,8 @@ const {randomUUID} = require('crypto');
 const {performance} = require('perf_hooks');
 const {songs, Keys, scoreBoard, minPitch, maxPitch} = require('../../shared/js/piano');
 const Performance = require('../../shared/js/piano-performance');
+const {modes, allowsVariants, chartFor, scoreScale} = require('../../shared/js/piano-difficulty');
+const rankedActions = new Map([['ranked-song', 'normal'], ['ranked-beginner', 'beginner'], ['ranked-expert', 'expert']]);
 const Types = require('../../shared/js/gametypes');
 const MAX_SCORE_SYNC_DELAY = 175;
 
@@ -27,7 +29,8 @@ class PianoRoom {
     }
     snapshot(player, now) {
         this.send(player, 'sync', {own: player === this.owner, mode: this.mode, song: this.song,
-            elapsed: now - this.origin, ...(player === this.owner && this.ranked ? {ranked: true} : {}), notes: Array.from(this.keys.notes.values(), n => ({pitch: n.pitch, at: n.at}))});
+            elapsed: now - this.origin, ...(player === this.owner && this.ranked ? {ranked: true} : {}),
+            ...(this.ranked && this.ranked.difficulty !== 'normal' ? {difficulty: this.ranked.difficulty} : {}), notes: Array.from(this.keys.notes.values(), n => ({pitch: n.pitch, at: n.at}))});
     }
     syncAudience(now, refresh = false) {
         for (const p of Object.values(this.world.players)) {
@@ -52,7 +55,7 @@ class PianoRoom {
         this.owner = player;
         this.limitFrom = now; this.presses = 0;
         this.waitUntil = this.queue.size ? now + 90000 : 0;
-        this.send(player, 'seat', {canRank: !!player.nftId});
+        this.send(player, 'seat', {canRank: !!player.nftId, chartVariants: true});
         this.start('idle', -1, now);
         if (this.waitUntil) this.send(player, 'waiting', {remaining: 90000});
     }
@@ -108,33 +111,36 @@ class PianoRoom {
         const owner = this.owner, ranked = this.ranked;
         this.ranked = null;
         if (!ranked) { this.send(owner, 'finished'); return; }
-        const {id, nftId, platform, judge, board} = ranked;
+        const {id, nftId, platform, judge, board, difficulty, scale} = ranked;
         judge.advance(now - this.origin - (ranked.delay ?? 0));
-        const {score, accuracy, best, earned, maximum, streak, groups} = judge;
-        this.send(owner, 'finished', {id, board, score, accuracy, best,
+        const {accuracy, best, earned, maximum, streak, groups} = judge;
+        const score = Math.round(judge.score * scale);
+        this.send(owner, 'finished', {id, board, difficulty, score, accuracy, best,
             perfect: earned === maximum, fullCombo: streak === groups.size});
         if (!score) {
             this.send(owner, 'score-result', {id, status: 'empty'});
             return;
         }
         const report = status => { if (!owner.disconnected) this.send(owner, 'score-result', {id, status}); };
-        Promise.resolve().then(() => platform.recordMinigameScore(board, id, nftId, score))
+        Promise.resolve().then(() => platform.recordMinigameScore(board, id, nftId, score, undefined, {difficulty}))
             .then(receipt => report(receipt?.accepted === true ? 'saved' : 'unavailable'), () => report('unavailable'));
     }
-    startRanked(player, index, now, platform) {
+    startRanked(player, index, now, platform, difficulty) {
+        if (difficulty !== 'normal' && !allowsVariants(songs[index])) return;
         if (!player.nftId || typeof platform?.recordMinigameScore !== 'function') {
             this.start('song', index, now);
             return;
         }
         this.start('song', index, now, {id: randomUUID(), nftId: player.nftId, platform, board: scoreBoard(index),
-            judge: new Performance(songs[index], undefined, true), lanes: new Map(), started: now});
+            difficulty, scale: scoreScale(songs[index], difficulty),
+            judge: new Performance(chartFor(songs[index], difficulty), undefined, true), lanes: new Map(), started: now});
     }
     canPress(now) {
         if (now - this.limitFrom >= 1000) { this.limitFrom = now; this.presses = 0; }
         return ++this.presses <= 40;
     }
     playRanked(action, lane, now, at, sound) {
-        if (!Number.isInteger(lane) || lane < 0 || lane > 3) return;
+        if (!Number.isInteger(lane) || lane < 0 || lane >= modes[this.ranked.difficulty].lanes) return;
         const {judge, lanes} = this.ranked;
         if (!['lane-up', 'lane-down'].includes(action)) return;
         this.ranked.delay ??= 0;
@@ -185,7 +191,8 @@ class PianoRoom {
             if (action === 'free') this.start('free', -1, now);
             else if (Number.isInteger(value) && songs[value]) {
                 if (action === 'song') this.start('song', value, now);
-                if (action === 'ranked-song') this.startRanked(player, value, now, platform);
+                const difficulty = rankedActions.get(action);
+                if (difficulty) this.startRanked(player, value, now, platform, difficulty);
             }
             return;
         }

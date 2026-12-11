@@ -95,8 +95,8 @@ class LocalPlatformClient {
         });
     }
 
-    async recordMinigameScore(boardId, runId, nftId, value, playerWallet) {
-        return this.change(state => require('./localminigamescores').record(this, state, boardId, runId, nftId, value, playerWallet));
+    async recordMinigameScore(boardId, runId, nftId, value, playerWallet, metadata) {
+        return this.change(state => require('./localminigamescores').record(this, state, boardId, runId, nftId, value, playerWallet, metadata));
     }
 
     async getMinigameScores(boardId, nftId) {

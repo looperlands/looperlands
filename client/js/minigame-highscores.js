@@ -22,17 +22,21 @@
         return el;
     }
 
-    function scoreText(value, board) {
+    function scoreText(value, board, difficulty) {
+        const label = {beginner: 'Beginner', normal: 'Normal', expert: 'Expert'};
         const amount = (value / (board.scale || 1)).toLocaleString(undefined, {maximumFractionDigits: 3});
         const unit = value === 1 && board.singularUnit ? board.singularUnit : board.unit;
-        return unit === '×' ? amount + '×' : amount + ' ' + unit;
+        const score = unit === '×' ? amount + '×' : amount + ' ' + unit;
+        return Object.hasOwn(label, difficulty) ? score + ' · ' + label[difficulty] : score;
     }
 
-    function render(body, {board, personalBest, entries}) {
+    function render(body, {board, personalBest, entries}, boardId) {
+        const showDifficulty = /^piano[.]song-(?:0|[1-9][0-9]*)-v1$/.test(boardId);
+        const displayScore = entry => scoreText(entry.value, board, showDifficulty ? entry.difficulty : undefined);
         body.replaceChildren(node('h3', board.name), node('p', board.metric, 'll-score-metric'),
             node('small', board.source === 'replay' ? 'New runs verified by server' : board.source === 'client' ? 'Client-reported' : 'Server-scored'));
         body.append(node('p', personalBest
-            ? 'Personal best · #' + personalBest.rank + ' · ' + scoreText(personalBest.value, board)
+            ? 'Personal best · #' + personalBest.rank + ' · ' + displayScore(personalBest)
             : 'Complete a ranked run to set your personal best.', 'll-score-best'));
         if (!entries.length) {
             body.append(node('p', 'No scores yet.'));
@@ -46,7 +50,7 @@
             const row = rows.insertRow();
             if (entry.isMe) row.className = 'll-score-you';
             row.append(node('td', '#' + entry.rank), node('td', entry.name + (entry.isMe ? ' (you)' : '')),
-                node('td', scoreText(entry.value, board)));
+                node('td', displayScore(entry)));
         }
         body.append(table);
     }
@@ -77,7 +81,7 @@
         dialog.showModal();
         try {
             const data = await request(endpoint(boardId));
-            if (dialog.open) render(body, data);
+            if (dialog.open) render(body, data, boardId);
         } catch {
             if (!dialog.open) return;
             body.replaceChildren(node('p', 'Scores are temporarily unavailable.'));

@@ -4,7 +4,7 @@ The grand is in the southeast corner of the Duckville Nexus Arcade bowling loung
 
 ## Play a song
 
-Choose from 22 short arrangements. Play the melody while the sampled grand provides the accompaniment. Easy songs use only **D** and **F**, with at least 800 ms between notes.
+Choose from 23 arrangements. Play the melody while the sampled grand provides the accompaniment. Easy songs use only **D** and **F**, with at least 800 ms between notes.
 
 **Games** opens first. Start with Zelda’s Lullaby for a two-key introduction. Select The Legend of Zelda for the original overworld theme.
 
@@ -31,7 +31,7 @@ Choose from 22 short arrangements. Play the melody while the sampled grand provi
 | Turkish March | Wolfgang Amadeus Mozart | Advanced | 41 seconds |
 | The Entertainer | Scott Joplin | Advanced | 38 seconds |
 
-**Originals** contains the seven songs written for the lounge.
+**Originals** contains the eight songs written for the lounge.
 
 | Song | Pace | Part |
 | --- | --- | --- |
@@ -42,8 +42,15 @@ Choose from 22 short arrangements. Play the melody while the sampled grand provi
 | Paper Lanterns | 88 BPM, 41 seconds | A minor-key waltz with overlapping holds |
 | Neon Rag | 100 BPM, 38 seconds | Swung offbeats and two-note chords |
 | Rooftop Samba | 96 BPM, 40 seconds | Syncopated phrases and two-key chords |
+| Avondlicht | 90 BPM, 64 seconds plus the final decay | A D-minor motif, lighter interlude, and a denser chord-and-hold finale |
 
 Use **D F J K** or tap the four ivory keys as the pitch markers reach the brass line. The set list lets you change the keyboard bindings. The count-in is private. Skipping a note leaves a rest. Pressing an active lane early or late still plays the nearest pitch in that lane for the room. An out-of-window press earns no points and an early tap leaves the note available for a timed hit. Ranked song hits score 100 at the center of the timing window, falling to 80 at the Perfect boundary and 60 at the Good boundary. Completed holds earn another 100. Ten, twenty and thirty consecutive groups increase the next group's multiplier. Accuracy uses base points. The end card shows the server score, accuracy and longest streak. **Global highscores** opens the board for the selected or just-finished arrangement. Each arrangement has its own board; only a completed performance with a positive score is saved. The server judges lane presses and releases against its clock, not a submitted total or client timestamp. One bounded round-trip estimate during count-in accounts for input delay. Live feedback is local and can differ slightly from the final score if network delay varies. Free play remains unranked.
+
+### Difficulty for original songs
+
+In **Originals**, choose **Beginner**, **Normal**, or **Expert**. Beginner uses two keys and spaces the required notes; the piano automatically plays omitted melody notes at their original timestamps. Normal is the original chart, score and keyboard layout (some existing arrangements use only two of those lanes). Expert maps the same notes across six pitch-band keys, with separate lanes for simultaneous or overlapping notes. All three keep the original accompaniment, tempo, and song length. The other song collections are unchanged. Avondlicht follows the approved listen-through arrangement, including bass from the second measure and no arpeggio after the final chord. The standalone prototype’s reactive bass and stricter release grading are not part of the ranked game.
+
+The modes share **one global board per arrangement**. Normal scores keep the exact existing point values and board ID. Beginner’s perfect ceiling is 80% of that song’s Normal maximum, and Expert’s is 120%. The server still judges timing, holds, and streaks; a precise Beginner run can beat a sloppy Expert run. The recap shows the played difficulty. With the optional Platform difficulty field deployed, the in-game global score panel shows the difficulty of the run that set each personal best. Earlier scores remain valid and show no difficulty. This does not change board IDs or scores; deploy the supporting Platform migration/API before the game server that sends the field.
 
 ## Free play
 

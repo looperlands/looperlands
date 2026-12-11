@@ -1,23 +1,27 @@
 // The mapmaker's offline platform uses its existing transactional JSON save.
-const {boards, acceptsScore} = require('./minigameboards');
+const {boards, acceptsScore, acceptsScoreDifficulty} = require('./minigameboards');
 const {creditPinballRecord, walletKey} = require('./localpointsstore');
 
-function record(client, state, boardId, runId, nftId, value, playerWallet) {
+function record(client, state, boardId, runId, nftId, value, playerWallet, {difficulty} = {}) {
     const board = boards.get(boardId);
-    if (!acceptsScore(board, value) || !/^[0-9a-f-]{36}$/i.test(runId)) throw new Error('Invalid minigame result');
+    if (!acceptsScore(board, value) || !acceptsScoreDifficulty(boardId, board, difficulty) || !/^[0-9a-f-]{36}$/i.test(runId)) {
+        throw new Error('Invalid minigame result');
+    }
     state.minigameScores ||= {};
     const runs = state.minigameScores[boardId] ||= {};
     const pinball = board.source === 'replay' && boardId.startsWith('pinball.');
     const wallet = pinball && playerWallet ? walletKey(playerWallet) : null;
     const previous = runs[runId];
     if (previous) {
-        if (previous.nftId !== nftId || previous.value !== value || (previous.playerWallet && previous.playerWallet !== wallet)) {
+        if (previous.nftId !== nftId || previous.value !== value || previous.difficulty !== difficulty ||
+            (previous.playerWallet && previous.playerWallet !== wallet)) {
             throw Object.assign(new Error('Conflicting minigame result'), {response: {status: 409}});
         }
         return pinball ? {accepted: true, pointsAwarded: previous.pointsAwarded || 0} : {accepted: true};
     }
 
     const run = {nftId, value, achieved: Date.now()};
+    if (difficulty !== undefined) run.difficulty = difficulty;
     if (pinball) {
         // Runs are saved in acceptance order. Matching the leader never transfers the record.
         let leader;
@@ -43,7 +47,9 @@ function standings(state, boardId, nftId) {
         seen.add(run.nftId);
         const previous = best[best.length - 1];
         const rank = previous?.value === run.value ? previous.rank : best.length + 1;
-        best.push({name: run.nftId, rank, value: run.value, isMe: run.nftId === nftId});
+        const result = {name: run.nftId, rank, value: run.value, isMe: run.nftId === nftId};
+        if (run.difficulty !== undefined && acceptsScoreDifficulty(boardId, boards.get(boardId), run.difficulty)) result.difficulty = run.difficulty;
+        best.push(result);
     }
     return {entries: best.slice(0, 10), personalBest: best.find(row => row.isMe) || null};
 }

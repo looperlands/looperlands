@@ -1,7 +1,7 @@
-define(['../../shared/js/piano', '../../shared/js/piano-performance', 'infomanager'], function ({songs, pitchName, scoreBoard}, Performance, InfoManager) {
+define(['../../shared/js/piano', '../../shared/js/piano-performance', '../../shared/js/piano-difficulty', 'infomanager'], function ({songs, pitchName, scoreBoard}, Performance, Difficulty, InfoManager) {
     const freeCodes = ['KeyA','KeyW','KeyS','KeyE','KeyD','KeyF','KeyT','KeyG','KeyY','KeyH','KeyU','KeyJ','KeyK'];
     const natural = [0,2,4,5,7,9,11];
-    const colors = ['#b2dcbe','#edc47f','#aacae9','#d9afcd'];
+    const colors = ['#b2dcbe','#edc47f','#aacae9','#d9afcd','#bfdae3','#e5b7a2'];
     const levels = ['Easy', 'Intermediate', 'Advanced'];
     const setList = [...songs].sort((a,b) => levels.indexOf(a.level) - levels.indexOf(b.level));
     const collections = [
@@ -19,6 +19,9 @@ define(['../../shared/js/piano', '../../shared/js/piano-performance', 'infomanag
             <div class="ng-book"><div class="ng-heading"><small>Tonight’s set</small><span>${songs.length} arrangements</span></div>
                 <div class="ng-collections" role="group" aria-label="Song collection"></div>
                 <div class="ng-tracks" role="group" aria-label="Song selection"></div>
+                <label class="ng-difficulty" hidden>Difficulty <select data-act="difficulty" aria-label="Song difficulty">
+                    <option value="beginner">Beginner · 2 keys</option><option value="normal" selected>Normal · original chart</option>
+                    <option value="expert">Expert · 6 keys</option></select></label>
                 <div class="ng-actions"><button type="button" data-act="song" class="ng-primary">Play this song</button>
                 <button type="button" data-act="free">Free play</button></div>
                 <div class="ng-actions"><button type="button" data-act="track-scores" hidden>Global highscores</button></div>
@@ -78,12 +81,11 @@ define(['../../shared/js/piano', '../../shared/js/piano-performance', 'infomanag
             });
             this.showCollection(0);
             for (let i=0; i<4; i++) {
-                const col = document.createElement('div'), key = button(this.bindings[i].slice(3), 'Play lane ' + (i+1));
-                col.style.setProperty('--lane', colors[i]); key.style.setProperty('--lane', colors[i]); key.dataset.lane = i;
-                const binding = button(this.bindings[i].slice(3), 'Change key for lane '+(i+1)); binding.dataset.bind = i;
+                const binding = button(this.bindings[i].slice(3), 'Change normal key for lane '+(i+1));
+                binding.dataset.bind = i;
                 this.find('.ng-bind div').append(binding);
-                this.find('.ng-columns').append(col); this.find('.ng-lanekeys').append(key);
             }
+            this.buildLanes('normal');
             this.enableMenu(false);
             this.status('Taking the bench…');
             this.listen(d, 'click', e => this.click(e));
@@ -128,13 +130,14 @@ define(['../../shared/js/piano', '../../shared/js/piano-performance', 'infomanag
             this.selection = index;
             for (const b of this.dialog.querySelectorAll('[data-song]')) b.setAttribute('aria-pressed', Number(b.dataset.song) === index);
             const {composer, description} = songs[index];
+            this.find('.ng-difficulty').hidden = !(this.seated && this.canRank && this.chartVariants && Difficulty.allowsVariants(songs[index]));
             this.status(composer ? composer + ' · ' + description : description);
         }
         enableMenu(enabled) {
-            for (const act of ['song','free']) this.find('[data-act="'+act+'"]').disabled = !enabled;
+            for (const act of ['song','free','difficulty']) this.find('[data-act="'+act+'"]').disabled = !enabled;
         }
-        seat(canRank) {
-            this.seated = true; this.canRank = !!canRank;
+        seat(canRank, chartVariants) {
+            this.seated = true; this.canRank = !!canRank; this.chartVariants = !!chartVariants;
             this.find('[data-act="track-scores"]').hidden = !this.canRank;
             this.find('[data-act="song"]').textContent = this.canRank ? 'Play ranked song' : 'Play this song';
             this.enableMenu(true); this.show('menu'); this.select(this.selection);
@@ -176,7 +179,11 @@ define(['../../shared/js/piano', '../../shared/js/piano-performance', 'infomanag
             case 'exit': this.close(); break;
             case 'song': case 'free':
                 if (this.seated) {
-                    const action = b.dataset.act === 'song' && this.canRank ? 'ranked-song' : b.dataset.act;
+                    let action = b.dataset.act;
+                    if (action === 'song' && this.canRank) {
+                        const difficulty = this.find('.ng-difficulty').hidden ? 'normal' : this.find('[data-act="difficulty"]').value;
+                        action = difficulty === 'beginner' ? 'ranked-beginner' : difficulty === 'expert' ? 'ranked-expert' : 'ranked-song';
+                    }
                     this.enableMenu(false); this.piano.command(action, this.selection);
                 } break;
             case 'track-scores': this.openScores(scoreBoard(this.selection)); break;
@@ -188,7 +195,7 @@ define(['../../shared/js/piano', '../../shared/js/piano-performance', 'infomanag
             case 'upper': this.shift(12); break;
             }
         }
-        sync(mode, index, ranked) {
+        sync(mode, index, ranked, difficulty = 'normal') {
             this.changeKey = null; this.resetInputs(); this.clearChart(); this.mode = mode;
             if (mode === 'idle') {
                 if (this.find('.ng-recap').hidden) { this.show('menu'); this.select(this.selection); }
@@ -198,12 +205,16 @@ define(['../../shared/js/piano', '../../shared/js/piano-performance', 'infomanag
             this.find('.ng-chart').hidden = mode !== 'song';
             this.find('.ng-free').hidden = mode !== 'free';
             if (mode === 'song') {
-                const song = songs[index]; this.performance = new Performance(song, event => this.feedback(event), ranked);
+                const source = songs[index];
+                this.scoreScale = ranked ? Difficulty.scoreScale(source, difficulty) : 1;
+                this.buildLanes(difficulty);
+                const song = Difficulty.chartFor(source, difficulty);
+                this.performance = new Performance(song, event => this.feedback(event), ranked);
                 this.find('.ng-name').textContent = song.title;
-                this.find('.ng-eyebrow').textContent = [song.source, song.level, song.bpm+' BPM'].filter(Boolean).join('  /  ');
+                this.find('.ng-eyebrow').textContent = [song.source, Difficulty.allowsVariants(source) && ranked ? Difficulty.modes[difficulty].label : song.level, song.bpm+' BPM'].filter(Boolean).join('  /  ');
                 const lanes = new Set(song.notes.map(note => note.lane));
                 for (const key of this.dialog.querySelectorAll('[data-lane]')) key.disabled = !lanes.has(Number(key.dataset.lane));
-                const letters = this.bindings.filter((_,lane) => lanes.has(lane)).map(code => code.slice(3));
+                const letters = this.songBindings.filter((_,lane) => lanes.has(lane)).map(code => code.slice(3));
                 this.status(letters.length === 2 ? 'Use '+letters.join(' and ')+' or tap the two lit keys at the brass line.' : 'Play '+letters.join(' ')+' at the brass line. Hold notes with tails.');
                 this.stats();
             } else {
@@ -222,6 +233,17 @@ define(['../../shared/js/piano', '../../shared/js/piano-performance', 'infomanag
             cancelAnimationFrame(this.raf); this.performance = null;
             this.tiles.forEach(tile => tile.remove()); this.tiles.clear();
             this.info.clear(); this.find('.ng-combat').replaceChildren(); this.find('.ng-count').textContent = '';
+        }
+        buildLanes(difficulty) {
+            this.songBindings = Difficulty.bindingsFor(this.bindings, difficulty);
+            this.dialog.style.setProperty('--ng-lanes', this.songBindings.length);
+            const columns = this.find('.ng-columns'), keys = this.find('.ng-lanekeys');
+            columns.replaceChildren(); keys.replaceChildren();
+            this.songBindings.forEach((code, i) => {
+                const col = document.createElement('div'), key = button(code.slice(3), 'Play lane ' + (i+1));
+                col.style.setProperty('--lane', colors[i]); key.style.setProperty('--lane', colors[i]); key.dataset.lane = i;
+                columns.append(col); keys.append(key);
+            });
         }
         buildKeys() {
             const bed = this.find('.ng-keybed'); bed.replaceChildren();
@@ -249,14 +271,15 @@ define(['../../shared/js/piano', '../../shared/js/piano-performance', 'infomanag
                 if (other !== -1) this.bindings[other] = this.bindings[i];
                 this.bindings[i] = e.code; this.changeKey = null;
                 this.bindings.forEach((code,lane) => {
-                    this.find('[data-bind="'+lane+'"]').textContent = this.find('[data-lane="'+lane+'"]').textContent = code.slice(3);
+                    this.find('[data-bind="'+lane+'"]').textContent = code.slice(3);
                 });
+                this.buildLanes('normal');
                 try { localStorage.setItem('nexusPianoKeys', JSON.stringify(this.bindings)); } catch (_) { /* Session binding still applies. */ }
                 this.select(this.selection); return;
             }
             if (!['song','free'].includes(this.mode)) return;
             if (e.code === 'Space' && e.target.tagName === 'BUTTON' && e.target.dataset.act) return;
-            const lane = this.bindings.indexOf(e.code), offset = freeCodes.indexOf(e.code);
+            const lane = this.songBindings.indexOf(e.code), offset = freeCodes.indexOf(e.code);
             if (this.mode === 'song' ? lane < 0 : offset < 0 && !['KeyZ','KeyX','Space'].includes(e.code)) return;
             e.preventDefault();
             if (e.repeat) return;
@@ -294,11 +317,12 @@ define(['../../shared/js/piano', '../../shared/js/piano-performance', 'infomanag
         }
         stats() {
             const p = this.performance;
-            for (const [key,value] of [['score',format(p.score)],['streak',p.streak],['mult',p.multiplier+'×']]) {
+            for (const [key,value] of [['score',format(Math.round(p.score * this.scoreScale))],['streak',p.streak],['mult',p.multiplier+'×']]) {
                 this.find('[data-stat="'+key+'"]').textContent = value;
             }
         }
-        feedback({grade, points, streak}) {
+        feedback({grade, points, streak, score}) {
+            points = Math.round(score * this.scoreScale) - Math.round((score - points) * this.scoreScale);
             this.stats();
             const color = points ? (grade === 'Perfect' ? '#ffe4a8' : '#c6e8cd') : '#e5aea6';
             this.info.addDamageInfo(grade + (points ? '  +' + points : ''), 0, 0, 'combo', 'keyboard', false,
@@ -355,7 +379,8 @@ define(['../../shared/js/piano', '../../shared/js/piano-performance', 'infomanag
             const {score, accuracy, best} = result.id ? result : p;
             this.resultId = result.id; this.resultBoard = result.board;
             this.find('.ng-recap h2').textContent = p.song.title;
-            this.find('.ng-summary').textContent = format(score) + ' points · ' + accuracy + '% accuracy · ' + best + ' best streak';
+            const difficulty = result.id && Difficulty.allowsVariants(p.song) ? Difficulty.modes[result.difficulty ?? 'normal'].label + ' · ' : '';
+            this.find('.ng-summary').textContent = difficulty + format(score) + ' points · ' + accuracy + '% accuracy · ' + best + ' best streak';
             this.find('.ng-ranking').textContent = this.resultId ? 'Saving your ranked score…' : '';
             const scores = this.find('[data-act="result-scores"]');
             scores.hidden = !this.resultBoard; scores.disabled = !!this.resultId;

@@ -1,4 +1,4 @@
-define(['../../shared/js/piano'], function ({songs}) {
+define(['../../shared/js/piano', '../../shared/js/piano-difficulty'], function ({songs}, Difficulty) {
     const samples = [[36,'C2'],[42,'Fs2'],[48,'C3'],[54,'Fs3'],[60,'C4'],[66,'Fs4'],[72,'C5'],[78,'Fs5'],[84,'C6']];
     const level = {lead: .78, bass: .45, chord: .19, brush: .024, click: .06};
     const listenerBuffer = 85;
@@ -28,11 +28,12 @@ define(['../../shared/js/piano'], function ({songs}) {
             return ctx;
         }
         get elapsed() { return this.clock() - this.origin; }
-        sync({mode, song, elapsed, notes, own}) {
+        sync({mode, song, elapsed, notes, own, difficulty}) {
             this.quiet();
             if (mode === 'idle') { if (own) this.prepare(); return; }
             this.origin = this.clock() - elapsed + (own ? 0 : listenerBuffer);
             this.song = mode === 'song' ? songs[song] : null;
+            this.backing = this.song && Difficulty.backingFor(this.song, difficulty);
             this.own = own;
             this.index = 0;
             this.nextCount = this.song && own ? -this.song.meter * 2 : 0;
@@ -53,8 +54,8 @@ define(['../../shared/js/piano'], function ({songs}) {
                 const at = this.nextCount++ * this.song.beat;
                 if (at >= time - 100) this.voice('click', 0, at, 55);
             }
-            while (this.index < this.song.backing.length && this.song.backing[this.index].at <= time + 120) {
-                const {at, pitch, duration, voice} = this.song.backing[this.index++];
+            while (this.index < this.backing.length && this.backing[this.index].at <= time + 120) {
+                const {at, pitch, duration, voice} = this.backing[this.index++];
                 if (at + duration > time) this.voice(voice, pitch, at, duration);
             }
         }

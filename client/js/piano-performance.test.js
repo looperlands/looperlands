@@ -98,3 +98,9 @@ test.each([[0, 100], [60, 90], [120, 80], [121, 79], [180, 70], [240, 60]])(
         }
     }
 );
+
+test('fractional beat clock roundoff does not cost a precision point', () => {
+    const p = new Performance({notes:[note(1)], good:240, perfect:120}, undefined, true);
+    p.strike(0, 1000 + 1e-10);
+    expect(p.score).toBe(100);
+});
