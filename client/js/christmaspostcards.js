@@ -311,7 +311,7 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff'], function (Art, ma
             this.memoryTransfer = new AbortController();
             this.memoryStatus.textContent = 'Opening Memories…';
             MemoryHandoff.share(window, () => this.encodeWorldPhoto(source),
-                message => { this.memoryStatus.textContent = message; }, this.memoryTransfer.signal);
+                message => { this.memoryStatus.textContent = message; }, this.memoryTransfer.signal, this.photo.place);
         }
 
         worldPhotoCanvas() {
