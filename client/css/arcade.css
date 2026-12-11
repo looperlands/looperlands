@@ -11,3 +11,19 @@
 @media (prefers-reduced-motion: reduce) { .ll-arcade-panel { animation: none; } }
 
 #minigame.ll-arcade-entering .ll-arcade-panel { animation: none; }
+
+/* Bowling is a zoom-in on the room, not another framed application. */
+#minigame.ll-arcade-open--bowling { background: #100e208f; padding: 0; }
+.ll-arcade-open--bowling .ll-arcade-panel {
+    width: 100%; height: 100%; border: 0; background: transparent; box-shadow: none;
+}
+.ll-arcade-open--bowling .ll-arcade-bar {
+    position: absolute; z-index: 3; inset: 8px 10px auto auto; padding: 0; border: 0;
+}
+.ll-arcade-open--bowling .ll-arcade-bar strong { display: none; }
+.ll-arcade-open--bowling iframe { background: transparent; }
+@media (max-width: 580px) and (orientation: portrait) {
+    .ll-arcade-open--bowling .ll-arcade-bar {
+        position: relative; inset: auto; justify-content: flex-end; padding: 5px 8px;
+    }
+}

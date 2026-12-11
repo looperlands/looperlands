@@ -5,6 +5,8 @@
     const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
     const art = new Image(), pieces = new Image();
     art.src = 'approach.png'; pieces.src = 'pieces.png';
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const resultSign = document.querySelector('.throw-result');
     let room, phase = 'menu', shot, chargeAt, latest = '';
     const table = () => room?.game;
     const mine = () => table() && !table().done && room.seat === table().turn;
@@ -48,7 +50,9 @@
         id('position').disabled = id('angle').disabled = !active || phase !== 'aim';
         id('roll').disabled = !active;
         id('roll').textContent = phase === 'charge' ? 'Release ball' : phase === 'roll' || phase === 'pending' ? 'Rolling' : 'Set power';
-        id('hint').textContent = phase === 'charge' ? 'Watch the sight and power. Press again to release.' : 'Choose your line, then time the release.';
+        id('hint').textContent = phase === 'charge' ? 'Watch the sight and power. Press again to release.' :
+            phase === 'roll' || phase === 'pending' ? 'Aim locked. Watch the pins.' :
+            active ? 'Choose your line, then time the release.' : 'Watch the lane until your turn.';
         id('frame').textContent = game ? 'Frame ' + game.frame + ' / 10' : 'Lane one';
         id('status').textContent = message;
         scorecards(game);
@@ -65,7 +69,7 @@
             const lastCount = rules.count(event.mask) - rules.count(result.remaining);
             latest = lastCount === 10 ? 'Strike!' : result.remaining === 0 ? 'Spare!' :
                 lastCount ? lastCount + (lastCount === 1 ? ' pin' : ' pins') : 'Miss';
-            shot = {result, start:performance.now()};
+            shot = {result, start:performance.now(), lastCount};
             phase = 'roll'; display('Ball in play');
         } else if (event.type === 'table') {
             room = event; shot = null;
@@ -114,6 +118,12 @@
         ctx.fillStyle = '#ae7851'; ctx.fillRect(49,88,49,4);
         const index = shot ? Math.min(shot.result.frames.length-1, Math.floor((now-shot.start)/rules.stepMs)) : 0;
         const frame = shot?.result.frames[Math.max(0,index)];
+        const impactAge = shot?.result.impactMs == null ? Infinity : now - shot.start - shot.result.impactMs;
+        const celebration = shot?.lastCount > 0 && impactAge >= 230 && impactAge < 1040;
+        if (resultSign.hidden === celebration) {
+            resultSign.textContent = celebration ? latest : '';
+            resultSign.hidden = !celebration;
+        }
         const mask = table()?.mask ?? rules.fullRack;
         const rack = frame?.pins ?? rules.pins.map((p,i) => mask & (1<<i) ? p : null);
         ctx.save();ctx.beginPath();ctx.rect(36,54,76,189);ctx.clip();
@@ -130,6 +140,17 @@
             for (let dy = 8; dy <= 48; dy += 8) ctx.fillRect(screenX(ball.x+dy*sightAt(now)*.0017),screenY(ball.y-dy),2,2);
         }
         if (frame || mine()) sprite(1,frame ? Math.floor(index/3)%4 : 0,screenX(ball.x),screenY(ball.y));
+        if (!reducedMotion.matches && impactAge >= 0 && impactAge < 240) {
+            const contact = shot.result.frames[Math.floor(shot.result.impactMs / rules.stepMs)].ball;
+            const travel = Math.floor(impactAge / 18);
+            const count = Math.min(7, 2 + shot.lastCount);
+            for (let i = 0; i < count; i++) {
+                const angle = i * 2.4;
+                ctx.fillStyle = i % 2 ? '#f5bc67' : '#fff3bc';
+                ctx.fillRect(Math.round(screenX(contact.x) + Math.cos(angle) * (4 + travel)),
+                    Math.round(screenY(contact.y) + Math.sin(angle) * travel * .70), 2, 2);
+            }
+        }
         ctx.restore();
         if (phase === 'charge') id('power').value = powerAt(now);
         else if (phase === 'aim') id('power').value = 0;
