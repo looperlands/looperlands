@@ -77,6 +77,19 @@ test.each(songs.map((song, index) => [song.title, index]))('%s shares its clock 
     command(b,'free'); command(b,'down',65); expect(notes(a)).toEqual([['on',65]]);
 });
 
+test.each(songs.map((song, index) => [song.title, index]))('%s sends every playable pitch to the room in order', (_, index) => {
+    const {a,listener,command,advance} = fixture();
+    const song = songs[index];
+    command(a,'sit'); command(a,'song',index);
+    let elapsed = -song.countIn;
+    for (const {at, pitch} of song.notes) {
+        advance(at - elapsed);
+        command(a,'down',pitch); command(a,'up',pitch);
+        elapsed = at;
+    }
+    expect(notes(listener)).toEqual(song.notes.flatMap(({pitch}) => [['on',pitch],['off',pitch]]));
+});
+
 test('a queued player gets the bench after free play, a cancelled wait removes the deadline', () => {
     const {a,b,room,command,advance}=fixture(); command(a,'sit'); command(a,'free'); command(b,'sit');
     expect(a.events.at(-1)).toMatchObject({type:'waiting',remaining:90000}); advance(45000);
