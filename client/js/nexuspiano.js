@@ -40,12 +40,12 @@ define(['../../shared/js/piano', 'piano-audio', 'piano-view'], function (Piano, 
                 this.audio.sync(event);
                 if (event.own && this.ranked) this.command('score-ready');
                 this.volume();
-                if (event.own) this.view.sync(event.mode, event.song, this.ranked);
+                if (event.own) this.view.sync(event.mode, event.song, this.ranked, event.difficulty);
                 break;
             case 'on': this.audio.on(event.pitch, event.at); break;
             case 'off': this.audio.off(event.pitch, event.at); break;
             case 'quiet': this.quiet(); break;
-            case 'seat': this.view?.seat(event.canRank); break;
+            case 'seat': this.view?.seat(event.canRank, event.chartVariants); break;
             case 'queued': this.view?.queued(); break;
             case 'waiting': this.view?.waiting(event.remaining); break;
             case 'no-wait': this.view?.waiting(0); break;

@@ -45,6 +45,10 @@
 .ng-tracks small {font-size:13px; color:#c8c0af; text-wrap:balance;}
 .ng-tracks em {position:absolute; right:10px; top:5px; color:var(--gold); font-style:normal; visibility:hidden;}
 .ng-tracks [aria-pressed=true] em {visibility:visible;}
+.ng-difficulty {display:flex; align-items:center; gap:8px; margin-top:10px; font-size:14px; color:var(--muted);}
+.ng-difficulty select {min-width:0; max-width:100%; min-height:32px; background:#282c2e; color:#ffe7b9;
+    border:1px solid #887962; border-radius:3px; font:inherit;}
+.ng-lanekeys button[data-lane] {padding-inline:3px; min-width:0; touch-action:none;}
 .ng-actions {margin-top:12px; gap:6px;}.ng-actions button {flex:auto; white-space:nowrap; padding:6px;}
 .nexus-grand .ng-foot {position:static; inset:auto; text-align:left; opacity:1; width:auto; transition:none; min-height:38px; padding:8px 14px; color:#d5cebe; border-top:1px solid #59605a; font-size:14px; background:#202625;}
 .ng-lamp {flex:none; width:7px; height:7px; border-radius:50%; background:#acd4b4; box-shadow:0 0 5px #8ac79877;}
@@ -57,7 +61,7 @@
 .ng-stats b {font-weight:normal; color:#fff0d4; font-size:17px; margin-left:3px;}
 .ng-progress {margin-left:auto; color:#c4c4ae;}
 .ng-roll {height:clamp(120px,32dvh,258px); position:relative; border:1px solid #75674f; border-top:0; overflow:hidden; background:repeating-linear-gradient(0deg,#343b4059 0 1px,transparent 1px 19%),linear-gradient(0deg,#2e3439,#1d202a);}
-.ng-columns,.ng-lanekeys {display:grid; grid-template-columns:repeat(4,1fr);}
+.ng-columns,.ng-lanekeys {display:grid; grid-template-columns:repeat(var(--ng-lanes,4),minmax(0,1fr));}
 .ng-columns {position:absolute; inset:0;}
 .ng-columns>div {position:relative; border-inline-end:1px solid #4a4b50; background:linear-gradient(0deg,color-mix(in srgb,var(--lane) 9%,transparent),transparent 80%);}
 .ng-note {position:absolute; left:12%; width:76%; min-height:18px; border:1px solid #fff9db; border-bottom:3px solid color-mix(in srgb,var(--lane) 55%,#292724);
@@ -106,3 +110,9 @@
 
 .ng-bind p {margin:8px 0 0;}
 .ng-bind a {color:#ebcc91;}
+
+@media (max-width:360px) {
+    .nexus-grand:has(.ng-lanekeys [data-lane="5"]) .ng-playing {padding-inline:6px;}
+    .nexus-grand:has(.ng-lanekeys [data-lane="5"]) .ng-lanekeys {gap:2px;}
+}
+.ng-lanekeys button[data-lane] {min-height:44px;}

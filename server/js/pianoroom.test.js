@@ -1,6 +1,7 @@
 global.Types = {};
 const PianoRoom = require('./pianoroom');
 const {songs, scoreBoard} = require('../../shared/js/piano');
+const Difficulty = require('../../shared/js/piano-difficulty');
 const {randomUUID} = require('crypto');
 const {mkdtempSync, rmSync} = require('fs');
 const {tmpdir} = require('os');
@@ -238,4 +239,50 @@ test('the first score clock calibration is bounded and does not change on later 
     expect(room.ranked.delay).toBe(175);
     advance(600); command(a, 'score-ready');
     expect(room.ranked.delay).toBe(175);
+});
+
+test.each([6,22])('the three validated difficulties for track %i write to one board', async track => {
+    const {a, b, room, command, advance} = fixture();
+    a.nftId = 'pianist';
+    const platform = {recordMinigameScore: jest.fn().mockResolvedValue({accepted: true})};
+    const song = songs[track];
+    command(a, 'sit');
+    expect(a.events.find(event => event.type === 'seat').chartVariants).toBe(true);
+    for (const [action, mode] of [['ranked-beginner','beginner'], ['ranked-song','normal'], ['ranked-expert','expert']]) {
+        command(a, action, track, platform);
+        expect(room.ranked.difficulty).toBe(mode);
+        expect(b.events.at(-1)).toMatchObject(mode === 'normal' ? {song: track} : {song: track, difficulty: mode});
+        const chart = Difficulty.chartFor(song, mode);
+        const count = Difficulty.modes[mode].lanes;
+        const inputs = chart.notes.flatMap(note => [{at:note.at, lane:note.lane, action:'lane-down'},
+            {at:note.at + (note.hold || .001), lane:note.lane, action:'lane-up'}]);
+        inputs.sort((x,y) => x.at-y.at || Number(x.action === 'lane-down')-Number(y.action === 'lane-down'));
+        let elapsed = -song.countIn;
+        for (const event of inputs) {
+            advance(event.at - elapsed);
+            command(a, event.action, count); // out-of-range keys never score
+            command(a, event.action, event.lane);
+            elapsed = event.at;
+        }
+        advance(song.duration + 351 - elapsed);
+        await settleScore();
+        const expected = Math.round(Difficulty.perfectScore(song) * Difficulty.modes[mode].weight);
+        expect(platform.recordMinigameScore).toHaveBeenLastCalledWith(scoreBoard(track), expect.any(String), 'pianist', expected);
+        expect(a.events.findLast(e => e.type === 'finished')).toMatchObject({board: scoreBoard(track), difficulty: mode, score: expected});
+    }
+    expect(platform.recordMinigameScore).toHaveBeenCalledTimes(3);
+});
+
+test('ranked variants cannot be selected for an arrangement outside the Originals tab', () => {
+    const {room, a, command} = fixture();
+    a.nftId = 'pianist';
+    const platform = {recordMinigameScore: jest.fn()};
+    const nonOriginal = songs.findIndex(song => !Difficulty.allowsVariants(song));
+    command(a, 'sit');
+    command(a, 'ranked-beginner', nonOriginal, platform);
+    command(a, 'ranked-expert', nonOriginal, platform);
+    expect(room.mode).toBe('idle');
+    command(a, 'ranked-song', nonOriginal, platform);
+    expect(room.ranked.difficulty).toBe('normal');
+    expect(room.ranked.judge.song).toBe(songs[nonOriginal]);
 });

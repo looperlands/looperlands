@@ -398,6 +398,68 @@
             duration: bars.length * meter * beat, countIn: 2 * meter * beat};
     }
 
+    // Original Nexus Grand arrangement, transcribed from the approved Avondlicht prototype.
+    function avondlicht() {
+        const tempo = 90, meter = 4, beat = 60000 / tempo;
+        // [beat within measure, keyboard lane, MIDI pitch, optional hold in beats]
+        const chart = [
+            [[0,0,62],[0.5,1,65],[1,2,69,1.05],[2.5,0,62],[2.5,2,69]],
+            [[0,1,65],[0.5,3,72],[1,2,69,1],[2.5,0,62]],
+            [[0,2,69],[0.5,3,72],[1,1,74,1.15],[2.75,1,65],[2.75,3,72]],
+            [[0,2,69],[0.5,1,65],[1,0,62,1.45]],
+            [[0,0,62],[0.5,1,65],[1,2,69],[1.5,3,72],[2,2,74,0.75],[3.25,1,72]],
+            [[0,0,69],[0.5,1,72],[1,2,77,0.75],[2,1,76],[2.5,0,74],[3,2,72]],
+            [[0,0,70],[0.5,1,74],[1,2,77],[1.5,3,81],[2,2,79,1],[3.5,1,77]],
+            [[0,0,76],[0.5,1,72],[1,2,67],[1.5,1,72],[2,0,69],[2,3,76],[3,2,72]],
+            [[0,0,65],[0.5,1,69],[1,2,74,0.75],[2,3,77],[2.5,2,76],[3,1,74]],
+            [[0,0,72],[0.5,1,70],[1,2,69],[1.5,1,65],[2,0,64,1.25]],
+            [[0,0,65],[0.75,1,69],[1.5,2,72,1.25],[3.25,3,76]],
+            [[0,2,77],[0.75,1,76],[1.5,0,72,1.65]],
+            [[0,0,67],[0.75,1,70],[1.5,2,74,1.25],[3.25,3,77]],
+            [[0,2,76],[0.75,1,74],[1.5,0,69,0.9],[3,3,73]],
+            [[0,0,74],[0.5,1,73],[1,2,74],[1.5,3,77],[2,2,81],[2.5,1,79],[3,2,77]],
+            [[0,0,76],[0.5,1,74],[1,2,73],[1.5,3,69],[2,1,64],[2,3,73,1.35]],
+            [[0,0,62],[0.5,1,65],[1,2,69,1.05],[2.5,0,62],[2.5,2,74]],
+            [[0,1,65],[0.5,3,72],[1,2,77,0.85],[2.5,1,76],[3,0,72]],
+            [[0,2,74],[0.5,3,77],[1,2,82,0.75],[2,1,81],[2.5,0,79],[3,2,77]],
+            [[0,3,76],[0.5,2,72],[1,1,67],[1.5,2,72],[2,0,65],[2,3,76],[3,1,72]],
+            [[0,0,62],[0.5,1,65],[1,2,69],[1.5,3,74],[2,2,77],[2.5,1,76],[2.75,0,74],[3,1,77],[3.5,2,74]],
+            [[0,3,72],[0.5,2,69],[1,1,65],[1.5,2,69],[2,0,64],[2,3,73,1.3],[2.5,1,76],[3,2,74],[3.5,1,73]],
+            [[0,0,74],[0.5,1,72],[1,2,69,1.45],[1,3,77,1.15],[1.5,0,76],[2,1,72],[2.75,0,69],[3.25,1,65]],
+            [[0,0,64],[0.5,1,65],[1,2,69],[1.75,0,62,1.65],[1.75,3,74,1.65]],
+        ];
+        const harmony = 'dm bb gm dm dm f bb c dm gm f c gm a dm a dm f bb c dm a dm dmEnd'.split(' ');
+        const voicings = {"dm":[38,50,53,57,64],"bb":[34,46,53,57,62],"gm":[43,55,58,62,65],"am":[45,52,55,60,64],"a":[33,45,52,55,61],"f":[41,53,57,60,67],"c":[36,48,55,60,64],"dmEnd":[38,50,53,57,62]};
+        const notes = chart.flatMap((bar, measure) => bar.map(([at, lane, pitch, hold = 0]) =>
+            ({at: (measure * meter + at) * beat, pitch, lane, hold: hold * beat})));
+        const backing = [];
+        for (const [measure, chord] of harmony.entries()) {
+            const [root, ...notes] = voicings[chord];
+            const contrast = measure >= 10 && measure < 14;
+            const flowing = (measure >= 4 && measure < 10) || (measure >= 16 && measure < 22);
+            const pattern = contrast ? [0, 1, 3, 2] : [0, 2, 1, 3];
+            const last = measure === harmony.length - 1;
+            for (let part = 0; part < meter; part++) {
+                // In the last measure there is no arpeggio after the final D-minor chord.
+                if (last && part === 3) break;
+                const at = (measure * meter + part) * beat;
+                backing.push({at, pitch: notes[pattern[part]], voice: 'chord', duration: 430});
+                if (flowing && part < 3) backing.push({at: at + .5 * beat, pitch: notes[(pattern[part] + 1) % 4], voice: 'chord', duration: 160});
+                if (last && part === 2) {
+                    for (const pitch of notes) backing.push({at, pitch, voice: 'chord', duration: 820});
+                }
+                // Follow the approved listen-through; the playable prototype's reactive mix is separate.
+                if (measure > 0 && (part === 0 || part === 2)) {
+                    backing.push({at, pitch: root + (part === 2 && !last ? 7 : 0), voice: 'bass', duration: contrast ? 850 : 460});
+                }
+            }
+        }
+        backing.sort((a, b) => a.at - b.at);
+        return {title: 'Avondlicht', collection: 'originals', level: 'Intermediate', bpm: tempo,
+            meter, beat, ...timing.Intermediate, notes, backing, duration: chart.length * meter * beat, countIn: 2 * meter * beat,
+            description: 'A D-minor motif grows into quick runs and chords, then closes on two long Ds.'};
+    }
+
     // Song indices travel over the game socket. Append new songs and order the menu separately.
     const songs = [
         arrange({title: 'Last Frame Waltz', level: 'Easy', bpm: 72, meter: 3, bars: waltz,
@@ -458,7 +520,8 @@
             description: 'Use two keys for the familiar tune from the Ninth Symphony.'}),
         arrange({title: 'The Entertainer', collection: 'classics', composer: 'Scott Joplin', source: 'Joplin',
             level: 'Advanced', bpm: 100, meter: 4, bars: entertainer, accompany: march,
-            description: 'Bounce between E and high C against the steady left hand.'})
+            description: 'Bounce between E and high C against the steady left hand.'}),
+        avondlicht()
     ];
     const pitchName = pitch => ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][pitch % 12] + (Math.floor(pitch / 12) - 1);
 

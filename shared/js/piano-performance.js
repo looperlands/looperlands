@@ -49,6 +49,8 @@
             return {pitch: note.pitch, heldNote: note.holding ? note : null};
         }
         timingPoints(error, perfect) {
+            // Fractional beats and the room origin can introduce sub-nanosecond rounding noise.
+            if (error < 1e-6) return 100;
             if (perfect) return 100 - Math.ceil(20 * error / this.song.perfect);
             return 80 - Math.ceil(20 * (error - this.song.perfect) / (this.song.good - this.song.perfect));
         }
