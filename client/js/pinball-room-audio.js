@@ -1,9 +1,10 @@
 define(['pinball-audio', 'pinball-tables', '../../shared/js/pinball-cues'],
-    function (PinballAudio, {PINBALL_TABLES}, {radius, validCue}) {
+    function (PinballAudio, {PINBALL_TABLES}, {validCue, cueGroup}) {
         return class PinballRoomAudio {
             constructor(game) {
                 this.game = game;
                 this.cabinets = new Map();
+                this.cueCooldowns = new Map();
                 for (const trigger of Object.values(game.map.triggers)) {
                     if (Object.hasOwn(PINBALL_TABLES, trigger.minigame)) {
                         const scene = game.map.getCurrentScene({gridX: trigger.x, gridY: trigger.y});
@@ -15,11 +16,12 @@ define(['pinball-audio', 'pinball-tables', '../../shared/js/pinball-cues'],
             volume(cabinet) {
                 const {player, audioManager, arcadeSession} = this.game;
                 if (!audioManager?.enabled || !player || player.isDead || arcadeSession ||
-                    !cabinet.scene.contains(player)) return 0;
+                    this.game.map.getCurrentScene(player) !== cabinet.scene) return 0;
 
                 const distance = Math.hypot(cabinet.trigger.x - player.gridX, cabinet.trigger.y - player.gridY);
                 const sound = Math.max(0, Math.min(1, audioManager.volumes.sound ?? 1));
-                return .45 * sound * Math.max(0, 1 - distance / radius);
+                // Cabinet cues stay audible across the scene, even at its far edge.
+                return sound * (.25 + .20 / (1 + distance / 5));
             }
 
             receive(id, type, index) {
@@ -27,11 +29,12 @@ define(['pinball-audio', 'pinball-tables', '../../shared/js/pinball-cues'],
                 const context = audioManager?.soundscape?.context;
                 const cabinet = this.cabinets.get(id);
                 if (mapId !== 'duckville' || !cabinet || !validCue(type, index) ||
-                    context?.state !== 'running' || !this.volume(cabinet) ||
-                    context.currentTime < (this.nextCueAt ?? 0)) return;
+                    context?.state !== 'running' || !this.volume(cabinet)) return;
 
-                // Cap the combined rate when several nearby cabinets are in use.
-                this.nextCueAt = context.currentTime + .1;
+                // Bound the mix across all cabinets, without swallowing distinct cues.
+                const group = cueGroup(type);
+                if (context.currentTime < (this.cueCooldowns.get(group) ?? 0)) return;
+                this.cueCooldowns.set(group, context.currentTime + .1);
                 const {trigger} = cabinet;
                 cabinet.audio ??= new PinballAudio(trigger.minigame, () => this.volume(cabinet));
                 cabinet.audio.attach(context);
