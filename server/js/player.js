@@ -132,6 +132,11 @@ module.exports = Player = Character.extend({
             [Types.Messages.AGGRO, Types.Messages.ATTACK, Types.Messages.HIT, Types.Messages.SHOOT, Types.Messages.HURT].includes(action)) return;
         if (action === Types.Messages.PIANO) return self.server.pianoRoom?.command(self, message[1], message[2]);
         if (action === Types.Messages.TURTLE_SURF) return TurtleSurfer.command(self, message[1], platformClient);
+        if (action === Types.Messages.DARTS) {
+            if (message[1] === 'open') self.server.darts?.open(self, platformClient);
+            if (message[1] === 'leave') self.server.darts?.leave(self);
+            return;
+        }
         if (self.turtleRide && ![Types.Messages.WHO, Types.Messages.ZONE, Types.Messages.HURT,
             Types.Messages.CHAT, Types.Messages.CHAT_SEND, Types.Messages.CHAT_SYNC].includes(action)) return;
 
@@ -704,6 +709,7 @@ module.exports = Player = Character.extend({
         if (self.disconnected) return;
         self.disconnected = true;
         self.server.beachWaves?.forgetPlayer(self);
+        self.server.darts?.leave(self, true);
         cancelFishing(self);
         delete self.pendingCompanionFollow;
         self.server.server.clientReloads?.disconnected(self);

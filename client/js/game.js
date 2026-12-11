@@ -1,11 +1,11 @@
 define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animation', 'sprite', 'tile',
         'warrior', 'gameclient', 'audio', 'updater', 'transition', 'combatfeedback', 'toolimpactfeedback',
         'item', 'mob', 'npc', 'player', 'character', 'chest', 'mobs', 'exceptions', 'fieldeffect', 'config', 'float', 'projectile', 'tileactions',
-        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', '../../shared/js/gametypes', '../../shared/js/altnames'],
+        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'dartsfeedback', '../../shared/js/gametypes', '../../shared/js/altnames'],
 
     function (FootstepFeedback, InfoManager, BubbleManager, Renderer, Mapx, Animation, Sprite, AnimatedTile,
               Warrior, GameClient, AudioManager, Updater, Transition, CombatFeedback, ToolImpactFeedback,
-              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano) {
+              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, DartsFeedback) {
         const vendingMachineLakes = new Set(['m88nDreamPond3', 'mrmchipmachine', 'mrmsodamachine']);
 
         var Game = Class.extend({
@@ -6336,6 +6336,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.beachWaves?.close();
                 this.beachWaves = null;
                 this.renderer.setExtensionData?.('turtle-surfer', null);
+                this.renderer.setExtensionData?.('darts', null);
+                this.dartsBoard = null;
                 this.mapId = mapId;
                 this.tileStageRevisions = {};
                 this.combatFeedback.clear();
@@ -6360,6 +6362,12 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     if (piano) self.piano = new NexusPiano(self, piano);
                     const berth = Object.values(map.triggers || {}).find(t => t.minigame === 'turtlesurfer');
                     if (berth) self.turtleSurfer = new TurtleSurfer(self, berth);
+                    const board = Object.values(map.triggers || {}).find(t => t.minigame === 'darts');
+                    if (board) {
+                        self.dartsBoard = {anchor: board.promptAnchor, line: board.y + board.height - 1, marks: []};
+                        self.renderer.registerExtension('darts-worker.js');
+                        self.renderer.setExtensionData('darts', self.dartsBoard);
+                    }
                     console.log("Map loaded.");
                     var tilesetIndex = self.renderer.upscaledRendering ? 0 : self.renderer.scale - 1;
                     self.renderer.setTileset(map.tilesets[tilesetIndex]);
@@ -7447,6 +7455,16 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     self.beachWaves.receive(state);
                 };
                 this.client.surfState = (id, state) => self.turtleSurfer?.receive(id, state);
+                this.client.dartsState = state => {
+                    if (!state.floor) return self.arcadeSession?.receiveDarts?.(state);
+                    if (!self.dartsBoard) return;
+                    const {impact, ...floor} = state.floor;
+                    if (impact) {
+                        const {x, y} = self.dartsBoard.anchor;
+                        DartsFeedback.show(self.infoManager, DartsFeedback.impact(impact), x * 16 - 8, y * 16 - 12);
+                    }
+                    self.renderer.setExtensionData('darts', {...self.dartsBoard, ...floor, lastThrow: impact?.lastThrow, at: self.currentTime});
+                };
                 this.client.sequencePlayer = this.scriptedSequence;
                 this.client.isRecovering = this.app.clientUpdates?.recovering;
                 if (this.client.isRecovering) this.app.clientUpdates.recoveryStatus('Reconnecting to the game server…');
@@ -8747,6 +8765,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     })
 
                     self.gamestart_callback();
+
+                    // A reconnect can put the Looper back on the throwing line without a movement event.
+                    const arrival = self.map.getCurrentTrigger(self.player);
+                    if (arrival?.minigame === 'darts') self.handleTrigger(arrival, self.player);
 
                     if (self.mapTransition?.active) {
                         self.mapTransition.complete();
@@ -10201,7 +10223,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             self.showNotification(error.message || 'The arcade could not load. Please try again.');
                             rearm();
                         });
-                        const titles = {luckyfunkz: 'Lucky Funkz', turtlesurfer: 'Turtle Surfer', spaceowls: 'Space Owls', ufochase: 'Duckville UFO Chase', penguinglide: 'Penguin Glide', pocketpool: 'Pocket Pool', piano: 'Nexus Grand',
+                        const titles = {luckyfunkz: 'Lucky Funkz', turtlesurfer: 'Turtle Surfer', spaceowls: 'Space Owls', ufochase: 'Duckville UFO Chase', penguinglide: 'Penguin Glide', pocketpool: 'Pocket Pool', piano: 'Nexus Grand', darts: 'Nexus Darts',
                             'pinball.dragonforge': 'Dragonforge', 'pinball.lunaria-orbit': 'Lunaria Orbit', 'pinball.nexus-undertow': 'Nexus Undertow'};
                         prompt.attr('title', 'Play ' + (titles[trigger.minigame] || 'minigame'))
                             .addClass('active').one('click', launch);

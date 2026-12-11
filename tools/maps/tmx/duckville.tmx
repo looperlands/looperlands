@@ -3087800,6 +3087800,12 @@
     <property name="promptAnchor" value="119.5,136.5"/>
    </properties>
   </object>
+  <object id="1393" name="Nexus Darts" x="2192" y="2176" width="32" height="48">
+   <properties>
+    <property name="minigame" value="darts"/>
+    <property name="promptAnchor" value="138,135.5"/>
+   </properties>
+  </object>
  </objectgroup>
  <objectgroup id="115" name="scenes">
   <object id="740" name="Duckville" x="288" y="6576" width="1360" height="1120">

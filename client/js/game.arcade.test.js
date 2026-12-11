@@ -43,7 +43,7 @@ test('cabinet opens once and rearms at the same tile after returning', async () 
     f.close();
     expect(f.prompt.active).toBe(false);
 });
-test.each(['spaceowls', 'JackAce', 'luckyfunkz', 'penguinglide', 'pinball.dragonforge', 'piano'])('E activates the armed %s cabinet once and leaves ordinary interaction available off the trigger', async minigame => {
+test.each(['spaceowls', 'JackAce', 'luckyfunkz', 'penguinglide', 'pinball.dragonforge', 'piano', 'darts'])('E activates the armed %s cabinet once and leaves ordinary interaction available off the trigger', async minigame => {
     const f = fixture();
     f.game.started = true;
     f.game.interact = jest.fn();
@@ -138,6 +138,7 @@ test('Duckville prompt tracks the cabinet as the camera moves and the render sca
 });
 
 const cabinets = [
+    ['duckville', 'darts', 1393, {x: 137, y: 136, w: 2, h: 3, promptAnchor: '138,135.5'}],
     ['duckville', 'piano', 1394, {x: 145, y: 147, w: 1, h: 1, promptAnchor: '145.5,145.5'}],
     ['duckville', 'pinball.dragonforge', 1336, {x: 115, y: 138, w: 1, h: 1, promptAnchor: '115.5,136.5'}],
     ['duckville', 'pinball.lunaria-orbit', 1337, {x: 117, y: 138, w: 1, h: 1, promptAnchor: '117.5,136.5'}],

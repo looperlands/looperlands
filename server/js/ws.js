@@ -263,6 +263,7 @@ WS.socketIOServer = Server.extend({
         });
 
         require('../apps/pocketpool').installPocketPool(self.io);
+        require('../apps/darts').installDarts(self.io, () => Object.values(self.worldsMap || {}));
         app.use(express.json())
         function activePlayer(sessionId) {
             const session = cache.get(sessionId);

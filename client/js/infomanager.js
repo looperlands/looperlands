@@ -1,5 +1,8 @@
 
-define(function() {
+(function (factory) {
+    if (typeof define === 'function') define(factory);
+    else window.InfoManager = factory();
+})(function() {
     const COMBAT_TEXT_DURATION = 650;
     const STACK_WINDOW = 200;
     const POP_DURATION = 160;
@@ -36,7 +39,8 @@ define(function() {
             }
 
             const id = ++this.nextId;
-            const info = new DamageInfo(id, value, x, y, type === 'waveClock' ? 950 : COMBAT_TEXT_DURATION, type);
+            const duration = presentation.duration ?? (type === 'waveClock' ? 950 : COMBAT_TEXT_DURATION);
+            const info = new DamageInfo(id, value, x, y, duration, type);
             if (combat || type === 'waveClock' || type === 'xp' || type === 'combo' || type === 'comboPraise') {
                 // Animated combat and XP labels share lanes to keep bursts readable.
                 const previous = this.damageLanes[targetKey];
@@ -91,16 +95,12 @@ define(function() {
                 this.destroyQueue.push(id);
             });
             this.infos[id] = info;
-            if (info.praise) this.addDamageInfo(info.praise,x,y,'comboPraise',entityId,false,{anchor:info});
+            if (info.praise) this.addDamageInfo(info.praise,x,y,'comboPraise',entityId,false,{anchor:info, duration});
             return info;
         },
     
         forEachInfo: function(callback) {
-            var self = this;
-        
-            _.each(this.infos, function(info, id) {
-                callback(info);
-            });
+            for (const info of Object.values(this.infos)) callback(info);
         },
     
         clear: function() {
@@ -111,7 +111,6 @@ define(function() {
         },
 
         update: function(time) {
-            var self = this;
             Object.keys(this.damageLanes).forEach(key => {
                 if (time - this.damageLanes[key].time >= COMBAT_TEXT_DURATION) delete this.damageLanes[key];
             });
@@ -123,9 +122,7 @@ define(function() {
                 info.update(time);
             });
 
-            _.each(this.destroyQueue, function(id) {
-                delete self.infos[id];
-            });
+            for (const id of this.destroyQueue) delete this.infos[id];
             this.destroyQueue = [];
         }
     });

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Nexus Darts · Duckville</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="darts.css">
+</head>
+<body>
+<main>
+    <header>
+        <h1><img src="sign.png" alt="Nexus Darts" width="142" height="19"></h1>
+        <nav aria-label="Cabinet">
+            <button id="scores" hidden>Highscores</button>
+            <button id="sound" aria-pressed="true">Sound on</button>
+            <button id="help" aria-label="How to play">?</button>
+        </nav>
+    </header>
+    <section id="stage">
+        <div id="lane">
+            <canvas id="board" width="200" height="200" tabindex="0" role="button" aria-label="Dartboard. Tap or press Space to lock horizontal aim, then again to lock vertical aim and throw."></canvas>
+            <div id="line"><canvas id="looper" width="64" height="64" aria-hidden="true"></canvas></div>
+        </div>
+        <section id="slate" aria-label="Scorecard">
+            <div id="modes">
+                <button id="solo" aria-pressed="false">Nexus Nine</button>
+                <button id="duel" aria-pressed="true">Join 301</button>
+                <button id="games" aria-haspopup="dialog">Games ▾</button>
+            </div>
+            <div id="seating" hidden>
+                <button id="count">2 players</button>
+                <button id="format">Best of 3 legs</button>
+            </div>
+            <div id="turn" role="status" hidden></div>
+            <button id="offer" hidden></button>
+            <div id="summary">
+                <div><span id="who">Called target</span><strong id="call">20</strong></div>
+                <div class="total"><span id="progress">Dart 1 / 9</span><strong id="score">0</strong><small id="limit"> / 501</small></div>
+            </div>
+            <div id="ledger"></div>
+            <div id="checkout" hidden></div>
+            <div id="release">
+                <span id="horizontal">Horizontal</span>
+                <span id="vertical">Vertical</span>
+                <strong id="goal"></strong>
+            </div>
+            <div id="status" role="status" aria-atomic="true"></div>
+            <div id="actions">
+                <button id="draw" class="primary" disabled>Loading…</button>
+                <button id="main" class="primary" hidden></button>
+            </div>
+            <div id="instructions">Tap the board or press Space for each axis</div>
+        </section>
+    </section>
+</main>
+<dialog id="picker" aria-labelledby="choose">
+    <form method="dialog"><h2 id="choose">Choose a game</h2><button aria-label="Close game selection">×</button></form>
+    <div id="options"></div>
+</dialog>
+<dialog id="rules" aria-labelledby="guide">
+    <h2 id="guide">How to play</h2>
+    <p>Watch the marker below the board. Tap the board or press Space or gamepad A to lock your horizontal aim.</p>
+    <p>The second marker moves up and down on the right. Press again to throw where the lines cross. Each marker speeds up and slows down as it travels. You can wait for the next pass.</p>
+    <p>The colored zones point to the suggested target. Aim for the gold centers, or pick any other spot by watching the lines.</p>
+    <p><b>Nexus Nine</b> gives you three darts each at 20, 19 and bull. Only the called target counts. The thin middle band triples, the outer rim doubles. Bulls pay 25 or 50. A perfect card scores 501.</p>
+    <p><b>301</b> pairs players automatically. Practice while you wait. The first player can choose two to four seats and the match format. Choose Nexus Nine to leave the public board and play solo.</p>
+    <p>Closest to the bull opens 301. Take three darts in 30 seconds. Reach zero on a double or inner bull. Going below zero, leaving one or finishing on a single or triple busts the visit and restores your score.</p>
+    <p>Lowest score after eight visits wins the leg. Tied leaders play for closest bull. In a best of three, take two legs to win. If three players win a leg each, closest bull decides the match. The opener rotates each leg and on a rematch.</p>
+    <p>In a finish hint, S means single, D means double and T means triple. Follow the route from left to right. The gold bands mark the next suggested hit.</p>
+    <p><b>Solo 301</b> counts how many darts you take to check out. Choose CPU for a timed match against a practice partner.</p>
+    <p><b>Around the Clock</b> starts at 1. A double advances two numbers and a triple advances three. Finish with either bull. In <b>1–20 in order</b>, hit every number once, in sequence. Any ring counts.</p>
+    <p><b>Cricket</b> closes 20 through 15 and bull with three marks each. Doubles give two marks, triples three, and the inner bull two. Extra marks score on numbers your opponent still has open. Close every target with at least as many points as your opponent to win.</p>
+    <form method="dialog"><button class="primary">Got it</button></form>
+</dialog>
+<script src="../arcade-bridge.js"></script>
+<script src="../arcade-online.js"></script>
+<script src="../../js/lib/class.js"></script>
+<script src="../../js/infomanager.js"></script>
+<script src="../../js/dartsfeedback.js"></script>
+<script src="rules.js"></script>
+<script src="board.js"></script>
+<script src="sound.js"></script>
+<script src="play.js"></script>
+</body>
+</html>
