@@ -1,4 +1,5 @@
 const {songs, scoreBoard} = require('../../shared/js/piano');
+const {maxBoardScore} = require('../../shared/js/piano-difficulty');
 
 const boards = new Map([
     ['luckyfunkz.best-multiplier', {name: 'LuckyFUNKZ', metric: 'Best payout multiplier', unit: '×', scale: 1000, direction: 'desc', source: 'server', min: 0, max: 42069000}],
@@ -15,7 +16,7 @@ const boards = new Map([
     ...Array.from(songs.entries()).filter(([, song]) => song).map(([index, song]) =>
         [scoreBoard(index), {name: 'Nexus Grand · ' + song.title, metric: 'Best performance · timing, holds and streaks',
             unit: 'points', direction: 'desc', source: 'server', min: 1,
-            max: 4 * song.notes.reduce((sum, note) => sum + (note.hold ? 200 : 100), 0)}]),
+            max: maxBoardScore(song)}]),
     ['penguinglide.fewest-moves', {name: 'Penguin Glide', metric: 'Fewest moves · all 13 mazes', unit: 'moves', direction: 'asc', source: 'client', min: 149}]
 ]);
 
