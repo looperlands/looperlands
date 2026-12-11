@@ -12,22 +12,47 @@ window.LooperTableChat = (() => {
                     <button type="submit">Send</button></form>
                 <p class="ll-table-notice" role="status" hidden></p>
             </section>
-            <button type="button" class="ll-table-toggle" aria-controls="ll-table-chat-panel" aria-expanded="false">Table chat</button>`;
+            <div class="ll-table-alert" role="status" aria-atomic="true"></div>
+            <button type="button" class="ll-table-toggle" aria-controls="ll-table-chat-panel" aria-expanded="false">
+                Table chat<span class="ll-table-badge" aria-hidden="true" hidden></span>
+            </button>`;
         document.body.append(node);
         const panel = node.querySelector('section'), log = node.querySelector('[role=log]'), input = node.querySelector('input');
-        const toggle = node.querySelector('.ll-table-toggle'), notice = node.querySelector('[role=status]');
-        let scope = null, unread = 0, priorFocus, lastSent;
+        const toggle = node.querySelector('.ll-table-toggle'), notice = node.querySelector('.ll-table-notice');
+        const badge = node.querySelector('.ll-table-badge'), alert = node.querySelector('.ll-table-alert');
+        let scope = null, unread = 0, priorFocus, lastSent, alertTimer;
 
         function updateLabel() {
-            toggle.textContent = unread ? 'Table chat (' + unread + ')' : 'Table chat';
+            badge.hidden = unread === 0;
+            badge.textContent = unread > 99 ? '99+' : String(unread);
+            toggle.classList.toggle('has-unread', unread > 0);
+            toggle.setAttribute('aria-label', unread
+                ? 'Table chat · ' + badge.textContent + ' unread message' + (unread === 1 ? '' : 's')
+                : 'Table chat');
         }
+        function clearAlert() {
+            clearTimeout(alertTimer);
+            alert.textContent = '';
+        }
+        function showAlert() {
+            clearTimeout(alertTimer);
+            alert.textContent = unread === 1 ? 'New table message' : badge.textContent + ' unread table messages';
+            alertTimer = setTimeout(clearAlert, 4200);
+        }
+        function markRead() {
+            unread = 0;
+            updateLabel();
+            clearAlert();
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (!panel.hidden && !document.hidden) markRead();
+        });
         function setOpen(open) {
             panel.hidden = !open;
             toggle.setAttribute('aria-expanded', String(open));
             if (open) {
                 priorFocus = document.activeElement;
-                unread = 0;
-                updateLabel();
+                markRead();
                 log.scrollTop = log.scrollHeight;
                 input.focus();
             } else if (node.contains(document.activeElement)) {
@@ -60,8 +85,7 @@ window.LooperTableChat = (() => {
             scope = value;
             node.hidden = value == null;
             setOpen(false);
-            unread = 0;
-            updateLabel();
+            markRead();
             notice.hidden = true;
             log.replaceChildren();
             input.value = '';
@@ -84,9 +108,10 @@ window.LooperTableChat = (() => {
             log.append(line);
             if (log.children.length > 50) log.firstElementChild.remove();
             if (!panel.hidden) log.scrollTop = log.scrollHeight;
-            else if (!message.mine) {
-                unread = Math.min(99, unread + 1);
+            if (!message.mine && (panel.hidden || document.hidden)) {
+                unread = Math.min(100, unread + 1);
                 updateLabel();
+                if (panel.hidden && !document.hidden) showAlert();
             }
         }
         return {node, setScope, receive};

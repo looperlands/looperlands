@@ -400,14 +400,23 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
             this.node('chat-delivery').textContent = this.tab === 'direct' ? (this.players.some(p => key(p.id) === this.target) ? 'Direct message' : 'Player offline') : draft.length + '/' + Types.MAX_CHAT_LENGTH;
         }
 
+        setArcadeBadge(button) {
+            this.arcadeBadge = button;
+            if (button) this.renderBadges();
+        }
+
         renderBadges() {
             this.renderHud();
             this.markRead();
             const directCount = [...this.unread.values()].reduce((a, b) => a + b, 0);
             const badge = this.node('chat-unread'); badge.hidden = !directCount; badge.textContent = directCount;
             const count = directCount + this.publicUnread.size;
-            const button = this.node('chatbutton');
-            const label = count ? 'Chat · ' + count + ' unread message' + (count === 1 ? '' : 's') : 'Chat';
+            this.renderUnreadButton(this.node('chatbutton'), 'Chat', count);
+            if (this.arcadeBadge) this.renderUnreadButton(this.arcadeBadge, 'World chat', count);
+        }
+
+        renderUnreadButton(button, name, count) {
+            const label = count ? name + ' · ' + count + ' unread message' + (count === 1 ? '' : 's') : name;
             button.classList.toggle('sc-unread', count > 0);
             button.setAttribute('data-unread-count', count > 99 ? '99+' : String(count));
             button.setAttribute('title', label);

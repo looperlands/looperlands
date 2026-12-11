@@ -49,3 +49,41 @@
 .ll-table-chat button { cursor: pointer; }
 .ll-table-chat button:focus-visible, .ll-table-chat input:focus-visible { outline: 2px solid #f8d48b; outline-offset: -2px; }
 .ll-table-notice { color: #ffc795; font-size: 12px; }
+.ll-table-chat .ll-table-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    box-shadow: 2px 2px #0f141f;
+}
+.ll-table-chat .ll-table-toggle.has-unread {
+    border-color: #ffc967;
+    color: #fff1ca;
+    background: #422d2b;
+    box-shadow: inset 0 0 0 1px #ffc967, 2px 2px #0f141f;
+}
+.ll-table-badge {
+    min-width: 22px;
+    box-sizing: border-box;
+    padding: 1px 4px;
+    text-align: center;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+    color: #261c25;
+    background: #ffc967;
+}
+.ll-table-chat .ll-table-alert {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    right: 0;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    box-sizing: border-box;
+    padding: 5px 8px;
+    border-left: 3px solid #ffc967;
+    background: #19282d;
+    box-shadow: 2px 2px #0f141f;
+    pointer-events: none;
+    font-size: 13px;
+}
+.ll-table-alert:empty { padding: 0; border: 0; box-shadow: none; }
