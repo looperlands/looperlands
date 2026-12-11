@@ -167,6 +167,7 @@ define(['ufochase-engine'], function (createArena) {
                 return;
             }
             const caught = type === 'capture';
+            if (caught) game.emitCabinetCue?.('ufochase', 'capture');
             const effect = caught ? (run.chain > 1 ? 'impacts/crit-hit' : 'impacts/hit-spark') : 'pickups/collect-burst';
             game.pixelFx.playHit(effect,x,y,run.ticks % 4);
             if (caught) {

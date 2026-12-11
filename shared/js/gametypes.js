@@ -79,7 +79,8 @@ Types = {
         PIANO: 75,
         CHESS: 76,
         PINBALL_CUE: 80,
-        TABLE_CHAT: 81
+        TABLE_CHAT: 81,
+        CABINET_CUE: 82
     },
 
     Entities: {

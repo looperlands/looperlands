@@ -283,6 +283,13 @@
         }
         function onMessage(event) {
             if (!isGuestMessage(event, frame, window.location.origin)) return;
+            if (event.data.type === 'cabinet-cue' && (cabinetId === 'pocketpool' || cabinetId === 'spaceowls')) {
+                const {cue, level} = event.data;
+                if (typeof cue === 'string' && cue.length <= 16 && Number.isInteger(level) && level >= 0 && level <= 4) {
+                    game.emitCabinetCue?.(cabinetId, cue, level);
+                }
+                return;
+            }
             if ((chess || bowling) && event.data.type === 'table-chat-send') {
                 const {text, scope} = event.data;
                 if (typeof text === 'string' && text.length <= 240 && Number.isSafeInteger(scope)) {
