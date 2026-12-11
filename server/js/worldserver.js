@@ -776,6 +776,8 @@ module.exports = World = cls.Class.extend({
     },
 
     hasMobSight: function (mob, target) {
+        const echoVault = this.scenes?.get?.('echo-vault');
+        if (echoVault && !echoVault.permitsCombat(mob,target)) return false;
         return clearTileLine(mob.x, mob.y, target.x, target.y, (x, y) => this.isValidPosition(x, y));
     },
 

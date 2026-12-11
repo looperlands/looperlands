@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="172" height="500" tilewidth="16" tileheight="16" infinite="0" nextlayerid="89" nextobjectid="733">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="172" height="500" tilewidth="16" tileheight="16" infinite="0" nextlayerid="89" nextobjectid="734">
  <tileset firstgid="1" name="tilesheet" tilewidth="16" tileheight="16" tilecount="3740" columns="20">
   <image source="../../../client/img/1/tilesheet_main.png" width="320" height="3000"/>
   <tile id="0">
@@ -5906,6 +5906,12 @@
    <properties>
     <property name="c" value=""/>
     <property name="action" value="event_board"/>
+   </properties>
+  </tile>
+  <tile id="3720">
+   <properties>
+    <property name="length" value="4"/>
+    <property name="delay" value="190"/>
    </properties>
   </tile>
  </tileset>
@@ -38505,7 +38511,7 @@
  </layer>
  <layer id="88" name="Echo Vaults entrance artwork" width="172" height="500">
   <data encoding="base64" compression="zlib">
-   eJzt0jENACAQBMFvaEALIhCBfETggHdAQ0Izk2x/xUUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACvrRqxs9J+L4G7nj8d2fRXAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB47gBJMQLX
+eNrt0ssJACAMRMFUkL49+MGKTRmKM/AaWDYCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPhJz4hRzbQF91v101ZtfwUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOBRBx2CA6o=
   </data>
  </layer>
  <objectgroup id="60" name="chests">
@@ -38697,7 +38703,7 @@
   </object>
  </objectgroup>
  <objectgroup id="62" name="doors">
-  <object id="731" name="Echo Vaults entrance" x="2064" y="2160" width="16" height="16">
+  <object id="731" name="Echo Vaults entrance" x="1312" y="3296" width="16" height="16">
    <properties>
     <property name="map" value="echovaults"/>
     <property name="o" value="r"/>
@@ -41624,6 +41630,21 @@
   </object>
  </objectgroup>
  <objectgroup id="82" name="lights">
+  <object id="733" name="Echo Vaults terrace glow" x="1256" y="3248" width="128" height="128">
+   <properties>
+    <property name="light" value=".92"/>
+    <property name="color" value="130,238,197"/>
+    <property name="radius" value="5"/>
+    <property name="innerRadius" value="1"/>
+    <property name="spread" value="360"/>
+    <property name="shadow" value=".64"/>
+    <property name="animation" value="fire"/>
+    <property name="glowIntensity" value=".67"/>
+    <property name="glowRadius" value="23"/>
+    <property name="glowColor" value="130,238,197"/>
+   </properties>
+   <ellipse/>
+  </object>
   <object id="669" x="2345.35" y="6969.35" width="221.295" height="140.595">
    <properties>
     <property name="light" type="float" value="0.7"/>

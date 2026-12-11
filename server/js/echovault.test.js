@@ -113,3 +113,14 @@ test('charges diagonal movement for the distance traveled', () => {
     command(a,'step',7,11);
     expect([a.x,a.y]).toEqual([7,11]);
 });
+
+test('retreating from the optional cistern drops aggro at the combat boundary', () => {
+    const {player,game,world}=setup();
+    world.releasePlayerAggro=jest.fn();
+    const a=player(14,56,40), mob={x:56,y:43};
+    expect(game.permitsCombat(mob,a)).toBe(true);
+    game.move(a,56,39);
+    expect(world.releasePlayerAggro).toHaveBeenCalledWith(a);
+    expect(game.permitsCombat(mob,a)).toBe(false);
+    expect(game.permitsCombat({x:52,y:20},{x:53,y:20})).toBe(false);
+});

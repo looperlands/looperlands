@@ -2,6 +2,7 @@ const {performance} = require('node:perf_hooks');
 const Types = require('../../shared/js/gametypes');
 const Layout = require('../../shared/js/echovaultlayout');
 const Messages = require('./message');
+const {visitEcho, paired, puzzleProgress, readMemory} = require('./echo-vault-rules');
 
 class EchoVault {
     constructor(world, now = () => performance.now()) {
@@ -52,6 +53,8 @@ class EchoVault {
         const packet = {epoch:s.epoch, mask:s.mask, stage:s.stage, issue:s.issue, timeline,
             ready:now - s.since >= Layout.RECORD_MS, age:Math.min(Layout.RECORD_MS, now - s.since),
             replay:elapsed, ghost:s.echo?.point || null, rune:!!s.echo?.rune,
+            progress:puzzleProgress(chamber,s.echo),
+            memory:readMemory(chamber,s.track,now - Layout.RECORD_MS,now),
             player:[player.x, player.y], correction};
         this.world.pushToPlayer(player, {serialize: () => [Types.Messages.ECHO_VAULT, packet]});
         s.lastPacket = now;
@@ -77,14 +80,15 @@ class EchoVault {
             this.send(player,next,now,true);
             return;
         }
-        if (s.mask === 7) return;
+        if (s.mask === Layout.COMPLETE_MASK) return;
         if (s.echo) s.issue = 'There is already an echo.';
         else if (now - s.since < Layout.RECORD_MS) s.issue = 'Let the six-second memory fill.';
         else {
             this.trim(s,now);
             const from = now - Layout.RECORD_MS;
             s.echo = {castAt:now, from, path:s.track.slice(), index:0, point:s.track[0],
-                rune:Layout.at(s.track[0], Layout.chambers[s.stage].clock)};
+                progress:0,last:-1};
+            visitEcho(Layout.chambers[s.stage],s.echo,s.echo.point);
             s.dwell = null; s.issue = '';
         }
         this.send(player,s,now);
@@ -95,9 +99,15 @@ class EchoVault {
             mask:0, echo:null, dwell:null, epoch:s.epoch+1, issue:'Attempt reset.', nextStep:now, nextAction:now + 240};
     }
 
+    permitsCombat(mob, point) {
+        return Layout.inCistern(mob) && Layout.inCistern(point);
+    }
+
     move(player, x, y, teleport = false) {
+        const inCistern = Layout.inCistern(player), staysInCistern = Layout.inCistern({x,y});
         player.setPosition(x,y);
-        player.clearTarget();
+        if (!staysInCistern || teleport) player.clearTarget();
+        if (inCistern && !staysInCistern && !teleport) this.world.releasePlayerAggro(player);
         player.broadcast(teleport ? new Messages.Teleport(player) : new Messages.Move(player));
         if (teleport) {
             this.world.handlePlayerVanish(player);
@@ -144,24 +154,19 @@ class EchoVault {
         const time = now - e.castAt;
         if (time >= Layout.RECORD_MS) {
             s.echo = null; s.dwell = null;
-            if (!((1 << s.stage)&s.mask)) s.issue = 'Echo faded. Record another route.';
+            if (!((1 << s.stage)&s.mask)) s.issue = 'Echo faded. Try the route again; Reset starts the dungeon over.';
             return;
         }
         while (e.path[e.index + 1]?.at <= e.from + time) {
             e.index++;
-            if (Layout.at(e.path[e.index], chamber.clock)) e.rune = true;
+            visitEcho(chamber,e,e.path[e.index]);
         }
         e.point = e.path[e.index];
-        if (Layout.at(e.point, chamber.clock)) e.rune = true;
-        const paired = chamber.clock
-            ? e.rune && Layout.at(e.point,chamber.a) && Layout.at(player,chamber.b)
-            : Layout.at(e.point,chamber.a) && Layout.at(player,chamber.b) ||
-              Layout.at(e.point,chamber.b) && Layout.at(player,chamber.a);
-        if (!paired) {s.dwell = null;return;}
+        if (!paired(chamber,e,player)) {s.dwell = null;return;}
         s.dwell ??= now;
         if (now - s.dwell >= 350 && !((1 << s.stage)&s.mask)) {
             s.mask |= 1 << s.stage;
-            s.issue = s.mask === 7 ? 'Vault cleared. The final gate is open.' : 'Gate open. Walk through to the next chamber.';
+            s.issue = s.mask === Layout.COMPLETE_MASK ? 'Vault cleared. The final gate is open.' : 'Gate open. Walk through to the next chamber.';
             this.send(player,s,now);
         }
     }

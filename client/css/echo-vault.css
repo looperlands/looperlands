@@ -21,3 +21,7 @@
 .echo-vault-button:focus-visible{outline:2px solid #f4eed0;outline-offset:2px}
 body:is(.settings,.inventory,.credits) .echo-vault{display:none}
 @media (pointer:coarse){.echo-vault-button{min-height:44px}}
+.echo-vault-objective{margin:5px 0;padding:4px 6px;border-left:3px solid #e8b16b;background:#332239;color:#fff4d9;font-size:15px;line-height:1.15}
+.echo-vault-ready .echo-vault-button:first-of-type{box-shadow:0 0 0 2px #f4c679;background:#244e42}
+.echo-vault .echo-vault-hint[hidden]{display:none}
+@media (max-height:430px){.echo-vault{top:3px;padding:4px 8px;width:min(410px,calc(100vw - 20px))}.echo-vault-track{margin:3px 0}.echo-vault-objective{font-size:13px;margin:3px 0;padding:3px 5px}}

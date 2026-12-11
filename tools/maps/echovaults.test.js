@@ -25,49 +25,45 @@ function distance(from, to, {minX = 0, maxX = width - 1} = {}) {
     return Infinity;
 }
 
-test('the Town inn portal and both retreat routes connect matching, walkable exports', () => {
-    const entrance = {x: 129, y: 135, tmap: layout.MAP, tx: layout.entry.x, ty: layout.entry.y};
+test('the Town terrace portal and both retreat routes connect matching, walkable exports', () => {
+    const entrance = {x: 82, y: 206, tmap: layout.MAP, tx: layout.entry.x, ty: layout.entry.y};
     expect(require('../../server/config.json').maps).toContain(layout.MAP);
     expect(main.doors).toContainEqual(expect.objectContaining(entrance));
     expect(mainServer.doors).toContainEqual(expect.objectContaining(entrance));
-    expect(main.blocking).not.toContain(135 * main.width + 129);
+    expect(main.blocking).not.toContain(206 * main.width + 82);
     expect(client.doors).toEqual(server.doors);
-    expect(client.doors.map(({x, y}) => [x, y])).toEqual([[3, 12], [51, 12]]);
+    expect(client.doors.map(({x, y}) => [x, y])).toEqual([[3, 12], [105, 12]]);
     for (const door of client.doors) {
-        expect(door).toMatchObject({tmap: 'main', tx: 129, ty: 138});
+        expect(door).toMatchObject({tmap: 'main', tx: 81, ty: 208});
         expect(blocked.has(id([door.x, door.y]))).toBe(false);
     }
     expect(client.doors.some(door => door.x === layout.entry.x && door.y === layout.entry.y)).toBe(false);
     expect(server.checkpoints).toContainEqual(expect.objectContaining({x:4, y:12, s:1}));
 });
 
-test('the existing east Town inn door leads to a sheltered approach with no combat spawns', () => {
-    expect(mainServer.doors).toContainEqual(expect.objectContaining({x:77,y:206,tx:126,ty:143}));
-    const route = [[126,142], [127,142], [128,142], ...Array.from({length:8},(_,i) => [129,142-i])];
+test('the eastern terrace approach is walkable and not a mob spawn', () => {
+    const route = [[77,207],[78,207],[79,207],[80,207],[81,207],[82,207],[82,206]];
     const collisions = new Set(mainServer.collisions);
     for (const [x, y] of route) {
         expect(collisions.has(y * main.width + x)).toBe(false);
-        if (y !== 135) expect(main.doors.some(door => door.x === x && door.y === y)).toBe(false);
+        if (y !== 206) expect(main.doors.some(door => door.x === x && door.y === y)).toBe(false);
+        expect(mainServer.staticEntities[y * main.width + x]).toBeUndefined();
+        expect(mainServer.roamingAreas.some(area =>
+            x >= area.x && x < area.x+area.width && y >= area.y && y < area.y+area.height)).toBe(false);
     }
-    const insideInn = (x, y) => x >= 119 && x < 134 && y >= 132 && y < 146;
-    const mobs = Object.entries(mainServer.staticEntities).filter(([i,kind]) =>
-        insideInn(i % main.width, Math.floor(i / main.width)) && global.Types.isMob(global.Types.getKindFromString(kind)));
-    expect(mobs).toEqual([]);
-    expect(mainServer.roamingAreas.some(({x,y,width,height}) =>
-        x < 134 && x + width > 119 && y < 146 && y + height > 132)).toBe(false);
 });
 
 test('each divider has a single passable gate, with a timed route around real obstacles', () => {
-    expect([width, height]).toEqual([56, 24]);
+    expect([width, height]).toEqual([112, 48]);
     expect(client.blocking).toEqual(server.collisions);
     expect(server.staticEntities).toEqual({});
-    expect(server.roamingAreas).toEqual([]);
+    expect(server.roamingAreas).toHaveLength(2);
     expect(server.staticChests).toEqual([]);
     for (const [i, {a, b, gate}] of layout.chambers.entries()) {
         const [gx, gy] = gate;
         for (let y = 0; y < height; y++) expect(blocked.has(id([gx, y]))).toBe(y !== gy);
         expect(distance(a, b, {minX: i ? layout.chambers[i - 1].gate[0] + 1 : 2, maxX: gx - 1})).toBeLessThanOrEqual(17);
-        if (i) expect(distance(a, b)).toBeGreaterThan(b[0] - a[0]);
+        if (i === 1 || i === 2) expect(distance(a, b)).toBeGreaterThan(b[0] - a[0]);
     }
     const {clock, a, b} = layout.chambers[2];
     expect(distance(clock, a) + distance(a, b)).toBeLessThanOrEqual(22);
@@ -75,7 +71,7 @@ test('each divider has a single passable gate, with a timed route around real ob
 
 test('vault terrain has its editable atlas, indoor mist, torch flicker and cast silhouettes', () => {
     expect(client.animated[13]).toEqual({l: 4, d: 160});
-    expect(client.lights.filter(light => light.animation === 'fire')).toHaveLength(12);
+    expect(client.lights.filter(light => light.animation === 'fire')).toHaveLength(32);
     expect(client.shadows.length).toBeGreaterThan(10);
     expect(fs.readFileSync(path.join(root, 'art/maps/echo-vaults.pxa'), 'utf8')).toMatch(/^PXA 2\n/);
     const [scene] = runtime.applyMap(root, layout.MAP, client).scenes;

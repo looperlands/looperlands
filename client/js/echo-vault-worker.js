@@ -27,7 +27,16 @@
                 const [x,y]=c.clock, a=x*16,b=y*16;
                 p(a+3,b+2,10,12,'#151c2d');p(a+4,b+3,8,1,teal);p(a+4,b+12,8,1,teal);
                 p(a+5,b+4,6,2,'#51958b');p(a+7,b+6,2,4,teal);p(a+5,b+10,6,2,'#51958b');
-                if (data.rune) {p(a+2,b+6,1,4,teal);p(a+13,b+6,1,4,teal);}
+                if (data.stage === i && (c.rule === 'swap' ? data.progress > 0 : data.rune)) {p(a+2,b+6,1,4,teal);p(a+13,b+6,1,4,teal);}
+            }
+            for (const [j,[x,y]] of (c.markers || []).entries()) {
+                if (!visible(x,y)) continue;
+                const a=x*16,b=y*16, activated = data.stage === i && j < data.progress;
+                const color = activated ? teal : gold;
+                p(a+3,b+3,10,10,'#202239');
+                p(a+3,b+4,10,8,activated ? '#387d72' : '#6e4a4b');
+                p(a+5,b+3,6,1,color);p(a+5,b+12,6,1,color);
+                for(let k=0;k<=j;k++) p(a+6+k*2,b+6,1,4,color);
             }
             const [x,y]=c.gate, a=x*16,b=y*16;
             if (!visible(x,y)) return;
@@ -39,6 +48,12 @@
                 p(a+6,b+6,4,4,'#e5ad76');
             }
         });
+        if (data.objective && visible(...data.objective)) {
+            const [x,y]=data.objective, a=x*16,b=y*16;
+            // Keep the objective shape legible without glow/colour and outside the seal symbol.
+            p(a+4,b-7,8,1,'#211624');p(a+5,b-6,6,2,gold);
+            p(a+6,b-4,4,1,gold);p(a+7,b-3,2,1,gold);
+        }
         if (data.ghost && visible(data.ghost.x,data.ghost.y)) {
             const x=data.ghost.x*16,y=data.ghost.y*16;
             p(x+3,y+13,10,2,'#83ecce9e'); p(x+1,y+14,14,1,'#80e8bf55');
