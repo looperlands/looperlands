@@ -1,11 +1,12 @@
 const vm = require('vm');
 const fs = require('fs');
+const Difficulty = require('../../shared/js/piano-difficulty');
 const {songs} = require('../../shared/js/piano');
 
 function listen(own) {
     let Audio, now = 100000;
     const context = {state:'running', currentTime:10};
-    const sandbox = {define: (_,factory) => {Audio=factory({songs});}, setInterval:jest.fn(), clearInterval:jest.fn()};
+    const sandbox = {define: (_,factory) => {Audio=factory({songs}, Difficulty);}, setInterval:jest.fn(), clearInterval:jest.fn()};
     vm.runInNewContext(fs.readFileSync(require.resolve('./piano-audio'),'utf8'),sandbox);
     const audio = new Audio(() => context, () => .5, () => now);
     audio.context = context; audio.prepare = () => context;
@@ -18,7 +19,7 @@ function listen(own) {
     };
     audio.damp = jest.fn();
     const advance = ms => { now += ms; context.currentTime += ms/1000; audio.tick(); };
-    const sync = (mode, song, elapsed, notes=[]) => audio.sync({mode,song,elapsed,notes,own});
+    const sync = (mode, song, elapsed, notes=[], difficulty) => audio.sync({mode,song,elapsed,notes,own,difficulty});
     return {audio, context, voices, advance, sync};
 }
 
@@ -48,4 +49,16 @@ test('unlocking audio never replays keys that ended while the browser was suspen
     expect(room.voices).toHaveLength(0);
     room.context.state='running'; room.advance(585);
     expect(room.voices).toEqual([expect.objectContaining({kind:'lead',pitch:64,age:500})]);
+});
+
+test('a removed Beginner note is played automatically for the pianist and a listener at its original time', () => {
+    const song = songs[6], omitted = Difficulty.chartFor(song, 'beginner').automatic[0];
+    for (const own of [true,false]) {
+        const piano = listen(own);
+        piano.sync('song', 6, omitted.at-15, [], 'beginner');
+        expect(piano.voices).toEqual(expect.arrayContaining([expect.objectContaining({at: omitted.at, pitch: omitted.pitch, duration: omitted.duration, kind: 'lead'})]));
+    }
+    const expert = listen(true);
+    expert.sync('song', 6, omitted.at-15, [], 'expert');
+    expect(expert.voices.every(voice => voice.kind !== 'lead')).toBe(true);
 });
