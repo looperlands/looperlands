@@ -28,7 +28,7 @@ server.app.get('/echo-vaults/play/:from', async (req,res) => {
         const session = await response.json();
         if (!response.ok) return res.status(response.status).send(session.error || 'Could not open playtest.');
         const game = new URL(session.url,url);
-        if (req.query.clock !== '1') game.searchParams.delete('previewClock');
+        if (req.query.clock !== '1') {            game.searchParams.delete('previewClock');            game.searchParams.delete('shadowProxies');        }
         res.redirect(game.pathname + game.search);
     } catch (error) {
         res.status(500).send(error.message);
