@@ -7,6 +7,7 @@ const {mkdtempSync, rmSync} = require('fs');
 const {tmpdir} = require('os');
 const {join} = require('path');
 const {LocalPlatformClient} = require('./localplatformclient');
+const {LooperLandsPlatformClient} = require('./looperlandsplatformclient');
 const {installMinigameHighscores} = require('./minigamehighscores');
 const Types = require('../../shared/js/gametypes');
 
@@ -183,7 +184,8 @@ test('equal hits produce different scores on the real per-song standings route',
         expect(data.entries.map(row => [row.name, row.rank, row.value])).toEqual([
             ['precise', 1, tight.score], ['imprecise', 2, loose.score]
         ]);
-        expect(data.personalBest.value).toBe(tight.score);
+        expect(data.personalBest).toMatchObject({value: tight.score, difficulty: 'normal'});
+        expect(data.entries.map(row => row.difficulty)).toEqual(['normal', 'normal']);
         expect((await query('get', scoreBoard(1))).data.entries).toEqual([]);
         expect((await query('post', scoreBoard(0))).code).toBe(403);
         expect((await query('put', scoreBoard(0), {runId: randomUUID()})).code).toBe(403);
@@ -244,12 +246,16 @@ test('the first score clock calibration is bounded and does not change on later 
 test.each([6,22])('the three validated difficulties for track %i write to one board', async track => {
     const {a, b, room, command, advance} = fixture();
     a.nftId = 'pianist';
-    const platform = {recordMinigameScore: jest.fn().mockResolvedValue({accepted: true})};
+    const platform = Object.create(LooperLandsPlatformClient.prototype);
+    const put = jest.fn().mockResolvedValue({data: {accepted: true}});
+    platform.client = {put};
     const song = songs[track];
     command(a, 'sit');
     expect(a.events.find(event => event.type === 'seat').chartVariants).toBe(true);
     for (const [action, mode] of [['ranked-beginner','beginner'], ['ranked-song','normal'], ['ranked-expert','expert']]) {
         command(a, action, track, platform);
+        expect(room.ranked.difficulty).toBe(mode);
+        command(a, action === 'ranked-expert' ? 'ranked-beginner' : 'ranked-expert', track, platform);
         expect(room.ranked.difficulty).toBe(mode);
         expect(b.events.at(-1)).toMatchObject(mode === 'normal' ? {song: track} : {song: track, difficulty: mode});
         const chart = Difficulty.chartFor(song, mode);
@@ -267,10 +273,12 @@ test.each([6,22])('the three validated difficulties for track %i write to one bo
         advance(song.duration + 351 - elapsed);
         await settleScore();
         const expected = Math.round(Difficulty.perfectScore(song) * Difficulty.modes[mode].weight);
-        expect(platform.recordMinigameScore).toHaveBeenLastCalledWith(scoreBoard(track), expect.any(String), 'pianist', expected);
+        const run = a.events.findLast(e => e.type === 'finished');
+        expect(put).toHaveBeenLastCalledWith('/api/game/minigame-highscores/' + scoreBoard(track) + '/runs/' + run.id,
+            {nftId: 'pianist', value: expected, direction: 'desc', difficulty: mode}, {timeout: 3000});
         expect(a.events.findLast(e => e.type === 'finished')).toMatchObject({board: scoreBoard(track), difficulty: mode, score: expected});
     }
-    expect(platform.recordMinigameScore).toHaveBeenCalledTimes(3);
+    expect(put).toHaveBeenCalledTimes(3);
 });
 
 test('ranked variants cannot be selected for an arrangement outside the Originals tab', () => {

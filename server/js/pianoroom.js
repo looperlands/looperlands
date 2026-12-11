@@ -122,7 +122,7 @@ class PianoRoom {
             return;
         }
         const report = status => { if (!owner.disconnected) this.send(owner, 'score-result', {id, status}); };
-        Promise.resolve().then(() => platform.recordMinigameScore(board, id, nftId, score))
+        Promise.resolve().then(() => platform.recordMinigameScore(board, id, nftId, score, undefined, {difficulty}))
             .then(receipt => report(receipt?.accepted === true ? 'saved' : 'unavailable'), () => report('unavailable'));
     }
     startRanked(player, index, now, platform, difficulty) {

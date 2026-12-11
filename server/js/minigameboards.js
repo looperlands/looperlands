@@ -25,4 +25,9 @@ function acceptsScore(board, value) {
     return !!board && Number.isSafeInteger(value) && value >= board.min && value <= (board.max ?? Number.MAX_SAFE_INTEGER);
 }
 
-module.exports = {boards, acceptsScore};
+function acceptsScoreDifficulty(boardId, board, difficulty) {
+    return difficulty === undefined || (board?.direction === 'desc' &&
+        /^piano[.]song-(?:0|[1-9][0-9]*)-v1$/.test(boardId) && ['beginner', 'normal', 'expert'].includes(difficulty));
+}
+
+module.exports = {boards, acceptsScore, acceptsScoreDifficulty};
