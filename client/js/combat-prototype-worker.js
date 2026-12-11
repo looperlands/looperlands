@@ -65,7 +65,17 @@
             if (!state.ordinary) { ctx.strokeText(name,x,y-10); ctx.fillText(name,x,y-10); }
             if (state.phase==='windup') {
                 const progress=Math.max(0,Math.min(1,1-(state.until-state.now)/(state.windup||850)));
-                ctx.fillStyle='#ffd183'; ctx.fillRect(x-17,y+5,34*progress,2);
+                if (state.ordinary) {
+                    // Names use a 10px font at 1x and <7 native pixels at 2x/3x.
+                    // Reserve space even when a name fades to avoid a jumping bar.
+                    const left=Math.round(x)-17;
+                    const top=Math.round((state.labelY??state.mobY-16)-view.cameraY)-((view.scale||1)===1?17:14);
+                    ctx.fillStyle='#241d25';ctx.fillRect(left-1,top,36,4);
+                    ctx.fillStyle='#704036';ctx.fillRect(left,top+1,34,2);
+                    ctx.fillStyle='#ffd183';ctx.fillRect(left,top+1,Math.round(34*progress),2);
+                } else {
+                    ctx.fillStyle='#ffd183';ctx.fillRect(x-17,y+5,34*progress,2);
+                }
                 for (let i=0; i<4; i++) {
                     const rise=state.reducedMotion?8:(state.now/35+i*5)%18;
                     ctx.globalAlpha=.4+progress*.6;
