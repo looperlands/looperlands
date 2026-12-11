@@ -269,7 +269,7 @@ module.exports = World = cls.Class.extend({
                 area.offset = a.offset;
                 area.delay = a.delay;
                 self.triggerAreas[a.id] = area;
-                if (a.minigame === 'darts') self.darts = new (require('../apps/darts'))(self, a);
+                if (a.minigame === 'darts') self.darts = new (require('../apps/darts').DartsRoom)(self, a);
             });
 
             // Spawn static chests

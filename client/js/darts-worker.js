@@ -13,10 +13,12 @@ self.RendererExtensions.register('darts', {
         ctx.fillRect(x - 1, line - 1, 2, 2);
         const age = view.healthTime - board.at;
         if (age > 90000) return;
-        board.marks.forEach((mark, i) => {
+        const flying = board.from && !view.reducedMotion && age < 260;
+        const marks = flying && !board.marks.length ? [board.lastThrow] : board.marks;
+        marks.forEach((mark, i) => {
             if (mark.name === 'Miss') return;
             let dx = x + mark.x * 0.05, dy = y + mark.y * 0.05;
-            if (i === board.marks.length - 1 && board.from && !view.reducedMotion && age < 260) {
+            if (flying && i === marks.length - 1) {
                 const t = Math.max(0, age / 260);
                 dx += ((board.from.x + 0.5) * 16 - view.cameraX - dx) * (1 - t);
                 dy += (board.from.y * 16 - view.cameraY - dy) * (1 - t) - Math.sin(Math.PI * t) * 7;

@@ -109,6 +109,12 @@
         container.className = 'active clickable ll-arcade-open';
         container.removeAttribute('style');
         const darts = cabinetId === 'darts';
+        if (darts) {
+            context.combatInfo = {
+                combo: game.app.settings.isCombatInfoVisible('combo'),
+                comboPraise: game.app.settings.isCombatInfoVisible('comboPraise')
+            };
+        }
         const transition = darts ? {duration: 0, finish() {}} : dissolveAvatar(game);
         if (transition.duration) {
             container.classList.add('ll-arcade-entering');
@@ -149,7 +155,7 @@
         const close = (settings = {}) => {
             if (closed) return;
             closed = true;
-            if (darts) sendDarts({action: 'leave'});
+            if (darts) game.client.sendMessage([Types.Messages.DARTS, 'leave']);
             for (const board of sessions.keys()) highscores.close?.(board);
             clearTimeout(timeout);
             clearTimeout(entryTimer);
@@ -186,12 +192,8 @@
                 frame.contentWindow.postMessage({channel: 'looper-arcade-v1', type: 'focus-entry', last: event.shiftKey}, window.location.origin);
             }
         }
-        function sendDarts({action, revision = 0, x = 0, y = 0, held = 0}) {
-            game.client.sendMessage([Types.Messages.DARTS, action, revision, x, y, held]);
-        }
         function receiveDarts(state) {
-            const actorId = state.actors?.[state.game?.pending[0]];
-            const actor = actorId && game.getEntityById(actorId);
+            const actor = state.actor && game.getEntityById(state.actor);
             let avatar;
             if (actor && actor !== game.player) {
                 // A nearby player may still be loading their sprite when a turn begins.
@@ -201,7 +203,8 @@
         }
         function onMessage(event) {
             if (!isGuestMessage(event, frame, window.location.origin)) return;
-            if (darts && event.data.type === 'darts') return sendDarts(event.data);
+            if (darts && event.data.type === 'darts-open') return game.client.sendMessage([Types.Messages.DARTS, 'open']);
+            if (darts && event.data.type === 'darts-actor') return receiveDarts({actor: event.data.actor});
             // Older Space Owls guests omit the board because the cabinet has only one.
             const board = event.data.board ?? (cabinet.boards.length === 1 ? cabinet.boards[0] : null);
             const scores = sessions.get(board);

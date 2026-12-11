@@ -17,7 +17,9 @@
         return node;
     });
     let seating = 'solo', seat = 0, revision = 0, pending = false, animation, practice, rematch = false;
-    const online = window.poolConnection(receive);
+    const online = window.arcadeConnection('/pocketpool', [
+        'waiting', 'table', 'aim', 'shot', 'rematch-offer', 'chat', 'chat-delay'
+    ], receive);
     let game, angle, lastTime, remainder, cpuOpponent = false;
     let chargeStart = null, chargeFrame, previousPower;
     const cpu = document.querySelector('#cpu'), controls = document.querySelector('.controls');
@@ -245,7 +247,7 @@
     }
     mode.addEventListener('click', () => {
         if (['match','waiting','joining'].includes(seating)) {online.leave(); receive('solo');}
-        else online.join(playerName);
+        else online.join({name: playerName});
         canvas.focus({preventScroll:true});
     });
     cpu.addEventListener('click', () => {online.send('add-cpu'); canvas.focus({preventScroll:true});});
@@ -310,7 +312,7 @@
     document.querySelectorAll('#table-art, #ball-art').forEach(image => image.addEventListener('load', paint));
     guest.connect({standaloneAvatar:false}).then(context => {
         playerName = context.name;
-        online.join(playerName);
+        online.join({name: playerName});
         highscores.hidden = !context.globalScores;
         if (game.phase === 'rolling' || (seating === 'match' && pending)) startRun();
         sound.setMuted(!!context.muted);

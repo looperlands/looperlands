@@ -1,5 +1,5 @@
 /* Each visit takes at most one seat. Dropping the socket releases it immediately. */
-window.poolConnection = function (onEvent) {
+window.arcadeConnection = function (namespace, events, onEvent) {
     let socket, generation = 0;
     function leave() {
         generation++;
@@ -9,15 +9,15 @@ window.poolConnection = function (onEvent) {
             socket = null;
         }
     }
-    async function join(name) {
+    async function join(auth) {
         leave();
         const attempt = generation;
         onEvent('joining');
         try {
             const {io} = await import('/socket.io/socket.io.esm.min.js');
             if (attempt !== generation) return;
-            socket = io('/pocketpool', {auth:{name}, autoConnect:false, reconnection:false, forceNew:true, timeout:6000});
-            for (const type of ['waiting', 'table', 'aim', 'shot', 'rematch-offer', 'chat', 'chat-delay']) {
+            socket = io(namespace, {auth, autoConnect:false, reconnection:false, forceNew:true, timeout:6000});
+            for (const type of events) {
                 socket.on(type, payload => onEvent(type, payload));
             }
             function unavailable(reason) { leave(); onEvent(reason); }

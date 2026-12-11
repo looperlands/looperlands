@@ -1,24 +1,32 @@
 const {randomUUID} = require('crypto');
-const Types = require('../../shared/js/gametypes');
 const rules = require('../../client/apps/darts/rules');
 
-const packet = Types.Messages.DARTS;
-const graceMs = 30000;
-const idleMs = 90000;
+const Practice = require('./darts-practice');
 
-// One fixture per world. Seats survive a lost connection, spectators never
-// receive a player's private aim, and the existing world socket owns identity.
+const graceMs = 30000;
+const isVariant = variant => typeof variant === 'string' && Object.hasOwn(rules.variants, variant);
+
+function newCard() {
+    return {game: rules.create(1), run: randomUUID()};
+}
+
+// Public seats share one match. Practice belongs to each visitor, including
+// while waiting for an opponent or returning from a finished match.
 class DartsRoom {
     constructor(world, area) {
         this.world = world;
         this.area = area;
-        this.viewers = new Set();
-        this.queue = [];
+        this.visitors = new Set();
         this.seats = [];
+        this.queue = [];
+        this.size = 2;
+        this.bestOf = 3;
+        this.variant = '301';
+        this.offer = null;
         this.game = null;
         this.revision = 0;
         this.deadline = 0;
-        this.nextThrow = 0;
+        this.invitations = new Map();
     }
 
     nearby(player) {
@@ -27,200 +35,328 @@ class DartsRoom {
             player.x >= x && player.x < x + w && player.y >= y && player.y < y + h;
     }
 
-    send(player) {
-        const seat = this.seats.findIndex(s => s.player === player);
-        const active = this.game && this.seats[this.game.pending[0]];
-        player.send([packet, {
-            revision: this.revision, game: this.game, seat,
-            names: this.seats.map(s => s.name),
-            actors: this.seats.map(s => s.player?.id),
-            away: this.seats.map(s => !!s.until),
-            ready: this.seats.map(s => !!s.ready),
-            remaining: Math.max(0, (active?.until || this.deadline) - Date.now()),
-            queued: this.queue.indexOf(player) + 1,
-            waiting: this.queue.length, saved: this.saved
-        }]);
+    // The world grants a single-use seat credential. The iframe never needs a
+    // Looper login session and a standalone visitor cannot submit ranked scores.
+    open(player, platform) {
+        const packet = require('../../shared/js/gametypes').Messages.DARTS;
+        if (!this.nearby(player)) return player.send([packet, {unavailable: true}]);
+        const ticket = randomUUID();
+        this.invitations.set(player, {ticket, expires: Date.now() + 15000, platform});
+        player.send([packet, {ticket}]);
+    }
+
+    claim(socket, ticket) {
+        for (const [player, offer] of this.invitations) {
+            if (offer.ticket !== ticket) continue;
+            this.invitations.delete(player);
+            if (offer.expires <= Date.now() || !this.nearby(player) ||
+                [...this.visitors].some(peer => peer.player === player)) break;
+            this.connect(socket, player, offer.platform);
+            return true;
+        }
+        return false;
+    }
+
+    connect(socket, player, platform) {
+        const existing = player && this.seats.find(p => p.until &&
+            p.player.walletId === player.walletId && p.player.nftId === player.nftId);
+        const peer = existing || {card: newCard(), cardRevision: 0, nextThrow: 0};
+        Object.assign(peer, {socket, player, platform, until: 0});
+        this.visitors.add(peer);
+        if (existing) {
+            if (this.active() === peer) this.deadline = Date.now() + peer.timeLeft;
+        } else this.join(peer);
+        socket.on('action', input => {
+            if (peer.socket !== socket || !this.visitors.has(peer)) return;
+            this.tick();
+            if (this.visitors.has(peer)) this.command(peer, input);
+        });
+        socket.on('disconnect', () => {
+            if (socket === peer.socket) this.drop(peer, !!player);
+        });
+        this.publish();
+    }
+
+    join(peer) {
+        peer.solo = false;
+        peer.training = null;
+        if (this.game || this.seats.includes(peer)) return;
+        this.seats.push(peer);
+        if (this.seats.length === this.size) this.start();
+    }
+
+    active() {
+        return this.seats[this.game?.pending[0]];
+    }
+
+    seatOf(peer) {
+        const index = this.seats.indexOf(peer);
+        return this.game?.out.includes(index) ? -1 : index;
+    }
+
+    mode(peer) {
+        if (peer.training?.cpu) return 'cpu';
+        if (peer.solo) return 'solo';
+        return this.game ? 'match' : 'waiting';
+    }
+
+    send(peer) {
+        const seat = this.seatOf(peer);
+        const match = this.game && !peer.solo;
+        const mode = this.mode(peer);
+        const privateGame = peer.training || peer.card;
+        const deadline = match ? this.active()?.until || this.deadline : peer.training?.deadline || 0;
+        const ownName = peer.player?.name || 'Player 1';
+        peer.socket.emit('table', {
+            mode, seat: match ? seat : 0, host: seat === 0, size: this.size, bestOf: this.bestOf,
+            variant: this.variant, offer: match && seat >= 0 && this.offer?.from !== peer ? this.offer?.variant : undefined,
+            game: match ? this.game : privateGame.game, revision: match ? this.revision : peer.cardRevision,
+            names: peer.solo ? (peer.training?.cpu ? [ownName, 'CPU'] : [ownName])
+                : this.seats.map((p, i) => p.player?.name || 'Player ' + (i + 1)),
+            actors: this.seats.map(p => p.player?.id),
+            away: match ? this.seats.map(p => !!p.until) : [], ready: this.seats.map(p => !!p.ready),
+            remaining: Math.max(0, deadline - Date.now()),
+            queued: this.queue.indexOf(peer) + 1, waiting: this.queue.length,
+            saved: match ? undefined : peer.card.saved
+        });
     }
 
     publish() {
-        for (const player of this.viewers) this.send(player);
+        for (const peer of this.visitors) this.send(peer);
     }
 
-    showOnFloor(player) {
+    showOnFloor(game, player) {
+        if (!this.world) return;
+        const packet = require('../../shared/js/gametypes').Messages.DARTS;
         const {x, y} = this.area;
-        const marks = this.game?.marks || [];
-        const floor = {marks, solo: this.game?.phase === 'solo', from: player && {x: player.x, y: player.y}};
-        const group = this.world.map.getGroupIdFromPosition(x, y);
-        this.world.pushToAdjacentGroups(group, {serialize: () => [packet, {floor}]});
-    }
-
-    reset() {
-        this.revision++;
-        this.game = null;
-        this.seats = [];
-        this.saved = undefined;
-        this.deadline = this.queue.length ? Date.now() + 20000 : 0;
-        this.showOnFloor();
+        const floor = {marks: game?.marks || [], solo: game?.phase === 'solo'};
+        if (player) {
+            const {lastThrow, event, result, legResult, scores} = game;
+            floor.from = {x: player.x, y: player.y};
+            floor.impact = {lastThrow, event, result, legResult, scores};
+        }
+        this.world.pushToAdjacentGroups(this.world.map.getGroupIdFromPosition(x, y), {
+            serialize: () => [packet, {floor}]
+        });
     }
 
     start(opener = null) {
         this.revision++;
-        this.seats.forEach(s => { s.ready = false; });
-        this.game = rules.create(this.seats.length, opener);
-        this.runId = randomUUID();
-        this.nextThrow = 0;
-        this.saved = undefined;
-        this.deadline = Date.now() + (this.seats.length === 1 ? idleMs : rules.visitMs);
+        for (const peer of this.seats) {
+            peer.ready = false;
+            peer.nextThrow = 0;
+        }
+        this.offer = null;
+        this.game = rules.create(this.seats.length, opener, this.bestOf, this.variant);
+        this.afterVisit();
         this.showOnFloor();
     }
 
-    async record(platform, player) {
-        const {game, runId} = this;
+    async record(peer) {
+        const {card, player, platform} = peer;
         try {
-            await platform.recordMinigameScore('darts.nexus-nine', runId, player.nftId, game.scores[0]);
-            if (this.game === game) this.saved = true;
+            await platform.recordMinigameScore('darts.nexus-nine', card.run, player.nftId, card.game.scores[0]);
+            card.saved = true;
         } catch (error) {
-            if (this.game === game) this.saved = false;
+            card.saved = false;
             console.warn('Nexus Nine score delivery failed:', error.message);
         }
-        if (this.game === game) this.publish();
+        if (peer.card === card && this.visitors.has(peer)) this.send(peer);
     }
 
     afterVisit() {
-        const over = this.game.result;
-        this.deadline = Date.now() + (over && this.queue.length ? 5000 : rules.visitMs);
-        const next = this.seats[this.game.pending[0]];
-        if (!over && next.until) next.timeLeft = rules.visitMs;
-    }
-
-    throw(player, x, y, held, platform) {
-        if (![x, y, held].every(Number.isFinite) || Math.hypot(x, y) > 110 || held < 0 || held > 60000) return this.send(player);
-        if (!this.seats.length) {
-            this.seat(player);
-            this.start();
-        }
         const game = this.game;
-        if (!game || game.result || this.seats[game.pending[0]].player !== player || Date.now() < this.nextThrow) return this.send(player);
-        const {dx, dy} = rules.release(game.serial, held);
-        rules.land(game, x + dx, y + dy);
-        this.revision++;
-        this.nextThrow = Date.now() + 250;
-        this.showOnFloor(player);
-        if (game.phase === 'solo' && !game.result) this.deadline = Date.now() + idleMs;
-        else if (!game.darts || game.result) this.afterVisit();
-        if (game.result === 'card') void this.record(platform, player);
-        this.publish();
+        const duration = game.result && this.queue.length ? 5000 : game.phase === 'break' ? rules.breakMs : rules.visitMs;
+        this.deadline = Date.now() + duration;
+        const next = this.active();
+        if (next?.until) next.timeLeft = rules.visitMs;
     }
 
-    seat(player) {
-        this.queue = this.queue.filter(p => p !== player);
-        this.seats.push({player, name: player.name, wallet: player.walletId, nft: player.nftId});
-        this.deadline = Date.now() + idleMs;
-    }
-
-    command(player, [, action, revision, x, y, held], platform) {
-        this.tick();
-        if (action === 'leave') return this.remove(player);
-        if (!this.nearby(player)) return player.send([packet, {unavailable: true}]);
-        if (action === 'open') {
-            this.viewers.add(player);
-            const seat = this.seats.find(s => s.until && s.wallet === player.walletId && s.nft === player.nftId);
-            if (!seat) return this.send(player);
-            seat.player = player;
-            seat.until = 0;
-            if (!this.game.result && this.seats[this.game.pending[0]] === seat) this.deadline = Date.now() + seat.timeLeft;
-            return this.publish();
+    throw(peer, {mode, revision, horizontalMs, verticalMs}) {
+        const match = this.game && !peer.solo;
+        const game = match ? this.game : (peer.training || peer.card).game;
+        if (mode !== this.mode(peer) || game.result || Date.now() < peer.nextThrow ||
+            revision !== (match ? this.revision : peer.cardRevision) || (match ? this.active() !== peer : game.pending[0] !== 0) ||
+            ![horizontalMs, verticalMs].every(ms => Number.isSafeInteger(ms) && ms >= 0)) return this.send(peer);
+        const {x, y} = rules.aim(game.pace, horizontalMs, verticalMs);
+        rules.land(game, x, y);
+        peer.nextThrow = Date.now() + 250;
+        if (match || !this.game) this.showOnFloor(game, peer.player);
+        if (!match) {
+            peer.cardRevision++;
+            if (peer.training) peer.training.afterThrow();
+            else if (game.result && peer.player) void this.record(peer);
+            return this.send(peer);
         }
-        if (!this.viewers.has(player)) return;
-        const index = this.seats.findIndex(s => s.player === player);
-        if (revision !== this.revision || (!this.seats.length && this.queue.length && this.queue[0] !== player)) return this.send(player);
-        if (action === 'throw') return this.throw(player, x, y, held, platform);
-        if (action === 'join' && !this.game && index === -1 && this.seats.length < 4) {
-            this.seat(player);
-            this.revision++;
-        } else if (action === 'start' && !this.game && index === 0 && this.seats.length >= 2) {
-            this.start();
-        } else if (action === 'next' && index === -1 && this.seats.length && !this.queue.includes(player)) {
-            this.queue.push(player);
-            if (this.game?.result) this.deadline = Math.min(this.deadline, Date.now() + 5000);
-        } else if (action === 'rematch' && this.game?.result && index >= 0 && !this.seats[index].ready && !this.queue.length) {
-            this.seats[index].ready = true;
-            const active = this.seats.filter(s => s.player);
-            if (active.every(s => s.ready)) {
-                if (this.game.phase !== 'solo' && active.length < 2) return this.remove(player, true);
-                const first = this.game.opener;
-                const next = this.seats.slice(first + 1).concat(this.seats.slice(0, first + 1)).find(s => s.player);
-                this.seats = active;
-                this.start(active.length > 1 ? active.indexOf(next) : null);
-            }
-        } else if (action === 'back' && (index >= 0 || this.queue.includes(player))) {
-            return this.remove(player, true);
-        } else return this.send(player);
-        this.publish();
-    }
-
-    disconnect(player) {
-        const seat = this.seats.find(s => s.player === player);
-        if (!seat || !this.game || this.game.result) return this.remove(player);
-        this.viewers.delete(player);
-        seat.player = null;
-        seat.timeLeft = Math.max(0, this.deadline - Date.now());
-        seat.until = Date.now() + graceMs;
-        this.publish();
-    }
-
-    remove(player, keepWatching = false) {
-        if (!this.viewers.has(player)) return;
-        if (!keepWatching) this.viewers.delete(player);
-        const index = this.seats.findIndex(s => s.player === player);
-        if (index === -1 && !this.queue.includes(player)) return;
-        this.queue = this.queue.filter(p => p !== player);
-        if (index !== -1) this.release(index);
-        else if (!this.seats.length && !this.queue.length) this.deadline = 0;
-        this.publish();
-    }
-
-    release(index) {
         this.revision++;
+        if (!game.darts || game.result) this.afterVisit();
+        this.publish();
+    }
+
+    selectBoard(peer, variant) {
+        if (!isVariant(variant)) return;
+        if (this.game && this.seatOf(peer) >= 0 && this.seats.length === 2 && variant !== this.variant) {
+            if (this.offer?.variant === variant && this.offer.from !== peer) {
+                this.variant = variant;
+                this.start();
+            } else this.offer = {variant, from: peer};
+            return;
+        }
+        if (!this.game && (!this.seats.length || peer === this.seats[0]) && this.seats.length <= 2) {
+            this.variant = variant;
+            this.size = 2;
+        }
+        this.join(peer);
+        if (!this.game && this.seats.length === this.size) this.start();
+    }
+
+    command(peer, input) {
+        const action = input?.action;
+        if (action === 'throw') return this.throw(peer, input);
+        if (action === 'solo' || action === 'cpu') {
+            const variant = input.variant ?? 'nine';
+            if (action === 'cpu' && variant !== '301') return;
+            if (variant !== 'nine' && !isVariant(variant)) return;
+            const bestOf = this.bestOf;
+            if (!peer.solo) {
+                peer.solo = true;
+                this.unseat(peer);
+            }
+            peer.training = variant === 'nine' ? null : new Practice(variant, action === 'cpu', bestOf);
+            peer.cardRevision++;
+            peer.nextThrow = 0;
+        } else if (action === 'board') {
+            this.selectBoard(peer, input.variant);
+        } else if (action === 'join' && peer.solo) {
+            this.join(peer);
+        } else if (!this.game && this.variant === '301' && peer === this.seats[0] && action === 'format') {
+            this.bestOf = this.bestOf === 3 ? 1 : 3;
+        } else if (!this.game && this.variant === '301' && peer === this.seats[0] && action === 'count') {
+            this.size = this.size === 4 ? Math.max(2, this.seats.length) : this.size + 1;
+            if (this.seats.length === this.size) this.start();
+        } else if (action === 'next' && this.game && !peer.solo && this.seatOf(peer) < 0) {
+            if (this.queue.includes(peer)) this.queue = this.queue.filter(p => p !== peer);
+            else this.queue.push(peer);
+            if (this.game.result) this.afterVisit();
+        } else if (action === 'rematch' && (peer.solo || !this.game) && (peer.training || peer.card).game.result) {
+            if (peer.training) peer.training = new Practice(peer.training.game.variant, peer.training.cpu, peer.training.game.bestOf);
+            else peer.card = newCard();
+            peer.cardRevision++;
+            peer.nextThrow = 0;
+            return this.send(peer);
+        } else if (action === 'rematch' && this.game?.result && this.seatOf(peer) >= 0 && !this.queue.length) {
+            peer.ready = true;
+            const seats = this.remaining();
+            if (seats.every(p => p.ready)) {
+                const first = this.game.opener;
+                const next = this.seats.slice(first + 1).concat(this.seats.slice(0, first + 1)).find(p => seats.includes(p));
+                this.seats = seats;
+                if (seats.length >= 2) this.start(seats.indexOf(next));
+                else this.reset();
+            }
+        } else return this.send(peer);
+        this.publish();
+    }
+
+    remaining() {
+        return this.seats.filter((p, i) => this.visitors.has(p) && !p.solo && !this.game?.out.includes(i));
+    }
+
+    reset() {
+        const active = this.remaining();
+        for (const peer of active) {
+            if (this.game?.event === 'unattended' || (this.game?.result && !peer.ready)) peer.solo = true;
+        }
+        this.game = null;
+        this.offer = null;
+        this.deadline = 0;
+        this.seats = this.queue.splice(0, this.size);
+        this.seats.push(...active.filter(peer => !peer.solo).slice(0, this.size - this.seats.length));
+        this.showOnFloor();
+        if (!this.seats.length) {
+            this.size = 2;
+            this.bestOf = 3;
+            this.variant = '301';
+        } else if (this.seats.length === this.size) this.start();
+    }
+
+    unseat(peer, expired = false) {
+        this.queue = this.queue.filter(p => p !== peer);
+        const index = this.seatOf(peer);
+        if (index === -1) return;
         if (!this.game) {
             this.seats.splice(index, 1);
             if (!this.seats.length) this.reset();
             return;
         }
-        const seat = this.seats[index];
-        seat.player = null;
-        seat.until = 0;
-        if (!this.seats.some(s => s.player || s.until)) return this.reset();
-        if (this.game.result) return;
-        const active = this.game.pending[0] === index;
+        const left = this.seats.filter((p, i) => !this.game.out.includes(i) && !p.solo && (this.visitors.has(p) || p.until));
+        if (this.game.result || !left.length || (left.length === 1 && !expired)) {
+            return this.reset();
+        }
+        const wasActive = this.active() === peer;
         const phase = this.game.phase;
         rules.forfeit(this.game, index);
-        if (active || this.game.result || this.game.phase !== phase) this.afterVisit();
+        this.revision++;
+        if (wasActive || this.game.result || this.game.phase !== phase) {
+            this.afterVisit();
+            this.showOnFloor(this.game);
+        }
     }
 
-    tick() {
-        if (!this.viewers.size && !this.seats.length) return;
-        const now = Date.now();
-        for (const player of this.viewers) {
-            if (!this.nearby(player)) this.remove(player);
-        }
-        for (let i = 0; i < this.seats.length; i++) {
-            if (this.seats[i].until && now >= this.seats[i].until) {
-                this.release(i);
+    drop(peer, reconnect) {
+        if (!this.visitors.delete(peer)) return;
+        if (reconnect && this.game && !this.game.result && this.seatOf(peer) >= 0 && !peer.solo) {
+            peer.timeLeft = Math.max(0, this.deadline - Date.now());
+            peer.until = Date.now() + graceMs;
+        } else this.unseat(peer);
+        this.publish();
+    }
+
+    leave(player, reconnect = false) {
+        this.invitations.delete(player);
+        const peer = [...this.visitors].find(p => p.player === player);
+        if (peer) {
+            this.drop(peer, reconnect);
+            peer.socket.disconnect();
+        } else if (!reconnect) {
+            const held = this.seats.find(p => p.player === player && p.until);
+            if (held) {
+                held.until = 0;
+                this.unseat(held);
                 this.publish();
             }
         }
-        if (!this.deadline || now < this.deadline) return;
-        if (this.game && !this.game.result && this.seats[this.game.pending[0]].until) return;
-        if (!this.seats.length) this.queue.shift();
-        if (!this.game || this.game.result || this.game.phase === 'solo') this.reset();
+    }
+
+    tick() {
+        if (!this.game && !this.visitors.size && !this.invitations.size) return;
+        const now = Date.now();
+        for (const [player, offer] of this.invitations) {
+            if (now >= offer.expires) this.invitations.delete(player);
+        }
+        for (const peer of this.visitors) {
+            if (peer.player && !this.nearby(peer.player)) this.leave(peer.player);
+            else if (peer.training?.tick(now)) {
+                peer.cardRevision++;
+                if (!this.game) this.showOnFloor(peer.training.game);
+                this.send(peer);
+            }
+        }
+        for (const peer of this.seats) {
+            if (peer.until && now >= peer.until) {
+                peer.until = 0;
+                this.unseat(peer, true);
+                this.publish();
+            }
+        }
+        if (!this.game || now < this.deadline || this.active()?.until) return;
+        if (this.game.result) this.reset();
         else {
             rules.timeout(this.game);
-            // An unattended bull-off would otherwise keep repeating exact ties forever.
-            if (this.game.event === 'tie' && !this.game.marks.length) this.reset();
+            this.revision++;
+            if (this.game.event === 'unattended') this.reset();
             else {
-                if (!this.game.marks.length) this.showOnFloor();
-                this.revision++;
+                this.showOnFloor(this.game);
                 this.afterVisit();
             }
         }
@@ -228,4 +364,20 @@ class DartsRoom {
     }
 }
 
-module.exports = DartsRoom;
+function installDarts(io, worlds = () => []) {
+    const practice = new DartsRoom();
+    const tables = io.of('/darts');
+    tables.on('connection', socket => {
+        const ticket = socket.handshake.auth?.ticket;
+        if (!ticket) return practice.connect(socket);
+        for (const world of worlds()) {
+            if (world.darts?.claim(socket, ticket)) return;
+        }
+        socket.disconnect();
+    });
+    const timer = setInterval(() => practice.tick(), 100);
+    timer.unref();
+    io.httpServer.on('close', () => clearInterval(timer));
+}
+
+module.exports = {DartsRoom, installDarts};
