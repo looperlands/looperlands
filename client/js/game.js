@@ -7463,7 +7463,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 };
                 this.client.cabinetCue = (id, type, level) => {
                     if (typeof type === 'string' && type.startsWith('pool-shot:')) {
-                        const cabinet = self.map?.triggers?.[id];
+                        const cabinet = Object.values(self.map?.triggers || {}).find(trigger => trigger.id === id);
                         if (self.mapId !== 'duckville' || cabinet?.minigame !== 'pocketpool' || !cabinet.promptAnchor ||
                             self.disconnected || self.minigameLoaded || self.player?.isDead) return;
                         const scene = self.map.getCurrentScene({gridX:cabinet.x, gridY:cabinet.y});
