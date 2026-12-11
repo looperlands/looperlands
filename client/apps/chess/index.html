@@ -11,7 +11,10 @@
     <div class="game">
       <section class="seat seat-white" aria-label="White seat">
         <span class="seat-side">White</span>
-        <strong id="white-player">Empty chair</strong>
+        <div class="seat-player">
+          <canvas id="white-avatar" class="seat-avatar" width="56" height="56" aria-hidden="true" hidden></canvas>
+          <strong id="white-player">Empty chair</strong>
+        </div>
         <span class="seat-state" id="white-turn"></span>
       </section>
       <div class="frame">
@@ -21,7 +24,10 @@
       </div>
       <section class="seat seat-black" aria-label="Black seat">
         <span class="seat-side">Black</span>
-        <strong id="black-player">Empty chair</strong>
+        <div class="seat-player">
+          <canvas id="black-avatar" class="seat-avatar" width="56" height="56" aria-hidden="true" hidden></canvas>
+          <strong id="black-player">Empty chair</strong>
+        </div>
         <span class="seat-state" id="black-turn"></span>
       </section>
     </div>

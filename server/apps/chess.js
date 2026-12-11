@@ -57,7 +57,7 @@ class ChessRoom {
 
     snapshot(colour, error = null) {
         const seats = Object.fromEntries(COLOURS.map(side => [
-            side, this.seats[side] ? {name: this.seats[side].name, connected: !!this.seats[side].player} : null
+            side, this.seats[side] ? {name: this.seats[side].name, connected: !!this.seats[side].player, entityId: this.seats[side].entityId} : null
         ]));
         return {
             colour, seats, fen: this.game.fen(), turn: this.game.turn(), last: this.last, result: this.result,
@@ -85,7 +85,7 @@ class ChessRoom {
             return this.send(player, {unavailable: 'That chair is busy. Try again when the table is free.'});
         }
         if (prior?.player && prior.player !== player) return this.send(player, {unavailable: 'That chair is already connected.'});
-        this.seats[colour] = {identity: identity(player), name: String(player.name || 'Looper').slice(0, 40), player, until: 0};
+        this.seats[colour] = {identity: identity(player), entityId: player.id, name: String(player.name || 'Looper').slice(0, 40), player, until: 0};
         this.started ||= !!(this.seats.w && this.seats.b);
         this.publish();
     }

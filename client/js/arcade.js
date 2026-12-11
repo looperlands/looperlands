@@ -27,6 +27,18 @@
         };
     }
 
+    function chessPortrait(game, entityId, baseURL) {
+        const player = entityId === game.player.id ? game.player : game.getEntityById(entityId);
+        if (!player) return null;
+        try {
+            const {src, config} = avatarContext({player}, baseURL).avatar;
+            const row = config.animations.idle_down?.row;
+            return Number.isInteger(row) && row >= 0 ? {src, width: config.width, height: config.height, row} : null;
+        } catch {
+            return null;
+        }
+    }
+
     function isGuestMessage(event, frame, origin) {
         return event.source === frame.contentWindow && event.origin === origin &&
             event.data && event.data.channel === 'looper-arcade-v1';
@@ -152,7 +164,7 @@
         game.player.pathRequestId = (game.player.pathRequestId || 0) + 1;
         game.minigameLoaded = true;
         game.audioManager?.fadeOutCurrentMusic?.(0.05);
-        let result = null, closed = false;
+        let result = null, closed = false, chessPortraitTimer;
         function showLoadError() {
             status.hidden = false;
             status.textContent = cabinet.title + ' could not load. Return to the world and try again.';
@@ -170,6 +182,7 @@
             for (const board of sessions.keys()) highscores.close?.(board);
             clearTimeout(timeout);
             clearTimeout(entryTimer);
+            clearTimeout(chessPortraitTimer);
             transition.finish(settings.rearm !== false);
             window.removeEventListener('message', onMessage);
             document.removeEventListener('keydown', onKey, true);
@@ -213,7 +226,25 @@
             frame.contentWindow.postMessage({channel: 'looper-arcade-v1', type: 'darts', state, avatar}, window.location.origin);
         }
         function receiveChess(state) {
+            clearTimeout(chessPortraitTimer);
             frame.contentWindow.postMessage({channel: 'looper-arcade-v1', type: 'chess', state}, window.location.origin);
+            const pending = new Map(Object.entries(state.seats || {}).filter(([, seat]) => seat?.entityId != null));
+            function sendPortraits(attempt = 0) {
+                for (const [side, seat] of pending) {
+                    const portrait = chessPortrait(game, seat.entityId, document.baseURI);
+                    if (!portrait) {
+                        if (!seat.connected) pending.delete(side);
+                        continue;
+                    }
+                    frame.contentWindow.postMessage({
+                        channel: 'looper-arcade-v1', type: 'chess-portrait', side, entityId: seat.entityId, portrait
+                    }, window.location.origin);
+                    pending.delete(side);
+                }
+                // The nearby Looper can enter the room before their world sprite is available.
+                if (pending.size && attempt < 20) chessPortraitTimer = setTimeout(() => sendPortraits(attempt + 1), 250);
+            }
+            sendPortraits();
         }
         function onMessage(event) {
             if (!isGuestMessage(event, frame, window.location.origin)) return;
@@ -277,7 +308,7 @@
         }
         return active;
     }
-    const api = {open, avatarContext, isGuestMessage, dissolveAvatar, scoreSession};
+    const api = {open, avatarContext, chessPortrait, isGuestMessage, dissolveAvatar, scoreSession};
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.LooperArcade = api;
 })(typeof window !== 'undefined' ? window : globalThis);
