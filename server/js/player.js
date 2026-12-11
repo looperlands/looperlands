@@ -13,6 +13,7 @@ var cls = require("./lib/class"),
 
 const TurtleSurfer = require('./turtlesurfer');
 const relayPinballCue = require('./pinball-sound');
+const relayCabinetCue = require('./cabinet-sound');
 const discord = require('./discord.js');
 const gameLog = require('./gameloglore');
 const chat = require("./chat.js");
@@ -138,6 +139,7 @@ module.exports = Player = Character.extend({
         }
         if (action === Types.Messages.BOWLING) return self.server.bowling?.command(self, ...message.slice(1));
         if (action === Types.Messages.PIANO) return self.server.pianoRoom?.command(self, message[1], message[2], platformClient);
+        if (action === Types.Messages.CABINET_CUE) return relayCabinetCue(self, message[1], message[2], message[3]);
         if (action === Types.Messages.PINBALL_CUE) return relayPinballCue(self, message[1], message[2], message[3]);
         if (action === Types.Messages.TURTLE_SURF) return TurtleSurfer.command(self, message[1], platformClient);
         if (action === Types.Messages.CHESS) return self.server.chess?.command(self, message[1], message[2]);

@@ -1102,6 +1102,7 @@ if (bonusUfo) {
         applyPower(p.type,now);
         if (!sounds.powerup.paused){ sounds.powerup.pause(); sounds.powerup.currentTime = 0; }
         sounds.powerup.play();
+        window.LooperArcadeGuest?.send('cabinet-cue', {cue:'pickup', level:2});
         powerups.splice(i,1);
       }
     }
@@ -1120,6 +1121,7 @@ if (!bonusUsedThisLevel && !bonusUfo && level % BONUS_PERIOD_LEVELS === 0 && now
   };
   // play fly-by sound once at spawn
   try { sounds.bonus.currentTime = 0; sounds.bonus.play(); } catch(e){}
+  window.LooperArcadeGuest?.send('cabinet-cue', {cue:'flyby', level:2});
 }
 
 if (bonusUfo) {
@@ -1390,6 +1392,7 @@ function backToStartScreen() {
     if (invaders.every(v => !v.alive)) {
       sounds.levelup.currentTime = 0;
       sounds.levelup.play();
+      window.LooperArcadeGuest?.send('cabinet-cue', {cue:'wave', level:2});
 
       // brief delay before next wave
       running = false;

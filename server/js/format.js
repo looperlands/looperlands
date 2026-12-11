@@ -14,6 +14,7 @@ var _ = require('underscore'),
             this.formats[Types.Messages.DARTS] = ['s'];
             this.formats[Types.Messages.CHESS] = ['s', 's'];
             this.formats[Types.Messages.TABLE_CHAT] = ['s', 's', 'n'];
+            this.formats[Types.Messages.CABINET_CUE] = ['n', 's', 'n'];
             this.formats[Types.Messages.HELLO] = ['s', 'n', 'n', 's'],
             this.formats[Types.Messages.MOVE] = ['n', 'n'],
             this.formats[Types.Messages.SUMMON_FOLLOW] = ['n', 'n'],

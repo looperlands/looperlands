@@ -1,0 +1,56 @@
+(function (factory) {
+    if (typeof define === 'function' && define.amd) define(['../../shared/js/cabinet-cues'], factory);
+    else if (typeof module !== 'undefined') module.exports = factory(require('../../shared/js/cabinet-cues'));
+})(function ({interval}) {
+    const layers = {
+        pocketpool: {
+            cue: [[1100, 410, .05, .73], [320, 140, .065, .29]],
+            ball: [[1750, 840, .043, .71], [920, 540, .058, .29]],
+            rail: [[240, 83, .086, .75], [470, 140, .038, .24]],
+            pocket: [[290, 76, .13, .80], [165, 62, .15, .55, .058]]
+        },
+        spaceowls: {
+            flyby: [[380, 920, .24, .45], [870, 240, .28, .40, .15]],
+            pickup: [[660, 720, .074, .50], [990, 1170, .13, .4, .048]],
+            wave: [[440, 470, .11, .38], [587, 605, .13, .36, .07], [784, 805, .20, .42, .14]]
+        },
+        ufochase: {capture: [[920, 345, .17, .53], [288, 180, .14, .7, .07]]},
+        penguinglide: {solve: [[660, 680, .15, .47], [880, 910, .23, .42, .085]]}
+    };
+
+    function cueBuffer(context, game, cue, level) {
+        if (!interval(game, cue, level)) return null;
+        const tones = layers[game][cue], rate = 22050;
+        const seconds = Math.max(...tones.map(([, , length, , start = 0]) => length + start));
+        const buffer = context.createBuffer(1, Math.ceil(seconds * rate), rate);
+        const pcm = buffer.getChannelData(0), strength = .38 + level * .135;
+        for (const [from, to, length, volume, start = 0] of tones) {
+            const count = Math.floor(length * rate);
+            let phase = 0;
+            for (let i = 0; i < count; i++) {
+                const f = i / count;
+                phase += 2 * Math.PI * (from + (to - from) * f) / rate;
+                const wave = Math.sin(phase) + .17 * Math.sin(phase * 2);
+                const envelope = Math.min(1, i / (rate * .004)) * (1 - f) ** 2;
+                pcm[Math.floor(start * rate) + i] += wave * envelope * volume * strength;
+            }
+        }
+        for (let i = 0; i < pcm.length; i++) pcm[i] = Math.tanh(pcm[i]);
+        return buffer;
+    }
+
+    function play(game, id, type, level) {
+        const {player, map, audioManager: audio} = game;
+        if (map?.mapId !== 'duckville' || !game.started || game.disconnected || game.isStopped ||
+            game.minigameLoaded || !player || player.isDead || !audio?.enabled || !audio.volumes.sound) return;
+        const trigger = map.triggers?.[id];
+        if (!trigger || !interval(trigger.minigame, type, level)) return;
+        const scene = map.getCurrentScene({gridX: trigger.x, gridY: trigger.y});
+        if (!scene || map.getCurrentScene(player) !== scene) return;
+        const dx = trigger.x - player.gridX, dy = trigger.y - player.gridY;
+        const gain = .24 + .43 / (1 + Math.hypot(dx, dy) / 5);
+        const pan = Math.max(-.8, Math.min(.8, dx * .13));
+        audio.soundscape.playCue(context => cueBuffer(context, trigger.minigame, type, level), {gain, pan});
+    }
+    return {cueBuffer, play};
+});

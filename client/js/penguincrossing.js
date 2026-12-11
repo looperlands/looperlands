@@ -259,6 +259,7 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
             this.setState(next, animate ? performance.timeOrigin + start : undefined);
             const {status, moves, par} = this.puzzle;
             if (status === 'solved' && this.puzzle.level === ice.levels) this.finishRun();
+            if (status === 'solved' && this.game.arcadeSession === this) this.game.emitCabinetCue?.('penguinglide', 'solve');
             let sound = status === 'fallen' ? 'watersplash' : status === 'solved' ? (moves === par ? 'achievement' : 'loot') : null;
             if (!animate) {
                 if (sound) this.game.audioManager?.playSound(sound);

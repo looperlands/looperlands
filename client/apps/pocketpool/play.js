@@ -21,7 +21,8 @@
         'waiting', 'table', 'aim', 'shot', 'rematch-offer', 'chat', 'chat-delay'
     ], receive);
     let game, angle, lastTime, remainder, cpuOpponent = false;
-    let chargeStart = null, chargeFrame, previousPower;
+    let chargeStart = null, chargeFrame, previousPower, shareShot = false;
+    const lastRoomCue = new Map();
     const cpu = document.querySelector('#cpu'), controls = document.querySelector('.controls');
     const sound = window.createPoolSound(document.querySelector('#sound'));
 
@@ -117,12 +118,20 @@
         const [cue, one] = game.balls;
         angle = Math.atan2(one.y-cue.y,one.x-cue.x);
     }
+    function playShotCue(cue, speed) {
+        sound.play(cue, speed);
+        if (!shareShot || (speed < 12 && cue !== 'pocket')) return;
+        const elapsed = performance.now();
+        if (elapsed - (lastRoomCue.get(cue) ?? -Infinity) < 110) return;
+        lastRoomCue.set(cue, elapsed);
+        guest.send('cabinet-cue', {cue, level: Math.min(4, Math.max(0, Math.round(speed / 110)))});
+    }
     function animate(time) {
         remainder += Math.min((time-lastTime)/1000, 0.05);
         lastTime = time;
         const before = game.balls.filter(b => b.sunk).length;
         while (remainder >= pool.step && game.phase === 'rolling') {
-            pool.tick(game, sound.play);
+            pool.tick(game, playShotCue);
             draw.track(game);
             remainder -= pool.step;
         }
@@ -145,7 +154,8 @@
             sync();
         } else if (pool.shoot(game,angle,strength)) {
             startRun();
-            sound.play('cue', 75+365*strength); sync(); startAnimation();
+            shareShot = true;
+            playShotCue('cue', 75+365*strength); sync(); startAnimation();
         }
     }
     function aim(event) {
@@ -185,6 +195,7 @@
             const newRack = seating !== 'match' || rematch;
             if (!newRack) draw.replace(game, payload.game);
             seating = 'match';
+            shareShot = false;
             ({game, seat, revision} = payload);
             cpuOpponent = !!payload.cpu;
             opponent = payload.opponent || (cpuOpponent ? 'CPU' : 'Player ' + (2-seat));
@@ -198,14 +209,16 @@
             startRun();
             pending = true;
             angle = payload.angle;
+            shareShot = game.turn === seat || cpuOpponent;
             pool.shoot(game, angle, payload.power);
-            sound.play('cue', 75+365*payload.power); startAnimation();
+            playShotCue('cue', 75+365*payload.power); startAnimation();
         } else if (type === 'rematch-offer') {
             status.textContent = 'Opponent requested a rematch.';
             restart.textContent = 'Accept rematch';
             return;
         } else {
             seating = type;
+            shareShot = false;
             if (practice) {
                 cancelAnimationFrame(animation);
                 game = practice.game; run = practice.run; angle = practice.angle; power.value = practice.power;
