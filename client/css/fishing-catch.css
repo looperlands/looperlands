@@ -19,11 +19,29 @@
 .fc-result { font:20px/1 AdvoCut,GraphicPixel,sans-serif; color:#f4dfbc; }
 .fc-perfect .fc-result { color:#f6d57d; }
 .fc-rarity { color:var(--fc-ink); background:var(--fc-accent); padding:3px 5px; font-size:9px; text-transform:capitalize; }
-.fc-art { height:80px; position:relative; display:grid; place-items:center; background:var(--fc-water); overflow:hidden; margin:0 -2px; }
+.fc-art { height:80px; position:relative; display:grid; place-items:center; background:var(--fc-water) url(../img/common/catch-pond.svg) center / cover no-repeat; overflow:hidden; margin:0 -2px; }
 .fc-art::after { content:''; position:absolute; inset:0; background:#fff2d5; opacity:0; animation:fc-flash 320ms var(--fc-impact) ease-out both; }
-.fc-sprite { position:relative; display:block; width:64px; height:64px; z-index:1; image-rendering:pixelated; animation:fc-specimen 600ms var(--fc-impact) cubic-bezier(.16,1,.3,1) both; }
+.fc-sprite { position:relative; display:block; width:64px; height:64px; z-index:1; image-rendering:pixelated; filter:drop-shadow(0 -1px 0 #c6ffedb3) drop-shadow(1px 2px 0 #132333bf); animation:fc-specimen 600ms var(--fc-impact) cubic-bezier(.16,1,.3,1) both; }
 .fc-shadow { position:absolute; bottom:9px; width:52px; height:6px; background:#17121c66; border-radius:50%; }
-.fc-art-status { position:absolute; inset:auto 5px 10px; font-size:10px; color:var(--fc-accent); }
+/* A single wake at the existing reveal beat, behind the sprite. */
+.fc-shadow::after {
+    content:""; position:absolute; inset:-2px -4px; opacity:0;
+    background:linear-gradient(#ccffec 0 0) center top / 60% 20%,
+               linear-gradient(#ccffec 0 0) center bottom / 60% 20%,
+               linear-gradient(90deg,#ccffec 14%,transparent 14% 86%,#ccffec 86%) center / 92% 60%;
+    background-repeat:no-repeat;
+}
+.fishing-catch:not(.fc-quiet) .fc-shadow::after { animation:fc-wake 650ms steps(7) var(--fc-impact); }
+.fishing-catch:not(.fc-quiet) .fc-xp { transform-origin:right; animation:fc-payout 350ms ease-out calc(var(--fc-impact) + 230ms); }
+@keyframes fc-wake {
+    from { opacity:.9; transform:scale(.5,.6); }
+    to { opacity:0; transform:scale(1.65,1.4); }
+}
+@keyframes fc-payout {
+    35% { color:#fff9db; transform:scale(1.11,.94); }
+    65% { transform:scale(.98,1.05); }
+}
+.fc-art-status { background:#122034; padding:2px; position:absolute; inset:auto 5px 10px; font-size:10px; color:var(--fc-accent); }
 .fc-name { font:22px/1.08 AdvoCut,GraphicPixel,sans-serif; margin:10px 0 8px; overflow-wrap:anywhere; color:var(--fc-accent); }
 .fc-rewards { display:flex; justify-content:space-between; align-items:center; gap:8px; border-block:1px solid #9a6c545c; padding:7px 0; font-size:11px; }
 .fc-xp { color:var(--fc-accent); font-variant-numeric:tabular-nums; }

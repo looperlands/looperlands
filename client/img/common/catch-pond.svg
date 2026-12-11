@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="40" viewBox="0 0 72 40" shape-rendering="crispEdges">
+  <!-- Leave the middle open for the fish and let the rarity tint show through. -->
+  <path fill="#123046" opacity=".72" d="M0 0H72V40H0z"/>
+  <path fill="#30768a" opacity=".64" d="M0 12h5V9h10V7h5V5h32v3h8v3h7v4h5v25H0z"/>
+  <path fill="#83d8c6" opacity=".36" d="M0 27h7v-4h5v-2h10v-3h22v2h9v3h6v-2h8v4h5v15H0z"/>
+  <path fill="#c6f3cd" opacity=".22" d="M6 38v-4h9v-2h4v-3h12v-2h21v3h6v5h5v5H6z"/>
+  <!-- Broken silhouettes reflected from the far bank. -->
+  <path fill="#16293f" opacity=".7" d="M0 0h26v2h-5v2h-4v3h-5v2h-2v3H4v2H0zM51 0h21v16h-4v-5h-3V9h-5V7h-5V4h-4zM1 15h7v1H1zM10 10h5v1h-5zM58 10h6v1h-6zM64 13h3v1h-3z"/>
+  <path fill="#619caa" d="M0 6h7v1H0zM11 4h7v1h-7zM14 12h4v1h-4zM54 5h4v1h-4zM67 8h5v1h-5z"/>
+  <path fill="#b9edda" d="M7 21h5v1H7zM14 19h2v1h-2zM52 15h4v1h-4zM58 17h2v1h-2zM15 35h5v1h-5zM51 32h3v1h-3zM65 26h6v1h-6z"/>
+  <!-- Lily pads and a warm bud. -->
+  <path fill="#204154" d="M53 24h2v-2h8v1h2v3h-2v1h-8v-1h-2zM61 30h2v-1h4v2h-6zM5 26h6v2H5z"/>
+  <path fill="#569260" d="M53 23h2v-2h8v1h2v2h-6v1h3v1h-7v-1h-2zM61 29h2v-1h4v2h-6zM5 25h6v2H5z"/>
+  <path fill="#b0cc6a" d="M54 23h1v-2h6v1h-5v1zM62 28h4v1h-4zM6 25h4v1H6z"/>
+  <path fill="#ff9270" d="M56 19h5v2h-1v1h-3v-1h-1z"/>
+  <path fill="#fff1ad" d="M57 18h2v2h-2zM60 19h1v1h-1z"/>
+  <!-- Near bank and reeds. -->
+  <path fill="#192d3e" d="M0 20h2v6h1v5h3v3h3v-3h3v5h3v2h6v2H0zM55 40v-2h6v-2h5v-4h3v-3h3v11z"/>
+  <path fill="#36716a" d="M0 26h2v4h2v4h2V24h2v10h1v-4h2v-2h2v3h-2v4h4v2H9v2H0zM60 38h3v-2h4v-4h2v4h1v-6h2v10h-9v-1h-3z"/>
+  <path fill="#91b660" d="M1 28h1v3H1zM6 23h1v9H6zM9 29h1v3H9zM10 28h2v1h-2zM12 35h3v1h-3zM64 36h3v1h-3zM67 32h1v4h-1zM70 30h1v4h-1z"/>
+  <path fill="#eaa457" d="M5 18h2v6H5zM1 22h2v4H1z"/>
+  <path fill="#ffe49a" d="M5 18h1v3H5zM1 22h1v2H1z"/>
+</svg>
