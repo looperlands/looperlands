@@ -1,11 +1,11 @@
 define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animation', 'sprite', 'tile',
         'warrior', 'gameclient', 'audio', 'updater', 'transition', 'combatfeedback', 'toolimpactfeedback',
         'item', 'mob', 'npc', 'player', 'character', 'chest', 'mobs', 'exceptions', 'fieldeffect', 'config', 'float', 'projectile', 'tileactions',
-        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', 'cabinet-audio', '../../shared/js/tilevisibility', '../../shared/js/gametypes', '../../shared/js/altnames'],
+        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', 'cabinet-audio', 'bowling-spectator', '../../shared/js/tilevisibility', '../../shared/js/gametypes', '../../shared/js/altnames'],
 
     function (FootstepFeedback, InfoManager, BubbleManager, Renderer, Mapx, Animation, Sprite, AnimatedTile,
               Warrior, GameClient, AudioManager, Updater, Transition, CombatFeedback, ToolImpactFeedback,
-              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, TileVisibility) {
+              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, BowlingSpectator, TileVisibility) {
         const vendingMachineLakes = new Set(['m88nDreamPond3', 'mrmchipmachine', 'mrmsodamachine']);
 
         var Game = Class.extend({
@@ -6338,6 +6338,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.beachWaves?.close();
                 this.beachWaves = null;
                 this.renderer.setExtensionData?.('turtle-surfer', null);
+                this.bowlingSpectator = null;
+                this.renderer.setExtensionData?.('bowling-spectator', null);
                 this.renderer.setExtensionData?.('darts', null);
                 this.dartsBoard = null;
                 this.mapId = mapId;
@@ -6360,6 +6362,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                 map.ready(function () {
                     if (self.map !== map) return;
+                    const lane = Object.values(map.triggers || {}).find(t => t.minigame === 'bowling');
+                    if (lane?.promptAnchor) {
+                        self.bowlingSpectator = {anchor: lane.promptAnchor, scene: map.getCurrentScene({gridX: lane.x, gridY: lane.y})};
+                        self.renderer.registerExtension('bowling-spectator-worker.js');
+                    }
                     const piano = Object.values(map.triggers || {}).find(t => t.minigame === 'piano');
                     if (piano) self.piano = new NexusPiano(self, piano);
                     if (mapId === 'duckville') self.pinballRoomAudio = new PinballRoomAudio(self);
@@ -7461,8 +7468,13 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.client.surfState = (id, state) => self.turtleSurfer?.receive(id, state);
                 this.client.chessState = state => self.handleChess(state);
                 this.client.bowlingEvent = event => {
-                    if (event.type === 'spectator-roll') self.audioManager?.playBowlingSpectator(event);
-                    else if (event.type === 'spectator-stop') self.audioManager?.stopBowlingSpectator();
+                    if (event.type === 'spectator-roll') {
+                        self.audioManager?.playBowlingSpectator(event);
+                        self.showBowlingSpectator(event);
+                    } else if (event.type === 'spectator-stop') {
+                        self.audioManager?.stopBowlingSpectator();
+                        self.renderer.setExtensionData('bowling-spectator', null);
+                    }
                     else if (event.type === 'impact') self.audioManager?.playBowlingImpact(event);
                     else self.arcadeSession?.receiveBowling?.(event);
                 };
@@ -10141,6 +10153,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     } else {
                         this.camera.removeBoundingBox(this.player);
                     }
+                    if (currentScene !== this.bowlingSpectator?.scene) this.renderer.setExtensionData?.('bowling-spectator', null);
                     entity.setScene(currentScene)
 
                     if (currentScene && currentScene.bg) {
@@ -10274,6 +10287,13 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 if (state?.type !== 'spectator-cue') return this.arcadeSession?.receiveChess?.(state);
                 if (typeof state.captured !== 'boolean') return;
                 this.audioManager?.playSound(state.captured ? 'chess-capture' : 'chess-tap', false);
+            },
+
+            showBowlingSpectator(event) {
+                const lane = this.bowlingSpectator;
+                if (this.minigameLoaded || !lane?.scene || this.map.getCurrentScene(this.player) !== lane.scene) return;
+                const shot = BowlingSpectator.fromRoll(event);
+                if (shot) this.renderer.setExtensionData('bowling-spectator', {...shot, anchor: lane.anchor, at: this.currentTime});
             },
 
             handleSound(sound) {
