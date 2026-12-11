@@ -7,7 +7,8 @@ define(['../../shared/js/piano', '../../shared/js/piano-performance', '../../sha
     const collections = [
         {name: 'Games', tracks: setList.filter(song => song.collection === 'games')},
         {name: 'Classics & film', tracks: setList.filter(song => song.collection === 'classics')},
-        {name: 'Originals', tracks: setList.filter(song => song.collection === 'originals')}
+        {name: 'Originals', tracks: setList.filter(song => song.collection === 'originals')},
+        {name: 'World themes', tracks: setList.filter(song => song.collection === 'worlds')}
     ];
     const numberFormat = new Intl.NumberFormat();
     const format = n => numberFormat.format(n);

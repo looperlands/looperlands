@@ -374,19 +374,25 @@
         Intermediate: {perfect: 105, good: 235},
         Advanced: {perfect: 90, good: 185}
     };
-    function arrange({title, collection = 'originals', composer, source, level, description, bpm, meter, bars, accompany = lounge}) {
+    function arrange({title, collection = 'originals', composer, source, level, description, bpm, meter, bars, midBarHarmonies, accompany = lounge}) {
         const beat = 60000 / bpm, notes = [], backing = [];
         bars.forEach(([harmony, ...lead], bar) => {
-            const start = bar * meter, [root, ...shell] = chords[harmony];
+            const start = bar * meter;
+            // Map arrangements may change harmony inside a bar; other scores keep their original voicing.
+            const nextHarmony = midBarHarmonies?.[bar];
+            const voicing = at => chords[nextHarmony && at >= meter / 2 ? nextHarmony : harmony];
             for (const [offset, pitch, lane, hold = 0] of lead) {
                 notes.push({at: (start + offset) * beat, pitch, lane, hold: hold * beat});
             }
             function sound(offset, pitch, length, voice) {
                 backing.push({at: (start + offset) * beat, pitch, duration: length * beat, voice});
             }
-            const bass = (at, interval = 0, length = .95) => sound(at, root + interval, length, 'bass');
-            const tone = (at, key, length) => sound(at, shell[key], length, 'chord');
-            const chord = (at, length = .62) => shell.forEach((_, i) => tone(at + i * .027, i, length));
+            const bass = (at, interval = 0, length = .95) => sound(at, voicing(at)[0] + interval, length, 'bass');
+            const tone = (at, key, length) => sound(at, voicing(at)[key + 1], length, 'chord');
+            const chord = (at, length = .62) => {
+                const pitches = voicing(at).slice(1);
+                pitches.forEach((pitch, i) => sound(at + i * .027, pitch, length, 'chord'));
+            };
             const brush = at => sound(at, 0, .13, 'brush');
             if (bar === bars.length - 1) {
                 bass(0, 0, 2);
@@ -460,6 +466,78 @@
             description: 'A D-minor motif grows into quick runs and chords, then closes on two long Ds.'};
     }
 
+    // First 32 bars of the Looporia village melody (oavillage.mp3), with a held D cadence.
+    const looporiaVillageBars = [
+        ['Amaj', [0,62,1,.85], [1,64,1], [1.5,66,2,1.3]],
+        ['Dmaj', [.5,64,1], [1,62,1], [1.5,69,2,1.35]],
+        ['Dmaj', [1,66,2], [1.5,71,3,1.35]],
+        ['Gmaj', [.5,69,2], [1,67,2], [1.5,69,2,1.3]],
+        ['Dmaj', [1,62,1], [1.5,71,3,1.35]],
+        ['Gmaj', [.5,69,2], [1,67,2], [1.5,66,2,1.35]],
+        ['Dmaj', [0,62,1,1.35], [1.5,59,0,.8], [2.5,55,0]],
+        ['Gmaj', [0,59,0], [.5,61,1], [1,62,1], [1.5,64,1,1.35]],
+        ['Amaj', [0,62,1,.85], [1,64,1], [1.5,66,2,1.3]],
+        ['Dmaj', [.5,64,1], [1,62,1], [1.5,69,2,1.35]],
+        ['Dmaj', [1,66,2], [1.5,71,3,1.35]],
+        ['Gmaj', [.5,73,3], [1,74,3], [1.5,69,2,1.35]],
+        ['Dmaj', [1,62,1], [1.5,71,3,1.35]],
+        ['Gmaj', [.5,73,3], [1,74,3], [1.5,78,3,1.35]],
+        ['Dmaj', [0,74,3,1.35], [1.5,71,3,.8], [2.5,67,2]],
+        ['Gmaj', [0,71,3], [.5,73,3], [1,74,3], [1.5,76,3,1.35]],
+
+        ['Amaj', [0,78,3,.85], [1,79,3], [1.5,78,3,1.3]],
+        ['Bm', [.5,76,3], [1,74,3], [1.5,76,3,1.35]],
+        ['Amaj', [0,73,3,1.35], [1.5,74,3,1.35]],
+        ['Gmaj', [.5,73,3], [1,71,3], [1.5,73,3,1.3]],
+        ['Dmaj', [0,69,2,1.35], [1.5,67,2,1.25]],
+        ['Gmaj', [.5,69,2], [1,67,2], [1.5,69,2,1.35]],
+        ['Dmaj', [0,62,1,1.35], [1.5,67,2,1.35]],
+        ['Gmaj', [0,67,2], [.5,66,2], [1,69,2], [1.5,64,1,1.35]],
+        ['Amaj', [0,62,1,.85], [1,64,1], [1.5,66,2,1.3]],
+        ['Dmaj', [.5,64,1], [1,62,1], [1.5,69,2,1.35]],
+        ['Dmaj', [1,66,2], [1.5,71,3,1.35]],
+        ['Gmaj', [.5,69,2], [1,67,2], [1.5,69,2,1.3]],
+        ['Dmaj', [1,62,1], [1.5,71,3,1.35]],
+        ['Gmaj', [.5,69,2], [1,67,2], [1.5,66,2,1.35]],
+        ['Dmaj', [0,62,1,1.35], [1.5,59,0,.8], [2.5,55,0]],
+        ['Gmaj', [0,59,0], [.5,61,1], [1,62,1], [1.5,64,1,1.35]],
+        ['Dmaj', [0,62,1,2.4]]
+    ];
+    // Where the bass changes on the fourth eighth, use this second harmony.
+    // These are derived supporting voicings, not a note-for-note backing transcription.
+    const looporiaVillageSecondHarmony = [
+        'Dmaj','Dmaj','Gmaj','Dmaj','Gmaj','Dmaj','Gmaj','Amaj',
+        'Dmaj','Dmaj','Gmaj','Dmaj','Gmaj','Dmaj','Gmaj','Amaj',
+        'Bm','Amaj','Gmaj','Dmaj','Gmaj','Dmaj','Gmaj','Amaj',
+        'Dmaj','Dmaj','Gmaj','Dmaj','Gmaj','Dmaj','Gmaj','Amaj'
+    ];
+
+    // Four-measure hook and later upper accents from the original ROBITSMAIN1.mp3 at 109 BPM.
+    const cyberCityTheme = [
+        ['Fmaj7', [0,53,0], [.25,57,1], [.5,60,2], [.75,64,3], [1.5,71,2,.8], [2.5,72,3,.75]],
+        ['G7', [0,55,0], [.25,59,1], [.5,62,2], [.75,65,3], [1.5,71,2,.8], [2.5,74,3,.75], [3.5,76,1]],
+        ['Em/E', [0,52,0], [.25,55,1], [.5,59,2], [.75,64,3], [1.5,67,2,.8], [2.5,71,3,.75], [3.5,72,1]],
+        ['Am', [0,57,0], [.25,60,1], [.5,64,2], [.75,67,3], [1.5,74,2,.8], [2.5,76,3,.75], [3.5,69,1,.45]]
+    ];
+
+    const cyberCityBars = Array.from({length: 24}, (_, index) => {
+        const [chord, ...lead] = cyberCityTheme[index % 4];
+        const accents = [];
+        if (index >= 8) {
+            if (index % 4 === 0) accents.push([0,84,3]);
+            if (index % 4 === 1) accents.push([3.5,83,3]);
+            if (index % 4 === 2) accents.push([0,84,3], [1.5,83,3]);
+            if (index % 4 === 3 && index < 23) accents.push([3.5,83,3]);
+        }
+        return [chord, ...lead.concat(accents).sort((a,b) => a[0] - b[0] || a[2] - b[2])];
+    });
+
+    function cyberCityAccompaniment({bass, chord}) {
+        bass(0, 0, 1.45);
+        chord(.93, .8);
+        chord(2.7, .45);
+    }
+
     // Song indices travel over the game socket. Append new songs and order the menu separately.
     const songs = [
         arrange({title: 'Last Frame Waltz', level: 'Easy', bpm: 72, meter: 3, bars: waltz,
@@ -521,7 +599,14 @@
         arrange({title: 'The Entertainer', collection: 'classics', composer: 'Scott Joplin', source: 'Joplin',
             level: 'Advanced', bpm: 100, meter: 4, bars: entertainer, accompany: march,
             description: 'Bounce between E and high C against the steady left hand.'}),
-        avondlicht()
+        avondlicht(),
+        arrange({title: 'Looporia Village', collection: 'worlds', source: 'Looporia',
+            level: 'Intermediate', bpm: 100, meter: 3, bars: looporiaVillageBars,
+            midBarHarmonies: looporiaVillageSecondHarmony, accompany: arpeggio,
+            description: 'The village theme: a light three-beat melody that climbs and settles back into D.'}),
+        arrange({title: 'Cyber City', collection: 'worlds', source: 'Cyber City',
+            level: 'Advanced', bpm: 109, meter: 4, bars: cyberCityBars, accompany: cyberCityAccompaniment,
+            description: 'Climb the original Cyber City arpeggios, then catch the high answering chords.'})
     ];
     const pitchName = pitch => ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][pitch % 12] + (Math.floor(pitch / 12) - 1);
 
