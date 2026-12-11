@@ -37,8 +37,8 @@
             const y = Math.round((cue.y - view.cameraY) * view.scale);
             if (x + 24 * view.scale < 0 || x - 24 * view.scale > ctx.canvas.width ||
                 y + 16 * view.scale < 0 || y - 16 * view.scale > ctx.canvas.height) continue;
-            if (cue.kind === 'luckyfunkz') drawLucky(ctx, age / cue.duration, x, y, view.scale, view.reducedMotion);
             if (cue.kind === 'spaceowls') drawOwl(ctx, cue, age / cue.duration, x, y, view.scale, view.reducedMotion);
+            if (cue.kind === 'luckyfunkz') drawLucky(ctx, age / cue.duration, x, y, view.scale, view.reducedMotion);
         }
     }
     function drawLucky(ctx, progress, x, y, scale, reduced) {
