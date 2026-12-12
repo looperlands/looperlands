@@ -9,15 +9,26 @@
             this.precise = precise;
             this.notes = song.notes.map(note => ({...note, grade: null, holding: false}));
             this.groups = new Map();
+            this.lanes = new Map();
             for (const note of this.notes) {
                 if (!this.groups.has(note.at)) this.groups.set(note.at, {notes: []});
                 this.groups.get(note.at).notes.push(note);
+                if (!this.lanes.has(note.lane)) this.lanes.set(note.lane, []);
+                this.lanes.get(note.lane).push(note);
             }
+            this.pending = new Map(this.groups);
             this.maximum = this.notes.reduce((sum,n) => sum + (n.hold ? 200 : 100), 0);
             this.score = this.earned = this.streak = this.best = 0;
         }
         get multiplier() { return Math.min(4, 1 + Math.floor(this.streak / 10)); }
         get accuracy() { return Math.round(100 * this.earned / this.maximum); }
+        get grades() {
+            const totals = {perfect: 0, good: 0, missed: 0};
+            for (const note of this.notes) {
+                if (note.grade !== null) totals[note.rating ?? 'missed']++;
+            }
+            return totals;
+        }
         settle(group) {
             if (group.settled || group.notes.some(n => n.grade === null)) return;
             group.settled = true;
@@ -31,22 +42,29 @@
         }
         strike(lane, time) {
             this.advance(time);
-            const byDistance = this.notes.filter(n => n.lane === lane)
-                .sort((a,b) => Math.abs(a.at-time) - Math.abs(b.at-time));
-            if (!byDistance.length) return null;
-
-            // The lane still has a pitch outside the scoring window. Only a timed hit owns a hold.
-            const note = byDistance.find(n => n.grade === null && Math.abs(n.at-time) <= this.song.good);
-            if (!note) return {pitch: byDistance[0].pitch, heldNote: null};
+            const notes = this.lanes.get(lane);
+            if (!notes) return null;
+            // An unplayed note in reach takes priority. Otherwise sound the closest
+            // pitch, even after a miss. Ties stay with the earlier note.
+            let note, nearest = notes[0], distance = Infinity, error = Infinity;
+            for (const candidate of notes) {
+                const delta = Math.abs(candidate.at - time);
+                if (delta < distance) { nearest = candidate; distance = delta; }
+                if (candidate.grade === null && delta <= this.song.good && delta < error) {
+                    note = candidate; error = delta;
+                }
+                if (candidate.at > time + this.song.good) break;
+            }
+            if (!note) return {pitch: nearest.pitch, heldNote: null};
             const group = this.groups.get(note.at);
             group.multiplier ??= this.multiplier;
-            const error = Math.abs(note.at - time);
             const perfect = error <= this.song.perfect;
+            note.rating = perfect ? 'perfect' : 'good';
             note.grade = this.precise ? this.timingPoints(error, perfect) : perfect ? 100 : 60;
             note.holding = note.hold > 0;
             this.settle(group);
             this.award(perfect ? 'Perfect' : 'Good', note.grade, group.multiplier);
-            return {pitch: note.pitch, heldNote: note.holding ? note : null};
+            return {pitch: note.pitch, heldNote: note.holding ? note : null, rating: note.rating};
         }
         timingPoints(error, perfect) {
             // Fractional beats and the room origin can introduce sub-nanosecond rounding noise.
@@ -58,10 +76,13 @@
             if (!note?.holding) return;
             note.holding = false;
             if (time >= note.at + note.hold - this.song.good) this.award('Hold', 100, this.groups.get(note.at).multiplier);
-            else { this.groups.get(note.at).broken = true; this.streak = 0; this.award('Early release', 0, 1); }
+            else {
+                note.rating = 'missed';
+                this.groups.get(note.at).broken = true; this.streak = 0; this.award('Early release', 0, 1);
+            }
         }
         advance(time) {
-            for (const [at, group] of this.groups) {
+            for (const [at, group] of this.pending) {
                 if (at > time) break;
                 if (!group.settled && time > at + this.song.good) {
                     for (const n of group.notes) if (n.grade === null) n.grade = 0;
@@ -69,6 +90,7 @@
                     this.award('Miss', 0, 1);
                 }
                 for (const n of group.notes) if (n.holding && time >= at + n.hold) this.lift(n, time);
+                if (group.settled && !group.notes.some(n => n.holding)) this.pending.delete(at);
             }
         }
     }

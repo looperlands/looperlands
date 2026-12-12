@@ -130,7 +130,7 @@ module.exports = Player = Character.extend({
             return;
         }
 
-        if (self.server?.pianoRoom?.isSeated(self) &&
+        if (self.isPerforming() &&
             [Types.Messages.AGGRO, Types.Messages.ATTACK, Types.Messages.HIT, Types.Messages.SHOOT, Types.Messages.HURT].includes(action)) return;
         if (action === Types.Messages.TABLE_CHAT) {
             if (message[1] === 'chess') self.server.chess?.talk(self, message[2], message[3]);
@@ -139,6 +139,7 @@ module.exports = Player = Character.extend({
         }
         if (action === Types.Messages.BOWLING) return self.server.bowling?.command(self, message[1], message[2], message[3], message[4], message[5], platformClient);
         if (action === Types.Messages.PIANO) return self.server.pianoRoom?.command(self, message[1], message[2], platformClient);
+        if (action === Types.Messages.BAND) return self.server.band?.command(self, message[1], message[2], message[3]);
         if (action === Types.Messages.CABINET_CUE) return relayCabinetCue(self, message[1], message[2], message[3]);
         if (action === Types.Messages.PINBALL_CUE) return relayPinballCue(self, message[1], message[2], message[3]);
         if (action === Types.Messages.TURTLE_SURF) return TurtleSurfer.command(self, message[1], platformClient);
@@ -780,8 +781,12 @@ module.exports = Player = Character.extend({
         }
     },
 
+    isPerforming: function () {
+        return this.server?.pianoRoom?.isSeated(this) || this.server?.band?.isPlaying(this);
+    },
+
     handleHurt: function (mob, damage) {
-        if (this.server?.pianoRoom?.isSeated(this) || (this.turtleRide && TurtleSurfer.sheltered(this, mob)) || mob?.turtleRide) return;
+        if (this.isPerforming() || (this.turtleRide && TurtleSurfer.sheltered(this, mob)) || mob?.turtleRide) return;
         if (mob && this.hitPoints > 0 && !this.invincible && !this.clientReloadPending) {
             if (damage === undefined) {
                 let level = this.getLevel();

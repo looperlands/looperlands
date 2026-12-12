@@ -81,7 +81,8 @@ Types = {
         PINBALL_CUE: 80,
         TABLE_CHAT: 81,
         CABINET_CUE: 82,
-        MINIGAME_RECORD: 83
+        MINIGAME_RECORD: 83,
+        BAND: 84
     },
 
     Entities: {
