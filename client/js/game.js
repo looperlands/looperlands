@@ -6,6 +6,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
     function (FootstepFeedback, InfoManager, BubbleManager, Renderer, Mapx, Animation, Sprite, AnimatedTile,
               Warrior, GameClient, AudioManager, Updater, Transition, CombatFeedback, ToolImpactFeedback,
               Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, TaikoBand, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, BowlingSpectator, TileVisibility, SkippingStone) {
+        const mainFish = [
+            'pennyfin', 'lilyperch', 'millpondkoi', 'bottlefin',
+            'brookdarter', 'copperbarbel', 'glasspike',
+            'sunskipjack', 'coralbream', 'stormray', 'lanterneel', 'tidecrown'
+        ];
         const vendingMachineLakes = new Set(['m88nDreamPond3', 'mrmchipmachine', 'mrmsodamachine']);
 
         var Game = Class.extend({
@@ -6639,6 +6644,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.fish = {};
 
                 const fishGroups = [
+                    mainFish,
                     /* COBS FARM FISH*/
                     ["cobneon", "cobguppy", "cobgoldfish", "coblobster", "cobcatfish", "cobtrout", "cobangelfish", "cobsardine", "cobstingray", "cobwhiting", "cobrosette", "cobparadisefish", "cobfatheadminnow", "cobgrasscarp", "cobgreensunfish", "cobcruciancarp", "cobbluegill", "cobkoi", "cobcan", "cobtrashbag"],
 
@@ -6817,7 +6823,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.spritesets[1] = {};
                 this.spritesets[2] = {};
                 for (const entry of Types.mapmakerEntities) if (!this.spriteNames.includes(entry.sprite.id)) this.spriteNames.push(entry.sprite.id);
-                _.map(this.spriteNames, (name) => {
+                _.map(this.spriteNames.concat(mainFish), (name) => {
                     this.loadSprite(name);
                 }, this);
             },
@@ -11383,11 +11389,14 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 // Door traversal takes priority over overlapping or nearby fishing targets.
                 if (this.map.isDoor(gX, gY) || this.map.isDoor(gridX, gridY)) return false;
                 const lake = this.map.getLakeName(gX, gY);
-                // Vending machines can be cast at even when their tiles are walkable.
                 if (!vendingMachineLakes.has(lake) && !this.map.isColliding(gX, gY)) {
                     const stepX = gridX + Math.sign(gX - gridX);
                     const stepY = gridY + Math.sign(gY - gridY);
-                    if (!this.map.isColliding(stepX, stepY)) return false;
+                    // Use the original surf marker even when Mapmaker replaces its catch table.
+                    // Single steps and keyboard movement through the surf still swim.
+                    const shoreCast = !keyboard && lake && gX === gridX && gY === gridY + 2
+                        && this.map.getBaseLakeName(gX, gY) === 'mainCoast';
+                    if (!shoreCast && !this.map.isColliding(stepX, stepY)) return false;
                 }
                 if (lake && this.player.isOnSameAxis(gX, gY)
                     && this.player.isNear({gridX: gX, gridY: gY}, 2)) {

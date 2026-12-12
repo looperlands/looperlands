@@ -50,7 +50,17 @@ test('actual map membership covers main spawns, drops, chests and boss adds with
     for (const target of ['ogre', 'm88nmine', 'spectre', 'deathknight', 'eye', 'snake', 'skeleton2', 'tentacle', 'tentacle2', 'manacrystal', 'loopring', 'goldensword', 'firefox', 'm88ndiamondworm']) {
         expect(entries.some(entry => entry.target === target)).toBe(true);
     }
-    expect(entries.filter(entry => entry.category === 'fish')).toEqual([]);
+    const fish = entries.filter(entry => entry.category === 'fish');
+    const localSpecies = [Lakes.mainPonds, Lakes.mainRiver, Lakes.mainCoast].flatMap(lake => Object.keys(lake.fish));
+    expect(fish.map(entry => entry.target).sort()).toEqual(localSpecies.sort());
+    for (const entry of fish) {
+        expect(entry.completion).toBe('catch');
+        expect(entry.sprite).toBe(entry.target);
+        expect(entry.name).not.toBe(entry.target);
+    }
+    for (const [map, collection] of Object.entries(catalog.maps)) {
+        if (map !== 'main') expect(collection.entries.some(entry => localSpecies.includes(entry.target))).toBe(false);
+    }
     expect(entries.some(entry => entry.target === 'cobslimeking')).toBe(false);
     expect(entries.find(entry => entry.id === 'boss').visibility).toBe('secret');
     expect(entries.find(entry => entry.id === 'flask').completion).toBe('loot');

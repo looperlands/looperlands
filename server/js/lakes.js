@@ -6,6 +6,33 @@ const rarities = Object.fromEntries(Object.entries(require('../../shared/js/fish
 //---START CONFIG---
 //Not all rarities have to be defined within a lake, but a COMMON is mandatory
 const Lakes = {
+    mainPonds: {
+        level: 1,
+        fish: {
+            pennyfin: "common",
+            lilyperch: "uncommon",
+            millpondkoi: "rare",
+            bottlefin: "epic"
+        }
+    },
+    mainRiver: {
+        level: 2,
+        fish: {
+            brookdarter: "common",
+            copperbarbel: "uncommon",
+            glasspike: "rare"
+        }
+    },
+    mainCoast: {
+        level: 3,
+        fish: {
+            sunskipjack: "common",
+            coralbream: "uncommon",
+            stormray: "rare",
+            lanterneel: "epic",
+            tidecrown: "legendary"
+        }
+    },
     cobBathTub: {
         level: 17,
         fish: {

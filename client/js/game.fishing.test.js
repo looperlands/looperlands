@@ -22,7 +22,7 @@ function setup() {
         sessionId: 'session', player: {id: 1, isFishing: false, orientation: 'right',
             getWeaponName: () => 'rod', getOrientationTo: () => 'right', idle: jest.fn(),
             animate: jest.fn()},
-        map: {getLakeName: () => 'm88nDreamPond1', isDoor: () => false, isColliding: () => true}, floats: {}, fish: {},
+        map: {getBaseLakeName: () => undefined, getLakeName: () => 'm88nDreamPond1', isDoor: () => false, isColliding: () => true}, floats: {}, fish: {},
         fishingData: {fishName: null, fishPos: 0}, renderer: {scale: 1}, camera: {isVisible: () => true},
         app: {setFish: jest.fn(), setFishPos: jest.fn(), setFishingTarget: jest.fn(),
             showFishing: jest.fn(), hideFishing: jest.fn(), holdFishing: jest.fn()},
@@ -308,6 +308,7 @@ function mapFishingFixture(mapId, gridX = 155, gridY = 415) {
         isDoor: (x, y) => data.doors.some(door => door.x === x && door.y === y),
         isColliding: (x, y) => blocked.has(y * data.width + x),
         getLakeName: (x, y) => data.fishingTiles[y * data.width + x],
+        getBaseLakeName: (x, y) => data.baseFishingTiles?.[y * data.width + x],
     };
     Object.assign(game.player, {gridX, gridY});
     game.player.isOnSameAxis = (x, y) => x === game.player.gridX || y === game.player.gridY;
@@ -316,6 +317,58 @@ function mapFishingFixture(mapId, gridX = 155, gridY = 415) {
     game.pathingGrid = Array.from({length: data.height}, () => Array(data.width).fill(0));
     return {game};
 }
+
+test('Main fishing targets match the authoritative map and stay off doors and bridge decks', () => {
+    const client = require('../maps/world_client_main.json');
+    const server = require('../../server/maps/world_server_main.json');
+    expect(client.fishingTiles).toEqual(server.fishingTiles);
+    for (const {x, y} of server.doors) expect(server.fishingTiles[y * server.width + x]).toBeUndefined();
+    for (const x of [5, 6, 42, 43, 44, 45, 46, 71, 72]) {
+        const tile = 192 * server.width + x;
+        expect(server.collisions).not.toContain(tile);
+        expect(server.fishingTiles[tile]).toBeUndefined();
+    }
+});
+
+test.each([
+    ['potion shop pond', 23, 242, 23, 243, 'mainPonds'],
+    ['windmill pond', 60, 243, 60, 244, 'mainPonds'],
+    ['forest pond', 17, 150, 17, 149, 'mainPonds'],
+    ['river bank', 33, 195, 33, 194, 'mainRiver'],
+    ['west bridge', 6, 192, 8, 192, 'mainRiver'],
+    ['middle bridge', 46, 192, 48, 192, 'mainRiver'],
+    ['east bridge', 71, 192, 69, 192, 'mainRiver'],
+    ['Beach', 46, 298, 46, 300, 'mainCoast'],
+    ['Party Beach', 46, 466, 46, 468, 'mainCoast']
+])('Main %s has a walkable casting position and a selectable catch table', (_, x, y, targetX, targetY, lake) => {
+    const {game} = mapFishingFixture('main', x, y);
+    const server = require('../../server/maps/world_server_main.json');
+    expect(server.collisions).not.toContain(y * server.width + x);
+    expect(game.map.isColliding(x, y)).toBe(false);
+    expect(game.map.getLakeName(targetX, targetY)).toBe(lake);
+    game.click({x: targetX, y: targetY, keyboard: false});
+    expect(game.startFishing).toHaveBeenCalledWith(targetX, targetY);
+});
+
+test('changing the surf catch table keeps shore casts available until the water is closed', () => {
+    const {game} = mapFishingFixture('main', 46, 298);
+    game.map.getLakeName = () => 'toolbox-fishing-local';
+    expect(game.canFish(46, 300, false)).toEqual({gridX: 46, gridY: 300});
+    game.map.getLakeName = () => undefined;
+    expect(game.canFish(46, 300, false)).toBe(false);
+});
+
+test.each([298, 466])('the Main beach at row %i still allows swimming through the surf', y => {
+    const {game} = mapFishingFixture('main', 46, y);
+    for (const keyboard of [false, true]) {
+        game.player.gridY = y;
+        expect(game.canFish(46, y + 1, keyboard)).toBe(false);
+        game.player.gridY = y + 1;
+        expect(game.canFish(46, y + 2, keyboard)).toBe(false);
+    }
+    game.player.gridY = y + 12;
+    expect(game.canFish(46, y + 13, true)).toEqual({gridX: 46, gridY: y + 13});
+});
 
 for (const mapId of ['m88n', 'm88n2']) {
     test.each([false, true])(`${mapId} dock movement does not fish past the next walkable tile (keyboard=%s)`, keyboard => {
