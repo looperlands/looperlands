@@ -251,7 +251,7 @@ test('the first score clock calibration is bounded and does not change on later 
     expect(room.ranked.delay).toBe(175);
 });
 
-test.each([6,22,25,26])('the three validated difficulties for track %i write to one board', async track => {
+test.each([6,22,25,26,27])('the three validated difficulties for track %i write to one board', async track => {
     const {a, b, room, command, advance} = fixture();
     a.nftId = 'pianist';
     const platform = Object.create(LooperLandsPlatformClient.prototype);

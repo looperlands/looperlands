@@ -7,6 +7,8 @@ The catalog stores compact score events, not recordings or third-party audio. Th
 
 Song indices 25 and 26 are appended, not substituted for existing IDs. Beginner, Normal, and Expert share each song's board.
 
-## Pending repertoire
+## Piano Man
 
-Billy Joel's “Piano Man” is not included in this branch. Before public integration, obtain clearance covering the composition/arrangement and its use in LooperLands. Using only the game instrument avoids reusing the commercial sound recording, but does not by itself clear the composition. See [BumaStemra’s game guidance](https://bumastemra.nl/licentie/games-of-apps-met-bestaand-hit-repertoire/).
+Billy Joel’s 1973 song is included as a full-length, roughly 5:33 game arrangement at 147 BPM in 3/4. The lead was checked against a [MIDI transcription](https://bitmidi.com/billy-joel-piano-man-mid); the game uses a new bass–chord–chord piano accompaniment and plays the vocal melody and harmonica answers as piano notes. Neither the MIDI file nor any commercial sound recording or lyrics are shipped. This is a separate arrangement, not the original performance. It appends song ID 27 and its own shared-difficulty board.
+
+The project owner asked to proceed with adding the arrangement. This note does not document a third-party license or grant rights.

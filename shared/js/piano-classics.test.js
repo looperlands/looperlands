@@ -20,3 +20,24 @@ test.each([
     }
     expect(Difficulty.allowsVariants(song)).toBe(true);
 });
+
+test('Piano Man appends a full waltz without replacing a catalog slot', () => {
+    const song = songs[27];
+    expect(songs[26].title).toBe('Maple Leaf Rag');
+    expect(song).toMatchObject({title:'Piano Man', composer:'Billy Joel', meter:3, difficultyVariants:true});
+    expect(scoreBoard(27)).toBe('piano.song-27-v1');
+    expect(song.duration).toBeGreaterThan(330000);
+    expect(song.duration).toBeLessThan(336000);
+    expect(song.notes[0].pitch).toBe(67);
+    const firstVocal = song.notes
+        .map(n => [Math.round(n.at / song.beat * 2) / 2, n.pitch])
+        .filter(([beat]) => beat >= 41 && beat < 50);
+    expect(firstVocal).toEqual([[41,67],[42,67],[44,67],[45,67],[46,65],[47.5,64],[48,65],[48.5,64],[49,60]]);
+    expect(song.notes.at(-1).pitch % 12).toBe(0);
+    expect(song.backing.some(n=>n.voice==='bass' && n.pitch===48 && n.at===0)).toBe(true);
+    for (const n of [...song.notes, ...song.backing]) {
+        expect(n.pitch).toBeGreaterThanOrEqual(minPitch);
+        expect(n.pitch).toBeLessThanOrEqual(maxPitch);
+        expect(n.at + (n.duration || n.hold)).toBeLessThanOrEqual(song.duration + .001);
+    }
+});
