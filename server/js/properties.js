@@ -2132,7 +2132,9 @@ let Properties = {
             m88nsourworm2: 1,
             m88ngoldworm: 1,
             m88ndiamondworm: 1,
-            m88ndirt: 95,
+            m88ngrub: 1,
+            m88ngravityseeds: 1,
+            m88ndirt: 93,
         },
         respawnDelay: 600000 //10 minutes
     },
@@ -2174,10 +2176,8 @@ let Properties = {
         level: 20,
         drops: {
             flask: 35,
-            loopring: 5,
-            m88ngoldclover: 5,
-            m88nluckyclover: 1,
-            m88nluckygoldclover: 1
+            loopring: 15,
+            m88nzombieseeds: 5
         },
         messages: ['Ribbit!', 'Touch me, I am definitely not poisonous...', 'I live in the poinsonous pond, does not seem to bother me...'],
         hpMod: 20,
@@ -2189,10 +2189,8 @@ let Properties = {
         level: 30,
         drops: {
             flask: 45,
-            loopring: 5,
-            m88ngoldclover: 5,
-            m88nluckyclover: 1,
-            m88nluckygoldclover: 1
+            loopring: 15,
+            m88nzombieseeds: 10
         },
         messages: ['Ribbit!', 'Touch me, I am definitely not poisonous...', 'I live in the poinsonous pond, does not seem to bother me...'],
         hpMod: 20,
@@ -2204,10 +2202,8 @@ let Properties = {
         level: 40,
         drops: {
             flask: 55,
-            loopring: 5,
-            m88ngoldclover: 5,
-            m88nluckyclover: 1,
-            m88nluckygoldclover: 1
+            loopring: 15,
+            m88nzombieseeds: 15
         },
         messages: ['Ribbit!', 'Touch me, I am definitely not poisonous...', 'I live in the poinsonous pond, does not seem to bother me...'],
         hpMod: 20,
@@ -2218,11 +2214,9 @@ let Properties = {
     m88npoisonfrog5: {
         level: 50,
         drops: {
-            flask: 65,
-            loopring: 5,
-            m88ngoldclover: 5,
-            m88nluckyclover: 1,
-            m88nluckygoldclover: 1
+            flask: 60,
+            loopring: 15,
+            m88nzombieseeds: 20
         },
         messages: ['Ribbit!', 'Touch me, I am definitely not poisonous...', 'I live in the poinsonous pond, does not seem to bother me...'],
         hpMod: 20,
@@ -2234,9 +2228,7 @@ let Properties = {
         level: 69,
         drops: {
             loopring: 75,
-            m88nluckyclover: 5,
-            m88nluckygoldclover: 1,
-            m88nluckydiamondclover: 1
+            m88nzombieseeds: 10
         },
         messages: ['Boo!', 'Pet me, I definitely do not bite...', 'Do not trust anything that is alive...'],
         hpMod: 20,
@@ -2311,7 +2303,7 @@ let Properties = {
             flask: 45,
             loopring: 5,
             m88ngrub: 10,
-            m88nspicyseeds: 1
+            m88nspicyseeds: 3
         },
         messages: ['Greetings!', 'I like to snack on m88n grubs. Do you?', 'I came from Lunaria, that place is way too cold for me...', 'Please do not hurt me, I am trying to evolve.'],
         armorMod: 1.2,
