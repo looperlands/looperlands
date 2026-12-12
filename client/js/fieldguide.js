@@ -91,18 +91,15 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
             this.view = view;
             $('#achievementsbutton').addClass('active');
             this.mapId = this.app.game.mapId; this.data = null; this.selected = null;
-            this.render('Opening your Journal…');
-            this.root.querySelector('.journal-tab[aria-pressed=true]')?.focus();
+            this.render('Opening your Journal…'); this.root.querySelector('button')?.focus();
             await this.load();
         }
         close() {
-            if (!this.opened) return;
             this.revealObserver?.disconnect();
             this.opened = false; this.request++; this.root.hidden = true;
             document.body.classList.remove('field-guide-open');
             $('#achievementsbutton').removeClass('active');
             this.returnFocus?.focus?.();
-            this.returnFocus = null;
         }
         async load(quiet = false) {
             if (!this.opened || quiet && this.loadingRequest) return;

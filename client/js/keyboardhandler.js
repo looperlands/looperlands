@@ -48,18 +48,8 @@ class KeyBoardHandler {
     }
 
     handleKeyDown(event) {
-        if (this.game.player?.isDead || this.app.christmasPostcards?.isOpen() ||
-            this.app.menuNavigation?.isSuspended() || this.app.menuNavigation?.activePanel() ||
-            (this.app.menuNavigation && $('#dialogue-popup').hasClass('active'))) return;
+        if (this.game.player?.isDead || this.app.christmasPostcards?.isOpen()) return;
         const key = event.key.toLowerCase();
-        if ((key === ' ' || key === 'enter') && event.target?.closest?.('button, a[href], [role=button]')) return;
-        if (key === 'enter' && this.game.started && !this.inputHasFocus() && !event.isComposing &&
-            !event.ctrlKey && !event.metaKey && !event.altKey && !event.defaultPrevented) {
-            // Prevent the opening keystroke from inserting a newline into the newly focused draft.
-            event.preventDefault();
-            if (!event.repeat) this.app.showChat();
-            return;
-        }
         if (!this.inputHasFocus() && this.keys.hasOwnProperty(key)) {
             this.keys[key] = 1;
             if (!this.interval) {
@@ -76,15 +66,15 @@ class KeyBoardHandler {
         const shortCuts = 'ezxcvbtmj1234';
 
         if (shortCuts.indexOf(key) > -1) {
-            if(!this.game.started || this.inputHasFocus() || event.repeat || event.metaKey || event.altKey || event.ctrlKey) {
+            if(!this.game.started || this.inputHasFocus()) {
                 return;
             }
             switch (key) {
                 case 'j':
-                    this.app.fieldGuide?.open();
+                    if (!event.repeat) this.app.fieldGuide?.open();
                     break;
                 case 'e': {
-                    if (this.hasOpenPanel()) break;
+                    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || this.hasOpenPanel()) break;
                     const prompt = $('#minigameprompt');
                     if (this.game.player.triggerArea?.minigame && prompt.hasClass('active')) {
                         prompt.triggerHandler('click');
@@ -280,11 +270,11 @@ class KeyBoardHandler {
 
     inputHasFocus() {
         const elem = document.activeElement;
-        return elem && (['INPUT', 'TEXTAREA', 'SELECT'].includes(elem.tagName.toUpperCase()) || elem.isContentEditable || elem.closest('#global, #map-transition'));
+        return elem && (elem.tagName.toLowerCase() === "input" || elem.tagName.toLowerCase() === "textarea" || elem.isContentEditable || elem.closest('#global, #map-transition'));
     }
 
     hasOpenPanel() {
-        return !!this.app.menuNavigation?.activePanel() || !!this.app.fieldGuide?.opened || this.app.christmasPostcards?.isOpen() || $('body').hasClass('settings') ||
+        return !!this.app.fieldGuide?.opened || this.app.christmasPostcards?.isOpen() || $('body').hasClass('settings') ||
             $('body').hasClass('inventory') ||
             $('body').hasClass('credits') ||
             $('#chatbox').hasClass("active") ||
