@@ -182,7 +182,8 @@ class KeyBoardHandler {
             || this.inputHasFocus() || this.hasOpenPanel()
             || $('#dialogue-popup').hasClass('active')
             || this.game.minigameLoaded || this.game.hoveringMinigamePrompt || this.game.doorCheck
-            || !!$('.panel').filter(function () { return $(this).is(':hover'); }).length;
+            // Ignore stale :hover on panels that have left the layout.
+            || $('.panel:hover').filter(function () { return this.getClientRects().length > 0; }).length > 0;
     }
 
     getContinuationPath() {

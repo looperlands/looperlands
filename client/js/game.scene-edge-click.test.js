@@ -114,3 +114,21 @@ test('clicking a teammate outside PvP uses the local player position and walks t
     expect(map.isInsidePvpZone).toHaveBeenNthCalledWith(2, 25, 26);
     expect(game.makePlayerGoTo).toHaveBeenCalledWith(24, 26);
 });
+
+test.each([false, true])('a closed inventory that still matches :hover releases world movement (keyboard=%s)', keyboard => {
+    const {game, sandbox} = setup();
+    const inventory = {getClientRects: () => []};
+    sandbox.$ = selector => ({
+        hasClass: () => false,
+        is: query => selector === inventory && query === ':hover',
+        filter: predicate => [inventory].filter(panel => predicate.call(panel)),
+    });
+
+    game.click({x: 26, y: 26, keyboard});
+    expect(game.makePlayerGoTo).toHaveBeenCalledWith(26, 26);
+
+    inventory.getClientRects = () => [{}];
+    game.lastClick = 0;
+    game.click({x: 27, y: 26, keyboard});
+    expect(game.makePlayerGoTo).toHaveBeenCalledTimes(1);
+});

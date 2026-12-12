@@ -10017,9 +10017,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 } else {
                     this.previousClickPosition = pos;
                 }
-                let hoveringPanel = !!$('.panel').filter(function () {
-                    return $(this).is(":hover");
-                }).length;
+                // A closed inventory can still match :hover after equipping gear.
+                const hoveringPanel = $('.panel:hover').filter(function () {
+                    return this.getClientRects().length > 0;
+                }).length > 0;
 
                 var entity;
                 let fishablePos;
