@@ -8,7 +8,7 @@
         expert: {label: 'Expert', lanes: 6, weight: 1.2}
     });
     const cached = new WeakMap();
-    const allowsVariants = song => ['originals', 'worlds'].includes(song?.collection);
+    const allowsVariants = song => song?.difficultyVariants === true || ['originals', 'worlds'].includes(song?.collection);
 
     function beginnerChart(song) {
         const notes = [], automatic = [];
