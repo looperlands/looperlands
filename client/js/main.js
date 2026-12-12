@@ -305,12 +305,19 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
                 const preset = preview.get('weather');
                 const backend = document.getElementById('renderer-preview');
                 const moonwave = document.getElementById('moonwave-preview');
+                // A cast temporarily takes priority over continuous materials such as lava.
+                game.renderer.registerExtension('moonwave-worker.js');
+                let playtest;
+                if (preview.get('previewClock') === '1') {
+                    require(['living-world'], function (world) {
+                        playtest = world.playtest(game, controls);
+                    });
+                }
                 let clearWave;
                 moonwave.onclick = event => {
                     if (event.detail) moonwave.blur();
                     if (!game.started || !game.player || game.renderer.inspectShadowProxies) return;
                     const duration = 3400;
-                    game.renderer.registerExtension('moonwave-worker.js');
                     game.renderer.setExtensionData('moonwave', {
                         x: game.player.x + 8, y: game.player.y + 14, mapId: game.map.mapId,
                         start: game.currentTime, duration
@@ -334,12 +341,16 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
                 });
                 if (preset && Array.from(weather.options).some(option => option.value === preset)) weather.value = preset;
                 game.localPreviewWeather = weather.value;
-                weather.onchange = () => {game.localPreviewWeather = weather.value;};
+                weather.onchange = () => {
+                    game.localPreviewWeather = weather.value;
+                    playtest?.refresh();
+                };
                 controls.classList.add('active');
                 for (const type of ['click', 'mousemove', 'touchstart', 'keydown']) {
                     controls.addEventListener(type, event => event.stopPropagation());
                 }
                 app.onClockDisplay = (minute, time) => {
+                    playtest?.refresh();
                     clock.hidden = !game.localWorldTimeOverride;
                     slider.value = minute;
                     slider.setAttribute('aria-valuetext', time);

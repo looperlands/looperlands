@@ -1,4 +1,4 @@
-// Opt-in local showcase. Positions and distances use native art pixels.
+// Living World preview passes. Positions and distances use native art pixels.
 (function (root) {
     const {sin, cos, round, floor} = Math;
     const seed = (x, y) => (Math.imul(x + 37, 73856093) ^ Math.imul(y + 17, 19349663)) >>> 0;
@@ -121,7 +121,7 @@
 
     function storm(ctx, state, view, t) {
         ctx.globalCompositeOperation = 'screen';
-        if (state.rain && !view.reducedMotion) {
+        if ((state.rain || (state.splashes && view.rain)) && !view.reducedMotion) {
             scatter(view, ctx, 25, (x, y, s) => {
                 const age = (t * 1.65 + s % 73 / 73) % 1;
                 if (age > .24) return;
@@ -133,7 +133,7 @@
                 ctx.fillRect(x - r, y + 1, r * 2, 1);
             });
         }
-        if (state.windows) {
+        if (state.windows && view.lightIntensity < .8) {
             for (const [x, y] of [[979, 3543], [1038, 3543], [1008, 3494]]) {
                 glow(ctx, x, y, 29, '#ff9a3399');
                 if (!state.puddles) continue;
@@ -146,7 +146,7 @@
                 }
             }
         }
-        if (state.lightning && !view.reducedMotion) {
+        if (state.lightning && (view.rain || state.rain !== undefined) && !view.reducedMotion) {
             // One distant flash with a long decay, no repeated strobes.
             const age = (t + 4) % 7;
             if (age < 1.2) {
@@ -162,29 +162,32 @@
         ctx.scale(view.scale, view.scale);
         ctx.translate(-round(view.cameraX), -round(view.cameraY));
     }
+    function inScene(state, view) {
+        return view.ambienceEnabled !== false && state.mapId === view.mapId && String(state.sceneId) === String(view.sceneId);
+    }
     const registry = root.RendererExtensions;
     registry.register('living-ground', {layer: 'ground', draw(ctx, state, view) {
-        if (state.sceneId !== Number(view.sceneId)) return;
+        if (!inScene(state, view)) return;
         worldSpace(ctx, view);
         const t = seconds(view);
         if (state.foliage) foliage(ctx, view, t);
-        if (state.puddles) puddles(ctx, view, t, state.rain);
+        if (state.puddles) puddles(ctx, view, t, state.rain ?? (state.splashes && view.rain));
     }});
     registry.register('living-air', {layer: 'foreground', draw(ctx, state, view) {
-        if (state.sceneId !== Number(view.sceneId)) return;
+        if (!inScene(state, view)) return;
         const t = seconds(view);
-        if (state.rays) {
+        if (state.rays && view.lightIntensity > .45 && !view.rain) {
             if (!root.SceneWeather) importScripts('weather-worker.js');
             root.SceneWeather.sunbeams(ctx, view, t, 1);
         }
         worldSpace(ctx, view);
         if (state.fireflies || state.embers) sparks(ctx, view, t, state.embers);
-        if (state.lightning || state.windows || state.rain) storm(ctx, state, view, t);
+        if (state.lightning || state.windows || state.rain || state.splashes) storm(ctx, state, view, t);
     }});
     registry.register('living-magma', {
         layer: 'material',
         sample(state, view, mapId) {
-            if (mapId !== 'main' || state.sceneId !== Number(view.sceneId)) return;
+            if (mapId !== 'main' || !inScene(state, view)) return;
             const heat = state.heat && !view.reducedMotion;
             if (!heat && !state.currents) return;
             return [round(view.cameraX), round(view.cameraY), seconds(view), (heat ? 1 : 0) + (state.currents ? 2 : 0)];

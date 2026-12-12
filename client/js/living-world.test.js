@@ -9,6 +9,53 @@ function worker(file, self) {
     vm.runInNewContext(fs.readFileSync(require.resolve('./' + file), 'utf8'), {self});
 }
 
+function playtestProfile(map, scene, weather = 'clear') {
+    let panel;
+    vm.runInNewContext(fs.readFileSync(require.resolve('./living-world'), 'utf8'), {
+        define: (_, factory) => {panel = factory(presets);}
+    });
+    return panel.profile(map, scene, weather).effects;
+}
+
+test('ordinary playtests select the same authored effects and let the weather picker control storms', () => {
+    const main = {mapId: 'main'};
+    const effects = (id, weather) => playtestProfile(main, {id: String(id)}, weather);
+    expect(effects(628)).toEqual(presets['enchanted-forest'].effects);
+    expect(effects(628, 'sunrays')).not.toHaveProperty('rays');
+    expect(effects(631)).toEqual(presets['lava-falls'].effects);
+    expect(effects(624)).toEqual({windows: 'Warm windows'});
+    expect(effects(624, 'rain')).toMatchObject({puddles: 'Puddles', lightning: 'Lightning', splashes: 'Rain splashes'});
+    expect(playtestProfile({mapId: 'another'}, {id: 631})).not.toHaveProperty('heat');
+    expect(playtestProfile({mapId: 'another'}, {id: 624}, 'rain')).not.toHaveProperty('puddles');
+});
+
+test('the explorer offers water controls on mapped coastlines, including maps without scenes', () => {
+    const wet = [{x: 0, y: 8, width: 10, height: 2, kind: 'ocean'}];
+    const map = {mapId: 'm88n2', waterSurfaces: {wet}};
+    const inland = {id: 1971, x: 0, y: 0, width: 10, height: 8};
+    expect(playtestProfile(map, inland)).not.toHaveProperty('autoSkip');
+    expect(playtestProfile(map)).toMatchObject({refraction: 'Refraction', fish: 'Fish', autoSkip: 'Idle skips'});
+    expect(playtestProfile(map)).not.toHaveProperty('tide');
+    wet[0].edges = [{x: 1, y: 8}];
+    expect(playtestProfile({...map, mapId: 'main'}, {...inland, id: 627, height: 10})).toEqual(presets['crystal-beach'].effects);
+});
+
+test('a stale forest packet cannot put shafts on another map or over night lighting', () => {
+    const registry = createRegistry(), sunbeams = jest.fn();
+    worker('living-world-worker', {RendererExtensions: registry, SceneWeather: {sunbeams}});
+    const ctx = {save() {}, restore() {}, translate() {}, scale() {}};
+    const data = {'living-air': {mapId: 'main', sceneId: 628, rays: true}};
+    const draw = change => registry.draw('foreground', ctx, data, {mapId: 'main', sceneId: '628', lightIntensity: .8, ...change});
+    draw({mapId: 'other'});
+    draw({sceneId: '624'});
+    draw({lightIntensity: .2});
+    draw({rain: .8});
+    draw({ambienceEnabled: false});
+    expect(sunbeams).not.toHaveBeenCalled();
+    draw({});
+    expect(sunbeams).toHaveBeenCalledTimes(1);
+});
+
 test('showcase coordinates stay in their intended world and the first beach throw reaches swimmable ocean', () => {
     const map = require('../maps/world_client_main.json');
     const {waterSurfaces} = require('../../tools/worlds/main.json');
@@ -129,8 +176,8 @@ test('refraction retains lower pixels before immersion clips the visible body an
 test('lava responds independently to heat and currents, and does not follow the player out of Lavaland', () => {
     const registry = createRegistry();
     worker('living-world-worker', {RendererExtensions: registry});
-    const view = {sceneId: '631', cameraX: 100, cameraY: 16, parallaxTime: 4500};
-    const material = (effects, frame = view) => registry.material({'living-magma': {sceneId: 631, ...effects}}, frame, 'main');
+    const view = {mapId: 'main', sceneId: '631', cameraX: 100, cameraY: 16, parallaxTime: 4500};
+    const material = (effects, frame = view) => registry.material({'living-magma': {mapId: 'main', sceneId: 631, ...effects}}, frame, 'main');
     const heat = material({heat: true});
     expect(heat).toBeDefined();
     expect(material({currents: true}).values).not.toEqual(heat.values);

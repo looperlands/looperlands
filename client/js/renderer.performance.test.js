@@ -115,6 +115,36 @@ test('duplicate frame requests and a resumed tab do not create additional render
     expect(worker.acknowledgements).toHaveLength(3);
 });
 
+test('playtest FPS counts completed draws over elapsed time, excluding skipped frames and hidden tabs', () => {
+    const worker = setup(), rates = [];
+    worker.sandbox.postMessage = message => {
+        if (message.fps !== undefined) rates.push(message.fps);
+    };
+    worker.send(frame());
+    worker.advance(1000);
+    expect(rates).toEqual([]);
+    worker.send({type: 'measureFrameRate', enabled: true});
+    for (let i = 1; i <= 25; i++) {
+        worker.setTileset(i % 5 === 0 ? null : {tiles: true});
+        worker.send(frame());
+        worker.advance(1000 + i * 50);
+    }
+    // Four out of five ticks in the first second produced a frame.
+    expect(rates).toEqual([16]);
+    worker.send({type: 'measureFrameRate', enabled: false});
+    worker.scheduleNextFrame();
+    worker.advance(12000);
+    worker.send({type: 'measureFrameRate', enabled: true});
+    worker.setTileset({tiles: true});
+    for (let i = 1; i <= 4; i++) {
+        worker.send(frame());
+        worker.advance(12000 + i * 100);
+    }
+    worker.send(frame());
+    worker.advance(13250);
+    expect(rates).toEqual([16, 4]);
+});
+
 test('world buffers use native resolution and world text is composed before lighting in four copies', () => {
     const worker = setup(); worker.send(frame());
     for (const id of ['background','high','entities','highEntities','lighting']) {

@@ -7,7 +7,16 @@
     position: fixed; z-index: 110; left: 50%; transform: translateX(-50%); width: max-content;
     max-width: 100%; padding: 4px; background: #070a13ed; box-sizing: border-box;
 }
-#shadow-preview {display: none;}
+#shadow-preview:not(.active), #living-world[hidden], #living-world footer:empty {display: none;}
+#shadow-preview.active {gap: 4px; padding: 3px 4px; font-size: 13px;}
+#shadow-preview.active :is(select,button) {padding: 4px 5px;}
+#shadow-preview-time {width: clamp(72px, 10vw, 126px);}
+#preview-fps {
+    display: inline-block; flex: none; min-width: 6ch; padding: 5px 7px; color: #b6f4ce;
+    font: bold 13px/1.2 monospace; white-space: nowrap; text-align: center; background: #102927;
+}
+#living-world footer {flex-wrap: wrap;}
+#shadow-preview button[aria-controls="living-world"][aria-expanded="true"] {background: #183839; color: #a4fff3; border-color: #73eee3;}
 #living-world header {top: 3px;}
 #living-world footer {bottom: 3px;}
 #living-world strong {font-weight: normal; color: #ffe1a0; margin: 0 16px 0 10px; white-space: nowrap;}
@@ -24,12 +33,20 @@
 #living-world button[aria-pressed]::before {content: ''; width: 7px; height: 7px; margin-right: 9px; border: 1px solid currentColor;}
 #living-world button[aria-pressed=true]::before {background: var(--accent); box-shadow: 0 0 7px var(--accent);}
 #living-world button:disabled {opacity: .45; cursor: default;}
-#living-world .compare {margin: 0 4px 0 14px; min-width: 96px;}
+#living-world header .compare {margin: 0 4px 0 14px; min-width: 96px;}
+@media (max-width: 1440px) {
+    #shadow-preview-clock label[for="shadow-preview-time"] {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);}
+}
 @media (max-width: 980px), (max-height: 640px) {
+    #shadow-preview.active {top: 2px; max-width: 100%; gap: 3px; font-size: 12px;}
+    #shadow-preview-clock:not([hidden]) {gap: 3px;}
+    #shadow-preview.active :is(select,button) {padding: 3px;}
+    #shadow-preview-clock label {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);}
+    #preview-fps {padding: 4px; font-size: 12px;}
     #living-world {font-size: 15px;}
     #living-world :is(button,a) {padding: 7px;}
     #living-world strong {display: none;}
-    #living-world .compare {min-width: auto; margin: 0;}
+    #living-world header .compare {min-width: auto; margin: 0;}
     #living-world :is(header, footer, nav) {gap: 3px; flex-wrap: wrap;}
 }
 @media (max-width: 640px) {

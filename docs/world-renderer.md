@@ -41,6 +41,16 @@ Open [the night playtest](http://127.0.0.1:8139/parallax/play/glow?renderer=webg
 
 `moonwave-worker.js` shows how to add a WebGL2 material without another full-screen pass. Register a `material` with a shader and a `sample(data, view, mapId)` function. Return four finite numbers for the `effectData` uniform or nothing for an inactive effect. The first active material in registration order supplies `vec3 worldEffect(inout ivec2 pixel)`. It can move the native sampling coordinate within the world texture and returns emitted RGB before labels and overhead art. Only registered worker code supplies GLSL. The compositor caches the shader variant for the current context and keeps the standard lighting program if it fails to compile.
 
+## Multi-map playtest
+
+Open [Explore the maps](http://127.0.0.1:8141/tour/) on the local preview server described below. The picker lists loaded maps from the game configuration and their checkpoints. You can choose a renderer, time and weather. Each of the four Living World shortcuts starts with the lighting and weather for that scene. Use Back to choose a new starting point.
+
+![Stormy Town showing the clock, renderer switch, FPS counter and individual effects](renderer-playtest.webp)
+
+The **Living World** button hides the controls without turning off the effects. Use **FX on** to compare without losing your mix. The bottom row follows the current map and scene. Choose **Rain** at the cottage for splashes, lightning and reflective puddles. Grass and lava use the Main atlas. The other maps offer light glow and optional fireflies, with water controls where water is mapped. The weather picker remains independent of the effects row.
+
+Both playtests show **FPS** in the top bar. The worker counts completed world draws over the elapsed interval and reports about once per second. It excludes retries while loading tiles or effects. Switching tabs resets the sample. This measures rendering cadence, without measuring GPU completion or how many frames the display presents. Compare Canvas and WebGL2 at the same spot after the map has loaded.
+
 ## Living World
 
 ![Four gameplay views showing shafts of light in the forest, the beach surf, lava currents and the town at night](living-world.webp)
@@ -58,7 +68,7 @@ Ocean shading, schools, splash rings and submerged sprites run in the water pain
 
 Automatic throws work on dry ground within three tiles of mapped water. They pause during movement, combat, fishing and menus, and respect ambience and reduced motion. The first landing uses the same water field as swimming, then each hop checks the path for banks and piers. Stones, fish and ripples are local effects and do not change catches, inventory, collisions or server movement. Reduced motion freezes drifting light and fish, stops flashes, wake emission and heat displacement, and removes the height of manual throws.
 
-Window textures brighten progressively at dusk. The glow pass applies the extra light before the foreground mask. Compare [the cottage](http://127.0.0.1:8141/parallax/play/glow) with Stormy Town, then move the clock to noon to check the falloff.
+Window textures brighten progressively at dusk. The glow pass applies the extra light before the foreground mask. The WebGL2 compositor uses a dimmer, less blue moonlight tint on unlit terrain and edges. Compare [the cottage](http://127.0.0.1:8141/parallax/play/glow) with Stormy Town, then move the clock to noon to check the falloff.
 
 The shared preview presets hold the spawn coordinates, scene IDs and available switches. The worker draws local scenery on the ground and foreground layers and applies the lava material before labels. The regular parallax preview and Moonwave controls remain available at [the preview index](http://127.0.0.1:8141/parallax/).
 
