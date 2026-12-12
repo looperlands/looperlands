@@ -22,9 +22,9 @@ test('sunrays fade at night and rain supplies bounded cloud cover', () => {
     expect(Weather.sample(null, 0).rain).toBe(0);
 });
 function context() {
-    const ctx = {canvas: {width: 1280, height: 720}};
+    const ctx = {canvas: {width: 1280, height: 720}, globalAlpha: 1};
     for (const key of ['save', 'restore', 'beginPath', 'rect', 'clip', 'moveTo', 'lineTo', 'stroke', 'closePath', 'fill', 'fillRect']) ctx[key] = jest.fn();
-    ctx.createLinearGradient = () => ({addColorStop: jest.fn()});return ctx;
+    ctx.createLinearGradient = jest.fn(() => ({addColorStop: jest.fn()}));return ctx;
 }
 test('rain moves smoothly at fractional coordinates, stays bounded, and respects motion/ambience preferences', () => {
     const ctx = context(), state = Weather.sample(config, 5000), view = {cameraX: 12.25, cameraY: 109.5, scale: 3, bounds: {x: 0, y: 0, w: 1024, h: 1024}};
@@ -38,7 +38,9 @@ test('rain moves smoothly at fractional coordinates, stays bounded, and respects
 });
 test('sunrays remain visible at distant map coordinates', () => {
     const ctx = context();Weather.draw(ctx, {sunrays: .8, rain: 0, wind: .2}, {cameraX: 7000, cameraY: 9000, scale: 2}, 0);
-    const xs = ctx.moveTo.mock.calls.map(call => call[0]);expect(xs.some(x => x >= 0 && x < 1280)).toBe(true);
+    const xs = ctx.rect.mock.calls.map(call => call[0]);expect(xs.some(x => x >= 0 && x < 1280)).toBe(true);
+    expect(ctx.rect.mock.calls.every(rect => rect.every(value => value % 2 === 0))).toBe(true);
+    expect(ctx.createLinearGradient).not.toHaveBeenCalled();
 });
 
 test('night opacity changes weather appearance without changing the shared phase, density or cloud cover', () => {

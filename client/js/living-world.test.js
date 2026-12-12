@@ -1,0 +1,140 @@
+const fs = require('fs');
+const vm = require('vm');
+const presets = require('./living-world-presets');
+const Water = require('./watersurfaces');
+const {skip, StoneSkipping} = require('./skipping-stone');
+const createRegistry = require('./render-extensions-worker');
+
+function worker(file, self) {
+    vm.runInNewContext(fs.readFileSync(require.resolve('./' + file), 'utf8'), {self});
+}
+
+test('showcase coordinates stay in their intended world and the first beach throw reaches swimmable ocean', () => {
+    const map = require('../maps/world_client_main.json');
+    const {waterSurfaces} = require('../../tools/worlds/main.json');
+    for (const place of Object.values(presets)) {
+        const {x, y, sceneId} = place;
+        const scene = map.scenes.find(s => s.id === sceneId);
+        expect(x >= scene.x && x < scene.x + scene.w && y >= scene.y && y < scene.y + scene.h).toBe(true);
+    }
+    const field = new Water.Field(waterSurfaces, map);
+    const beach = presets['crystal-beach'], x = beach.x * 16 + 8, y = beach.y * 16 + 15;
+    expect(field.sample(x, y)).toBeNull();
+    const arcs = skip(field, x, y, x + 53, y + 32, 0);
+    expect(arcs.length).toBeGreaterThan(2);
+    expect(field.sample(arcs[0].endX, arcs[0].endY).depth).toBe(1);
+});
+
+const pond = {kind: 'pond', shape: 'rect', depth: 'swim', x: 1, y: 1, width: 20, height: 10};
+const field = new Water.Field([pond]);
+function idlePlayer() {
+    const player = {x: 0, y: 48, isMoving: () => false, isAttacking: () => false, hasTarget: () => false};
+    const game = {player, map: {waterSurfaces: field}, renderer: {waterEffects: {}}, worldFx: {enabled: () => true}};
+    const stones = new StoneSkipping(game);
+    function tick(time) {
+        game.currentTime = time;
+        stones.update(time);
+        return stones.arcs;
+    }
+    tick(0);
+    return {game, stones, tick};
+}
+
+test('idle throws find nearby water, expire, repeat and reset across sessions', () => {
+    const {tick, game} = idlePlayer();
+    expect(tick(4700)).toBeUndefined();
+    const arcs = tick(5000);
+    expect(arcs.length).toBeGreaterThan(2);
+    for (const arc of arcs) expect(field.sample(arc.endX, arc.endY).area).toBe(pond);
+    expect(tick(9000)).toBeUndefined();
+    expect(tick(16500)).toBeUndefined();
+    expect(tick(17000)[0].start).toBe(17000);
+    game.sessionId = 2;
+    expect(tick(17100)).toBeUndefined();
+});
+
+test('moving restarts the full idle delay', () => {
+    const {tick, game} = idlePlayer();
+    game.player.x += 1;
+    expect(tick(5000)).toBeUndefined();
+    expect(tick(9500)).toBeUndefined();
+    expect(tick(10000)).toBeDefined();
+});
+
+test.each([
+    ['combat', game => {game.player.attackers = {crab: {}};}],
+    ['fishing', game => {game.player.isFishing = true;}],
+    ['menu', game => {game.keyboardHandler = {inputHasFocus: () => false, hasOpenPanel: () => true};}],
+    ['disabled ambience or reduced motion', game => {game.worldFx.enabled = () => false;}],
+    ['water', game => {game.player.x = 64;}],
+    ['far inland', game => {game.player.x = -128;}],
+    ['disabled idle throws', game => {game.renderer.waterEffects.autoSkip = false;}]
+])('suppress automatic throws while %s', (_, change) => {
+    const {tick, game} = idlePlayer();
+    change(game);
+    expect(tick(5000)).toBeUndefined();
+    expect(tick(10000)).toBeUndefined();
+});
+
+test('manual throws remain available with idle throws off and do not target dry land', () => {
+    const {game, stones, tick} = idlePlayer();
+    game.renderer.waterEffects.autoSkip = false;
+    tick(5000);
+    expect(stones.cast({x: 8, y: 130})).toBe(false);
+    expect(stones.cast({x: 76, y: 63})).toBe(true);
+    expect(tick(5050)[0]).toMatchObject({endX: 76, endY: 63, start: 5000});
+});
+
+test('skips lose height and range, slow down in shallows and stop at dry crossings', () => {
+    const launch = water => skip(water, 0, 64, 64, 64, 1000);
+    const deep = launch(field);
+    const shallow = launch(new Water.Field([{...pond, depth: 'wade'}]));
+    expect(shallow[1].endX).toBeLessThan(deep[1].endX);
+    for (let i = 1; i < deep.length; i++) {
+        const prev = deep[i - 1], arc = deep[i];
+        expect(arc.start).toBe(prev.end);
+        expect(arc.x).toBe(prev.endX);
+        expect(arc.height).toBeLessThan(prev.height);
+        expect(arc.endX - arc.x).toBeLessThan(prev.endX - prev.x);
+    }
+    const pier = {...pond, kind: 'dry', x: 5, width: 1};
+    expect(launch(new Water.Field([pond, pier]))).toHaveLength(1);
+    expect(skip(field, 64, 64, 5, 64, 1000)).toEqual([]);
+    expect(skip(field, 64, 64, 64, 64, 1000)).toBeUndefined();
+});
+
+test('impacts are consumed once across dropped frames, with no delayed splashes after reduced motion', () => {
+    const self = {WaterSurfaces: Water};
+    worker('water-renderer-worker', self);
+    const painter = new self.WaterPainter({wet: [], dry: [], sources: []});
+    const arcs = skip(field, 0, 64, 64, 64, 1000);
+    expect(painter.stone(arcs, (arcs[0].start + arcs[0].end) / 2, false)).toEqual({x: 32, y: 64, height: 22});
+    painter.stone(arcs, arcs[1].end, false);
+    painter.stone(arcs, arcs[1].end + 10, false);
+    expect(painter.marks.map(m => m.now)).toEqual([arcs[0].end, arcs[1].end]);
+    painter.stone(arcs, arcs.at(-1).end, true);
+    painter.stone(arcs, arcs.at(-1).end, false);
+    expect(painter.marks).toHaveLength(2);
+});
+
+test('refraction retains lower pixels before immersion clips the visible body and removes the shadow', () => {
+    const body = {spriteName: 'skin', dy: -12, dH: 32, sy: 0, sH: 64};
+    const actor = {waterY: 15, translateY: 0, drawData: [body, {spriteName: 'shadow16'}]};
+    const uncut = [];
+    Water.immerse(actor, 1, 1, 0, 10, uncut);
+    expect(uncut).toEqual([{spriteName: 'skin', dy: -2, dH: 32, sy: 0, sH: 64}]);
+    expect(body).toMatchObject({dy: -2, dH: 17, sH: 34});
+});
+
+test('lava responds independently to heat and currents, and does not follow the player out of Lavaland', () => {
+    const registry = createRegistry();
+    worker('living-world-worker', {RendererExtensions: registry});
+    const view = {sceneId: '631', cameraX: 100, cameraY: 16, parallaxTime: 4500};
+    const material = (effects, frame = view) => registry.material({'living-magma': {sceneId: 631, ...effects}}, frame, 'main');
+    const heat = material({heat: true});
+    expect(heat).toBeDefined();
+    expect(material({currents: true}).values).not.toEqual(heat.values);
+    expect(material({})).toBeUndefined();
+    expect(material({heat: true}, {...view, reducedMotion: true})).toBeUndefined();
+    expect(material({currents: true}, {...view, sceneId: '624'})).toBeUndefined();
+});

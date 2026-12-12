@@ -292,8 +292,11 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
                 app.settings.setEmissiveGlowPreview(glowMode === '1');
             }
             const proxyMode = preview.get('shadowProxies');
-            const inspectShadows = proxyMode === '1' || proxyMode === '0';
-            if (preview.get('previewClock') === '1' || inspectShadows) {
+            const living = preview.has('living') && preview.get('previewClock') === '1';
+            const inspectShadows = !living && (proxyMode === '1' || proxyMode === '0');
+            if (living) {
+                require(['living-world'], function (showcase) {showcase.start(game, preview);});
+            } else if (preview.get('previewClock') === '1' || inspectShadows) {
                 const controls = document.getElementById('shadow-preview');
                 const clock = document.getElementById('shadow-preview-clock');
                 const slider = document.getElementById('shadow-preview-time');

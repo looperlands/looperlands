@@ -140,7 +140,7 @@
     }
 
     // All equipped layers share the standing foot anchor, including flipped facing and recoil.
-    function immerse(actor, depth, scale, bob, waistDrop = 10) {
+    function immerse(actor, depth, scale, bob, waistDrop = 10, submerged) {
         const sign = actor.scaleY === -1 ? -1 : 1;
         const line = (actor.waterY - actor.translateY / scale) * scale * sign;
         const sink = Math.round(waistDrop * depth + bob) * scale * sign;
@@ -151,6 +151,8 @@
             part.dy += sink;
             const top = sign === 1 ? 0 : Math.max(0, line - part.dy);
             const end = sign === 1 ? Math.min(part.dH, line - part.dy) : part.dH;
+            // Preserve the uncut sprite for the refracted view below the same waterline.
+            if (submerged) submerged.push({...part});
             if (end <= top || part.dH <= 0) return false;
             const ratio = part.sH / part.dH;
             part.dy += top;

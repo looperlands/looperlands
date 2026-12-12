@@ -2,6 +2,18 @@
 
 The game uses a worker with WebGL2 and Canvas 2D passes. **Settings → Display → Enhanced lighting** selects WebGL2 when available. Hardware with a major performance caveat, failed shader initialization and context loss use the Canvas path. The transferred game canvas always has a 2D context, so switching paths keeps the current game session, map, sprites and camera.
 
+## Browser and device checks
+
+The existing game requires worker rendering with OffscreenCanvas and a 2D context. Enhanced lighting also needs WebGL2 in that worker. The game checks support at runtime. Disabling enhanced lighting is a way to try the lighter rendering path on a device with a slow GPU.
+
+| Check | Expected result |
+| --- | --- |
+| WebGL2 unavailable on startup | Canvas draws the world. Moonwave is hidden and the two lava material controls are unavailable. Water, embers and painted windows still work. |
+| WebGL context lost during play | Movement and drawing continue on Canvas. The worker recreates GPU resources after restoration. |
+| Small landscape touch screen | Tap a destination, switch locations and use **Skip stone** without a keyboard. Check that the HUD remains accessible. |
+
+Use physical iOS and Android devices to measure sustained frame rate and memory use. A desktop touch simulation checks layout and input only.
+
 ## Frame ownership
 
 1. `renderer.js` collects the scene, camera, entity poses, labels and settings. Static layers get a new revision on map, tileset, visibility or stage changes. Animated layers send the complete current pose on change, including an empty array when cleared. An omitted array reuses that revision's last snapshot.
@@ -28,6 +40,27 @@ For an image-space effect, use a small pass owned by the compositor. `webgl-devi
 Open [the night playtest](http://127.0.0.1:8139/parallax/play/glow?renderer=webgl2) and click **Moonwave** in the top bar. Walk while it spreads. The seal stays at the cast location, the crest refracts the scene and the light passes behind overhead art. Click again to start a new wave. Reduced motion keeps the seal still. This is a local visual preview with no gameplay or network effects.
 
 `moonwave-worker.js` shows how to add a WebGL2 material without another full-screen pass. Register a `material` with a shader and a `sample(data, view, mapId)` function. Return four finite numbers for the `effectData` uniform or nothing for an inactive effect. The first active material in registration order supplies `vec3 worldEffect(inout ivec2 pixel)`. It can move the native sampling coordinate within the world texture and returns emitted RGB before labels and overhead art. Only registered worker code supplies GLSL. The compositor caches the shader variant for the current context and keeps the standard lighting program if it fails to compile.
+
+## Living World
+
+![Four gameplay views showing shafts of light in the forest, the beach surf, lava currents and the town at night](living-world.webp)
+
+After building the client, run `PARALLAX_PREVIEW_PORT=8141 node bin/local-parallax-preview.js` and open [Living World](http://127.0.0.1:8141/living/). Each location opens a fresh local session. Use the bottom row to mix effects. The top FX button temporarily bypasses the mix for comparison with the underlying game. Saved graphics settings stay intact.
+
+| Location | Try it |
+| --- | --- |
+| Crystal Beach | Wait five seconds at the shore for an idle throw. Toggle **Idle skips**, press **Skip stone** or Shift-click the water to aim. Walk south to swim and turn across a shoal. Switch off refraction to compare the submerged sprite, then reflections to isolate the palm. |
+| Enchanted Forest | Walk off the trail to part the grass. Compare the sun shafts and fireflies separately. |
+| Lava Falls | Walk north onto the bridge. Compare the heat haze and molten currents individually. These two switches require WebGL2. Embers also work on Canvas. |
+| Stormy Town | Watch the cottage reflected in the road. Turn off rain to see the puddles settle. Lightning and window glow have separate controls. |
+
+Ocean shading, schools, splash rings and submerged sprites run in the water painter on either backend. Players and enemies use the same depth at their feet. The painter extends the visible water behind the transparent Main cliffs while preserving the original swimming area and dry exclusions. Other atlases keep their authored shorelines. Check the [western cliffs](http://127.0.0.1:8141/parallax/play/beach-cliff) and the bend under the cliffs at Party Beach.
+
+Automatic throws work on dry ground within three tiles of mapped water. They pause during movement, combat, fishing and menus, and respect ambience and reduced motion. The first landing uses the same water field as swimming, then each hop checks the path for banks and piers. Stones, fish and ripples are local effects and do not change catches, inventory, collisions or server movement. Reduced motion freezes drifting light and fish, stops flashes, wake emission and heat displacement, and removes the height of manual throws.
+
+Window textures brighten progressively at dusk. The glow pass applies the extra light before the foreground mask. Compare [the cottage](http://127.0.0.1:8141/parallax/play/glow) with Stormy Town, then move the clock to noon to check the falloff.
+
+The shared preview presets hold the spawn coordinates, scene IDs and available switches. The worker draws local scenery on the ground and foreground layers and applies the lava material before labels. The regular parallax preview and Moonwave controls remain available at [the preview index](http://127.0.0.1:8141/parallax/).
 
 ## Local comparison
 

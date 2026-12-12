@@ -703,7 +703,7 @@ function renderFrame(packet) {
     }
     const frameTime = performance.now();
     const actors = packet.renderData.find(data => data?.type === 'entities');
-    const view = actors && {...filterReadyActors(actors), parallaxTime: frameTime, worldTime: packet.worldTime};
+    const view = actors && {...filterReadyActors(actors), player: packet.player, parallaxTime: frameTime, worldTime: packet.worldTime};
     if (view && waterPainter) waterPainter.prepare(view, sprites);
     const scale = view?.scale || 1;
     resizeWorkerLayers(scale);
@@ -859,7 +859,7 @@ onmessage = (e) => {
         waterPainter = null;
         if (e.data.wet.length) {
             if (!self.WaterSurfaces) importScripts('watersurfaces.js');
-            if (!self.WaterPainter) importScripts('water-renderer-worker.js');
+            if (!self.WaterPainter) importScripts('ocean-worker.js', 'water-renderer-worker.js');
             waterPainter = new self.WaterPainter(e.data);
         }
         return;
@@ -1171,7 +1171,8 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
         ctx.drawImage(canvases.background, 0, 0);
         waterPainter?.ground(ctx, drawEntitiesData, tileset, drawEntitySprite);
         rendererExtensions?.draw('ground', ctx, frameExtensions, {...drawEntitiesData, scale: 1,
-            sources: {background: canvases.background}, fireLights: lights.concat(tileLights)});
+            sources: {background: canvases.background, tiles: terrainDefinitions.get('background')?.tiles},
+            fireLights: lights.concat(tileLights)});
         if (shadowSurface) shadeTerrain(ctx, shadowSurface, scene, cameraX, cameraY);
         ctx.scale(1 / scale, 1 / scale);
     }

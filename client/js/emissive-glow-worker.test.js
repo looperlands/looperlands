@@ -22,6 +22,21 @@ function setup(loadTexture) {
 const source = {x: 64, y: 64, glowIntensity: .3, glowRadius: 18, color: {r: 255, g: 180, b: 90}};
 const view = {cameraX: 0, cameraY: 0, width: 480, height: 224};
 
+test('windows brighten only at night, before foreground masking, and leave nearby lamps unchanged', async () => {
+    const {pass, target, draws} = setup(async () => ({width: 36, height: 36}));
+    const lights = ['cottage-window', 'lantern'].map(glowTexture => ({...source, glowTexture}));
+    const pending = [], ctx = target.getContext();
+    pass.draw(ctx, lights, {...view, onTexturePending: p => pending.push(p)});
+    await Promise.all(pending);
+    const active = () => draws.filter(draw => draw.operation === 'lighter').length;
+    pass.draw(ctx, lights, {...view, darkness: .24});
+    expect(active()).toBe(0);
+    const mask = jest.fn(() => expect(active()).toBe(1));
+    expect(pass.draw(ctx, lights, {...view, darkness: .85, mask})).toBe(2);
+    expect(mask).toHaveBeenCalledTimes(2);
+    expect(draws.at(-1)).toMatchObject({ctx, operation: 'screen', alpha: source.glowIntensity});
+});
+
 test('textured lights share their native artwork, fade into daylight and keep their mask aligned', async () => {
     const image = {width: 20, height: 20}, load = jest.fn().mockResolvedValue(image);
     const {pass, target} = setup(load), ctx = target.getContext();

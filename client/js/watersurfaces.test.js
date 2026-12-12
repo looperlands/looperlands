@@ -55,7 +55,7 @@ test('movement emits distance-spaced wakes, one crossing splash, and clears on d
     const self = {WaterSurfaces:Water};
     vm.runInNewContext(fs.readFileSync(require.resolve('./water-renderer-worker'), 'utf8'), {self});
     const painter = new self.WaterPainter({wet:[],dry:[],sources:[]});
-    const update = (x,t,wet=true,reduced=false) => painter.track([{waterPlayer:'peer',waterX:x,waterY:20,...(wet ? {immersion:1} : {})}],t,reduced);
+    const update = (x,t,wet=true,reduced=false) => painter.track([{waterActor:'peer',waterX:x,waterY:20,...(wet ? {immersion:1} : {})}],t,reduced);
     update(1,0,false); update(5,50); update(9,100); update(13,150);
     expect(painter.marks.map(m => m.type)).toEqual(['splash','wake']);
     for (let t=250;t<=1800;t+=100) update(13,t);
@@ -77,7 +77,7 @@ test('shore crossings throw foam into the wet side, then leave only the original
     const painter = new self.WaterPainter({wet:[],dry:[],sources:[]});
     const ctx = {drawImage:jest.fn(),fillRect:jest.fn()};
     const step = (x, t, wet, reduced = false) => painter.track([{
-        waterPlayer:'swimmer', waterX:x, waterY:32, ...(wet ? {immersion:.1} : {})
+        waterActor:'swimmer', waterX:x, waterY:32, ...(wet ? {immersion:.1} : {})
     }], t, reduced);
     step(32,0,false); step(34,40,true); step(32,80,false);
     const [entry, exit] = painter.marks;

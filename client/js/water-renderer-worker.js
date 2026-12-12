@@ -162,7 +162,8 @@
             const bob = !view.reducedMotion && Math.sin(view.healthTime / 290) > .4 ? 1 : 0;
             for (const actor of view.entityData) if (actor.immersion !== undefined) {
                 const waist = this.standingWaist(sprites[actor.waterBody], actor.groundOffsetY || 0);
-                immerse(actor, actor.immersion, view.scale, actor.immersion > .75 ? bob : 0, waist);
+                if (view.waterEffects?.refraction !== false) actor.submerged = [];
+                immerse(actor, actor.immersion, view.scale, actor.immersion > .75 ? bob : 0, waist, actor.submerged);
             }
         }
         mark(type, x, y, now, dx = 0, dy = 0) {
@@ -174,8 +175,8 @@
             const seen = new Set();
             this.marks = this.marks.filter(m => now >= m.now && now - m.now < 950);
             for (const actor of actors) {
-                if (actor.waterPlayer == null) continue;
-                const id = actor.waterPlayer, x = actor.waterX, y = actor.waterY, wet = actor.immersion !== undefined;
+                if (actor.waterActor == null) continue;
+                const id = actor.waterActor, x = actor.waterX, y = actor.waterY, wet = actor.immersion !== undefined;
                 seen.add(id);
                 const last = this.actors.get(id), dx = x - (last?.x ?? x), dy = y - (last?.y ?? y);
                 const distance = Math.hypot(dx, dy);
@@ -203,20 +204,43 @@
             }
             for (const id of this.actors.keys()) if (!seen.has(id)) this.actors.delete(id);
         }
+        stone(arcs, now, reduced) {
+            if (!arcs?.length) return;
+            if (this.throwTime !== arcs[0].start) {
+                this.throwTime = arcs[0].start;
+                this.impacts = 0;
+            }
+            // Advance by timestamps so even a skipped render frame emits each impact just once.
+            while (this.impacts < arcs.length && arcs[this.impacts].end <= now) {
+                const {endX, endY, end} = arcs[this.impacts++];
+                if (!reduced && now - end < 950) this.mark('splash', endX, endY, end);
+            }
+            const arc = arcs[this.impacts];
+            if (!arc || now < arc.start) return;
+            const p = (now - arc.start) / (arc.end - arc.start);
+            return {x: Math.round(arc.x + (arc.endX - arc.x) * p), y: Math.round(arc.y + (arc.endY - arc.y) * p),
+                height: reduced ? 0 : Math.round(arc.height * 4 * p * (1 - p))};
+        }
         ground(ctx, view, sheet, drawPart) {
             const screen = {x: Math.round(view.cameraX), y: Math.round(view.cameraY), w: ctx.canvas.width, h: ctx.canvas.height};
             const visible = this.surfaces.filter(surface => overlaps(screen, surface.box));
             if (!visible.length) { this.actors.clear(); this.marks.length = 0; return; }
             const now = view.healthTime, tick = view.reducedMotion ? 0 : Math.floor(now / 125);
-            this.track(view.entityData, now, view.reducedMotion);
+            const options = view.waterEffects || {};
+            this.track(options.wakes === false ? [] : view.entityData, now, view.reducedMotion);
+            const stone = this.stone(view.stone, now, view.reducedMotion);
             ctx.save();
             ctx.translate(-screen.x, -screen.y);
             for (const surface of visible) {
                 const {area, box, holes, shelves} = surface;
                 const path = visiblePath(surface, screen);
                 if (!path) continue;
+                const ocean = area.kind === 'ocean' && (this.ocean ||= new root.Ocean());
+                // Atlases without matching shore art keep their original animated
+                // ocean beneath the fish, caustics and reflections.
+                const coast = ocean && options.tide !== false && area.edges?.length > 0;
                 ctx.save();
-                ctx.clip(path);
+                ctx.clip(coast ? ocean.withEdges(surface, path) : path);
                 for (const hole of holes) ctx.clip(hole, 'evenodd');
                 if (area.paint) {
                     ctx.fillStyle = '#4e7869'; ctx.fill(path);
@@ -233,17 +257,57 @@
                     }
                     ctx.restore();
                 }
-                this.drawScenery(ctx, box, screen, sheet, tick, area.kind === 'stream');
+                if (ocean) ocean.draw(ctx, surface, screen, view, this.marks, coast);
+                if (options.reflections !== false) this.drawScenery(ctx, box, screen, sheet, tick, area.kind === 'stream');
                 for (const actor of view.entityData) {
-                    if (!actor.waterMirror) continue;
+                    if (!(actor.waterMirror && options.reflections !== false) && !actor.submerged?.length) continue;
                     const silhouette = {x: actor.waterX - actorMirror.width/2, y: actor.waterY, w: actorMirror.width, h: actorMirror.height};
-                    if (overlaps(silhouette, box)) this.drawMirror(ctx, actor, view.scale, tick, drawPart);
+                    if (overlaps(silhouette, box)) this.drawMirror(ctx, actor, view.scale, tick, drawPart, options.reflections !== false);
                 }
                 this.surfaceDetails(ctx, area, box, screen, tick);
-                for (const mark of this.marks) this.drawMark(ctx, mark, area, now);
+                if (options.refraction !== false) this.ripples(ctx, screen, area, now);
+                for (const mark of this.marks) {
+                    if (options.wakes !== false || mark.type === 'splash') this.drawMark(ctx, mark, area, now);
+                }
+                if (coast) ocean.drawEdges(ctx, area.edges, screen, sheet, this.columns);
                 ctx.restore();
             }
+            if (stone) {
+                const {x, y, height} = stone;
+                ctx.fillStyle = '#15396999'; ctx.fillRect(x - 2, y, 5, 1);
+                ctx.fillStyle = '#283248'; ctx.fillRect(x - 2, y - height - 2, 5, 3);
+                ctx.fillStyle = '#f9f4d0'; ctx.fillRect(x - 1, y - height - 2, 3, 1);
+            }
             ctx.restore();
+        }
+        // Refract the scene under the moving front, including other ripples. Take
+        // a small, bounded copy per impact, never a full viewport or CPU readback.
+        ripples(ctx, screen, area, now) {
+            let count = 0;
+            for (let i = this.marks.length - 1; i >= 0 && count < 6; i--) {
+                const m = this.marks[i];
+                if (m.type !== 'splash' || shore(area, m.x, m.y) < -1) continue;
+                const p = (now - m.now) / 950;
+                const r = Math.round(4 + 30 * p), cx = Math.round(m.x), cy = Math.round(m.y);
+                if (cx + r < screen.x || cy + r < screen.y || cx - r >= screen.x + screen.w || cy - r >= screen.y + screen.h) continue;
+                count++;
+                const patch = this.patch ||= new OffscreenCanvas(80, 48);
+                const ink = patch.getContext('2d');
+                ink.clearRect(0, 0, 80, 48);
+                ink.drawImage(ctx.canvas, cx - screen.x - 40, cy - screen.y - 24, 80, 48, 0, 0, 80, 48);
+                ctx.globalAlpha = 1 - p;
+                for (let y = -Math.floor(r / 2); y <= r / 2; y++) {
+                    const edge = Math.round(Math.sqrt(r * r - 4 * y * y));
+                    const w = Math.min(r, 4 + Math.round(10 / (edge + 1)));
+                    for (const side of [-1, 1]) {
+                        const x = side * edge - Math.floor(w / 2);
+                        ctx.drawImage(patch, 40 + x - side * 2, 24 + y - Math.sign(y), w, 1, cx + x, cy + y, w, 1);
+                        ctx.fillStyle = y < 0 ? '#99fffb99' : '#13589080';
+                        ctx.fillRect(cx + edge * side, cy + y, 2, 1);
+                    }
+                }
+                ctx.globalAlpha = 1;
+            }
         }
         drawScenery(ctx, box, screen, sheet, tick, flowing) {
             if (this.sheet !== sheet) {
@@ -257,39 +321,44 @@
                 for (let row = 0; row < h; row += 2) {
                     const disturbed = this.marks.some(m => m.type !== 'idle' && Math.abs(m.y - y - row) < 6 && m.x >= x - 5 && m.x < x + w + 5);
                     const offset = row < 3 ? 0 : Math.round(Math.sin(row * .31 + tick * .24) * (disturbed || flowing ? 2 : 1));
-                    ctx.globalAlpha = .63 - .33 * row / h;
+                    ctx.globalAlpha = .78 - .40 * row / h;
                     const band = row > 6 && (row / 2 + (flowing ? 1 : 0)) % 5 === 0 ? 1 : 2;
                     ctx.drawImage(image, 0, row, w, band, x + offset, y + row, w, band);
                 }
             }
             ctx.globalAlpha = 1;
         }
-        drawMirror(ctx, actor, scale, tick, drawPart) {
+        drawMirror(ctx, actor, scale, tick, drawPart, reflect = true) {
             const depth = actor.immersion ?? 0;
             const opacity = actorOpacity(actor) * (.34 - .18 * depth);
             if (opacity === 0) return;
-            const canvas = this.actorMirror ||= new OffscreenCanvas(64, 64), ink = canvas.getContext('2d');
-            ink.clearRect(0, 0, 64, 64);
+            const canvas = this.actorMirror ||= new OffscreenCanvas(64, 84), ink = canvas.getContext('2d');
+            ink.clearRect(0, 0, 64, 84);
             ink.save();
             ink.imageSmoothingEnabled = false;
             ink.translate(32 + actor.translateX / scale - actor.waterX, 60 + actor.translateY / scale - actor.waterY);
             ink.scale((actor.scaleX || 1) / scale, (actor.scaleY || 1) / scale);
-            for (const part of actor.drawData) {
+            for (const part of actor.submerged || actor.drawData) {
                 if (!part.renderAbove && part.spriteName !== 'shadow16') drawPart(ink, actor, part, scale);
             }
             ink.restore();
             ink.globalCompositeOperation = 'source-atop';
             ink.fillStyle = 'rgba(53,99,122,.55)';
-            ink.fillRect(0, 0, 64, 64);
+            ink.fillRect(0, 0, 64, 84);
             ink.globalCompositeOperation = 'source-over';
             const x = Math.round(actor.waterX) - 32, y = Math.round(actor.waterY);
             // Close to the surface, only the nearest few pixels show through the swimmer's ripples.
-            const length = Math.round(actorMirror.height * (1 - .65 * depth));
+            const length = reflect ? Math.round(actorMirror.height * (1 - .65 * depth)) : 0;
             for (let row = 0; row < length; row++) {
                 if (row > 5 && row % 4 === 1) continue;
                 ctx.globalAlpha = opacity * (1 - row / length);
                 const shift = row < 2 ? 0 : Math.round(Math.sin(row * .55 + tick * .28));
                 ctx.drawImage(canvas, 0, 58 - row * 2, 64, 2, x + shift, y + row, 64, 1);
+            }
+            if (actor.submerged?.length) for (let row = 0; row < 12; row++) {
+                ctx.globalAlpha = actorOpacity(actor) * (.58 - row * .045);
+                const drift = Math.round(Math.sin(row * .72 + tick * .6) * (1 + row * .12));
+                ctx.drawImage(canvas, 0, 60 + row, 64, 1, x + drift, y + row, 64, 1);
             }
             ctx.globalAlpha = 1;
         }

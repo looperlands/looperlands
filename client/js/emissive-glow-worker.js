@@ -5,6 +5,7 @@
 })(typeof self !== 'undefined' ? self : null, function () {
     const maxRadius = 64, maxSources = 16, maxPixels = 30720, maxSprites = 32, maxBytes = 2 * 1024 * 1024;
     const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    const windowPanes = new Set(['cottage-dormer', 'cottage-window', 'blue-sash-window', 'forge-window', 'potion-window']);
 
     function colorOf(value) {
         if (!value || !['r', 'g', 'b'].every(key => Number.isFinite(value[key]))) return null;
@@ -142,7 +143,8 @@
                 if (!output) continue;
                 let sourceSize = output.width;
                 const region = {x, y, width, height: width, worldX: x - offsetX, worldY: y - offsetY};
-                if (view.mask) {
+                const windowLight = windowPanes.has(style.texture) ? clamp(((view.darkness ?? 1) - .32) / .48, 0, 1) : 0;
+                if (view.mask || windowLight > 0) {
                     if (!this.scratch) this.scratch = this.createCanvas(size, size);
                     if (this.scratch.width < size) this.scratch.width = size;
                     if (this.scratch.height < size) this.scratch.height = size;
@@ -150,12 +152,21 @@
                     mask.clearRect(0, 0, size, size);
                     mask.imageSmoothingEnabled = !style.texture;
                     mask.drawImage(output, 0, 0, size, size);
+                    // Reinforce the painted panes and their spill before applying
+                    // occlusion, so neither the roof nor passing actors light up.
+                    if (windowLight > 0) {
+                        mask.save();
+                        mask.globalCompositeOperation = 'lighter';
+                        mask.globalAlpha = windowLight * .82;
+                        mask.drawImage(output, 0, 0, size, size);
+                        mask.restore();
+                    }
                     mask.save();
                     if (style.profile === 'fire' && style.radius >= 14 && Number.isFinite(view.emberTime)) {
                         drawEmbers(mask, style.radius, source, view.emberTime);
                     }
                     mask.scale(1 / pixelScale, 1 / pixelScale);
-                    view.mask(mask, source, region);
+                    view.mask?.(mask, source, region);
                     mask.restore();
                     output = this.scratch;
                     sourceSize = size;

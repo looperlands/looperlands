@@ -660,15 +660,16 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 this.game.combatFeedback?.hitFeel?.decorate(entity, entityData, this.scale, this.game.currentTime);
                 const water = this.game.map?.waterSurfaces;
                 if (water && !entity.surfPose && entity instanceof Character && anim && sprite && entity.isVisible() && !entity.isDead && !entityData.groundEffect) {
-                    const x = worldX + 8, y = worldY + 15, player = entity instanceof Player;
+                    const x = worldX + 8, y = worldY + 15;
+                    const swimmer = entity instanceof Player || entity instanceof Mob;
                     const mirror = this.game.map.waterReflections.reflectsActor(x, y);
                     if (mirror) entityData.waterMirror = true;
-                    if (player || mirror) {
+                    if (swimmer || mirror) {
                         entityData.waterX = x;
                         entityData.waterY = y;
                     }
-                    if (player) {
-                        entityData.waterPlayer = entity.id;
+                    if (swimmer) {
+                        entityData.waterActor = entity.id;
                         const wet = water.sample(x, y);
                         if (wet) {
                             entityData.immersion = wet.depth;
@@ -1233,6 +1234,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     "id": "entities",
                     "entityData": entityDrawData,
                     "healthTime": this.game.currentTime,
+                    waterEffects: this.waterEffects,
+                    stone: this.game.stoneSkipping?.arcs,
                     "reducedMotion": this.game.app.settings.getReducedMotion(),
                     "ambienceEnabled": this.game.worldFx?.enabled('ambience', false) !== false,
                     "sceneId": scene.id,
