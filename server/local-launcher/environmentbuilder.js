@@ -152,7 +152,7 @@
                     if (index) button(block, 'Move phase earlier', () => { [value.sequence[index - 1], value.sequence[index]] = [phase, value.sequence[index - 1]]; touch(); refresh(); });
                     button(block, 'Remove phase', () => {value.sequence.splice(index, 1); touch(); refresh();}, {disabled: value.sequence.length === 1});
                 });
-                button(weather, 'Add weather phase', () => {value.sequence.push({type: 'clear', intensity: 0, duration: 90}); touch(); refresh();}, {disabled: value.sequence.length >= 8});
+                button(weather, 'Add weather phase', () => {value.sequence.push({type: 'clear', intensity: 0, duration: 90}); touch(); refresh();}, {disabled: value.sequence.length >= 16});
             }
         }
     }
