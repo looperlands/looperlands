@@ -1,4 +1,4 @@
-// The local launcher and in-game switcher must agree on the same scenes.
+// Share the authored scene IDs between gameplay, the local launcher and the in-game switcher.
 (function (factory) {
     if (typeof module === 'object' && module.exports) module.exports = factory();
     else define(factory);

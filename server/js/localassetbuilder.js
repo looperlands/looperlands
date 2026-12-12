@@ -4,6 +4,7 @@ const vm = require('vm');
 const crypto = require('crypto');
 const zlib = require('zlib');
 const ItemEffects = require('../../shared/js/itemeffects');
+const {mobWaterPoses} = require('../../client/js/watersurfaces');
 const manifestPath = 'shared/js/mapmakerentities.json';
 const DialogueFormat = require('../../shared/js/dialogueformat');
 const fail = (message, status = 400) => {throw Object.assign(new Error(message), {status});};
@@ -73,10 +74,15 @@ function number(value, min, max, label) {
     if (!Number.isFinite(value) || value < min || value > max) fail(label + ' must be between ' + min + ' and ' + max + '.');
     return value;
 }
+function validateWaterPose(type, value) {
+    if (type !== 'mob') fail('Only mobs can have a water pose.');
+    if (!mobWaterPoses.includes(value)) fail('Choose a valid water pose.');
+}
 function validateSprite(input, sid, type, requireAnimations = true) {
     if (!input || typeof input !== 'object') fail('Sprite settings are missing.');
     const sprite = JSON.parse(JSON.stringify(input));
     sprite.id = sid;
+    if (sprite.waterPose !== undefined) validateWaterPose(type, sprite.waterPose);
     integer(sprite.width, 1, 256, 'Frame width'); integer(sprite.height, 1, 256, 'Frame height');
     for (const key of ['offset_x','offset_y','bubbleOffsetX','bubbleOffsetY']) if (sprite[key] !== undefined) integer(sprite[key], -512, 512, key);
     if (!sprite.animations || Array.isArray(sprite.animations) || !Object.keys(sprite.animations).length || Object.keys(sprite.animations).length > 64) fail('Add between 1 and 64 animations.');
@@ -124,6 +130,23 @@ function validatePng(data, sprite, scale) {
     for (const animation of Object.values(sprite.animations)) if (animation.length*sprite.width*scale>width || (animation.row+1)*sprite.height*scale>height) fail('An animation extends outside the spritesheet. Check its row and frame count.');
     return {buffer, width, height};
 }
+function checkRevision(asset, revision) {
+    if (revision !== asset.revision) fail('Assets changed in another tab or on disk. Reload the asset list before saving.',409);
+}
+
+// Keep legacy combat defaults and drop tables out of sprite-only edits. A
+// built-in mob needs no gameplay override just to change its artwork.
+function saveWaterPose(root, id, {revision, waterPose}) {
+    const asset = readAsset(root, id);
+    checkRevision(asset, revision);
+    validateWaterPose(asset.type, waterPose);
+    const sprite = {...asset.sprite, waterPose};
+    const manifest = readManifest(root);
+    const entry = manifest.find(row => row.id === id);
+    if (entry) entry.sprite = sprite;
+    return writeAsset(root, id, sprite, entry ? manifest : null, []);
+}
+
 function saveAsset(root, input) {
     if (!input || !['mob','npc','item'].includes(input.type)) fail('Choose Mob, NPC or Item.');
     const {id,type}=input;
@@ -133,8 +156,7 @@ function saveAsset(root, input) {
     if (input.originalId && input.originalId!==id) fail('Saved IDs cannot be renamed. Create a copy instead.');
     if (!input.originalId && existing) fail('This ID already exists. Choose another ID.',409);
     if (input.originalId && (!existing || existing.type!==type)) fail('The saved asset type cannot be changed.');
-    const currentRevision=input.originalId ? readAsset(root,id).revision : catalog(root).revision;
-    if (input.originalId && input.revision!==currentRevision) fail('Assets changed in another tab or on disk. Reload the asset list before saving.',409);
+    if (input.originalId) checkRevision(readAsset(root,id), input.revision);
     const Types=baseTypes(root);
     if (!existing && (Types.getKindFromString(id) !== undefined || Types.Entities[id.toUpperCase()] !== undefined)) fail('This ID is already registered by the game. Choose another ID.',409);
     const used=new Set(Object.values(Types.Entities).concat(manifest.map(row=>row.kind)));
@@ -222,9 +244,14 @@ function saveAsset(root, input) {
             if (Object.values(sprite.animations).some(a=>a.length*sprite.width*scale>width||(a.row+1)*sprite.height*scale>height)) fail('Animation frames extend outside the current sheet.');
         }
     }
+    return writeAsset(root,id,sprite,manifest,updates);
+}
+function writeAsset(root,id,sprite,manifest,updates) {
     updates.push(['client/sprites/'+sprite.id+'.json',Buffer.from(JSON.stringify(sprite,null,2)+'\n')]);
-    updates.push(['client/js/mapmakerentities.js',Buffer.from('// Generated from shared/js/mapmakerentities.json. Do not edit.\n' + 'define(function () { return ' + JSON.stringify(manifest) + '; });\n')]);
-    updates.push([manifestPath,Buffer.from(JSON.stringify(manifest,null,2)+'\n')]);
+    if (manifest) {
+        updates.push(['client/js/mapmakerentities.js',Buffer.from('// Generated from shared/js/mapmakerentities.json. Do not edit.\n' + 'define(function () { return ' + JSON.stringify(manifest) + '; });\n')]);
+        updates.push([manifestPath,Buffer.from(JSON.stringify(manifest,null,2)+'\n')]);
+    }
     const backups=[];
     try {
         for (const [relative,data] of updates) {
@@ -237,7 +264,7 @@ function saveAsset(root, input) {
         for (const [file,data] of backups.reverse()) {if (data) fs.writeFileSync(file,data); else fs.rmSync(file,{force:true});}
         throw error;
     }
-    require('../../shared/js/gametypes').registerMapmakerEntities(manifest);
+    if (manifest) require('../../shared/js/gametypes').registerMapmakerEntities(manifest);
     return {...readAsset(root,id),requiresBuild:true};
 }
-module.exports={catalog,readAsset,saveAsset,validateSprite,validatePng,baseTypes};
+module.exports={catalog,readAsset,saveAsset,saveWaterPose,validateSprite,validatePng,baseTypes};

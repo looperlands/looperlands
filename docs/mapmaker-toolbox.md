@@ -145,6 +145,8 @@ Use [Ambient sounds](mapmaker-audio.md) to place campfires, water, surf, wind, b
 
 Main’s southern beach has a crossing beside the palm at **(46, 297)**. Walk south to **(46, 302)** to swim, then return to the sand. Party Beach and the oceans on **m88n** and **m88n2** also support swimming.
 
+Use [Mobs → Water behavior](mapmaker-mobs.md#water-behavior) to preview and set how a creature moves through or above the water. Choose **Swim at surface** for artwork with a built-in waterline and **Fly over water** for birds.
+
 On **m88n**, the entrance from Paradise Point East into the open ocean is at **(157, 266)**. Bring **Octopussy’s Tentacle**. For a local playtest, add one `m88ntentacle` to Starting inventory and start at **(157, 265)**. Step south onto the entrance, then swim south from the arrival tile. The return crossing is at **(157, 268)**.
 
 1. Open **Map & world → Water & swimming**, choose your map, and add an area.

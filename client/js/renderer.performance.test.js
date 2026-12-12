@@ -115,6 +115,36 @@ test('duplicate frame requests and a resumed tab do not create additional render
     expect(worker.acknowledgements).toHaveLength(3);
 });
 
+test('playtest FPS counts completed draws over elapsed time, excluding skipped frames and hidden tabs', () => {
+    const worker = setup(), rates = [];
+    worker.sandbox.postMessage = message => {
+        if (message.fps !== undefined) rates.push(message.fps);
+    };
+    worker.send(frame());
+    worker.advance(1000);
+    expect(rates).toEqual([]);
+    worker.send({type: 'measureFrameRate', enabled: true});
+    for (let i = 1; i <= 25; i++) {
+        worker.setTileset(i % 5 === 0 ? null : {tiles: true});
+        worker.send(frame());
+        worker.advance(1000 + i * 50);
+    }
+    // Four out of five ticks in the first second produced a frame.
+    expect(rates).toEqual([16]);
+    worker.send({type: 'measureFrameRate', enabled: false});
+    worker.scheduleNextFrame();
+    worker.advance(12000);
+    worker.send({type: 'measureFrameRate', enabled: true});
+    worker.setTileset({tiles: true});
+    for (let i = 1; i <= 4; i++) {
+        worker.send(frame());
+        worker.advance(12000 + i * 100);
+    }
+    worker.send(frame());
+    worker.advance(13250);
+    expect(rates).toEqual([16, 4]);
+});
+
 test('world buffers use native resolution and world text is composed before lighting in four copies', () => {
     const worker = setup(); worker.send(frame());
     for (const id of ['background','high','entities','highEntities','lighting']) {
@@ -1319,6 +1349,37 @@ test('background emission composites after darkness and masks terrain, overhead,
     const light = operations.findIndex(op => op.method === 'drawImage' && op.args[0] === worker.canvases.lighting);
     const overlay = operations.findIndex(op => op.method === 'drawImage' && op.args[0] === mask);
     expect(overlay).toBeGreaterThan(light);
+});
+
+test('puddle highlights retain the lit ground but exclude the player, gear and roofs', () => {
+    const worker = setup(), packet = frame(920, 3450);
+    worker.send({type: 'registerExtension', module: 'living-world-worker.js'});
+    packet.mapId = 'main';
+    packet.scene = {id: 624, x: 0, y: 193, width: 93, height: 61, darkness: .85};
+    const entities = packet.renderData.find(data => data.type === 'entities');
+    entities.sceneId = '624';
+    const actor = entities.entityData[0];
+    actor.translateX = 1000 * entities.scale;
+    actor.translateY = 3584 * entities.scale;
+    actor.drawData.push({...actor.drawData[0], spriteName: 'gear', renderAbove: true});
+    vm.runInContext("sprites.gear = {image: 'gear'}", worker.sandbox);
+    const state = {mapId: 'main', sceneId: 624, windows: true, puddles: true};
+    packet.extensions = {'living-ground': state, 'living-air': state};
+    worker.send(packet);
+    const mask = vm.runInContext('worldEmissionScratch.canvas', worker.sandbox);
+    const actors = vm.runInContext('pointForegroundScratch.canvas', worker.sandbox);
+    expect(actors.ctx.drawImage.mock.calls.map(call => call[0])).toEqual([{avatar: true}, worker.canvases.high, 'gear']);
+    expect(mask.ctx.drawImage.mock.calls.map(call => call[0])).toEqual([worker.canvases.highEntities, actors]);
+    expect(mask.ctx.clip).toHaveBeenCalled();
+    expect(mask.ctx.fillRect.mock.invocationCallOrder.at(-1)).toBeLessThan(mask.ctx.drawImage.mock.invocationCallOrder[0]);
+    expect(worker.canvases.combined.ctx.fillRect.mock.calls.some(([, y]) => y >= 3594 && y < 3610)).toBe(false);
+    mask.ctx.fillRect.mockClear();
+    state.windows = false;
+    worker.send(packet);
+    expect(mask.ctx.fillRect).not.toHaveBeenCalled();
+    packet.extensions.footsteps = [{x: 1008, y: 3598, progress: .35}];
+    worker.send(packet);
+    expect(mask.ctx.fillRect).toHaveBeenCalled();
 });
 
 test('lava spill reuses a bounded cutout field and lights the native world before compositing', () => {

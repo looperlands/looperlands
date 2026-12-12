@@ -2,14 +2,17 @@ const fs = require('fs'), vm = require('vm');
 const Config = require('./worldfxconfig');
 global.Types = {};
 const Types = require('../../shared/js/gametypes');
-let lunarMotion;
+let lunarMotion, LivingWorldEffects;
+vm.runInNewContext(fs.readFileSync(require.resolve('./living-world-effects'), 'utf8'), {
+    define: (_, factory) => { LivingWorldEffects = factory(require('./living-world-presets')); },
+});
 vm.runInNewContext(fs.readFileSync(require.resolve('./lunarmotion'), 'utf8'), {
     Types, define: (_, factory) => { lunarMotion = factory(); },
 });
 function setup() {
     let WorldFx;
     vm.runInNewContext(fs.readFileSync(require.resolve('./worldfx'), 'utf8'), {
-        define: (_, factory) => { WorldFx = factory(Config, lunarMotion); }, console,
+        define: (_, factory) => { WorldFx = factory(Config, lunarMotion, LivingWorldEffects); }, console,
     });
     const settings = {getReducedMotion: () => false};
     const player = {id: 1, x: 160, y: 320}, item = {id: 2};
@@ -24,6 +27,55 @@ test('only the six approved effects are enabled by default', () => {
     expect(Object.keys(setup().fx.flags)).toEqual(['stage', 'loot', 'fireflies', 'leaves', 'heat', 'ambience']);
     expect(Object.values(setup().fx.flags).every(Boolean)).toBe(true);
 });
+
+test('ordinary play follows the viewed scene and clears local scenery on the beach or on another map', () => {
+    const {fx, game, renderer} = setup();
+    const layers = {};
+    renderer.setExtensionData.mockImplementation((id, data) => {layers[id] = data;});
+    const visit = (id, mapId = 'main') => {
+        game.mapId = mapId;
+        game.getViewScene = () => ({id});
+        fx.render(renderer, game.currentTime);
+    };
+    visit('628');
+    expect(layers['living-ground']).toMatchObject({foliage: true});
+    expect(layers['living-air']).toMatchObject({rays: true, fireflies: true});
+    visit(631);
+    expect(layers['living-ground']).toBeNull();
+    expect(layers['living-magma']).toMatchObject({heat: true, currents: true});
+    expect(layers['living-air']).toMatchObject({embers: true});
+    visit(627);
+    expect(layers['living-magma']).toBeNull();
+    expect(layers['living-air']).toBeNull();
+    expect(renderer.waterEffects).toBeUndefined(); // Use the surface defaults.
+    visit(624);
+    expect(layers['living-ground']).toMatchObject({puddles: true, followWeather: true});
+    expect(layers['living-air']).toMatchObject({windows: true, lightning: true, splashes: true});
+    expect(layers['living-air']).not.toHaveProperty('rain');
+    visit(624, 'other');
+    expect(layers['living-air']).toBeNull();
+    expect(layers['living-ground']).toBeNull();
+    expect(renderer.registerExtension.mock.calls.filter(([name]) => name === 'living-world-worker.js')).toHaveLength(1);
+});
+
+test('world settings take effect within a scene and playtest overrides survive subsequent frames', () => {
+    const {fx, game, renderer} = setup();
+    game.getViewScene = () => ({id: 631});
+    fx.render(renderer, game.currentTime);
+    fx.configure({worldFx: {enabled: {heat: false}}});
+    renderer.setExtensionData.mockClear();
+    fx.render(renderer, game.currentTime);
+    const [, material] = renderer.setExtensionData.mock.calls.find(([key]) => key === 'living-magma');
+    expect(material.currents).toBe(true);
+    expect(material.heat).toBeFalsy();
+    fx.livingWorld.preview(renderer, {mapId: 'main', sceneId: 631, currents: false});
+    expect(renderer.setExtensionData).toHaveBeenCalledWith('living-magma', null);
+    renderer.setExtensionData.mockClear();
+    fx.configure({});
+    fx.render(renderer, game.currentTime);
+    expect(renderer.setExtensionData.mock.calls.some(([key]) => key.startsWith('living-'))).toBe(false);
+});
+
 test('stage effects require a transient event and leave tile state alone', () => {
     const {fx, game, renderer} = setup();
     fx.tileChanged({x: 10, y: 20, tile: 123}); expect(fx.particles).toHaveLength(0);

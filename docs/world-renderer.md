@@ -41,7 +41,21 @@ Open [the night playtest](http://127.0.0.1:8139/parallax/play/glow?renderer=webg
 
 `moonwave-worker.js` shows how to add a WebGL2 material without another full-screen pass. Register a `material` with a shader and a `sample(data, view, mapId)` function. Return four finite numbers for the `effectData` uniform or nothing for an inactive effect. The first active material in registration order supplies `vec3 worldEffect(inout ivec2 pixel)`. It can move the native sampling coordinate within the world texture and returns emitted RGB before labels and overhead art. Only registered worker code supplies GLSL. The compositor caches the shader variant for the current context and keeps the standard lighting program if it fails to compile.
 
+## Multi-map playtest
+
+Open [Explore the maps](http://127.0.0.1:8141/tour/) on the local preview server described below. The picker lists loaded maps from the game configuration and their checkpoints. You can choose a renderer, time and weather. Each of the four Living World shortcuts starts with the lighting and weather for that scene. Use Back to choose a new starting point.
+
+![Stormy Town showing the clock, renderer switch, FPS counter and individual effects](renderer-playtest.webp)
+
+The **Living World** button hides the controls without turning off the effects. Use **FX on** to compare without losing your mix. The bottom row follows the current map and scene. Choose **Rain** at the cottage for splashes, lightning and reflective puddles. Grass and lava use the Main atlas. The other maps offer light glow and optional fireflies, with water controls where water is mapped. The weather picker remains independent of the effects row.
+
+Both playtests show **FPS** in the top bar. The worker counts completed world draws over the elapsed interval and reports about once per second. It excludes retries while loading tiles or effects. Switching tabs resets the sample. This measures rendering cadence, without measuring GPU completion or how many frames the display presents. Compare Canvas and WebGL2 at the same spot after the map has loaded.
+
 ## Living World
+
+All four locations are active during ordinary play on Main. The effects follow the scene in view and the world clock. Forest adds shafts in clear daylight and uses the weather system's own rays during sunny spells. Town puddles, footstep splashes and lightning follow rain. Cottage light follows the time of day and the glow setting. Lava Falls uses the WebGL2 material when available. Crystal Beach uses the shared water painter, which also handles water on other maps.
+
+The scene picker, individual switches, time and weather overrides and FPS counter are local playtest controls. To check regular play on the local server, start a session and keep only the `sessionId` query parameter in the game URL. Visit the cottage at night in both rain and dry weather and check that puddles only appear in the rain.
 
 ![Four gameplay views showing shafts of light in the forest, the beach surf, lava currents and the town at night](living-world.webp)
 
@@ -52,15 +66,29 @@ After building the client, run `PARALLAX_PREVIEW_PORT=8141 node bin/local-parall
 | Crystal Beach | Wait five seconds at the shore for an idle throw. Toggle **Idle skips**, press **Skip stone** or Shift-click the water to aim. Walk south to swim and turn across a shoal. Switch off refraction to compare the submerged sprite, then reflections to isolate the palm. |
 | Enchanted Forest | Walk off the trail to part the grass. Compare the sun shafts and fireflies separately. |
 | Lava Falls | Walk north onto the bridge. Compare the heat haze and molten currents individually. These two switches require WebGL2. Embers also work on Canvas. |
-| Stormy Town | Watch the cottage reflected in the road. Turn off rain to see the puddles settle. Lightning and window glow have separate controls. |
+| Stormy Town | Walk west across the large puddle below the cottage. Watch the window streaks disappear behind the player and ripples spread from each step. Turn off rain to see the puddles settle. |
 
-Ocean shading, schools, splash rings and submerged sprites run in the water painter on either backend. Players and enemies use the same depth at their feet. The painter extends the visible water behind the transparent Main cliffs while preserving the original swimming area and dry exclusions. Other atlases keep their authored shorelines. Check the [western cliffs](http://127.0.0.1:8141/parallax/play/beach-cliff) and the bend under the cliffs at Party Beach.
+### Water in motion
+
+![Previous and updated beach and cottage views, with the new shoreline and masked reflections on the right](water-contact.webp)
+
+The images on the left show the previous shoreline and window reflection. On the right the sand follows the foam and the player blocks the reflected light.
+
+On Main and Party Beach, **Surf** uses the incoming wave to reveal and cover the sand in two-pixel strips. Only the painted sand edge moves. Cliffs, docks, collision and swim depth keep their original positions.
+
+In Stormy Town the ground pass clips the reflected window light and footstep rings to the same puddle outline. Ground highlights share the actor and roof mask with background lighting. The splashes follow the existing footstep feedback setting. Reduced motion freezes the shoreline and suppresses splash animation.
+
+Ocean shading, schools, splash rings and submerged sprites run in the water painter on either backend. Players and land mobs use the depth at their feet. [Mob water behavior](mapmaker-mobs.md#water-behavior) is stored as the optional sprite field `waterPose`. The default `wade` uses normal immersion, `surface` keeps the painted waterline and wakes, and `airborne` keeps the full frame without water contact. Reflections are independent of immersion.
+
+The painter extends the visible water behind the transparent Main cliffs while preserving the original swimming area and dry exclusions. Other atlases keep their authored shorelines. Check the [western cliffs](http://127.0.0.1:8141/parallax/play/beach-cliff) and the bend under the cliffs at Party Beach.
+
+![M88N at Paradise Point, with the old crop above and the corrected swimmers and flying birds below](images/m88n-mob-water.webp)
 
 Automatic throws work on dry ground within three tiles of mapped water. They pause during movement, combat, fishing and menus, and respect ambience and reduced motion. The first landing uses the same water field as swimming, then each hop checks the path for banks and piers. Stones, fish and ripples are local effects and do not change catches, inventory, collisions or server movement. Reduced motion freezes drifting light and fish, stops flashes, wake emission and heat displacement, and removes the height of manual throws.
 
-Window textures brighten progressively at dusk. The glow pass applies the extra light before the foreground mask. Compare [the cottage](http://127.0.0.1:8141/parallax/play/glow) with Stormy Town, then move the clock to noon to check the falloff.
+Window textures brighten progressively at dusk. The glow pass applies the extra light before the foreground mask. The WebGL2 compositor uses a dimmer, less blue moonlight tint on unlit terrain and edges. Compare [the cottage](http://127.0.0.1:8141/parallax/play/glow) with Stormy Town, then move the clock to noon to check the falloff.
 
-The shared preview presets hold the spawn coordinates, scene IDs and available switches. The worker draws local scenery on the ground and foreground layers and applies the lava material before labels. The regular parallax preview and Moonwave controls remain available at [the preview index](http://127.0.0.1:8141/parallax/).
+Gameplay and the preview use the scene IDs in `living-world-presets.js`. `LivingWorldEffects` selects the worker passes for the viewed scene and lets the local controls override that selection. The worker draws scenery on the ground and foreground layers and applies the lava material before labels. The parallax preview and Moonwave controls remain available at [the preview index](http://127.0.0.1:8141/parallax/).
 
 ## Local comparison
 

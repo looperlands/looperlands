@@ -1,13 +1,93 @@
 define(['living-world-presets'], function (locations) {
+    const beach = locations['crystal-beach'].effects;
+    const forest = locations['enchanted-forest'].effects;
+    const town = locations['stormy-town'].effects;
+
+    function showFrameRate(worker, toolbar) {
+        const counter = document.createElement('span');
+        counter.id = 'preview-fps';
+        counter.title = 'World frames drawn per second';
+        toolbar.append(counter);
+        function reset() {
+            counter.textContent = '– FPS';
+            worker.postMessage({type: 'measureFrameRate', enabled: !document.hidden});
+        }
+        worker.addEventListener('message', ({data}) => {
+            if (data.type === 'rendered' && Number.isFinite(data.fps)) counter.textContent = data.fps + ' FPS';
+        });
+        document.addEventListener('visibilitychange', reset);
+        reset();
+    }
+
+    // Scene numbers and terrain tiles are local to an atlas. Other maps can still
+    // use water, light and weather effects, without inheriting Main's geometry.
+    function profile(map, scene, weather) {
+        const id = map.mapId === 'main' && Object.keys(locations).find(key => locations[key].sceneId === Number(scene?.id));
+        const effects = {...locations[id]?.effects};
+        // The playtest weather picker owns rain. Only show its extra effects in a storm.
+        delete effects.rain;
+        if (weather === 'rain') {
+            effects.splashes = 'Rain splashes';
+            effects.lightning = town.lightning;
+        } else {
+            delete effects.puddles;
+            delete effects.lightning;
+        }
+        if (weather && weather !== 'clear') delete effects.rays;
+        if (!id) {
+            effects.fireflies = forest.fireflies;
+            effects.windows = 'Light glow';
+        }
+        const wet = map.waterSurfaces?.wet.filter(area => !scene ||
+            (area.x < scene.x + scene.width && area.y < scene.y + scene.height &&
+             area.x + area.width > scene.x && area.y + area.height > scene.y)) || [];
+        if (wet.length) Object.assign(effects, beach);
+        if (!wet.some(area => area.edges?.length)) delete effects.tide;
+        return {id: id || 'explore', effects, mapId: map.mapId, sceneId: scene?.id};
+    }
+
+    function playtest(game, toolbar) {
+        const panel = createPanel(game);
+        const toggle = document.createElement('button');
+        toggle.textContent = 'Living World';
+        toggle.setAttribute('aria-controls', 'living-world');
+        toggle.setAttribute('aria-expanded', 'true');
+        toggle.onclick = () => {
+            panel.element.hidden = !panel.element.hidden;
+            toggle.setAttribute('aria-expanded', String(!panel.element.hidden));
+            toggle.blur();
+        };
+        toolbar.append(toggle);
+        showFrameRate(game.renderer.worker, toolbar);
+        let lastMap, lastScene, lastWeather;
+        function refresh() {
+            if (!game.started || !game.player || !game.localWorldTimeOverride || !game.map?.isLoaded) return;
+            const scene = game.getViewScene();
+            const weather = game.localPreviewWeather;
+            if (game.map !== lastMap || scene !== lastScene || weather !== lastWeather) {
+                lastMap = game.map;
+                lastScene = scene;
+                lastWeather = weather;
+                panel.show(profile(game.map, scene, weather));
+            }
+        }
+        refresh();
+        return {refresh};
+    }
+
     function start(game, preview) {
         const id = preview.get('living');
         if (!Object.hasOwn(locations, id)) return false;
         const {effects, sceneId, timeOfDay} = locations[id];
-        const renderer = game.renderer, settings = game.app.settings;
-        const beach = id === 'crystal-beach';
         game.localPreviewHour = Number(timeOfDay.split(':')[0]);
         game.localPreviewWeather = 'clear';
-        renderer.previewEnhancedLighting = preview.get('renderer') !== 'canvas';
+        game.renderer.previewEnhancedLighting = preview.get('renderer') !== 'canvas';
+        createPanel(game, id).show({effects, id, sceneId, mapId: 'main'});
+        return true;
+    }
+
+    function createPanel(game, showcase) {
+        const renderer = game.renderer, settings = game.app.settings;
         const sheet = document.createElement('link');
         sheet.rel = 'stylesheet';
         sheet.href = 'css/living-world.css';
@@ -15,102 +95,109 @@ define(['living-world-presets'], function (locations) {
 
         const panel = document.createElement('section');
         panel.id = 'living-world';
-        panel.dataset.location = id;
         panel.setAttribute('aria-label', 'Living World');
-        panel.innerHTML = `
-            <header><strong>Living World</strong><nav aria-label="Locations"></nav>
-                <button class="compare" aria-pressed="false">FX on</button></header>
-            <footer aria-label="Effects"></footer>`;
-        const controls = panel.querySelector('footer');
-        const compare = panel.querySelector('.compare');
-        for (const [slug, place] of Object.entries(locations)) {
-            const link = document.createElement('a');
-            link.textContent = place.label;
-            link.href = '/parallax/play/' + slug;
-            if (slug === id) link.setAttribute('aria-current', 'page');
-            panel.querySelector('nav').append(link);
+        const controls = document.createElement('footer');
+        controls.setAttribute('aria-label', 'Effects');
+        const compare = document.createElement('button');
+        compare.className = 'compare';
+        if (showcase) {
+            panel.innerHTML = '<header><strong>Living World</strong><nav aria-label="Locations"></nav></header>';
+            for (const [slug, place] of Object.entries(locations)) {
+                const link = document.createElement('a');
+                link.textContent = place.label;
+                link.href = '/parallax/play/' + slug;
+                if (slug === showcase) link.setAttribute('aria-current', 'page');
+                panel.querySelector('nav').append(link);
+            }
+            panel.querySelector('header').append(compare);
+            showFrameRate(renderer.worker, panel.querySelector('header'));
         }
+        panel.append(controls);
         // Keep the user's mix across an A/B comparison without writing any game preferences.
-        const enabled = new Set(Object.keys(effects)), buttons = new Map();
-        let bypass = false;
-        if (!beach) renderer.registerExtension('living-world-worker.js');
+        const enabled = new Map(), buttons = new Map();
+        enabled.set('windows', Boolean(showcase) || settings.getEmissiveGlowEnabled());
+        let bypass = false, current, gpu = renderer.previewEnhancedLighting !== false;
         function update() {
+            if (!current) return;
             const state = {};
             for (const [key, button] of buttons) {
-                state[key] = !bypass && !button.disabled && enabled.has(key);
+                button.disabled = !gpu && (key === 'heat' || key === 'currents');
+                button.title = button.disabled ? 'Requires WebGL2' : '';
+                state[key] = !bypass && !button.disabled && enabled.get(key);
                 button.setAttribute('aria-pressed', String(state[key]));
             }
             const active = Object.values(state).some(Boolean);
             compare.textContent = active ? 'FX on' : 'FX off';
             compare.setAttribute('aria-pressed', String(active));
-            if (beach) {
-                renderer.waterEffects = state;
-                if (bypass) game.stoneSkipping.cancel();
-            } else {
-                if ('rain' in state) game.localPreviewWeather = state.rain ? 'rain' : 'clear';
-                if ('windows' in state) settings.setEmissiveGlowPreview(state.windows);
-                const data = bypass ? null : {...state, sceneId};
-                renderer.setExtensionData('living-ground', data);
-                renderer.setExtensionData('living-air', data);
-                if ('heat' in state) renderer.setExtensionData('living-magma', data);
+            renderer.waterEffects = buttons.has('autoSkip') ? state : undefined;
+            if (bypass) game.stoneSkipping.cancel();
+            if ('rain' in state) game.localPreviewWeather = state.rain ? 'rain' : 'clear';
+            if ('windows' in state && settings.getEmissiveGlowEnabled() !== state.windows) {
+                settings.setEmissiveGlowPreview(state.windows);
             }
+            // Extra reflections are painted at the cottage. Elsewhere only toggle the map's own lights.
+            if (current.id !== 'stormy-town') delete state.windows;
+            game.worldFx.livingWorld.preview(renderer, {...state, mapId: current.mapId, sceneId: current.sceneId});
         }
         compare.onclick = () => {
-            if (!enabled.size) {
-                for (const key of buttons.keys()) enabled.add(key);
+            if (![...buttons.keys()].some(key => enabled.get(key))) {
+                for (const key of buttons.keys()) enabled.set(key, true);
                 bypass = false;
             } else bypass = !bypass;
             update();
         };
-        for (const [key, label] of Object.entries(effects)) {
-            const button = document.createElement('button');
-            button.textContent = label;
-            button.onclick = () => {
-                if (bypass) enabled.clear();
-                bypass = false;
-                if (enabled.has(key)) enabled.delete(key);
-                else enabled.add(key);
-                update();
-            };
-            buttons.set(key, button);
-            controls.append(button);
-        }
-        if (buttons.has('heat')) renderer.worker.addEventListener('message', ({data}) => {
-            if (data.type !== 'renderBackend') return;
-            for (const key of ['heat', 'currents']) {
-                const button = buttons.get(key);
-                button.disabled = data.backend !== 'webgl2';
-                button.title = button.disabled ? 'Requires WebGL2' : '';
+        function show(place) {
+            if (current?.id !== place.id) enabled.set('fireflies', place.id === 'enchanted-forest');
+            current = place;
+            panel.dataset.location = place.id;
+            controls.replaceChildren();
+            if (!showcase) controls.append(compare);
+            buttons.clear();
+            for (const [key, label] of Object.entries(place.effects)) {
+                const button = document.createElement('button');
+                button.textContent = label;
+                if (!enabled.has(key)) enabled.set(key, true);
+                button.onclick = () => {
+                    if (bypass) for (const other of buttons.keys()) enabled.set(other, false);
+                    bypass = false;
+                    enabled.set(key, !enabled.get(key));
+                    update();
+                };
+                buttons.set(key, button);
+                controls.append(button);
             }
+            if (buttons.has('autoSkip')) controls.append(launch);
             update();
+        }
+        renderer.worker.addEventListener('message', ({data}) => {
+            if (data.type !== 'renderBackend') return;
+            gpu = data.backend === 'webgl2';
+            if (buttons.has('heat')) update();
         });
-        if (beach) {
-            const launch = document.createElement('button');
-            launch.className = 'skip';
-            launch.textContent = 'Skip stone';
-            launch.title = 'Shift-click the water to aim the first bounce';
-            controls.append(launch);
-            function cast(target) {
-                if (!game.started || !game.player) return;
-                if (!game.stoneSkipping.cast(target)) return game.showNotification('Aim at nearby water');
-                bypass = false;
-                update();
-            }
-            launch.onclick = () => cast();
-            const canvas = renderer.forecanvas;
-            for (const type of ['mousedown', 'mouseup', 'click']) {
-                window.addEventListener(type, event => {
-                    if (event.target !== canvas || !event.shiftKey || event.button !== 0) return;
-                    event.stopImmediatePropagation();
-                    event.preventDefault();
-                    if (type !== 'click') return;
-                    const rect = canvas.getBoundingClientRect();
-                    cast({
-                        x: renderer.camera.x + (event.clientX - rect.left) * canvas.width / rect.width / renderer.scale,
-                        y: renderer.camera.y + (event.clientY - rect.top) * canvas.height / rect.height / renderer.scale
-                    });
-                }, true);
-            }
+        const launch = document.createElement('button');
+        launch.className = 'skip';
+        launch.textContent = 'Skip stone';
+        launch.title = 'Shift-click the water to aim the first bounce';
+        function cast(target) {
+            if (!game.started || !game.player) return;
+            if (!game.stoneSkipping.cast(target)) return game.showNotification('Aim at nearby water');
+            bypass = false;
+            update();
+        }
+        launch.onclick = () => cast();
+        const canvas = renderer.forecanvas;
+        for (const type of ['mousedown', 'mouseup', 'click']) {
+            window.addEventListener(type, event => {
+                if (!buttons.has('autoSkip') || event.target !== canvas || !event.shiftKey || event.button !== 0) return;
+                event.stopImmediatePropagation();
+                event.preventDefault();
+                if (type !== 'click') return;
+                const rect = canvas.getBoundingClientRect();
+                cast({
+                    x: renderer.camera.x + (event.clientX - rect.left) * canvas.width / rect.width / renderer.scale,
+                    y: renderer.camera.y + (event.clientY - rect.top) * canvas.height / rect.height / renderer.scale
+                });
+            }, true);
         }
         for (const type of ['click', 'mousemove', 'touchstart', 'keydown']) {
             panel.addEventListener(type, event => {
@@ -119,8 +206,7 @@ define(['living-world-presets'], function (locations) {
             });
         }
         document.body.append(panel);
-        update();
-        return true;
+        return {element: panel, show};
     }
-    return {start};
+    return {start, playtest, profile};
 });

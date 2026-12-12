@@ -15,6 +15,15 @@ test('weather fades continuously through phases and cycle wrap on a shared clock
     expect(Weather.sample(config, 45000)).toEqual(Weather.sample(config, 5000));
     expect(Weather.sample(config, -15000)).toEqual(Weather.sample(config, 25000));
 });
+test('clear-sky scenery fades as the next weather takes over, regardless of clear phase intensity', () => {
+    const cycle = {...config, sequence: [{type: 'clear', intensity: 0, duration: 20}, ...config.sequence]};
+    const sample = ms => Weather.sample(cycle, ms);
+    expect(sample(0)).toMatchObject({sunrays: .8, clearSky: 0});
+    expect(sample(2500)).toMatchObject({sunrays: .4, clearSky: .5});
+    expect(sample(5000)).toMatchObject({sunrays: 0, clearSky: 1});
+    expect(sample(22500)).toMatchObject({rain: .5, clearSky: .5});
+    expect(sample(25000)).toMatchObject({rain: 1, clearSky: 0});
+});
 test('sunrays fade at night and rain supplies bounded cloud cover', () => {
     expect(Weather.sample(config, 25000, 0).sunrays).toBe(0);
     expect(Weather.sample(config, 25000, .5).sunrays).toBe(.4);

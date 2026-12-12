@@ -405,6 +405,7 @@ let frameExtensions;
 let frameCutouts = [], frameCutoutKey = '';
 let frameTileAppearance = new Map(), frameTileAppearanceKey = '';
 let framePending = false, nextFrameTime;
+let frameMeter;
 const drawWaiters = [];
 let photoRequest;
 let frameWeather, frameWeatherScene, frameSky, nextPanelSample = 0, panelShadow, pendingPanelShadow;
@@ -424,6 +425,10 @@ function scheduleNextFrame() {
             do { nextFrameTime += FRAME_INTERVAL; } while (nextFrameTime <= time + 0.5);
         }
         const message = {type: 'rendered'};
+        if (frameMeter && time - frameMeter.start >= 1000) {
+            message.fps = Math.round(frameMeter.draws * 1000 / (time - frameMeter.start));
+            frameMeter = {start: time, draws: 0};
+        }
         if (pendingPanelShadow) {
             message.panelShadow = pendingPanelShadow;
             pendingPanelShadow = null;
@@ -434,6 +439,8 @@ function scheduleNextFrame() {
 }
 
 function finishDraw() {
+    // Missing tiles and pending extensions request another tick without presenting a frame.
+    if (frameMeter) frameMeter.draws++;
     while (drawWaiters.length) {
         const port = drawWaiters.pop();
         port.postMessage(true);
@@ -539,7 +546,7 @@ function drawWorldEffects(ctx, frame, includeUi) {
     }
     drawEmissiveGlow(ctx, frameGlowSources, view?.cameraX || 0, view?.cameraY || 0,
         {...lightOptions, scene, scale, time: frameLightTime, excludeWorld: true});
-    drawBackgroundEmission(ctx, view);
+    drawWorldEmission(ctx, view);
     if (includeUi) {
         framePointShadows = null;
         drawWorldUi(ctx, view);
@@ -703,7 +710,8 @@ function renderFrame(packet) {
     }
     const frameTime = performance.now();
     const actors = packet.renderData.find(data => data?.type === 'entities');
-    const view = actors && {...filterReadyActors(actors), player: packet.player, parallaxTime: frameTime, worldTime: packet.worldTime};
+    const view = actors && {...filterReadyActors(actors), mapId: packet.mapId, player: packet.player,
+        parallaxTime: frameTime, worldTime: packet.worldTime};
     if (view && waterPainter) waterPainter.prepare(view, sprites);
     const scale = view?.scale || 1;
     resizeWorkerLayers(scale);
@@ -748,6 +756,11 @@ function prepareEnvironment(frame, packet) {
         ? previewWeatherScene(christmasScene, packet.previewWeather)
         : previewWeatherScene(activeScene, packet.previewWeather, packet.extensions?.['seasonal-foreground']?.weather);
     frameWeather = sampleSceneWeather(frameWeatherScene, view, clock, packet.mapId, lightOptions);
+    if (view) {
+        view.rain = frameWeather?.rain || 0;
+        view.clearSky = frameWeather?.clearSky ?? 1;
+        view.emissiveGlow = lightOptions?.emissiveGlow !== false;
+    }
     const cloudy = frameWeather && (frameWeather.cloudy || frameWeather.rain);
     if (cloudy && !self.SceneEnvironment) importScripts('sceneenvironment.js');
     const outdoorClouds = cloudy && boundedScene(frameWeatherScene) && self.SceneEnvironment.outdoors(frameWeatherScene);
@@ -855,6 +868,10 @@ function attachLayer(id, canvas) {
 }
 
 onmessage = (e) => {
+    if (e.data.type === 'measureFrameRate') {
+        frameMeter = e.data.enabled ? {start: performance.now(), draws: 0} : null;
+        return;
+    }
     if (e.data.type === 'setWaterSurfaces') {
         waterPainter = null;
         if (e.data.wet.length) {
@@ -1679,18 +1696,24 @@ function drawEmissiveGlow(ctx, sources, cameraX, cameraY, options = {}) {
     return drawn;
 }
 
-function drawBackgroundEmission(ctx, view) {
+function drawWorldEmission(ctx, view) {
     if (!view || !rendererExtensions?.backgroundEmission) return;
     const width = canvases.entities.width, height = canvases.entities.height;
-    const painters = rendererExtensions.backgroundEmission(frameExtensions, {...view,
-        scale: 1, viewportWidth: width, viewportHeight: height, lightIntensity: GLOBAL_LIGHT_INTENSITY});
-    if (!painters.length) return;
-    const emission = scratchCanvas(backgroundEmissionScratch, width, height);
-    for (const paint of painters) paint(emission.ctx);
-    // Lava is behind terrain, roofs, actors, and depth-sorted scenery. Remove
-    // their opaque pixels BEFORE applying this post-darkness screen contribution.
+    const projection = {...view, scale: 1, viewportWidth: width, viewportHeight: height,
+        lightIntensity: GLOBAL_LIGHT_INTENSITY, footsteps: frameExtensions?.footsteps};
+    const background = rendererExtensions.backgroundEmission(frameExtensions, projection);
+    const ground = rendererExtensions.groundEmission?.(frameExtensions, projection) || [];
+    if (!background.length && !ground.length) return;
+    const emission = scratchCanvas(worldEmissionScratch, width, height);
+    if (background.length) {
+        for (const paint of background) paint(emission.ctx);
+        emission.ctx.globalCompositeOperation = 'destination-out';
+        emission.ctx.drawImage(canvases.background, 0, 0, width, height);
+        emission.ctx.globalCompositeOperation = 'source-over';
+    }
+    // Ground reflections sit on the terrain. Both layers share the actor and roof stencil.
+    for (const paint of ground) paint(emission.ctx);
     emission.ctx.globalCompositeOperation = 'destination-out';
-    emission.ctx.drawImage(canvases.background, 0, 0, width, height);
     emission.ctx.drawImage(canvases.highEntities, 0, 0, width, height);
     const foreground = frameEmissionForeground?.();
     if (foreground) emission.ctx.drawImage(foreground.canvas, 0, 0, width, height);
@@ -1771,7 +1794,7 @@ function updateAnimatedLightSource(lightSource, time) {
     return lightSource
 }
 
-const lightScratch = {}, shadowScratch = {}, gradientScratch = {}, backgroundEmissionScratch = {};
+const lightScratch = {}, shadowScratch = {}, gradientScratch = {}, worldEmissionScratch = {};
 const pointForegroundScratch = {}, pointMaskScratch = {};
 let obstacleRevision = 0;
 function scratchCanvas(scratch, width, height) {

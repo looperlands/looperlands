@@ -71,22 +71,41 @@
         }
     }
 
-    function breakers(ctx, bank, left, right, t) {
-        const start = Math.max(bank.left, left), end = Math.min(bank.right, right);
-        // Long swells move towards shore, break into lace, and leave scraps of receding foam.
-        const front = (t * 7) % 34;
-        for (let x = start - start % 2; x < end; x += 2) {
-            const crest = 5 + sin(x * .046 + t * 1.4) * 3 + sin(x * .12 - t * 2) * 1.5;
-            const y = bank.y + round(crest), grain = seed(x, floor(t * 3));
-            ctx.fillStyle = '#b3f3d9aa';
-            ctx.fillRect(x, bank.y, 2, Math.max(1, y - bank.y));
+    const waterTime = view => view.reducedMotion ? 0 : floor(view.parallaxTime / 50) * .05;
+    const swellLength = 34;
+    const swellSpeed = 7;
+
+    // Expose the water under the sand in two-pixel strips. A breaker reaching the
+    // bank pushes the wet edge up the beach, then drains back over the same sand.
+    function swash(ctx, sheet, sx, sy, size, px, py, t) {
+        const scale = size / tile;
+        const phase = t * swellSpeed / swellLength * Math.PI * 2;
+        for (let offset = 0; offset < tile; offset += 2) {
+            const x = px + offset;
+            const surge = cos(phase - .65 + .52 * sin(x * .037));
+            const ripple = 1.65 * sin(x * .061 - 1.4 * t) + .75 * sin(x * .139 + 2 * t);
+            const height = tile - round(4.5 + 2.5 * surge + ripple);
+            const y = py + height;
+            ctx.drawImage(sheet, sx + offset * scale, sy, 2 * scale, height * scale, x, py, 2, height);
+            const grain = seed(x, floor(t * 3));
+            ctx.fillStyle = '#95bda881';
+            ctx.fillRect(x, y - 1, 2, 1);
+            ctx.fillStyle = '#ccf6d9aa';
+            ctx.fillRect(x, y, 2, 3 + grain % 2);
             ctx.fillStyle = '#efffec';
             ctx.fillRect(x, y, 2, 1 + grain % 3);
             if (grain % 7 < 3) ctx.fillRect(x, y + 3 + grain % 4, 2, 1);
-            const swell = round(34 - front + crest * .72 + 2 * cos(x * .1 + t));
+        }
+    }
+
+    function breakers(ctx, bank, left, right, t) {
+        const start = Math.max(bank.left, left), end = Math.min(bank.right, right);
+        const front = (t * swellSpeed) % swellLength;
+        for (let x = start - start % 2; x < end; x += 2) {
+            const swell = round(swellLength - front + 2 * sin(x * .046 + t * 1.4) + 2 * cos(x * .1 + t));
             const width = sin(x * .068 + 2 * t) + sin(x * .26 + t);
-            if (width < -.83 || swell <= crest) continue;
-            const strength = Math.min(1, front / 12, (swell - crest) / 5);
+            if (width < -.83 || swell <= 0) continue;
+            const strength = Math.min(1, front / 12, (swellLength - front) / 4);
             ctx.globalAlpha = strength * .7;
             ctx.fillStyle = '#0c878e70';
             ctx.fillRect(x, bank.y + swell + 1, 2, 1);
@@ -147,23 +166,23 @@
             }
             return surface.edgePath;
         }
-        drawEdges(ctx, edges, screen, sheet, columns) {
+        drawEdges(ctx, edges, screen, sheet, columns, view) {
             const size = sheet.width / columns;
-            for (const {x, y, gid} of edges) {
+            const t = waterTime(view);
+            for (const {x, y, gid, sand} of edges) {
                 const px = x * tile, py = y * tile;
-                if (px + tile <= screen.x || py + tile <= screen.y ||
+                if (px + tile <= screen.x || py + tile + (sand ? 7 : 0) <= screen.y ||
                     px >= screen.x + screen.w || py >= screen.y + screen.h) continue;
-                // Frame zero contains the sand without the legacy blue wave.
-                // Re-layering cliff faces lets the ocean show through their alpha.
-                ctx.drawImage(sheet, (gid - 1) % columns * size, floor((gid - 1) / columns) * size,
-                    size, size, px, py, tile, tile);
+                const sx = (gid - 1) % columns * size, sy = floor((gid - 1) / columns) * size;
+                if (sand) swash(ctx, sheet, sx, sy, size, px, py, t);
+                else ctx.drawImage(sheet, sx, sy, size, size, px, py, tile, tile);
             }
         }
         draw(ctx, surface, screen, view, marks, tide) {
             const {box, area} = surface, options = view.waterEffects || {};
             const left = Math.max(box.x, screen.x), right = Math.min(box.x + box.w, screen.x + screen.w);
             const top = Math.max(box.y, screen.y), bottom = Math.min(box.y + box.h, screen.y + screen.h);
-            const t = view.reducedMotion ? 0 : Math.floor(view.parallaxTime / 50) * .05;
+            const t = waterTime(view);
             const banks = tide && (surface.banks ||= beaches(area));
             if (tide) {
                 ctx.fillStyle = '#235e98';
