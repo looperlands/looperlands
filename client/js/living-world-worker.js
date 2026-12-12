@@ -81,20 +81,37 @@
         });
     }
 
-    // Puddles occupy low spots in the road outside the Town cottage.
-    const pools = [[1009, 3600, 57, 13], [955, 3622, 32, 7], [1095, 3635, 39, 10], [903, 3574, 20, 6]];
+    // Use the same irregular shoreline for terrain, reflected light and foot contact.
+    function pool(x, y, rx, ry) {
+        const rows = [];
+        for (let line = -ry + 1; line < ry; line++) {
+            const half = round(rx * Math.sqrt(1 - (line / ry) ** 2) * (.89 + .09 * cos(line * 1.1)));
+            rows.push({left: x - half + round(3 * sin(line)), width: half * 2});
+        }
+        return {x, y, rx, ry, rows};
+    }
+    const cottage = pool(1009, 3600, 57, 13);
+    const pools = [cottage, pool(955, 3622, 32, 7), pool(1095, 3635, 39, 10), pool(903, 3574, 20, 6)];
+    const panes = [[979, 3543, 3594], [1038, 3543, 3594], [1008, 3494, 3602]];
+    function clipPool(ctx, {y, ry, rows}) {
+        ctx.beginPath();
+        rows.forEach(({left, width}, i) => ctx.rect(left, y - ry + 1 + i, width, 1));
+        ctx.clip();
+    }
+    function wetStep({x, y}) {
+        return pools.find(p => {
+            const row = p.rows[round(y) - p.y + p.ry - 1];
+            return row && round(x) >= row.left && round(x) < row.left + row.width;
+        });
+    }
     function puddles(ctx, view, t, rain) {
         const art = view.sources.background;
-        for (const [x, y, rx, ry] of pools) {
+        for (const p of pools) {
+            const {x, y, rx, ry} = p;
             if (x + rx < view.cameraX || y + ry < view.cameraY ||
                 x - rx >= view.cameraX + art.width || y - ry >= view.cameraY + art.height) continue;
             ctx.save();
-            ctx.beginPath();
-            for (let line = -ry + 1; line < ry; line++) {
-                const half = round(rx * Math.sqrt(1 - (line / ry) ** 2) * (.89 + .09 * cos(line * 1.1)));
-                ctx.rect(x - half + round(3 * sin(line)), y + line, half * 2, 1);
-            }
-            ctx.clip();
+            clipPool(ctx, p);
             ctx.fillStyle = '#5889b9';
             ctx.fillRect(x - rx, y - ry, rx * 2, ry * 2);
             ctx.globalAlpha = .63;
@@ -119,6 +136,60 @@
         }
     }
 
+    function reflectedPanes(ctx, t) {
+        ctx.save();
+        clipPool(ctx, cottage);
+        for (const [x, , py] of panes) {
+            glow(ctx, x, py + 3, 10, '#ffa64955');
+            for (let line = 0; line < 8; line++) {
+                const shift = round(2 * sin(t * 2 + line * 1.5));
+                ctx.fillStyle = line % 2 ? '#ffcc6699' : '#ffae4355';
+                ctx.fillRect(x + shift - 4, py + line, 7 + shift - (line % 3), 1);
+            }
+        }
+        ctx.restore();
+    }
+
+    function splash(ctx, p, step) {
+        const x = round(step.x), y = round(step.y), age = step.progress;
+        const radius = 3 + round(age * 14);
+        ctx.save();
+        clipPool(ctx, p);
+        ctx.fillStyle = '#bde7ff';
+        ctx.globalAlpha = .8 * (1 - age);
+        for (let i = 0; i < 36; i++) {
+            if (i % 9 === 2) continue;
+            const a = i * Math.PI / 18;
+            ctx.fillRect(x + round(cos(a) * radius) - 1, y + round(sin(a) * radius * .36), 2, 1);
+        }
+        ctx.restore();
+
+        // The ring stays in the pool, flying drops can fall onto dry paving.
+        for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+            const u = age * (1.3 + i * .35);
+            if (u >= 1) continue;
+            const dx = round(3 + u * (12 - 2 * i));
+            const dy = round((7 - 2 * i) * 4 * u * (1 - u));
+            ctx.fillStyle = i === 1 ? '#82c6fc' : '#def5ff';
+            ctx.fillRect(x + side * dx, y - dy + i - 1, i ? 2 : 1, u < .35 ? 2 : 1);
+        }
+    }
+
+    function puddleEmission(state, view) {
+        if (!state.puddles || !inScene(state, view)) return;
+        const reflected = state.windows && view.lightIntensity < .8 &&
+            cottage.x + cottage.rx >= view.cameraX && cottage.x - cottage.rx < view.cameraX + view.viewportWidth &&
+            cottage.y + cottage.ry >= view.cameraY && cottage.y - cottage.ry < view.cameraY + view.viewportHeight;
+        // Reuse the game's distance-based step events, including its movement and teleport checks.
+        const steps = !view.reducedMotion && view.footsteps?.filter(wetStep);
+        if (!reflected && !steps?.length) return;
+        return ctx => {
+            worldSpace(ctx, view);
+            if (reflected) reflectedPanes(ctx, seconds(view));
+            if (steps) for (const step of steps) splash(ctx, wetStep(step), step);
+        };
+    }
+
     function storm(ctx, state, view, t) {
         ctx.globalCompositeOperation = 'screen';
         if ((state.rain || (state.splashes && view.rain)) && !view.reducedMotion) {
@@ -134,17 +205,7 @@
             });
         }
         if (state.windows && view.lightIntensity < .8) {
-            for (const [x, y] of [[979, 3543], [1038, 3543], [1008, 3494]]) {
-                glow(ctx, x, y, 29, '#ff9a3399');
-                if (!state.puddles) continue;
-                const py = y < 3500 ? 3602 : 3594;
-                glow(ctx, x, py + 3, 10, '#ffa64955');
-                for (let line = 0; line < 8; line++) {
-                    const shift = round(2 * sin(t * 2 + line * 1.5));
-                    ctx.fillStyle = line % 2 ? '#ffcc6699' : '#ffae4355';
-                    ctx.fillRect(x + shift - 4, py + line, 7 + shift - (line % 3), 1);
-                }
-            }
+            for (const [x, y] of panes) glow(ctx, x, y, 29, '#ff9a3399');
         }
         if (state.lightning && (view.rain || state.rain !== undefined) && !view.reducedMotion) {
             // One distant flash with a long decay, no repeated strobes.
@@ -160,13 +221,13 @@
 
     function worldSpace(ctx, view) {
         ctx.scale(view.scale, view.scale);
-        ctx.translate(-round(view.cameraX), -round(view.cameraY));
+        ctx.translate(round(-view.cameraX), round(-view.cameraY));
     }
     function inScene(state, view) {
         return view.ambienceEnabled !== false && state.mapId === view.mapId && String(state.sceneId) === String(view.sceneId);
     }
     const registry = root.RendererExtensions;
-    registry.register('living-ground', {layer: 'ground', draw(ctx, state, view) {
+    registry.register('living-ground', {layer: 'ground', groundEmission: puddleEmission, draw(ctx, state, view) {
         if (!inScene(state, view)) return;
         worldSpace(ctx, view);
         const t = seconds(view);

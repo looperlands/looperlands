@@ -269,7 +269,7 @@
                 for (const mark of this.marks) {
                     if (options.wakes !== false || mark.type === 'splash') this.drawMark(ctx, mark, area, now);
                 }
-                if (coast) ocean.drawEdges(ctx, area.edges, screen, sheet, this.columns);
+                if (coast) ocean.drawEdges(ctx, area.edges, screen, sheet, this.columns, view);
                 ctx.restore();
             }
             if (stone) {

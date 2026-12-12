@@ -173,6 +173,29 @@ test('refraction retains lower pixels before immersion clips the visible body an
     expect(body).toMatchObject({dy: -2, dH: 17, sH: 34});
 });
 
+test('wet footsteps splash at the point of contact and fade as the player crosses the puddle', () => {
+    const registry = createRegistry();
+    worker('living-world-worker', {RendererExtensions: registry});
+    const state = {mapId: 'main', sceneId: 624, puddles: true};
+    const frame = {mapId: 'main', sceneId: '624', scale: 1, cameraX: 880, cameraY: 3500};
+    const paint = (footsteps, changes) => registry.groundEmission({'living-ground': state}, {...frame, footsteps, ...changes});
+    const contact = {x: 1008, y: 3598, progress: .24};
+    expect(paint([])).toHaveLength(0);
+    expect(paint([{...contact, x: 955, y: 3589}])).toHaveLength(0); // Dry corner of the bounding rectangle.
+    expect(paint([contact], {reducedMotion: true})).toHaveLength(0);
+    expect(paint([contact], {sceneId: 627})).toHaveLength(0);
+    const ctx = {beginPath() {}, rect() {}, clip: jest.fn(), translate() {}, scale() {}, save() {}, restore() {}};
+    const pixels = [];
+    ctx.fillRect = (x, y) => pixels.push({x, y, alpha: ctx.globalAlpha});
+    const [draw] = paint([contact, {...contact, x: 990, progress: .8}]);
+    draw(ctx);
+    expect(ctx.clip).toHaveBeenCalledTimes(2);
+    expect(pixels.some(p => p.x > contact.x && p.y < contact.y - 4)).toBe(true);
+    expect(pixels.some(p => p.x < 990 && p.alpha < .25)).toBe(true);
+    state.puddles = false;
+    expect(paint([contact])).toHaveLength(0);
+});
+
 test('lava responds independently to heat and currents, and does not follow the player out of Lavaland', () => {
     const registry = createRegistry();
     worker('living-world-worker', {RendererExtensions: registry});

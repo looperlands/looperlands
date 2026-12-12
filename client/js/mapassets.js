@@ -27,8 +27,9 @@ define(['text!../img/common/height-proxies/catalog.json'], function (catalog) {
                 const index = (ocean.y + y) * map.width + ocean.x + x;
                 const stack = map.data[index];
                 const gid = Array.isArray(stack) ? stack[stack.length - 1] : stack;
-                if (cliffs.has(gid) || (north && gid === 1781)) {
-                    cells.set(index, {x: x + ocean.x, y: y + ocean.y, gid});
+                const sand = north && gid === 1781;
+                if (cliffs.has(gid) || sand) {
+                    cells.set(index, {x: x + ocean.x, y: y + ocean.y, gid, sand});
                 }
             };
             ocean.rows.forEach((spans, y) => {

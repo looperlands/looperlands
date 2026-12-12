@@ -62,7 +62,17 @@ After building the client, run `PARALLAX_PREVIEW_PORT=8141 node bin/local-parall
 | Crystal Beach | Wait five seconds at the shore for an idle throw. Toggle **Idle skips**, press **Skip stone** or Shift-click the water to aim. Walk south to swim and turn across a shoal. Switch off refraction to compare the submerged sprite, then reflections to isolate the palm. |
 | Enchanted Forest | Walk off the trail to part the grass. Compare the sun shafts and fireflies separately. |
 | Lava Falls | Walk north onto the bridge. Compare the heat haze and molten currents individually. These two switches require WebGL2. Embers also work on Canvas. |
-| Stormy Town | Watch the cottage reflected in the road. Turn off rain to see the puddles settle. Lightning and window glow have separate controls. |
+| Stormy Town | Walk west across the large puddle below the cottage. Watch the window streaks disappear behind the player and ripples spread from each step. Turn off rain to see the puddles settle. |
+
+### Water in motion
+
+![Previous and updated beach and cottage views, with the new shoreline and masked reflections on the right](water-contact.webp)
+
+The images on the left show the previous shoreline and window reflection. On the right the sand follows the foam and the player blocks the reflected light.
+
+On Main and Party Beach, **Surf** uses the incoming wave to reveal and cover the sand in two-pixel strips. Only the painted sand edge moves. Cliffs, docks, collision and swim depth keep their original positions.
+
+In Stormy Town the ground pass clips the reflected window light and footstep rings to the same puddle outline. Ground highlights share the actor and roof mask with background lighting. The splashes follow the existing footstep feedback setting. Reduced motion freezes the shoreline and suppresses splash animation.
 
 Ocean shading, schools, splash rings and submerged sprites run in the water painter on either backend. Players and enemies use the same depth at their feet. The painter extends the visible water behind the transparent Main cliffs while preserving the original swimming area and dry exclusions. Other atlases keep their authored shorelines. Check the [western cliffs](http://127.0.0.1:8141/parallax/play/beach-cliff) and the bend under the cliffs at Party Beach.
 
