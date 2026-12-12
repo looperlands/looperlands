@@ -23,6 +23,26 @@ function atFeet(x, y) {
     return field.sample(x * Water.tile + 8, y * Water.tile + 15);
 }
 
+test('Main beach turtles roam on sand and in the ocean clear of the dock and fishing tiles', () => {
+    const turtles = server.roamingAreas.filter(area => ['m88nbabyturtle', 'm88ndaddyturtle'].includes(area.type));
+    const sandAndSurf = [299, 300, 319, 320, 339, 359, 400, 1781];
+    const habitats = new Set();
+    for (const area of turtles) {
+        expect(area.nb).toBeGreaterThan(0);
+        for (let y = area.y; y < area.y + area.height; y++) {
+            for (let x = area.x; x < area.x + area.width; x++) {
+                checkTile(x, y, false, undefined);
+                const index = y * server.width + x;
+                expect(server.staticEntities[index]).toBeUndefined();
+                const water = atFeet(x, y);
+                if (!water) expect(sandAndSurf).toContain(Water.topTile(client.data[index]));
+                habitats.add(water?.area.id ?? 'sand');
+            }
+        }
+    }
+    expect(habitats).toEqual(new Set(['sand', 'beach_ocean']));
+});
+
 test.each([
     ['Beach', 60, 298],
     ['Party Beach', 52, 466]
