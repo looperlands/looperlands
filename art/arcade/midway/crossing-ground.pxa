@@ -1,0 +1,317 @@
+PXA 2
+SIZE 208 176
+NAME "Rush Crossing • lantern docks"
+PAL #12152d #29284b #413b62 #82729c #0b5669 #0f7d8b #27b4b1 #7df6e3 #234958 #258377 #56c386 #b2eb85 #fff3cc #ffba53 #ef6467 #953355
+LAYER street "Asphalt, neon & curbs" 1 0
+LAYER canal "Water and reflections" 1 0
+LAYER garden "Flower boxes & finish" 1 0
+LAYER verge "Start pad" 1 0
+PART lane 52 16
+RECT 0 0 52 16 1
+RECT 7 0 12 1 3
+RECT 33 0 12 1 3
+RECT 6 1 14 1 2
+RECT 32 1 14 1 2
+SPAN 10 5 22
+SPAN 14 6 2
+SPAN 32 3 222
+SPAN 9 10 22
+SPAN 0 7 222
+SPAN 36 11 22222
+SPAN 42 10 22
+SPAN 44 14 2
+SPAN 23 5 22.22
+SPAN 24 6 22.22
+SPAN 25 7 22.22
+SPAN 26 8 22.22
+SPAN 25 9 22.22
+SPAN 24 10 22.22
+SPAN 23 11 22.22
+ENDPART
+PART patch 15 5
+SPAN 1 0 2222222
+SPAN 0 1 2222
+SPAN 6 2 000000
+SPAN 11 3 0000
+SPAN 1 4 22
+ENDPART
+PART marker 16 2
+RECT 0 0 8 2 14
+RECT 8 0 8 2 12
+RECT 0 1 8 1 15
+RECT 8 1 8 1 3
+ENDPART
+PART canal 52 16
+RECT 0 0 52 16 5
+RECT 6 1 16 2 4
+RECT 0 2 12 1 4
+RECT 30 7 12 1 4
+RECT 38 8 14 1 4
+RECT 41 9 10 1 4
+RECT 4 10 18 2 4
+RECT 13 12 14 1 4
+RECT 22 13 4 1 4
+RECT 22 14 10 1 4
+SPAN 10 9 66666
+SPAN 15 8 666
+SPAN 29 3 6666666
+SPAN 34 4 666
+SPAN 19 3 666
+SPAN 4 13 666
+SPAN 39 13 6666
+SPAN 40 14 666666
+ENDPART
+PART pier 16 16
+RECT 0 0 16 16 8
+RECT 0 1 16 10 9
+RECT 0 1 16 1 10
+RECT 0 3 16 6 0
+RECT 0 3 4 3 12
+RECT 4 6 4 3 12
+RECT 8 3 4 3 12
+RECT 12 6 4 3 12
+RECT 0 10 16 1 11
+RECT 0 11 16 2 9
+RECT 1 12 1 2 8
+RECT 6 12 1 2 8
+RECT 11 12 1 2 8
+RECT 0 14 16 2 0
+RECT 3 14 9 1 7
+ENDPART
+PART lantern 10 16
+RECT 3 0 4 11 0
+RECT 2 1 6 10 0
+RECT 1 2 8 8 0
+RECT 0 3 10 5 0
+RECT 3 1 4 10 15
+RECT 2 2 6 7 15
+RECT 1 3 8 5 14
+RECT 2 3 5 5 13
+RECT 3 2 3 7 13
+RECT 3 3 2 4 12
+RECT 3 10 4 1 13
+ENDPART
+PART silk 6 5
+RECT 1 0 4 5 0
+RECT 0 1 6 3 0
+RECT 2 0 2 3 14
+RECT 1 2 4 1 15
+ENDPART
+PART leaves 24 12
+RECT 2 5 21 5 8
+RECT 0 6 24 4 8
+RECT 4 6 15 6 8
+RECT 3 5 18 4 9
+RECT 4 3 14 4 9
+RECT 12 2 4 5 9
+SPAN 0 6 9AA9A
+SPAN 1 5 AAA99A
+SPAN 3 3 AABBA
+SPAN 3 4 AAA99A
+SPAN 6 6 99AA
+SPAN 9 5 9A9AA
+SPAN 11 2 AABBBA
+SPAN 10 3 AAAAAAA
+SPAN 10 4 9AA999AA
+SPAN 16 7 9AAAA
+SPAN 17 6 ABBAA
+SPAN 19 5 AAA
+SPAN 20 8 99A9
+SPAN 9 8 A9A
+SPAN 11 9 9A
+SPAN 8 2 E.E
+SPAN 7 3 EEDEE
+SPAN 7 4 FEEEF
+SPAN 9 5 F
+SPAN 18 3 C
+SPAN 17 4 CDC
+SPAN 18 5 C
+ENDPART
+PART concrete 32 16
+RECT 0 0 32 16 2
+RECT 0 0 32 1 0
+RECT 0 1 32 1 3
+RECT 0 3 32 1 1
+RECT 0 10 32 1 1
+RECT 0 11 32 1 3
+RECT 6 4 1 6 1
+RECT 22 4 1 6 1
+RECT 10 6 5 1 3
+RECT 12 7 2 1 3
+RECT 25 7 5 1 3
+SPAN 1 5 33
+SPAN 3 8 33
+SPAN 19 9 33
+ENDPART
+PART chevron 12 8
+SPAN 5 0 77
+SPAN 4 1 7CC7
+SPAN 3 2 7CCCC7
+SPAN 2 3 7CC77CC7
+SPAN 1 4 7CC7..7CC7
+SPAN 0 5 7CC7....7CC7
+SPAN 0 6 777......777
+SPAN 0 7 66........66
+ENDPART
+PART planter 44 10
+RECT 0 1 44 8 0
+RECT 1 0 42 10 0
+RECT 1 1 42 7 1
+RECT 3 8 38 1 9
+RECT 2 7 40 1 7
+RECT 1 1 42 2 8
+ENDPART
+PART light 12 2
+RECT 0 0 12 2 6
+RECT 1 0 10 1 7
+ENDPART
+ANIM track "Crossing" 1
+FRAME dusk 1000 CLEAR KEY
+CEL street
+RECT 0 0 208 176 0
+USE a1 lane 0 80 FX
+USE a2 lane 52 80 FX
+USE a3 lane 104 80 FX
+USE a4 lane 156 80 FX
+USE b1 lane 0 96
+USE b2 lane 52 96
+USE b3 lane 104 96
+USE b4 lane 156 96
+USE c1 lane 0 112 FX
+USE c2 lane 52 112 FX
+USE c3 lane 104 112 FX
+USE c4 lane 156 112 FX
+USE d1 lane 0 128
+USE d2 lane 52 128
+USE d3 lane 104 128
+USE d4 lane 156 128
+RECT 0 111 208 2 2
+RECT 0 111 208 1 3
+USE p1 patch 35 86
+USE p2 patch 110 102
+USE p3 patch 3 119
+USE p4 patch 170 135
+USE p5 patch 139 121 FX
+USE p6 patch 91 134
+USE p7 patch 57 118 FX
+USE p8 patch 187 101
+CEL canal
+USE m1 canal 0 16
+USE m2 canal 52 16 FY
+USE m3 canal 104 16
+USE m4 canal 156 16 FX
+USE n1 canal 0 32 FY
+USE n2 canal 52 32 FX
+USE n3 canal 104 32 FX
+USE n4 canal 156 32
+USE o1 canal 0 48
+USE o2 canal 52 48 FY
+USE o3 canal 104 48 FX
+USE o4 canal 156 48
+RECT 0 16 208 2 4
+RECT 0 63 208 1 4
+CEL garden
+USE dock1 pier 0 0
+USE dock2 pier 16 0
+USE dock3 pier 32 0
+USE dock4 pier 48 0
+USE dock5 pier 64 0
+USE dock6 pier 80 0
+USE dock7 pier 96 0
+USE dock8 pier 112 0
+USE dock9 pier 128 0
+USE dock10 pier 144 0
+USE dock11 pier 160 0
+USE dock12 pier 176 0
+USE dock13 pier 192 0
+USE finishL lantern 3 0
+PIVOT finishL 4 0
+USE finishLSilk silk 5 11
+PIVOT finishLSilk 2 0
+USE finishR lantern 195 0
+PIVOT finishR 4 0
+USE finishRSilk silk 197 11
+PIVOT finishRSilk 2 0
+USE foot1 concrete 0 64
+USE foot2 concrete 32 64
+USE foot3 concrete 64 64
+USE foot4 concrete 96 64
+USE foot5 concrete 128 64
+USE foot6 concrete 160 64
+USE foot7 concrete 192 64
+USE curb1 marker 0 77
+USE curb2 marker 16 77
+USE curb3 marker 32 77
+USE curb4 marker 48 77
+USE curb5 marker 64 77
+USE curb6 marker 80 77
+USE curb7 marker 96 77
+USE curb8 marker 112 77
+USE curb9 marker 128 77
+USE curb10 marker 144 77
+USE curb11 marker 160 77
+USE curb12 marker 176 77
+USE curb13 marker 192 77
+USE g1 leaves -5 62
+USE g2 leaves 13 64
+USE g3 leaves 35 63 FX
+USE g4 leaves 54 62
+USE g5 leaves 130 62 FX
+USE g6 leaves 150 63
+USE g7 leaves 171 62 FX
+USE g8 leaves 192 64
+USE sign1 chevron 82 67
+USE sign2 chevron 98 67
+USE sign3 chevron 114 67
+CEL verge
+USE walk1 concrete 0 144
+USE walk2 concrete 32 144
+USE walk3 concrete 64 144
+USE walk4 concrete 96 144
+USE walk5 concrete 128 144
+USE walk6 concrete 160 144
+USE walk7 concrete 192 144
+USE start1 marker 0 144
+USE start2 marker 16 144
+USE start3 marker 32 144
+USE start4 marker 48 144
+USE start5 marker 64 144
+USE start6 marker 80 144
+USE start7 marker 96 144
+USE start8 marker 112 144
+USE start9 marker 128 144
+USE start10 marker 144 144
+USE start11 marker 160 144
+USE start12 marker 176 144
+USE start13 marker 192 144
+RECT 0 157 208 19 0
+RECT 0 158 208 1 3
+RECT 0 159 208 15 1
+USE bed1 planter 49 164
+USE bed2 planter 115 164
+USE grass1 leaves 49 156
+USE grass2 leaves 68 155 FX
+USE grass3 leaves 115 155
+USE grass4 leaves 134 156 FX
+USE startL lantern 1 145
+PIVOT startL 4 0
+USE startLSilk silk 3 156
+PIVOT startLSilk 2 0
+USE startR lantern 197 145
+PIVOT startR 4 0
+USE startRSilk silk 199 156
+PIVOT startRSilk 2 0
+USE arrow chevron 98 163
+USE bulb1 light 18 158
+USE bulb2 light 34 158
+USE bulb3 light 162 158
+USE bulb4 light 178 158
+BONE finishL garden finishL PARENT - LIMIT -10 10
+BONE finishLSilk garden finishLSilk PARENT finishL LIMIT -30 30
+BONE finishR garden finishR PARENT - LIMIT -10 10
+BONE finishRSilk garden finishRSilk PARENT finishR LIMIT -30 30
+BONE startL verge startL PARENT - LIMIT -10 10
+BONE startLSilk verge startLSilk PARENT startL LIMIT -30 30
+BONE startR verge startR PARENT - LIMIT -10 10
+BONE startRSilk verge startRSilk PARENT startR LIMIT -30 30
+END

@@ -80,6 +80,10 @@ async function loadMinigame(minigame, app, options = {}) {
         if (!app.penguinCrossing) throw new Error('The Penguin Glide rink is unavailable.');
         return app.penguinCrossing.open(options);
     }
+    if (app.midway?.name(minigame)) {
+        $("#minigameprompt").removeClass("active").off();
+        return app.midway.open(minigame, options);
+    }
     if (PINBALL_BOARDS.has(minigame)) {
         $("#minigameprompt").removeClass("active").off();
         return app.openPinball(minigame, options);

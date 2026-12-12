@@ -32,6 +32,7 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             this.handlers[Types.Messages.BAND] = data => this.bandEvent?.(data[1]);
             this.handlers[Types.Messages.PIANO] = data => this.pianoEvent?.(data[1]);
             this.handlers[Types.Messages.CABINET_CUE] = data => this.cabinetCue?.(data[1], data[2], data[3]);
+            this.handlers[Types.Messages.MIDWAY] = data => this.midway?.(data[1], data[2], data[3], data[4], data[5]);
             this.handlers[Types.Messages.PINBALL_CUE] = data => this.pinballCue?.(data[1], data[2], data[3]);
             this.handlers[Types.Messages.BEACH_WAVES] = data => this.beachState?.(data[1]);
             this.handlers[Types.Messages.BOWLING] = data => this.bowlingEvent?.(data[1]);

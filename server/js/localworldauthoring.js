@@ -31,10 +31,10 @@ function readDocument(root, mapId) {
     if (!fs.existsSync(file)) return empty();
     const raw = fs.readFileSync(file, 'utf8');if (Buffer.byteLength(raw) > 262144) fail('World authoring source exceeds 256 KB.');
     let value;try {value = JSON.parse(raw);} catch (_) {fail('Repair tools/worlds/' + mapId + '.json: invalid JSON.', 422);}
-    fields(value, ['version','rules','dialogues','atmosphere','scenes','sceneBaseline','sequences','weather','ambientSounds','placedFx','waterSurfaces','pinballCabinets','chessChairs'], 'World authoring source');
-    if (value.pinballCabinets !== undefined) {
-        if (mapId !== 'duckville') fail('Pinball cabinets require Duckville.');
-        list(value.pinballCabinets, 100, 'Pinball cabinets');
+    fields(value, ['version','rules','dialogues','atmosphere','scenes','sceneBaseline','sequences','weather','ambientSounds','placedFx','waterSurfaces','midwayStations','chessChairs'], 'World authoring source');
+    if (value.midwayStations !== undefined) {
+        if (mapId !== 'duckville') fail('Midway stations require Duckville.');
+        list(value.midwayStations, 100, 'Midway stations');
     }
     if (value.chessChairs !== undefined) {
         if (mapId !== 'duckville') fail('Chess chairs require Duckville.');

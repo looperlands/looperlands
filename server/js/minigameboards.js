@@ -1,3 +1,4 @@
+const {games: midwayGames} = require('../../shared/js/midway');
 const {songs, scoreBoard} = require('../../shared/js/piano');
 const {maxBoardScore} = require('../../shared/js/piano-difficulty');
 
@@ -15,6 +16,8 @@ const boards = new Map([
     ...[['solo', 'Solo', 15], ['cpu', 'vs CPU', 8], ['duel', 'Two players', 8]].map(([mode, label, max]) =>
         ['pocketpool.' + mode, {name: 'Pocket Pool · ' + label, metric: 'Most balls pocketed in one uninterrupted turn',
             unit: 'balls', singularUnit: 'ball', direction: 'desc', source: 'client', min: 1, max}]),
+    ...Object.entries(midwayGames).map(([id, {name, rules}]) =>
+        [id, {name, metric: 'Highest score in one round', unit: 'points', direction: 'desc', source: 'replay', min: 0, max: rules.maxScore}]),
     ...[['dragonforge', 'Dragonforge'], ['lunaria-orbit', 'Lunaria Orbit'], ['nexus-undertow', 'Nexus Undertow']].map(([table, name]) =>
         ['pinball.' + table, {name, metric: 'Highest score in one pinball game', unit: 'points', direction: 'desc', source: 'replay', min: 0}]),
     ...Array.from(songs.entries()).filter(([, song]) => song).map(([index, song]) =>

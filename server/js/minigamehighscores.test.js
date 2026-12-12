@@ -6,16 +6,19 @@ global.Types = {};
 const {installMinigameHighscores} = require('./minigamehighscores');
 const {LocalPlatformClient} = require('./localplatformclient');
 const {LooperLandsPlatformClient} = require('./looperlandsplatformclient');
+const {games, version, ticksPerSecond} = require('../../shared/js/midway');
+const midwayStations = require('../maps/world_server_duckville.json').triggers.filter(area => Object.hasOwn(games, area.minigame));
 
 function fixture(mapId = 'main') {
     const routes = {};
     const app = Object.fromEntries(['get', 'post', 'put'].map(method => [method, (_, handler) => {routes[method] = handler;}]));
     const session = {entityId: 1, nftId: 'Looper A', walletId: 'wallet', mapId};
-    const player = {sessionId: 'one', walletId: 'wallet', x: 10, y: 10};
+    const player = {sessionId: 'one', walletId: 'wallet', x: 10, y: 10, hasEnteredGame: true, isBot: () => false};
     const platform = {recordMinigameScore: jest.fn(), getMinigameScores: jest.fn().mockResolvedValue({entries: [], personalBest: null})};
     const triggers = Object.fromEntries(['dragonforge', 'lunaria-orbit', 'nexus-undertow'].map(name =>
         [name, {minigame: 'pinball.' + name, x: 10, y: 10, w: 1, h: 1}]));
     triggers.ufochase = {minigame:'ufochase', x:20, y:20, w:1, h:1};
+    for (const area of midwayStations) triggers[area.id] = area;
     const world = {getPlayerById: () => player, map: {triggers}};
     const sendCard = jest.fn();
     installMinigameHighscores(app, {get: () => session}, () => ({[mapId]:world}), platform, sendCard);
@@ -37,6 +40,9 @@ test('the public catalog describes every ranked game without a session', () => {
     const {boards} = require('./minigameboards');
     expect(catalog.map(board => board.id)).toEqual([...boards.keys()]);
     expect(catalog).toEqual(expect.arrayContaining([
+        expect.objectContaining({id: 'skeeball.nexus', name: 'Skee-Ball', source: 'replay'}),
+        expect.objectContaining({id: 'crossing.nexus', name: 'Rush Crossing', source: 'replay'}),
+        expect.objectContaining({id: 'duckshot.nexus', name: 'Duck Snap', source: 'replay'}),
         expect.objectContaining({id: 'pinball.dragonforge', name: 'Dragonforge', direction: 'desc', unit: 'points'}),
         expect.objectContaining({id: 'pinball.lunaria-orbit', name: 'Lunaria Orbit', direction: 'desc', unit: 'points'}),
         expect.objectContaining({id: 'pinball.nexus-undertow', name: 'Nexus Undertow', direction: 'desc', unit: 'points'}),
@@ -341,5 +347,70 @@ test('verified UFO replay traverses the real local ledger and credits rival take
     } finally {
         clock.mockRestore();
         rmSync(dataDir,{recursive:true,force:true});
+    }
+});
+
+const openingMoves = {
+    'skeeball.nexus': () => [[26, [1]], [58, [0]]],
+    'crossing.nexus': () => [[0, [0]], [70, [0]]],
+    'duckshot.nexus': ({ducks}) => [[0, [0, ducks[0].x, ducks[0].y]]]
+};
+
+function playMidway(boardId, seed) {
+    const {rules} = games[boardId];
+    const state = rules.create(seed);
+    const inputs = openingMoves[boardId](state);
+    while (!state.over && state.tick < rules.maxTicks) {
+        const actions = inputs.filter(([tick]) => tick === state.tick).map(([, action]) => action);
+        rules.step(state, actions);
+    }
+    expect(state.over).toBe(true);
+    expect(state.score).toBeGreaterThan(0);
+    return {score: state.score, replay: {version, ticks: state.tick, inputs}};
+}
+
+test.each(midwayStations)('$minigame at $id ranks completed seeded play only, with no reward wallet', async station => {
+    const {call, player, platform, sendCard} = fixture('duckville');
+    const {minigame: boardId, x, y} = station;
+    player.x = x - 1;
+    player.y = y;
+    expect((await call('post', boardId)).statusCode).toBe(403);
+    player.x = x;
+    const {statusCode, data: {runId, seed}} = await call('post', boardId);
+    expect(statusCode).toBe(201);
+    expect(seed >>> 0).toBe(seed);
+    const {score, replay} = playMidway(boardId, seed);
+    const submit = body => call('put', boardId, {runId}, body);
+    expect((await submit({replay})).statusCode).toBe(400);
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + Math.ceil(replay.ticks * 1000 / ticksPerSecond));
+    try {
+        expect((await submit({value: score})).statusCode).toBe(400);
+        expect((await submit({value: score, replay})).statusCode).toBe(400);
+        expect((await submit({replay: {...replay, inputs: [[0, [999]]]}})).statusCode).toBe(400);
+        const other = Object.keys(games).find(id => id !== boardId);
+        expect((await call('put', other, {runId}, {replay})).statusCode).toBe(404);
+        expect(platform.recordMinigameScore).not.toHaveBeenCalled();
+        platform.recordMinigameScore.mockRejectedValueOnce(new Error('offline'))
+            .mockResolvedValue({accepted: true, personalBest: true, pointsAwarded: 5});
+        expect((await submit({replay})).statusCode).toBe(503);
+        expect((await submit({replay: {...replay, ticks: replay.ticks - 1}})).statusCode).toBe(409);
+        const result = await submit({replay, nftId: 'other', playerWallet: 'other'});
+        expect(result.data).toEqual({recorded: true, boardId, runId, value: score, personalBest: true});
+        expect(platform.recordMinigameScore.mock.calls).toEqual(Array(2).fill([boardId, runId, 'Looper A', score]));
+        expect(sendCard).not.toHaveBeenCalled();
+    } finally {
+        clock.mockRestore();
+    }
+});
+
+test('Midway tickets require a living, connected player in Duckville', async () => {
+    const {minigame: board, x, y} = midwayStations[0];
+    for (const [map, overrides] of [
+        ['main', {}], ['duckville', {isDead: true}], ['duckville', {isBot: () => true}],
+        ['duckville', {hasEnteredGame: false}], ['duckville', {disconnected: true}]
+    ]) {
+        const {player, call} = fixture(map);
+        Object.assign(player, {x, y}, overrides);
+        expect((await call('post', board)).statusCode).toBe(403);
     }
 });

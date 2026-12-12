@@ -1,0 +1,73 @@
+PXA 2
+SIZE 16 16
+NAME "Skee-Ball • Turquoise orbit"
+PAL #100e28 #ffda79 #fff7cd #95f7de #34c6b5 #206583 #383670
+LAYER body "Polished sphere" 1 0
+LAYER trim "Ivory stripe" 1 0
+LAYER glint "Glass glint" 1 0
+OUTLINE 0
+PART ball 14 14
+SPAN 0 0 .....4444.....
+SPAN 0 1 ...34444445...
+SPAN 0 2 ..3344444445..
+SPAN 0 3 .334444444445.
+SPAN 0 4 .344444444445.
+SPAN 0 5 44444444444455
+SPAN 0 6 44444444444455
+SPAN 0 7 44444444444556
+SPAN 0 8 54444444445556
+SPAN 0 9 .544444445556.
+SPAN 0 10 .554444455546.
+SPAN 0 11 ..5555555546..
+SPAN 0 12 ...65555466...
+SPAN 0 13 .....6666.....
+ENDPART
+PART stripe 14 3
+SPAN 0 0 22...........1
+SPAN 0 1 22222222222221
+SPAN 0 2 ..2222222221..
+ENDPART
+PART rim 10 2
+SPAN 0 0 22......21
+SPAN 0 1 ..222222..
+ENDPART
+PART gloss 6 4
+SPAN 0 0 ..22.2
+SPAN 0 1 .22...
+SPAN 0 2 22....
+SPAN 0 3 2.....
+ENDPART
+ANIM roll "Forward roll" 15
+FRAME mid 67 CLEAR KEY
+CEL body
+USE pearl ball 1 1
+PIVOT pearl 7 7
+CEL trim
+USE belt stripe 1 6
+CEL glint
+USE reflection gloss 3 3
+FRAME high 67 FROM mid BREAKDOWN
+CEL trim
+AT belt 2 3
+RESIZE belt 12 3
+FRAME top 67 FROM high KEY
+CEL trim
+SWAP belt rim
+AT belt 4 1
+RESIZE belt 8 2
+FRAME away 67 FROM mid BREAKDOWN
+CEL trim
+AT belt 1 -4
+FRAME bottom 67 FROM mid KEY
+CEL trim
+SWAP belt rim
+AT belt 4 13
+RESIZE belt 8 2
+FRAME low 67 FROM mid BREAKDOWN
+CEL trim
+AT belt 2 10
+RESIZE belt 12 3
+BONE core body pearl PARENT - NAME "Ball"
+BONE strip trim belt PARENT core NAME "Band"
+BONE glint glint reflection PARENT core NAME "Highlight"
+END

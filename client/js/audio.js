@@ -149,7 +149,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
             // Keep the lane's own shot while world ambience is suppressed in the arcade.
             const bowlingVoice = active && game.minigameLoaded ? this.bowlingVoice : undefined;
             this.soundscape.update([...(map?.ambientSounds || []), ...sceneSounds], this.listenerPosition(),
-                !!(active && !game.minigameLoaded), bowlingVoice);
+                !!(active && (!game.minigameLoaded || game.arcadeSession?.keepRoomAudio)), bowlingVoice);
             this.updateBowlingSpectator();
         },
 
