@@ -2,12 +2,60 @@
     if (typeof module === 'object' && module.exports) module.exports = factory;
     else root.RendererExtensions = factory();
 })(typeof self !== 'undefined' ? self : null, function () {
-    const extensions = new Map();
+    const extensions = new Map(), materials = new Map();
+    // Delay allocating a native emission surface until a visible extension
+    // actually requests one. Faulty effects cannot take down the renderer.
+    const emission = method => (data = {}, view) => {
+        const painters = [];
+        if (!view) return painters;
+        for (const [id, extension] of extensions) {
+            if (typeof extension[method] !== 'function' || data[id] == null) continue;
+            try {
+                const painter = extension[method](data[id], view);
+                if (typeof painter !== 'function') continue;
+                painters.push(context => {
+                    if (!extensions.has(id)) return;
+                    context.save();
+                    try {painter(context);}
+                    catch (error) {
+                        extensions.delete(id);
+                        console.error('Disabled render extension ' + id + ': ' + error.message);
+                    } finally {context.restore();}
+                });
+            } catch (error) {
+                extensions.delete(id);
+                console.error('Disabled render extension ' + id + ': ' + error.message);
+            }
+        }
+        return painters;
+    };
     return {
         register(id, extension) {
-            if (!/^[a-z][a-z0-9-]*$/.test(id) || !['background', 'ground', 'entities', 'lighting', 'foreground'].includes(extension?.layer) ||
-                typeof (extension.layer === 'entities' ? extension.entries : extension.draw) !== 'function') throw new Error('Invalid render extension');
+            const layer = extension?.layer;
+            if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error('Invalid render extension');
+            if (layer === 'material') {
+                if (typeof extension.sample !== 'function' || typeof extension.shader !== 'string') throw new Error('Invalid render extension');
+                materials.set(id, extension);
+                return;
+            }
+            if (!['background', 'ground', 'entities', 'lighting', 'foreground'].includes(layer) ||
+                typeof (layer === 'entities' ? extension.entries : extension.draw) !== 'function') throw new Error('Invalid render extension');
             extensions.set(id, extension);
+        },
+        // One material may alter world sampling before labels and overhead art.
+        // Shader code comes from a worker module. Packets supply only its data.
+        material(data = {}, view, mapId) {
+            if (!view || !materials.size) return;
+            for (const [id, extension] of materials) {
+                if (data[id] == null) continue;
+                try {
+                    const values = extension.sample(data[id], view, mapId);
+                    if (values?.length === 4 && values.every(Number.isFinite)) return {shader: extension.shader, values};
+                } catch (error) {
+                    materials.delete(id);
+                    console.error('Disabled render extension ' + id + ': ' + error.message);
+                }
+            }
         },
         ready(data = {}, view) {
             let ready = true;
@@ -27,32 +75,8 @@
             }
             return cutouts;
         },
-        // Delay allocating a native emission surface until a visible extension
-        // actually requests one. Faulty effects cannot take down the renderer.
-        backgroundEmission(data = {}, view) {
-            const painters = [];
-            if (!view) return painters;
-            for (const [id, extension] of extensions) {
-                if (typeof extension.backgroundEmission !== 'function' || data[id] == null) continue;
-                try {
-                    const painter = extension.backgroundEmission(data[id], view);
-                    if (typeof painter !== 'function') continue;
-                    painters.push(context => {
-                        if (!extensions.has(id)) return;
-                        context.save();
-                        try {painter(context);}
-                        catch (error) {
-                            extensions.delete(id);
-                            console.error('Disabled render extension ' + id + ': ' + error.message);
-                        } finally {context.restore();}
-                    });
-                } catch (error) {
-                    extensions.delete(id);
-                    console.error('Disabled render extension ' + id + ': ' + error.message);
-                }
-            }
-            return painters;
-        },
+        backgroundEmission: emission('backgroundEmission'),
+        groundEmission: emission('groundEmission'),
         terrainIllumination(data = {}, view) {
             const fields = [];
             if (!view) return fields;

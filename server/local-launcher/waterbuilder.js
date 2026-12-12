@@ -4,7 +4,8 @@
     const $ = selector => pane.querySelector(selector);
     const el = (tag, text, props = {}) => Object.assign(document.createElement(tag), {textContent: text, ...props});
     const kinds = {pond: 'Pond', stream: 'Stream', ocean: 'Ocean from map tiles', dry: 'Dry deck or island', reflection: 'Scenery reflection'};
-    pane.innerHTML = `<header class="pane-heading"><h2>Water &amp; swimming</h2><p>Draw a crossing or pick your ocean tiles. Water reflects nearby characters and recognizable shoreline scenery automatically.</p></header>
+    pane.innerHTML = `<header class="pane-heading"><h2>Water &amp; swimming</h2><p>Draw a crossing or pick your ocean tiles. Water reflects nearby characters and recognizable shoreline scenery automatically.</p>
+        <p>Choose whether a creature wades, swims or flies over water in <a href="#mobs">Mobs → Water behavior</a>.</p></header>
         <div class="world-toolbar"><div class="field"><label for="water-map">Map</label><select id="water-map"></select></div>
         <button class="water-save primary" disabled>Save water</button><button class="water-reload">Reload</button><a class="water-build" href="#build">Build this map</a></div>
         <p class="water-status" role="status"></p><div class="water-discard" hidden><p>Discard the unsaved water changes?</p>

@@ -435,6 +435,10 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 										<label for="enableDynamicLights">Enable Dynamic Lights</label>
 									</li>
 									<li>
+                                        <input type="checkbox" id="enhancedLighting" name="enhancedLighting">
+                                        <label for="enhancedLighting">Enhanced lighting (WebGL2)</label>
+                                    </li>
+                                    <li>
 										<input type="checkbox" id="emissiveGlowEnabled" name="emissiveGlowEnabled" value="true">
 										<label for="emissiveGlowEnabled">Light-source glow</label>
 									</li>
@@ -579,6 +583,8 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                             <option value="sunrays">Sunrays</option>
                         </select>
                     </div>
+                    <button type="button" id="renderer-preview" hidden title="Switch between enhanced lighting and Canvas">Renderer</button>
+                    <button type="button" id="moonwave-preview" hidden title="Cast a ripple of moonlight from your current position">Moonwave</button>
                     <button type="button" id="shadow-proxy-toggle" hidden disabled>Loading shadow proxies…</button>
                 </div>
     			<div id="bubbles">

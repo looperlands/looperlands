@@ -318,10 +318,17 @@
         if (!raster.workspace || raster.workspace.length < length) raster.workspace = new Uint8Array(length);
         const pixels = raster.workspace.subarray(0, length);
         pixels.fill(0);
-        // Paint low to high in the stamp's own coordinates. Each strip fills a
-        // contiguous run down a column; moving, mirrored and repeated trees
-        // only have to copy this small silhouette while the sun holds its angle.
-        for (let z = minZ; z <= maxZ; z++) {
+        // Project highest first. Overlapping foliage often covers the same
+        // column dozens of times. Remember one contiguous run per column and
+        // skip its interior. Disjoint runs still keep their heights in pixels.
+        if (!cache.runStart || cache.runStart.length < width) {
+            cache.runStart = new Uint32Array(width);
+            cache.runEnd = new Uint32Array(width);
+        }
+        const {runStart, runEnd} = cache;
+        runStart.fill(0, 0, width);
+        runEnd.fill(0, 0, width);
+        for (let z = maxZ; z >= minZ; z--) {
             const strips = levels[z];
             if (!strips) continue;
             const minX = Math.min(dx[z], dx[z - 1]) - x, maxX = Math.max(dx[z], dx[z - 1]) - x;
@@ -331,16 +338,28 @@
                 const left = flip ? stamp.width - strip.x - strip.width : strip.x;
                 const right = left + strip.width + maxX;
                 const y0 = strip.y + minY, y1 = strip.y + strip.depth + 1 + maxY;
-                for (let col = left + minX; col < right; col++) pixels.fill(z, col * height + y0, col * height + y1);
+                for (let col = left + minX; col < right; col++) {
+                    const start = runStart[col], end = runEnd[col];
+                    if (y0 >= start && y1 <= end) continue;
+                    const offset = col * height;
+                    if (y0 < start) fillExposed(pixels, offset + y0, offset + Math.min(y1, start), z);
+                    if (y1 > end) fillExposed(pixels, offset + Math.max(y0, end), offset + y1, z);
+                    runStart[col] = end < y0 ? y0 : Math.min(start, y0);
+                    runEnd[col] = y1 < start ? y1 : Math.max(end, y1);
+                }
             }
         }
         return Object.assign(raster, {x, y, width, height, pixels, lightX: cache.lightX, lightY: cache.lightY});
     }
 
+    function fillExposed(pixels, from, to, z) {
+        for (let i = from; i < to; i++) if (!pixels[i]) pixels[i] = z;
+    }
+
     // Each cell inherits the highest obstruction visible from its sunward neighbour.
     // Store the blocker's integer height and distance along the ray together. Reading
     // either a ground or a raised receiver then needs only its footprint lookup.
-    function shade(field, left, top, mask, light, buffers = shadowBuffers(field, mask)) {
+    function shade(field, left, top, mask, light, buffers = shadowBuffers(field, mask), compositor) {
         const {face, ground, width, height} = field;
         const {horizon, coverage} = buffers;
         const clouds = light.cloudField;
@@ -365,6 +384,16 @@
         const y0 = Math.max(0, y + Math.min(0, farY) - 1);
         const y1 = Math.min(height - 1, y + sampleHeight + (field.receiverHeight ?? maxHeight) + Math.max(0, farY) + 1);
         traceHorizon(field, horizon, x0, x1, y0, y1, horizontal, sign, slope, risePerPixel);
+        let cover;
+        if (clouds) {
+            cover = buffers.clouds ??= new Uint8Array(mask.width * (mask.height + 2 * cloudFeather));
+            sampleCloudRows(clouds, left, top - border, mask.width, mask.height + 2 * border, cover);
+        }
+        if (compositor) {
+            const surface = compositor.shadowMask({field, mask, rays: horizon, raised, x, y, border,
+                rise: risePerPixel, strength: light.strength, cover});
+            if (surface) return surface;
+        }
         for (let row = 0, i = 0; row < sampleHeight; row++) {
             for (let col = 0; col < sampleWidth; col++, i++) {
                 const fx = x + col, fy = y + row;
@@ -401,11 +430,6 @@
                 coverage[i] = 255 * light.strength * (1 - .28 * distance) * Math.min(1, clearance / (4 + 8 * distance));
                 if (coverage[i]) occupied[Math.floor(row / coverageTile) * tileCols + Math.floor(col / coverageTile)] = 1;
             }
-        }
-        let cover;
-        if (clouds) {
-            cover = buffers.clouds ??= new Uint8Array(mask.width * (mask.height + 2 * cloudFeather));
-            sampleCloudRows(clouds, left, top - border, mask.width, mask.height + 2 * border, cover);
         }
         resolveCoverage(field, x, y, mask, coverage, border, cover, occupied, tileCols);
     }
@@ -699,7 +723,7 @@
             return this.pointFrame;
         }
 
-        draw(canvas, view, scene, light, actors, spriteImages, options, scenery, inspect = false) {
+        draw(canvas, view, scene, light, actors, spriteImages, options, scenery, inspect = false, compositor) {
             const {field, terrain, left, top, width, height} = this.prepare(canvas, view, scene, actors, spriteImages, options, scenery, inspect);
             if (!inspect && light.strength <= .001) return;
             if (!this.mask || this.mask.width !== width || this.mask.height !== height) {
@@ -728,7 +752,8 @@
                 this.output.putImageData(this.proxyPixels, 0, 0);
                 return this.surface;
             }
-            shade(field, left, top, this.mask, light, this.shadowBuffers);
+            const surface = shade(field, left, top, this.mask, light, this.shadowBuffers, compositor);
+            if (surface) return surface;
             this.output.putImageData(this.mask, 0, 0);
             return this.surface;
         }

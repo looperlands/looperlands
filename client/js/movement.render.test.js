@@ -24,7 +24,8 @@ function setup({dx = 1, dy = 0, speed = 87, scale = 2, manual = false, lunar = f
         sandbox.Types.Entities = {WARRIOR: 1};
         sandbox.Types.isPlayer = kind => kind === 1;
         modules.worldfxconfig = require('./worldfxconfig');
-        for (const name of ['lunarmotion', 'worldfx', 'footstepfeedback']) {
+        modules['living-world-presets'] = require('./living-world-presets');
+        for (const name of ['lunarmotion', 'living-world-effects', 'worldfx', 'footstepfeedback']) {
             vm.runInContext(fs.readFileSync(require.resolve('./' + name), 'utf8'), sandbox);
             modules[name] = modules.current;
         }

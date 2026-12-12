@@ -1,5 +1,6 @@
 {
 	"id": "m88nparrot",
+	"waterPose": "airborne",
 	"width": 32,
 	"height": 32,
 	"animations": {

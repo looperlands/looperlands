@@ -9,7 +9,23 @@ Use **Mobs** in the Mapmaker Toolbox to create combat characters and tune their 
 3. To create a new character, click **New mob**. Enter a unique ID of 2–48 characters, starting with a lowercase letter and using only lowercase letters, numbers and underscores, and a display name. For example, `forest_beetle`.
 4. Use a mob template so the copy already has the required combat animations.
 
-Saving a built-in character creates a shared override. Its numeric kind, scripted abilities and other existing behavior stay in place. The editor changes its sprite and the gameplay settings shown in the form. Existing drop tables are loaded and can be edited.
+**Save & register** creates a shared override for a built-in character. Its numeric kind and scripted abilities stay in place. The editor changes its sprite and the gameplay settings shown in the form. Existing drop tables are loaded and can be edited.
+
+## Water behavior
+
+Open **Characters & items → Mobs**, choose a mob and set **Water behavior** under **Identity**. The setting follows that mob on every map.
+
+| Setting | Use for | What happens in water |
+| --- | --- | --- |
+| Wade with depth | Land creatures such as crabs | The water covers more of the body as it gets deeper. This is the default. |
+| Swim at surface | Swimmers with a painted waterline, swans and shark fins | The entire frame stays visible. Movement leaves a wake. |
+| Fly over water | Birds, butterflies and hovering creatures | The entire frame stays visible without splashes or wakes. The sprite’s vertical offset sets its height. |
+
+Changing the setting turns on **Preview in deep water**. Toggle it to compare with the original frame and try different animations. The preview shows the waterline and crop. Check reflections, wakes and shallow water in a playtest.
+
+![Mob editor showing the water setting and a Nexan swimmer in the deep-water preview](images/mob-water-preview.webp)
+
+**Save water behavior** changes only that setting on an existing mob. If you also edit other fields or create a new mob, use **Save & register**. Build the map and start a fresh playtest. On the M88N maps, try Paradise Point at **(60, 270)** to compare the flying birds, swimmers and your own character.
 
 ## Prepare a spritesheet
 

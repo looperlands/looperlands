@@ -1,0 +1,111 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LooperLands · Map playtest</title><link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Pixel;src:url(/fonts/graphicpixel-webfont.woff)}
+*{box-sizing:border-box}body{background:#10141e;color:#f5efd9;font:16px/1.45 system-ui,sans-serif;margin:0}main{max-width:1170px;margin:1vh auto;padding:16px}
+h1,h2,select,button,a,strong{font:23px Pixel,monospace}h1{font-size:clamp(35px,6vw,52px);margin:7px 0}strong{color:#ffd37c;font-size:17px;letter-spacing:1.6px}p{color:#bec6d6;margin:4px 0 20px}
+nav,.options{display:flex;flex-wrap:wrap;gap:8px}a,select,button{padding:7px 12px;border:1px solid #39425d;background:#1f2638;color:#f7efdb;box-shadow:inset 0 -3px #0004;cursor:pointer;text-decoration:none}
+button{color:#14282a;background:#84ebd7;border-color:#84ebd7}a:hover,a:focus-visible,select:hover,button:hover{outline:2px solid #84ebd7;outline-offset:1px}
+label{font-size:14px;color:#b8c2db}select{display:block;font-size:20px;margin-top:3px;min-width:132px}
+h2{font-size:25px;margin:14px 0 8px}.options{gap:10px;border-block:1px solid #303a50;padding:14px 0;align-items:end}
+#maps button{font-size:20px;text-align:left;background:#1f2638;border-color:#39425d;color:#f7efdb}button:hover,button:focus-visible{outline:2px solid #84ebd7;outline-offset:1px}#maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}nav a{font-size:20px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+nav a:after{content:'›';font:22px system-ui;color:#84ebd7}#spots a{font-size:18px;color:#85e6d3;background:#152b31}
+footer{margin-top:24px;color:#bec6d6;font-size:14px}footer a{border:0;background:transparent;padding:0;box-shadow:none;color:#ffd37c;font-size:17px}
+</style><main><strong>LOOPERLANDS &nbsp; / &nbsp; LOCAL PLAYTEST</strong><h1>Explore the maps</h1>
+<p>Choose a map to play. Use Back to return here. Each launch starts a fresh local session with all doors unlocked.</p>
+<div class="options">
+<label>Time of day<select id="time"><option>16:00</option><option>22:00</option><option>07:00</option><option>12:00</option><option>18:30</option><option>00:00</option></select></label>
+<label>Weather<select id="weather"><option value="clear">Clear</option><option value="sunrays">Sun rays</option><option value="cloudy">Cloudy</option><option value="rain">Rain</option></select></label>
+<label>Renderer<select id="renderer"><option value="webgl2">WebGL2</option><option value="canvas">Canvas</option></select></label>
+<label>Map<select id="world"></select></label><label>Checkpoint<select id="point"></select></label><button id="go" disabled>Play</button></div>
+<h2>Living World</h2>
+<p>Jump to a scene with its own time and weather. Use the bottom row to mix effects as you explore.</p>
+<nav id="living" aria-label="Living World">
+    <a href="/parallax/play/enchanted-forest">Enchanted Forest</a>
+    <a href="/parallax/play/crystal-beach">Crystal Beach</a>
+    <a href="/parallax/play/lava-falls">Lava Falls</a>
+    <a href="/parallax/play/stormy-town">Stormy Town</a>
+</nav>
+<h2>Viewpoints</h2>
+<nav id="spots" aria-label="Viewpoints">
+    <a href="/parallax/play/glow">Cottage</a>
+    <a href="/parallax/play/beach-cliff">Western cliffs</a>
+    <a href="/parallax/play/paradise-point">Paradise Point</a>
+    <a href="/parallax/play/dreamland-grove">Blossom grove</a>
+    <a href="/parallax/play/cobsfarm">Orchard</a>
+    <a href="/parallax/play/duckville">Dragon</a>
+    <a href="/parallax/play/taiko-park">Streetlights</a>
+</nav>
+<h2 id="count">Loading maps…</h2>
+<nav id="maps" aria-label="Map shortcuts"></nav>
+<p id="error" role="alert"></p>
+<footer>Move with WASD, arrow keys or a tap. Watch the FPS counter beside the clock controls.
+    &nbsp; <a href="/living/">Living World showcase</a> · <a href="/parallax/">All viewpoints</a>
+</footer></main>
+<script>
+const field = id => document.getElementById(id);
+const world = field('world'), point = field('point'), go = field('go');
+function updateLinks() {
+    for (const link of document.querySelectorAll('nav a')) {
+        const params = new URLSearchParams({renderer: field('renderer').value});
+        if (link.parentElement.id === 'living') params.set('explore', '1');
+        else {
+            params.set('time', field('time').value);
+            params.set('weather', field('weather').value);
+        }
+        link.search = params;
+    }
+}
+for (const id of ['time', 'renderer', 'weather']) field(id).onchange = updateLinks;
+updateLinks();
+
+function showError(error) {
+    field('error').textContent = error.message;
+}
+
+async function start() {
+    const response = await fetch('/local/api/catalog');
+    if (!response.ok) throw new Error('Could not load the playtest maps. Refresh to retry.');
+    const {maps, defaults} = await response.json();
+    if (!maps.length) throw new Error('Maps are still loading. Refresh in a moment.');
+    function checkpoints() {
+        const map = maps.find(row => row.id === world.value);
+        point.replaceChildren();
+        for (const cp of map.checkpoints) {
+            point.add(new Option('#' + cp.id + ' · ' + cp.x + ', ' + cp.y, cp.id, false, cp.starting));
+        }
+        go.disabled = !point.length;
+    }
+    async function launch() {
+        const settings = {...defaults, mapId: world.value, checkpointId: point.value, timeOfDay: field('time').value,
+            title: 'World explorer', level: 50, localDoorAccess: 'allow-all'};
+        const session = await fetch('/local/api/session', {
+            method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(settings)
+        });
+        const result = await session.json();
+        if (!session.ok) throw new Error(result.error || 'Could not start the playtest.');
+        const url = new URL(result.url, location.origin);
+        url.searchParams.set('renderer', field('renderer').value);
+        url.searchParams.set('weather', field('weather').value);
+        location.assign(url);
+    }
+    for (const map of maps) {
+        world.add(new Option(map.name, map.id));
+        const button = document.createElement('button');
+        button.textContent = map.name;
+        button.disabled = !map.checkpoints.length;
+        button.onclick = () => {
+            world.value = map.id;
+            checkpoints();
+            launch().catch(showError);
+        };
+        field('maps').append(button);
+    }
+    field('count').textContent = maps.length + ' maps';
+    world.value = defaults.mapId;
+    world.onchange = checkpoints;
+    checkpoints();
+    go.onclick = () => launch().catch(showError);
+}
+start().catch(showError);
+</script></html>

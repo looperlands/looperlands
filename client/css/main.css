@@ -547,6 +547,13 @@ body.upscaled.game {background:#000;}
     cursor: pointer;
 }
 #shadow-preview button:disabled { opacity: .64; cursor: default; }
+#shadow-preview #moonwave-preview {
+    color: #c1fbff;
+    border-color: #77dadc;
+    background: #193956;
+}
+#shadow-preview #moonwave-preview:hover { background: #23517a; }
+#shadow-preview #moonwave-preview:active { background: #3a647e; }
 
 .item.inventory-changed, #inventorybutton.inventory-changed {
     outline: 2px solid #ffd66b;

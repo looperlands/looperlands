@@ -15,6 +15,24 @@ function fixture(connection = {}, catalog = require('../img/common/height-proxie
 
 const map = doors => ({mapId: 'main', width: 100, doors});
 
+test('the Main beach paints through cliff gaps and covers the old animated sand lip without changing walkable land', () => {
+    const {MapAssets} = fixture();
+    const world = require('../maps/world_client_main.json');
+    const {Field} = require('./watersurfaces');
+    const field = new Field(require('../../tools/worlds/main.json').waterSurfaces, world);
+    const ocean = field.wet.find(a => a.kind === 'ocean' && a.y === 298);
+    const edges = MapAssets.oceanEdges('main', world, ocean);
+    expect(edges).toEqual(expect.arrayContaining([
+        {x: 49, y: 298, gid: 1781, sand: true}, {x: 1, y: 302, gid: 1060, sand: false}, {x: 0, y: 303, gid: 1079, sand: false}
+    ]));
+    for (const {x, y} of edges) expect(field.sample(x * 16 + 8, y * 16 + 15)).toBeNull();
+    const partyBeach = field.wet.find(a => a.id === 'party_beach_ocean');
+    expect(MapAssets.oceanEdges('main', world, partyBeach)).toEqual(expect.arrayContaining([
+        {x: 91, y: 466, gid: 1781, sand: true}, {x: 92, y: 467, gid: 1051, sand: false}, {x: 93, y: 467, gid: 1094, sand: false}
+    ]));
+    expect(MapAssets.oceanEdges('m88n', world, ocean)).toEqual([]);
+});
+
 test('prepares the nearest valid cross-map door and hands off the same in-flight map once', () => {
     const {preloader, loadMap, MapAssets} = fixture();
     const source = map({2011: {map: 'main'}, 2012: {map: '../private'}, 2013: {map: 'external', http_redirect: 'https://example.com'},

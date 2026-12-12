@@ -187,6 +187,9 @@ define(['jquery', 'area', 'mapassets', 'watersurfaces', 'waterreflections'], fun
             this.musicAreas = map.musicAreas || [];
             this.ambientSounds = map.ambientSounds || [];
             this.waterSurfaces = map.waterSurfaces?.length ? new WaterSurfaces.Field(map.waterSurfaces, map) : null;
+            for (const area of this.waterSurfaces?.wet || []) {
+                if (area.kind === 'ocean') area.edges = MapAssets.oceanEdges(this.mapId, map, area);
+            }
             this.waterReflections = this.waterSurfaces ? new WaterReflections(map, this.waterSurfaces) : null;
             this.placedFx = map.placedFx || [];
             this.pvpZones = map.pvpZones || [];

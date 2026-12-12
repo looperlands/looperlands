@@ -1,0 +1,59 @@
+#living-world {--accent: #73eee3; --ink: #112936; font: 18px/1 'GraphicPixel', sans-serif; color: #efe7d5;}
+#living-world[data-location="enchanted-forest"] {--accent: #b7ee84; --ink: #153129;}
+#living-world[data-location="lava-falls"] {--accent: #ffaf71; --ink: #381e29;}
+#living-world[data-location="stormy-town"] {--accent: #a4caff; --ink: #1d2341;}
+#living-world :is(header, footer, nav) {display: flex; align-items: center; justify-content: center; gap: 6px;}
+#living-world :is(header, footer) {
+    position: fixed; z-index: 110; left: 50%; transform: translateX(-50%); width: max-content;
+    max-width: 100%; padding: 4px; background: #070a13ed; box-sizing: border-box;
+}
+#shadow-preview:not(.active), #living-world[hidden], #living-world footer:empty {display: none;}
+#shadow-preview.active {gap: 4px; padding: 3px 4px; font-size: 13px;}
+#shadow-preview.active :is(select,button) {padding: 4px 5px;}
+#shadow-preview-time {width: clamp(72px, 10vw, 126px);}
+#preview-fps {
+    display: inline-block; flex: none; min-width: 6ch; padding: 5px 7px; color: #b6f4ce;
+    font: bold 13px/1.2 monospace; white-space: nowrap; text-align: center; background: #102927;
+}
+#living-world footer {flex-wrap: wrap;}
+#shadow-preview button[aria-controls="living-world"][aria-expanded="true"] {background: #183839; color: #a4fff3; border-color: #73eee3;}
+#living-world header {top: 3px;}
+#living-world footer {bottom: 3px;}
+#living-world strong {font-weight: normal; color: #ffe1a0; margin: 0 16px 0 10px; white-space: nowrap;}
+#living-world strong::before {content: '✦'; font: 18px sans-serif; margin-right: 8px; color: var(--accent);}
+#living-world :is(button,a) {
+    display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+    font: inherit; color: #c6c7d2; text-decoration: none; padding: 7px 12px;
+    background: #191c2c; border: 1px solid #33374b; box-shadow: inset 0 -2px #090a13; cursor: pointer;
+}
+#living-world :is(button,a):hover {color: white; border-color: var(--accent);}
+#living-world :is(button,a):focus-visible {outline: 2px solid #fff; outline-offset: 2px;}
+#living-world a[aria-current], #living-world .skip {background: var(--accent); color: #0e1621; box-shadow: inset 0 -3px #0004;}
+#living-world button[aria-pressed=true] {background: var(--ink); color: var(--accent); border-color: var(--ink);}
+#living-world button[aria-pressed]::before {content: ''; width: 7px; height: 7px; margin-right: 9px; border: 1px solid currentColor;}
+#living-world button[aria-pressed=true]::before {background: var(--accent); box-shadow: 0 0 7px var(--accent);}
+#living-world button:disabled {opacity: .45; cursor: default;}
+#living-world header .compare {margin: 0 4px 0 14px; min-width: 96px;}
+@media (max-width: 1440px) {
+    #shadow-preview-clock label[for="shadow-preview-time"] {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);}
+}
+@media (max-width: 980px), (max-height: 640px) {
+    #shadow-preview.active {top: 2px; max-width: 100%; gap: 3px; font-size: 12px;}
+    #shadow-preview-clock:not([hidden]) {gap: 3px;}
+    #shadow-preview.active :is(select,button) {padding: 3px;}
+    #shadow-preview-clock label {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);}
+    #preview-fps {padding: 4px; font-size: 12px;}
+    #living-world {font-size: 15px;}
+    #living-world :is(button,a) {padding: 7px;}
+    #living-world strong {display: none;}
+    #living-world header .compare {min-width: auto; margin: 0;}
+    #living-world :is(header, footer, nav) {gap: 3px; flex-wrap: wrap;}
+}
+@media (max-width: 640px) {
+    #living-world nav {display: grid; grid-template-columns: 1fr 1fr;}
+    #living-world :is(header, footer) {width: 100%;}
+}
+/* On wide screens the game fills the height. Keep the HUD and its action buttons accessible. */
+@media (min-aspect-ratio: 9/5), (max-height: 610px) and (orientation: landscape) {
+    #living-world footer {bottom: max(45px, 11vh);}
+}

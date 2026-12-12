@@ -5,10 +5,16 @@ const root = path.resolve(__dirname, '..');
 const server = require('./local-world-preview').startWorldPreview({
     name: 'parallax-preview', port: Number(process.env.PARALLAX_PREVIEW_PORT || 8064),
     page: '/parallax/', dataDirectory: process.env.PARALLAX_PREVIEW_DATA_DIR,
-    maps: ['main', 'm88n', 'duckville', 'cobsfarm', 'cobsfarmcity', 'taikotown']
+    maps: require('../server/config.json').maps
 });
+// The advanced launcher reads the selected map as a stream before starting a session.
+require('../server/js/localmapworkspace').install(server.app, {root});
+server.app.get('/tour/', (req, res) => res.sendFile(path.join(__dirname, 'renderer-tour.html')));
+const living = require('../client/js/living-world-presets');
 const destinations = {
+    ...living,
     'dreamland-grove': {label: 'DreamLand · blossom grove', mapId: 'm88n', x: 92, y: 140, timeOfDay: '16:00', shadowProxies: true},
+    'paradise-point': {label: 'Paradise Point · eastern shore', mapId: 'm88n', x: 166, y: 268},
     'cobsfarm': {label: 'Cob’s Farm · barn and orchard', mapId: 'cobsfarm', x: 24, y: 484, timeOfDay: '16:00', shadowProxies: true},
     'cobsfarmcity': {label: 'Cob’s Farm City · snowy town hall', mapId: 'cobsfarmcity', x: 77, y: 410, timeOfDay: '16:00', shadowProxies: true},
     'taiko-park': {label: 'Taiko Town · park and streetlights', mapId: 'taikotown', x: 81, y: 156, timeOfDay: '16:00', shadowProxies: true},
@@ -26,6 +32,7 @@ const destinations = {
     'desert-fire': {label: 'Desert · fire pit', x: 18, y: 95, timeOfDay: '22:00', weather: 'clear'},
     torch: {label: 'Megamag · cave wall torches', x: 155, y: 164, timeOfDay: '22:00', weather: 'clear'},
     beach: {label: 'Beach · clouds', x: 44, y: 272},
+    'beach-cliff': {label: 'Beach · western cliffs', x: 4, y: 303, timeOfDay: '12:00', weather: 'clear'},
     forest: {label: 'Forest · layered trees', x: 42, y: 166},
     graveyard: {label: 'Graveyard · mist', x: 44, y: 123},
     desert: {label: 'Desert · drifting sand', x: 44, y: 84},
@@ -36,9 +43,10 @@ const destinations = {
     gauntlet: {label: 'Gauntlet · cold haze', x: 33, y: 372},
     dreamland: {label: 'DreamLand · deep sky', mapId: 'm88n', x: 100, y: 164}
 };
+server.app.get('/living/', (req, res) => res.redirect('/parallax/play/crystal-beach'));
 server.app.get('/parallax/play/:scene', async (req, res) => {
     const destination = destinations[req.params.scene];
-    if (!destination) return res.sendStatus(404);
+    if (!Object.hasOwn(destinations, req.params.scene)) return res.sendStatus(404);
     const mapId = destination.mapId || 'main', world = server.worldsMap[mapId];
     if (!world.map?.isLoaded) return res.status(503).send('Map is still loading. Refresh in a moment.');
     const scene = world.map.scenes.find(scene => destination.x >= scene.x && destination.x < scene.x + scene.w &&
@@ -65,6 +73,12 @@ server.app.get('/parallax/play/:scene', async (req, res) => {
         if (!response.ok) throw new Error(session.error || 'Could not start preview');
         const gameUrl = new URL(session.url, process.env.APP_URL);
         gameUrl.searchParams.set('previewClock', '1');
+        if (Object.hasOwn(living, req.params.scene)) {
+            if (req.query.explore !== '1') gameUrl.searchParams.set('living', req.params.scene);
+            gameUrl.searchParams.set('renderer', 'webgl2');
+            gameUrl.searchParams.set('weather', destination.effects.rain ? 'rain' : 'clear');
+        }
+        if (['webgl2', 'canvas'].includes(req.query.renderer)) gameUrl.searchParams.set('renderer', req.query.renderer);
         const weather = req.query.weather ?? destination.weather;
         if (['clear', 'cloudy', 'rain', 'sunrays'].includes(weather)) gameUrl.searchParams.set('weather', weather);
         const proxyView = req.query.shadowProxies ?? (destination.shadowProxies ? '0' : undefined);
@@ -80,6 +94,9 @@ server.app.get('/parallax/', (req, res) => res.type('html').send(`<!doctype html
 body{margin:0;background:#141e1a;color:#e7e6d5;font:17px/1.6 system-ui,sans-serif}main{max-width:780px;margin:10vh auto;padding:24px}h1{font-size:40px;line-height:1.1;letter-spacing:-1px}p{color:#acb9ad}nav{display:flex;gap:16px;flex-wrap:wrap;margin:32px 0}a{color:#e7e6d5}nav a{border:1px solid #57765b;background:#23392b;padding:22px;border-radius:6px;text-decoration:none}nav a:hover{background:#38543e}.label{color:#b6d487;font-size:13px;letter-spacing:2px;text-transform:uppercase}small{color:#acb9ad}
 </style><main><div class="label">LooperLands / local preview</div><h1>A little more depth.</h1>
 <p>A breeze through town, sand across the desert, smoke above lava, and a deep sky beneath DreamLand. Explore the viewpoints, each with its own gentle movement and depth.</p>
+<h2>Living World</h2>
+<p><a href="/tour/">Explore all maps</a> · Choose a checkpoint, time, weather and renderer. The effects panel follows your location.</p>
+<p><a href="/living/">Start at Crystal Beach</a> · Explore four locations and compare individual effects.</p>
 <h2>Outdoor shadow playtest</h2>
 <p><a href="/parallax/play/town?time=16:00&amp;shadowProxies=1">Inspect shadow proxies</a> ·
 <a href="/parallax/play/town?time=07:00&amp;shadowProxies=0">Morning shadows</a> ·

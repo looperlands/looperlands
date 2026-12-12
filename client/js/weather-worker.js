@@ -11,7 +11,7 @@
     const clamp = value => Math.max(0, Math.min(1, value));
     const smooth = value => {value = clamp(value); return value * value * (3 - 2 * value);};
     function sample(config, milliseconds, daylight = 1) {
-        const result = {rain: 0, snow: 0, sunrays: 0, cloudy: 0, wind: config?.wind || 0, darkness: 0};
+        const result = {clearSky: 0, rain: 0, snow: 0, sunrays: 0, cloudy: 0, wind: config?.wind || 0, darkness: 0};
         if (!config) return result;
         let phases = [{type: config.type, intensity: config.intensity, weight: 1}];
         if (config.mode === 'cycle' && config.sequence?.length) {
@@ -21,7 +21,14 @@
             const blend = smooth(seconds / config.transition);
             phases = [{...sequence[mod(index - 1, sequence.length)], weight: 1 - blend}, {...sequence[index], weight: blend}];
         }
-        for (const phase of phases) if (phase.type === 'rain' || phase.type === 'snow' || phase.type === 'sunrays' || phase.type === 'cloudy') result[phase.type] += clamp(phase.intensity) * phase.weight;
+        for (const phase of phases) {
+            // Clear phases have zero precipitation intensity. Keep their blend
+            // weight so scenery can fade out as the next weather fades in.
+            if (phase.type === 'clear') result.clearSky += phase.weight;
+            else if (phase.type === 'rain' || phase.type === 'snow' || phase.type === 'sunrays' || phase.type === 'cloudy') {
+                result[phase.type] += clamp(phase.intensity) * phase.weight;
+            }
+        }
         result.sunrays *= clamp(daylight);
         result.darkness = result.rain * .13 + result.cloudy * .08;
         const night = Number.isFinite(config.nightOpacity) ? clamp(config.nightOpacity) : .45;
@@ -120,6 +127,36 @@
             field.width * field.step, field.height * field.step);
         ctx.restore();
     }
+    // The ribbons step one art pixel every two rows. Quantised light bands
+    // and a broken edge keep the canopy gaps crisp at every display scale.
+    function sunbeams(ctx, view, time, intensity) {
+        const scale = view.scale || 1, width = ctx.canvas.width / scale, height = ctx.canvas.height / scale;
+        const anchor = Math.round(view.cameraX * .25 + view.cameraY * .125);
+        const spacing = 164, start = Math.floor(anchor / spacing);
+        const end = Math.ceil((anchor + width + height / 2) / spacing);
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const opacity = ctx.globalAlpha * intensity;
+        for (let i = start; i <= end; i++) {
+            const origin = i * spacing - anchor + Math.round(hash(i, 2, 8) * 32 + Math.sin(time * .35 + i) * 5);
+            const length = Math.floor(height * (.7 + hash(i, 1, 8) * .3));
+            for (let level = 0; level < 6; level++) {
+                ctx.globalAlpha = opacity * (6 - level) * .038;
+                ctx.fillStyle = level < 3 ? '#ffeb9c' : '#ffe499';
+                ctx.beginPath();
+                const from = 2 * Math.floor(length * level / 12), to = 2 * Math.floor(length * (level + 1) / 12);
+                for (let y = from; y < to; y += 2) {
+                    const x = origin - y / 2, fringe = (y / 2 + i) & 3;
+                    ctx.rect(x * scale, y * scale, (19 + fringe) * scale, 2 * scale);
+                    ctx.rect((x + 25) * scale, y * scale, 4 * scale, 2 * scale);
+                    if (level < 4) ctx.rect((x + 39) * scale, y * scale, 9 * scale, 2 * scale);
+                    if (fringe === 1) ctx.rect((x - 3) * scale, y * scale, scale, scale);
+                }
+                ctx.fill();
+            }
+        }
+        ctx.restore();
+    }
     function draw(ctx, weather, view, milliseconds) {
         if (!weather || !view || view.enabled === false) return;
         const scale = view.scale || 1, width = ctx.canvas.width / scale, height = ctx.canvas.height / scale;
@@ -145,30 +182,7 @@
                 opacity:layer.opacity*weather.cloudy*haze,driftX:layer.driftX+wind*2}));
             clouds.foreground(ctx,{scenes:[{x:0,y:0,w:65536,h:65536,layers}]},view);
         }
-        // Long, soft shafts have a stable world origin and a very slow sway.
-        if (weather.sunrays > .001) {
-            const spacing = 108, slope = .35 + weather.wind * .2;
-            const drift = Math.sin(time * .09) * 9;
-            const anchorX = view.cameraX - view.cameraY * slope;
-            const start = Math.floor((anchorX - height * Math.abs(slope) - 120) / spacing);
-            const count = Math.min(32, Math.ceil((width + height * Math.abs(slope) + 240) / spacing));
-            ctx.globalCompositeOperation = 'screen';
-            for (let i = start; i < start + count; i++) {
-                const x = i * spacing - anchorX + drift + hash(i, 0, 8) * 50;
-                const beam = 13 + hash(i, 1, 8) * 24;
-                const offset = 0;
-                const gradient = ctx.createLinearGradient(0, 0, 0, height * scale);
-                const alpha = weather.sunrays * (.08 + hash(i, 2, 8) * .09);
-                gradient.addColorStop(0, 'rgba(255,238,170,' + alpha + ')');
-                gradient.addColorStop(.55, 'rgba(255,230,153,' + alpha * .5 + ')');
-                gradient.addColorStop(1, 'rgba(255,230,153,0)');
-                ctx.fillStyle = gradient;
-                ctx.beginPath(); ctx.moveTo((x + offset) * scale, 0); ctx.lineTo((x + offset + beam) * scale, 0);
-                ctx.lineTo((x + offset + beam * 1.7 + height * slope) * scale, height * scale);
-                ctx.lineTo((x + offset + height * slope) * scale, height * scale); ctx.closePath(); ctx.fill();
-            }
-            ctx.globalCompositeOperation = 'source-over';
-        }
+        if (weather.sunrays > .001) sunbeams(ctx, view, time, weather.sunrays);
         // Rain is a bounded world-space field: no allocations or accumulating particles.
         if (weather.rain > .001 && !view.reducedMotion) {
             const cell = 64, velocityY = 150, velocityX = weather.wind * 65;
@@ -216,5 +230,5 @@
             }
         }
     }
-    return {sample, draw, prepareCloudLight, cloudCoverAt, drawCloudLight};
+    return {sample, draw, sunbeams, prepareCloudLight, cloudCoverAt, drawCloudLight};
 });

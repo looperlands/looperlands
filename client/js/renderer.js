@@ -11,20 +11,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 this.game = game;
     
                 this.context = (canvas && canvas.getContext) ? canvas.getContext("2d") : null;
-                //this.background = (background && background.getContext) ? background.getContext("2d") : null;
                 this.foreground = (foreground && foreground.getContext) ? foreground.getContext("2d") : null;
-    
-                let combinedCanvas = document.getElementById("background").transferControlToOffscreen();
-    
-                let width = canvas.width;
-                let height = canvas.height;
-    
-                let offScreenCanvas = new OffscreenCanvas(width, height);
-                let highCanvas = new OffscreenCanvas(width, height);
-                let textCanvas = new OffscreenCanvas(width, height);
-                let entitiesCanvas = new OffscreenCanvas(width, height);
-                let highEntitiesCanvas = new OffscreenCanvas(width, height);
-                let lightCanvas = new OffscreenCanvas(width, height);
     
                 this.background = background;
     
@@ -57,14 +44,11 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
     
                 this.fixFlickeringTimer = new Timer(100);
     
-                this.worker.postMessage({"canvas":  offScreenCanvas, "type": "setCanvas", "id": "background"}, [offScreenCanvas]);
-                this.worker.postMessage({"canvas":  highCanvas, "type": "setCanvas", "id": "high"}, [highCanvas]);
-                this.worker.postMessage({"canvas":  textCanvas, "type": "setCanvas", "id": "text"}, [textCanvas]);
-                this.worker.postMessage({"canvas":  entitiesCanvas, "type": "setCanvas", "id": "entities"}, [entitiesCanvas]);
-                this.worker.postMessage({"canvas":  highEntitiesCanvas, "type": "setCanvas", "id": "highEntities"}, [highEntitiesCanvas]);
-                this.worker.postMessage({"canvas":  combinedCanvas, "type": "setCanvas", "id": "combined"}, [combinedCanvas]);
-                this.worker.postMessage({"canvas":  lightCanvas, "type": "setCanvas", "id": "lighting"}, [lightCanvas]);
-    
+                // Only the presentation surface belongs to the page. Allocate
+                // native art and high-resolution text layers inside the worker.
+                const output = background.transferControlToOffscreen();
+                this.worker.postMessage({type: 'initRenderer', canvas: output}, [output]);
+
                 this.rescale(this.getScaleFactor());
     
                 let self = this;
@@ -680,20 +664,25 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 this.game.combatFeedback?.hitFeel?.decorate(entity, entityData, this.scale, this.game.currentTime);
                 const water = this.game.map?.waterSurfaces;
                 if (water && !entity.surfPose && entity instanceof Character && anim && sprite && entity.isVisible() && !entity.isDead && !entityData.groundEffect) {
-                    const x = worldX + 8, y = worldY + 15, player = entity instanceof Player;
+                    const x = worldX + 8, y = worldY + 15;
+                    // Use the authored pose even while the mob is highlighted or hurt.
+                    const waterPose = entity instanceof Mob ? (entity.normalSprite || sprite).waterPose : undefined;
+                    const swimmer = entity instanceof Player || (entity instanceof Mob && waterPose !== 'airborne');
                     const mirror = this.game.map.waterReflections.reflectsActor(x, y);
                     if (mirror) entityData.waterMirror = true;
-                    if (player || mirror) {
+                    if (swimmer || mirror) {
                         entityData.waterX = x;
                         entityData.waterY = y;
                     }
-                    if (player) {
-                        entityData.waterPlayer = entity.id;
+                    if (swimmer) {
+                        entityData.waterActor = entity.id;
                         const wet = water.sample(x, y);
                         if (wet) {
-                            entityData.immersion = wet.depth;
                             entityData.waterArea = wet.area.id;
-                            entityData.waterBody = sprite.name;
+                            if (waterPose !== 'surface') {
+                                entityData.immersion = wet.depth;
+                                entityData.waterBody = sprite.name;
+                            }
                         }
                     }
                 }
@@ -985,52 +974,42 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     cameraX: this.camera.x, cameraY: this.camera.y, scale: this.scale, clear: true};
             },
     
-            drawAnimatedTiles: function() {
-                let m = this.game.map,
-                    tilesetwidth = this.tileset.width / m.tilesize;
-                    tilesetheight = this.tileset.height / m.tilesize;
-    
-                let visibleTiles = [];
-                if (this.game.visibleAnimatedTiles !== undefined) {
-                    let visibleAnimatedTiles = this.game.visibleAnimatedTiles;
-                    let visibleAnimatedTilesLength = visibleAnimatedTiles.length;
-                    for (let i = 0; i < visibleAnimatedTilesLength; i++) {
-                        let tile = visibleAnimatedTiles[i];
-                        let slideOffset = tile ? tile.getCurrentOffset() : { x: 0, y: 0 };
-                        let colorShift = tile ? tile.getColorShiftForFrame() : null;
-                        visibleTiles.push({tileid: tile.id, setW: tilesetwidth, setH: tilesetheight, gridW: m.width, cellid: tile.index, slideOffsetX: slideOffset.x, slideOffsetY: slideOffset.y, colorShift: colorShift});
-                    }
-
-                    visibleTiles = this.drawTileStages(visibleTiles, false, true);
-                    return {"type": "render", id: "background", tiles: visibleTiles, cameraX: this.camera.x, cameraY: this.camera.y, scale: this.scale, clear: false};
+            // Match animation snapshots to the static layer that owns their
+            // viewport. Only changed poses cross the worker boundary.
+            animatedTileCommand: function(id, visibleTiles, high) {
+                const layer = this.staticTileData[id];
+                const command = {type: 'render', id, terrainRevision: layer.version,
+                    cameraX: this.camera.x, cameraY: this.camera.y, scale: this.scale, clear: false};
+                const previous = layer.animation;
+                const stages = this.drawTileStages([], high, true);
+                const count = visibleTiles.length;
+                let changed = !previous || previous.length !== count + stages.length;
+                if (!changed) {
+                    changed = stages.some((stage, i) => stage.tileid !== previous[count + i].tileid ||
+                        stage.cellid !== previous[count + i].cellid);
                 }
+                const map = this.game.map;
+                for (let i = 0; i < count && !changed; i++) {
+                    const tile = visibleTiles[i], last = previous[i];
+                    const {x, y} = tile.getCurrentOffset();
+                    const shift = tile.getColorShiftForFrame();
+                    changed = tile.index !== last.cellid || tile.id !== last.tileid ||
+                        last.slideOffsetX !== x || last.slideOffsetY !== y ||
+                        last.colorShift?.progress !== shift?.progress ||
+                        last.colorShift?.colorDifference !== shift?.colorDifference;
+                }
+                if (changed) {
+                    const setW = this.tileset.width / map.tilesize, setH = this.tileset.height / map.tilesize;
+                    const tiles = visibleTiles.map(tile => {
+                        const {x, y} = tile.getCurrentOffset();
+                        return {tileid: tile.id, cellid: tile.index, gridW: map.width, setW, setH,
+                            slideOffsetX: x, slideOffsetY: y, colorShift: tile.getColorShiftForFrame()};
+                    });
+                    layer.animation = command.tiles = tiles.concat(stages);
+                }
+                return command;
             },
-    
-            drawHighAnimatedTiles: function() {
-                let m = this.game.map,
-                    tilesetwidth = this.tileset.width / m.tilesize;
-                    tilesetheight = this.tileset.height / m.tilesize;
-    
-                    let visbileTiles = [];
-                    if (this.game.visibleAnimatedHighTiles !== undefined) {
-                        let visibileAnimatedHighTiles = this.game.visibleAnimatedHighTiles;
-                        let visibileAnimatedTilesLength = visibileAnimatedHighTiles.length;
-                        for (let i = 0; i < visibileAnimatedTilesLength; i++) {
-                            let tile = visibileAnimatedHighTiles[i];
-                            let slideOffset = tile ? tile.getCurrentOffset() : { x: 0, y: 0 };
-                            let colorShift = tile ? tile.getColorShiftForFrame() : null;
-                            visbileTiles.push({tileid: tile.id, setW: tilesetwidth, setH: tilesetheight, gridW: m.width, cellid: tile.index,  slideOffsetX: slideOffset.x, slideOffsetY: slideOffset.y, colorShift: colorShift});
-                        }
 
-                        visbileTiles = this.drawTileStages(visbileTiles, true, true);
-                        return {"type": "render", id: "high", tiles: visbileTiles, cameraX: this.camera.x, cameraY: this.camera.y, scale: this.scale, clear: false};
-                    }
-            },
-    
-            drawDirtyAnimatedTiles: function() {
-                this.drawAnimatedTiles(true);
-            },
-    
             drawHighTiles: function() {
                 return this.staticTileCommand('high', this.game.visibleHighTiles, true);
             },
@@ -1067,11 +1046,9 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
             drawTileStages: function(tiles, highTile, animated) {
                 // Visible static tiles survive between frames. Never append stages to them.
                 tiles = tiles.slice();
-                var self = this,
-                    m = this.game.map,
-
-                tilesetwidth = this.tileset.width / m.tilesize;
-                tilesetheight = this.tileset.height / m.tilesize;
+                const self = this, m = this.game.map;
+                const tilesetwidth = this.tileset.width / m.tilesize;
+                const tilesetheight = this.tileset.height / m.tilesize;
 
                 _.forEach(Object.keys(self.game.tileStages), function(stageKey) {
                     let stage = self.game.tileStages[stageKey];
@@ -1230,23 +1207,16 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     this.syncedLights = true;
                 }
     
-                let renderText = this.game.app.settings.getRenderText();
-                let renderData = [];
-    
-                let terrain = [];
-                let highTiles = []
-                terrain = this.drawTerrain();
-                highTiles = this.drawHighTiles();
+                const renderText = this.game.app.settings.getRenderText();
+                const scene = this.game.getViewScene() || {dn_cycle: false, darkness: 0};
+                const renderData = [
+                    this.drawHighTiles(),
+                    this.drawTerrain(),
+                    this.animatedTileCommand('high', this.game.visibleAnimatedHighTiles || [], true),
+                    this.animatedTileCommand('background', this.game.visibleAnimatedTiles || [], false)
+                ];
                 this.redrawTerrain = false;
-                renderData.push(highTiles);
-                renderData.push(terrain);
-    
-                let highAnimatedTiles = this.drawHighAnimatedTiles();
-                renderData.push(highAnimatedTiles);
-    
-                let animatedTiles = this.drawAnimatedTiles();
-                renderData.push(animatedTiles);
-    
+
                 this.clearScreen(this.context);
                 this.context.save();
     
@@ -1274,9 +1244,11 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     "id": "entities",
                     "entityData": entityDrawData,
                     "healthTime": this.game.currentTime,
+                    waterEffects: this.waterEffects,
+                    stone: this.game.stoneSkipping?.arcs,
                     "reducedMotion": this.game.app.settings.getReducedMotion(),
                     "ambienceEnabled": this.game.worldFx?.enabled('ambience', false) !== false,
-                    "sceneId": this.game.getViewScene()?.id,
+                    "sceneId": scene.id,
                     "cameraX": this.camera.x,
                     "cameraY": this.camera.y,
                     "scale": this.scale
@@ -1316,49 +1288,19 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 renderData.push(this.drawLights());
     
                 this.drawDebugInfo();
-                let scene = this.game.getViewScene();
-                if(!scene) {
-                    scene = {
-                        dn_cycle: false,
-                        darkness: 0,
-                    }
-                }
-    
-                if(!scene.darkness) {
-                    scene.darkness = 0;
-                }
-    
-                if(this.game.player) {
-                    this.worker.postMessage({
-                        type: "render",
-                        renderData: renderData,
-                        combatFeedback: combatFeedback,
-                        player: {x: this.game.player.x, y: this.game.player.y},
-                        serverTime: this.game.serverTime,
-                        worldTime: this.game.getWorldTime(),
-                        previewWeather: this.game.localWorldTimeOverride && this.game.localPreviewWeather,
-                        christmasWeather: this.game.christmasWeather,
-                        ambience: this.game.worldFx?.ambience?.(this.game.worldAmbience.getRenderState()) ?? this.game.worldAmbience.getRenderState(),
-                        mapId: this.game.map.mapId,
-                        scene: scene,
-                        extensions: this.extensionData
-                    });
-                } else {
-                    this.worker.postMessage({
-                        type: "render",
-                        renderData: renderData,
-                        combatFeedback: combatFeedback,
-                        player: {x: 0, y: 0},
-                        serverTime: this.game.serverTime,
-                        worldTime: this.game.getWorldTime(),
-                        previewWeather: this.game.localWorldTimeOverride && this.game.localPreviewWeather,
-                        christmasWeather: this.game.christmasWeather,
-                        ambience: this.game.worldFx?.ambience?.(this.game.worldAmbience.getRenderState()) ?? this.game.worldAmbience.getRenderState(),
-                        mapId: this.game.map.mapId,
-                        scene: scene,
-                        extensions: this.extensionData
-                    });
-                }
+                const player = this.game.player;
+                const ambience = this.game.worldAmbience.getRenderState();
+                this.worker.postMessage({
+                    type: "render", renderData, combatFeedback,
+                    enhancedLighting: this.previewEnhancedLighting ?? (this.game.app.settings.getEnhancedLighting?.() !== false),
+                    player: {x: player?.x ?? 0, y: player?.y ?? 0},
+                    serverTime: this.game.serverTime,
+                    worldTime: this.game.getWorldTime(),
+                    previewWeather: this.game.localWorldTimeOverride && this.game.localPreviewWeather,
+                    christmasWeather: this.game.christmasWeather,
+                    ambience: this.game.worldFx?.ambience?.(ambience) ?? ambience,
+                    mapId: this.game.map.mapId, scene: scene.darkness ? scene : {...scene, darkness: 0}, extensions: this.extensionData
+                });
             }
         });
     

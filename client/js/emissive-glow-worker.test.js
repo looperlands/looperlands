@@ -22,6 +22,21 @@ function setup(loadTexture) {
 const source = {x: 64, y: 64, glowIntensity: .3, glowRadius: 18, color: {r: 255, g: 180, b: 90}};
 const view = {cameraX: 0, cameraY: 0, width: 480, height: 224};
 
+test('windows brighten only at night, before foreground masking, and leave nearby lamps unchanged', async () => {
+    const {pass, target, draws} = setup(async () => ({width: 36, height: 36}));
+    const lights = ['cottage-window', 'lantern'].map(glowTexture => ({...source, glowTexture}));
+    const pending = [], ctx = target.getContext();
+    pass.draw(ctx, lights, {...view, onTexturePending: p => pending.push(p)});
+    await Promise.all(pending);
+    const active = () => draws.filter(draw => draw.operation === 'lighter').length;
+    pass.draw(ctx, lights, {...view, darkness: .24});
+    expect(active()).toBe(0);
+    const mask = jest.fn(() => expect(active()).toBe(1));
+    expect(pass.draw(ctx, lights, {...view, darkness: .85, mask})).toBe(2);
+    expect(mask).toHaveBeenCalledTimes(2);
+    expect(draws.at(-1)).toMatchObject({ctx, operation: 'screen', alpha: source.glowIntensity});
+});
+
 test('textured lights share their native artwork, fade into daylight and keep their mask aligned', async () => {
     const image = {width: 20, height: 20}, load = jest.fn().mockResolvedValue(image);
     const {pass, target} = setup(load), ctx = target.getContext();
@@ -137,4 +152,24 @@ test('the native pixel budget admits the demo, bounds large-source fill and stil
     expect(mixed.pass.draw(mixed.target.getContext(), [62, 63, 20].map(glowRadius => ({...source, glowRadius})), view)).toBe(2);
     expect(mixed.target.getContext().drawImage.mock.calls.map(call => call[3])).toEqual([124, 40]);
     expect(mixed.canvases.some(canvas => canvas.width === 126)).toBe(false);
+});
+
+test('moving ember pixels are local to the masked fire sprite and disappear when motion is disabled', () => {
+    const {pass, target} = setup(), flame = {...source, animation: 'fire'};
+    const mask = jest.fn();
+    const draw = emberTime => pass.draw(target.getContext(), [flame, source], {...view, mask, emberTime});
+    draw(100);
+    const ink = mask.mock.calls[0][0].fillRect;
+    const first = ink.mock.calls.slice();
+    expect(first.length).toBeGreaterThan(0);
+    expect(ink.mock.invocationCallOrder.at(-1)).toBeLessThan(mask.mock.invocationCallOrder[0]);
+    for (const [x, y, w, h] of first) {
+        expect(x >= 0 && x + w <= 36 && y >= 0 && y + h <= 36).toBe(true);
+    }
+    ink.mockClear();
+    draw(800);
+    expect(ink.mock.calls).not.toEqual(first);
+    ink.mockClear();
+    draw(null);
+    expect(ink).not.toHaveBeenCalled();
 });

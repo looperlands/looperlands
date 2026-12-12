@@ -7,6 +7,7 @@
     const tile = 16;
     const maxScenerySize = 12;
     const actorMirror = {width:64, height:14};
+    const mobWaterPoses = ['wade', 'surface', 'airborne'];
     const currents = {east: [1, 0], west: [-1, 0], north: [0, -1], south: [0, 1]};
     function validate(areas, map) {
         const fail = message => { throw Object.assign(new Error(message), {status: 400}); };
@@ -139,8 +140,28 @@
         }
     }
 
+    // Measure the standing frame, so neither attack frames nor gear can move
+    // the waterline. The renderer and the mob editor use the same source pixels.
+    function standingWaist(canvas, sprite, groundOffset = 0) {
+        const {image, animationData, width, height, sourceScale = 1, offsetY} = sprite;
+        if (!image || !animationData?.idle_down) return 10;
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d', {willReadFrequently:true});
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(image, 0, animationData.idle_down.row * height * sourceScale,
+            width * sourceScale, height * sourceScale, 0, 0, width, height);
+        const rgba = ctx.getImageData(0,0,width,height).data;
+        let top = height, bottom = -1;
+        for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+            if (rgba[(y * width + x) * 4 + 3] < 32) continue;
+            top = Math.min(top, y); bottom = y; break;
+        }
+        return bottom > top ? Math.max(0, 15 - offsetY - groundOffset - (top + bottom + 1) / 2) : 10;
+    }
+
     // All equipped layers share the standing foot anchor, including flipped facing and recoil.
-    function immerse(actor, depth, scale, bob, waistDrop = 10) {
+    function immerse(actor, depth, scale, bob, waistDrop = 10, submerged) {
         const sign = actor.scaleY === -1 ? -1 : 1;
         const line = (actor.waterY - actor.translateY / scale) * scale * sign;
         const sink = Math.round(waistDrop * depth + bob) * scale * sign;
@@ -151,6 +172,8 @@
             part.dy += sink;
             const top = sign === 1 ? 0 : Math.max(0, line - part.dy);
             const end = sign === 1 ? Math.min(part.dH, line - part.dy) : part.dH;
+            // Preserve the uncut sprite for the refracted view below the same waterline.
+            if (submerged) submerged.push({...part});
             if (end <= top || part.dH <= 0) return false;
             const ratio = part.sH / part.dH;
             part.dy += top;
@@ -160,5 +183,5 @@
             return true;
         });
     }
-    return {tile, maxScenerySize, actorMirror, currents, validate, bankRow, shore, topTile, oceanRows, Field, immerse};
+    return {tile, maxScenerySize, actorMirror, mobWaterPoses, currents, validate, bankRow, shore, topTile, oceanRows, Field, standingWaist, immerse};
 }));

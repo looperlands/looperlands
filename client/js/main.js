@@ -292,22 +292,65 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
                 app.settings.setEmissiveGlowPreview(glowMode === '1');
             }
             const proxyMode = preview.get('shadowProxies');
-            const inspectShadows = proxyMode === '1' || proxyMode === '0';
-            if (preview.get('previewClock') === '1' || inspectShadows) {
+            const living = preview.has('living') && preview.get('previewClock') === '1';
+            const inspectShadows = !living && (proxyMode === '1' || proxyMode === '0');
+            if (living) {
+                require(['living-world'], function (showcase) {showcase.start(game, preview);});
+            } else if (preview.get('previewClock') === '1' || inspectShadows) {
                 const controls = document.getElementById('shadow-preview');
                 const clock = document.getElementById('shadow-preview-clock');
                 const slider = document.getElementById('shadow-preview-time');
                 const resume = document.getElementById('shadow-preview-live');
                 const weather = document.getElementById('shadow-preview-weather');
                 const preset = preview.get('weather');
+                const backend = document.getElementById('renderer-preview');
+                const moonwave = document.getElementById('moonwave-preview');
+                // A cast temporarily takes priority over continuous materials such as lava.
+                game.renderer.registerExtension('moonwave-worker.js');
+                let playtest;
+                if (preview.get('previewClock') === '1') {
+                    require(['living-world'], function (world) {
+                        playtest = world.playtest(game, controls);
+                    });
+                }
+                let clearWave;
+                moonwave.onclick = event => {
+                    if (event.detail) moonwave.blur();
+                    if (!game.started || !game.player || game.renderer.inspectShadowProxies) return;
+                    const duration = 3400;
+                    game.renderer.setExtensionData('moonwave', {
+                        x: game.player.x + 8, y: game.player.y + 14, mapId: game.map.mapId,
+                        start: game.currentTime, duration
+                    });
+                    clearTimeout(clearWave);
+                    clearWave = setTimeout(() => game.renderer.setExtensionData('moonwave', null), duration);
+                };
+                const mode = preview.get('renderer');
+                if (mode === 'canvas' || mode === 'webgl2') game.renderer.previewEnhancedLighting = mode === 'webgl2';
+                game.renderer.worker.addEventListener('message', ({data}) => {
+                    if (data.type !== 'renderBackend') return;
+                    backend.hidden = false;
+                    moonwave.hidden = data.backend !== 'webgl2';
+                    backend.disabled = data.unavailable;
+                    backend.title = data.unavailable ? 'WebGL2 unavailable' : 'Switch between enhanced lighting and Canvas';
+                    backend.textContent = data.backend === 'webgl2' ? 'WebGL2' : 'Canvas';
+                    backend.onclick = event => {
+                        game.renderer.previewEnhancedLighting = data.backend !== 'webgl2';
+                        if (event.detail) backend.blur();
+                    };
+                });
                 if (preset && Array.from(weather.options).some(option => option.value === preset)) weather.value = preset;
                 game.localPreviewWeather = weather.value;
-                weather.onchange = () => {game.localPreviewWeather = weather.value;};
+                weather.onchange = () => {
+                    game.localPreviewWeather = weather.value;
+                    playtest?.refresh();
+                };
                 controls.classList.add('active');
                 for (const type of ['click', 'mousemove', 'touchstart', 'keydown']) {
                     controls.addEventListener(type, event => event.stopPropagation());
                 }
                 app.onClockDisplay = (minute, time) => {
+                    playtest?.refresh();
                     clock.hidden = !game.localWorldTimeOverride;
                     slider.value = minute;
                     slider.setAttribute('aria-valuetext', time);
@@ -328,6 +371,7 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
                 game.renderer.inspectShadowProxies = proxyMode === '1';
                 const updateButton = () => {
                     toggle.textContent = game.renderer.inspectShadowProxies ? 'Show cast shadows' : 'Show shadow proxies';
+                    document.getElementById('moonwave-preview').disabled = game.renderer.inspectShadowProxies;
                 };
                 game.renderer.worker.addEventListener('message', ({data}) => {
                     if (data.type !== 'shadowProxyAtlas') return;

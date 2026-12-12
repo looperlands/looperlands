@@ -72,6 +72,23 @@ test('a tall body casts onto lower receivers and the filtered result stays fixed
     expect(mask(scene, 120, 20, 110, 5, 1).some(Boolean)).toBe(false);
 });
 
+test('overlapping branches keep the highest surface and leave gaps open in mirrored crowns', () => {
+    const scene = field(48, 36);
+    const levels = [];
+    const branch = (y, depth) => ({x: 0, y, depth, width: 1});
+    levels[10] = [branch(3, 2), branch(10, 2)];
+    levels[9] = [branch(4, 7)];
+    levels[8] = [branch(2, 6), branch(15, 1)];
+    const stamp = {width: 3, elevated: {levels, minZ: 8, top: 2, bottom: 16}};
+    scene.raised = [false, true].map((flip, i) => ({stamp, x: 8 + 14 * i, y: 6, flip}));
+    const heights = shade(scene, 4, 4, {width: 36, height: 28}, {x: 0, y: 0, strength: 1}, undefined,
+        {shadowMask: ({raised}) => raised.heights});
+    const column = x => Array.from(heights.slice(x * scene.height + 8, x * scene.height + 23));
+    expect(column(8)).toEqual([8, 10, 10, 10, 9, 9, 9, 9, 10, 10, 10, 0, 0, 8, 8]);
+    expect(column(24)).toEqual(column(8));
+    expect(column(22).every(height => height === 0)).toBe(true);
+});
+
 test.each([-1.5, 1.5])('light at x=%d travels below a raised board while hitting its posts', x => {
     // A plank spans three tiles, with an eight-pixel opening between the plank and earth.
     const atlas = {width: 48, height: 16, data: new Uint8Array(48 * 16 * 4)};

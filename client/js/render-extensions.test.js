@@ -100,3 +100,34 @@ test('emission painters are lazy, isolated, and do not affect other scene extens
     expect(context.restore).toHaveBeenCalledTimes(1);
     expect(registry.backgroundEmission({mist:{}}, {cameraX:0})).toHaveLength(0);
 });
+
+test('Moonwave keeps its map origin as the camera moves, expires and respects reduced motion', () => {
+    const registry = createRegistry();
+    const wave = require('./moonwave-worker');
+    registry.register('moonwave', wave);
+    const data = {moonwave: {x: 120, y: 80, start: 1000, duration: 3400, mapId: 'main', shader: 'ignored'}};
+    const view = {healthTime: 2700, cameraX: 20.25, cameraY: 10.75, scale: 3};
+    const sample = overrides => registry.material(data, {...view, ...overrides}, 'main');
+    expect(sample()).toEqual({shader: wave.shader, values: [100, 69, .5, 1]});
+    expect(sample({cameraX: 60, scale: 2}).values).toEqual([60, 69, .5, 1]);
+    expect(sample({reducedMotion: true}).values).toEqual([100, 69, 0, 1]);
+    expect(sample({reducedMotion: true, healthTime: 4300}).values).toEqual([100, 69, 0, 1]);
+    expect(sample({healthTime: 4400})).toBeUndefined();
+    expect(registry.material(data, view, 'm88n')).toBeUndefined();
+    expect(registry.material({}, view, 'main')).toBeUndefined();
+});
+
+test('world materials skip invalid or failed samples and allow the next active material', () => {
+    const registry = createRegistry();
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const material = {layer: 'material', shader: 'local', sample: () => [0, 1, 2, 3]};
+    expect(() => registry.register('missing', {...material, shader: null})).toThrow();
+    registry.register('broken', {...material, sample() {throw new Error('test');}});
+    registry.register('invalid', {...material, sample: () => [NaN, 1, 2, 3]});
+    registry.register('valid', material);
+    const sample = () => registry.material({broken: true, invalid: true, valid: true}, {});
+    expect(sample().values).toEqual([0, 1, 2, 3]);
+    expect(sample().values).toEqual([0, 1, 2, 3]);
+    expect(log).toHaveBeenCalledTimes(1);
+    log.mockRestore();
+});
