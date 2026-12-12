@@ -1,19 +1,31 @@
+# syntax=docker/dockerfile:1.19
 # The full Node image already includes the toolchain for native npm modules.
-FROM node:24.22.1-bookworm
+FROM node:24.22.1-bookworm AS dependencies
 ENV NEW_RELIC_NO_CONFIG_FILE=true
 EXPOSE 443
 EXPOSE 8000
 ENV NODE_ENV=production
-
-COPY . /opt/app
 WORKDIR /opt/app
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --include=dev
+
+FROM dependencies AS build
+COPY --exclude=tools/maps/tmx . .
 COPY shared/js/gametypes.js client/js/gametypes.js
-RUN npm ci --include=dev
 RUN node bin/build-mapmaker-content.js
 WORKDIR /opt/app/bin
 RUN ./build.sh
-WORKDIR /opt/app
-RUN npm prune --omit=dev
+
+FROM dependencies AS production
+RUN --mount=type=cache,target=/root/.npm npm prune --omit=dev
+# Keep source and compiled media independently reusable across code-only releases.
+COPY --link --from=build /opt/app/client/audio/ client/audio/
+COPY --link --from=build /opt/app/client/img/ client/img/
+COPY --link --from=build /opt/app/client-build/audio/ client-build/audio/
+COPY --link --from=build /opt/app/client-build/img/ client-build/img/
+COPY --from=build --exclude=node_modules \
+    --exclude=client/audio --exclude=client/img \
+    --exclude=client-build/audio --exclude=client-build/img /opt/app/ ./
 ARG GAME_RELEASE_ID=0000000000000000000000000000000000000000
 RUN node bin/live-update-artifact.js manifest "$GAME_RELEASE_ID"
 ENV LIVE_UPDATES_ENABLED=1
