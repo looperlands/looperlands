@@ -43,6 +43,13 @@ server.app.get([page, ...Object.keys(midway), '/penguin-glide', '/pocket-pool', 
         });
         const session = await response.json();
         if (!response.ok) return res.status(response.status).type('text').send(session.error);
+        if (midway[req.path]) {
+            // Leave the playfield clear of the local lighting inspector.
+            const url = new URL(session.url, base);
+            url.searchParams.delete('previewClock');
+            url.searchParams.delete('shadowProxies');
+            return res.set('Cache-Control', 'no-store').redirect(303, url.pathname + url.search);
+        }
         res.set('Cache-Control', 'no-store').redirect(303, session.url);
     } catch (error) {
         res.status(503).type('text').send(error.message);

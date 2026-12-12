@@ -79,6 +79,7 @@ define(['../../shared/js/midway-duckshot', 'midway-pixels'], function (
     function focus(ctx, state, {x, y}) {
         const left = state.nextSnap - state.tick;
         const inFrame = state.ducks.some(duck => (duck.x - x) ** 2 + (duck.y - y) ** 2 <= radius ** 2);
+        const color = left > 0 ? (state.photo.duck ? mint : coral) : inFrame ? mint : cream;
         const size = left > 0 ? 11 : radius;
         for (const side of [-1, 1]) {
             for (const top of [-1, 1]) {
@@ -86,7 +87,7 @@ define(['../../shared/js/midway-duckshot', 'midway-pixels'], function (
                 ctx.fillStyle = ink;
                 ctx.fillRect(px + side, py + top, -side * 9, -top * 4);
                 ctx.fillRect(px + side, py + top, -side * 4, -top * 9);
-                ctx.fillStyle = left > 0 ? coral : inFrame ? mint : cream;
+                ctx.fillStyle = color;
                 ctx.fillRect(px, py, -side * 7, -top * 2);
                 ctx.fillRect(px, py, -side * 2, -top * 7);
             }
@@ -99,21 +100,13 @@ define(['../../shared/js/midway-duckshot', 'midway-pixels'], function (
             const duration = state.photo.delay;
             ctx.fillStyle = ink;
             ctx.fillRect(x - 11, y + 15, 22, 4);
-            ctx.fillStyle = mint;
+            ctx.fillStyle = color;
             ctx.fillRect(x - 10, y + 16, Math.round(20 * (1 - left / duration)), 2);
         }
     }
 
-    function capture(ctx, state, helpers, atlas) {
-        const {photo} = state;
-        if (!photo) return;
-        const age = state.tick - photo.tick;
-        if (!photo.award) {
-            led(ctx, atlas, 'MISS', 34, 163, true);
-            return;
-        }
-        // Keep the new photo clear of the flock and the player's next focus point.
-        const x = 34, y = 158 + (helpers.reduced ? 0 : Math.max(0, 6 - age));
+    function printPhoto(ctx, helpers, photo, age) {
+        const x = 34, y = 158 + (helpers.reduced ? 0 : Math.max(0, 14 - age) * 2);
         ctx.fillStyle = ink;
         ctx.fillRect(x - 19, y - 15, 38, 35);
         ctx.fillStyle = photo.duck.gold ? gold : cream;
@@ -122,26 +115,60 @@ define(['../../shared/js/midway-duckshot', 'midway-pixels'], function (
         ctx.fillRect(x - 16, y - 12, 32, 24);
         duckSprite(ctx, helpers, photo.duck, x, y, 0);
         if (photo.centered) star(ctx, x + 15, y - 10, 4, cream);
-        led(ctx, atlas, '+' + photo.award, x, y + 11, true);
-        if (helpers.reduced || age > 7) return;
-        for (const sign of [-1, 1]) {
-            star(ctx, photo.x + sign * (7 + age * 2), photo.y - age, 2, cream);
-            star(ctx, photo.x + sign * (4 + age), photo.y + age * 2, 1, gold);
+    }
+
+    function capture(ctx, state, helpers, atlas) {
+        const {photo} = state;
+        if (!photo) return;
+        const {duck, award} = photo;
+        const age = state.tick - photo.tick;
+        // Anchor feedback at the exposure, even as the player aims at the next duck.
+        const {x, y} = duck || photo;
+        if (age <= 12) {
+            const strip = helpers.image(duck ? 'duckshot-hit.png' : 'duckshot-miss.png');
+            const frame = helpers.reduced ? 1 : Math.floor((age - 1) / 2);
+            if (duck && age <= 8) {
+                // Briefly freeze the photographed pose, then shrink it into the burst.
+                const scale = helpers.reduced ? 1 : Math.min(1, (9 - age) / 4);
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.scale(scale, scale);
+                duckSprite(ctx, helpers, duck, 0, 0, helpers.reduced ? 0 : Math.floor((duck.flutter + photo.tick) / 3) % 4);
+                ctx.restore();
+            }
+            if (strip) ctx.drawImage(strip, frame * 49, 0, 48, 48, x - 24, y - 24, 48, 48);
         }
+        const label = duck ? 'HIT +' + award : 'MISS';
+        const half = label.length * 3 + 4;
+        const cx = Math.max(half + 1, Math.min(width - half - 1, x));
+        const lift = helpers.reduced ? 0 : Math.min(8, Math.floor(age / 2));
+        const cy = y < 46 ? y + 30 + lift : y - 30 - lift;
+        ctx.fillStyle = ink;
+        ctx.fillRect(cx - half - 1, cy - 8, half * 2 + 2, 17);
+        ctx.fillStyle = duck ? (duck.gold ? gold : mint) : coral;
+        ctx.fillRect(cx - half, cy - 7, half * 2, 15);
+        ctx.fillStyle = ink;
+        ctx.fillRect(cx - half + 2, cy - 5, half * 2 - 4, 11);
+        led(ctx, atlas, label, cx, cy - 3);
     }
 
     function draw(ctx, state, helpers) {
         const atlas = helpers.image('midway-led.png');
+        if (state.tick === 0) {
+            helpers.image('duckshot-hit.png');
+            helpers.image('duckshot-miss.png');
+        }
         const aim = (!helpers.spectator && cursors.get(state)) || state.aim;
         marsh(ctx, state.tick, helpers);
         photographer(ctx, state, helpers, aim);
-        capture(ctx, state, helpers, atlas);
+        if (state.photo?.duck) printPhoto(ctx, helpers, state.photo, state.tick - state.photo.tick);
         flock(ctx, state, helpers);
         led(ctx, atlas, 'SNAPS ' + state.photos, 34, 185, true);
         led(ctx, atlas, 'COMBO X' + Math.max(1, state.combo), 286, 185, true);
         ctx.fillStyle = state.tick > maxTicks - 150 ? coral : gold;
         ctx.fillRect(0, 0, Math.ceil(width * (1 - state.tick / maxTicks)), 2);
         focus(ctx, state, aim);
+        capture(ctx, state, helpers, atlas);
     }
 
     function status(state) {

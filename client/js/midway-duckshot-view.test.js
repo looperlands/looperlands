@@ -55,3 +55,38 @@ test('local and spectator views draw the Looper, ducks and captures without chan
     while (!state.over) rules.step(state, []);
     expect(view.status(state)).toBe('FLIGHT 3/3 · 0s');
 });
+
+test.each(['hit', 'miss'])('the %s animation stays on the exposure as the pointer moves away', result => {
+    const hit = result === 'hit';
+    const ctx = {drawImage: jest.fn(), fillRect: jest.fn(), save() {}, restore() {}, translate() {}, scale() {}};
+    const led = jest.fn();
+    const camera = load('midway-duckshot-view', rules, {...load('midway-pixels'), led});
+    const helpers = {image: file => file, avatar() {}};
+    const state = rules.create(12);
+    const {x, y} = hit ? state.ducks[0] : {x: 2, y: 1};
+    rules.step(state, [[0, hit ? x + 12 : x, y]]);
+    camera.input(state, {type: 'pointermove', x: 200, y: 135});
+    const file = 'duckshot-' + result + '.png';
+    const frames = () => ctx.drawImage.mock.calls.filter(([name]) => name === file);
+    for (let age = 1; age <= 13; age++) {
+        camera.draw(ctx, state, helpers);
+        rules.step(state, []);
+    }
+    expect(frames().map(([, u]) => u)).toEqual([0, 0, 49, 49, 98, 98, 147, 147, 196, 196, 245, 245]);
+    expect(frames()[0].slice(5)).toEqual([x - 24, y - 24, 48, 48]);
+    const labels = led.mock.calls.filter(([, , text]) => text === (hit ? 'HIT +100' : 'MISS'));
+    expect(labels).toHaveLength(13);
+    for (const [, , text, cx, cy] of labels) {
+        expect(cx).toBeGreaterThanOrEqual(text.length * 3);
+        expect(cx).toBeLessThan(100);
+        expect(cy).toBeGreaterThan(0);
+    }
+    ctx.drawImage.mockClear();
+    const replay = rules.create(12);
+    rules.step(replay, [[0, x, y]]);
+    for (let i = 0; i < 8; i++) {
+        camera.draw(ctx, replay, {...helpers, spectator: true, reduced: true});
+        rules.step(replay, []);
+    }
+    expect(frames().map(([, u]) => u)).toEqual(Array(8).fill(49));
+});
