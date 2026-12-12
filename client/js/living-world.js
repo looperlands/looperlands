@@ -113,7 +113,6 @@ define(['living-world-presets'], function (locations) {
             showFrameRate(renderer.worker, panel.querySelector('header'));
         }
         panel.append(controls);
-        renderer.registerExtension('living-world-worker.js');
         // Keep the user's mix across an A/B comparison without writing any game preferences.
         const enabled = new Map(), buttons = new Map();
         enabled.set('windows', Boolean(showcase) || settings.getEmissiveGlowEnabled());
@@ -138,11 +137,7 @@ define(['living-world-presets'], function (locations) {
             }
             // Extra reflections are painted at the cottage. Elsewhere only toggle the map's own lights.
             if (current.id !== 'stormy-town') delete state.windows;
-            const data = active ? {...state, mapId: current.mapId, sceneId: current.sceneId} : null;
-            renderer.setExtensionData('living-ground', state.foliage || state.puddles ? data : null);
-            const air = state.rays || state.fireflies || state.embers || state.windows || state.lightning || state.rain || state.splashes;
-            renderer.setExtensionData('living-air', air ? data : null);
-            renderer.setExtensionData('living-magma', state.heat || state.currents ? data : null);
+            game.worldFx.livingWorld.preview(renderer, {...state, mapId: current.mapId, sceneId: current.sceneId});
         }
         compare.onclick = () => {
             if (![...buttons.keys()].some(key => enabled.get(key))) {

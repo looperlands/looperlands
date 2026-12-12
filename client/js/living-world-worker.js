@@ -1,4 +1,4 @@
-// Living World preview passes. Positions and distances use native art pixels.
+// Living World passes. Positions and distances use native art pixels.
 (function (root) {
     const {sin, cos, round, floor} = Math;
     const seed = (x, y) => (Math.imul(x + 37, 73856093) ^ Math.imul(y + 17, 19349663)) >>> 0;
@@ -175,9 +175,17 @@
         }
     }
 
+    function wetGround(state, view) {
+        return state.puddles && (!state.followWeather || view.rain > 0);
+    }
+
+    function windowsLit(state, view) {
+        return state.windows && view.emissiveGlow !== false && view.lightIntensity < .8;
+    }
+
     function puddleEmission(state, view) {
-        if (!state.puddles || !inScene(state, view)) return;
-        const reflected = state.windows && view.lightIntensity < .8 &&
+        if (!wetGround(state, view) || !inScene(state, view)) return;
+        const reflected = windowsLit(state, view) &&
             cottage.x + cottage.rx >= view.cameraX && cottage.x - cottage.rx < view.cameraX + view.viewportWidth &&
             cottage.y + cottage.ry >= view.cameraY && cottage.y - cottage.ry < view.cameraY + view.viewportHeight;
         // Reuse the game's distance-based step events, including its movement and teleport checks.
@@ -204,7 +212,7 @@
                 ctx.fillRect(x - r, y + 1, r * 2, 1);
             });
         }
-        if (state.windows && view.lightIntensity < .8) {
+        if (windowsLit(state, view)) {
             for (const [x, y] of panes) glow(ctx, x, y, 29, '#ff9a3399');
         }
         if (state.lightning && (view.rain || state.rain !== undefined) && !view.reducedMotion) {
@@ -232,14 +240,15 @@
         worldSpace(ctx, view);
         const t = seconds(view);
         if (state.foliage) foliage(ctx, view, t);
-        if (state.puddles) puddles(ctx, view, t, state.rain ?? (state.splashes && view.rain));
+        if (wetGround(state, view)) puddles(ctx, view, t, state.rain ?? (state.splashes && view.rain));
     }});
     registry.register('living-air', {layer: 'foreground', draw(ctx, state, view) {
         if (!inScene(state, view)) return;
         const t = seconds(view);
-        if (state.rays && view.lightIntensity > .45 && !view.rain) {
+        if (state.rays && view.lightIntensity > .45 && view.clearSky > 0) {
             if (!root.SceneWeather) importScripts('weather-worker.js');
-            root.SceneWeather.sunbeams(ctx, view, t, 1);
+            const daylight = Math.min(1, (view.lightIntensity - .45) * 4);
+            root.SceneWeather.sunbeams(ctx, view, t, view.clearSky * daylight);
         }
         worldSpace(ctx, view);
         if (state.fireflies || state.embers) sparks(ctx, view, t, state.embers);

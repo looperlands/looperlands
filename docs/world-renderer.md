@@ -53,6 +53,10 @@ Both playtests show **FPS** in the top bar. The worker counts completed world dr
 
 ## Living World
 
+All four locations are active during ordinary play on Main. The effects follow the scene in view and the world clock. Forest adds shafts in clear daylight and uses the weather system's own rays during sunny spells. Town puddles, footstep splashes and lightning follow rain. Cottage light follows the time of day and the glow setting. Lava Falls uses the WebGL2 material when available. Crystal Beach uses the shared water painter, which also handles water on other maps.
+
+The scene picker, individual switches, time and weather overrides and FPS counter are local playtest controls. To check regular play on the local server, start a session and keep only the `sessionId` query parameter in the game URL. Visit the cottage at night in both rain and dry weather and check that puddles only appear in the rain.
+
 ![Four gameplay views showing shafts of light in the forest, the beach surf, lava currents and the town at night](living-world.webp)
 
 After building the client, run `PARALLAX_PREVIEW_PORT=8141 node bin/local-parallax-preview.js` and open [Living World](http://127.0.0.1:8141/living/). Each location opens a fresh local session. Use the bottom row to mix effects. The top FX button temporarily bypasses the mix for comparison with the underlying game. Saved graphics settings stay intact.
@@ -80,7 +84,7 @@ Automatic throws work on dry ground within three tiles of mapped water. They pau
 
 Window textures brighten progressively at dusk. The glow pass applies the extra light before the foreground mask. The WebGL2 compositor uses a dimmer, less blue moonlight tint on unlit terrain and edges. Compare [the cottage](http://127.0.0.1:8141/parallax/play/glow) with Stormy Town, then move the clock to noon to check the falloff.
 
-The shared preview presets hold the spawn coordinates, scene IDs and available switches. The worker draws local scenery on the ground and foreground layers and applies the lava material before labels. The regular parallax preview and Moonwave controls remain available at [the preview index](http://127.0.0.1:8141/parallax/).
+Gameplay and the preview use the scene IDs in `living-world-presets.js`. `LivingWorldEffects` selects the worker passes for the viewed scene and lets the local controls override that selection. The worker draws scenery on the ground and foreground layers and applies the lava material before labels. The parallax preview and Moonwave controls remain available at [the preview index](http://127.0.0.1:8141/parallax/).
 
 ## Local comparison
 

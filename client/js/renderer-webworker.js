@@ -756,7 +756,11 @@ function prepareEnvironment(frame, packet) {
         ? previewWeatherScene(christmasScene, packet.previewWeather)
         : previewWeatherScene(activeScene, packet.previewWeather, packet.extensions?.['seasonal-foreground']?.weather);
     frameWeather = sampleSceneWeather(frameWeatherScene, view, clock, packet.mapId, lightOptions);
-    if (view) view.rain = frameWeather?.rain || 0;
+    if (view) {
+        view.rain = frameWeather?.rain || 0;
+        view.clearSky = frameWeather?.clearSky ?? 1;
+        view.emissiveGlow = lightOptions?.emissiveGlow !== false;
+    }
     const cloudy = frameWeather && (frameWeather.cloudy || frameWeather.rain);
     if (cloudy && !self.SceneEnvironment) importScripts('sceneenvironment.js');
     const outdoorClouds = cloudy && boundedScene(frameWeatherScene) && self.SceneEnvironment.outdoors(frameWeatherScene);

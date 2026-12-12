@@ -11,7 +11,7 @@
     const clamp = value => Math.max(0, Math.min(1, value));
     const smooth = value => {value = clamp(value); return value * value * (3 - 2 * value);};
     function sample(config, milliseconds, daylight = 1) {
-        const result = {rain: 0, snow: 0, sunrays: 0, cloudy: 0, wind: config?.wind || 0, darkness: 0};
+        const result = {clearSky: 0, rain: 0, snow: 0, sunrays: 0, cloudy: 0, wind: config?.wind || 0, darkness: 0};
         if (!config) return result;
         let phases = [{type: config.type, intensity: config.intensity, weight: 1}];
         if (config.mode === 'cycle' && config.sequence?.length) {
@@ -21,7 +21,14 @@
             const blend = smooth(seconds / config.transition);
             phases = [{...sequence[mod(index - 1, sequence.length)], weight: 1 - blend}, {...sequence[index], weight: blend}];
         }
-        for (const phase of phases) if (phase.type === 'rain' || phase.type === 'snow' || phase.type === 'sunrays' || phase.type === 'cloudy') result[phase.type] += clamp(phase.intensity) * phase.weight;
+        for (const phase of phases) {
+            // Clear phases have zero precipitation intensity. Keep their blend
+            // weight so scenery can fade out as the next weather fades in.
+            if (phase.type === 'clear') result.clearSky += phase.weight;
+            else if (phase.type === 'rain' || phase.type === 'snow' || phase.type === 'sunrays' || phase.type === 'cloudy') {
+                result[phase.type] += clamp(phase.intensity) * phase.weight;
+            }
+        }
         result.sunrays *= clamp(daylight);
         result.darkness = result.rain * .13 + result.cloudy * .08;
         const night = Number.isFinite(config.nightOpacity) ? clamp(config.nightOpacity) : .45;

@@ -45,15 +45,17 @@ test('a stale forest packet cannot put shafts on another map or over night light
     worker('living-world-worker', {RendererExtensions: registry, SceneWeather: {sunbeams}});
     const ctx = {save() {}, restore() {}, translate() {}, scale() {}};
     const data = {'living-air': {mapId: 'main', sceneId: 628, rays: true}};
-    const draw = change => registry.draw('foreground', ctx, data, {mapId: 'main', sceneId: '628', lightIntensity: .8, ...change});
+    const draw = change => registry.draw('foreground', ctx, data, {mapId: 'main', sceneId: '628', lightIntensity: .8, clearSky: 1, ...change});
     draw({mapId: 'other'});
     draw({sceneId: '624'});
     draw({lightIntensity: .2});
-    draw({rain: .8});
+    draw({clearSky: 0});
     draw({ambienceEnabled: false});
     expect(sunbeams).not.toHaveBeenCalled();
     draw({});
     expect(sunbeams).toHaveBeenCalledTimes(1);
+    draw({clearSky: .25});
+    expect(sunbeams.mock.calls.at(-1)[3]).toBeCloseTo(.25);
 });
 
 test('showcase coordinates stay in their intended world and the first beach throw reaches swimmable ocean', () => {
@@ -171,6 +173,21 @@ test('refraction retains lower pixels before immersion clips the visible body an
     Water.immerse(actor, 1, 1, 0, 10, uncut);
     expect(uncut).toEqual([{spriteName: 'skin', dy: -2, dH: 32, sy: 0, sH: 64}]);
     expect(body).toMatchObject({dy: -2, dH: 17, sH: 34});
+});
+
+test('ordinary town follows the rain cycle, the light setting and the actual time of day', () => {
+    const registry = createRegistry();
+    worker('living-world-worker', {RendererExtensions: registry});
+    const town = {mapId: 'main', sceneId: 624, windows: true, puddles: true, followWeather: true};
+    const view = {mapId: 'main', sceneId: '624', lightIntensity: .3, cameraX: 880, cameraY: 3500,
+        viewportWidth: 320, viewportHeight: 180, rain: .4};
+    const emissions = changes => registry.groundEmission({'living-ground': town}, {...view, ...changes});
+    const footsteps = [{x: 1008, y: 3598, progress: .24}];
+    expect(emissions({rain: 0, footsteps})).toHaveLength(0);
+    expect(emissions({})).toHaveLength(1);
+    expect(emissions({lightIntensity: 1})).toHaveLength(0);
+    expect(emissions({emissiveGlow: false})).toHaveLength(0);
+    expect(emissions({emissiveGlow: false, footsteps})).toHaveLength(1);
 });
 
 test('wet footsteps splash at the point of contact and fade as the player crosses the puddle', () => {
