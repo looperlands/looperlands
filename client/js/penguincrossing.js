@@ -251,6 +251,7 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
                 this.status('Blocked. Try another direction.');
                 return;
             }
+            if (this.game.arcadeSession === this) this.game.emitCabinetCue?.('penguinglide', 'button', 1);
             // The direction button becomes disabled during the glide. Keep keyboard input inside the maze.
             this.surface.focus({preventScroll: true});
             this.swipe = null;

@@ -1,5 +1,5 @@
 
-define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', 'bowling-clatter'], function (Area, MusicPlayer, AmbientConfig, Soundscape, FishingSounds, bowlingClatter) {
+define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', 'bowling-clatter', '../../shared/js/cabinet-cues'], function (Area, MusicPlayer, AmbientConfig, Soundscape, FishingSounds, bowlingClatter, CabinetCues) {
 
     // At full sliders, reproduce the reference mix without changing spatial attenuation.
     const BASE_MIX = Object.freeze({music: .13, sound: .09, ambient: .88});
@@ -181,11 +181,12 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
             const g = this.game, map = g.map, player = g.player;
             if (!source || !this.enabled || !this.volumes.sound || !g.started || g.isStopped || g.disconnected ||
                 g.minigameLoaded || !player || player.isDead || map?.mapId !== 'duckville') return null;
-            if (map.getCurrentScene) {
-                const room = map.getCurrentScene({gridX: Math.floor(source.x), gridY: Math.floor(source.y)});
-                if (!room || map.getCurrentScene(player) !== room) return null;
-            }
-            return AmbientConfig.spatial(source, this.listenerPosition());
+            const position = AmbientConfig.spatial(source, this.listenerPosition());
+            if (!map.getCurrentScene) return position;
+            const room = map.getCurrentScene({gridX: Math.floor(source.x), gridY: Math.floor(source.y)});
+            if (!CabinetCues.sameAudioScene('bowling', room, map.getCurrentScene(player))) return null;
+            // Keep the lane audible at the other end of the arcade while retaining pan.
+            return {...position, gain: Math.max(position.gain, .24)};
         },
 
         playBowlingSpectator: function (event) {

@@ -133,6 +133,14 @@ function randBonusDelay() {
   const playKeys = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight", "Space"]);
   const firing = () => held.has("Space") || held.has("TouchFire");
 
+  function pressPlayControl(key) {
+    if (running && !held.has(key)) {
+      const fire = key === "Space" || key === "TouchFire";
+      window.LooperArcadeGuest.send('cabinet-cue', {cue:'button', level:fire ? 3 : 1});
+    }
+    held.add(key);
+  }
+
   // ---------- Mobile Arcade Controls ----------
   const mobileLeftBtn = document.getElementById("mobileLeftBtn");
   const mobileRightBtn = document.getElementById("mobileRightBtn");
@@ -143,7 +151,7 @@ function randBonusDelay() {
 
     const press = (event) => {
       event.preventDefault();
-      held.add(keyName);
+      pressPlayControl(keyName);
     };
 
     const release = (event) => {
@@ -625,13 +633,13 @@ function hideLeaderboard() {
   window.addEventListener("keydown", e=>{
     const typingField = e.target && (
       e.target.tagName === "INPUT" ||
-      e.target.tagName === "TEXTAREA"
+      e.target.tagName === "TEXTAREA" || e.target.isContentEditable
     );
 
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!typingField && (running || gameOver) && playKeys.has(e.code)) {
       if (gameOver && e.code === "Space" && e.target?.tagName === "BUTTON") return;
-      held.add(e.code);
+      if (!e.repeat) pressPlayControl(e.code);
       e.preventDefault();
     }
     if (e.code==="Enter" && e.target?.tagName !== "BUTTON") {

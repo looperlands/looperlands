@@ -10195,9 +10195,14 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             emitCabinetCue(cabinet, type, level = 2) {
                 const trigger = this.player?.triggerArea;
-                if (trigger?.minigame === cabinet && Number.isSafeInteger(trigger.id)) {
-                    this.client?.sendMessage([Types.Messages.CABINET_CUE, trigger.id, type, level]);
+                if (trigger?.minigame !== cabinet || !Number.isSafeInteger(trigger.id)) return;
+                if (type === 'button') {
+                    if (!this.arcadeSession || !this.minigameLoaded) return;
+                    const now = performance.now();
+                    if (now < (this.nextCabinetButtonAt ?? 0)) return;
+                    this.nextCabinetButtonAt = now + CabinetAudio.buttonInterval;
                 }
+                this.client?.sendMessage([Types.Messages.CABINET_CUE, trigger.id, type, level]);
             },
 
             openUfoChase(options) {

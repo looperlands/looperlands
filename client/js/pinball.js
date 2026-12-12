@@ -222,7 +222,11 @@ define(['pinball-engine', 'pinball-tables', 'pinball-view', 'pinball-audio', '..
                 if (this.engine.phase === 'over' || this.inputs.has(source)) return;
                 const alreadyHeld = [...this.inputs.values()].includes(action);
                 this.inputs.set(source, action);
-                if (!alreadyHeld) this.setHeld(action, true);
+                if (alreadyHeld) return;
+                this.setHeld(action, true);
+                if (this.game.arcadeSession === this && (action !== 'launch' || this.engine.phase === 'ready')) {
+                    this.game.emitCabinetCue?.(this.table.id, 'button', action === 'launch' ? 3 : 2);
+                }
             }
 
             release(source, cancelled = false) {

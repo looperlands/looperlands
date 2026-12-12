@@ -3,6 +3,7 @@ const {randomUUID} = require('node:crypto');
 const TableChat = require('./tablechat');
 const Rules = require('../../client/apps/bowling/rules');
 const Types = require('../../shared/js/gametypes');
+const {sameAudioScene} = require('../../shared/js/cabinet-cues');
 const {bowlingBoard} = require('../js/minigameboards');
 
 class BowlingLane {
@@ -88,7 +89,7 @@ class BowlingLane {
         if (!scene) return;
         for (const player of Object.values(this.world.players)) {
             if (this.seats.includes(player) || player.isDead || player.disconnected || player.isBot() ||
-                this.world.map.getSceneAt(player.x, player.y) !== scene) continue;
+                !sameAudioScene('bowling', scene, this.world.map.getSceneAt(player.x, player.y))) continue;
             this.send(player, {...event, source:this.source});
         }
     }
