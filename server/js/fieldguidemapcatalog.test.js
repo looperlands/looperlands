@@ -51,7 +51,7 @@ test('actual map membership covers main spawns, drops, chests and boss adds with
         expect(entries.some(entry => entry.target === target)).toBe(true);
     }
     const fish = entries.filter(entry => entry.category === 'fish');
-    const localSpecies = [Lakes.mainPonds, Lakes.mainRiver, Lakes.mainCoast].flatMap(lake => Object.keys(lake.fish));
+    const localSpecies = [Lakes.mainPonds, Lakes.mainRiver, Lakes.mainCoast, Lakes.mainLava].flatMap(lake => Object.keys(lake.fish));
     expect(fish.map(entry => entry.target).sort()).toEqual(localSpecies.sort());
     for (const entry of fish) {
         expect(entry.completion).toBe('catch');

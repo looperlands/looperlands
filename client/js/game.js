@@ -9,7 +9,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
         const mainFish = [
             'pennyfin', 'lilyperch', 'millpondkoi', 'bottlefin',
             'brookdarter', 'copperbarbel', 'glasspike',
-            'sunskipjack', 'coralbream', 'stormray', 'lanterneel', 'tidecrown'
+            'sunskipjack', 'coralbream', 'stormray', 'lanterneel', 'tidecrown',
+            'emberguppy', 'obsidiankoi', 'cinderpuffer', 'magmamanta', 'calderawyrm'
         ];
         const vendingMachineLakes = new Set(['m88nDreamPond3', 'mrmchipmachine', 'mrmsodamachine']);
 
@@ -7010,6 +7011,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             castFloat: function (float) {
                 this.removeFloat(float.id);
+                float.isLava = this.map.getBaseLakeName(float.gridX, float.gridY) === 'mainLava';
                 this.floats[float.id] = float;
                 this.scheduleFloatRemoval(float, float.despawnDuration);
 
@@ -7024,7 +7026,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
                 float.landingTimeout = setTimeout(() => {
                     // A background tab may resume well after the bobber has landed.
-                    if (Date.now() - float.landAt < 250) this.audioManager.playFishingSound('land', float);
+                    if (Date.now() - float.landAt < 250) {
+                        this.audioManager.playFishingSound(float.isLava ? 'sizzle' : 'land', float);
+                    }
                 }, float.landAt - float.castAt);
             },
 
@@ -7832,6 +7836,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                                         self.lastActionBubbleId = null;
                                     }
                                 });
+                            } else {
+                                self.showFishingPrompt();
                             }
                         }
                     });
@@ -8827,6 +8833,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     })
 
                     self.gamestart_callback();
+                    self.showFishingPrompt();
 
                     // A reconnect can put the Looper back at a game without a movement event.
                     const arrival = self.map.getCurrentTrigger(self.player);
@@ -10038,6 +10045,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     } else if (entity instanceof Chest) {
                         this.makePlayerOpenChest(entity);
                     } else if (fishablePos = this.canFish(pos.x, pos.y, pos.keyboard)) { // this assignment inside a condition is intentional
+                        // A bite or a new cast often targets the same tile as the previous cast.
+                        this.previousClickPosition = {};
                         if (this.player.isFishing
                             && $('#fishingbar').hasClass('active')
                             && this.floats[this.player.id] !== undefined
@@ -10682,6 +10691,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             resetZone: function () {
                 this.bubbleManager.clean();
+                // Scene redraws clear bubbles even when the player is still at the water.
+                if (this.playerPositionReady && this.gamepadListener) this.showFishingPrompt();
                 this.initAnimatedTiles();
                 this.renderer.renderStaticCanvases();
             },
@@ -11383,20 +11394,59 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 });
             },
 
+            mainFishingSpot: function () {
+                if (this.map.mapId !== 'main' || this.mapTransition?.active) return;
+                const {gridX, gridY} = this.player;
+                if (this.map.isDoor(gridX, gridY)) return;
+
+                // Base markers survive catch table overrides. A closed spot has no active lake.
+                for (const distance of [1, 2]) {
+                    for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
+                        const x = gridX + dx * distance, y = gridY + dy * distance;
+                        if (this.map.isOutOfBounds(x, y)) continue;
+                        const baseLake = this.map.getBaseLakeName(x, y);
+                        // Cast out to sea from the south-facing shore, or across any lava bank.
+                        const offshore = baseLake === 'mainCoast' && dy === 1;
+                        if (!offshore && baseLake !== 'mainLava') continue;
+                        if (this.map.isDoor(x, y) || !this.map.getLakeName(x, y)) continue;
+                        return {gridX: x, gridY: y, baseLake};
+                    }
+                }
+            },
+
+            showFishingPrompt: function () {
+                const player = this.player;
+                if (player.isDead || player.isFishing) return;
+                const spot = this.mainFishingSpot();
+                if (!spot) return;
+
+                const label = spot.baseLake === 'mainLava' ? 'Fish in lava' : 'Fish';
+                const {gridX, gridY} = player;
+                const id = 'fish-' + gridX + '-' + gridY;
+                this.createBubble(id, this.getInteractionPrompt(label), () =>
+                    this.player === player && !player.isDead && (!player.isFishing || !!this.fishingRequest)
+                    && player.gridX === gridX && player.gridY === gridY, {duration: Infinity});
+                this.assignBubbleTo({id, x: gridX * 16, y: gridY * 16});
+            },
+
             canFish: function (gX, gY, keyboard) {
                 const {gridX, gridY} = this.player;
                 if (gX === gridX && gY === gridY) return false;
                 // Door traversal takes priority over overlapping or nearby fishing targets.
                 if (this.map.isDoor(gX, gY) || this.map.isDoor(gridX, gridY)) return false;
                 const lake = this.map.getLakeName(gX, gY);
+                // Snap a slightly off-centre click to a legal cast directly ahead. A single
+                // step into open surf still swims, even when the player owns a rod.
+                if (!keyboard && gY === gridY + 2 && Math.abs(gX - gridX) <= 1) {
+                    const spot = this.mainFishingSpot();
+                    if (spot?.baseLake === 'mainCoast' && (gX === gridX || (lake && this.map.getBaseLakeName(gX, gY) === 'mainCoast'))) {
+                        return {gridX: spot.gridX, gridY: spot.gridY};
+                    }
+                }
                 if (!vendingMachineLakes.has(lake) && !this.map.isColliding(gX, gY)) {
                     const stepX = gridX + Math.sign(gX - gridX);
                     const stepY = gridY + Math.sign(gY - gridY);
-                    // Use the original surf marker even when Mapmaker replaces its catch table.
-                    // Single steps and keyboard movement through the surf still swim.
-                    const shoreCast = !keyboard && lake && gX === gridX && gY === gridY + 2
-                        && this.map.getBaseLakeName(gX, gY) === 'mainCoast';
-                    if (!shoreCast && !this.map.isColliding(stepX, stepY)) return false;
+                    if (!this.map.isColliding(stepX, stepY)) return false;
                 }
                 if (lake && this.player.isOnSameAxis(gX, gY)
                     && this.player.isNear({gridX: gX, gridY: gY}, 2)) {
@@ -11528,6 +11578,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.client.sendFishingResult(success, bullseye);
                 this.fishingData.fishPos = 0;
                 this.fishingData.fishName = null;
+                this.showFishingPrompt();
             },
 
             generateFishingTarget: function (difficulty, bullseyeSize) {
@@ -11684,6 +11735,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 const nearestAction = self.map.findNearestActionTileAround(self.player.gridX, self.player.gridY, 1);
                 if (nearestAction) {
                     self.runTileAction(nearestAction);
+                    return;
+                }
+                const spot = this.mainFishingSpot();
+                if (spot && !this.player.isDead && !this.player.isFishing) {
+                    this.startFishing(spot.gridX, spot.gridY);
                 }
             }
 
