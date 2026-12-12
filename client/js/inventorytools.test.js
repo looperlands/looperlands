@@ -28,6 +28,9 @@ function setup() {
             setAttribute(key, value) { this[key] = value; },
             addEventListener(name, callback) { events[name] = callback; },
             emit(name, event = {}) { events[name]?.(event); },
+            querySelector(selector) {
+                return flatten(this).find(child => (child.className || '').split(' ').includes(selector.slice(1)));
+            },
             focus() { document.activeElement = this; this.emit('focus'); },
             click() { this.emit('click'); },
             append(...children) { this.children.push(...children); },
@@ -75,23 +78,34 @@ const items = {
     [Types.Entities.M88NSEEDS]: {qty: 5, image: 'item-m88nseeds', description: 'Seeds'}
 };
 
-test('Tools filters the same grid to tagged items and rods without duplicating, spending or equipping anything', async () => {
+test('tagged tools and rods share a section beside items without filtering, duplicating or activating anything', async () => {
     const {app, open, all, find} = setup();
     await open({items, special: [{nftId: 'fishingrod', name: 'Fishing rod', level: 1}]});
-    const filter = name => all().find(node => node.dataset.bagFilter === name).click();
-    filter('Tools');
-    const tools = all().filter(node => node.dataset.item && !node.hidden);
+    const tools = find('inventory-tools').children;
     expect(tools.map(node => node.id).sort()).toEqual(['item_fishingrod', 'item_' + Types.Entities.M88NSHOVEL,
         'item_' + Types.Entities.M88NWATERCAN].sort());
-    tools[0].click();
+    expect(find('inventory-items').children).toContain(find('item_' + Types.Entities.M88NSEEDS));
+    expect(all().filter(node => node.dataset.item && !node.hidden)).toHaveLength(5);
+    find('item_' + Types.Entities.M88NSHOVEL).click();
     expect(find('count_' + Types.Entities.M88NWATERCAN).textContent).toBe(2);
-    filter('Items');
-    expect(find('item_' + Types.Entities.M88NSEEDS).hidden).toBe(false);
     find('item_' + gold).focus();
     expect(all().find(node => node.className === 'bag-details').textContent).toContain('Restores 50 HP');
     expect(app.consumeItem).not.toHaveBeenCalled();
     expect(app.game.client.sendEquipInventory).not.toHaveBeenCalled();
     expect(app.game.player.switchWeapon).not.toHaveBeenCalled();
+});
+
+test('one click reaches a companion even with more gear than fits in a section', async () => {
+    const {open, all, find, axios, document} = setup();
+    const inventory = Array.from({length: 32}, (_, n) => ({nftId: 'gear' + n, name: 'Gear ' + n}));
+    await open({inventory, items, bots: [{nftId: 'NFT_123', name: 'Bud'}]});
+    expect(document.activeElement).toBe(find('item_gear0'));
+    expect(find('inventory-weapons').children).toHaveLength(32);
+    expect(all().some(node => node.dataset.bagFilter)).toBe(false);
+    const companion = find('inventory-companions').children[0];
+    expect(companion.hidden).toBeFalsy();
+    companion.click();
+    expect(axios.post).toHaveBeenCalledWith('/session/test/newBot', {botNftId: '0x123'});
 });
 
 test('direct, two-step, mouse and drag assignments persist slots and never consume an item', async () => {
@@ -179,12 +193,14 @@ test('closing a loading bag invalidates its response, including after a retry', 
     expect(app.consumableHud.sync).toHaveBeenCalledTimes(1);
 });
 
-test('all four sections stay visible even when empty, and unavailable filters cannot take focus', async () => {
-    const {open, all} = setup();
+test('empty sections keep their position and never take initial focus', async () => {
+    const {open, all, find, document} = setup();
     await open({items});
-    const filters = all().filter(node => node.dataset.bagFilter);
-    expect(filters.map(node => node.textContent)).toEqual(['All', 'Weapons', 'Tools', 'Items', 'Companions']);
-    expect(filters.filter(node => node.disabled).map(node => node.textContent)).toEqual(['Weapons', 'Companions']);
+    const sections = all().filter(node => node.className === 'bag-grid');
+    expect(sections.map(node => node.id)).toEqual(['inventory-weapons', 'inventory-tools', 'inventory-items', 'inventory-companions']);
+    expect(sections[0].children[0].textContent).toBe('Empty');
+    expect(sections[3].children[0].textContent).toBe('Empty');
+    expect(document.activeElement).toBe(find('inventory-tools').children[0]);
 });
 
 test('gear shows equipped state, level adjustments, trait, class and XP without changing equipment', async () => {
