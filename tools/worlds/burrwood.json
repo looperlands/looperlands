@@ -1,0 +1,4556 @@
+{
+  "version": 1,
+  "rules": [],
+  "dialogues": [
+    {
+      "id": "burrwood_pike",
+      "name": "A wheel running backwards",
+      "npc": 1800000018,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Pike offers you his pencil. There are tooth marks all the way along it. “If this is another petition, write small.”",
+          "options": [
+            {
+              "text": "Show me the wheel.",
+              "goto": "wheel"
+            },
+            {
+              "text": "Why does the brook still run?",
+              "goto": "brook"
+            },
+            {
+              "text": "Mallow tore up the order.",
+              "goto": "news",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_MAIL"
+                }
+              ]
+            }
+          ]
+        },
+        "wheel": {
+          "text": "“Only the little brook turns this wheel. See the dry line above it? The main river vanished upstream. Look at that envelope wedged in the axle. It has a stamp on the INSIDE.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:wheel"
+            }
+          ]
+        },
+        "brook": {
+          "text": "“Spring water. Good for alder dace. Stand on the little pier just south of here and cast into the current. If you snag my lunch, throw it back.”"
+        },
+        "news": {
+          "text": "Pike sets the pencil down. “Better build her a new letterbox. The old one was delicious.”"
+        }
+      }
+    },
+    {
+      "id": "burrwood_zip",
+      "name": "The witness with a beak",
+      "npc": 1800000019,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "“I know a fish when I see one. I’ve studied several from the inside.”",
+          "options": [
+            {
+              "text": "Where was the fish?",
+              "goto": "fish"
+            },
+            {
+              "text": "Anything worth catching?",
+              "goto": "fishery"
+            },
+            {
+              "text": "Minnow got them home.",
+              "goto": "news",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_RUN"
+                }
+              ]
+            }
+          ]
+        },
+        "fish": {
+          "text": "“Halfway up an oak! It popped out of a brass tube in a mailbag. Then it wriggled back down the pipe. First fish I ever saw go out of its way to get posted twice.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:trout"
+            }
+          ]
+        },
+        "fishery": {
+          "text": "“Try the pier down by this bridge. Reed loach like the shade underneath. The plumgill are over by Pike.”"
+        },
+        "news": {
+          "text": "“I have sworn off trout for a week. Well, till lunch. There are limits to solidarity.”"
+        }
+      }
+    },
+    {
+      "id": "burrwood_tock",
+      "name": "The night register",
+      "npc": 1800000021,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "“A wet parcel landed at midnight. I’ve been sitting on it to keep it warm. I’m a clerk by training but an owl by inclination.”",
+          "options": [
+            {
+              "text": "Read the three dispatch stamps.",
+              "goto": "log"
+            },
+            {
+              "text": "Where do the bridges go?",
+              "goto": "sign"
+            }
+          ]
+        },
+        "log": {
+          "text": "“The feather flew first. The acorn came after the feather. The trout came immediately BEFORE the acorn. Cob can open the dispatch case if you put the stamps in order.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:log"
+            }
+          ]
+        },
+        "sign": {
+          "text": "“Follow the high bridge east to Crown Post. The hole by the southern house there drops straight into Oak Hall. Fold your ears in.”"
+        }
+      }
+    },
+    {
+      "id": "burrwood_cob",
+      "name": "An out-of-order delivery",
+      "npc": 1800000022,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Cob shakes a mailbag. Water trickles out of a corner. “Three stamps lock this case. Which came first?”",
+          "options": [
+            {
+              "text": "Feather.",
+              "goto": "first",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:log"
+                }
+              ]
+            },
+            {
+              "text": "Acorn.",
+              "goto": "miss",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:log"
+                }
+              ]
+            },
+            {
+              "text": "Trout.",
+              "goto": "miss",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:log"
+                }
+              ]
+            },
+            {
+              "text": "Where is the flight log?",
+              "goto": "hint"
+            },
+            {
+              "text": "Read the order again.",
+              "goto": "open",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:route"
+                }
+              ]
+            }
+          ]
+        },
+        "first": {
+          "text": "“The first clasp clicks. What followed?”",
+          "options": [
+            {
+              "text": "Acorn, then trout.",
+              "goto": "miss"
+            },
+            {
+              "text": "Trout, then acorn.",
+              "goto": "open"
+            }
+          ]
+        },
+        "miss": {
+          "text": "The case squirts you in the eye. “Remember, the trout came just before the acorn.”",
+          "options": [
+            {
+              "text": "Wipe my face and start again.",
+              "goto": "hello"
+            }
+          ]
+        },
+        "hint": {
+          "text": "“Tock has it across the bridges to the west. He sleeps with his eyes open. Be firm.”"
+        },
+        "open": {
+          "text": "Inside is a single soggy work order. REOPEN POST LINE. “That’s Sedge’s paw print. Take the chute south of here back to him in Oak Hall.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:route"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "burrwood_pea",
+      "name": "The brass wheel",
+      "npc": 1800000024,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Pea hiccups so hard his toes leave the floor. “One brass turn per giant RED mushroom in the southwest chamber. How many turns?”",
+          "options": [
+            {
+              "text": "One.",
+              "goto": "wrong"
+            },
+            {
+              "text": "Two.",
+              "goto": "wrong"
+            },
+            {
+              "text": "Three.",
+              "goto": "right"
+            },
+            {
+              "text": "Where should I look?",
+              "goto": "hint"
+            }
+          ]
+        },
+        "wrong": {
+          "text": "The wheel judders back to its mark. “Just the big red caps. I’m not counting my freckles again.”",
+          "options": [
+            {
+              "text": "Try another setting.",
+              "goto": "hello"
+            }
+          ]
+        },
+        "hint": {
+          "text": "“Head west from here, then south. Look for red caps standing shoulder to shoulder. The little patches at your feet don’t count.”"
+        },
+        "right": {
+          "text": "Three clicks. Pea swallows the next hiccup. “Beautiful. Tell Reed the two wheels must add up to FIVE turns. Take the upper tunnel to the east.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:brass"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "burrwood_reed",
+      "name": "The green wheel",
+      "npc": 1800000030,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "“The two settings must add up exactly. How many turns are left for my green wheel?”",
+          "options": [
+            {
+              "text": "One.",
+              "goto": "wrong",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:brass"
+                }
+              ]
+            },
+            {
+              "text": "Two.",
+              "goto": "right",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:brass"
+                }
+              ]
+            },
+            {
+              "text": "Three.",
+              "goto": "wrong",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:brass"
+                }
+              ]
+            },
+            {
+              "text": "Who has the other wheel?",
+              "goto": "hint"
+            }
+          ]
+        },
+        "hint": {
+          "text": "“Pea. Follow the mossy passages southwest to the brass wheel. If you hear hiccups you’re close.”"
+        },
+        "wrong": {
+          "text": "A drip lands on your nose. “Pea used three of five. We’re on the same pipe.”",
+          "options": [
+            {
+              "text": "Try again.",
+              "goto": "hello"
+            }
+          ]
+        },
+        "right": {
+          "text": "Reed turns twice. Somewhere below, a hatch pops open. A sock floats out. “Tell Loam the gauges agree. Then the southeast well can take you down.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:green"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "burrwood_minnow",
+      "name": "What the cork was for",
+      "npc": 1800000026,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "The trout has been carrying a cork bigger than her head. “Promise you won’t pull it yet.”",
+          "options": [
+            {
+              "text": "What happens if I do?",
+              "goto": "story"
+            },
+            {
+              "text": "Can I try the main valve?",
+              "goto": "rush"
+            },
+            {
+              "text": "We have a plan.",
+              "goto": "plan",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:safe"
+                }
+              ]
+            }
+          ]
+        },
+        "story": {
+          "text": "“My eleven brothers and sisters are in that bend. I plugged the pipe so the current couldn’t suck them back up to the sorting office. The nursery needs water, but slowly.”",
+          "options": [
+            {
+              "text": "Shut the nursery and open the post line.",
+              "goto": "rush"
+            },
+            {
+              "text": "Close the post line. Crack the nursery valve first.",
+              "goto": "slow"
+            },
+            {
+              "text": "Can we send them down a side channel?",
+              "goto": "raft"
+            }
+          ]
+        },
+        "rush": {
+          "text": "“Then tomorrow they’ll all be delivered to separate addresses.” She grips the cork a little harder.",
+          "options": [
+            {
+              "text": "Think it through again.",
+              "goto": "story"
+            }
+          ]
+        },
+        "slow": {
+          "text": "“A trickle first, then a stream. I can swim ahead and show them where to turn. Tell Rudder I’m ready.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:trickle"
+            },
+            {
+              "type": "record_choice",
+              "choice": "burr:safe"
+            }
+          ]
+        },
+        "raft": {
+          "text": "You fold a mail sack into a shallow boat. Minnow nudges it towards the bypass. “Put me down as captain. Go tell Rudder to let us through.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:boat"
+            },
+            {
+              "type": "record_choice",
+              "choice": "burr:safe"
+            }
+          ]
+        },
+        "plan": {
+          "text": "“Tell Rudder at the west wheel. I have eleven heads to count. Twelve if I remember my own.”"
+        }
+      }
+    },
+    {
+      "id": "burrwood_rye",
+      "name": "Pastry inspection",
+      "npc": 1800000028,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Rye sets a pie on the sill to cool. It immediately starts to whistle.",
+          "options": [
+            {
+              "text": "About the spines in Burr’s pie…",
+              "goto": "burr"
+            },
+            {
+              "text": "Why is it whistling?",
+              "goto": "steam"
+            }
+          ]
+        },
+        "burr": {
+          "text": "“Ah. The bristles match my pastry brush exactly. Ask Burr to forgive me. He can have first pick of the next batch.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:brush"
+            }
+          ]
+        },
+        "steam": {
+          "text": "“It’s a pie with a little hole for steam. The tune depends on the filling. Rhubarb only does marches.”"
+        }
+      }
+    },
+    {
+      "id": "burrwood_quill",
+      "name": "Outgrown footwear",
+      "npc": 1800000031,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "“Everything in the archive is arranged by smell. Please take your feet off the catalogue.”",
+          "options": [
+            {
+              "text": "Any boots in the post?",
+              "goto": "boot"
+            },
+            {
+              "text": "Which way home?",
+              "goto": "home"
+            }
+          ]
+        },
+        "boot": {
+          "text": "“One left boot. Three wrens moved in while I was looking for a box. They’ve had chicks. I can renew the loan till spring.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:nest"
+            }
+          ]
+        },
+        "home": {
+          "text": "“Outside, go south to the second house. Step on the hatch at its door for Oak Hall.”"
+        }
+      }
+    },
+    {
+      "id": "burrwood_sorrel",
+      "name": "The Dry Sock Inn",
+      "npc": 1800000029,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "“No wet paws on the counter. Except yours. You look as though you’ve earned it.”",
+          "options": [
+            {
+              "text": "Have you seen a left boot?",
+              "goto": "boot"
+            },
+            {
+              "text": "What’s on the menu?",
+              "goto": "food"
+            },
+            {
+              "text": "A toast to the captain.",
+              "goto": "boat",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:boat"
+                }
+              ]
+            },
+            {
+              "text": "Did the fry make the turn?",
+              "goto": "trickle",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:trickle"
+                }
+              ]
+            }
+          ]
+        },
+        "boot": {
+          "text": "“The boot? We serve soup in it. The heel holds a surprising amount of barley. Tell Brisk he’s welcome to a refill.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:soup"
+            }
+          ]
+        },
+        "food": {
+          "text": "“Soup of the day. Yesterday’s day, if I’m honest.”"
+        },
+        "boat": {
+          "text": "“Captain Minnow sent a postcard. There’s a picture of twelve tails and a postscript asking for a bigger boat.”"
+        },
+        "trickle": {
+          "text": "“All twelve. The little ones swim in a line behind her. They even take the bend in their sleep.”"
+        }
+      }
+    },
+    {
+      "id": "burrwood_dimple",
+      "name": "Twice around the middle",
+      "npc": 1800000035,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Dimple unpicks a stitch with her teeth. “Nobody asks a dormouse for a hammock until five minutes before bedtime.”",
+          "options": [
+            {
+              "text": "How many bats fit in six harnesses?",
+              "goto": "stitch"
+            },
+            {
+              "text": "Where is Thimble?",
+              "goto": "where"
+            },
+            {
+              "text": "Tell me about the lily pads.",
+              "goto": "fish"
+            }
+          ]
+        },
+        "stitch": {
+          "text": "“The two outside pairs need room to spread their wings. The middle seats are double stitched. Open the seam in ONE of them and you have a sling for a little passenger. Test the wind first. A falling seed means no flight.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:sling"
+            }
+          ]
+        },
+        "where": {
+          "text": "“Due east. Take the causeway to the waterfall. Small fellow with a very long scarf. His mum made it so he could grow into it.”"
+        },
+        "fish": {
+          "text": "“A plumgill eats the flies in the flowers. Try the pier south of here. Mind you don’t catch the hem of my dress.”"
+        }
+      }
+    },
+    {
+      "id": "burrwood_thimble",
+      "name": "Room for one more",
+      "npc": 1800000036,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Thimble has drawn a row of six squares in the dust and put a pea in each one. “I can still wave from here.”",
+          "options": [
+            {
+              "text": "Could we try another arrangement?",
+              "goto": "seats",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:sling"
+                }
+              ]
+            },
+            {
+              "text": "Who made the seats?",
+              "goto": "hint",
+              "conditions": [
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:sling"
+                }
+              ]
+            },
+            {
+              "text": "How do we check the lift?",
+              "goto": "draft"
+            },
+            {
+              "text": "Ready to go?",
+              "goto": "news",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:seventh"
+                }
+              ]
+            }
+          ]
+        },
+        "hint": {
+          "text": "“Dimple. Go west to the big pink flower. If she’s asleep, tug the end of the thread.”"
+        },
+        "draft": {
+          "text": "“See the white dandelion on the planks to my left? Shake it. If the fluff rises there’s enough wind to take us all.”"
+        },
+        "seats": {
+          "text": "“Two seats on each wing and two in the middle. Which seam can we open?”",
+          "options": [
+            {
+              "text": "Share a wing seat.",
+              "goto": "wrong"
+            },
+            {
+              "text": "Unpick one middle seam.",
+              "goto": "right"
+            },
+            {
+              "text": "Take out the pilot seat.",
+              "goto": "pilot"
+            }
+          ]
+        },
+        "wrong": {
+          "text": "He stretches his wings. A single pea rolls off the end of the plank. “I think that one was me.”",
+          "options": [
+            {
+              "text": "Try another spot.",
+              "goto": "seats"
+            }
+          ]
+        },
+        "pilot": {
+          "text": "“Do you know how to land this thing? Because I know how to start it.”",
+          "options": [
+            {
+              "text": "Better keep Pip.",
+              "goto": "seats"
+            }
+          ]
+        },
+        "right": {
+          "text": "He slides a seventh pea between the two middle ones. “Mum used to carry me like that.” Check the dandelion on the left, then take the balloon just east of here back to Pip.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:seventh"
+            }
+          ]
+        },
+        "news": {
+          "text": "“I’ll save you a place by the window.” He looks at the open glider. “Any window.”"
+        }
+      }
+    }
+  ],
+  "atmosphere": [
+    {
+      "sceneId": "1",
+      "cycle": true,
+      "dayDarkness": 0.05,
+      "nightDarkness": 0.82,
+      "color": "#201832",
+      "music": "burrwoodgrove",
+      "particles": [
+        {
+          "type": "leaves",
+          "count": 10
+        },
+        {
+          "type": "fireflies",
+          "count": 7
+        }
+      ],
+      "parallax": {
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-dapple.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.32,
+            "factorX": 1.005,
+            "factorY": 1.005,
+            "swayX": 4,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 0
+          },
+          {
+            "image": "/img/parallax/bird-shadow.png",
+            "plane": "ground",
+            "width": 48,
+            "height": 48,
+            "opacity": 0.25,
+            "factorX": 1,
+            "factorY": 1,
+            "spacingX": 625,
+            "spacingY": 482,
+            "driftX": 21,
+            "driftY": -8
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-roots.png",
+            "plane": "ground",
+            "width": 80,
+            "height": 36,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "roots",
+            "offsetY": -6
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-trunk.png",
+            "plane": "entities",
+            "width": 80,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "trunk",
+            "offsetY": -42
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-0.png",
+            "plane": "foreground",
+            "width": 128,
+            "height": 112,
+            "opacity": 1,
+            "factorX": 1.009,
+            "factorY": 1.009,
+            "placed": true,
+            "offsetY": -80,
+            "swayX": 1,
+            "swayY": 0.4,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-1.png",
+            "plane": "foreground",
+            "width": 112,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1.025,
+            "factorY": 1.025,
+            "placed": true,
+            "offsetY": -103,
+            "swayX": 1.75,
+            "swayY": 0.85,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          }
+        ],
+        "placements": [
+          {
+            "x": 952,
+            "y": 220,
+            "scale": 1,
+            "flipX": false
+          },
+          {
+            "x": 1176,
+            "y": 220,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 1272,
+            "y": 172,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 360,
+            "y": 476,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 472,
+            "y": 572,
+            "scale": 1,
+            "flipX": false
+          },
+          {
+            "x": 1176,
+            "y": 572,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 104,
+            "y": 700,
+            "scale": 1,
+            "flipX": false
+          }
+        ]
+      },
+      "dayNight": {
+        "dawn": 5,
+        "dawnDuration": 2,
+        "dusk": 17,
+        "duskDuration": 2,
+        "dayColor": "#162a38",
+        "nightColor": "#111b38",
+        "dawnColor": "#ae7966",
+        "duskColor": "#9c5e4c"
+      }
+    },
+    {
+      "sceneId": "2",
+      "cycle": true,
+      "dayDarkness": 0.05,
+      "nightDarkness": 0.82,
+      "color": "#193352",
+      "music": "burrwoodgrove",
+      "particles": [
+        {
+          "type": "spray",
+          "count": 6
+        },
+        {
+          "type": "pollen",
+          "count": 4
+        }
+      ],
+      "parallax": {
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-dapple.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.32,
+            "factorX": 1.005,
+            "factorY": 1.005,
+            "swayX": 4,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 0
+          },
+          {
+            "image": "/img/parallax/bird-shadow.png",
+            "plane": "ground",
+            "width": 48,
+            "height": 48,
+            "opacity": 0.25,
+            "factorX": 1,
+            "factorY": 1,
+            "spacingX": 625,
+            "spacingY": 482,
+            "driftX": 21,
+            "driftY": -8
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-roots.png",
+            "plane": "ground",
+            "width": 80,
+            "height": 36,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "roots",
+            "offsetY": -6
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-trunk.png",
+            "plane": "entities",
+            "width": 80,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "trunk",
+            "offsetY": -42
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-3.png",
+            "plane": "foreground",
+            "width": 128,
+            "height": 112,
+            "opacity": 1,
+            "factorX": 1.009,
+            "factorY": 1.009,
+            "placed": true,
+            "offsetY": -80,
+            "swayX": 1,
+            "swayY": 0.4,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-2.png",
+            "plane": "foreground",
+            "width": 112,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1.025,
+            "factorY": 1.025,
+            "placed": true,
+            "offsetY": -103,
+            "swayX": 1.75,
+            "swayY": 0.85,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          }
+        ],
+        "placements": [
+          {
+            "x": 120,
+            "y": 188,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 808,
+            "y": 172,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 904,
+            "y": 172,
+            "scale": 1,
+            "flipX": false
+          },
+          {
+            "x": 216,
+            "y": 460,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 840,
+            "y": 572,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 584,
+            "y": 940,
+            "scale": 1,
+            "flipX": false
+          }
+        ]
+      },
+      "dayNight": {
+        "dawn": 5,
+        "dawnDuration": 2,
+        "dusk": 17,
+        "duskDuration": 2,
+        "dayColor": "#162a38",
+        "nightColor": "#111b38",
+        "dawnColor": "#ae7966",
+        "duskColor": "#9c5e4c"
+      }
+    },
+    {
+      "sceneId": "3",
+      "cycle": true,
+      "dayDarkness": 0.05,
+      "nightDarkness": 0.82,
+      "color": "#142439",
+      "music": "burrwoodmill",
+      "particles": [
+        {
+          "type": "spray",
+          "count": 6
+        },
+        {
+          "type": "pollen",
+          "count": 4
+        }
+      ],
+      "parallax": {
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-dapple.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.32,
+            "factorX": 1.005,
+            "factorY": 1.005,
+            "swayX": 4,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 0
+          },
+          {
+            "image": "/img/parallax/bird-shadow.png",
+            "plane": "ground",
+            "width": 48,
+            "height": 48,
+            "opacity": 0.25,
+            "factorX": 1,
+            "factorY": 1,
+            "spacingX": 625,
+            "spacingY": 482,
+            "driftX": 21,
+            "driftY": -8
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-roots.png",
+            "plane": "ground",
+            "width": 80,
+            "height": 36,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "roots",
+            "offsetY": -6
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-trunk.png",
+            "plane": "entities",
+            "width": 80,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "trunk",
+            "offsetY": -42
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-0.png",
+            "plane": "foreground",
+            "width": 128,
+            "height": 112,
+            "opacity": 1,
+            "factorX": 1.009,
+            "factorY": 1.009,
+            "placed": true,
+            "offsetY": -80,
+            "swayX": 1,
+            "swayY": 0.4,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-1.png",
+            "plane": "foreground",
+            "width": 112,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1.025,
+            "factorY": 1.025,
+            "placed": true,
+            "offsetY": -103,
+            "swayX": 1.75,
+            "swayY": 0.85,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          }
+        ],
+        "placements": [
+          {
+            "x": 376,
+            "y": 428,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 712,
+            "y": 828,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 232,
+            "y": 940,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 168,
+            "y": 1196,
+            "scale": 1,
+            "flipX": false
+          }
+        ]
+      },
+      "dayNight": {
+        "dawn": 5,
+        "dawnDuration": 2,
+        "dusk": 17,
+        "duskDuration": 2,
+        "dayColor": "#162a38",
+        "nightColor": "#111b38",
+        "dawnColor": "#ae7966",
+        "duskColor": "#9c5e4c"
+      }
+    },
+    {
+      "sceneId": "4",
+      "cycle": true,
+      "dayDarkness": 0.05,
+      "nightDarkness": 0.82,
+      "color": "#251c39",
+      "music": "burrwoodpost",
+      "particles": [
+        {
+          "type": "leaves",
+          "count": 10
+        },
+        {
+          "type": "fireflies",
+          "count": 7
+        }
+      ],
+      "parallax": {
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-dapple.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.32,
+            "factorX": 1.005,
+            "factorY": 1.005,
+            "swayX": 4,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 0
+          },
+          {
+            "image": "/img/parallax/bird-shadow.png",
+            "plane": "ground",
+            "width": 48,
+            "height": 48,
+            "opacity": 0.25,
+            "factorX": 1,
+            "factorY": 1,
+            "spacingX": 625,
+            "spacingY": 482,
+            "driftX": 21,
+            "driftY": -8
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-roots.png",
+            "plane": "ground",
+            "width": 80,
+            "height": 36,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "roots",
+            "offsetY": -6
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-trunk.png",
+            "plane": "entities",
+            "width": 80,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "trunk",
+            "offsetY": -42
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-0.png",
+            "plane": "foreground",
+            "width": 128,
+            "height": 112,
+            "opacity": 1,
+            "factorX": 1.009,
+            "factorY": 1.009,
+            "placed": true,
+            "offsetY": -80,
+            "swayX": 1,
+            "swayY": 0.4,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-1.png",
+            "plane": "foreground",
+            "width": 112,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1.025,
+            "factorY": 1.025,
+            "placed": true,
+            "offsetY": -103,
+            "swayX": 1.75,
+            "swayY": 0.85,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          }
+        ],
+        "placements": [
+          {
+            "x": 312,
+            "y": 780,
+            "scale": 1,
+            "flipX": false
+          },
+          {
+            "x": 648,
+            "y": 812,
+            "scale": 1,
+            "flipX": false
+          },
+          {
+            "x": 168,
+            "y": 812,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 280,
+            "y": 956,
+            "scale": 1,
+            "flipX": true
+          }
+        ]
+      },
+      "dayNight": {
+        "dawn": 5,
+        "dawnDuration": 2,
+        "dusk": 17,
+        "duskDuration": 2,
+        "dayColor": "#162a38",
+        "nightColor": "#111b38",
+        "dawnColor": "#ae7966",
+        "duskColor": "#9c5e4c"
+      }
+    },
+    {
+      "sceneId": "5",
+      "cycle": true,
+      "dayDarkness": 0.05,
+      "nightDarkness": 0.82,
+      "color": "#122639",
+      "music": "burrwoodmill",
+      "particles": [
+        {
+          "type": "leaves",
+          "count": 10
+        },
+        {
+          "type": "fireflies",
+          "count": 7
+        }
+      ],
+      "parallax": {
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-dapple.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.32,
+            "factorX": 1.005,
+            "factorY": 1.005,
+            "swayX": 4,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 0
+          },
+          {
+            "image": "/img/parallax/bird-shadow.png",
+            "plane": "ground",
+            "width": 48,
+            "height": 48,
+            "opacity": 0.25,
+            "factorX": 1,
+            "factorY": 1,
+            "spacingX": 625,
+            "spacingY": 482,
+            "driftX": 21,
+            "driftY": -8
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-roots.png",
+            "plane": "ground",
+            "width": 80,
+            "height": 36,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "roots",
+            "offsetY": -6
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-trunk.png",
+            "plane": "entities",
+            "width": 80,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "trunk",
+            "offsetY": -42
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-3.png",
+            "plane": "foreground",
+            "width": 128,
+            "height": 112,
+            "opacity": 1,
+            "factorX": 1.009,
+            "factorY": 1.009,
+            "placed": true,
+            "offsetY": -80,
+            "swayX": 1,
+            "swayY": 0.4,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-2.png",
+            "plane": "foreground",
+            "width": 112,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1.025,
+            "factorY": 1.025,
+            "placed": true,
+            "offsetY": -103,
+            "swayX": 1.75,
+            "swayY": 0.85,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          }
+        ],
+        "placements": [
+          {
+            "x": 440,
+            "y": 332,
+            "scale": 1,
+            "flipX": false
+          },
+          {
+            "x": 776,
+            "y": 844,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 600,
+            "y": 956,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 824,
+            "y": 956,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 136,
+            "y": 1244,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 472,
+            "y": 1212,
+            "scale": 1,
+            "flipX": true
+          }
+        ]
+      },
+      "dayNight": {
+        "dawn": 5,
+        "dawnDuration": 2,
+        "dusk": 17,
+        "duskDuration": 2,
+        "dayColor": "#162a38",
+        "nightColor": "#111b38",
+        "dawnColor": "#ae7966",
+        "duskColor": "#9c5e4c"
+      }
+    },
+    {
+      "sceneId": "6",
+      "cycle": true,
+      "dayDarkness": 0.05,
+      "nightDarkness": 0.82,
+      "color": "#142747",
+      "music": "burrwoodcanopy",
+      "particles": [
+        {
+          "type": "gusts",
+          "count": 6
+        },
+        {
+          "type": "leaves",
+          "count": 9
+        }
+      ],
+      "parallax": {
+        "cutoutColors": [
+          [
+            118,
+            200,
+            235
+          ]
+        ],
+        "backgroundColor": "#155459",
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-far-forest.png",
+            "plane": "background",
+            "width": 384,
+            "height": 288,
+            "opacity": 1,
+            "factorX": 0.48,
+            "factorY": 0.48
+          },
+          {
+            "image": "/img/parallax/clouds.png",
+            "plane": "background",
+            "width": 680,
+            "height": 462,
+            "opacity": 0.56,
+            "factorX": 0.68,
+            "factorY": 0.68,
+            "driftX": 5
+          },
+          {
+            "image": "/img/parallax/bird-shadow.png",
+            "plane": "ground",
+            "width": 48,
+            "height": 48,
+            "opacity": 0.25,
+            "factorX": 1,
+            "factorY": 1,
+            "spacingX": 625,
+            "spacingY": 482,
+            "driftX": 21,
+            "driftY": -8
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-roots.png",
+            "plane": "ground",
+            "width": 80,
+            "height": 36,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "roots",
+            "offsetY": -6
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-trunk.png",
+            "plane": "entities",
+            "width": 80,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "trunk",
+            "offsetY": -42
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-0.png",
+            "plane": "foreground",
+            "width": 128,
+            "height": 112,
+            "opacity": 1,
+            "factorX": 1.009,
+            "factorY": 1.009,
+            "placed": true,
+            "offsetY": -80,
+            "swayX": 1,
+            "swayY": 0.4,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-1.png",
+            "plane": "foreground",
+            "width": 112,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1.025,
+            "factorY": 1.025,
+            "placed": true,
+            "offsetY": -103,
+            "swayX": 1.75,
+            "swayY": 0.85,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          }
+        ],
+        "placements": [
+          {
+            "x": 456,
+            "y": 204,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 824,
+            "y": 588,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 568,
+            "y": 1068,
+            "scale": 1,
+            "flipX": true
+          }
+        ]
+      },
+      "dayNight": {
+        "dawn": 5,
+        "dawnDuration": 2,
+        "dusk": 17,
+        "duskDuration": 2,
+        "dayColor": "#162a38",
+        "nightColor": "#111b38",
+        "dawnColor": "#ae7966",
+        "duskColor": "#9c5e4c"
+      }
+    },
+    {
+      "sceneId": "7",
+      "cycle": true,
+      "dayDarkness": 0.05,
+      "nightDarkness": 0.82,
+      "color": "#123251",
+      "music": "burrwoodcanopy",
+      "particles": [
+        {
+          "type": "gusts",
+          "count": 8
+        }
+      ],
+      "parallax": {
+        "cutoutColors": [
+          [
+            118,
+            200,
+            235
+          ]
+        ],
+        "backgroundColor": "#155459",
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-far-forest.png",
+            "plane": "background",
+            "width": 384,
+            "height": 288,
+            "opacity": 1,
+            "factorX": 0.48,
+            "factorY": 0.48
+          },
+          {
+            "image": "/img/parallax/clouds.png",
+            "plane": "background",
+            "width": 680,
+            "height": 462,
+            "opacity": 0.56,
+            "factorX": 0.68,
+            "factorY": 0.68,
+            "driftX": 5
+          },
+          {
+            "image": "/img/parallax/bird-shadow.png",
+            "plane": "ground",
+            "width": 48,
+            "height": 48,
+            "opacity": 0.25,
+            "factorX": 1,
+            "factorY": 1,
+            "spacingX": 625,
+            "spacingY": 482,
+            "driftX": 21,
+            "driftY": -8
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-roots.png",
+            "plane": "ground",
+            "width": 80,
+            "height": 36,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "roots",
+            "offsetY": -6
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-trunk.png",
+            "plane": "entities",
+            "width": 80,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "trunk",
+            "offsetY": -42
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-0.png",
+            "plane": "foreground",
+            "width": 128,
+            "height": 112,
+            "opacity": 1,
+            "factorX": 1.009,
+            "factorY": 1.009,
+            "placed": true,
+            "offsetY": -80,
+            "swayX": 1,
+            "swayY": 0.4,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-1.png",
+            "plane": "foreground",
+            "width": 112,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1.025,
+            "factorY": 1.025,
+            "placed": true,
+            "offsetY": -103,
+            "swayX": 1.75,
+            "swayY": 0.85,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          }
+        ],
+        "placements": [
+          {
+            "x": 104,
+            "y": 300,
+            "scale": 1,
+            "flipX": true
+          }
+        ]
+      },
+      "dayNight": {
+        "dawn": 5,
+        "dawnDuration": 2,
+        "dusk": 17,
+        "duskDuration": 2,
+        "dayColor": "#162a38",
+        "nightColor": "#111b38",
+        "dawnColor": "#ae7966",
+        "duskColor": "#9c5e4c"
+      }
+    },
+    {
+      "sceneId": "8",
+      "cycle": true,
+      "dayDarkness": 0.05,
+      "nightDarkness": 0.82,
+      "color": "#123443",
+      "music": "burrwoodcanopy",
+      "particles": [
+        {
+          "type": "leaves",
+          "count": 10
+        },
+        {
+          "type": "fireflies",
+          "count": 7
+        }
+      ],
+      "parallax": {
+        "cutoutColors": [
+          [
+            118,
+            200,
+            235
+          ]
+        ],
+        "backgroundColor": "#155459",
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-far-forest.png",
+            "plane": "background",
+            "width": 384,
+            "height": 288,
+            "opacity": 1,
+            "factorX": 0.48,
+            "factorY": 0.48
+          },
+          {
+            "image": "/img/parallax/clouds.png",
+            "plane": "background",
+            "width": 680,
+            "height": 462,
+            "opacity": 0.56,
+            "factorX": 0.68,
+            "factorY": 0.68,
+            "driftX": 5
+          },
+          {
+            "image": "/img/parallax/bird-shadow.png",
+            "plane": "ground",
+            "width": 48,
+            "height": 48,
+            "opacity": 0.25,
+            "factorX": 1,
+            "factorY": 1,
+            "spacingX": 625,
+            "spacingY": 482,
+            "driftX": 21,
+            "driftY": -8
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-roots.png",
+            "plane": "ground",
+            "width": 80,
+            "height": 36,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "roots",
+            "offsetY": -6
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-trunk.png",
+            "plane": "entities",
+            "width": 80,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "trunk",
+            "offsetY": -42
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-3.png",
+            "plane": "foreground",
+            "width": 128,
+            "height": 112,
+            "opacity": 1,
+            "factorX": 1.009,
+            "factorY": 1.009,
+            "placed": true,
+            "offsetY": -80,
+            "swayX": 1,
+            "swayY": 0.4,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-2.png",
+            "plane": "foreground",
+            "width": 112,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1.025,
+            "factorY": 1.025,
+            "placed": true,
+            "offsetY": -103,
+            "swayX": 1.75,
+            "swayY": 0.85,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          }
+        ],
+        "placements": [
+          {
+            "x": 632,
+            "y": 1180,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 232,
+            "y": 1196,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 360,
+            "y": 1452,
+            "scale": 1,
+            "flipX": true
+          }
+        ]
+      },
+      "dayNight": {
+        "dawn": 5,
+        "dawnDuration": 2,
+        "dusk": 17,
+        "duskDuration": 2,
+        "dayColor": "#162a38",
+        "nightColor": "#111b38",
+        "dawnColor": "#ae7966",
+        "duskColor": "#9c5e4c"
+      }
+    },
+    {
+      "sceneId": "9",
+      "cycle": false,
+      "dayDarkness": 0.48,
+      "nightDarkness": 0.48,
+      "color": "#261931",
+      "music": "burrwoodunder",
+      "particles": [
+        {
+          "type": "dust",
+          "count": 6
+        },
+        {
+          "type": "mist",
+          "count": 3
+        }
+      ],
+      "parallax": {
+        "cutoutColors": [
+          [
+            23,
+            22,
+            45
+          ],
+          [
+            24,
+            23,
+            46
+          ],
+          [
+            20,
+            19,
+            40
+          ],
+          [
+            36,
+            32,
+            58
+          ],
+          [
+            45,
+            43,
+            69
+          ]
+        ],
+        "backgroundColor": "#15152b",
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-limestone.png",
+            "plane": "background",
+            "width": 494,
+            "height": 384,
+            "opacity": 0.42,
+            "factorX": 0.55,
+            "factorY": 0.55
+          },
+          {
+            "image": "/img/parallax/mist.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.21,
+            "factorX": 0.92,
+            "factorY": 0.92,
+            "driftX": 3
+          },
+          {
+            "image": "/img/parallax/burrwood-spores.png",
+            "plane": "foreground",
+            "width": 320,
+            "height": 192,
+            "opacity": 0.65,
+            "factorX": 1.14,
+            "factorY": 1.14,
+            "driftY": -4,
+            "swayX": 7,
+            "swayPeriod": 6
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "10",
+      "cycle": false,
+      "dayDarkness": 0.48,
+      "nightDarkness": 0.48,
+      "color": "#101939",
+      "music": "burrwoodunder",
+      "particles": [
+        {
+          "type": "fireflies",
+          "count": 15
+        },
+        {
+          "type": "dust",
+          "count": 6
+        }
+      ],
+      "parallax": {
+        "cutoutColors": [
+          [
+            23,
+            22,
+            45
+          ],
+          [
+            24,
+            23,
+            46
+          ],
+          [
+            20,
+            19,
+            40
+          ],
+          [
+            36,
+            32,
+            58
+          ],
+          [
+            45,
+            43,
+            69
+          ]
+        ],
+        "backgroundColor": "#15152b",
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-limestone.png",
+            "plane": "background",
+            "width": 494,
+            "height": 384,
+            "opacity": 0.42,
+            "factorX": 0.55,
+            "factorY": 0.55
+          },
+          {
+            "image": "/img/parallax/mist.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.21,
+            "factorX": 0.92,
+            "factorY": 0.92,
+            "driftX": 3
+          },
+          {
+            "image": "/img/parallax/burrwood-spores.png",
+            "plane": "foreground",
+            "width": 320,
+            "height": 192,
+            "opacity": 0.65,
+            "factorX": 1.14,
+            "factorY": 1.14,
+            "driftY": -4,
+            "swayX": 7,
+            "swayPeriod": 6
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "11",
+      "cycle": false,
+      "dayDarkness": 0.48,
+      "nightDarkness": 0.48,
+      "color": "#0c2747",
+      "music": "burrwoodunder",
+      "particles": [
+        {
+          "type": "spray",
+          "count": 6
+        },
+        {
+          "type": "pollen",
+          "count": 4
+        }
+      ],
+      "parallax": {
+        "layers": [
+          {
+            "image": "/img/parallax/mist.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.21,
+            "factorX": 0.92,
+            "factorY": 0.92,
+            "driftX": 3
+          },
+          {
+            "image": "/img/parallax/burrwood-spores.png",
+            "plane": "foreground",
+            "width": 320,
+            "height": 192,
+            "opacity": 0.65,
+            "factorX": 1.14,
+            "factorY": 1.14,
+            "driftY": -4,
+            "swayX": 7,
+            "swayPeriod": 6
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "12",
+      "cycle": true,
+      "dayDarkness": 0.05,
+      "nightDarkness": 0.82,
+      "color": "#245338",
+      "music": "burrwoodmill",
+      "particles": [
+        {
+          "type": "spray",
+          "count": 6
+        },
+        {
+          "type": "pollen",
+          "count": 4
+        }
+      ],
+      "parallax": {
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-dapple.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.32,
+            "factorX": 1.005,
+            "factorY": 1.005,
+            "swayX": 4,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 0
+          },
+          {
+            "image": "/img/parallax/bird-shadow.png",
+            "plane": "ground",
+            "width": 48,
+            "height": 48,
+            "opacity": 0.25,
+            "factorX": 1,
+            "factorY": 1,
+            "spacingX": 625,
+            "spacingY": 482,
+            "driftX": 21,
+            "driftY": -8
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-roots.png",
+            "plane": "ground",
+            "width": 80,
+            "height": 36,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "roots",
+            "offsetY": -6
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-trunk.png",
+            "plane": "entities",
+            "width": 80,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "trunk",
+            "offsetY": -42
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-0.png",
+            "plane": "foreground",
+            "width": 128,
+            "height": 112,
+            "opacity": 1,
+            "factorX": 1.009,
+            "factorY": 1.009,
+            "placed": true,
+            "offsetY": -80,
+            "swayX": 1,
+            "swayY": 0.4,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-1.png",
+            "plane": "foreground",
+            "width": 112,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1.025,
+            "factorY": 1.025,
+            "placed": true,
+            "offsetY": -103,
+            "swayX": 1.75,
+            "swayY": 0.85,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          }
+        ],
+        "placements": [
+          {
+            "x": 392,
+            "y": 204,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 952,
+            "y": 188,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 904,
+            "y": 812,
+            "scale": 1,
+            "flipX": false
+          }
+        ]
+      },
+      "dayNight": {
+        "dawn": 5,
+        "dawnDuration": 2,
+        "dusk": 17,
+        "duskDuration": 2,
+        "dayColor": "#162a38",
+        "nightColor": "#111b38",
+        "dawnColor": "#ae7966",
+        "duskColor": "#9c5e4c"
+      }
+    },
+    {
+      "sceneId": "13",
+      "cycle": false,
+      "dayDarkness": 0.32,
+      "nightDarkness": 0.32,
+      "color": "#381d32",
+      "music": "burrwoodhearth",
+      "particles": [
+        {
+          "type": "dust",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "sceneId": "14",
+      "cycle": false,
+      "dayDarkness": 0.32,
+      "nightDarkness": 0.32,
+      "color": "#381d32",
+      "music": "burrwoodunder",
+      "particles": [
+        {
+          "type": "dust",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "sceneId": "15",
+      "cycle": false,
+      "dayDarkness": 0.32,
+      "nightDarkness": 0.32,
+      "color": "#381d32",
+      "music": "burrwoodhearth",
+      "particles": [
+        {
+          "type": "dust",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "sceneId": "16",
+      "cycle": false,
+      "dayDarkness": 0.32,
+      "nightDarkness": 0.32,
+      "color": "#381d32",
+      "music": "burrwoodmill",
+      "particles": [
+        {
+          "type": "dust",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "sceneId": "17",
+      "cycle": false,
+      "dayDarkness": 0.32,
+      "nightDarkness": 0.32,
+      "color": "#381d32",
+      "music": "burrwoodhearth",
+      "particles": [
+        {
+          "type": "dust",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "sceneId": "18",
+      "cycle": false,
+      "dayDarkness": 0.32,
+      "nightDarkness": 0.32,
+      "color": "#381d32",
+      "music": "burrwoodhearth",
+      "particles": [
+        {
+          "type": "dust",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "sceneId": "204",
+      "cycle": true,
+      "dayDarkness": 0.05,
+      "nightDarkness": 0.82,
+      "color": "#301c42",
+      "music": "burrwoodflight",
+      "particles": [
+        {
+          "type": "gusts",
+          "count": 6
+        },
+        {
+          "type": "leaves",
+          "count": 12
+        }
+      ],
+      "parallax": {
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-dapple.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.32,
+            "factorX": 1.005,
+            "factorY": 1.005,
+            "swayX": 4,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 0
+          },
+          {
+            "image": "/img/parallax/bird-shadow.png",
+            "plane": "ground",
+            "width": 48,
+            "height": 48,
+            "opacity": 0.25,
+            "factorX": 1,
+            "factorY": 1,
+            "spacingX": 625,
+            "spacingY": 482,
+            "driftX": 21,
+            "driftY": -8
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-roots.png",
+            "plane": "ground",
+            "width": 80,
+            "height": 36,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "roots",
+            "offsetY": -6
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-trunk.png",
+            "plane": "entities",
+            "width": 80,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "trunk",
+            "offsetY": -42
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-0.png",
+            "plane": "foreground",
+            "width": 128,
+            "height": 112,
+            "opacity": 1,
+            "factorX": 1.009,
+            "factorY": 1.009,
+            "placed": true,
+            "offsetY": -80,
+            "swayX": 1,
+            "swayY": 0.4,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-1.png",
+            "plane": "foreground",
+            "width": 112,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1.025,
+            "factorY": 1.025,
+            "placed": true,
+            "offsetY": -103,
+            "swayX": 1.75,
+            "swayY": 0.85,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          }
+        ],
+        "placements": [
+          {
+            "x": 136,
+            "y": 348,
+            "scale": 1,
+            "flipX": false
+          },
+          {
+            "x": 120,
+            "y": 732,
+            "scale": 1,
+            "flipX": false
+          }
+        ]
+      },
+      "dayNight": {
+        "dawn": 5,
+        "dawnDuration": 2,
+        "dusk": 17,
+        "duskDuration": 2,
+        "dayColor": "#162a38",
+        "nightColor": "#111b38",
+        "dawnColor": "#ae7966",
+        "duskColor": "#9c5e4c"
+      }
+    },
+    {
+      "sceneId": "205",
+      "cycle": true,
+      "dayDarkness": 0.05,
+      "nightDarkness": 0.82,
+      "color": "#163f4b",
+      "music": "burrwoodgrove",
+      "particles": [
+        {
+          "type": "pollen",
+          "count": 9
+        },
+        {
+          "type": "fireflies",
+          "count": 8
+        }
+      ],
+      "parallax": {
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-dapple.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.32,
+            "factorX": 1.005,
+            "factorY": 1.005,
+            "swayX": 4,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 0
+          },
+          {
+            "image": "/img/parallax/bird-shadow.png",
+            "plane": "ground",
+            "width": 48,
+            "height": 48,
+            "opacity": 0.25,
+            "factorX": 1,
+            "factorY": 1,
+            "spacingX": 625,
+            "spacingY": 482,
+            "driftX": 21,
+            "driftY": -8
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-roots.png",
+            "plane": "ground",
+            "width": 80,
+            "height": 36,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "roots",
+            "offsetY": -6
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-trunk.png",
+            "plane": "entities",
+            "width": 80,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "trunk",
+            "offsetY": -42
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-0.png",
+            "plane": "foreground",
+            "width": 128,
+            "height": 112,
+            "opacity": 1,
+            "factorX": 1.009,
+            "factorY": 1.009,
+            "placed": true,
+            "offsetY": -80,
+            "swayX": 1,
+            "swayY": 0.4,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-1.png",
+            "plane": "foreground",
+            "width": 112,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1.025,
+            "factorY": 1.025,
+            "placed": true,
+            "offsetY": -103,
+            "swayX": 1.75,
+            "swayY": 0.85,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/mist.png",
+            "plane": "ground",
+            "width": 548,
+            "height": 345,
+            "opacity": 0.12,
+            "factorX": 1.02,
+            "factorY": 1.02,
+            "driftX": 7,
+            "driftY": -2
+          }
+        ],
+        "placements": [
+          {
+            "x": 440,
+            "y": 204,
+            "scale": 1,
+            "flipX": false
+          }
+        ]
+      },
+      "dayNight": {
+        "dawn": 5,
+        "dawnDuration": 2,
+        "dusk": 17,
+        "duskDuration": 2,
+        "dayColor": "#162a38",
+        "nightColor": "#111b38",
+        "dawnColor": "#ae7966",
+        "duskColor": "#9c5e4c"
+      }
+    },
+    {
+      "sceneId": "206",
+      "cycle": true,
+      "dayDarkness": 0.05,
+      "nightDarkness": 0.82,
+      "color": "#143452",
+      "music": "burrwoodflight",
+      "particles": [
+        {
+          "type": "spray",
+          "count": 14
+        },
+        {
+          "type": "mist",
+          "count": 3
+        }
+      ],
+      "parallax": {
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-dapple.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.32,
+            "factorX": 1.005,
+            "factorY": 1.005,
+            "swayX": 4,
+            "swayY": 2,
+            "swayPeriod": 6,
+            "nightOpacity": 0
+          },
+          {
+            "image": "/img/parallax/bird-shadow.png",
+            "plane": "ground",
+            "width": 48,
+            "height": 48,
+            "opacity": 0.25,
+            "factorX": 1,
+            "factorY": 1,
+            "spacingX": 625,
+            "spacingY": 482,
+            "driftX": 21,
+            "driftY": -8
+          },
+          {
+            "image": "/img/parallax/mist.png",
+            "plane": "ground",
+            "width": 548,
+            "height": 345,
+            "opacity": 0.18,
+            "factorX": 1.02,
+            "factorY": 1.02,
+            "driftX": 7,
+            "driftY": -2
+          }
+        ]
+      },
+      "dayNight": {
+        "dawn": 5,
+        "dawnDuration": 2,
+        "dusk": 17,
+        "duskDuration": 2,
+        "dayColor": "#162a38",
+        "nightColor": "#111b38",
+        "dawnColor": "#ae7966",
+        "duskColor": "#9c5e4c"
+      }
+    },
+    {
+      "sceneId": "207",
+      "cycle": true,
+      "dayDarkness": 0.05,
+      "nightDarkness": 0.82,
+      "color": "#391c52",
+      "music": "burrwoodcanopy",
+      "particles": [
+        {
+          "type": "leaves",
+          "count": 8
+        },
+        {
+          "type": "fireflies",
+          "count": 10
+        }
+      ],
+      "parallax": {
+        "cutoutColors": [
+          [
+            118,
+            200,
+            235
+          ]
+        ],
+        "backgroundColor": "#155459",
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-far-forest.png",
+            "plane": "background",
+            "width": 384,
+            "height": 288,
+            "opacity": 1,
+            "factorX": 0.48,
+            "factorY": 0.48
+          },
+          {
+            "image": "/img/parallax/clouds.png",
+            "plane": "background",
+            "width": 680,
+            "height": 462,
+            "opacity": 0.56,
+            "factorX": 0.68,
+            "factorY": 0.68,
+            "driftX": 5
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-roots.png",
+            "plane": "ground",
+            "width": 80,
+            "height": 36,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "roots",
+            "offsetY": -6
+          },
+          {
+            "image": "/img/parallax/burrwood-oak-trunk.png",
+            "plane": "entities",
+            "width": 80,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1,
+            "factorY": 1,
+            "placed": true,
+            "anchorY": 0.5,
+            "shadowPart": "trunk",
+            "offsetY": -42
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-0.png",
+            "plane": "foreground",
+            "width": 128,
+            "height": 112,
+            "opacity": 1,
+            "factorX": 1.009,
+            "factorY": 1.009,
+            "placed": true,
+            "offsetY": -80,
+            "swayX": 1,
+            "swayY": 0.4,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-boughs-1.png",
+            "plane": "foreground",
+            "width": 112,
+            "height": 96,
+            "opacity": 1,
+            "factorX": 1.025,
+            "factorY": 1.025,
+            "placed": true,
+            "offsetY": -103,
+            "swayX": 1.75,
+            "swayY": 0.85,
+            "swayPeriod": 7,
+            "shadowPart": "crown"
+          },
+          {
+            "image": "/img/parallax/burrwood-spores.png",
+            "plane": "foreground",
+            "width": 448,
+            "height": 284,
+            "opacity": 0.38,
+            "factorX": 1.14,
+            "factorY": 1.14,
+            "driftY": -5,
+            "swayX": 10,
+            "swayPeriod": 6
+          }
+        ],
+        "placements": [
+          {
+            "x": 696,
+            "y": 188,
+            "scale": 1,
+            "flipX": true
+          },
+          {
+            "x": 1336,
+            "y": 588,
+            "scale": 1,
+            "flipX": false
+          }
+        ]
+      },
+      "dayNight": {
+        "dawn": 5,
+        "dawnDuration": 2,
+        "dusk": 17,
+        "duskDuration": 2,
+        "dayColor": "#162a38",
+        "nightColor": "#111b38",
+        "dawnColor": "#ae7966",
+        "duskColor": "#9c5e4c"
+      }
+    }
+  ],
+  "weather": {
+    "mode": "cycle",
+    "type": "clear",
+    "intensity": 0,
+    "wind": 0.46,
+    "transition": 8,
+    "nightOpacity": 0.68,
+    "sequence": [
+      {
+        "type": "clear",
+        "intensity": 0,
+        "duration": 55
+      },
+      {
+        "type": "sunrays",
+        "intensity": 0.65,
+        "duration": 60
+      },
+      {
+        "type": "cloudy",
+        "intensity": 0.76,
+        "duration": 43
+      },
+      {
+        "type": "rain",
+        "intensity": 0.78,
+        "duration": 52
+      },
+      {
+        "type": "cloudy",
+        "intensity": 0.5,
+        "duration": 28
+      },
+      {
+        "type": "snow",
+        "intensity": 0.55,
+        "duration": 42
+      }
+    ]
+  },
+  "ambientSounds": [
+    {
+      "id": "s0",
+      "name": "Side channel 33",
+      "preset": "upload:burrwood-pebble-creek--65f575c4f27c52043ceb56ad1be84ffe15bea30b94f5066faf52aa832bd74c60.wav",
+      "x": 33,
+      "y": 125,
+      "radius": 14,
+      "volume": 0.4
+    },
+    {
+      "id": "s1",
+      "name": "Side channel 58",
+      "preset": "upload:burrwood-pebble-creek--65f575c4f27c52043ceb56ad1be84ffe15bea30b94f5066faf52aa832bd74c60.wav",
+      "x": 58,
+      "y": 125,
+      "radius": 14,
+      "volume": 0.4
+    },
+    {
+      "id": "s2",
+      "name": "Side channel 86",
+      "preset": "upload:burrwood-pebble-creek--65f575c4f27c52043ceb56ad1be84ffe15bea30b94f5066faf52aa832bd74c60.wav",
+      "x": 86,
+      "y": 125,
+      "radius": 14,
+      "volume": 0.4
+    },
+    {
+      "id": "s3",
+      "name": "Side channel 106",
+      "preset": "upload:burrwood-pebble-creek--65f575c4f27c52043ceb56ad1be84ffe15bea30b94f5066faf52aa832bd74c60.wav",
+      "x": 106,
+      "y": 125,
+      "radius": 14,
+      "volume": 0.4
+    },
+    {
+      "id": "s4",
+      "name": "Side channel 139",
+      "preset": "upload:burrwood-pebble-creek--65f575c4f27c52043ceb56ad1be84ffe15bea30b94f5066faf52aa832bd74c60.wav",
+      "x": 139,
+      "y": 125,
+      "radius": 14,
+      "volume": 0.4
+    },
+    {
+      "id": "s5",
+      "name": "Birds in the branches 81",
+      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "x": 81,
+      "y": 113,
+      "radius": 24,
+      "volume": 0.35
+    },
+    {
+      "id": "s6",
+      "name": "Birds in the branches 36",
+      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "x": 36,
+      "y": 50,
+      "radius": 24,
+      "volume": 0.35
+    },
+    {
+      "id": "s7",
+      "name": "Birds in the branches 142",
+      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "x": 142,
+      "y": 108,
+      "radius": 24,
+      "volume": 0.35
+    },
+    {
+      "id": "s8",
+      "name": "Birds in the branches 107",
+      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "x": 107,
+      "y": 71,
+      "radius": 24,
+      "volume": 0.35
+    },
+    {
+      "id": "s9",
+      "name": "Birds in the branches 156",
+      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "x": 156,
+      "y": 15,
+      "radius": 24,
+      "volume": 0.35
+    },
+    {
+      "id": "s10",
+      "name": "Birds in the branches 17",
+      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "x": 17,
+      "y": 143,
+      "radius": 24,
+      "volume": 0.35
+    },
+    {
+      "id": "s11",
+      "name": "Nest 25",
+      "preset": "upload:burrwood-wind-and-sailcloth--bfdc581771158a5a2c182f22f0aa986d609e2b68bbabbbfa6274849c21fdaa48.wav",
+      "x": 25,
+      "y": 232,
+      "radius": 23,
+      "volume": 0.39
+    },
+    {
+      "id": "s12",
+      "name": "Nest 87",
+      "preset": "upload:burrwood-wind-and-sailcloth--bfdc581771158a5a2c182f22f0aa986d609e2b68bbabbbfa6274849c21fdaa48.wav",
+      "x": 87,
+      "y": 224,
+      "radius": 23,
+      "volume": 0.39
+    },
+    {
+      "id": "s13",
+      "name": "Nest 146",
+      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "x": 146,
+      "y": 186,
+      "radius": 22,
+      "volume": 0.33
+    },
+    {
+      "id": "s14",
+      "name": "Nest 144",
+      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "x": 144,
+      "y": 236,
+      "radius": 22,
+      "volume": 0.33
+    },
+    {
+      "id": "s15",
+      "name": "Seep 37",
+      "preset": "upload:burrwood-underground-wells--afce38653a6ef070cb2af338514e9baf10b39668c6217c554cefe3f15fe74901.wav",
+      "x": 37,
+      "y": 340,
+      "radius": 18,
+      "volume": 0.46
+    },
+    {
+      "id": "s16",
+      "name": "Seep 103",
+      "preset": "upload:burrwood-underground-wells--afce38653a6ef070cb2af338514e9baf10b39668c6217c554cefe3f15fe74901.wav",
+      "x": 103,
+      "y": 276,
+      "radius": 18,
+      "volume": 0.46
+    },
+    {
+      "id": "s17",
+      "name": "Seep 144",
+      "preset": "upload:burrwood-underground-wells--afce38653a6ef070cb2af338514e9baf10b39668c6217c554cefe3f15fe74901.wav",
+      "x": 144,
+      "y": 340,
+      "radius": 18,
+      "volume": 0.46
+    },
+    {
+      "id": "s18",
+      "name": "Spring 19",
+      "preset": "upload:burrwood-underground-wells--afce38653a6ef070cb2af338514e9baf10b39668c6217c554cefe3f15fe74901.wav",
+      "x": 19,
+      "y": 393,
+      "radius": 19,
+      "volume": 0.49
+    },
+    {
+      "id": "s19",
+      "name": "Spring 51",
+      "preset": "upload:burrwood-underground-wells--afce38653a6ef070cb2af338514e9baf10b39668c6217c554cefe3f15fe74901.wav",
+      "x": 51,
+      "y": 377,
+      "radius": 19,
+      "volume": 0.49
+    },
+    {
+      "id": "s20",
+      "name": "Spring 83",
+      "preset": "upload:burrwood-underground-wells--afce38653a6ef070cb2af338514e9baf10b39668c6217c554cefe3f15fe74901.wav",
+      "x": 83,
+      "y": 393,
+      "radius": 19,
+      "volume": 0.49
+    },
+    {
+      "id": "s21",
+      "name": "Trout Run",
+      "preset": "upload:burrwood-pebble-creek--65f575c4f27c52043ceb56ad1be84ffe15bea30b94f5066faf52aa832bd74c60.wav",
+      "x": 140,
+      "y": 389,
+      "radius": 16,
+      "volume": 0.41
+    },
+    {
+      "id": "s22",
+      "name": "Old oak",
+      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "x": 137,
+      "y": 376,
+      "radius": 18,
+      "volume": 0.34
+    },
+    {
+      "id": "s23",
+      "name": "Oak Hall",
+      "preset": "upload:burrwood-oak-hearth--7519a6bd194814c6dbb01f530cea3433cb3aad0384173f30e7b2c187f676209e.wav",
+      "x": 22,
+      "y": 436,
+      "radius": 16,
+      "volume": 0.4
+    },
+    {
+      "id": "s24",
+      "name": "The Root Cellar",
+      "preset": "upload:burrwood-oak-hearth--7519a6bd194814c6dbb01f530cea3433cb3aad0384173f30e7b2c187f676209e.wav",
+      "x": 79,
+      "y": 436,
+      "radius": 16,
+      "volume": 0.4
+    },
+    {
+      "id": "s25",
+      "name": "Rye Bakery",
+      "preset": "upload:burrwood-oak-hearth--7519a6bd194814c6dbb01f530cea3433cb3aad0384173f30e7b2c187f676209e.wav",
+      "x": 136,
+      "y": 436,
+      "radius": 16,
+      "volume": 0.4
+    },
+    {
+      "id": "s26",
+      "name": "Pike’s Workshop",
+      "preset": "upload:burrwood-oak-hearth--7519a6bd194814c6dbb01f530cea3433cb3aad0384173f30e7b2c187f676209e.wav",
+      "x": 22,
+      "y": 476,
+      "radius": 16,
+      "volume": 0.4
+    },
+    {
+      "id": "s27",
+      "name": "Feather Archive",
+      "preset": "upload:burrwood-oak-hearth--7519a6bd194814c6dbb01f530cea3433cb3aad0384173f30e7b2c187f676209e.wav",
+      "x": 79,
+      "y": 476,
+      "radius": 16,
+      "volume": 0.4
+    },
+    {
+      "id": "s28",
+      "name": "The Dry Sock Inn",
+      "preset": "upload:burrwood-oak-hearth--7519a6bd194814c6dbb01f530cea3433cb3aad0384173f30e7b2c187f676209e.wav",
+      "x": 136,
+      "y": 476,
+      "radius": 16,
+      "volume": 0.4
+    },
+    {
+      "id": "s29",
+      "name": "Sailcloth",
+      "preset": "upload:burrwood-wind-and-sailcloth--bfdc581771158a5a2c182f22f0aa986d609e2b68bbabbbfa6274849c21fdaa48.wav",
+      "x": 38,
+      "y": 542,
+      "radius": 22,
+      "volume": 0.45
+    },
+    {
+      "id": "s30",
+      "name": "Mere reeds",
+      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "x": 85,
+      "y": 540,
+      "radius": 18,
+      "volume": 0.3
+    },
+    {
+      "id": "s31",
+      "name": "Pup calls",
+      "preset": "upload:burrwood-bat-nursery--ec34583bdc653ce3b12e6d7016556268b23f6d10959904a2815d89c228ef9ec3.wav",
+      "x": 86,
+      "y": 596,
+      "radius": 22,
+      "volume": 0.45
+    },
+    {
+      "id": "s32",
+      "name": "Alder thicket",
+      "preset": "upload:burrwood-thrushes-and-leaves--d5314f18ad0e6c165be011fccb2e99c8b7f63a3f1ec1e0245b500f9b565c5aca.wav",
+      "x": 49,
+      "y": 516,
+      "radius": 20,
+      "volume": 0.35
+    },
+    {
+      "id": "s33",
+      "name": "Sheet of water",
+      "preset": "upload:burrwood-seven-falls--be92cf1c1695989fd32ec4ffe3a5003d65af3c28be613e0a9f2512a99afe43c4.wav",
+      "x": 132,
+      "y": 538,
+      "radius": 24,
+      "volume": 0.59
+    },
+    {
+      "id": "s34",
+      "name": "Lotus pool",
+      "preset": "upload:burrwood-pebble-creek--65f575c4f27c52043ceb56ad1be84ffe15bea30b94f5066faf52aa832bd74c60.wav",
+      "x": 95,
+      "y": 551,
+      "radius": 20,
+      "volume": 0.36
+    }
+  ],
+  "waterSurfaces": [
+    {
+      "kind": "ocean",
+      "id": "channels",
+      "name": "Burrwood channels",
+      "tiles": [
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112
+      ],
+      "x": 0,
+      "y": 0,
+      "width": 172,
+      "height": 620
+    },
+    {
+      "kind": "ocean",
+      "id": "cast157",
+      "name": "Post bridge shallows",
+      "x": 79,
+      "y": 123,
+      "width": 4,
+      "height": 2,
+      "tiles": [
+        6235,
+        7079,
+        7057,
+        6204,
+        7314,
+        7291,
+        6370,
+        7484
+      ]
+    },
+    {
+      "kind": "reflection",
+      "id": "pier157",
+      "name": "Post bridge pier",
+      "x": 79,
+      "y": 121,
+      "width": 4,
+      "height": 2
+    },
+    {
+      "kind": "ocean",
+      "id": "cast159",
+      "name": "Reed beds shallows",
+      "x": 26,
+      "y": 124,
+      "width": 4,
+      "height": 2,
+      "tiles": [
+        6235,
+        7058,
+        6203,
+        6204,
+        6552
+      ]
+    },
+    {
+      "kind": "reflection",
+      "id": "pier159",
+      "name": "Reed beds pier",
+      "x": 26,
+      "y": 122,
+      "width": 4,
+      "height": 2
+    },
+    {
+      "kind": "ocean",
+      "id": "cast161",
+      "name": "Kingfisher bend shallows",
+      "x": 132,
+      "y": 122,
+      "width": 4,
+      "height": 2,
+      "tiles": [
+        6235,
+        7058,
+        6203,
+        6204,
+        6309,
+        6505,
+        6506,
+        6422
+      ]
+    },
+    {
+      "kind": "reflection",
+      "id": "pier161",
+      "name": "Kingfisher bend pier",
+      "x": 132,
+      "y": 120,
+      "width": 4,
+      "height": 2
+    },
+    {
+      "kind": "ocean",
+      "id": "cast163",
+      "name": "Deep spring shallows",
+      "x": 46,
+      "y": 389,
+      "width": 4,
+      "height": 2,
+      "tiles": [
+        8439,
+        8342,
+        8343,
+        8440,
+        8267,
+        8268,
+        8269,
+        8450
+      ]
+    },
+    {
+      "kind": "reflection",
+      "id": "pier163",
+      "name": "Deep spring pier",
+      "x": 46,
+      "y": 387,
+      "width": 4,
+      "height": 2
+    },
+    {
+      "kind": "ocean",
+      "id": "cast165",
+      "name": "Trout Run pier shallows",
+      "x": 142,
+      "y": 390,
+      "width": 4,
+      "height": 2,
+      "tiles": [
+        8439,
+        8345,
+        8342,
+        8461,
+        8469,
+        8470,
+        8471,
+        8472
+      ]
+    },
+    {
+      "kind": "reflection",
+      "id": "pier165",
+      "name": "Trout Run pier pier",
+      "x": 142,
+      "y": 388,
+      "width": 4,
+      "height": 2
+    },
+    {
+      "kind": "ocean",
+      "id": "cast276",
+      "name": "Sundew slip shallows",
+      "x": 82,
+      "y": 550,
+      "width": 4,
+      "height": 2,
+      "tiles": [
+        6235,
+        7079,
+        7057,
+        6204,
+        6502,
+        6161
+      ]
+    },
+    {
+      "kind": "reflection",
+      "id": "pier276",
+      "name": "Sundew slip pier",
+      "x": 82,
+      "y": 548,
+      "width": 4,
+      "height": 2
+    },
+    {
+      "kind": "ocean",
+      "id": "cast278",
+      "name": "Spray pier shallows",
+      "x": 133,
+      "y": 550,
+      "width": 4,
+      "height": 2,
+      "tiles": [
+        6235,
+        6203,
+        7079,
+        7057
+      ]
+    },
+    {
+      "kind": "reflection",
+      "id": "pier278",
+      "name": "Spray pier pier",
+      "x": 133,
+      "y": 548,
+      "width": 4,
+      "height": 2
+    },
+    {
+      "kind": "ocean",
+      "id": "millrace",
+      "name": "Mill tailwater",
+      "x": 19,
+      "y": 118,
+      "width": 8,
+      "height": 4,
+      "tiles": [
+        1679,
+        7427,
+        7317,
+        6156,
+        6410,
+        6611,
+        6412,
+        6119,
+        6411
+      ]
+    }
+  ],
+  "placedFx": [
+    {
+      "id": "skipper0",
+      "name": "Copper butterfly 1",
+      "x": 79,
+      "y": 115,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-fc9e7169753cd2ab9b5f2e45f479f6a6.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 6
+      }
+    },
+    {
+      "id": "skipper1",
+      "name": "Copper butterfly 2",
+      "x": 101,
+      "y": 120,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-fc9e7169753cd2ab9b5f2e45f479f6a6.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 7
+      }
+    },
+    {
+      "id": "skipper2",
+      "name": "Copper butterfly 3",
+      "x": 63,
+      "y": 99,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-fc9e7169753cd2ab9b5f2e45f479f6a6.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 8
+      }
+    },
+    {
+      "id": "skipper3",
+      "name": "Copper butterfly 4",
+      "x": 36,
+      "y": 46,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-fc9e7169753cd2ab9b5f2e45f479f6a6.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 6
+      }
+    },
+    {
+      "id": "skipper4",
+      "name": "Copper butterfly 5",
+      "x": 113,
+      "y": 76,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-fc9e7169753cd2ab9b5f2e45f479f6a6.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 7
+      }
+    },
+    {
+      "id": "skipper5",
+      "name": "Copper butterfly 6",
+      "x": 28,
+      "y": 187,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-fc9e7169753cd2ab9b5f2e45f479f6a6.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 8
+      }
+    },
+    {
+      "id": "skipper6",
+      "name": "Copper butterfly 7",
+      "x": 85,
+      "y": 224,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-fc9e7169753cd2ab9b5f2e45f479f6a6.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 6
+      }
+    },
+    {
+      "id": "skipper7",
+      "name": "Copper butterfly 8",
+      "x": 139,
+      "y": 381,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-fc9e7169753cd2ab9b5f2e45f479f6a6.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 7
+      }
+    },
+    {
+      "id": "skipper8",
+      "name": "Copper butterfly 9",
+      "x": 149,
+      "y": 143,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-fc9e7169753cd2ab9b5f2e45f479f6a6.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 8
+      }
+    },
+    {
+      "id": "skipper9",
+      "name": "Copper butterfly 10",
+      "x": 19,
+      "y": 109,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-fc9e7169753cd2ab9b5f2e45f479f6a6.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 6
+      }
+    },
+    {
+      "id": "skipper10",
+      "name": "Copper butterfly 11",
+      "x": 127,
+      "y": 22,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-fc9e7169753cd2ab9b5f2e45f479f6a6.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 7
+      }
+    },
+    {
+      "id": "trout0",
+      "name": "Leaping trout 1",
+      "x": 80,
+      "y": 124,
+      "width": 3,
+      "height": 4,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-eb5d4eb319660bcb1b1191c075edbe21.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 4
+      }
+    },
+    {
+      "id": "trout1",
+      "name": "Leaping trout 2",
+      "x": 90,
+      "y": 128,
+      "width": 3,
+      "height": 4,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-eb5d4eb319660bcb1b1191c075edbe21.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 5
+      }
+    },
+    {
+      "id": "trout2",
+      "name": "Leaping trout 3",
+      "x": 136,
+      "y": 84,
+      "width": 3,
+      "height": 4,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-eb5d4eb319660bcb1b1191c075edbe21.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 6
+      }
+    },
+    {
+      "id": "trout3",
+      "name": "Leaping trout 4",
+      "x": 15,
+      "y": 122,
+      "width": 3,
+      "height": 4,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-eb5d4eb319660bcb1b1191c075edbe21.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 4
+      }
+    },
+    {
+      "id": "trout4",
+      "name": "Leaping trout 5",
+      "x": 119,
+      "y": 389,
+      "width": 3,
+      "height": 4,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-eb5d4eb319660bcb1b1191c075edbe21.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 5
+      }
+    },
+    {
+      "id": "trout5",
+      "name": "Leaping trout 6",
+      "x": 45,
+      "y": 389,
+      "width": 3,
+      "height": 4,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-eb5d4eb319660bcb1b1191c075edbe21.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 6
+      }
+    },
+    {
+      "id": "moth0",
+      "name": "Cave moth 1",
+      "x": 29,
+      "y": 286,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-5e8157ea370f2f9e1b66cddaffcf26e7.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 6
+      }
+    },
+    {
+      "id": "moth1",
+      "name": "Cave moth 2",
+      "x": 38,
+      "y": 338,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-5e8157ea370f2f9e1b66cddaffcf26e7.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 7
+      }
+    },
+    {
+      "id": "moth2",
+      "name": "Cave moth 3",
+      "x": 68,
+      "y": 313,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-5e8157ea370f2f9e1b66cddaffcf26e7.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 8
+      }
+    },
+    {
+      "id": "moth3",
+      "name": "Cave moth 4",
+      "x": 98,
+      "y": 299,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-5e8157ea370f2f9e1b66cddaffcf26e7.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 6
+      }
+    },
+    {
+      "id": "moth4",
+      "name": "Cave moth 5",
+      "x": 144,
+      "y": 343,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-5e8157ea370f2f9e1b66cddaffcf26e7.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 7
+      }
+    },
+    {
+      "id": "moth5",
+      "name": "Cave moth 6",
+      "x": 79,
+      "y": 394,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-5e8157ea370f2f9e1b66cddaffcf26e7.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 8
+      }
+    },
+    {
+      "id": "wheel0",
+      "name": "Toothmark waterwheel",
+      "x": 22,
+      "y": 117,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-0a5244f5ddfde35d0b36c201812af70a.png",
+        "frameWidth": 96,
+        "frameHeight": 88,
+        "columns": 6,
+        "frames": 24,
+        "fps": 12
+      }
+    },
+    {
+      "id": "mail0",
+      "name": "Airmail 1",
+      "x": 42,
+      "y": 185,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-60677c11e58ededdeac1c0362796a17e.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 5
+      }
+    },
+    {
+      "id": "mail1",
+      "name": "Airmail 2",
+      "x": 69,
+      "y": 222,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-60677c11e58ededdeac1c0362796a17e.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 6
+      }
+    },
+    {
+      "id": "mail2",
+      "name": "Airmail 3",
+      "x": 112,
+      "y": 181,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-60677c11e58ededdeac1c0362796a17e.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 7
+      }
+    },
+    {
+      "id": "mail3",
+      "name": "Airmail 4",
+      "x": 132,
+      "y": 224,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-60677c11e58ededdeac1c0362796a17e.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 5
+      }
+    },
+    {
+      "id": "flightProp0",
+      "name": "The squirrel propeller 1",
+      "x": 37,
+      "y": 542,
+      "width": 3,
+      "height": 4,
+      "scale": 1.625,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-159b47bb112d45df371ca3a811e6b538.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 11
+      }
+    },
+    {
+      "id": "roostPeek0",
+      "name": "Mother bat 1",
+      "x": 85,
+      "y": 592,
+      "width": 3,
+      "height": 4,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-6661dd6bed1d5c139d6196a4dc52d99d.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 3
+      }
+    },
+    {
+      "id": "roostMoth0",
+      "name": "Silk moth 1",
+      "x": 85,
+      "y": 595,
+      "width": 3,
+      "height": 4,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-7e0e2a4207d0612ae1d11cb3e2c8abb5.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 5
+      }
+    },
+    {
+      "id": "swifts0",
+      "name": "Swifts on the updraft 1",
+      "x": 31,
+      "y": 539,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-057f6466aacd0a4703221099a34a2324.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 8
+      }
+    },
+    {
+      "id": "swifts1",
+      "name": "Swifts on the updraft 2",
+      "x": 142,
+      "y": 533,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-057f6466aacd0a4703221099a34a2324.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 9
+      }
+    },
+    {
+      "id": "swifts2",
+      "name": "Swifts on the updraft 3",
+      "x": 107,
+      "y": 540,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-057f6466aacd0a4703221099a34a2324.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 10
+      }
+    },
+    {
+      "id": "swifts3",
+      "name": "Swifts on the updraft 4",
+      "x": 60,
+      "y": 594,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-057f6466aacd0a4703221099a34a2324.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 8
+      }
+    },
+    {
+      "id": "swifts4",
+      "name": "Swifts on the updraft 5",
+      "x": 95,
+      "y": 586,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-057f6466aacd0a4703221099a34a2324.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 9
+      }
+    },
+    {
+      "id": "swifts5",
+      "name": "Swifts on the updraft 6",
+      "x": 25,
+      "y": 188,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-057f6466aacd0a4703221099a34a2324.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 10
+      }
+    },
+    {
+      "id": "damsel0",
+      "name": "Blue damselfly 1",
+      "x": 91,
+      "y": 539,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-4fa0a9f6f38bbc6e2d7b37cfec9268f5.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 10
+      }
+    },
+    {
+      "id": "damsel1",
+      "name": "Blue damselfly 2",
+      "x": 120,
+      "y": 539,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-4fa0a9f6f38bbc6e2d7b37cfec9268f5.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 11
+      }
+    },
+    {
+      "id": "damsel2",
+      "name": "Blue damselfly 3",
+      "x": 140,
+      "y": 540,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-4fa0a9f6f38bbc6e2d7b37cfec9268f5.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 12
+      }
+    },
+    {
+      "id": "damsel3",
+      "name": "Blue damselfly 4",
+      "x": 76,
+      "y": 550,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-4fa0a9f6f38bbc6e2d7b37cfec9268f5.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 10
+      }
+    },
+    {
+      "id": "damsel4",
+      "name": "Blue damselfly 5",
+      "x": 21,
+      "y": 119,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-4fa0a9f6f38bbc6e2d7b37cfec9268f5.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 11
+      }
+    },
+    {
+      "id": "damsel5",
+      "name": "Blue damselfly 6",
+      "x": 81,
+      "y": 525,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-4fa0a9f6f38bbc6e2d7b37cfec9268f5.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 12
+      }
+    },
+    {
+      "id": "damsel6",
+      "name": "Blue damselfly 7",
+      "x": 112,
+      "y": 381,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-4fa0a9f6f38bbc6e2d7b37cfec9268f5.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 10
+      }
+    },
+    {
+      "id": "damsel7",
+      "name": "Blue damselfly 8",
+      "x": 129,
+      "y": 118,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-4fa0a9f6f38bbc6e2d7b37cfec9268f5.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 11
+      }
+    },
+    {
+      "id": "spores0",
+      "name": "Motes of spray 1",
+      "x": 126,
+      "y": 537,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-97ecb6744011382718d972dd3ad11244.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 8
+      }
+    },
+    {
+      "id": "spores1",
+      "name": "Motes of spray 2",
+      "x": 130,
+      "y": 536,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-97ecb6744011382718d972dd3ad11244.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 9
+      }
+    },
+    {
+      "id": "spores2",
+      "name": "Motes of spray 3",
+      "x": 134,
+      "y": 538,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-97ecb6744011382718d972dd3ad11244.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 10
+      }
+    },
+    {
+      "id": "spores3",
+      "name": "Motes of spray 4",
+      "x": 137,
+      "y": 535,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-97ecb6744011382718d972dd3ad11244.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 8
+      }
+    },
+    {
+      "id": "spores4",
+      "name": "Motes of spray 5",
+      "x": 93,
+      "y": 548,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-97ecb6744011382718d972dd3ad11244.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 9
+      }
+    },
+    {
+      "id": "spores5",
+      "name": "Motes of spray 6",
+      "x": 90,
+      "y": 537,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-97ecb6744011382718d972dd3ad11244.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 10
+      }
+    },
+    {
+      "id": "spores6",
+      "name": "Motes of spray 7",
+      "x": 80,
+      "y": 593,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-97ecb6744011382718d972dd3ad11244.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 8
+      }
+    },
+    {
+      "id": "spores7",
+      "name": "Motes of spray 8",
+      "x": 89,
+      "y": 593,
+      "width": 3,
+      "height": 3,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-97ecb6744011382718d972dd3ad11244.png",
+        "frameWidth": 48,
+        "frameHeight": 48,
+        "columns": 16,
+        "frames": 16,
+        "fps": 9
+      }
+    }
+  ],
+  "sequences": [
+    {
+      "id": "misdelivery",
+      "name": "An unusual delivery",
+      "enabled": true,
+      "cinematic": true,
+      "skippable": true,
+      "repeat": "once",
+      "cooldownSeconds": 30,
+      "when": {
+        "type": "area.entered",
+        "x": 84,
+        "y": 119,
+        "width": 5,
+        "height": 4
+      },
+      "conditions": [],
+      "steps": [
+        {
+          "type": "camera",
+          "x": 86,
+          "y": 113,
+          "seconds": 1.4
+        },
+        {
+          "type": "sound",
+          "value": "burrwood-splash",
+          "seconds": 0
+        },
+        {
+          "type": "caption",
+          "text": "Something wet drops out of a hollow oak. It has fins. And a postage stamp.",
+          "seconds": 3.5
+        },
+        {
+          "type": "camera_reset",
+          "seconds": 0.6
+        },
+        {
+          "type": "caption",
+          "text": "Mallow waves a damp envelope to the left of the teal doors.",
+          "seconds": 3
+        }
+      ]
+    },
+    {
+      "id": "firstflight",
+      "name": "The high post",
+      "enabled": true,
+      "cinematic": true,
+      "skippable": true,
+      "repeat": "once",
+      "cooldownSeconds": 30,
+      "when": {
+        "type": "area.entered",
+        "x": 23,
+        "y": 228,
+        "width": 5,
+        "height": 5
+      },
+      "conditions": [],
+      "steps": [
+        {
+          "type": "camera",
+          "x": 25,
+          "y": 216,
+          "seconds": 1.4
+        },
+        {
+          "type": "caption",
+          "text": "Wind rattles the planks. The flight log is in the northwest nest.",
+          "seconds": 3
+        },
+        {
+          "type": "camera_reset",
+          "seconds": 0.6
+        }
+      ]
+    },
+    {
+      "id": "nursery",
+      "name": "Twelve small wakes",
+      "enabled": true,
+      "cinematic": true,
+      "skippable": true,
+      "repeat": "once",
+      "cooldownSeconds": 30,
+      "when": {
+        "type": "area.entered",
+        "x": 114,
+        "y": 389,
+        "width": 7,
+        "height": 5
+      },
+      "conditions": [],
+      "steps": [
+        {
+          "type": "sound",
+          "value": "burrwood-splash",
+          "seconds": 0
+        },
+        {
+          "type": "camera",
+          "x": 137,
+          "y": 380,
+          "seconds": 1.4
+        },
+        {
+          "type": "caption",
+          "text": "Eleven ripples race under the bridge. A twelfth circles back for the smallest one.",
+          "seconds": 4
+        },
+        {
+          "type": "camera_reset",
+          "seconds": 0.6
+        },
+        {
+          "type": "caption",
+          "text": "The nursery is open. The turf-roofed house has a shortcut home.",
+          "seconds": 3
+        }
+      ]
+    },
+    {
+      "id": "firstlift",
+      "name": "Flight school",
+      "enabled": true,
+      "cinematic": true,
+      "skippable": true,
+      "repeat": "once",
+      "cooldownSeconds": 30,
+      "when": {
+        "type": "area.entered",
+        "x": 37,
+        "y": 547,
+        "width": 4,
+        "height": 3
+      },
+      "conditions": [],
+      "steps": [
+        {
+          "type": "camera",
+          "x": 38,
+          "y": 539,
+          "seconds": 1.4
+        },
+        {
+          "type": "caption",
+          "text": "Six harnesses swing beneath the wings. Someone has tied a seventh scarf around the axle.",
+          "seconds": 3.5
+        },
+        {
+          "type": "camera_reset",
+          "seconds": 0.6
+        },
+        {
+          "type": "caption",
+          "text": "Pip is counting the passengers beside the wooden steps.",
+          "seconds": 3
+        }
+      ]
+    },
+    {
+      "id": "spray",
+      "name": "Up in the air",
+      "enabled": true,
+      "cinematic": true,
+      "skippable": true,
+      "repeat": "once",
+      "cooldownSeconds": 30,
+      "when": {
+        "type": "area.entered",
+        "x": 122,
+        "y": 542,
+        "width": 3,
+        "height": 5
+      },
+      "conditions": [],
+      "steps": [
+        {
+          "type": "camera",
+          "x": 132,
+          "y": 534,
+          "seconds": 1.4
+        },
+        {
+          "type": "sound",
+          "value": "burrwood-splash",
+          "seconds": 0
+        },
+        {
+          "type": "caption",
+          "text": "A dandelion seed climbs the falls against the current.",
+          "seconds": 3
+        },
+        {
+          "type": "camera_reset",
+          "seconds": 0.6
+        },
+        {
+          "type": "caption",
+          "text": "On the planks, a little bat is counting peas.",
+          "seconds": 3
+        }
+      ]
+    },
+    {
+      "id": "homeflight",
+      "name": "One more than six",
+      "enabled": true,
+      "cinematic": true,
+      "skippable": true,
+      "repeat": "once",
+      "cooldownSeconds": 30,
+      "when": {
+        "type": "area.entered",
+        "x": 84,
+        "y": 601,
+        "width": 5,
+        "height": 4
+      },
+      "conditions": [],
+      "steps": [
+        {
+          "type": "camera",
+          "x": 86,
+          "y": 592,
+          "seconds": 1.4
+        },
+        {
+          "type": "caption",
+          "text": "Seven pairs of ears fold up for bed. A large pair stays open.",
+          "seconds": 3.8
+        },
+        {
+          "type": "caption",
+          "text": "“I knew you would come,” says the smallest voice. “I left a light on.”",
+          "seconds": 3
+        },
+        {
+          "type": "camera_reset",
+          "seconds": 0.6
+        },
+        {
+          "type": "caption",
+          "text": "The balloon to your right goes back to the Flying Yard.",
+          "seconds": 3
+        }
+      ]
+    }
+  ]
+}

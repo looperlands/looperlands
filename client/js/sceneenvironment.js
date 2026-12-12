@@ -8,6 +8,7 @@
     const validImage = image => typeof image === 'string' && /^\/img\/parallax\/[a-z0-9][a-z0-9-]{0,79}\.png$/.test(image);
     const types = ['clear', 'rain', 'snow', 'sunrays', 'cloudy'];
     const planes = ['background', 'ground', 'entities', 'foreground'];
+    const shadowParts = ['roots', 'trunk', 'crown'];
     function fail(message) {throw Object.assign(new Error(message), {status: 400});}
     function fields(value, keys, label) {
         if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key => !keys.includes(key))) fail(label + ' contains unsupported fields.');
@@ -45,10 +46,14 @@
         fields(value, ['layers', 'placements', 'cutoutColors', 'backgroundColor'], 'Parallax');
         if (!Array.isArray(value.layers) || value.layers.length > 8) fail('Use at most eight parallax layers.');
         for (const layer of value.layers) {
-            fields(layer, ['image', 'plane', 'width', 'height', 'factorX', 'factorY', 'opacity', 'nightOpacity', 'nightBrightness', 'swayX', 'swayY', 'swayPeriod', 'driftX', 'driftY', 'offsetX', 'offsetY', 'placed', 'anchorX', 'anchorY', 'repeatX', 'repeatY', 'spacingX', 'spacingY', 'orbitRadius', 'orbitPeriod', 'orbitVariation', 'scaleVariation', 'rotateToPath', 'activeSceneOnly', 'emissionIntensity', 'illuminationIntensity', 'illuminationRadius'], 'Parallax layer');
+            fields(layer, ['image', 'plane', 'width', 'height', 'factorX', 'factorY', 'opacity', 'nightOpacity', 'nightBrightness', 'swayX', 'swayY', 'swayPeriod', 'driftX', 'driftY', 'offsetX', 'offsetY', 'placed', 'shadowPart', 'anchorX', 'anchorY', 'repeatX', 'repeatY', 'spacingX', 'spacingY', 'orbitRadius', 'orbitPeriod', 'orbitVariation', 'scaleVariation', 'rotateToPath', 'activeSceneOnly', 'emissionIntensity', 'illuminationIntensity', 'illuminationRadius'], 'Parallax layer');
             if (!validImage(layer.image)) fail('Choose a registered local parallax PNG image.');
             if (!planes.includes(layer.plane)) fail('Choose a parallax plane.');
             if (layer.plane === 'entities' && !layer.placed) fail('Depth-sorted layers need sprite placements.');
+            if (layer.shadowPart !== undefined) {
+                if (!layer.placed) fail('Tree shadow parts need sprite placements.');
+                if (!shadowParts.includes(layer.shadowPart)) fail('Choose roots, trunk or crown for the tree shadow.');
+            }
             if (['emissionIntensity', 'illuminationIntensity', 'illuminationRadius'].some(key => layer[key] !== undefined) &&
                 (layer.plane !== 'background' || layer.placed)) fail('Emission requires an unplaced background layer.');
             if (layer.illuminationIntensity > 0 && !(layer.emissionIntensity > 0)) fail('Light spill needs a luminous background layer.');
@@ -96,5 +101,5 @@
             ((!scene.weatherExposure || scene.weatherExposure === 'auto') && scene.dn_cycle == null &&
                 config.outdoorSceneIds?.includes(String(scene.id))));
     }
-    return {assets, types, planes, dayNight, weather, parallax, defaults, outdoors, seasonalWeather, validImage};
+    return {assets, types, planes, shadowParts, dayNight, weather, parallax, defaults, outdoors, seasonalWeather, validImage};
 });

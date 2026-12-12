@@ -20,6 +20,16 @@ test('invalid timing, image sources and unbounded effects are rejected before sa
     expect(() => E.parallax({layers: [layer], cutoutColors: [[1, 2, 3]]})).toThrow('background');
 });
 
+test('only placed parallax artwork can opt into a tree shadow part', () => {
+    const layer = {image: '/img/parallax/custom-oak.png', plane: 'foreground', width: 96, height: 128, placed: true};
+    const tree = {layers: ['roots', 'trunk', 'crown'].map(shadowPart => ({...layer, shadowPart}))};
+    expect(E.parallax(tree)).toBe(tree);
+    expect(() => E.parallax({layers: [{...layer, placed: false, shadowPart: 'roots'}]})).toThrow('placements');
+    for (const shadowPart of ['', null, 'branches', true]) {
+        expect(() => E.parallax({layers: [{...layer, shadowPart}]})).toThrow('roots, trunk or crown');
+    }
+});
+
 test('shadow repeat spacing is bounded and Duckville examples satisfy the authoring contract', () => {
     for (const row of require('../../tools/worlds/duckville.json').atmosphere) if (row.parallax) E.parallax(row.parallax);
     const layer = {image: '/img/parallax/dragon-shadow.png', plane: 'ground', width: 288, height: 288, spacingX: 640, spacingY: 1280};

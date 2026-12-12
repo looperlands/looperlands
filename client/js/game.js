@@ -6,7 +6,13 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
     function (FootstepFeedback, InfoManager, BubbleManager, Renderer, Mapx, Animation, Sprite, AnimatedTile,
               Warrior, GameClient, AudioManager, Updater, Transition, CombatFeedback, ToolImpactFeedback,
               Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, BowlingSpectator, TileVisibility, SkippingStone) {
+        const burrwoodFish = ['alderdace', 'foxfin', 'reedloach', 'plumgill', 'rootskulker', 'rainbowchar'];
         const vendingMachineLakes = new Set(['m88nDreamPond3', 'mrmchipmachine', 'mrmsodamachine']);
+
+        function tileClipScene(game) {
+            if (game.scriptedSequence?.cameraActive) return null;
+            return game.arcadeSession?.scene || game.player?.getScene?.();
+        }
 
         var Game = Class.extend({
             init: function (app) {
@@ -6636,6 +6642,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.fish = {};
 
                 const fishGroups = [
+                    burrwoodFish,
                     /* COBS FARM FISH*/
                     ["cobneon", "cobguppy", "cobgoldfish", "coblobster", "cobcatfish", "cobtrout", "cobangelfish", "cobsardine", "cobstingray", "cobwhiting", "cobrosette", "cobparadisefish", "cobfatheadminnow", "cobgrasscarp", "cobgreensunfish", "cobcruciancarp", "cobbluegill", "cobkoi", "cobcan", "cobtrashbag"],
 
@@ -6813,7 +6820,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.spritesets[0] = {};
                 this.spritesets[1] = {};
                 this.spritesets[2] = {};
-                for (const entry of Types.mapmakerEntities) if (!this.spriteNames.includes(entry.sprite.id)) this.spriteNames.push(entry.sprite.id);
+                const authoredSprites = Types.mapmakerEntities.map(entry => entry.sprite.id);
+                for (const name of [...burrwoodFish, ...authoredSprites]) {
+                    if (!this.spriteNames.includes(name)) this.spriteNames.push(name);
+                }
                 _.map(this.spriteNames, (name) => {
                     this.loadSprite(name);
                 }, this);
@@ -7312,10 +7322,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     else if (this.canUseCenteredCamera() && !this.scriptedSequence?.cameraActive) {
                         this.renderer.camera.follow(this.player);
                     }
-                    // Cutscenes and camera snaps can reveal tiles while the player is stationary.
-                    // Refresh after all camera movement, before any frame is rendered.
+                    // A step can change the scene before camera.follow moves the viewport.
+                    // Scan only the final grid so the worker can reuse unchanged terrain.
                     const camera = this.renderer.camera, area = this.visibleTileArea;
-                    if (camera && (!area || area.map !== this.map ||
+                    if (camera && (!area || area.map !== this.map || area.tileset !== this.renderer.tileset ||
+                        area.scene !== tileClipScene(this) ||
                         area.x !== camera.gridX || area.y !== camera.gridY ||
                         area.w !== camera.gridW || area.h !== camera.gridH)) {
                         this.findVisibleTiles();
@@ -7461,7 +7472,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }, 20);
 
                 this.visibleTileArea = {
-                    map: m, x: this.camera.gridX, y: this.camera.gridY,
+                    map: m, tileset: this.renderer.tileset, scene: tileClipScene(this),
+                    x: this.camera.gridX, y: this.camera.gridY,
                     w: this.camera.gridW, h: this.camera.gridH
                 };
             },
@@ -7746,8 +7758,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         self.map.preloadNearDoors(self.player.gridX, self.player.gridY);
                         if (self.keyboardMovement) self.lootItemAt(self.player.gridX, self.player.gridY);
 
-                        self.handleScene(self.player)
-                        self.findVisibleTiles();
+                        self.handleScene(self.player);
 
                         if (this.isFishing) {
                             self.stopFishing();
@@ -9538,9 +9549,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     return;
                 }
 
-                var self = this;
-                var m = this.map;
-                var scene = this.scriptedSequence?.cameraActive ? null : (this.arcadeSession?.scene || this.player.getScene());
+                const m = this.map, scene = tileClipScene(this);
 
                 this.camera.forEachVisiblePosition(function (x, y) {
                     if (m.isOutOfBounds(x, y)) {
@@ -10026,6 +10035,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     } else if (entity instanceof Chest) {
                         this.makePlayerOpenChest(entity);
                     } else if (fishablePos = this.canFish(pos.x, pos.y, pos.keyboard)) { // this assignment inside a condition is intentional
+                        // Casting, reeling and casting again all target the same water tile.
+                        this.previousClickPosition = {};
                         if (this.player.isFishing
                             && $('#fishingbar').hasClass('active')
                             && this.floats[this.player.id] !== undefined
@@ -11417,7 +11428,6 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     this.removeFloat(player.id);
                     clearTimeout(this.fishingBarTimeout);
                     this.app.hideFishing();
-                    this.app.fishingCatch?.clear();
                     const request = this.fishingRequest = {};
                     self.player.isFishing = true;
 

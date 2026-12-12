@@ -1,0 +1,1709 @@
+PXA 2
+SIZE 48 48
+NAME "Sump Beetle"
+PAL #22182d #602937 #c96432 #f59242 #0ba7b6 #49dfcb #ffca60 #1279aa #283975 #22549a #222146 #97432c #bfffea #fff8d6 #100f1e #ffe6aa
+LAYER figure "Sump Beetle" 1 0
+PART carapace 21 19
+SPAN 7 0 0000000
+SPAN 5 1 00123032100
+SPAN 3 2 003454606454300
+SPAN 2 3 06245543034554260
+SPAN 1 4 0344444730374444430
+SPAN 1 5 0344777720277774430
+SPAN 0 6 062899998202899998260
+SPAN 0 7 032211AAA202AAA112230
+SPAN 0 8 027743333202333347720
+SPAN 0 9 0B47779782028797774B0
+SPAN 0 10 0B79477982028977497B0
+SPAN 0 11 017467998202899764710
+SPAN 0 12 018979988B0B889979810
+SPAN 1 13 032AAAAAB0BAAAAA230
+SPAN 1 14 01233333B0B33333210
+SPAN 2 15 0777998B0B8997770
+SPAN 3 16 09898A101A89890
+SPAN 4 17 0AAA0B0B0AAA0
+SPAN 5 18 00000000000
+ENDPART
+PART up-shell 21 20
+SPAN 7 0 0000000
+SPAN 5 1 00336063300
+SPAN 3 2 002745606547200
+SPAN 2 3 02445543034554420
+SPAN 1 4 0247444730374447420
+SPAN 1 5 0277777730377777720
+SPAN 0 6 062777998202899777260
+SPAN 0 7 0399888AA202AA8889930
+SPAN 0 8 021111AA82028AA111120
+SPAN 0 9 027443333202333344720
+SPAN 0 10 0B74447782028774447B0
+SPAN 0 11 0B79679782028797697B0
+SPAN 0 12 019899998202899998910
+SPAN 1 13 088988A8B0B8A889880
+SPAN 1 14 032AAAA81018AAAA230
+SPAN 2 15 0263333B0B3333620
+SPAN 2 16 0174798B0B8974710
+SPAN 3 17 01998A101A89910
+SPAN 4 18 00AA81018AA00
+SPAN 6 19 000000000
+ENDPART
+PART shell-shine 8 6
+SPAN 3 0 5CC5
+SPAN 2 1 5CC4
+SPAN 1 2 C45
+SPAN 1 3 54
+SPAN 1 4 4
+SPAN 5 5 7
+ENDPART
+PART profile 20 16
+SPAN 7 0 00000000
+SPAN 5 1 00265CC55500
+SPAN 4 2 0247345CC45460
+SPAN 3 3 0254706444547420
+SPAN 2 4 034C47334777749320
+SPAN 1 5 0245599826477799820
+SPAN 1 6 0247998882699898820
+SPAN 0 7 06249889888223888820
+SPAN 0 8 03299699888A2633223B
+SPAN 0 9 027977998AA889888110
+SPAN 0 10 0B999888AAA8888AAAB0
+SPAN 0 11 01888AA8111222233B0
+SPAN 1 12 03222336333BBBB110
+SPAN 2 13 0BBBB299988AAA00
+SPAN 3 14 0001111AAAA00
+SPAN 6 15 00000000
+ENDPART
+PART leg 10 7
+SPAN 2 0 0000
+SPAN 1 1 03321000
+SPAN 0 2 06102BBBB0
+SPAN 0 3 020.00111A
+SPAN 0 4 030...0000
+SPAN 0 5 010
+SPAN 1 6 00
+ENDPART
+PART wingleg 7 7
+SPAN 4 0 000
+SPAN 3 1 023B
+SPAN 1 2 003B10
+SPAN 0 3 023100
+SPAN 0 4 030
+SPAN 0 5 010
+SPAN 1 6 00
+ENDPART
+PART brow 17 11
+SPAN 5 0 0000000
+SPAN 3 1 00633033600
+SPAN 2 2 0247723277420
+SPAN 1 3 027794424497720
+SPAN 0 4 07799779997799770
+SPAN 0 5 088AAAA989AAAA880
+SPAN 0 6 0998888AAA8888990
+SPAN 0 7 04779999899997740
+SPAN 1 8 077AAAA0AAAA770
+SPAN 2 9 08AAA000AAA80
+SPAN 3 10 00000000000
+ENDPART
+PART snout 14 10
+SPAN 3 0 000000
+SPAN 2 1 033745400
+SPAN 1 2 07497779360
+SPAN 0 3 0797988AAA72
+SPAN 0 4 09988AA977730
+SPAN 0 5 0798994477790
+SPAN 0 6 0898A999998A0
+SPAN 0 7 01B088AA8880
+SPAN 1 8 00123233100
+SPAN 3 9 0000000
+ENDPART
+PART eye 5 5
+SPAN 1 0 000
+SPAN 0 1 0DD60
+SPAN 0 2 066E0
+SPAN 0 3 02220
+SPAN 1 4 000
+ENDPART
+PART sleep 5 3
+SPAN 1 0 000
+SPAN 0 1 03230
+SPAN 1 2 000
+ENDPART
+PART knocked 3 3
+SPAN 0 0 F.F
+SPAN 1 1 F
+SPAN 0 2 F.F
+ENDPART
+PART antenna 7 8
+SPAN 0 0 000
+SPAN 0 1 060
+SPAN 1 2 00
+SPAN 2 3 20
+SPAN 3 4 20
+SPAN 4 5 30
+SPAN 5 6 20
+SPAN 6 7 0
+ENDPART
+PART mandible 7 8
+SPAN 2 0 00
+SPAN 1 1 03600
+SPAN 0 2 023210
+SPAN 0 3 032B0
+SPAN 0 4 032B10
+SPAN 1 5 033B10
+SPAN 2 6 00620
+SPAN 4 7 00
+ENDPART
+PART pincer 9 6
+SPAN 1 0 000
+SPAN 0 1 03360
+SPAN 0 2 012330000
+SPAN 1 3 01223360
+SPAN 2 4 00BB00
+SPAN 4 5 00
+ENDPART
+PART bubble 4 4
+SPAN 1 0 C5
+SPAN 0 1 C497
+SPAN 0 2 5889
+SPAN 1 3 47
+ENDPART
+PART spray 10 7
+SPAN 7 0 C
+SPAN 7 1 57
+SPAN 3 2 C..59
+SPAN 2 3 55577
+SPAN 1 4 74C47
+SPAN 1 5 995447
+SPAN 4 6 7
+ENDPART
+PART puff 14 8
+SPAN 4 0 FFDDFF
+SPAN 2 1 FFDDDDDFFF
+SPAN 1 2 FDDDFFDDDDDF
+SPAN 0 3 FDFFDFFDDFDDDF
+SPAN 0 4 FDDDFFFFDDDDFF
+SPAN 1 5 FFF6DDFFDDFF
+SPAN 3 6 F6FFFDD6F
+SPAN 5 7 66666
+ENDPART
+PART wisp 7 4
+SPAN 2 0 DDDF
+SPAN 1 1 DDF
+SPAN 1 2 DF6
+SPAN 2 3 F66
+ENDPART
+PART star 5 5
+SPAN 2 0 F
+SPAN 1 1 F6F
+SPAN 0 2 F6D6F
+SPAN 1 3 F6F
+SPAN 2 4 F
+ENDPART
+PART glint 3 3
+SPAN 1 0 3
+SPAN 0 1 6F6
+SPAN 1 2 3
+ENDPART
+ANIM death "death" 10
+FRAME death_0 100 CLEAR KEY
+CEL figure
+USE leg-l0 leg 9 8
+PIVOT leg-l0 9 3
+ROTATE leg-l0 -7
+USE leg-l1 leg 9 13
+PIVOT leg-l1 9 3
+ROTATE leg-l1 -30
+USE leg-l2 leg 9 18
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -53
+USE leg-r0 leg 30 8 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 7
+USE leg-r1 leg 30 13 FX
+PIVOT leg-r1 0 3
+ROTATE leg-r1 30
+USE leg-r2 leg 30 18 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 53
+USE torso carapace 14 4
+PIVOT torso 10 10
+USE gloss shell-shine 16 7
+USE feel-l antenna 12 10
+PIVOT feel-l 6 7
+ROTATE feel-l -12
+USE feel-r antenna 30 10 FX
+PIVOT feel-r 0 7
+ROTATE feel-r 12
+USE head brow 16 15
+PIVOT head 8 5
+USE eye-l knocked 18 19
+PIVOT eye-l 1 1
+USE eye-r knocked 28 19
+PIVOT eye-r 1 1
+USE fang-l mandible 17 22
+PIVOT fang-l 3 1
+ROTATE fang-l 20
+USE fang-r mandible 25 22 FX
+PIVOT fang-r 3 1
+ROTATE fang-r -20
+FRAME death_1 100 CLEAR INBETWEEN
+CEL figure
+USE leg-l0 leg 9 13
+PIVOT leg-l0 9 3
+ROTATE leg-l0 -7
+USE leg-l1 leg 9 18
+PIVOT leg-l1 9 3
+ROTATE leg-l1 -30
+USE leg-l2 leg 9 23
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -53
+USE leg-r0 leg 30 13 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 7
+USE leg-r1 leg 30 18 FX
+PIVOT leg-r1 0 3
+ROTATE leg-r1 30
+USE leg-r2 leg 30 23 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 53
+USE torso carapace 14 9
+PIVOT torso 10 10
+USE gloss shell-shine 16 12
+USE feel-l antenna 12 15
+PIVOT feel-l 6 7
+ROTATE feel-l -12
+USE feel-r antenna 30 15 FX
+PIVOT feel-r 0 7
+ROTATE feel-r 12
+USE head brow 16 20
+PIVOT head 8 5
+USE eye-l knocked 18 24
+PIVOT eye-l 1 1
+USE eye-r knocked 28 24
+PIVOT eye-r 1 1
+USE fang-l mandible 17 27
+PIVOT fang-l 3 1
+ROTATE fang-l 20
+USE fang-r mandible 25 27 FX
+PIVOT fang-r 3 1
+ROTATE fang-r -20
+FRAME death_2 100 CLEAR KEY
+CEL figure
+USE dust1 star 12 15
+PIVOT dust1 2 2
+USE dust2 star 31 19
+PIVOT dust2 2 2
+USE dust3 star 26 12
+PIVOT dust3 2 2
+USE dust4 star 17 23
+PIVOT dust4 2 2
+USE cloud-l puff 12 20
+PIVOT cloud-l 7 4
+USE cloud-r puff 23 21 FX
+PIVOT cloud-r 6 4
+USE cloud-m puff 16 16
+PIVOT cloud-m 7 4
+FRAME death_3 100 CLEAR INBETWEEN
+CEL figure
+USE dust1 glint 8 12
+PIVOT dust1 1 1
+USE dust2 glint 37 18
+PIVOT dust2 1 1
+USE dust3 glint 29 8
+PIVOT dust3 1 1
+USE dust4 glint 16 24
+PIVOT dust4 1 1
+USE curl-1 wisp 14 15
+PIVOT curl-1 3 2
+USE curl-2 wisp 27 18 FX
+PIVOT curl-2 3 2
+ANIM atk_right "atk_right" 10
+FRAME atk_right_0 105 CLEAR KEY
+CEL figure
+USE leg-l0 wingleg 8 21
+PIVOT leg-l0 6 1
+ROTATE leg-l0 -5
+USE leg-l1 wingleg 17 21
+PIVOT leg-l1 6 1
+ROTATE leg-l1 17
+USE leg-l2 wingleg 24 21 FX
+PIVOT leg-l2 0 1
+ROTATE leg-l2 -29
+USE torso profile 10 9
+PIVOT torso 10 8
+USE leg-r0 wingleg 10 24
+PIVOT leg-r0 6 1
+ROTATE leg-r0 29
+USE leg-r1 wingleg 15 24
+PIVOT leg-r1 6 1
+ROTATE leg-r1 -17
+USE leg-r2 wingleg 26 24 FX
+PIVOT leg-r2 0 1
+ROTATE leg-r2 5
+USE feel-l antenna 28 9 FX
+PIVOT feel-l 0 7
+ROTATE feel-l -23
+USE feel-r antenna 34 9 FX
+PIVOT feel-r 0 7
+ROTATE feel-r -9
+USE head snout 24 15
+PIVOT head 6 5
+USE eye-l eye 28 16
+PIVOT eye-l 2 2
+USE fang-l pincer 33 19
+PIVOT fang-l 1 2
+ROTATE fang-l -15
+USE fang-r pincer 31 21
+PIVOT fang-r 1 2
+ROTATE fang-r 15
+FRAME atk_right_1 105 CLEAR INBETWEEN
+CEL figure
+USE leg-l0 wingleg 9 22
+PIVOT leg-l0 6 1
+ROTATE leg-l0 29
+USE leg-l1 wingleg 14 22
+PIVOT leg-l1 6 1
+ROTATE leg-l1 -17
+USE leg-l2 wingleg 25 22 FX
+PIVOT leg-l2 0 1
+ROTATE leg-l2 5
+USE torso profile 9 10
+PIVOT torso 10 8
+USE leg-r0 wingleg 7 25
+PIVOT leg-r0 6 1
+ROTATE leg-r0 -5
+USE leg-r1 wingleg 16 25
+PIVOT leg-r1 6 1
+ROTATE leg-r1 17
+USE leg-r2 wingleg 23 25 FX
+PIVOT leg-r2 0 1
+ROTATE leg-r2 -29
+USE feel-l antenna 27 10 FX
+PIVOT feel-l 0 7
+ROTATE feel-l -31
+USE feel-r antenna 33 10 FX
+PIVOT feel-r 0 7
+ROTATE feel-r -1
+USE head snout 23 16
+PIVOT head 6 5
+USE eye-l eye 27 17
+PIVOT eye-l 2 2
+USE fang-l pincer 32 20
+PIVOT fang-l 1 2
+ROTATE fang-l -40
+USE fang-r pincer 30 22
+PIVOT fang-r 1 2
+ROTATE fang-r 40
+FRAME atk_right_2 105 CLEAR KEY
+CEL figure
+USE leg-l0 wingleg 12 20
+PIVOT leg-l0 6 1
+ROTATE leg-l0 -5
+USE leg-l1 wingleg 21 20
+PIVOT leg-l1 6 1
+ROTATE leg-l1 17
+USE leg-l2 wingleg 28 20 FX
+PIVOT leg-l2 0 1
+ROTATE leg-l2 -29
+USE torso profile 14 8
+PIVOT torso 10 8
+USE leg-r0 wingleg 14 23
+PIVOT leg-r0 6 1
+ROTATE leg-r0 29
+USE leg-r1 wingleg 19 23
+PIVOT leg-r1 6 1
+ROTATE leg-r1 -17
+USE leg-r2 wingleg 30 23 FX
+PIVOT leg-r2 0 1
+ROTATE leg-r2 5
+USE feel-l antenna 32 8 FX
+PIVOT feel-l 0 7
+ROTATE feel-l -7
+USE feel-r antenna 38 8 FX
+PIVOT feel-r 0 7
+ROTATE feel-r -25
+USE head snout 28 14
+PIVOT head 6 5
+USE eye-l eye 32 15
+PIVOT eye-l 2 2
+USE fang-l pincer 37 18
+PIVOT fang-l 1 2
+ROTATE fang-l 9
+USE fang-r pincer 35 20
+PIVOT fang-r 1 2
+ROTATE fang-r -9
+USE spit spray 38 18
+PIVOT spit 4 4
+ROTATE spit -90
+USE bubble bubble 40 17
+PIVOT bubble 2 2
+USE spark glint 42 25
+PIVOT spark 1 1
+FRAME atk_right_3 105 CLEAR INBETWEEN
+CEL figure
+USE leg-l0 wingleg 11 21
+PIVOT leg-l0 6 1
+ROTATE leg-l0 12
+USE leg-l1 wingleg 18 21
+PIVOT leg-l1 6 1
+USE leg-l2 wingleg 27 21 FX
+PIVOT leg-l2 0 1
+ROTATE leg-l2 -12
+USE torso profile 12 9
+PIVOT torso 10 8
+USE leg-r0 wingleg 11 24
+PIVOT leg-r0 6 1
+ROTATE leg-r0 12
+USE leg-r1 wingleg 18 24
+PIVOT leg-r1 6 1
+USE leg-r2 wingleg 27 24 FX
+PIVOT leg-r2 0 1
+ROTATE leg-r2 -12
+USE feel-l antenna 30 9 FX
+PIVOT feel-l 0 7
+ROTATE feel-l -22
+USE feel-r antenna 36 9 FX
+PIVOT feel-r 0 7
+ROTATE feel-r -10
+USE head snout 26 15
+PIVOT head 6 5
+USE eye-l eye 30 16
+PIVOT eye-l 2 2
+USE fang-l pincer 35 19
+PIVOT fang-l 1 2
+ROTATE fang-l -4
+USE fang-r pincer 33 21
+PIVOT fang-r 1 2
+ROTATE fang-r 4
+USE bubble bubble 38 18
+PIVOT bubble 2 2
+USE spark glint 40 26
+PIVOT spark 1 1
+ANIM walk_right "walk_right" 9
+FRAME walk_right_0 115 CLEAR KEY
+CEL figure
+USE leg-l0 wingleg 9 21
+PIVOT leg-l0 6 1
+ROTATE leg-l0 12
+USE leg-l1 wingleg 16 21
+PIVOT leg-l1 6 1
+USE leg-l2 wingleg 25 21 FX
+PIVOT leg-l2 0 1
+ROTATE leg-l2 -12
+USE torso profile 10 9
+PIVOT torso 10 8
+USE leg-r0 wingleg 9 24
+PIVOT leg-r0 6 1
+ROTATE leg-r0 12
+USE leg-r1 wingleg 16 24
+PIVOT leg-r1 6 1
+USE leg-r2 wingleg 25 24 FX
+PIVOT leg-r2 0 1
+ROTATE leg-r2 -12
+USE feel-l antenna 28 9 FX
+PIVOT feel-l 0 7
+ROTATE feel-l -16
+USE feel-r antenna 34 9 FX
+PIVOT feel-r 0 7
+ROTATE feel-r -16
+USE head snout 24 15
+PIVOT head 6 5
+USE eye-l eye 28 16
+PIVOT eye-l 2 2
+USE fang-l pincer 33 19
+PIVOT fang-l 1 2
+ROTATE fang-l -7
+USE fang-r pincer 31 21
+PIVOT fang-r 1 2
+ROTATE fang-r 7
+FRAME walk_right_1 115 CLEAR INBETWEEN
+CEL figure
+USE leg-l0 wingleg 9 20
+PIVOT leg-l0 6 1
+ROTATE leg-l0 -5
+USE leg-l1 wingleg 18 20
+PIVOT leg-l1 6 1
+ROTATE leg-l1 17
+USE leg-l2 wingleg 25 20 FX
+PIVOT leg-l2 0 1
+ROTATE leg-l2 -29
+USE torso profile 11 8
+PIVOT torso 10 8
+USE leg-r0 wingleg 11 23
+PIVOT leg-r0 6 1
+ROTATE leg-r0 29
+USE leg-r1 wingleg 16 23
+PIVOT leg-r1 6 1
+ROTATE leg-r1 -17
+USE leg-r2 wingleg 27 23 FX
+PIVOT leg-r2 0 1
+ROTATE leg-r2 5
+USE feel-l antenna 29 8 FX
+PIVOT feel-l 0 7
+ROTATE feel-l -23
+USE feel-r antenna 35 8 FX
+PIVOT feel-r 0 7
+ROTATE feel-r -9
+USE head snout 25 14
+PIVOT head 6 5
+USE eye-l eye 29 15
+PIVOT eye-l 2 2
+USE fang-l pincer 34 18
+PIVOT fang-l 1 2
+USE fang-r pincer 32 20
+PIVOT fang-r 1 2
+FRAME walk_right_2 115 CLEAR KEY
+CEL figure
+USE leg-l0 wingleg 11 21
+PIVOT leg-l0 6 1
+ROTATE leg-l0 12
+USE leg-l1 wingleg 18 21
+PIVOT leg-l1 6 1
+USE leg-l2 wingleg 27 21 FX
+PIVOT leg-l2 0 1
+ROTATE leg-l2 -12
+USE torso profile 12 9
+PIVOT torso 10 8
+USE leg-r0 wingleg 11 24
+PIVOT leg-r0 6 1
+ROTATE leg-r0 12
+USE leg-r1 wingleg 18 24
+PIVOT leg-r1 6 1
+USE leg-r2 wingleg 27 24 FX
+PIVOT leg-r2 0 1
+ROTATE leg-r2 -12
+USE feel-l antenna 30 9 FX
+PIVOT feel-l 0 7
+ROTATE feel-l -16
+USE feel-r antenna 36 9 FX
+PIVOT feel-r 0 7
+ROTATE feel-r -16
+USE head snout 26 15
+PIVOT head 6 5
+USE eye-l eye 30 16
+PIVOT eye-l 2 2
+USE fang-l pincer 35 19
+PIVOT fang-l 1 2
+ROTATE fang-l -7
+USE fang-r pincer 33 21
+PIVOT fang-r 1 2
+ROTATE fang-r 7
+FRAME walk_right_3 115 CLEAR INBETWEEN
+CEL figure
+USE leg-l0 wingleg 11 20
+PIVOT leg-l0 6 1
+ROTATE leg-l0 29
+USE leg-l1 wingleg 16 20
+PIVOT leg-l1 6 1
+ROTATE leg-l1 -17
+USE leg-l2 wingleg 27 20 FX
+PIVOT leg-l2 0 1
+ROTATE leg-l2 5
+USE torso profile 11 8
+PIVOT torso 10 8
+USE leg-r0 wingleg 9 23
+PIVOT leg-r0 6 1
+ROTATE leg-r0 -5
+USE leg-r1 wingleg 18 23
+PIVOT leg-r1 6 1
+ROTATE leg-r1 17
+USE leg-r2 wingleg 25 23 FX
+PIVOT leg-r2 0 1
+ROTATE leg-r2 -29
+USE feel-l antenna 29 8 FX
+PIVOT feel-l 0 7
+ROTATE feel-l -9
+USE feel-r antenna 35 8 FX
+PIVOT feel-r 0 7
+ROTATE feel-r -23
+USE head snout 25 14
+PIVOT head 6 5
+USE eye-l eye 29 15
+PIVOT eye-l 2 2
+USE fang-l pincer 34 18
+PIVOT fang-l 1 2
+USE fang-r pincer 32 20
+PIVOT fang-r 1 2
+ANIM idle_right "idle_right" 2
+FRAME idle_right_0 450 CLEAR KEY
+CEL figure
+USE leg-l0 wingleg 10 21
+PIVOT leg-l0 6 1
+ROTATE leg-l0 12
+USE leg-l1 wingleg 17 21
+PIVOT leg-l1 6 1
+USE leg-l2 wingleg 26 21 FX
+PIVOT leg-l2 0 1
+ROTATE leg-l2 -12
+USE torso profile 11 9
+PIVOT torso 10 8
+USE leg-r0 wingleg 10 24
+PIVOT leg-r0 6 1
+ROTATE leg-r0 12
+USE leg-r1 wingleg 17 24
+PIVOT leg-r1 6 1
+USE leg-r2 wingleg 26 24 FX
+PIVOT leg-r2 0 1
+ROTATE leg-r2 -12
+USE feel-l antenna 29 9 FX
+PIVOT feel-l 0 7
+ROTATE feel-l -22
+USE feel-r antenna 35 9 FX
+PIVOT feel-r 0 7
+ROTATE feel-r -10
+USE head snout 25 15
+PIVOT head 6 5
+USE eye-l eye 29 16
+PIVOT eye-l 2 2
+USE fang-l pincer 34 19
+PIVOT fang-l 1 2
+ROTATE fang-l -6
+USE fang-r pincer 32 21
+PIVOT fang-r 1 2
+ROTATE fang-r 6
+FRAME idle_right_1 450 CLEAR INBETWEEN
+CEL figure
+USE leg-l0 wingleg 10 21
+PIVOT leg-l0 6 1
+ROTATE leg-l0 12
+USE leg-l1 wingleg 17 21
+PIVOT leg-l1 6 1
+USE leg-l2 wingleg 26 21 FX
+PIVOT leg-l2 0 1
+ROTATE leg-l2 -12
+USE torso profile 11 9
+PIVOT torso 10 8
+USE leg-r0 wingleg 10 24
+PIVOT leg-r0 6 1
+ROTATE leg-r0 12
+USE leg-r1 wingleg 17 24
+PIVOT leg-r1 6 1
+USE leg-r2 wingleg 26 24 FX
+PIVOT leg-r2 0 1
+ROTATE leg-r2 -12
+USE feel-l antenna 29 9 FX
+PIVOT feel-l 0 7
+ROTATE feel-l -16
+USE feel-r antenna 35 9 FX
+PIVOT feel-r 0 7
+ROTATE feel-r -16
+USE head snout 25 15
+PIVOT head 6 5
+USE eye-l eye 29 16
+PIVOT eye-l 2 2
+USE fang-l pincer 34 19
+PIVOT fang-l 1 2
+ROTATE fang-l -3
+USE fang-r pincer 32 21
+PIVOT fang-r 1 2
+ROTATE fang-r 3
+FRAME idle_right_2 450 CLEAR KEY
+CEL figure
+USE leg-l0 wingleg 10 22
+PIVOT leg-l0 6 1
+ROTATE leg-l0 12
+USE leg-l1 wingleg 17 22
+PIVOT leg-l1 6 1
+USE leg-l2 wingleg 26 22 FX
+PIVOT leg-l2 0 1
+ROTATE leg-l2 -12
+USE torso profile 11 10
+PIVOT torso 10 8
+USE leg-r0 wingleg 10 25
+PIVOT leg-r0 6 1
+ROTATE leg-r0 12
+USE leg-r1 wingleg 17 25
+PIVOT leg-r1 6 1
+USE leg-r2 wingleg 26 25 FX
+PIVOT leg-r2 0 1
+ROTATE leg-r2 -12
+USE feel-l antenna 29 10 FX
+PIVOT feel-l 0 7
+ROTATE feel-l -11
+USE feel-r antenna 35 10 FX
+PIVOT feel-r 0 7
+ROTATE feel-r -21
+USE head snout 25 16
+PIVOT head 6 5
+USE eye-l sleep 29 18
+PIVOT eye-l 2 1
+USE fang-l pincer 34 20
+PIVOT fang-l 1 2
+ROTATE fang-l -7
+USE fang-r pincer 32 22
+PIVOT fang-r 1 2
+ROTATE fang-r 7
+FRAME idle_right_3 450 CLEAR INBETWEEN
+CEL figure
+USE leg-l0 wingleg 10 22
+PIVOT leg-l0 6 1
+ROTATE leg-l0 12
+USE leg-l1 wingleg 17 22
+PIVOT leg-l1 6 1
+USE leg-l2 wingleg 26 22 FX
+PIVOT leg-l2 0 1
+ROTATE leg-l2 -12
+USE torso profile 11 10
+PIVOT torso 10 8
+USE leg-r0 wingleg 10 25
+PIVOT leg-r0 6 1
+ROTATE leg-r0 12
+USE leg-r1 wingleg 17 25
+PIVOT leg-r1 6 1
+USE leg-r2 wingleg 26 25 FX
+PIVOT leg-r2 0 1
+ROTATE leg-r2 -12
+USE feel-l antenna 29 10 FX
+PIVOT feel-l 0 7
+ROTATE feel-l -16
+USE feel-r antenna 35 10 FX
+PIVOT feel-r 0 7
+ROTATE feel-r -16
+USE head snout 25 16
+PIVOT head 6 5
+USE eye-l eye 29 17
+PIVOT eye-l 2 2
+USE fang-l pincer 34 20
+PIVOT fang-l 1 2
+ROTATE fang-l -10
+USE fang-r pincer 32 22
+PIVOT fang-r 1 2
+ROTATE fang-r 10
+ANIM atk_up "atk_up" 10
+FRAME atk_up_0 105 CLEAR KEY
+CEL figure
+USE leg-l0 leg 9 11
+PIVOT leg-l0 9 3
+ROTATE leg-l0 36
+USE leg-l1 leg 9 18
+PIVOT leg-l1 9 3
+ROTATE leg-l1 -13
+USE leg-l2 leg 9 21
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -10
+USE leg-r0 leg 30 13 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -10
+USE leg-r1 leg 30 16 FX
+PIVOT leg-r1 0 3
+ROTATE leg-r1 -13
+USE leg-r2 leg 30 23 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 36
+USE feel-l antenna 14 6
+PIVOT feel-l 6 7
+ROTATE feel-l -7
+USE feel-r antenna 28 6 FX
+PIVOT feel-r 0 7
+ROTATE feel-r 7
+USE head brow 16 10
+PIVOT head 8 5
+USE fang-l mandible 17 12
+PIVOT fang-l 3 1
+ROTATE fang-l 145
+USE fang-r mandible 25 12 FX
+PIVOT fang-r 3 1
+ROTATE fang-r 215
+USE torso up-shell 14 12
+PIVOT torso 10 10
+USE gloss shell-shine 16 15
+FRAME atk_up_1 105 CLEAR INBETWEEN
+CEL figure
+USE leg-l0 leg 9 15
+PIVOT leg-l0 9 3
+ROTATE leg-l0 10
+USE leg-l1 leg 9 18
+PIVOT leg-l1 9 3
+ROTATE leg-l1 13
+USE leg-l2 leg 9 25
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -36
+USE leg-r0 leg 30 13 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -36
+USE leg-r1 leg 30 20 FX
+PIVOT leg-r1 0 3
+ROTATE leg-r1 13
+USE leg-r2 leg 30 23 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 10
+USE feel-l antenna 14 8
+PIVOT feel-l 6 7
+ROTATE feel-l -15
+USE feel-r antenna 28 8 FX
+PIVOT feel-r 0 7
+ROTATE feel-r 15
+USE head brow 16 12
+PIVOT head 8 5
+USE fang-l mandible 17 14
+PIVOT fang-l 3 1
+ROTATE fang-l 120
+USE fang-r mandible 25 14 FX
+PIVOT fang-r 3 1
+ROTATE fang-r 240
+USE torso up-shell 14 14
+PIVOT torso 10 10
+USE gloss shell-shine 16 17
+FRAME atk_up_2 105 CLEAR KEY
+CEL figure
+USE leg-l0 leg 9 9
+PIVOT leg-l0 9 3
+ROTATE leg-l0 36
+USE leg-l1 leg 9 16
+PIVOT leg-l1 9 3
+ROTATE leg-l1 -13
+USE leg-l2 leg 9 19
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -10
+USE leg-r0 leg 30 11 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -10
+USE leg-r1 leg 30 14 FX
+PIVOT leg-r1 0 3
+ROTATE leg-r1 -13
+USE leg-r2 leg 30 21 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 36
+USE feel-l antenna 14 4
+PIVOT feel-l 6 7
+ROTATE feel-l 9
+USE feel-r antenna 28 4 FX
+PIVOT feel-r 0 7
+ROTATE feel-r -9
+USE head brow 16 8
+PIVOT head 8 5
+USE fang-l mandible 17 10
+PIVOT fang-l 3 1
+ROTATE fang-l 169
+USE fang-r mandible 25 10 FX
+PIVOT fang-r 3 1
+ROTATE fang-r 191
+USE torso up-shell 14 10
+PIVOT torso 10 10
+USE gloss shell-shine 16 13
+USE spit spray 20 4
+PIVOT spit 4 4
+ROTATE spit 180
+USE bubble bubble 29 5
+PIVOT bubble 2 2
+USE spark glint 18 7
+PIVOT spark 1 1
+FRAME atk_up_3 105 CLEAR INBETWEEN
+CEL figure
+USE leg-l0 leg 9 10
+PIVOT leg-l0 9 3
+ROTATE leg-l0 23
+USE leg-l1 leg 9 15
+PIVOT leg-l1 9 3
+USE leg-l2 leg 9 20
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -23
+USE leg-r0 leg 30 10 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -23
+USE leg-r1 leg 30 15 FX
+PIVOT leg-r1 0 3
+USE leg-r2 leg 30 20 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 23
+USE feel-l antenna 14 4
+PIVOT feel-l 6 7
+ROTATE feel-l -6
+USE feel-r antenna 28 4 FX
+PIVOT feel-r 0 7
+ROTATE feel-r 6
+USE head brow 16 8
+PIVOT head 8 5
+USE fang-l mandible 17 10
+PIVOT fang-l 3 1
+ROTATE fang-l 156
+USE fang-r mandible 25 10 FX
+PIVOT fang-r 3 1
+ROTATE fang-r 204
+USE torso up-shell 14 10
+PIVOT torso 10 10
+USE gloss shell-shine 16 13
+USE bubble bubble 29 5
+PIVOT bubble 2 2
+USE spark glint 18 7
+PIVOT spark 1 1
+ANIM walk_up "walk_up" 9
+FRAME walk_up_0 115 CLEAR KEY
+CEL figure
+USE leg-l0 leg 8 11
+PIVOT leg-l0 9 3
+ROTATE leg-l0 23
+USE leg-l1 leg 8 16
+PIVOT leg-l1 9 3
+USE leg-l2 leg 8 21
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -23
+USE leg-r0 leg 29 11 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -23
+USE leg-r1 leg 29 16 FX
+PIVOT leg-r1 0 3
+USE leg-r2 leg 29 21 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 23
+USE feel-l antenna 13 5
+PIVOT feel-l 6 7
+USE feel-r antenna 27 5 FX
+PIVOT feel-r 0 7
+USE head brow 15 9
+PIVOT head 8 5
+USE fang-l mandible 16 11
+PIVOT fang-l 3 1
+ROTATE fang-l 153
+USE fang-r mandible 24 11 FX
+PIVOT fang-r 3 1
+ROTATE fang-r 207
+USE torso up-shell 13 11
+PIVOT torso 10 10
+USE gloss shell-shine 15 14
+FRAME walk_up_1 115 CLEAR INBETWEEN
+CEL figure
+USE leg-l0 leg 9 9
+PIVOT leg-l0 9 3
+ROTATE leg-l0 36
+USE leg-l1 leg 9 16
+PIVOT leg-l1 9 3
+ROTATE leg-l1 -13
+USE leg-l2 leg 9 19
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -10
+USE leg-r0 leg 30 11 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -10
+USE leg-r1 leg 30 14 FX
+PIVOT leg-r1 0 3
+ROTATE leg-r1 -13
+USE leg-r2 leg 30 21 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 36
+USE feel-l antenna 14 4
+PIVOT feel-l 6 7
+ROTATE feel-l -7
+USE feel-r antenna 28 4 FX
+PIVOT feel-r 0 7
+ROTATE feel-r 7
+USE head brow 16 8
+PIVOT head 8 5
+USE fang-l mandible 17 10
+PIVOT fang-l 3 1
+ROTATE fang-l 160
+USE fang-r mandible 25 10 FX
+PIVOT fang-r 3 1
+ROTATE fang-r 200
+USE torso up-shell 14 10
+PIVOT torso 10 10
+USE gloss shell-shine 16 13
+FRAME walk_up_2 115 CLEAR KEY
+CEL figure
+USE leg-l0 leg 10 11
+PIVOT leg-l0 9 3
+ROTATE leg-l0 23
+USE leg-l1 leg 10 16
+PIVOT leg-l1 9 3
+USE leg-l2 leg 10 21
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -23
+USE leg-r0 leg 31 11 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -23
+USE leg-r1 leg 31 16 FX
+PIVOT leg-r1 0 3
+USE leg-r2 leg 31 21 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 23
+USE feel-l antenna 15 5
+PIVOT feel-l 6 7
+USE feel-r antenna 29 5 FX
+PIVOT feel-r 0 7
+USE head brow 17 9
+PIVOT head 8 5
+USE fang-l mandible 18 11
+PIVOT fang-l 3 1
+ROTATE fang-l 153
+USE fang-r mandible 26 11 FX
+PIVOT fang-r 3 1
+ROTATE fang-r 207
+USE torso up-shell 15 11
+PIVOT torso 10 10
+USE gloss shell-shine 17 14
+FRAME walk_up_3 115 CLEAR INBETWEEN
+CEL figure
+USE leg-l0 leg 9 11
+PIVOT leg-l0 9 3
+ROTATE leg-l0 10
+USE leg-l1 leg 9 14
+PIVOT leg-l1 9 3
+ROTATE leg-l1 13
+USE leg-l2 leg 9 21
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -36
+USE leg-r0 leg 30 9 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -36
+USE leg-r1 leg 30 16 FX
+PIVOT leg-r1 0 3
+ROTATE leg-r1 13
+USE leg-r2 leg 30 19 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 10
+USE feel-l antenna 14 4
+PIVOT feel-l 6 7
+ROTATE feel-l 7
+USE feel-r antenna 28 4 FX
+PIVOT feel-r 0 7
+ROTATE feel-r -7
+USE head brow 16 8
+PIVOT head 8 5
+USE fang-l mandible 17 10
+PIVOT fang-l 3 1
+ROTATE fang-l 160
+USE fang-r mandible 25 10 FX
+PIVOT fang-r 3 1
+ROTATE fang-r 200
+USE torso up-shell 14 10
+PIVOT torso 10 10
+USE gloss shell-shine 16 13
+ANIM idle_up "idle_up" 2
+FRAME idle_up_0 450 CLEAR KEY
+CEL figure
+USE leg-l0 leg 9 11
+PIVOT leg-l0 9 3
+ROTATE leg-l0 23
+USE leg-l1 leg 9 16
+PIVOT leg-l1 9 3
+USE leg-l2 leg 9 21
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -23
+USE leg-r0 leg 30 11 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -23
+USE leg-r1 leg 30 16 FX
+PIVOT leg-r1 0 3
+USE leg-r2 leg 30 21 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 23
+USE feel-l antenna 14 5
+PIVOT feel-l 6 7
+ROTATE feel-l -6
+USE feel-r antenna 28 5 FX
+PIVOT feel-r 0 7
+ROTATE feel-r 6
+USE head brow 16 9
+PIVOT head 8 5
+USE fang-l mandible 17 11
+PIVOT fang-l 3 1
+ROTATE fang-l 154
+USE fang-r mandible 25 11 FX
+PIVOT fang-r 3 1
+ROTATE fang-r 206
+USE torso up-shell 14 11
+PIVOT torso 10 10
+USE gloss shell-shine 16 14
+FRAME idle_up_1 450 CLEAR INBETWEEN
+CEL figure
+USE leg-l0 leg 9 11
+PIVOT leg-l0 9 3
+ROTATE leg-l0 23
+USE leg-l1 leg 9 16
+PIVOT leg-l1 9 3
+USE leg-l2 leg 9 21
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -23
+USE leg-r0 leg 30 11 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -23
+USE leg-r1 leg 30 16 FX
+PIVOT leg-r1 0 3
+USE leg-r2 leg 30 21 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 23
+USE feel-l antenna 14 5
+PIVOT feel-l 6 7
+USE feel-r antenna 28 5 FX
+PIVOT feel-r 0 7
+USE head brow 16 9
+PIVOT head 8 5
+USE fang-l mandible 17 11
+PIVOT fang-l 3 1
+ROTATE fang-l 157
+USE fang-r mandible 25 11 FX
+PIVOT fang-r 3 1
+ROTATE fang-r 203
+USE torso up-shell 14 11
+PIVOT torso 10 10
+USE gloss shell-shine 16 14
+FRAME idle_up_2 450 CLEAR KEY
+CEL figure
+USE leg-l0 leg 9 12
+PIVOT leg-l0 9 3
+ROTATE leg-l0 23
+USE leg-l1 leg 9 17
+PIVOT leg-l1 9 3
+USE leg-l2 leg 9 22
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -23
+USE leg-r0 leg 30 12 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -23
+USE leg-r1 leg 30 17 FX
+PIVOT leg-r1 0 3
+USE leg-r2 leg 30 22 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 23
+USE feel-l antenna 14 6
+PIVOT feel-l 6 7
+ROTATE feel-l 5
+USE feel-r antenna 28 6 FX
+PIVOT feel-r 0 7
+ROTATE feel-r -5
+USE head brow 16 10
+PIVOT head 8 5
+USE fang-l mandible 17 12
+PIVOT fang-l 3 1
+ROTATE fang-l 153
+USE fang-r mandible 25 12 FX
+PIVOT fang-r 3 1
+ROTATE fang-r 207
+USE torso up-shell 14 12
+PIVOT torso 10 10
+USE gloss shell-shine 16 15
+FRAME idle_up_3 450 CLEAR INBETWEEN
+CEL figure
+USE leg-l0 leg 9 12
+PIVOT leg-l0 9 3
+ROTATE leg-l0 23
+USE leg-l1 leg 9 17
+PIVOT leg-l1 9 3
+USE leg-l2 leg 9 22
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -23
+USE leg-r0 leg 30 12 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -23
+USE leg-r1 leg 30 17 FX
+PIVOT leg-r1 0 3
+USE leg-r2 leg 30 22 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 23
+USE feel-l antenna 14 6
+PIVOT feel-l 6 7
+USE feel-r antenna 28 6 FX
+PIVOT feel-r 0 7
+USE head brow 16 10
+PIVOT head 8 5
+USE fang-l mandible 17 12
+PIVOT fang-l 3 1
+ROTATE fang-l 150
+USE fang-r mandible 25 12 FX
+PIVOT fang-r 3 1
+ROTATE fang-r 210
+USE torso up-shell 14 12
+PIVOT torso 10 10
+USE gloss shell-shine 16 15
+ANIM atk_down "atk_down" 10
+FRAME atk_down_0 105 CLEAR KEY
+CEL figure
+USE leg-l0 leg 9 8
+PIVOT leg-l0 9 3
+ROTATE leg-l0 36
+USE leg-l1 leg 9 15
+PIVOT leg-l1 9 3
+ROTATE leg-l1 -13
+USE leg-l2 leg 9 18
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -10
+USE leg-r0 leg 30 10 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -10
+USE leg-r1 leg 30 13 FX
+PIVOT leg-r1 0 3
+ROTATE leg-r1 -13
+USE leg-r2 leg 30 20 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 36
+USE torso carapace 14 5
+PIVOT torso 10 10
+USE gloss shell-shine 16 8
+USE feel-l antenna 12 11
+PIVOT feel-l 6 7
+ROTATE feel-l -19
+USE feel-r antenna 30 11 FX
+PIVOT feel-r 0 7
+ROTATE feel-r 19
+USE head brow 16 16
+PIVOT head 8 5
+USE eye-l eye 17 19
+PIVOT eye-l 2 2
+USE eye-r eye 27 19
+PIVOT eye-r 2 2
+USE fang-l mandible 17 23
+PIVOT fang-l 3 1
+ROTATE fang-l 15
+USE fang-r mandible 25 23 FX
+PIVOT fang-r 3 1
+ROTATE fang-r -15
+FRAME atk_down_1 105 CLEAR INBETWEEN
+CEL figure
+USE leg-l0 leg 9 10
+PIVOT leg-l0 9 3
+ROTATE leg-l0 10
+USE leg-l1 leg 9 13
+PIVOT leg-l1 9 3
+ROTATE leg-l1 13
+USE leg-l2 leg 9 20
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -36
+USE leg-r0 leg 30 8 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -36
+USE leg-r1 leg 30 15 FX
+PIVOT leg-r1 0 3
+ROTATE leg-r1 13
+USE leg-r2 leg 30 18 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 10
+USE torso carapace 14 5
+PIVOT torso 10 10
+USE gloss shell-shine 16 8
+USE feel-l antenna 12 11
+PIVOT feel-l 6 7
+ROTATE feel-l -27
+USE feel-r antenna 30 11 FX
+PIVOT feel-r 0 7
+ROTATE feel-r 27
+USE head brow 16 16
+PIVOT head 8 5
+USE eye-l eye 17 19
+PIVOT eye-l 2 2
+USE eye-r eye 27 19
+PIVOT eye-r 2 2
+USE fang-l mandible 17 23
+PIVOT fang-l 3 1
+ROTATE fang-l 40
+USE fang-r mandible 25 23 FX
+PIVOT fang-r 3 1
+ROTATE fang-r -40
+FRAME atk_down_2 105 CLEAR KEY
+CEL figure
+USE leg-l0 leg 9 13
+PIVOT leg-l0 9 3
+ROTATE leg-l0 36
+USE leg-l1 leg 9 20
+PIVOT leg-l1 9 3
+ROTATE leg-l1 -13
+USE leg-l2 leg 9 23
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -10
+USE leg-r0 leg 30 15 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -10
+USE leg-r1 leg 30 18 FX
+PIVOT leg-r1 0 3
+ROTATE leg-r1 -13
+USE leg-r2 leg 30 25 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 36
+USE torso carapace 14 10
+PIVOT torso 10 10
+USE gloss shell-shine 16 13
+USE feel-l antenna 12 16
+PIVOT feel-l 6 7
+ROTATE feel-l -3
+USE feel-r antenna 30 16 FX
+PIVOT feel-r 0 7
+ROTATE feel-r 3
+USE head brow 16 21
+PIVOT head 8 5
+USE eye-l eye 17 24
+PIVOT eye-l 2 2
+USE eye-r eye 27 24
+PIVOT eye-r 2 2
+USE fang-l mandible 17 28
+PIVOT fang-l 3 1
+ROTATE fang-l -9
+USE fang-r mandible 25 28 FX
+PIVOT fang-r 3 1
+ROTATE fang-r 9
+USE spit spray 20 30
+PIVOT spit 4 4
+USE bubble bubble 29 35
+PIVOT bubble 2 2
+USE spark glint 18 35
+PIVOT spark 1 1
+FRAME atk_down_3 105 CLEAR INBETWEEN
+CEL figure
+USE leg-l0 leg 9 11
+PIVOT leg-l0 9 3
+ROTATE leg-l0 23
+USE leg-l1 leg 9 16
+PIVOT leg-l1 9 3
+USE leg-l2 leg 9 21
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -23
+USE leg-r0 leg 30 11 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -23
+USE leg-r1 leg 30 16 FX
+PIVOT leg-r1 0 3
+USE leg-r2 leg 30 21 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 23
+USE torso carapace 14 7
+PIVOT torso 10 10
+USE gloss shell-shine 16 10
+USE feel-l antenna 12 13
+PIVOT feel-l 6 7
+ROTATE feel-l -18
+USE feel-r antenna 30 13 FX
+PIVOT feel-r 0 7
+ROTATE feel-r 18
+USE head brow 16 18
+PIVOT head 8 5
+USE eye-l eye 17 21
+PIVOT eye-l 2 2
+USE eye-r eye 27 21
+PIVOT eye-r 2 2
+USE fang-l mandible 17 25
+PIVOT fang-l 3 1
+ROTATE fang-l 4
+USE fang-r mandible 25 25 FX
+PIVOT fang-r 3 1
+ROTATE fang-r -4
+USE bubble bubble 29 32
+PIVOT bubble 2 2
+USE spark glint 18 32
+PIVOT spark 1 1
+ANIM walk_down "walk_down" 9
+FRAME walk_down_0 115 CLEAR KEY
+CEL figure
+USE leg-l0 leg 8 10
+PIVOT leg-l0 9 3
+ROTATE leg-l0 23
+USE leg-l1 leg 8 15
+PIVOT leg-l1 9 3
+USE leg-l2 leg 8 20
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -23
+USE leg-r0 leg 29 10 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -23
+USE leg-r1 leg 29 15 FX
+PIVOT leg-r1 0 3
+USE leg-r2 leg 29 20 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 23
+USE torso carapace 13 6
+PIVOT torso 10 10
+USE gloss shell-shine 15 9
+USE feel-l antenna 11 12
+PIVOT feel-l 6 7
+ROTATE feel-l -12
+USE feel-r antenna 29 12 FX
+PIVOT feel-r 0 7
+ROTATE feel-r 12
+USE head brow 15 17
+PIVOT head 8 5
+USE eye-l eye 16 20
+PIVOT eye-l 2 2
+USE eye-r eye 26 20
+PIVOT eye-r 2 2
+USE fang-l mandible 16 24
+PIVOT fang-l 3 1
+ROTATE fang-l 7
+USE fang-r mandible 24 24 FX
+PIVOT fang-r 3 1
+ROTATE fang-r -7
+FRAME walk_down_1 115 CLEAR INBETWEEN
+CEL figure
+USE leg-l0 leg 9 8
+PIVOT leg-l0 9 3
+ROTATE leg-l0 36
+USE leg-l1 leg 9 15
+PIVOT leg-l1 9 3
+ROTATE leg-l1 -13
+USE leg-l2 leg 9 18
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -10
+USE leg-r0 leg 30 10 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -10
+USE leg-r1 leg 30 13 FX
+PIVOT leg-r1 0 3
+ROTATE leg-r1 -13
+USE leg-r2 leg 30 20 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 36
+USE torso carapace 14 5
+PIVOT torso 10 10
+USE gloss shell-shine 16 8
+USE feel-l antenna 12 11
+PIVOT feel-l 6 7
+ROTATE feel-l -19
+USE feel-r antenna 30 11 FX
+PIVOT feel-r 0 7
+ROTATE feel-r 19
+USE head brow 16 16
+PIVOT head 8 5
+USE eye-l eye 17 19
+PIVOT eye-l 2 2
+USE eye-r eye 27 19
+PIVOT eye-r 2 2
+USE fang-l mandible 17 23
+PIVOT fang-l 3 1
+USE fang-r mandible 25 23 FX
+PIVOT fang-r 3 1
+FRAME walk_down_2 115 CLEAR KEY
+CEL figure
+USE leg-l0 leg 10 10
+PIVOT leg-l0 9 3
+ROTATE leg-l0 23
+USE leg-l1 leg 10 15
+PIVOT leg-l1 9 3
+USE leg-l2 leg 10 20
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -23
+USE leg-r0 leg 31 10 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -23
+USE leg-r1 leg 31 15 FX
+PIVOT leg-r1 0 3
+USE leg-r2 leg 31 20 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 23
+USE torso carapace 15 6
+PIVOT torso 10 10
+USE gloss shell-shine 17 9
+USE feel-l antenna 13 12
+PIVOT feel-l 6 7
+ROTATE feel-l -12
+USE feel-r antenna 31 12 FX
+PIVOT feel-r 0 7
+ROTATE feel-r 12
+USE head brow 17 17
+PIVOT head 8 5
+USE eye-l eye 18 20
+PIVOT eye-l 2 2
+USE eye-r eye 28 20
+PIVOT eye-r 2 2
+USE fang-l mandible 18 24
+PIVOT fang-l 3 1
+ROTATE fang-l 7
+USE fang-r mandible 26 24 FX
+PIVOT fang-r 3 1
+ROTATE fang-r -7
+FRAME walk_down_3 115 CLEAR INBETWEEN
+CEL figure
+USE leg-l0 leg 9 10
+PIVOT leg-l0 9 3
+ROTATE leg-l0 10
+USE leg-l1 leg 9 13
+PIVOT leg-l1 9 3
+ROTATE leg-l1 13
+USE leg-l2 leg 9 20
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -36
+USE leg-r0 leg 30 8 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -36
+USE leg-r1 leg 30 15 FX
+PIVOT leg-r1 0 3
+ROTATE leg-r1 13
+USE leg-r2 leg 30 18 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 10
+USE torso carapace 14 5
+PIVOT torso 10 10
+USE gloss shell-shine 16 8
+USE feel-l antenna 12 11
+PIVOT feel-l 6 7
+ROTATE feel-l -5
+USE feel-r antenna 30 11 FX
+PIVOT feel-r 0 7
+ROTATE feel-r 5
+USE head brow 16 16
+PIVOT head 8 5
+USE eye-l eye 17 19
+PIVOT eye-l 2 2
+USE eye-r eye 27 19
+PIVOT eye-r 2 2
+USE fang-l mandible 17 23
+PIVOT fang-l 3 1
+USE fang-r mandible 25 23 FX
+PIVOT fang-r 3 1
+ANIM idle_down "idle_down" 2
+FRAME idle_down_0 450 CLEAR KEY
+CEL figure
+USE leg-l0 leg 9 10
+PIVOT leg-l0 9 3
+ROTATE leg-l0 23
+USE leg-l1 leg 9 15
+PIVOT leg-l1 9 3
+USE leg-l2 leg 9 20
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -23
+USE leg-r0 leg 30 10 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -23
+USE leg-r1 leg 30 15 FX
+PIVOT leg-r1 0 3
+USE leg-r2 leg 30 20 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 23
+USE torso carapace 14 6
+PIVOT torso 10 10
+USE gloss shell-shine 16 9
+USE feel-l antenna 12 12
+PIVOT feel-l 6 7
+ROTATE feel-l -18
+USE feel-r antenna 30 12 FX
+PIVOT feel-r 0 7
+ROTATE feel-r 18
+USE head brow 16 17
+PIVOT head 8 5
+USE eye-l eye 17 20
+PIVOT eye-l 2 2
+USE eye-r eye 27 20
+PIVOT eye-r 2 2
+USE fang-l mandible 17 24
+PIVOT fang-l 3 1
+ROTATE fang-l 6
+USE fang-r mandible 25 24 FX
+PIVOT fang-r 3 1
+ROTATE fang-r -6
+FRAME idle_down_1 450 CLEAR INBETWEEN
+CEL figure
+USE leg-l0 leg 9 10
+PIVOT leg-l0 9 3
+ROTATE leg-l0 23
+USE leg-l1 leg 9 15
+PIVOT leg-l1 9 3
+USE leg-l2 leg 9 20
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -23
+USE leg-r0 leg 30 10 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -23
+USE leg-r1 leg 30 15 FX
+PIVOT leg-r1 0 3
+USE leg-r2 leg 30 20 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 23
+USE torso carapace 14 6
+PIVOT torso 10 10
+USE gloss shell-shine 16 9
+USE feel-l antenna 12 12
+PIVOT feel-l 6 7
+ROTATE feel-l -12
+USE feel-r antenna 30 12 FX
+PIVOT feel-r 0 7
+ROTATE feel-r 12
+USE head brow 16 17
+PIVOT head 8 5
+USE eye-l eye 17 20
+PIVOT eye-l 2 2
+USE eye-r eye 27 20
+PIVOT eye-r 2 2
+USE fang-l mandible 17 24
+PIVOT fang-l 3 1
+ROTATE fang-l 3
+USE fang-r mandible 25 24 FX
+PIVOT fang-r 3 1
+ROTATE fang-r -3
+FRAME idle_down_2 450 CLEAR KEY
+CEL figure
+USE leg-l0 leg 9 11
+PIVOT leg-l0 9 3
+ROTATE leg-l0 23
+USE leg-l1 leg 9 16
+PIVOT leg-l1 9 3
+USE leg-l2 leg 9 21
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -23
+USE leg-r0 leg 30 11 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -23
+USE leg-r1 leg 30 16 FX
+PIVOT leg-r1 0 3
+USE leg-r2 leg 30 21 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 23
+USE torso carapace 14 7
+PIVOT torso 10 10
+USE gloss shell-shine 16 10
+USE feel-l antenna 12 13
+PIVOT feel-l 6 7
+ROTATE feel-l -7
+USE feel-r antenna 30 13 FX
+PIVOT feel-r 0 7
+ROTATE feel-r 7
+USE head brow 16 18
+PIVOT head 8 5
+USE eye-l sleep 17 22
+PIVOT eye-l 2 1
+USE eye-r sleep 27 22
+PIVOT eye-r 2 1
+USE fang-l mandible 17 25
+PIVOT fang-l 3 1
+ROTATE fang-l 7
+USE fang-r mandible 25 25 FX
+PIVOT fang-r 3 1
+ROTATE fang-r -7
+FRAME idle_down_3 450 CLEAR INBETWEEN
+CEL figure
+USE leg-l0 leg 9 11
+PIVOT leg-l0 9 3
+ROTATE leg-l0 23
+USE leg-l1 leg 9 16
+PIVOT leg-l1 9 3
+USE leg-l2 leg 9 21
+PIVOT leg-l2 9 3
+ROTATE leg-l2 -23
+USE leg-r0 leg 30 11 FX
+PIVOT leg-r0 0 3
+ROTATE leg-r0 -23
+USE leg-r1 leg 30 16 FX
+PIVOT leg-r1 0 3
+USE leg-r2 leg 30 21 FX
+PIVOT leg-r2 0 3
+ROTATE leg-r2 23
+USE torso carapace 14 7
+PIVOT torso 10 10
+USE gloss shell-shine 16 10
+USE feel-l antenna 12 13
+PIVOT feel-l 6 7
+ROTATE feel-l -12
+USE feel-r antenna 30 13 FX
+PIVOT feel-r 0 7
+ROTATE feel-r 12
+USE head brow 16 18
+PIVOT head 8 5
+USE eye-l eye 17 21
+PIVOT eye-l 2 2
+USE eye-r eye 27 21
+PIVOT eye-r 2 2
+USE fang-l mandible 17 25
+PIVOT fang-l 3 1
+ROTATE fang-l 10
+USE fang-r mandible 25 25 FX
+PIVOT fang-r 3 1
+ROTATE fang-r -10
+BONE leg-l0 figure leg-l0 PARENT torso
+BONE leg-l1 figure leg-l1 PARENT torso
+BONE leg-l2 figure leg-l2 PARENT torso
+BONE leg-r0 figure leg-r0 PARENT torso
+BONE leg-r1 figure leg-r1 PARENT torso
+BONE leg-r2 figure leg-r2 PARENT torso
+BONE torso figure torso PARENT -
+BONE gloss figure gloss PARENT torso
+BONE feel-l figure feel-l PARENT head
+BONE feel-r figure feel-r PARENT head
+BONE head figure head PARENT torso
+BONE eye-l figure eye-l PARENT head
+BONE eye-r figure eye-r PARENT head
+BONE fang-l figure fang-l PARENT head
+BONE fang-r figure fang-r PARENT head
+END

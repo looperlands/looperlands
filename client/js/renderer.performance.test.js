@@ -102,6 +102,15 @@ test.each([30,60,120,144])('paces at most 60 rendered frames per second on a %i 
     if (hz === 144) expect(Math.max(...gaps)).toBeLessThan(22);
 });
 
+test('slightly early callbacks at 60 Hz keep every frame on the original schedule', () => {
+    const worker = setup();
+    for (let index = 0; index < 600; index++) {
+        worker.scheduleNextFrame();
+        worker.advance(index * 1000 / 60 - (index % 60 === 59 ? 0.7 : 0));
+    }
+    expect(worker.acknowledgements).toHaveLength(600);
+});
+
 test('duplicate frame requests and a resumed tab do not create additional render loops', () => {
     const worker = setup();
     worker.scheduleNextFrame(); worker.scheduleNextFrame();
@@ -926,6 +935,45 @@ test('night particles use the authored daylight window and shared map weather ta
     expect(draw).not.toHaveBeenCalled();
 });
 
+test('the local forecast advances under a held sun, honors presets and stays out of sheltered scenes', () => {
+    const worker = setup(), api = worker.sandbox, E = require('./sceneenvironment');
+    api.self.SceneWeather = {...require('./weather-worker'), draw: jest.fn(), drawCloudLight: jest.fn()};
+    const weather = {...E.defaults.weather, mode: 'cycle', transition: 3, sequence: [
+        {type: 'sunrays', intensity: .8, duration: 20},
+        {type: 'rain', intensity: .75, duration: 20}
+    ]};
+    const packet = frame();
+    packet.scene = {...packet.scene, weather, weatherExposure: 'outdoor',
+        authoringAtmosphere: {cycle: true, dayNight: E.defaults.dayNight, dayDarkness: .05, nightDarkness: .8}};
+    packet.serverTime = 5000;
+    const render = (previewWeather, hour = 12) => {
+        worker.send({...packet, previewWeather, worldTime: hour * 150000});
+        return vm.runInContext('frameWeather', api);
+    };
+    const phases = () => api.self.postMessage.mock.calls.map(([message]) => message)
+        .filter(message => message.type === 'previewWeather').map(message => message.phase);
+    expect(render('')).toMatchObject({sunrays: .8, rain: 0});
+    worker.advance(20000);
+    expect(render('')).toMatchObject({sunrays: 0, rain: .75});
+    worker.advance(21000);
+    render('');
+    expect(phases()).toEqual(['sunrays', 'rain']);
+    expect(render('clear')).toMatchObject({rain: 0, snow: 0, cloudy: 0, sunrays: 0});
+    expect(render('sunrays', 6).sunrays).toBeCloseTo(.425);
+    expect(render('sunrays', 12).sunrays).toBe(.85);
+    expect(render('sunrays', 18).sunrays).toBeCloseTo(.425);
+    expect(render('sunrays', 19).sunrays).toBe(0);
+    expect(render('snow', 0).snow).toBe(.85);
+    expect(render('cloudy')).toMatchObject({cloudy: .85, sunrays: 0});
+    // Live packets use the synchronized world time for both sky and forecast.
+    expect(render(false, 12 + 5000 / 150000)).toMatchObject({sunrays: .8, rain: 0});
+    expect(phases()).toEqual(['sunrays', 'rain']);
+    packet.scene.weatherExposure = 'indoor';
+    expect(render('sunrays')).toBeUndefined();
+    expect(render('')).toBeUndefined();
+    expect(phases()).toEqual(['sunrays', 'rain', 'indoor']);
+});
+
 test.each(['main', 'duckville', 'unprofiled'])('indoor finite lights in %s use the configured terrain or actor-only field', async mapId => {
     const worker = setup();
     const authored = {x: 24, y: 32, radius: 4, intensity: .6, shadow: .8};
@@ -1133,6 +1181,10 @@ test('a slower tileset load cannot replace the active profile after changing map
 
 test('terrain lighting and projected sun shadows use the same outdoor cloud field before local lights', async () => {
     const worker = setup(), api = worker.sandbox;
+    api.WebGL2RenderingContext = class {};
+    api.device = {begin: () => true, draw: jest.fn(() => true), backend: 'webgl2'};
+    vm.runInContext('compositor = device', api);
+    const sunlight = () => api.device.draw.mock.calls.at(-1)[4];
     const sky = [], lamps = [], weather = {...require('./sceneenvironment').defaults.weather, type:'cloudy', intensity:1};
     api.fetch = async () => ({blob: () => ({})});
     api.createImageBitmap = async image => image;
@@ -1155,6 +1207,7 @@ test('terrain lighting and projected sun shadows use the same outdoor cloud fiel
     const renderFrame = () => worker.send(packet);
     renderFrame();
     const cloudy = sky.at(-1), originalLamps = [...lamps];
+    const cloudyBounce = sunlight();
     expect(drawCloudLight).toHaveBeenCalledWith(worker.canvases.lighting.ctx, cloudy.cloudField, expect.any(Number), expect.any(Number), 'source-over');
     const min = Math.min(...cloudy.cloudField.values), max = Math.max(...cloudy.cloudField.values);
     expect(max - min).toBeGreaterThan(100);
@@ -1163,6 +1216,7 @@ test('terrain lighting and projected sun shadows use the same outdoor cloud fiel
     lamps.length = 0;
     renderFrame();
     expect(sky.at(-1).strength).toBe(cloudy.strength);
+    expect(sunlight()).toBeGreaterThan(cloudyBounce);
     expect(sky.at(-1).cloudField).toBeUndefined();
     expect(lamps).toEqual(originalLamps);
     expect(drawCloudLight).toHaveBeenCalledTimes(1);
@@ -1182,9 +1236,11 @@ test('terrain lighting and projected sun shadows use the same outdoor cloud fiel
     // Clouds also shade an outdoor map that has no registered scenery height atlas.
     await worker.send({type:'setObstacles',obstacles:[],bodyMap:null});
     packet.scene.weatherExposure = 'outdoor';
+    packet.previewWeather = 'rain';
     renderFrame();
     expect(drawCloudLight).toHaveBeenCalledTimes(3);
     expect(sky).toHaveLength(count);
+    expect(sunlight()).toBeLessThan(cloudyBounce);
 });
 
 test('outdoor rectangles enable preview weather and sun only on the selected map and outside authored rooms', async () => {
@@ -1591,6 +1647,76 @@ test('missing WebGL support and a lost device present through Canvas without str
     worker.send(packet);
     expect(device.begin).toHaveBeenCalledTimes(2);
     expect(report).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'canvas', unavailable: false});
+});
+
+test('a failed WebGL draw reports the real Canvas fallback and recovers on the next successful draw', () => {
+    const worker = setup(), packet = {...frame(), enhancedLighting: true};
+    worker.sandbox.WebGL2RenderingContext = class {};
+    const device = {begin: () => true, draw: jest.fn(() => true).mockReturnValueOnce(false), backend: 'webgl2'};
+    worker.sandbox.self.WorldCompositor = {create: () => device};
+    worker.send(packet);
+    expect(worker.sandbox.self.postMessage).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'canvas', unavailable: true});
+    expect(worker.canvases.combined.ctx.drawImage).toHaveBeenCalledTimes(4);
+    worker.send(packet);
+    expect(worker.sandbox.self.postMessage).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'webgl2', unavailable: false});
+    expect(worker.canvases.combined.ctx.drawImage).toHaveBeenCalledTimes(4);
+});
+
+test('a WebGL2-only session retries missing devices and counts and acknowledges only successful draws', () => {
+    const worker = setup(), packet = {...frame(), enhancedLighting: false};
+    const report = worker.sandbox.self.postMessage, rates = [];
+    worker.sandbox.postMessage = message => rates.push(message.fps);
+    const waiter = {postMessage: jest.fn(), close: jest.fn()};
+    worker.sandbox.onmessage({data: {type: 'notifyOnDraw'}, ports: [waiter]});
+    worker.send({type: 'requireWebGL2'});
+    worker.send(packet);
+    const unavailable = {type: 'renderBackend', backend: 'none', unavailable: true};
+    expect(report).toHaveBeenLastCalledWith(unavailable);
+    report.mockClear();
+    worker.send({type: 'measureFrameRate', enabled: true});
+    expect(report).toHaveBeenLastCalledWith(unavailable);
+    worker.sandbox.WebGL2RenderingContext = class {};
+    const device = {begin: jest.fn(() => true).mockReturnValueOnce(false), draw: jest.fn(() => true).mockReturnValueOnce(false), backend: 'webgl2'};
+    const create = jest.fn(() => device).mockReturnValueOnce(null);
+    worker.sandbox.self.WorldCompositor = {create};
+    worker.send(packet);
+    worker.advance(1000);
+    worker.send(packet);
+    expect(create).toHaveBeenCalledTimes(1);
+    worker.advance(2000);
+    worker.send(packet);
+    expect(device.draw).not.toHaveBeenCalled();
+    worker.advance(3000);
+    worker.send(packet);
+    worker.advance(4000);
+    expect(device.draw).toHaveBeenCalledTimes(1);
+    expect(worker.canvases.combined.ctx.drawImage).not.toHaveBeenCalled();
+    expect(waiter.postMessage).not.toHaveBeenCalled();
+    expect(report).toHaveBeenCalledTimes(1);
+    worker.send(packet);
+    worker.advance(5000);
+    expect(waiter.postMessage).toHaveBeenCalledWith(true);
+    expect(report).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'webgl2', unavailable: false});
+    expect(rates).toEqual([0, 0, 0, 0, 1]);
+});
+
+test('a lost WebGL2 device during a playtest photo never produces a Canvas photo or frame', () => {
+    const worker = setup(), packet = {...frame(), mapId: 'main', enhancedLighting: true};
+    const port = {postMessage: jest.fn(), close: jest.fn()};
+    worker.sandbox.WebGL2RenderingContext = class {};
+    const device = {begin: () => true, draw: jest.fn(() => true), backend: 'webgl2'};
+    worker.sandbox.self.WorldCompositor = {create: () => device};
+    worker.send({type: 'requireWebGL2'});
+    worker.send(packet);
+    device.draw.mockReturnValueOnce(false);
+    worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'main', expiresAt: Date.now() + 4000}, ports: [port]});
+    worker.send(packet);
+    expect(port.postMessage).toHaveBeenCalledWith(null);
+    expect(port.close).toHaveBeenCalledTimes(1);
+    expect(worker.canvases.combined.ctx.drawImage).not.toHaveBeenCalled();
+    expect(worker.sandbox.self.postMessage).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'none', unavailable: true});
+    worker.send(packet);
+    expect(worker.sandbox.self.postMessage).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'webgl2', unavailable: false});
 });
 
 test('the real init packet needs only the transferred output and sizes the local layers for the view', () => {

@@ -2,6 +2,7 @@ define(function () {
     // Keep these display names aligned with the platform's src/maps.ts catalogue.
     return Object.freeze({
         main: 'Looperlands',
+        burrwood: 'Burrwood',
         oa: 'Looporia',
         oaoverworld: 'Looporia (overworld)',
         duckville: 'The Nexus',

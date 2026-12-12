@@ -1,0 +1,661 @@
+{
+  "version": 1,
+  "actions": {
+    "burrOrder": {
+      "type": "sequence",
+      "name": "The soggy petition",
+      "interaction": {
+        "template": "blank"
+      },
+      "scope": "player",
+      "repeat": "once",
+      "cooldownSeconds": 60,
+      "initialTile": 2535,
+      "completedName": "Read",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Unfold",
+          "duration": 0.65,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 2536,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "To the council. Pike built the dam three summers ago. How did it steal a river last night? Signed, Mallow.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "burrComplaint": {
+      "type": "sequence",
+      "name": "A half-eaten note",
+      "interaction": {
+        "template": "blank"
+      },
+      "scope": "player",
+      "repeat": "once",
+      "cooldownSeconds": 60,
+      "initialTile": 2535,
+      "completedName": "Read",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Read",
+          "duration": 0.65,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 2536,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "Dear Pike, please stop eating the envelopes. The glue is for the stamps. Your dentist.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "burrRiddle": {
+      "type": "sequence",
+      "name": "A letter for Zip",
+      "interaction": {
+        "template": "blank"
+      },
+      "scope": "player",
+      "repeat": "once",
+      "cooldownSeconds": 60,
+      "initialTile": 2535,
+      "completedName": "Read",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Read",
+          "duration": 0.65,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 2536,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "Your photograph of a flying trout won first prize. Kindly send the negative. We are still investigating the wings.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "burrAddress": {
+      "type": "sequence",
+      "name": "An overdue notice",
+      "interaction": {
+        "template": "blank"
+      },
+      "scope": "player",
+      "repeat": "once",
+      "cooldownSeconds": 60,
+      "initialTile": 2535,
+      "completedName": "Read",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Read",
+          "duration": 0.65,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 2536,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "Overdue at the Feather Archive. One left boot. Please return before nesting season.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "burrStamp": {
+      "type": "sequence",
+      "name": "A tiny postcard",
+      "interaction": {
+        "template": "blank"
+      },
+      "scope": "player",
+      "repeat": "immediate",
+      "cooldownSeconds": 60,
+      "initialTile": 2535,
+      "completedName": "Read",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Read and stamp",
+          "duration": 0.65,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 2536,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "Dear Minnow, we made it round the bend. There was room for twelve. Love, all eleven of us.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "burrApples": {
+      "type": "sequence",
+      "name": "A runaway apple",
+      "interaction": {
+        "template": "switch"
+      },
+      "scope": "player",
+      "repeat": "immediate",
+      "cooldownSeconds": 60,
+      "initialTile": 2537,
+      "completedName": "Resting",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Take a bite",
+          "duration": 0.65,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 2538,
+          "successChance": 1,
+          "next": "turn_off",
+          "failureNext": "",
+          "message": "An extremely small voice says, “Excuse me. I was living in that.”",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        },
+        {
+          "id": "turn_off",
+          "name": "Plant the pips",
+          "duration": 0.65,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 2537,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "The worm pops back out with two apples and a tiny mortgage.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "deactivate"
+        }
+      ]
+    },
+    "burrPressure": {
+      "type": "sequence",
+      "name": "A little test valve",
+      "interaction": {
+        "template": "switch"
+      },
+      "scope": "player",
+      "repeat": "immediate",
+      "cooldownSeconds": 60,
+      "initialTile": 2539,
+      "completedName": "Resting",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Bleed the line",
+          "duration": 0.65,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 2540,
+          "successChance": 1,
+          "next": "turn_off",
+          "failureNext": "",
+          "message": "A sock shoots out of the relief pipe. Something in the post still has a pulse.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        },
+        {
+          "id": "turn_off",
+          "name": "Close the line",
+          "duration": 0.65,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 2539,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "The gauge drops. You hear a single, indignant hiccup.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "deactivate"
+        }
+      ]
+    },
+    "burrDraft": {
+      "type": "sequence",
+      "name": "Dandelion test",
+      "interaction": {
+        "template": "switch"
+      },
+      "scope": "player",
+      "repeat": "immediate",
+      "cooldownSeconds": 60,
+      "initialTile": 5168,
+      "completedName": "Resting",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Release the seeds",
+          "duration": 0.65,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 5169,
+          "successChance": 1,
+          "next": "turn_off",
+          "failureNext": "",
+          "message": "The seeds dip, then rise straight up in the spray. There is more than enough lift for a seventh pup.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        },
+        {
+          "id": "turn_off",
+          "name": "Shake out another",
+          "duration": 0.65,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 5168,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "A fresh puffball pops out. The seeds still point up.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "deactivate"
+        }
+      ]
+    },
+    "burrTicket": {
+      "type": "sequence",
+      "name": "A striped ticket",
+      "interaction": {
+        "template": "blank"
+      },
+      "scope": "player",
+      "repeat": "once",
+      "cooldownSeconds": 60,
+      "initialTile": 2535,
+      "completedName": "Read",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Read",
+          "duration": 0.65,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 2536,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "Balloon to the Flying Yard. Board beneath the red and gold balloon, just east of the bakery. Return flights from the west end of the runway.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "burrRoster": {
+      "type": "sequence",
+      "name": "Flight manifest",
+      "interaction": {
+        "template": "blank"
+      },
+      "scope": "player",
+      "repeat": "once",
+      "cooldownSeconds": 60,
+      "initialTile": 2535,
+      "completedName": "Read",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Count the names",
+          "duration": 0.65,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 2536,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "Cuff, Hem, Lace, Bobbin, Button, Patch. A seventh name is squeezed into the bottom seam in very small writing. Thimble.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "burrTuck": {
+      "type": "sequence",
+      "name": "The bedtime list",
+      "interaction": {
+        "template": "blank"
+      },
+      "scope": "player",
+      "repeat": "once",
+      "cooldownSeconds": 60,
+      "initialTile": 2535,
+      "completedName": "Read",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Count the tails",
+          "duration": 0.65,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 2536,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "One, two, three, four, five, six. A sneeze. Seven. Thimble has stitched a little pocket in your scarf.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "burrPips": {
+      "type": "sequence",
+      "name": "Pilot rations",
+      "interaction": {
+        "template": "switch"
+      },
+      "scope": "player",
+      "repeat": "immediate",
+      "cooldownSeconds": 60,
+      "initialTile": 2537,
+      "completedName": "Resting",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Take a bite",
+          "duration": 0.65,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 2538,
+          "successChance": 1,
+          "next": "turn_off",
+          "failureNext": "",
+          "message": "A flight biscuit has to survive a drop of two hundred feet. Your teeth do not.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        },
+        {
+          "id": "turn_off",
+          "name": "Pack a refill",
+          "duration": 0.65,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 2537,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "A passing squirrel leaves a softer apple in its place.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "deactivate"
+        }
+      ]
+    }
+  },
+  "placements": [
+    {
+      "action": "burrOrder",
+      "x": 82,
+      "y": 117,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrComplaint",
+      "x": 28,
+      "y": 117,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrRiddle",
+      "x": 135,
+      "y": 117,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrAddress",
+      "x": 140,
+      "y": 185,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrStamp",
+      "x": 138,
+      "y": 380,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrApples",
+      "x": 38,
+      "y": 117,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrApples",
+      "x": 28,
+      "y": 46,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrApples",
+      "x": 127,
+      "y": 48,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrApples",
+      "x": 142,
+      "y": 117,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrApples",
+      "x": 83,
+      "y": 226,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrApples",
+      "x": 42,
+      "y": 347,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrPressure",
+      "x": 37,
+      "y": 341,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrPressure",
+      "x": 68,
+      "y": 317,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrPressure",
+      "x": 151,
+      "y": 281,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrPressure",
+      "x": 26,
+      "y": 435,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrDraft",
+      "x": 130,
+      "y": 544,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrTicket",
+      "x": 96,
+      "y": 118,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrRoster",
+      "x": 39,
+      "y": 546,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrTuck",
+      "x": 86,
+      "y": 599,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrPips",
+      "x": 47,
+      "y": 546,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrPips",
+      "x": 111,
+      "y": 596,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrPips",
+      "x": 45,
+      "y": 562,
+      "width": 1,
+      "height": 1
+    }
+  ]
+}

@@ -50,5 +50,8 @@
         }
       ]
     }
+  },
+  "burrwood": {
+    "height": "burrwood.png"
   }
 }

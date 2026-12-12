@@ -59,7 +59,7 @@ test.each([{fish:'../../secret'}, {rarity:'mythical'}, {quantity:0}, {experience
     expect(artwork.render).not.toHaveBeenCalled();
 });
 
-test('clearing for a cast, map change or death cancels effects and pagehide releases the component', () => {
+test('clearing for a map change, disconnect or death cancels effects and pagehide releases the component', () => {
     const {ui, artwork, window} = setup();
     ui.show(receipt); const sprite = ui.sprite; ui.clear(); ui.close();
     expect(artwork.cancel).toHaveBeenCalledWith(sprite);

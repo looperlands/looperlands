@@ -25,7 +25,7 @@ test('production pruning retains the automatic anchor detector and its worker de
     }
 });
 
-test('startup resolves a shared dialogue dependency before loading the game bundle', () => {
+test('the pruned client shares dialogue at startup and loads the playtest controls after game', () => {
     const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'looperlands-client-boot-'));
     const scripts = path.join(fixture, 'client/js');
     fs.mkdirSync(path.join(scripts, 'lib'), {recursive: true});
@@ -35,6 +35,7 @@ test('startup resolves a shared dialogue dependency before loading the game bund
         main: 'define(["app"], function (App) { return {App: App, loadGame: function (callback) { require(["game"], callback); }}; });',
         app: 'define(["jquery", "dialoguetext"], function ($, DialogueText) { return {DialogueText: DialogueText}; });',
         dialoguetext: 'define(function () { return function DialogueText() {}; });',
+        'living-world': 'define(function () { return {showWebGLStatus: function () {}}; });',
         timer: 'define(function () { return {}; });',
         bubble: 'define(["jquery", "timer", "dialoguetext"], function ($, Timer, DialogueText) { return {DialogueText: DialogueText}; });',
         game: 'define(["bubble"], function (Bubble) { return Bubble; });',
@@ -55,7 +56,7 @@ test('startup resolves a shared dialogue dependency before loading the game bund
         config.modules.find(module => module.name === 'home').include = ['main'];
         requirejs.optimize(config, () => {
             const scripts = path.join(config.dir, 'js');
-            for (const name of ['main', 'app', 'dialoguetext', 'timer', 'bubble']) {
+            for (const name of ['main', 'app', 'dialoguetext', 'timer', 'bubble', 'living-world']) {
                 fs.unlinkSync(path.join(scripts, name + '.js'));
             }
         }, error => { console.error(error); process.exitCode = 1; });
@@ -70,7 +71,10 @@ test('startup resolves a shared dialogue dependency before loading the game bund
             if (typeof main.App.DialogueText !== 'function') throw new Error('Startup dialogue dependency is unavailable');
             main.loadGame(game => {
                 if (game.DialogueText !== main.App.DialogueText) throw new Error('Game did not reuse the startup dialogue dependency');
-                console.log('Startup and deferred game load completed');
+                requirejs(['living-world'], controls => {
+                    if (typeof controls.showWebGLStatus !== 'function') throw new Error('Playtest controls are unavailable');
+                    console.log('Startup and deferred game load completed');
+                });
             });
         }));
     `;

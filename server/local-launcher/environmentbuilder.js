@@ -57,7 +57,15 @@
                 }catch(error){note.textContent=error.message;upload.disabled=false;}
             };
             field(row, 'Layer plane', layer, 'plane', {choices: [{id: 'background', name: 'Below terrain'}, {id: 'ground', name: 'On terrain'}, {id: 'entities', name: 'Among characters'}, {id: 'foreground', name: 'Above characters'}].filter(plane => !options.planes || options.planes.includes(plane.id)),change:refresh});
-            if (options.allowPlaced !== false) check(block, 'Use sprite placements', layer, 'placed', refresh);
+            if (options.allowPlaced !== false) check(block, 'Use sprite placements', layer, 'placed', () => {
+                if (!layer.placed) delete layer.shadowPart;
+                refresh();
+            });
+            if (layer.placed) field(row, 'Tree shadow part', layer, 'shadowPart', {
+                choices: [{id: '', name: 'Automatic'}, ...choices(E.shadowParts)], required: false,
+                hint: 'Automatic casts shadows for built-in forest trees only. Choose a part for custom tree artwork.',
+                update: () => {if (!layer.shadowPart) {delete layer.shadowPart; touch();}}
+            });
             check(block, 'Show only inside the current scene', layer, 'activeSceneOnly');
             if (!layer.placed) check(block, 'Turn with curved movement', layer, 'rotateToPath');
             if(layer.plane==='foreground') {

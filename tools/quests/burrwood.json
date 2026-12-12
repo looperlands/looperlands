@@ -1,0 +1,304 @@
+{
+  "version": 1,
+  "quests": [
+    {
+      "id": "BURR_MAIL",
+      "name": "Return to Sender",
+      "npc": 1800000017,
+      "returnToNpc": 1800000017,
+      "requiredLevel": 1,
+      "level": 2,
+      "startText": "“Three hundred letters for the river. All returned. Our main channel dried up overnight and the council wants Pike’s dam torn down by tea. Could you get his side of it? He’s west by the wheel. Zip saw something on the east bank.”",
+      "inProgressText": "“I need two statements. Ask Pike about the wheel to the west and Zip about the fish to the east. Still missing {{remaining}}.”",
+      "endText": "“A dry wheel and a trout in a tree. That buys Pike a day.” Mallow tears up the demolition order. “Take the teal doors here into Oak Hall. Sedge keeps the old water maps.”",
+      "ordered": false,
+      "objectives": [
+        {
+          "id": "pike",
+          "eventType": "NPC_TALKED",
+          "target": 1800000018,
+          "label": "Inspect the wheel with Pike at Toothmark Dam, west of the square.",
+          "requiredChoices": [
+            "burr:wheel"
+          ]
+        },
+        {
+          "id": "zip",
+          "eventType": "NPC_TALKED",
+          "target": 1800000019,
+          "label": "Find out what Zip saw in the oak at Kingfisher Reach, east of the square.",
+          "requiredChoices": [
+            "burr:trout"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BURR_SKY",
+      "name": "Air Mail, By Accident",
+      "npc": 1800000020,
+      "returnToNpc": 1800000020,
+      "requiredLevel": 1,
+      "level": 4,
+      "startText": "“These pipes once carried letters uphill on water pressure. We sealed them when a pike ate the tax register. Take the east ladder in this room. Ask Tock in the northwest and Cob in the northeast which line reopened.”",
+      "inProgressText": "“East ladder up. North to Tock, then east across the rope bridges to Cob. The southeast mail chute comes straight back here.”",
+      "endText": "“The POST line! I signed the order to reopen it. Somebody sent a whole river through a pipe the width of my hat.” Sedge marks the west stair. “Go down to the cellar, then use its well. Loam will know what to do.”",
+      "ordered": false,
+      "objectives": [
+        {
+          "id": "tock",
+          "eventType": "NPC_TALKED",
+          "target": 1800000021,
+          "label": "Read Tock’s flight log in the northwest Rookery.",
+          "requiredChoices": [
+            "burr:log"
+          ]
+        },
+        {
+          "id": "cob",
+          "eventType": "NPC_TALKED",
+          "target": 1800000022,
+          "label": "Work out the delivery route with Cob at Crown Post.",
+          "requiredChoices": [
+            "burr:route"
+          ]
+        }
+      ],
+      "requiredQuest": "BURR_MAIL"
+    },
+    {
+      "id": "BURR_LOCKS",
+      "name": "Three Caps and a Hiccup",
+      "npc": 1800000023,
+      "returnToNpc": 1800000023,
+      "requiredLevel": 1,
+      "level": 6,
+      "startText": "“Turn the intake off now and the trapped water floods the nursery. Set BOTH relief wheels first. Pea has the brass one southeast of here. Reed has the green one in the far northeast. Count the big red caps in our southwest room if you get stuck.”",
+      "inProgressText": "“Pea is southeast of here. Then head east and north to Reed. The red caps are southwest. The well west of Pea is out of service.”",
+      "endText": "“Pressure’s steady. But someone’s holding the other end shut from inside. Take the east tunnel, then head south to the well by the pair of green caps.” Loam taps a broken lift lever. “Talk to me again if you fancy a shortcut.”",
+      "ordered": false,
+      "objectives": [
+        {
+          "id": "pea",
+          "eventType": "NPC_TALKED",
+          "target": 1800000024,
+          "label": "Set the brass wheel with Pea in the lower Moleworks.",
+          "requiredChoices": [
+            "burr:brass"
+          ]
+        },
+        {
+          "id": "reed",
+          "eventType": "NPC_TALKED",
+          "target": 1800000030,
+          "label": "Set the other wheel with Reed in the northeast Spore Warrens.",
+          "requiredChoices": [
+            "burr:green"
+          ]
+        }
+      ],
+      "requiredQuest": "BURR_SKY"
+    },
+    {
+      "id": "BURR_RUN",
+      "name": "A River With a Return Address",
+      "npc": 1800000025,
+      "returnToNpc": 1800000025,
+      "requiredLevel": 1,
+      "level": 8,
+      "startText": "“The pipe spat out a dozen little ones. I caught eleven. The twelfth came BACK with a cork in her mouth. Minnow’s at the north wheel. Find out why she won’t let me pull it.”",
+      "inProgressText": "“North wheel. Ask Minnow about the cork and find a way to send the fry home.”",
+      "endText": "Rudder eases out the cork. Eleven tiny shadows dart past, then a twelfth. “She went back to keep her brothers and sisters out of the mail.” He pins a carved trout to your coat. “East ladder. Come see what you saved.” Rudder fishes out an empty mailbag. “One last round? Ask me about the missing postcard.”",
+      "ordered": false,
+      "objectives": [
+        {
+          "id": "minnow",
+          "eventType": "NPC_TALKED",
+          "target": 1800000026,
+          "label": "Hear Minnow out at the north wheel, then choose a safe way to release the river.",
+          "requiredChoices": [
+            "burr:safe"
+          ]
+        }
+      ],
+      "requiredQuest": "BURR_LOCKS",
+      "reward": {
+        "item": 1800000033,
+        "amount": 1
+      }
+    },
+    {
+      "id": "BURR_PIE",
+      "name": "Pie With a Side of Spines",
+      "npc": 1800000027,
+      "returnToNpc": 1800000027,
+      "requiredLevel": 1,
+      "level": 3,
+      "startText": "“The bakery sent my pie back marked CONTAINS HEDGEHOG. I merely carried it. Ask Rye in the yellow-roofed bakery east of Oak Hall what fell in. And chase three of those masked Crust Thieves out of our berry patches.”",
+      "inProgressText": "“Rye is in Stump Square. The thieves have a camp north of here and one to the southwest. Watch their tails. They hide the tarts under them.”",
+      "endText": "“A pastry brush! I knew I counted every spine.” Burr pulls the brake off the pie lift to his west. “Straight to Rye Bakery. If you feel a draught, duck. The pies come back on the same line.”",
+      "ordered": false,
+      "objectives": [
+        {
+          "id": "rye",
+          "eventType": "NPC_TALKED",
+          "target": 1800000028,
+          "label": "Ask Rye about the bakery complaint.",
+          "requiredChoices": [
+            "burr:brush"
+          ]
+        },
+        {
+          "id": "fruit",
+          "eventType": "KILL_MOB",
+          "target": 1800000039,
+          "label": "Defeat three Crust Thieves. Look north of Burr or in the southwest berry patch.",
+          "amount": 3
+        }
+      ],
+      "reward": {
+        "item": 1800000037,
+        "amount": 2
+      }
+    },
+    {
+      "id": "BURR_BOOT",
+      "name": "A Pair of Left Feet",
+      "npc": 1800000032,
+      "returnToNpc": 1800000032,
+      "requiredLevel": 1,
+      "level": 4,
+      "startText": "“I saw my boots fly past in the post. Both left feet. Can you check the Feather Archive in the high eastern nest and the Dry Sock Inn by the kingfisher? Bring back the story. I’ve grown fond of mud.”",
+      "inProgressText": "“The inn is just behind Zip. Quill keeps the archive behind Cob at Crown Post. Start with Mallow if Oak Hall is locked.”",
+      "endText": "“One boot is a nest and the other is a soup bowl? Keep them. I’ve walked all the way here barefoot. Might as well make a habit of it.” Brisk gives you the return crank for the mail chute in the southeast corner of Oak Hall.",
+      "ordered": false,
+      "objectives": [
+        {
+          "id": "sorrel",
+          "eventType": "NPC_TALKED",
+          "target": 1800000029,
+          "label": "Ask Sorrel at the Dry Sock Inn where the first boot went.",
+          "requiredChoices": [
+            "burr:soup"
+          ]
+        },
+        {
+          "id": "quill",
+          "eventType": "NPC_TALKED",
+          "target": 1800000031,
+          "label": "Ask Quill at the Feather Archive about the second boot.",
+          "requiredChoices": [
+            "burr:nest"
+          ]
+        }
+      ],
+      "reward": {
+        "item": 35,
+        "amount": 2
+      }
+    },
+    {
+      "id": "BURR_FLIGHT",
+      "name": "Six Seats for Seven",
+      "npc": 1800000034,
+      "returnToNpc": 1800000034,
+      "requiredLevel": 1,
+      "level": 3,
+      "startText": "Pip counts six scarves. “Seven pups, six seats. Thimble says we can leave him behind. He even packed my lunch.” She holds up a pea. “Ask Dimple east at the lotus house about the harnesses. Then test the wind and find him at the falls.”",
+      "inProgressText": "“Follow the east road to the lotus house and ask about the stitching. Keep going east. Release the white dandelion beside Thimble on the bridge, then tell him where he can sit.”",
+      "endText": "Pip doubles the middle sling. A small paw passes her the pea. “Half each,” says Thimble. “I saved you a seat too.” Step up the wooden stairs under the squirrel’s nose to fly to the roost.",
+      "ordered": false,
+      "objectives": [
+        {
+          "id": "dimple",
+          "eventType": "NPC_TALKED",
+          "target": 1800000035,
+          "label": "Ask Dimple at the lotus house about the harnesses.",
+          "requiredChoices": [
+            "burr:sling"
+          ]
+        },
+        {
+          "id": "wind",
+          "eventType": "TILE_ACTION",
+          "target": "burrDraft",
+          "stage": "use",
+          "label": "Release the dandelion seeds by Thimble at Seven Falls."
+        },
+        {
+          "id": "thimble",
+          "eventType": "NPC_TALKED",
+          "target": 1800000036,
+          "label": "Work out a place for Thimble on the flight.",
+          "requiredChoices": [
+            "burr:seventh"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "BURR_SHIFT",
+      "name": "The Night Shift",
+      "npc": 1800000023,
+      "returnToNpc": 1800000023,
+      "requiredQuest": "BURR_LOCKS",
+      "requiredLevel": 1,
+      "level": 6,
+      "startText": "“The lift stalls at midnight. Every time I check, there’s a beetle sitting on the brake eating the felt.” Loam sighs. “Clear two Sump Beetles down south and take a bottle of their Fizzcap cordial to Pea. She’s been pulling that lever by hand.”",
+      "inProgressText": "“Two beetles first. Look south of the brass wheel. Save one bottle and speak to Pea at the wheel. Bring her order back here with the bottle so I can sign it out.”",
+      "endText": "Loam files the order and sends the bottle down a pipe. A tiny burp comes back, followed by the clank of a counterweight. “Survey lift’s running. West of Pea to the southeast sump, both ways.”",
+      "ordered": true,
+      "objectives": [
+        {
+          "id": "brakes",
+          "eventType": "KILL_MOB",
+          "target": 1800000040,
+          "amount": 2,
+          "label": "Defeat two Sump Beetles south of the brass wheel."
+        },
+        {
+          "id": "bottle",
+          "eventType": "DELIVER_ITEM",
+          "target": 1800000038,
+          "amount": 1,
+          "recipient": {
+            "npc": 1800000024
+          },
+          "label": "Show Pea one Fizzcap cordial, then keep it until you report to Loam."
+        }
+      ]
+    },
+    {
+      "id": "BURR_STAMP",
+      "name": "The Twelfth Postcard",
+      "npc": 1800000025,
+      "returnToNpc": 1800000020,
+      "requiredQuest": "BURR_RUN",
+      "requiredLevel": 1,
+      "level": 8,
+      "startText": "“Minnow has been waiting at the letter slot all morning.” Rudder shakes the empty bag. “Cross the east ladder into Trout Run, stamp the postcard at the north bypass, then get it to Sedge in Oak Hall. She can still stop the demolition crew.”",
+      "inProgressText": "“East ladder first. Stamp the card just south of the bypass in northern Trout Run. Take the bypass to the cellar and report to Sedge in Oak Hall.”",
+      "endText": "Sedge holds the card to the light. “Eleven signatures. And a tiny bite where the twelfth should be.” She stamps the order CANCELLED and opens the flood bypass from the cellar. “I owe a beaver an apology.”",
+      "ordered": true,
+      "objectives": [
+        {
+          "id": "ford",
+          "eventType": "AREA_ENTERED",
+          "target": "Trout Run",
+          "label": "Enter Trout Run by the east ladder in the Siphon."
+        },
+        {
+          "id": "postmark",
+          "eventType": "TILE_ACTION",
+          "target": "burrStamp",
+          "stage": "use",
+          "label": "Stamp the tiny postcard beside the north bypass, then report to Sedge in Oak Hall."
+        }
+      ],
+      "reward": {
+        "item": 1800000038,
+        "amount": 2
+      }
+    }
+  ]
+}

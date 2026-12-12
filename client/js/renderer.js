@@ -1289,11 +1289,13 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
     
                 this.drawDebugInfo();
                 const player = this.game.player;
+                const float = this.game.floats?.[player?.id];
                 const ambience = this.game.worldAmbience.getRenderState();
                 this.worker.postMessage({
                     type: "render", renderData, combatFeedback,
                     enhancedLighting: this.previewEnhancedLighting ?? (this.game.app.settings.getEnhancedLighting?.() !== false),
-                    player: {x: player?.x ?? 0, y: player?.y ?? 0},
+                    player: {x: player?.x ?? 0, y: player?.y ?? 0,
+                        float: float && {x: (float.gridX + .5) * this.tilesize, y: (float.gridY + .5) * this.tilesize}},
                     serverTime: this.game.serverTime,
                     worldTime: this.game.getWorldTime(),
                     previewWeather: this.game.localWorldTimeOverride && this.game.localPreviewWeather,

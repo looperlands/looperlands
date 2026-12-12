@@ -313,7 +313,8 @@
         return result;
     }
 
-    const forestParts = new Map([
+    // Older maps identified these tree parts by their built-in image.
+    const defaultShadowParts = new Map([
         ['/img/parallax/forest-roots.png', 'roots'],
         ['/img/parallax/forest-trunk.png', 'trunk'],
         ['/img/parallax/forest-canopy-lower.png', 'crown'],
@@ -343,8 +344,9 @@
         const scene = state.scenes?.find(area => String(area.id) === String(view.sceneId));
         if (!scene?.placements?.length) return result;
         for (const layer of scene.layers || []) {
-            const part = forestParts.get(layer.image);
-            if (!part || !layer.placed || !visibleLayer(layer, scene, view)) continue;
+            if (!layer?.placed || !visibleLayer(layer, scene, view)) continue;
+            const part = layer.shadowPart ?? defaultShadowParts.get(layer.image);
+            if (!['roots', 'trunk', 'crown'].includes(part)) continue;
             for (const sprite of placedSprites(layer, scene, view, view.casterClip)) {
                 const width = Math.round(sprite.width), height = Math.round(sprite.height);
                 const x = Math.round(sprite.x + view.cameraX), y = Math.round(sprite.y + view.cameraY);
@@ -395,8 +397,36 @@
         return group;
     }
 
-    function compositeForegroundGroup(ctx, group, shade) {
-        shade(group);
+    // Only thin the local patch of foliage. Mask the combined crowns once so
+    // overlapping leaf layers cannot hide an angler or their float again.
+    function canopyFocus(sprites, view) {
+        const {player, cameraX, cameraY} = view;
+        if (!player) return null;
+        const x = player.x + 8 - cameraX, y = player.y + 4 - cameraY;
+        const radius = player.float ? 56 : 30;
+        if (!sprites.some(sprite => x + radius > sprite.x && x - radius < sprite.x + sprite.width &&
+            y + radius > sprite.y && y - radius < sprite.y + sprite.height)) return null;
+        return {x, y, float: player.float, scale: view.scale, cameraX, cameraY};
+    }
+
+    function reveal(group, x, y, radius) {
+        const gradient = group.createRadialGradient(x, y, radius * .44, x, y, radius);
+        gradient.addColorStop(0, 'rgba(0,0,0,.92)');
+        gradient.addColorStop(1, 'rgba(0,0,0,0)');
+        group.fillStyle = gradient;
+        group.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    }
+
+    function compositeForegroundGroup(ctx, group, shade, focus) {
+        if (shade) shade(group);
+        if (focus) {
+            const {x, y, float, scale, cameraX, cameraY} = focus;
+            group.save();
+            group.globalCompositeOperation = 'destination-out';
+            reveal(group, x * scale, y * scale, 30 * scale);
+            if (float) reveal(group, (float.x - cameraX) * scale, (float.y - cameraY) * scale, 20 * scale);
+            group.restore();
+        }
         ctx.drawImage(foregroundGroup, 0, 0);
     }
 
@@ -452,7 +482,7 @@
                 ctx.fillStyle = scene.backgroundColor;
                 ctx.fillRect(clip.left * view.scale, clip.top * view.scale, (clip.right - clip.left) * view.scale, (clip.bottom - clip.top) * view.scale);
             }
-            let group;
+            let group, focus, crowns;
             for (const layer of (Array.isArray(scene.layers) ? scene.layers : []).slice(0, 8)) {
                 if (!layer || (layer.plane || 'foreground') !== sourcePlane) continue;
                 if (emission && (layer.placed || !(layer.emissionIntensity > 0))) continue;
@@ -462,11 +492,14 @@
                 if (sprites && !sprites.length) continue;
                 // Only combine adjacent placed art. A passing mist or bird keeps its position
                 // in the layer order. Display resolution preserves fractional crown sway.
-                if (group && !sprites) {
-                    compositeForegroundGroup(ctx, group, shade);
-                    group = null;
+                const crown = plane === 'foreground' && sprites && layer.shadowPart === 'crown';
+                if (group && (!sprites || crowns !== crown)) {
+                    compositeForegroundGroup(ctx, group, shade, focus);
+                    group = focus = null;
                 }
-                if (shade && sprites && !group) group = startForegroundGroup(ctx.canvas);
+                crowns = crown;
+                if (crown && !focus) focus = canopyFocus(sprites, view);
+                if ((shade || focus) && sprites && !group) group = startForegroundGroup(ctx.canvas);
                 const target = group || ctx;
                 target.save();
                 // Overhead art is composed after world lighting. Dim it continuously
@@ -491,7 +524,7 @@
                 } else drawLayer(target, layer, scene, view, clip, time, layerBrightness);
                 target.restore();
             }
-            if (group) compositeForegroundGroup(ctx, group, shade);
+            if (group) compositeForegroundGroup(ctx, group, shade, focus);
             ctx.restore();
         }
     }

@@ -1,0 +1,808 @@
+{
+  "bodies": [
+    {
+      "name": "Crown 1",
+      "bounds": [
+        896,
+        16,
+        976,
+        112
+      ],
+      "front": 32,
+      "depth": 13,
+      "slope": 0.4,
+      "shape": "round-crown",
+      "crownBottom": 72,
+      "trunk": [
+        31,
+        49
+      ]
+    },
+    {
+      "name": "Crown 2",
+      "bounds": [
+        0,
+        112,
+        80,
+        208
+      ],
+      "front": 32,
+      "depth": 13,
+      "slope": 0.4,
+      "shape": "round-crown",
+      "crownBottom": 72,
+      "trunk": [
+        31,
+        49
+      ]
+    },
+    {
+      "name": "Crown 3",
+      "bounds": [
+        80,
+        112,
+        160,
+        208
+      ],
+      "front": 32,
+      "depth": 13,
+      "slope": 0.4,
+      "shape": "round-crown",
+      "crownBottom": 72,
+      "trunk": [
+        31,
+        49
+      ]
+    },
+    {
+      "name": "Crown 4",
+      "bounds": [
+        160,
+        112,
+        240,
+        208
+      ],
+      "front": 32,
+      "depth": 13,
+      "slope": 0.4,
+      "shape": "round-crown",
+      "crownBottom": 72,
+      "trunk": [
+        31,
+        49
+      ]
+    },
+    {
+      "name": "Crown 5",
+      "bounds": [
+        240,
+        112,
+        320,
+        208
+      ],
+      "front": 32,
+      "depth": 13,
+      "slope": 0.4,
+      "shape": "round-crown",
+      "crownBottom": 72,
+      "trunk": [
+        31,
+        49
+      ]
+    },
+    {
+      "name": "Crown 6",
+      "bounds": [
+        320,
+        112,
+        400,
+        208
+      ],
+      "front": 32,
+      "depth": 13,
+      "slope": 0.4,
+      "shape": "round-crown",
+      "crownBottom": 72,
+      "trunk": [
+        31,
+        49
+      ]
+    },
+    {
+      "name": "Crown 7",
+      "bounds": [
+        400,
+        112,
+        480,
+        208
+      ],
+      "front": 32,
+      "depth": 13,
+      "slope": 0.4,
+      "shape": "round-crown",
+      "crownBottom": 72,
+      "trunk": [
+        31,
+        49
+      ]
+    },
+    {
+      "name": "Crown 8",
+      "bounds": [
+        480,
+        112,
+        560,
+        208
+      ],
+      "front": 32,
+      "depth": 13,
+      "slope": 0.4,
+      "shape": "round-crown",
+      "crownBottom": 72,
+      "trunk": [
+        31,
+        49
+      ]
+    },
+    {
+      "name": "Crown 9",
+      "bounds": [
+        560,
+        112,
+        640,
+        208
+      ],
+      "front": 32,
+      "depth": 13,
+      "slope": 0.4,
+      "shape": "round-crown",
+      "crownBottom": 72,
+      "trunk": [
+        31,
+        49
+      ]
+    },
+    {
+      "name": "Crown 10",
+      "bounds": [
+        640,
+        112,
+        720,
+        208
+      ],
+      "front": 32,
+      "depth": 13,
+      "slope": 0.4,
+      "shape": "round-crown",
+      "crownBottom": 72,
+      "trunk": [
+        31,
+        49
+      ]
+    },
+    {
+      "name": "Crown 11",
+      "bounds": [
+        720,
+        112,
+        800,
+        208
+      ],
+      "front": 32,
+      "depth": 13,
+      "slope": 0.4,
+      "shape": "round-crown",
+      "crownBottom": 72,
+      "trunk": [
+        31,
+        49
+      ]
+    },
+    {
+      "name": "Crown 12",
+      "bounds": [
+        800,
+        112,
+        880,
+        208
+      ],
+      "front": 32,
+      "depth": 13,
+      "slope": 0.4,
+      "shape": "round-crown",
+      "crownBottom": 72,
+      "trunk": [
+        31,
+        49
+      ]
+    },
+    {
+      "name": "Burrow 1",
+      "bounds": [
+        880,
+        112,
+        992,
+        192
+      ],
+      "front": 32,
+      "depth": 22,
+      "slope": 0.55
+    },
+    {
+      "name": "Burrow 2",
+      "bounds": [
+        0,
+        208,
+        112,
+        288
+      ],
+      "front": 32,
+      "depth": 22,
+      "slope": 0.55
+    },
+    {
+      "name": "Burrow 3",
+      "bounds": [
+        112,
+        208,
+        224,
+        288
+      ],
+      "front": 32,
+      "depth": 22,
+      "slope": 0.55
+    },
+    {
+      "name": "Burrow 4",
+      "bounds": [
+        224,
+        208,
+        336,
+        288
+      ],
+      "front": 32,
+      "depth": 22,
+      "slope": 0.55
+    },
+    {
+      "name": "Parasol 1",
+      "bounds": [
+        624,
+        208,
+        688,
+        272
+      ],
+      "front": 22,
+      "depth": 14,
+      "slope": 0.32,
+      "shape": "round-crown",
+      "crownBottom": 36,
+      "trunk": [
+        22,
+        40
+      ]
+    },
+    {
+      "name": "Parasol 2",
+      "bounds": [
+        688,
+        208,
+        752,
+        272
+      ],
+      "front": 22,
+      "depth": 14,
+      "slope": 0.32,
+      "shape": "round-crown",
+      "crownBottom": 36,
+      "trunk": [
+        22,
+        40
+      ]
+    },
+    {
+      "name": "Parasol 3",
+      "bounds": [
+        752,
+        208,
+        816,
+        272
+      ],
+      "front": 22,
+      "depth": 14,
+      "slope": 0.32,
+      "shape": "round-crown",
+      "crownBottom": 36,
+      "trunk": [
+        22,
+        40
+      ]
+    },
+    {
+      "name": "Parasol 4",
+      "bounds": [
+        816,
+        208,
+        880,
+        272
+      ],
+      "front": 22,
+      "depth": 14,
+      "slope": 0.32,
+      "shape": "round-crown",
+      "crownBottom": 36,
+      "trunk": [
+        22,
+        40
+      ]
+    },
+    {
+      "name": "Oak Hall",
+      "bounds": [
+        336,
+        208,
+        544,
+        352
+      ],
+      "front": 86,
+      "depth": 44,
+      "slope": 0.12
+    },
+    {
+      "name": "Watermill",
+      "bounds": [
+        384,
+        496,
+        496,
+        624
+      ],
+      "front": 73,
+      "depth": 28,
+      "slope": 0.48
+    },
+    {
+      "name": "Timber workshop",
+      "bounds": [
+        240,
+        496,
+        384,
+        608
+      ],
+      "front": 52,
+      "depth": 25,
+      "slope": 0.6
+    },
+    {
+      "name": "Root door",
+      "bounds": [
+        544,
+        208,
+        624,
+        288
+      ],
+      "front": 48,
+      "depth": 13,
+      "slope": 0.3
+    },
+    {
+      "name": "barrels",
+      "bounds": [
+        880,
+        208,
+        928,
+        256
+      ],
+      "front": 22,
+      "depth": 10,
+      "slope": 0.26
+    },
+    {
+      "name": "fish",
+      "bounds": [
+        928,
+        208,
+        976,
+        256
+      ],
+      "front": 22,
+      "depth": 10,
+      "slope": 0.26
+    },
+    {
+      "name": "shelf",
+      "bounds": [
+        976,
+        208,
+        1024,
+        256
+      ],
+      "front": 22,
+      "depth": 10,
+      "slope": 0.26
+    },
+    {
+      "name": "table",
+      "bounds": [
+        0,
+        352,
+        48,
+        400
+      ],
+      "front": 22,
+      "depth": 10,
+      "slope": 0.26
+    },
+    {
+      "name": "sign",
+      "bounds": [
+        48,
+        352,
+        96,
+        400
+      ],
+      "front": 22,
+      "depth": 10,
+      "slope": 0.26
+    },
+    {
+      "name": "ladder",
+      "bounds": [
+        96,
+        352,
+        144,
+        400
+      ],
+      "front": 22,
+      "depth": 10,
+      "slope": 0.26
+    },
+    {
+      "name": "well",
+      "bounds": [
+        144,
+        352,
+        192,
+        400
+      ],
+      "front": 22,
+      "depth": 10,
+      "slope": 0.26
+    },
+    {
+      "name": "rocks",
+      "bounds": [
+        192,
+        352,
+        240,
+        400
+      ],
+      "front": 22,
+      "depth": 10,
+      "slope": 0.26
+    },
+    {
+      "name": "wheel",
+      "bounds": [
+        240,
+        352,
+        288,
+        400
+      ],
+      "front": 22,
+      "depth": 10,
+      "slope": 0.26
+    },
+    {
+      "name": "Apple wagon",
+      "bounds": [
+        64,
+        496,
+        128,
+        544
+      ],
+      "front": 21,
+      "depth": 12,
+      "slope": 0.32
+    },
+    {
+      "name": "Fallen log",
+      "bounds": [
+        0,
+        496,
+        64,
+        528
+      ],
+      "front": 12,
+      "depth": 11,
+      "slope": 0.4
+    },
+    {
+      "name": "Parcel cart",
+      "bounds": [
+        560,
+        496,
+        624,
+        544
+      ],
+      "front": 18,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Pie counter",
+      "bounds": [
+        624,
+        496,
+        672,
+        544
+      ],
+      "front": 18,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Soup counter",
+      "bounds": [
+        672,
+        496,
+        720,
+        544
+      ],
+      "front": 18,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Bread cart",
+      "bounds": [
+        768,
+        496,
+        832,
+        544
+      ],
+      "front": 18,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Jade wheel",
+      "bounds": [
+        720,
+        496,
+        768,
+        544
+      ],
+      "front": 18,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Malachite",
+      "bounds": [
+        880,
+        496,
+        928,
+        544
+      ],
+      "front": 18,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Fluorite",
+      "bounds": [
+        832,
+        496,
+        880,
+        544
+      ],
+      "front": 18,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Pressure gauge",
+      "bounds": [
+        0,
+        624,
+        64,
+        672
+      ],
+      "front": 18,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Mail box",
+      "bounds": [
+        96,
+        624,
+        128,
+        672
+      ],
+      "front": 18,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Potted fern",
+      "bounds": [
+        128,
+        624,
+        160,
+        672
+      ],
+      "front": 18,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Sorting drawers",
+      "bounds": [
+        160,
+        624,
+        272,
+        704
+      ],
+      "front": 30,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Mail chute",
+      "bounds": [
+        464,
+        624,
+        560,
+        752
+      ],
+      "front": 48,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Mail signs",
+      "bounds": [
+        368,
+        624,
+        416,
+        672
+      ],
+      "front": 18,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Orchard signs",
+      "bounds": [
+        416,
+        624,
+        464,
+        672
+      ],
+      "front": 18,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Letter kites",
+      "bounds": [
+        288,
+        752,
+        384,
+        864
+      ],
+      "front": 42,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Brass telescope",
+      "bounds": [
+        720,
+        816,
+        784,
+        880
+      ],
+      "front": 24,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Flight basket",
+      "bounds": [
+        304,
+        1280,
+        416,
+        1408
+      ],
+      "front": 48,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Glider",
+      "bounds": [
+        0,
+        880,
+        272,
+        1056
+      ],
+      "front": 56,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Wind sock",
+      "bounds": [
+        272,
+        880,
+        320,
+        944
+      ],
+      "front": 24,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Sail loft",
+      "bounds": [
+        480,
+        1280,
+        656,
+        1424
+      ],
+      "front": 54,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Thread rack",
+      "bounds": [
+        704,
+        1280,
+        752,
+        1328
+      ],
+      "front": 18,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Cattails",
+      "bounds": [
+        656,
+        1280,
+        704,
+        1328
+      ],
+      "front": 18,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Mother bat",
+      "bounds": [
+        0,
+        1280,
+        304,
+        1456
+      ],
+      "front": 56,
+      "depth": 12,
+      "slope": 0.26
+    },
+    {
+      "name": "Pie lift",
+      "bounds": [
+        432,
+        1376,
+        480,
+        1424
+      ],
+      "front": 24,
+      "depth": 10,
+      "slope": 0.35
+    }
+  ]
+}

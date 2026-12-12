@@ -126,7 +126,17 @@ function buildCatalog(root, mapId, registry = bundledDefinitions(), seasonalEven
     }
     const tileActions=Object.entries(require('./localtilebuilder').definitions(root,mapId)).map(([id,a])=>({id,name:a.name||id,
         stages:a.stages?.map(s=>({id:s.id,name:s.name}))||['prepare','plant','water','boost','harvest'].map(id=>({id,name:id}))}));
-    return {tileActions,npcs: sorted(npcs), mobs: sorted(mobs), items: sorted(items), areas: [...areas.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    // Suggest local choices without excluding decisions made on another map.
+    const dialogueChoices = new Set();
+    for (const dialogue of worldDocument.dialogues) {
+        for (const node of Object.values(dialogue?.nodes || {})) {
+            if (!Array.isArray(node?.actions)) continue;
+            for (const action of node.actions) {
+                if (action?.type === 'record_choice' && typeof action.choice === 'string') dialogueChoices.add(action.choice);
+            }
+        }
+    }
+    return {dialogueChoices: [...dialogueChoices].sort(), tileActions,npcs: sorted(npcs), mobs: sorted(mobs), items: sorted(items), areas: [...areas.values()].sort((a, b) => a.name.localeCompare(b.name)),
         seasonalEvents: seasonalEvents.map(({id, name, enabled, availability}) => ({id, name, enabled, availability}))};
 }
 function validateQuests(quests, catalog, availableIds = new Set(), reservedIds = new Set()) {

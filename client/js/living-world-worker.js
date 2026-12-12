@@ -24,21 +24,42 @@
     }
 
     const clearings = new WeakMap();
-    function foliage(ctx, view, t) {
+    const showcaseGrass = [154, 155, 174, 175];
+    function foliage(ctx, view, t, grassTileIds) {
         const tiles = view.sources.tiles;
         if (!tiles?.length) return;
-        // The last terrain tile wins. Keep the path, tree roots and campfire clear.
-        if (!clearings.has(tiles)) {
-            const grass = new Set();
+        const key = grassTileIds?.join(',');
+        let cached = clearings.get(tiles);
+        if (!cached || cached.key !== key) {
+            const grass = new Set(), eligible = new Set(grassTileIds ?? showcaseGrass);
+            // Authored grass needs a clear cell, including below the grass tile
+            // where maps can place transparent collision markers. The original
+            // showcase uses the topmost terrain tile on its layered forest floor.
+            const occupied = grassTileIds && new Set();
             for (const {tileid, cellid} of tiles) {
-                if ([154, 155, 174, 175].includes(tileid)) grass.add(cellid);
-                else grass.delete(cellid);
+                if (eligible.has(tileid) && !occupied?.has(cellid)) grass.add(cellid);
+                else {
+                    grass.delete(cellid);
+                    occupied?.add(cellid);
+                }
             }
-            clearings.set(tiles, grass);
+            cached = {key, grass};
+            clearings.set(tiles, cached);
         }
-        const grass = clearings.get(tiles);
-        scatter(view, ctx, 22, (x, y, s) => {
-            if (!grass.has(floor(y / 16) * tiles[0].gridW + floor(x / 16))) return;
+        const {grass} = cached, width = tiles[0].gridW;
+        if (!grassTileIds) {
+            scatter(view, ctx, 22, (x, y, s) => {
+                if (grass.has(floor(y / 16) * width + floor(x / 16))) tuft(x, y, s);
+            });
+            return;
+        }
+        // Keep at most one tuft per eligible cell, inset along paths and prop edges.
+        for (const cell of grass) {
+            const x = cell % width, y = floor(cell / width), s = seed(x, y);
+            if (s % 5 < 3) tuft(x * 16 + 7 + s % 3, y * 16 + 8 + (s >>> 8) % 7, s);
+        }
+
+        function tuft(x, y, s) {
             const dx = x - view.player.x - 8, dy = y - view.player.y - 15;
             const bend = view.reducedMotion ? 0 : Math.max(0, 1 - Math.hypot(dx, dy) / 31);
             const wind = sin(t * 2.4 + x * .07 + y * .025) * 1.5;
@@ -58,7 +79,7 @@
                 ctx.fillStyle = '#c9ec69';
                 ctx.fillRect(x + round(lean * 1.8), y - round(18 * bend), 3, 2);
             }
-        });
+        }
     }
 
     function sparks(ctx, view, t, fire) {
@@ -235,6 +256,13 @@
         return view.ambienceEnabled !== false && state.mapId === view.mapId && String(state.sceneId) === String(view.sceneId);
     }
     const registry = root.RendererExtensions;
+    // Authored grass has its own channel so changing a preview preset cannot
+    // replace the terrain selection sent by the map.
+    registry.register('living-grass', {layer: 'ground', draw(ctx, state, view) {
+        if (view.ambienceEnabled === false || view.mapId !== state.mapId || !state.sceneIds.includes(Number(view.sceneId))) return;
+        worldSpace(ctx, view);
+        foliage(ctx, view, seconds(view), state.grassTileIds);
+    }});
     registry.register('living-ground', {layer: 'ground', groundEmission: puddleEmission, draw(ctx, state, view) {
         if (!inScene(state, view)) return;
         worldSpace(ctx, view);

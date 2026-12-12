@@ -134,6 +134,62 @@ test('resizing the camera refreshes newly visible tiles even without a position 
     expectTerrainAt(frame, h.map, 50, 7);
 });
 
+test.each([false, true])('a player step refreshes only the final camera grid (centered=%s)', centered => {
+    const {game, map, frame} = setup(centered);
+    const before = frame(1100);
+    // Run the real step callback in the updater, before the camera follows the player.
+    Object.assign(game.player, {
+        onStep(callback) { game.updater.update = () => callback.call(this); },
+        hasTarget: () => false, forEachAttacker() {},
+    });
+    Object.assign(game, {
+        registerEntityDualPosition() {}, isZoningTile: () => false, updatePlayerCheckpoint() {},
+        audioManager: {updateMusic() {}}, forNearestEntityAround: () => null,
+    });
+    Object.assign(map, {preloadNearDoors() {}, findNearestActionTileAround: () => null});
+    const source = fs.readFileSync(require.resolve('./game'), 'utf8');
+    const start = source.indexOf('self.player.onStep(');
+    vm.runInNewContext(source.slice(start, source.indexOf('self.player.onStopPathing(', start)), {self: game});
+    const refresh = jest.spyOn(game, 'findVisibleTiles');
+    game.player.x += 16;
+    game.player.gridX++;
+    const after = frame(1200);
+    expect(refresh).toHaveBeenCalledTimes(centered ? 1 : 0);
+    if (centered) expectTerrainAt(after, map, 34, 7);
+    else {
+        expect(after.ground.tiles).toBe(before.ground.tiles);
+        expect(after.high.tiles).toBe(before.high.tiles);
+    }
+});
+
+test('a scene change clips static and animated layers even if the camera stays still', () => {
+    const {game, map, scenes, frame} = setup(false, {sceneBounded: true});
+    const before = frame(1100);
+    expectTerrainAt(before, map, 15, 7);
+    expect(before.animated).toHaveLength(1);
+    const scene = Object.assign(scenes[1], {x: 0, y: 0, width: 10, height: 10});
+    map.getCurrentScene = game.player.getScene = () => scene;
+    const after = frame(1200);
+    expectTerrainAt(after, map, 2, 2);
+    for (const layer of [after.ground, after.high]) {
+        expect(layer.tiles.some(tile => tile.cellid === 7 * map.width + 15)).toBe(false);
+    }
+    expect(after.animated).toHaveLength(0);
+    expect(after.animatedHigh).toHaveLength(0);
+});
+
+test('a replacement map and tileset use their own cells and atlas width at the same camera position', () => {
+    const {game, map, frame} = setup();
+    game.map = {...map, data: [[1, 2]]};
+    const changed = frame(1100);
+    expect(changed.ground.tiles).toHaveLength(1);
+    expect(changed.high.tiles).toHaveLength(1);
+    game.renderer.tileset = {width: 512, height: 256};
+    const resized = frame(1200);
+    expect(resized.ground.tiles[0].setW).toBe(32);
+    expect(resized.high.tiles[0].setW).toBe(32);
+});
+
 test('a cutscene reaches absolute map coordinates outside the player scene and renders the destination scene', () => {
     const h = setup(true, {sceneBounded: true});
     const playerScene = h.game.player.getScene(), bounds = h.camera.bounds;

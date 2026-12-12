@@ -1,0 +1,397 @@
+PXA 2
+SIZE 48 48
+NAME "Looporia · The open arch"
+PAL #161426 #28213a #432635 #6c3634 #9d5032 #c9753b #efa349 #ffda79 #fff4ba #112c2e #164736 #20683b #368940 #79b538 #b4d43f #ecf373 #250e30 #6e1830 #af2829 #e64926 #ff892e #ffc640 #09313f #054752 #086166 #088181 #12b6a4 #38d9bc #81f1c6 #ceffcd #fffde1 #222339 #333451 #424966 #50637e #637e94 #83a1b1 #b1ced1 #d3e4da #20164a #342477 #4932a6 #6441ca #8257ef #af76fa #dcabff #fde9ff #06697c #14b7cf #7beff9 #daffff #ed5899 #ff9375 #ffdf93 #fff7df
+LAYER inside "Light beyond the gate" 1 0
+LAYER body "Carved arch" 1 0
+PART passage0 48 48
+SPAN 20 14 d{8}
+SPAN 17 15 d{14}
+SPAN 16 16 d{16}
+SPAN 15 17 d{18}
+SPAN 14 18 d{8}jeeeed{7}
+SPAN 13 19 d{6}eeeje{7}d{5}
+SPAN 13 20 ddddeeeejkje{7}dddd
+SPAN 12 21 ddde{6}fjfffe{6}dddd
+SPAN 12 22 ddeeeeffffjfffife{5}ddd
+SPAN 12 23 ddeeef{10}iifeeeedd
+SPAN 12 24 ddeef{6}ggffffiifeeedd
+SPAN 12 25 ddeffffg{8}fffjfeedd
+SPAN 12 26 ddfffkg{11}fjfkedd
+SPAN 12 27 ddfffg{13}fjffdd
+SPAN 12 28 ddfffggggh{5}g{5}kffdd
+SPAN 12 29 ddffgggghhih{5}gggkffdd
+SPAN 12 30 ddffkggghhiiiihhhgggkfdd
+SPAN 12 31 ddffkgghhhi{5}hhgiggfdd
+SPAN 12 32 ddffkgghhiiiikihhhgggfdd
+SPAN 12 33 ddffjgghhi{6}hhgggffdd
+SPAN 12 34 ddfffjgkhhi{5}hhgggffdd
+SPAN 12 35 ddfffjgghhhjjhhhhgggffdd
+SPAN 12 36 f{6}iif{16}
+SPAN 12 37 f{7}ihk{6}hf{8}
+SPAN 12 38 f{9}if{14}
+SPAN 12 39 e{6}hj{10}he{6}
+SPAN 12 40 e{24}
+SPAN 12 41 eeeehj{14}heeee
+SPAN 12 42 e{24}
+ENDPART
+PART passage1 48 48
+SPAN 20 14 d{8}
+SPAN 17 15 d{14}
+SPAN 16 16 d{16}
+SPAN 15 17 d{18}
+SPAN 14 18 d{7}e{6}d{7}
+SPAN 13 19 d{5}e{11}d{6}
+SPAN 13 20 ddde{6}ke{8}dddd
+SPAN 12 21 ddde{6}ffffe{7}dddd
+SPAN 12 22 ddeeeef{10}e{6}dd
+SPAN 12 23 ddeeef{10}iffeeeedd
+SPAN 12 24 ddeef{15}eeedd
+SPAN 12 25 ddeffkffg{7}fffiffedd
+SPAN 12 26 ddfffkg{11}ffikfdd
+SPAN 12 27 ddffkfg{13}iffdd
+SPAN 12 28 ddffjg{5}h{5}ggggiffdd
+SPAN 12 29 ddffjgggghih{5}gggiffdd
+SPAN 12 30 ddffjggghhiiiihhhggjffdd
+SPAN 12 31 ddffigghhi{6}hhgijffdd
+SPAN 12 32 ddffigghhiiiikihhhgjffdd
+SPAN 12 33 ddffigghhi{6}hhggkffdd
+SPAN 12 34 ddffiggihhi{5}hhgkgffdd
+SPAN 12 35 ddfffigghhhjjhhhggkfffdd
+SPAN 12 36 f{24}
+SPAN 12 37 f{8}hk{6}hf{8}
+SPAN 12 38 f{24}
+SPAN 12 39 e{6}hj{10}he{6}
+SPAN 12 40 e{24}
+SPAN 12 41 eeeehj{14}heeee
+SPAN 12 42 e{24}
+ENDPART
+PART passage2 48 48
+SPAN 20 14 d{8}
+SPAN 17 15 d{14}
+SPAN 16 16 d{16}
+SPAN 15 17 d{18}
+SPAN 14 18 d{6}e{6}d{8}
+SPAN 13 19 d{5}e{10}d{7}
+SPAN 13 20 ddde{6}ke{7}d{5}
+SPAN 12 21 ddde{17}dddd
+SPAN 12 22 ddeeeefffkf{5}e{7}dd
+SPAN 12 23 ddeeeffkkf{6}kffeeeedd
+SPAN 12 24 ddeefjjjf{12}eedd
+SPAN 12 25 ddeffjfffg{6}f{6}edd
+SPAN 12 26 ddffjkjg{11}ffifdd
+SPAN 12 27 ddffijg{13}fffdd
+SPAN 12 28 ddffijggggh{5}g{5}ffdd
+SPAN 12 29 ddffiggghhih{6}gggffdd
+SPAN 12 30 ddffiggghhi{5}hhggiffdd
+SPAN 12 31 ddffggghhi{6}hhgiiffdd
+SPAN 12 32 ddffggghhiiiikiihggiffdd
+SPAN 12 33 ddffggghhi{6}hhggiffdd
+SPAN 12 34 ddffgggihi{6}hhgjiffdd
+SPAN 12 35 ddffgggghhhkkhhhggjfffdd
+SPAN 12 36 f{16}jjf{6}
+SPAN 12 37 f{8}hj{6}hkf{7}
+SPAN 12 38 f{14}kf{9}
+SPAN 12 39 e{6}hj{10}he{6}
+SPAN 12 40 e{24}
+SPAN 12 41 eeeehj{14}heeee
+SPAN 12 42 e{24}
+ENDPART
+PART passage3 48 48
+SPAN 20 14 d{8}
+SPAN 17 15 d{14}
+SPAN 16 16 d{16}
+SPAN 15 17 d{18}
+SPAN 14 18 d{7}eeeed{9}
+SPAN 13 19 d{5}e{10}d{7}
+SPAN 13 20 ddde{6}ie{8}dddd
+SPAN 12 21 ddde{18}ddd
+SPAN 12 22 dde{5}fffjjkkkfe{6}dd
+SPAN 12 23 ddeeeffiijf{5}kfffeeedd
+SPAN 12 24 ddeeffif{13}eedd
+SPAN 12 25 ddeffiiffg{7}f{5}edd
+SPAN 12 26 ddeffkfg{11}ffifdd
+SPAN 12 27 ddffffg{13}fffdd
+SPAN 12 28 ddfffggggh{7}ggggffdd
+SPAN 12 29 ddfffggghhkiiihhhgggffdd
+SPAN 12 30 ddfffggghhi{5}hhgggffdd
+SPAN 12 31 ddffggghhi{6}hhgigffdd
+SPAN 12 32 ddffggghhiiiikihhgggffdd
+SPAN 12 33 ddffggghhi{6}hhgggffdd
+SPAN 12 34 ddffgggihi{5}hhhggfffdd
+SPAN 12 35 ddffggghhhhkkhhhgiifffdd
+SPAN 12 36 f{17}if{6}
+SPAN 12 37 f{8}hj{6}hif{7}
+SPAN 12 38 f{9}kkkjjf{10}
+SPAN 12 39 e{6}hj{10}he{6}
+SPAN 12 40 e{24}
+SPAN 12 41 eeeehj{14}heeee
+SPAN 12 42 e{24}
+ENDPART
+PART passage4 48 48
+SPAN 20 14 d{8}
+SPAN 17 15 d{14}
+SPAN 16 16 d{16}
+SPAN 15 17 d{18}
+SPAN 14 18 d{20}
+SPAN 13 19 d{5}e{10}d{7}
+SPAN 13 20 ddde{6}ie{8}dddd
+SPAN 12 21 ddde{12}je{5}ddd
+SPAN 12 22 dde{6}fi{5}jjfe{5}dd
+SPAN 12 23 ddeeeef{8}jkjffeeedd
+SPAN 12 24 ddeeef{10}jfkffeedd
+SPAN 12 25 ddeef{5}g{6}jgkkffedd
+SPAN 12 26 ddeffkfg{11}ffifdd
+SPAN 12 27 ddffffg{5}hhhg{5}fffdd
+SPAN 12 28 ddfffggggh{7}gggfffdd
+SPAN 12 29 ddfffggghhkiiihhggggffdd
+SPAN 12 30 ddffggghhi{6}hhgggffdd
+SPAN 12 31 ddffggghhi{6}hhgigffdd
+SPAN 12 32 ddffggghhi{6}hhgggffdd
+SPAN 12 33 ddffggghhi{6}hhgggffdd
+SPAN 12 34 ddffgggihi{5}hhgggfffdd
+SPAN 12 35 ddffgkkhhhhjjhhhgggfffdd
+SPAN 12 36 f{6}kf{17}
+SPAN 12 37 f{7}jhj{6}hf{8}
+SPAN 12 38 f{9}ji{5}f{9}
+SPAN 12 39 e{6}hj{10}he{6}
+SPAN 12 40 e{24}
+SPAN 12 41 eeeehj{14}heeee
+SPAN 12 42 e{24}
+ENDPART
+PART passage5 48 48
+SPAN 20 14 d{8}
+SPAN 17 15 d{14}
+SPAN 16 16 d{16}
+SPAN 15 17 d{18}
+SPAN 14 18 d{20}
+SPAN 13 19 d{6}e{10}d{6}
+SPAN 13 20 ddde{6}ie{9}ddd
+SPAN 12 21 ddde{18}ddd
+SPAN 12 22 dde{7}f{5}iffe{5}dd
+SPAN 12 23 ddeeeef{9}kiffeeedd
+SPAN 12 24 ddeeef{7}ggffiiffeedd
+SPAN 12 25 ddeef{5}g{8}fjffedd
+SPAN 12 26 ddeffifg{11}jfiedd
+SPAN 12 27 ddefffgggghhhhg{5}jffdd
+SPAN 12 28 ddfffggggh{7}gggkffdd
+SPAN 12 29 ddfffggghhkiiihhgggkffdd
+SPAN 12 30 ddffkgghhi{5}hhhgggkfdd
+SPAN 12 31 ddffkgghhi{6}hhgkgffdd
+SPAN 12 32 ddffkghhi{7}hhgggffdd
+SPAN 12 33 ddffjgghhi{6}hhgggffdd
+SPAN 12 34 ddffgjgihhiiiihhggggffdd
+SPAN 12 35 ddffgjgghhhjjhhggggfffdd
+SPAN 12 36 f{6}iif{16}
+SPAN 12 37 f{7}ihj{6}hf{8}
+SPAN 12 38 f{9}if{14}
+SPAN 12 39 e{6}hj{10}he{6}
+SPAN 12 40 e{24}
+SPAN 12 41 eeeehj{14}heeee
+SPAN 12 42 e{24}
+ENDPART
+PART passage6 48 48
+SPAN 20 14 d{8}
+SPAN 17 15 d{14}
+SPAN 16 16 d{16}
+SPAN 15 17 d{18}
+SPAN 14 18 d{20}
+SPAN 13 19 d{7}e{10}d{5}
+SPAN 13 20 dddde{5}ie{9}ddd
+SPAN 12 21 ddde{18}ddd
+SPAN 12 22 dde{6}f{10}eeeedd
+SPAN 12 23 ddeeeef{9}kfffeeedd
+SPAN 12 24 ddeeef{6}ggggf{5}eedd
+SPAN 12 25 ddeefkffg{9}fiffedd
+SPAN 12 26 ddeffifg{11}fiiedd
+SPAN 12 27 ddffkfgggghhhhggggfiffdd
+SPAN 12 28 ddffjgggh{7}ggggiffdd
+SPAN 12 29 ddffjgghhhkiihhhgggiffdd
+SPAN 12 30 ddffjgghhi{5}hhgggjffdd
+SPAN 12 31 ddffigghhi{6}hhgkjffdd
+SPAN 12 32 ddfgighhhi{6}hhggjffdd
+SPAN 12 33 ddfgigghhi{5}hhhggkffdd
+SPAN 12 34 ddffiggkhhiiiihhggkgffdd
+SPAN 12 35 ddffgigghhhjjhhhggkgffdd
+SPAN 12 36 f{24}
+SPAN 12 37 f{8}hj{6}hf{8}
+SPAN 12 38 f{24}
+SPAN 12 39 e{6}hj{10}he{6}
+SPAN 12 40 e{24}
+SPAN 12 41 eeeehk{14}heeee
+SPAN 12 42 e{24}
+ENDPART
+PART passage7 48 48
+SPAN 20 14 d{8}
+SPAN 17 15 d{14}
+SPAN 16 16 d{16}
+SPAN 15 17 d{18}
+SPAN 14 18 d{20}
+SPAN 13 19 d{7}e{10}d{5}
+SPAN 13 20 d{5}eeeeie{9}ddd
+SPAN 12 21 dddde{7}ffffe{6}ddd
+SPAN 12 22 ddde{5}fkf{8}eeeedd
+SPAN 12 23 ddeeeefkkf{6}ifffeeedd
+SPAN 12 24 ddeeefjjffg{5}f{5}eedd
+SPAN 12 25 ddeefjffg{8}ffffeedd
+SPAN 12 26 ddefiig{11}fffkedd
+SPAN 12 27 ddffig{5}hhhg{5}fffedd
+SPAN 12 28 ddffigggh{7}ggggfffdd
+SPAN 12 29 ddffigghhhkihhhhgggfffdd
+SPAN 12 30 ddffigghhi{5}hhgggiffdd
+SPAN 12 31 ddfgggghhi{5}hhhgkiffdd
+SPAN 12 32 ddfgggghhi{6}hhggiffdd
+SPAN 12 33 ddffggghhi{5}hhhggiffdd
+SPAN 12 34 ddffgggkhhiiiihhhgjiffdd
+SPAN 12 35 ddffgggghhhjjhhhggjgffdd
+SPAN 12 36 f{16}jjf{6}
+SPAN 12 37 f{8}hj{6}hkf{7}
+SPAN 12 38 f{14}kf{9}
+SPAN 12 39 e{6}hj{10}he{6}
+SPAN 12 40 e{24}
+SPAN 12 41 eeeehk{14}heeee
+SPAN 12 42 e{24}
+ENDPART
+PART passage8 48 48
+SPAN 20 14 d{8}
+SPAN 17 15 d{14}
+SPAN 16 16 d{16}
+SPAN 15 17 d{18}
+SPAN 14 18 d{11}ed{8}
+SPAN 13 19 d{7}e{10}d{5}
+SPAN 13 20 d{5}eeeeke{9}ddd
+SPAN 12 21 dddde{6}f{5}e{6}ddd
+SPAN 12 22 dddeeeefffjjkkkffe{5}dd
+SPAN 12 23 ddeeeefiijf{5}iffeeeedd
+SPAN 12 24 ddeeffiffg{5}f{5}eeedd
+SPAN 12 25 ddeffiig{9}ffffeedd
+SPAN 12 26 ddeffig{11}fffkedd
+SPAN 12 27 ddfffg{5}hhhg{5}ffffdd
+SPAN 12 28 ddffggggh{6}g{5}fffdd
+SPAN 12 29 ddffgggghhihhhhggggfffdd
+SPAN 12 30 ddffggghhhiiiihhggggffdd
+SPAN 12 31 ddfgggghhi{5}hhhgkgffdd
+SPAN 12 32 ddffgggjhi{6}hhgggffdd
+SPAN 12 33 ddffgggjhhi{5}hhgggffdd
+SPAN 12 34 ddffggjkjhiiiihhhgggffdd
+SPAN 12 35 ddfffggjghhjjhhhgiigffdd
+SPAN 12 36 f{7}jf{9}if{6}
+SPAN 12 37 f{8}hj{6}hif{7}
+SPAN 12 38 f{9}kkkjjf{10}
+SPAN 12 39 e{6}hk{10}he{6}
+SPAN 12 40 e{24}
+SPAN 12 41 eeeehj{14}heeee
+SPAN 12 42 e{24}
+ENDPART
+PART passage9 48 48
+SPAN 20 14 d{8}
+SPAN 17 15 d{14}
+SPAN 16 16 d{16}
+SPAN 15 17 d{18}
+SPAN 14 18 d{9}e{5}d{6}
+SPAN 13 19 d{6}e{11}d{5}
+SPAN 13 20 dddde{5}ke{8}dddd
+SPAN 12 21 dddde{5}f{6}e{5}dddd
+SPAN 12 22 dde{5}ffi{5}jffeeeeddd
+SPAN 12 23 ddeeef{9}jijfeeeedd
+SPAN 12 24 ddeef{5}ggggffffkfeeedd
+SPAN 12 25 ddeffffg{8}ffkkfeedd
+SPAN 12 26 ddfffig{11}fffkedd
+SPAN 12 27 ddfffg{13}ffffdd
+SPAN 12 28 ddffg{5}h{5}g{5}fffdd
+SPAN 12 29 ddffgggghhih{5}ggggffdd
+SPAN 12 30 ddffggghhhiiiihhggggffdd
+SPAN 12 31 ddffggghhhi{5}hhgkgffdd
+SPAN 12 32 ddffggghhiiiikihhggggfdd
+SPAN 12 33 ddffggghhhi{5}hhggggfdd
+SPAN 12 34 ddffgggkhhi{5}hhgggffdd
+SPAN 12 35 ddfffkkghhhjjhhhhgggffdd
+SPAN 12 36 f{6}kf{17}
+SPAN 12 37 f{7}jhj{6}hf{8}
+SPAN 12 38 f{9}ji{5}f{9}
+SPAN 12 39 e{6}hk{10}he{6}
+SPAN 12 40 e{24}
+SPAN 12 41 eeeehj{14}heeee
+SPAN 12 42 e{24}
+ENDPART
+PART arch 48 48
+SPAN 19 3 VVaVVVVaVV
+SPAN 16 4 VVVZZaVaaVaZZVVV
+SPAN 14 5 VVZZZYYVaa7aVYYZZZVV
+SPAN 12 6 VVZZYYYYVaaa6aaVYYYYZZVV
+SPAN 11 7 WWZY{5}VZZZ6i6YYVY{6}WW
+SPAN 10 8 aaWWY{5}VZZVijgVYVaYYYYWWaa
+SPAN 9 9 VZaaWYYVVaVZaYkig6VVaVVYYWaaZV
+SPAN 8 10 VVZYaaWVaaYZVZViigVaYZaaVWaaYZVV
+SPAN 8 11 VZYYYaWWZ{5}VZ6i6VYZZZZWWaYYYZV
+SPAN 7 12 VZYYVaaaWZ{5}YVZ6VYZ{5}WaaaVYYZV
+SPAN 7 13 VZYVaaaYaWZYYYYVVVVYYYYZWaZZaaVYZV
+SPAN 6 14 VZYVaZZZZaaWVVh{8}VVWaaZZaYaVYZV
+SPAN 6 15 WZYaaZZZZYYhh.{10}hhYYZZZZaaYZW
+SPAN 6 16 WWWaYZZZYVh.{14}hVYZZZZaWWW
+SPAN 5 17 aaaWWWZZYVh.{16}hVYZZWWWaaa
+SPAN 5 18 VZVaaWWWVh.{18}hVWWWaaVZV
+SPAN 5 19 VVaZZZaYh.{20}hYaZZZaVV
+SPAN 5 20 VaYZZZYVh.{20}hVYZZZaVV
+SPAN 5 21 VVaZZZYh.{22}haYZZaVV
+SPAN 5 22 VaZZZYYh.{22}hYYZZZaV
+SPAN 4 23 0{10}.{20}0{10}
+SPAN 4 24 0b{8}0.{20}0b{8}0
+SPAN 4 25 0Z{8}0.{20}0Z{8}0
+SPAN 4 26 0ZVVVjVVZ0.{20}0ZVVVjVVZ0
+SPAN 4 27 0hhhjkjhh0.{20}0hhhjkjhh0
+SPAN 4 28 0XVVVjVVX0.{20}0XVVVjVVX0
+SPAN 4 29 0XV{6}X0.{20}0XV{6}X0
+SPAN 4 30 0X{8}0.{20}0X{8}0
+SPAN 4 31 0Y{8}0.{20}0Y{8}0
+SPAN 4 32 0{10}.{20}0{10}
+SPAN 5 33 VaZZaYYh.{22}hYYaZZaV
+SPAN 5 34 VaZaYYYh.{22}hYYaZZaV
+SPAN 5 35 VaZZaYYh.{22}hYYaZZaV
+SPAN 5 36 VaZZaYYh.{22}haYaZZaV
+SPAN 5 37 VaZZaYYh.{22}hYYaZZaV
+SPAN 5 38 VaZZaYYh.{22}hYYaZZaV
+SPAN 4 39 0{10}.{20}0{10}
+SPAN 4 40 0b{8}0.{20}0b{8}0
+SPAN 4 41 0Z{6}YY0jjbj{6}bj{6}bjjj0Z{6}YY0
+SPAN 4 42 0Z{6}YY0ZZZYZ{6}YZ{6}YZZ0Z{6}YY0
+SPAN 4 43 0Xa{5}YY0X{20}0Xa{5}YY0
+SPAN 4 44 0X{6}YY0aba{6}baaYaaabaaaa0X{6}YY0
+SPAN 4 45 0XXW{5}X0ZZYZ{6}YZ{6}YZZZ0XXW{5}X0
+SPAN 4 46 0{10}X{20}0{10}
+SPAN 5 47 0{38}
+ENDPART
+ANIM open "Open" 10
+FRAME t0 100 CLEAR
+CEL inside
+USE glow passage0 0 0
+CEL body
+USE lintel arch 0 0
+FRAME t1 100 FROM t0
+CEL inside
+SWAP glow passage1
+FRAME t2 100 FROM t0
+CEL inside
+SWAP glow passage2
+FRAME t3 100 FROM t0
+CEL inside
+SWAP glow passage3
+FRAME t4 100 FROM t0
+CEL inside
+SWAP glow passage4
+FRAME t5 100 FROM t0
+CEL inside
+SWAP glow passage5
+FRAME t6 100 FROM t0
+CEL inside
+SWAP glow passage6
+FRAME t7 100 FROM t0
+CEL inside
+SWAP glow passage7
+FRAME t8 100 FROM t0
+CEL inside
+SWAP glow passage8
+FRAME t9 100 FROM t0
+CEL inside
+SWAP glow passage9
+END

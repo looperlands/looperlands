@@ -142,3 +142,17 @@ test('editing names or messages preserves completed progress and costs are check
     action.name='Renamed repair';s.name='Fix';s.message='Well done';
     expect(await controller.findCurrentStage('avatar','one',tile,world)).toMatchObject({key:'done',revision:1});
 });
+
+test('world startup restores shared interaction artwork without fetching farm plots on a sequence-only map', async () => {
+    const action = require('../../shared/js/interactiontemplates').create('repair');
+    action.initialTile = 8;
+    const source = path.join(root, 'tools/tiles/one.json');
+    const doc = JSON.parse(fs.readFileSync(source));
+    doc.actions.repair = action;
+    fs.writeFileSync(source, JSON.stringify(doc));
+    const dao = {loadFarmPlots: jest.fn(async () => [])};
+    const runtime = new Controller(cache, platform, {root, dao});
+    await runtime.loadPersistedPlots('one', world);
+    expect(world.map.tileStages['3.4']).toEqual({tile: 7});
+    expect(dao.loadFarmPlots).not.toHaveBeenCalled();
+});

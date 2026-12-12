@@ -15,6 +15,17 @@
     display: inline-block; flex: none; min-width: 6ch; padding: 5px 7px; color: #b6f4ce;
     font: bold 13px/1.2 monospace; white-space: nowrap; text-align: center; background: #102927;
 }
+#webgl-status {
+    position: fixed; top: 4px; left: 50%; transform: translateX(-50%); z-index: 110;
+    pointer-events: none; padding: 3px 6px; background: #070a13ce; color: #b6f4ce;
+    font: bold 11px/1.2 monospace; white-space: nowrap;
+}
+#webgl-status #preview-fps {padding: 0; background: none; font: inherit;}
+#webgl-unavailable {
+    max-width: min(32ch, 80vw); padding: 20px; margin: auto; border: 1px solid #73eee3;
+    font: 16px/1.5 sans-serif; background: #101926; color: #efe7d5;
+}
+#webgl-unavailable::backdrop {background: #070a13ee;}
 #living-world footer {flex-wrap: wrap;}
 #shadow-preview button[aria-controls="living-world"][aria-expanded="true"] {background: #183839; color: #a4fff3; border-color: #73eee3;}
 #living-world header {top: 3px;}

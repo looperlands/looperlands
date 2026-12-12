@@ -6,6 +6,9 @@ const rarities = Object.fromEntries(Object.entries(require('../../shared/js/fish
 //---START CONFIG---
 //Not all rarities have to be defined within a lake, but a COMMON is mandatory
 const Lakes = {
+    burrwoodBrook: {level: 1, fish: {alderdace: "common", foxfin: "uncommon"}},
+    burrwoodReeds: {level: 2, fish: {reedloach: "common", plumgill: "rare"}},
+    burrwoodSpring: {level: 3, fish: {rootskulker: "common", rainbowchar: "epic"}},
     cobBathTub: {
         level: 17,
         fish: {

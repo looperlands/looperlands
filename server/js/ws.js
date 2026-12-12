@@ -211,6 +211,8 @@ WS.socketIOServer = Server.extend({
 
         require('./fishingareas').installDefinitions(path.resolve(__dirname, '../..'), Lakes);
         this.cache = cache;
+        // World startup, player entry and cooldown ticks share the controller used by the action routes.
+        this.tileActionsController = tileActionsController;
         this.inventoryExchanges = new (require('./inventoryexchanges'))(dao, cache);
         this.activity = new ActivityTracker(platformClient);
         this.fieldGuide = new FieldGuide(cache, () => this.worldsMap || {}, platformClient);

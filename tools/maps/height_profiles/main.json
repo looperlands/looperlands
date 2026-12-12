@@ -432,6 +432,54 @@
       "front": 15,
       "slope": 0.42,
       "depth": 6
+    },
+    {
+      "name": "Burrwood west post",
+      "bounds": [
+        1,
+        2592,
+        13,
+        2652
+      ],
+      "front": 35,
+      "slope": 0.6,
+      "depth": 5
+    },
+    {
+      "name": "Burrwood east post",
+      "bounds": [
+        35,
+        2592,
+        47,
+        2652
+      ],
+      "front": 35,
+      "slope": 0.6,
+      "depth": 5
+    },
+    {
+      "name": "Looporia west pier",
+      "bounds": [
+        4,
+        1568,
+        13,
+        1616
+      ],
+      "front": 35,
+      "slope": 0.6,
+      "depth": 5
+    },
+    {
+      "name": "Looporia east pier",
+      "bounds": [
+        3,
+        1664,
+        12,
+        1712
+      ],
+      "front": 35,
+      "slope": 0.6,
+      "depth": 5
     }
   ],
   "paint": [

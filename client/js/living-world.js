@@ -3,6 +3,40 @@ define(['living-world-presets'], function (locations) {
     const forest = locations['enchanted-forest'].effects;
     const town = locations['stormy-town'].effects;
 
+    function loadStyles() {
+        const sheet = document.createElement('link');
+        sheet.rel = 'stylesheet';
+        sheet.href = 'css/living-world.css';
+        document.head.append(sheet);
+    }
+
+    function showWebGLStatus(worker) {
+        loadStyles();
+        const meter = document.createElement('div');
+        meter.id = 'webgl-status';
+        meter.hidden = true;
+        meter.textContent = 'WebGL2 · ';
+        const error = document.createElement('dialog');
+        error.id = 'webgl-unavailable';
+        error.setAttribute('aria-label', 'WebGL2 unavailable');
+        error.textContent = 'WebGL2 unavailable. This playtest requires hardware acceleration. Play will resume when WebGL2 is available.';
+        error.addEventListener('cancel', event => event.preventDefault());
+        document.body.append(meter, error);
+        const blockGameKeys = event => event.stopPropagation();
+        worker.addEventListener('message', ({data}) => {
+            if (data.type !== 'renderBackend') return;
+            meter.hidden = data.backend !== 'webgl2';
+            if (meter.hidden && !error.open) {
+                window.addEventListener('keydown', blockGameKeys, true);
+                error.showModal();
+            } else if (!meter.hidden && error.open) {
+                window.removeEventListener('keydown', blockGameKeys, true);
+                error.close();
+            }
+        });
+        showFrameRate(worker, meter);
+    }
+
     function showFrameRate(worker, toolbar) {
         const counter = document.createElement('span');
         counter.id = 'preview-fps';
@@ -88,10 +122,7 @@ define(['living-world-presets'], function (locations) {
 
     function createPanel(game, showcase) {
         const renderer = game.renderer, settings = game.app.settings;
-        const sheet = document.createElement('link');
-        sheet.rel = 'stylesheet';
-        sheet.href = 'css/living-world.css';
-        document.head.append(sheet);
+        loadStyles();
 
         const panel = document.createElement('section');
         panel.id = 'living-world';
@@ -208,5 +239,5 @@ define(['living-world-presets'], function (locations) {
         document.body.append(panel);
         return {element: panel, show};
     }
-    return {start, playtest, profile};
+    return {start, playtest, profile, showWebGLStatus};
 });

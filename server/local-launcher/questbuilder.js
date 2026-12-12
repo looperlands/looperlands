@@ -196,8 +196,48 @@
         while (quest().objectives.some(item => item.id === `step_${number}`)) number++;
         return {id: `step_${number}`, label: '', eventType: 'NPC_TALKED', target: firstTarget('NPC_TALKED'), amount: 1};
     }
+    function choiceRequirements(owner, prefix, label) {
+        const container = node('div', undefined, 'field');
+        const choices = owner.requiredChoices || [];
+        const add = node('button', 'Add required choice', 'text-button');
+        add.type = 'button';
+        add.disabled = choices.length >= 20;
+        const refresh = index => {
+            const updated = choiceRequirements(owner, prefix, label);
+            container.replaceWith(updated);
+            (updated.querySelector('#' + prefix + '-choice-' + index) || updated.querySelector('button:last-child')).focus();
+            changed();
+        };
+        add.onclick = () => {
+            owner.requiredChoices = [...choices, ''];
+            refresh(choices.length);
+        };
+        container.append(node('strong', label));
+        choices.forEach((value, index) => {
+            const row = node('div', undefined, 'quest-editor-heading');
+            const editor = input(prefix + '-choice-' + index, value, {required: true, maxLength: 100, placeholder: 'Choose or type a choice ID'});
+            editor.setAttribute('list', 'quest-choice-ids');
+            editor.setAttribute('aria-label', label + ' ' + (index + 1));
+            editor.oninput = () => {choices[index] = editor.value.trim(); changed();};
+            const remove = node('button', 'Remove', 'text-button destructive');
+            remove.type = 'button';
+            remove.setAttribute('aria-label', 'Remove choice ' + (index + 1) + ' from ' + label);
+            remove.onclick = () => {
+                choices.splice(index, 1);
+                if (!choices.length) delete owner.requiredChoices;
+                refresh(Math.min(index, choices.length - 1));
+            };
+            row.append(editor, remove);
+            container.append(row);
+        });
+        if (choices.length) container.append(node('span', 'The player must have recorded all of these choices in dialogue.', 'field-hint'));
+        container.append(add);
+        return container;
+    }
     function renderObjectives() {
         const current = quest(), container = $('quest-objectives'); container.replaceChildren();
+        $('quest-choice-ids').replaceChildren(...data.catalog.dialogueChoices.map(id => option(id, id)));
+        $('quest-choices').replaceChildren(choiceRequirements(current, 'quest', 'Choices required to finish the quest'));
         $('quest-add-objective').disabled = current.objectives.length >= 20;
         current.objectives.forEach((objective, index) => {
             const prefix = `objective-${index}`, group = node('fieldset', undefined, 'objective');
@@ -264,6 +304,7 @@
                     grid.append(field('Recipient NPC key (optional)', key));
                 }
             }
+            grid.append(choiceRequirements(objective, prefix, 'Choices required for objective ' + (index + 1)));
             group.append(grid);
             if (!targetEntries(objective.eventType).length) group.append(node('p', 'No targets found. Build the map after adding its NPCs, mobs or named areas, then reload quests.', 'field-hint'));
             container.append(group);

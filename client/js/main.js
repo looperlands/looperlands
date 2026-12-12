@@ -294,7 +294,15 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
             const proxyMode = preview.get('shadowProxies');
             const living = preview.has('living') && preview.get('previewClock') === '1';
             const inspectShadows = !living && (proxyMode === '1' || proxyMode === '0');
-            if (living) {
+            const localWebGL = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
+                && preview.get('sessionId') && preview.get('renderer') === 'webgl2'
+                && !preview.has('previewClock') && !preview.has('living') && !inspectShadows;
+            if (localWebGL) {
+                // Pin the renderer before loading the optional meter, without changing saved preferences.
+                game.renderer.previewEnhancedLighting = true;
+                game.renderer.worker.postMessage({type: 'requireWebGL2'});
+                require(['living-world'], function (world) {world.showWebGLStatus(game.renderer.worker);});
+            } else if (living) {
                 require(['living-world'], function (showcase) {showcase.start(game, preview);});
             } else if (preview.get('previewClock') === '1' || inspectShadows) {
                 const controls = document.getElementById('shadow-preview');
@@ -303,6 +311,11 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
                 const resume = document.getElementById('shadow-preview-live');
                 const weather = document.getElementById('shadow-preview-weather');
                 const preset = preview.get('weather');
+                const weatherLabels = new Map(Array.from(weather.options, option => [option.value, option.text]));
+                game.renderer.worker.addEventListener('message', ({data}) => {
+                    if (data.type !== 'previewWeather' || weather.value) return;
+                    weather.options[0].text = 'Default · ' + (data.phase === 'indoor' ? 'Sheltered' : weatherLabels.get(data.phase));
+                });
                 const backend = document.getElementById('renderer-preview');
                 const moonwave = document.getElementById('moonwave-preview');
                 // A cast temporarily takes priority over continuous materials such as lava.
@@ -339,9 +352,10 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
                         if (event.detail) backend.blur();
                     };
                 });
-                if (preset && Array.from(weather.options).some(option => option.value === preset)) weather.value = preset;
+                if (preset && weatherLabels.has(preset)) weather.value = preset;
                 game.localPreviewWeather = weather.value;
                 weather.onchange = () => {
+                    weather.options[0].text = weatherLabels.get('');
                     game.localPreviewWeather = weather.value;
                     playtest?.refresh();
                 };

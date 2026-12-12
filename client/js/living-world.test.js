@@ -225,3 +225,53 @@ test('lava responds independently to heat and currents, and does not follow the 
     expect(material({heat: true}, {...view, reducedMotion: true})).toBeUndefined();
     expect(material({currents: true}, {...view, sceneId: '624'})).toBeUndefined();
 });
+
+function grassRenderer() {
+    const registry = createRegistry();
+    worker('living-world-worker', {RendererExtensions: registry});
+    return (state, tiles, options = {}) => {
+        const pixels = [], ctx = {canvas: {width: 128, height: 128}, save() {}, restore() {}, scale() {}, translate() {},
+            fillRect(...rect) {pixels.push(rect);}};
+        registry.draw('ground', ctx, {[state.grassTileIds ? 'living-grass' : 'living-ground']: state}, {
+            mapId: state.mapId, sceneId: '4', cameraX: 0, cameraY: 0, scale: 1, parallaxTime: 500,
+            player: {x: 400, y: 400}, sources: {tiles}, ...options
+        });
+        return pixels;
+    };
+}
+
+test('Burrwood grass bends on open outdoor ground and respects motion and ambience preferences', () => {
+    const {WorldDefinitions} = require('../../server/js/worlddefinitions');
+    const definitions = new WorldDefinitions();
+    require('../../server/world-definitions/burrwood').register(definitions);
+    const map = require('../../server/maps/world_server_burrwood.json');
+    const extensions = id => definitions.create({id, map}).packet().rendererExtensions;
+    expect(extensions('world_main')).toEqual([]);
+    const [ground] = extensions('world_burrwood');
+    expect(ground).toMatchObject({id: 'living-grass', script: 'living-world-worker.js'});
+    const state = ground.data, draw = grassRenderer();
+    const tiles = Array.from({length: 64}, (_, cellid) => ({tileid: 0, cellid, gridW: 8}));
+    const still = draw(state, tiles);
+    expect(still.length).toBeGreaterThan(0);
+    const player = {x: still[0][0] - 4, y: still[0][1] - 15};
+    expect(draw(state, tiles, {player})).not.toEqual(still);
+    expect(draw(state, tiles, {player, reducedMotion: true})).toEqual(draw(state, tiles, {parallaxTime: 4000, reducedMotion: true}));
+    expect(draw(state, tiles, {mapId: 'main'})).toEqual([]);
+    expect(draw(state, tiles, {sceneId: '13'})).toEqual([]);
+    expect(draw(state, tiles, {ambienceEnabled: false})).toEqual([]);
+    expect(draw({...state, grassTileIds: [7]}, tiles)).toEqual([]);
+    // A prop above the grass and a transparent blocker below it must both keep the cell clear.
+    const layer = tileid => tiles.map(tile => ({...tile, tileid}));
+    expect(draw(state, [...tiles, ...layer(1411)])).toEqual([]);
+    expect(draw(state, [...layer(119), ...tiles])).toEqual([]);
+    expect(draw(state, layer(28))).toEqual([]);
+});
+
+test('Main showcase still uses the topmost grass tile in its single forest scene', () => {
+    const draw = grassRenderer(), state = {mapId: 'main', sceneId: 628, foliage: true};
+    const layer = tileid => Array.from({length: 64}, (_, cellid) => ({tileid, cellid, gridW: 8}));
+    const tiles = [...layer(1), ...layer(154)];
+    expect(draw(state, tiles, {sceneId: '628'}).length).toBeGreaterThan(0);
+    expect(draw(state, [...tiles, ...layer(3)], {sceneId: '628'})).toEqual([]);
+    expect(draw(state, tiles, {sceneId: '624'})).toEqual([]);
+});

@@ -109,7 +109,9 @@ The shadow playtest launcher includes these outdoor examples.
 | Cob’s Farm City | (77, 410) | Snowy town hall, gabled houses and winter trees |
 | Taiko Town | (81, 156) | Park trees, streetlights and signs |
 
-Moving characters use their current sprite frames. In the Forest, the parallax roots, trunk and canopy use their placed drawing positions for shadows. Maps without a registered terrain atlas can still use authored finite lights, moving-character casts and polygon blockers.
+Moving characters use their current sprite frames. Maps without a registered terrain atlas can still use authored finite lights, moving-character casts and polygon blockers.
+
+For custom parallax trees, open **Parallax layers** in the Scene manager and enable **Use sprite placements**. Set **Tree shadow part** to **roots** for the ground layer, **trunk** for the layer among characters and **crown** for each raised canopy. All parts share a placement and cast shadows from their drawn positions, including any sway or mirroring. **Automatic** clears the `shadowPart` override and keeps the built-in Forest tree shadows. Turning off sprite placements clears the override too.
 
 ## Preview, save and playtest
 

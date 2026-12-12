@@ -606,5 +606,741 @@
     "dialogue": [
       "The rim catches the light. There is a tiny chip where Pip rests a thumb."
     ]
+  },
+  {
+    "id": "burrwood_mallow",
+    "kind": 1800000017,
+    "type": "npc",
+    "name": "Mallow · Postmistress",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_mallow",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "The mail is dry. The river is drier."
+    ]
+  },
+  {
+    "id": "burrwood_pike",
+    "kind": 1800000018,
+    "type": "npc",
+    "name": "Pike · Dam keeper",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_pike",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "Pike is trying to patch a bucket with a biscuit."
+    ]
+  },
+  {
+    "id": "burrwood_zip",
+    "kind": 1800000019,
+    "type": "npc",
+    "name": "Zip · Kingfisher",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_zip",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "A blue streak drops onto a fence post."
+    ]
+  },
+  {
+    "id": "burrwood_sedge",
+    "kind": 1800000020,
+    "type": "npc",
+    "name": "Sedge · Surveyor",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_sedge",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "A badger spreads a map on the floor."
+    ]
+  },
+  {
+    "id": "burrwood_tock",
+    "kind": 1800000021,
+    "type": "npc",
+    "name": "Tock · Night clerk",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_tock",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "The owl squints at the morning paper."
+    ]
+  },
+  {
+    "id": "burrwood_cob",
+    "kind": 1800000022,
+    "type": "npc",
+    "name": "Cob · Glider pilot",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_cob",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "Two acorn caps serve as flight goggles."
+    ]
+  },
+  {
+    "id": "burrwood_loam",
+    "kind": 1800000023,
+    "type": "npc",
+    "name": "Loam · Tunnel engineer",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_loam",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "Loam offers you a seat on a rather large potato."
+    ]
+  },
+  {
+    "id": "burrwood_pea",
+    "kind": 1800000024,
+    "type": "npc",
+    "name": "Pea · Echo tester",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_pea",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "Pea tests the acoustics with a small hiccup."
+    ]
+  },
+  {
+    "id": "burrwood_rudder",
+    "kind": 1800000025,
+    "type": "npc",
+    "name": "Rudder · Ferryman",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_rudder",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "Rudder is carving a tiny paddle."
+    ]
+  },
+  {
+    "id": "burrwood_minnow",
+    "kind": 1800000026,
+    "type": "npc",
+    "name": "Minnow · Very lost trout",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_minnow",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "A trout eyes you from a travelling barrel."
+    ]
+  },
+  {
+    "id": "burrwood_burr",
+    "kind": 1800000027,
+    "type": "npc",
+    "name": "Burr · Forager",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_burr",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "Burr has lost something in the brambles."
+    ]
+  },
+  {
+    "id": "burrwood_rye",
+    "kind": 1800000028,
+    "type": "npc",
+    "name": "Rye · Baker",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_rye",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "Rye brushes flour off a whisker."
+    ]
+  },
+  {
+    "id": "burrwood_sorrel",
+    "kind": 1800000029,
+    "type": "npc",
+    "name": "Sorrel · Innkeeper",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_sorrel",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "A fox in an apron is shelling peas."
+    ]
+  },
+  {
+    "id": "burrwood_reed",
+    "kind": 1800000030,
+    "type": "npc",
+    "name": "Reed · Lock keeper",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_reed",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "Reed studies a model of the headwaters."
+    ]
+  },
+  {
+    "id": "burrwood_quill",
+    "kind": 1800000031,
+    "type": "npc",
+    "name": "Quill · Archivist",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_quill",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "Quill is filing one feather at a time."
+    ]
+  },
+  {
+    "id": "burrwood_brisk",
+    "kind": 1800000032,
+    "type": "npc",
+    "name": "Brisk · Scout",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_brisk",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "Brisk looks down the old trail."
+    ]
+  },
+  {
+    "id": "burrwood_pin",
+    "kind": 1800000033,
+    "type": "item",
+    "name": "Riverkeeper pin",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_pin",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "A trout in an oak leaf. Awarded for giving Burrwood its river back.",
+      "consumable": false
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_pip",
+    "kind": 1800000034,
+    "type": "npc",
+    "name": "Pip · Flight instructor",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_pip",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "Pip tests a strap with one fang."
+    ]
+  },
+  {
+    "id": "burrwood_dimple",
+    "kind": 1800000035,
+    "type": "npc",
+    "name": "Dimple · Sailmaker",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_dimple",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "A dormouse measures you from nose to heel."
+    ]
+  },
+  {
+    "id": "burrwood_thimble",
+    "kind": 1800000036,
+    "type": "npc",
+    "name": "Thimble · First flight",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_thimble",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "A tiny bat is trying to fold a very big map."
+    ]
+  },
+  {
+    "id": "burrwood_tart",
+    "kind": 1800000037,
+    "type": "item",
+    "name": "Bramble tart",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_tart",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Bramble tart",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "heal",
+          "amount": 40
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-food",
+        "duration": 15000
+      }
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_cordial",
+    "kind": 1800000038,
+    "type": "item",
+    "name": "Fizzcap cordial",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_cordial",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Fizzcap cordial",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "modifier",
+          "stat": "attackRate",
+          "multiplier": 1.25,
+          "duration": 30000
+        }
+      ],
+      "cooldown": {
+        "group": "attackRate",
+        "duration": 60000
+      }
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_crustthief",
+    "kind": 1800000039,
+    "type": "mob",
+    "name": "Crust Thief",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_crustthief",
+      "width": 48,
+      "height": 48,
+      "animations": {
+        "death": {
+          "length": 4,
+          "row": 0
+        },
+        "atk_right": {
+          "length": 4,
+          "row": 1
+        },
+        "walk_right": {
+          "length": 4,
+          "row": 2
+        },
+        "idle_right": {
+          "length": 4,
+          "row": 3
+        },
+        "atk_up": {
+          "length": 4,
+          "row": 4
+        },
+        "walk_up": {
+          "length": 4,
+          "row": 5
+        },
+        "idle_up": {
+          "length": 4,
+          "row": 6
+        },
+        "atk_down": {
+          "length": 4,
+          "row": 7
+        },
+        "walk_down": {
+          "length": 4,
+          "row": 8
+        },
+        "idle_down": {
+          "length": 4,
+          "row": 9
+        }
+      },
+      "offset_x": -16,
+      "offset_y": -16
+    },
+    "gameplay": {
+      "level": 2,
+      "respawnDelay": 20000,
+      "hpMod": 0.5,
+      "armorMod": 0.75,
+      "weaponMod": 0.75,
+      "drops": {
+        "burrwood_tart": 100
+      }
+    },
+    "client": {
+      "moveSpeed": 245,
+      "idleSpeed": 200,
+      "atkSpeed": 85,
+      "aggroRange": 1,
+      "isAggressive": false
+    }
+  },
+  {
+    "id": "burrwood_sumpbeetle",
+    "kind": 1800000040,
+    "type": "mob",
+    "name": "Sump Beetle",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_sumpbeetle",
+      "width": 48,
+      "height": 48,
+      "animations": {
+        "death": {
+          "length": 4,
+          "row": 0
+        },
+        "atk_right": {
+          "length": 4,
+          "row": 1
+        },
+        "walk_right": {
+          "length": 4,
+          "row": 2
+        },
+        "idle_right": {
+          "length": 4,
+          "row": 3
+        },
+        "atk_up": {
+          "length": 4,
+          "row": 4
+        },
+        "walk_up": {
+          "length": 4,
+          "row": 5
+        },
+        "idle_up": {
+          "length": 4,
+          "row": 6
+        },
+        "atk_down": {
+          "length": 4,
+          "row": 7
+        },
+        "walk_down": {
+          "length": 4,
+          "row": 8
+        },
+        "idle_down": {
+          "length": 4,
+          "row": 9
+        }
+      },
+      "offset_x": -16,
+      "offset_y": -16
+    },
+    "gameplay": {
+      "level": 2,
+      "respawnDelay": 30000,
+      "hpMod": 0.9,
+      "armorMod": 1,
+      "weaponMod": 1,
+      "drops": {
+        "burrwood_cordial": 100
+      }
+    },
+    "client": {
+      "moveSpeed": 320,
+      "idleSpeed": 235,
+      "atkSpeed": 100,
+      "aggroRange": 1,
+      "isAggressive": true
+    }
   }
 ]

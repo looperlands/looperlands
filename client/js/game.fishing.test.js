@@ -2,6 +2,7 @@ const fs = require('fs');
 const vm = require('vm');
 
 function setup() {
+    let barVisible = false;
     const modules = Object.fromEntries(['mob', 'player', 'item', 'npc', 'chest'].map(name => [name, class {}]));
     const axios = {get: jest.fn()};
     const sandbox = {
@@ -11,7 +12,8 @@ function setup() {
         },
         axios, console: {error: jest.fn()}, setTimeout, clearTimeout, setInterval, clearInterval,
         Date, Math, AltNames: {getName: fish => fish},
-        $: () => ({hasClass: () => false, filter: () => [], is: () => false}),
+        $: selector => ({hasClass: name => selector === '#fishingbar' && name === 'active' && barVisible,
+            filter: () => [], is: () => false}),
     };
     vm.createContext(sandbox);
     for (const name of ['lib/class', 'float', 'game']) {
@@ -25,7 +27,8 @@ function setup() {
         map: {getLakeName: () => 'm88nDreamPond1', isDoor: () => false, isColliding: () => true}, floats: {}, fish: {},
         fishingData: {fishName: null, fishPos: 0}, renderer: {scale: 1}, camera: {isVisible: () => true},
         app: {setFish: jest.fn(), setFishPos: jest.fn(), setFishingTarget: jest.fn(),
-            showFishing: jest.fn(), hideFishing: jest.fn(), holdFishing: jest.fn()},
+            showFishing: jest.fn(() => {barVisible = true;}), hideFishing: jest.fn(() => {barVisible = false;}),
+            holdFishing: jest.fn(() => {barVisible = false;})},
         client: {sendFishingResult: jest.fn()}, showNotification: jest.fn(),
         audioManager: {playSound: jest.fn(), playFishingSound: jest.fn()}, renderStatistics: jest.fn(),
     });
@@ -101,8 +104,11 @@ test('a successful catch clears its escape timer and allows another cast immedia
     expect(game.client.sendFishingResult).toHaveBeenCalledWith(true, true);
     expect(game.floats[1].reelAt).toBe(Date.now());
 
+    // A confirmed card may still be flipping and waiting to play its sound.
+    game.app.fishingCatch = {clear: jest.fn()};
     game.startFishing(2, 3);
     await settle();
+    expect(game.app.fishingCatch.clear).not.toHaveBeenCalled();
     jest.advanceTimersByTime(7000); // Includes the first cast's former escape deadline.
     expect(game.player.isFishing).toBe(true);
     expect(game.floats[1]).toBeDefined();
@@ -254,17 +260,43 @@ test('server equipment broadcasts update the local rod and restore the weapon an
     expect(game.player.weaponName).toBe('sword'); expect(game.player.dynamicWeaponNFTData).toBe(metadata);
 });
 
-function doorwayFixture() {
-    const {game} = setup();
+function shoreFixture() {
+    const {game, axios} = setup();
     Object.assign(game, {
         started: true, previousClickPosition: {}, pathingGrid: Array.from({length: 6}, () => Array(6).fill(0)),
-        getEntityAt: () => null, isZoningTile: () => false, makePlayerGoTo: jest.fn(), startFishing: jest.fn(),
+        getEntityAt: () => null, isZoningTile: () => false, makePlayerGoTo: jest.fn(),
     });
     Object.assign(game.player, {
         gridX: 2, gridY: 2, weaponName: 'sword1', isOnSameAxis: () => true, isNear: () => true,
         getOneStepFurther: () => ({gridX: 2, gridY: 4}),
     });
     game.app.hideChat = jest.fn();
+    return {game, axios};
+}
+
+test('clicking the same water tile casts, reels a bite once and allows a new cast there', async () => {
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    const {game, axios} = shoreFixture();
+    game.map.getLakeName = () => 'burrwoodBrook';
+    game.getMouseGridPosition = () => ({x: 2, y: 3});
+    axios.get.mockResolvedValue({data: {...catchResponse.data, fish: 'alderdace'}});
+    game.click();
+    await settle();
+    jest.advanceTimersByTime(6000);
+    game.fishingData.fishPos = game.fishingData.targetPos + game.fishingData.bullseyeRelPos - 12;
+    game.click();
+    expect(game.client.sendFishingResult).toHaveBeenCalledWith(true, true);
+    jest.advanceTimersByTime(200);
+    game.click();
+    await settle();
+    expect(axios.get).toHaveBeenCalledTimes(2);
+    expect(game.player.isFishing).toBe(true);
+    expect(game.client.sendFishingResult).toHaveBeenCalledTimes(1);
+});
+
+function doorwayFixture() {
+    const {game} = shoreFixture();
+    game.startFishing = jest.fn();
     return {game};
 }
 

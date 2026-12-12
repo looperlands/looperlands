@@ -45,6 +45,29 @@ test('rain moves smoothly at fractional coordinates, stays bounded, and respects
     ctx.moveTo.mockClear();Weather.draw(ctx, state, {...view, reducedMotion: true}, 5000);expect(ctx.moveTo).not.toHaveBeenCalled();
     Weather.draw(ctx, state, {...view, enabled: false}, 5000);expect(ctx.moveTo).not.toHaveBeenCalled();
 });
+test('rain batches near and distant streaks and still covers a large viewport at a server epoch', () => {
+    const ctx = context(), layers = [];
+    ctx.canvas = {width: 2560, height: 1440};
+    ctx.stroke.mockImplementation(() => layers.push(ctx.lineWidth));
+    Weather.draw(ctx, {rain: 1, wind: -.8}, {cameraX: 1200, cameraY: 3550, scale: 2}, 1794960000000);
+    expect(layers).toHaveLength(2);
+    expect(layers[1]).toBeGreaterThan(layers[0]);
+    expect(ctx.moveTo.mock.calls.length).toBeLessThanOrEqual(600);
+    expect(ctx.moveTo.mock.calls.some(([x, y]) => x > 2200 && y > 1140 && x < 2560 && y < 1440)).toBe(true);
+    expect(ctx.lineTo.mock.calls.every(([x, y], i) => x < ctx.moveTo.mock.calls[i][0] && y > ctx.moveTo.mock.calls[i][1])).toBe(true);
+});
+
+test('the canopy opens and closes in daylight, freezes for reduced motion and is absent after dusk', () => {
+    function canopy(time, reducedMotion, daylight = 1) {
+        const ctx = context();
+        const state = Weather.sample(config, 25000, daylight);
+        Weather.draw(ctx, state, {cameraX: 19, cameraY: 35, scale: 2, reducedMotion}, time);
+        return ctx.rect.mock.calls.map(([, , width]) => width);
+    }
+    expect(canopy(4200, false)).not.toEqual(canopy(1700, false));
+    expect(canopy(4200, true)).toEqual(canopy(1700, true));
+    expect(canopy(4200, false, 0)).toHaveLength(0);
+});
 test('sunrays remain visible at distant map coordinates', () => {
     const ctx = context();Weather.draw(ctx, {sunrays: .8, rain: 0, wind: .2}, {cameraX: 7000, cameraY: 9000, scale: 2}, 0);
     const xs = ctx.rect.mock.calls.map(call => call[0]);expect(xs.some(x => x >= 0 && x < 1280)).toBe(true);
@@ -168,6 +191,14 @@ test('cloud motion reuses a small color raster with cool shade and sunlit gaps',
         expect(put).toHaveBeenCalledTimes(1);
         expect(destination.drawImage.mock.calls[1][1]).toBeGreaterThan(firstX);
         expect(destination.imageSmoothingEnabled).toBe(true);
+        // Same density and position. Only the weather type changes.
+        const rainy = Weather.prepareCloudLight(viewport, {rain: 1, wind: brokenClouds.wind}, 1, 40, false);
+        Weather.drawCloudLight(destination, rainy, viewport.x, viewport.y);
+        expect(mockCanvas).toHaveBeenCalledTimes(1);
+        expect(put).toHaveBeenCalledTimes(2);
+        for (let i = 0; i < pixels.length; i += 4) {
+            if (pixels[i] >= pixels[i + 2]) throw new Error('warm sunlight leaked through the rain');
+        }
     } finally {
         if (oldCanvas) global.OffscreenCanvas = oldCanvas; else delete global.OffscreenCanvas;
     }

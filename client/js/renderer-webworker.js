@@ -1,5 +1,6 @@
 let rendererExtensions = null;
 let compositor, activeCompositor, reportedBackend;
+let requireWebGL2 = false, retryDeviceAt = 0;
 
 // Never request a GL context from the transferred game canvas. A separate
 // device lets the worker fall back mid-session without losing the world.
@@ -7,15 +8,15 @@ function beginWorldFrame(enabled) {
     activeCompositor = null;
     if (!enabled || typeof WebGL2RenderingContext === 'undefined') return;
     const {width, height} = canvases.combined;
-    if (compositor === undefined) {
+    if (compositor === undefined || (requireWebGL2 && !compositor && performance.now() >= retryDeviceAt)) {
         try {
-            importScripts('webgl-device-worker.js');
-            importScripts('world-compositor-worker.js');
+            if (!self.WorldCompositor) importScripts('webgl-device-worker.js', 'world-compositor-worker.js');
             compositor = self.WorldCompositor.create(width, height);
         } catch (error) {
             compositor = null;
-            console.warn('Using Canvas renderer', error);
+            console.warn('WebGL2 compositor unavailable', error);
         }
+        if (!compositor) retryDeviceAt = performance.now() + 2000;
     }
     if (compositor?.begin(width, height)) activeCompositor = compositor;
 }
@@ -409,20 +410,23 @@ let frameMeter;
 const drawWaiters = [];
 let photoRequest;
 let frameWeather, frameWeatherScene, frameSky, nextPanelSample = 0, panelShadow, pendingPanelShadow;
+let reportedPreviewWeather;
 const FRAME_INTERVAL = 1000 / 60;
+// Tolerate small timestamp jitter without moving the next 60 Hz deadline.
+const FRAME_SLACK = 1.5;
 function scheduleNextFrame() {
     if (framePending) return;
     framePending = true;
     function ready(time) {
         // RAF supplies a monotonic timestamp; a deadline prevents a second 50 FPS gate.
-        if (Number.isFinite(time) && nextFrameTime !== undefined && time < nextFrameTime - 0.5) {
+        if (Number.isFinite(time) && nextFrameTime !== undefined && time < nextFrameTime - FRAME_SLACK) {
             requestAnimationFrame(ready);
             return;
         }
         framePending = false;
         if (Number.isFinite(time)) {
             if (nextFrameTime === undefined || time - nextFrameTime > 250) nextFrameTime = time;
-            do { nextFrameTime += FRAME_INTERVAL; } while (nextFrameTime <= time + 0.5);
+            do { nextFrameTime += FRAME_INTERVAL; } while (nextFrameTime <= time + FRAME_SLACK);
         }
         const message = {type: 'rendered'};
         if (frameMeter && time - frameMeter.start >= 1000) {
@@ -474,7 +478,10 @@ function captureWorldPhoto(mapId, composite, player) {
         const ctx = sample.getContext('2d');
         if (request.sample) ctx.clearRect(0, 0, width, height);
         ctx.imageSmoothingEnabled = false;
-        drawWorldComposite(ctx, composite, false);
+        if (!drawWorldComposite(ctx, composite, false)) {
+            port.postMessage(null);
+            return;
+        }
         let photo = sample;
         if (exposure) {
             request.sample = sample;
@@ -513,9 +520,12 @@ function drawWorldComposite(ctx, frame, includeUi) {
     const text = includeUi && hasLabels ? textFrameKey : null;
     const night = Math.min(1, Math.max(0, 1 - GLOBAL_LIGHT_INTENSITY));
     if (!activeCompositor?.draw(ctx, canvases, text, night, frame.sunlight, frame.material)) {
+        activeCompositor = null;
+        if (requireWebGL2) return false;
         drawCanvasLayers(ctx, includeUi, width, height);
     }
     drawWorldEffects(ctx, frame, includeUi);
+    return true;
 }
 
 function drawCanvasLayers(ctx, includeUi, width, height) {
@@ -734,10 +744,23 @@ function renderFrame(packet) {
         serverTime: packet.serverTime, mapId: packet.mapId, extensions: packet.extensions, ambience: packet.ambience};
     const shadows = prepareEnvironment(frame, packet);
     if (activeCompositor) frame.material = rendererExtensions?.material?.(frame.extensions, view, frame.mapId);
-    prepareTerrain(view);
-    const overlays = drawWorldLayers(packet.renderData, frame, shadows);
-    presentFrame(frame, shadows, overlays, packet.player, packet.combatFeedback);
-    if (!shadows.inspect) reportBackend(packet.enhancedLighting);
+    if (activeCompositor || !requireWebGL2) {
+        prepareTerrain(view);
+        const overlays = drawWorldLayers(packet.renderData, frame, shadows);
+        presentFrame(frame, shadows, overlays, packet.player, packet.combatFeedback);
+    }
+    if (!shadows.inspect) reportBackend(requireWebGL2 || packet.enhancedLighting);
+    if (requireWebGL2 && !activeCompositor) {
+        composingWorld = false;
+        framePointShadows = null;
+        if (photoRequest) {
+            photoRequest.port.postMessage(null);
+            photoRequest.port.close();
+            photoRequest = null;
+        }
+        scheduleNextFrame();
+        return;
+    }
     finishDraw();
 }
 
@@ -755,7 +778,15 @@ function prepareEnvironment(frame, packet) {
     frameWeatherScene = christmasScene
         ? previewWeatherScene(christmasScene, packet.previewWeather)
         : previewWeatherScene(activeScene, packet.previewWeather, packet.extensions?.['seasonal-foreground']?.weather);
-    frameWeather = sampleSceneWeather(frameWeatherScene, view, clock, packet.mapId, lightOptions);
+    // Only the local inspector sends the empty option for Default weather.
+    // Its slider holds the daylight still while the shared forecast keeps moving.
+    const previewDefault = packet.previewWeather === '';
+    frameWeather = sampleSceneWeather(frameWeatherScene, view, clock, packet.mapId, lightOptions, previewDefault ? animationClock : clock);
+    if (previewDefault) {
+        const phase = frameWeatherScene?.weatherExposure === 'indoor' ? 'indoor' : frameWeather?.phase || 'clear';
+        if (phase !== reportedPreviewWeather) self.postMessage({type: 'previewWeather', phase});
+        reportedPreviewWeather = phase;
+    } else reportedPreviewWeather = undefined;
     if (view) {
         view.rain = frameWeather?.rain || 0;
         view.clearSky = frameWeather?.clearSky ?? 1;
@@ -773,6 +804,7 @@ function prepareEnvironment(frame, packet) {
         const legacyCycle = !skyAtmosphere && mapId !== 'main';
         const cycle = legacyCycle ? {dawn: 0, dusk: 12, duskDuration: 0} : skyScene.authoringAtmosphere?.dayNight;
         frameSky = self.HeightShadows.skyLight(clock, cycle, daylight);
+        if (frameSky.sun && frameWeather) frameSky.strength *= 1 - .45 * (frameWeather.rain + frameWeather.snow);
         if (outdoorClouds && frameSky.sun && daylight > 0) {
             const viewport = {x: -Math.round(-view.cameraX), y: -Math.round(-view.cameraY),
                 width: canvases.background.width, height: canvases.background.height};
@@ -780,12 +812,12 @@ function prepareEnvironment(frame, packet) {
             frameSky.cloudField = frameWeather.cloudLight;
         }
     }
-    beginWorldFrame(!inspect && packet.enhancedLighting !== false);
+    beginWorldFrame(!inspect && (requireWebGL2 || packet.enhancedLighting !== false));
     const shadowSurface = (inspect || skyOptions) && renderSkyShadows(view, shadowScene, frameSky, profileOptions);
     framePointShadows = !inspect && view && lightOptions && (lightOptions.shadows !== false || lightOptions.playerShadow !== false)
         ? {view, scene, mapId: packet.mapId, options: lightOptions, pass: skyOptions ? heightShadows : null} : null;
     setSkyTerrain(bakedShadowMask && skyOptions && skyOptions.shadows !== false ? shadowScene : null);
-    frame.sunlight = frameSky?.sun ? Math.min(1, frameSky.strength / .33) : 0;
+    frame.sunlight = frameSky?.sun ? Math.min(1, frameSky.strength / .33) * (frameWeather?.directLight ?? 1) : 0;
     return {skyOptions, inspect, shadowSurface, shadowScene};
 }
 
@@ -835,11 +867,15 @@ function presentFrame(frame, {inspect, shadowSurface}, {cursorCommand, combatTex
     }
 
     captureWorldPhoto(frame.mapId, frame, player);
+    if (requireWebGL2 && !activeCompositor) return;
     combinedCtx.clearRect(0, 0, combinedCanvas.width, combinedCanvas.height);
     combinedCtx.save();
     const shake = combatFeedback?.shake;
     if (shake) combinedCtx.translate(shake.x * scale, shake.y * scale);
-    drawWorldComposite(combinedCtx, frame, true);
+    if (!drawWorldComposite(combinedCtx, frame, true)) {
+        combinedCtx.restore();
+        return;
+    }
     drawCombatFeedback(combinedCtx, combatFeedback);
     if (combatFeedback?.hitFeel?.length) {
         if (!self.HitFeelRenderer) importScripts('hitfeel-worker.js');
@@ -853,8 +889,8 @@ function presentFrame(frame, {inspect, shadowSurface}, {cursorCommand, combatTex
 }
 
 function reportBackend(requested) {
-    const backend = activeCompositor?.backend || 'canvas';
-    const unavailable = requested === true && backend === 'canvas';
+    const backend = activeCompositor?.backend || (requireWebGL2 ? 'none' : 'canvas');
+    const unavailable = requested === true && backend !== 'webgl2';
     if (requested === undefined || (backend === reportedBackend?.backend && unavailable === reportedBackend.unavailable)) return;
     reportedBackend = {type: 'renderBackend', backend, unavailable};
     self.postMessage(reportedBackend);
@@ -868,8 +904,14 @@ function attachLayer(id, canvas) {
 }
 
 onmessage = (e) => {
+    if (e.data.type === 'requireWebGL2') {
+        requireWebGL2 = true;
+        return;
+    }
     if (e.data.type === 'measureFrameRate') {
         frameMeter = e.data.enabled ? {start: performance.now(), draws: 0} : null;
+        // The meter module can finish loading after the first frame was presented.
+        if (requireWebGL2 && reportedBackend && frameMeter) self.postMessage(reportedBackend);
         return;
     }
     if (e.data.type === 'setWaterSurfaces') {
@@ -1554,9 +1596,9 @@ function renderLightOverlay(lightSources, cameraX, cameraY, scale, serverTime, s
     } else {
         GLOBAL_LIGHT_INTENSITY = 1 - parseFloat(scene.darkness);
     }
-    const weather = scene.weather !== undefined ? scene.weather : scene.authoringAtmosphere?.weather;
     let state = composingWorld ? frameWeather : null;
-    if (!composingWorld && weather && options?.ambience !== false) {
+    const weather = !composingWorld && sceneWeatherConfig(scene);
+    if (weather && options?.ambience !== false) {
         if (!self.SceneWeather) importScripts('weather-worker.js');
         state = self.SceneWeather.sample(weather, worldTime ?? serverTime + performance.now());
     }
@@ -1587,6 +1629,13 @@ function renderLightOverlay(lightSources, cameraX, cameraY, scale, serverTime, s
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     // Local emitters add their light after the patches of sunlight and cloud shade.
+    if (state?.snow) {
+        ctx.fillStyle = `rgba(132, 182, 232, ${.24 * state.snow * state.opacity})`;
+        if (composingWorld && !bounded && boundedScene(frameWeatherScene)) {
+            const {x, y, width, height} = frameWeatherScene;
+            ctx.fillRect(x * tilesize - cameraX, y * tilesize - cameraY, width * tilesize, height * tilesize);
+        } else ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
     if (state?.cloudLight) drawFrameClouds(ctx, cameraX, cameraY, 1, 'source-over');
     // Lava outlines already exist as transparent static terrain cutouts. Reuse
     // their cached geometry to light the entire nearby world, not isolated tile
@@ -2208,11 +2257,16 @@ function previewWeatherScene(scene, preset, seasonal) {
         ...(preview ? {type: preset, intensity: .85} : {})}};
 }
 
-function sampleSceneWeather(scene, view, time, mapId, options) {
-    const config = scene?.weather !== undefined ? scene.weather : scene?.authoringAtmosphere?.weather;
+function sceneWeatherConfig(scene) {
+    if (scene?.weatherExposure === 'indoor') return;
+    return scene?.weather !== undefined ? scene.weather : scene?.authoringAtmosphere?.weather;
+}
+
+function sampleSceneWeather(scene, view, time, mapId, options, weatherTime = time) {
+    const config = sceneWeatherConfig(scene);
     if (!config || !view || view.ambienceEnabled === false || options?.ambience === false) return;
     if (!self.SceneWeather) importScripts('weather-worker.js');
-    return self.SceneWeather.sample(config, time, sceneDaylight(scene, time, mapId));
+    return self.SceneWeather.sample(config, weatherTime, sceneDaylight(scene, time, mapId));
 }
 
 function drawSceneWeather(context, scene, view, time, animationClock, state = sampleSceneWeather(scene, view, time)) {

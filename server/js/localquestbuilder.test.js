@@ -23,6 +23,21 @@ beforeEach(() => {
 });
 afterEach(() => {fs.rmSync(root, {recursive: true, force: true});});
 
+test('suggests distinct recorded dialogue choices on the selected map and preserves external requirements', () => {
+    const record = choice => ({type: 'record_choice', choice});
+    write('tools/worlds/one.json', {version: 1, dialogues: [{nodes: {
+        start: {options: [{conditions: [{if: 'choice_made', choice: 'external'}]}]},
+        left: {actions: [record('shared'), record('left')]}, right: {actions: [record('shared')]}
+    }}]});
+    const {catalog, revision} = readQuests(root, 'one');
+    expect(catalog.dialogueChoices).toEqual(['left', 'shared']);
+    expect(readQuests(root, 'two').catalog.dialogueChoices).toEqual([]);
+    const quest = {...fixture(), requiredChoices: ['external']};
+    quest.objectives[0].requiredChoices = ['left'];
+    saveQuests(root, {mapId: 'one', revision, quests: [quest]});
+    expect(readQuests(root, 'one').quests).toEqual([quest]);
+});
+
 test('save, reload and delete persist versioned map source while stale saves cannot overwrite newer work', () => {
     const initial = readQuests(root, 'one');
     expect(initial).toMatchObject({quests: [], source: 'tools/quests/one.json', requiresBuild: true});
