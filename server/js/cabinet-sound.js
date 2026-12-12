@@ -25,7 +25,7 @@ module.exports = function relayCabinetCue(player, id, type, level, now = Date.no
     if (pool && type === 'cue') Object.assign(state, {source: player, until: now + 8000, left: 16});
     else if (pool) state.left--;
     for (const listener of Object.values(world.players)) {
-        if (listener !== player && present(listener) && sameAudioScene(table.minigame, room, world.map.getSceneAt(listener.x, listener.y))) {
+        if (listener !== player && present(listener) && sameAudioScene(table.minigame, room, world.map.getSceneAt(listener.x, listener.y), type)) {
             listener.send([Messages.CABINET_CUE, id, type, level]);
         }
     }

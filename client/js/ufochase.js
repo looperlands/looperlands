@@ -192,6 +192,7 @@ define(['ufochase-engine'], function (createArena) {
             const run = this.run, proof = this.replay;
             this.arena.steer(run,direction);
             if (run.phase !== 'playing') return;
+            if (this.game.arcadeSession === this) this.game.emitCabinetCue?.('ufochase', 'button', 1);
             if (proof && !proof.overflow) {
                 const {maxTicks,maxInputs,maxPerTick} = this.arena.replay;
                 proof.sameTick = proof.inputs.at(-1)?.[0] === run.ticks ? proof.sameTick + 1 : 1;

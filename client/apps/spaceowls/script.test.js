@@ -129,3 +129,17 @@ test('WASD moves on both axes with consistent diagonal speed and independent arr
     f.tick(3);
     expect(f.position()[1]).toBe(top);
 });
+
+test('only fresh gameplay presses emit spectator clacks, not menu keys or holds', async () => {
+    const f = await boot();
+    const cues = () => f.send.mock.calls.filter(([type])=>type==='cabinet-cue');
+    f.key('Space'); f.key('Space','keyup');
+    expect(cues()).toEqual([]);
+    f.node('startBtn').click();
+    f.key('Space'); f.key('Space'); f.tick(15);
+    f.key('Space','keyup'); f.key('KeyD');
+    expect(cues()).toEqual([
+        ['cabinet-cue',{cue:'button',level:3}],
+        ['cabinet-cue',{cue:'button',level:1}]
+    ]);
+});

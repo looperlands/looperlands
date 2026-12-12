@@ -56,3 +56,13 @@ test('Pocket Pool shot and collision packets survive the real Duckville client t
     play(game, pool.id, 'ball', 3);
     expect(audioManager.soundscape.playCue).toHaveBeenCalledTimes(4);
 });
+
+test('mechanical button sounds are dry transients rather than sustained notes', () => {
+    const samples = game => cueBuffer(context,game,'button',3).getChannelData(0);
+    const pinball = samples('pinball.dragonforge'), shooter = samples('spaceowls');
+    expect(pinball).not.toEqual(shooter);
+    expect(pinball.length / 22050).toBeLessThan(.06);
+    expect(pinball.some(x=>Math.abs(x)>.16)).toBe(true);
+    expect(pinball.slice(-100).every(x=>Math.abs(x)<.01)).toBe(true);
+    expect(cueBuffer(context,'chess','button',3)).toBeNull();
+});

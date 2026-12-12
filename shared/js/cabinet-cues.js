@@ -8,18 +8,26 @@
         ufochase: {capture: 650},
         penguinglide: {solve: 2200}
     };
+    const buttonCabinets = new Set([
+        'spaceowls', 'ufochase', 'penguinglide',
+        'pinball.dragonforge', 'pinball.lunaria-orbit', 'pinball.nexus-undertow'
+    ]);
+    const buttonInterval = 125;
     function interval(game, cue, level) {
+        if (!Number.isInteger(level) || level < 0 || level > 4) return 0;
+        if (cue === 'button') return buttonCabinets.has(game) ? buttonInterval : 0;
         const types = Object.hasOwn(intervals, game) && intervals[game];
-        if (!types || !Object.hasOwn(types, cue) || !Number.isInteger(level) || level < 0 || level > 4) return 0;
+        if (!types || !Object.hasOwn(types, cue)) return 0;
         return types[cue];
     }
     // Tiled splits the two halves of Duckville's Nexus Arcade for camera bounds.
     // They share audio with each other, not with other scenes.
     const arcadeSections = new Set([1184, 1339]);
-    function sameAudioScene(game, source, listener) {
+    function sameAudioScene(game, source, listener, cue) {
         if (!source || !listener) return false;
-        return source === listener || ((game === 'pocketpool' || game === 'bowling') &&
+        return source === listener || ((game === 'pocketpool' || game === 'bowling' ||
+            (cue === 'button' && buttonCabinets.has(game))) &&
             arcadeSections.has(source.id) && arcadeSections.has(listener.id));
     }
-    return {interval, sameAudioScene};
+    return {interval, sameAudioScene, buttonInterval};
 });
