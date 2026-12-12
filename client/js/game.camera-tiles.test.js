@@ -3,19 +3,20 @@ const vm = require('vm');
 const _ = require('underscore');
 
 function setup(centered = false, {sceneBounded = false} = {}) {
-    const modules = {};
+    const modules = {'../../shared/js/taiko-stage': require('../../shared/js/taiko-stage')};
     const element = () => ({style: {}, append() {}, setAttribute() {}, remove() {}});
     const sandbox = {
         _, Date, console: {debug() {}},
         document: {createElement: element, body: element(), addEventListener() {}, removeEventListener() {}},
         window: {matchMedia: () => ({matches: false})},
+        Detect: {isWindows: () => false},
         define(dependencies, factory) {
             modules.current = typeof dependencies === 'function' ? dependencies()
                 : factory(...dependencies.map(name => modules[name]));
         },
     };
     vm.createContext(sandbox);
-    for (const name of ['lib/class', 'area', 'camera', 'tile', 'map', 'renderer', 'scriptedsequenceplayer', 'game']) {
+    for (const name of ['lib/class', 'area', 'camera', 'tile', 'map', 'renderer', 'scriptedsequenceplayer', 'taiko-band', 'game']) {
         vm.runInContext(fs.readFileSync(require.resolve(`./${name}`), 'utf8'), sandbox);
         modules[name] = modules.current;
     }
@@ -70,7 +71,7 @@ function setup(centered = false, {sceneBounded = false} = {}) {
     function pan() {
         sequence.packet({type: 'step', runId: 'one', step: {type: 'camera', x: 90, y: 80, seconds: 2}});
     }
-    return {game, camera, sequence, map, scenes, frame, pan};
+    return {game, camera, sequence, map, scenes, frame, pan, Band: modules['taiko-band'], viewport: sandbox.window};
 }
 
 function expectTerrainAt(frame, map, x, y) {
@@ -81,6 +82,53 @@ function expectTerrainAt(frame, map, x, y) {
 
 beforeEach(() => { jest.useFakeTimers(); jest.setSystemTime(1000); });
 afterEach(() => jest.useRealTimers());
+
+test.each([1162, 840])('the Taiko runway keeps performers and spectator in frame at %i px, then releases the camera', width => {
+    const {game, camera, map, frame, pan, Band, viewport} = setup(true);
+    const {renderer, player} = game;
+    Object.assign(viewport, {innerWidth: width, innerHeight: 630});
+    Object.assign(renderer, {canvas: {}, forecanvas: {}, backcanvas: {}, context: {}, foreground: {}, background: {}, upscaledRendering: true});
+    renderer.rescale();
+    const initial = [camera.gridW, camera.gridH, renderer.scale];
+    const size = [renderer.canvas.width, renderer.canvas.height];
+    Object.assign(map, require('../maps/world_client_taikotown.json'));
+    game.band = Object.assign(Object.create(Band.prototype), {game});
+    function walk(x, y) {
+        Object.assign(player, {x: x * 16, y: y * 16, gridX: Math.floor(x), gridY: Math.floor(y)});
+        frame(Date.now() + 16);
+    }
+
+    walk(82, 316);
+    const shot = [camera.x, camera.y];
+    expect([renderer.canvas.width, renderer.canvas.height]).toEqual(size);
+    expect(camera.y).toBeLessThanOrEqual(309 * 16 - 79); // overhead marquee
+    for (const stand of require('../../shared/js/taiko-stage').instruments) {
+        expect(camera.isVisiblePosition(stand.x, stand.y - 2)).toBe(true);
+        const pixel = renderer.getCanvasPosition(stand.x * 16 + 8, stand.y * 16 + 8);
+        game.mouse = pixel;
+        expect(game.getMouseGridPosition()).toEqual({x: stand.x, y: stand.y});
+    }
+    expect(camera.isVisiblePosition(82, 317)).toBe(true);
+    for (const [x, y] of [[74, 313], [80, 311.5], [84, 309], [80, 316]]) {
+        walk(x, y);
+        expect([camera.x, camera.y]).toEqual(shot);
+    }
+    pan();
+    frame(Date.now() + 2000);
+    expect(camera.isVisiblePosition(90, 80)).toBe(true);
+    game.scriptedSequence.reset();
+    walk(80, 316);
+    expect([camera.x, camera.y]).toEqual(shot);
+    let previous = camera.y;
+    for (let y = 316.5; y <= 325; y += .5) {
+        walk(80, y);
+        expect(camera.isVisible(player)).toBe(true);
+        if (renderer.wideView) expect(Math.abs(camera.y - previous)).toBeLessThan(20);
+        previous = camera.y;
+    }
+    expect([camera.gridW, camera.gridH, renderer.scale]).toEqual(initial);
+    expect(camera.y).toBe(player.y - Math.floor(camera.gridH / 2) * 16);
+});
 
 test.each([false, true])('a cutscene pan refreshes terrain and animated tiles before rendering (centered=%s)', centered => {
     const h = setup(centered);

@@ -29,6 +29,7 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             if (Number.isInteger(Types.Messages.MINIGAME_RECORD)) {
                 this.handlers[Types.Messages.MINIGAME_RECORD] = data => this.minigameRecord?.(data[1]);
             }
+            this.handlers[Types.Messages.BAND] = data => this.bandEvent?.(data[1]);
             this.handlers[Types.Messages.PIANO] = data => this.pianoEvent?.(data[1]);
             this.handlers[Types.Messages.CABINET_CUE] = data => this.cabinetCue?.(data[1], data[2], data[3]);
             this.handlers[Types.Messages.PINBALL_CUE] = data => this.pinballCue?.(data[1], data[2], data[3]);

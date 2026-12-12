@@ -60,6 +60,11 @@ const MINIGAME_MENU =
  MINIGAME LOADER
 ****************/
 async function loadMinigame(minigame, app, options = {}) {
+    if (minigame === 'band') {
+        if (!app.band) throw new Error('The band stage is unavailable.');
+        $("#minigameprompt").removeClass("active").off();
+        return app.band.open(options);
+    }
     if (minigame === 'piano') {
         if (!app.piano) throw new Error('The grand piano is unavailable.');
         $("#minigameprompt").removeClass("active").off();

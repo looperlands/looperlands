@@ -48,6 +48,23 @@ test('an unplayed hit within reach takes priority over a nearby scored note', ()
     expect(p.score).toBe(160);
 });
 
+test('equal distances prefer the earlier pitch unless the later note is still playable', () => {
+    const p = run([note(1), {...note(1.4), pitch:67}]);
+    expect(p.strike(0,1200).pitch).toBe(60);
+    expect(p.strike(0,1200).pitch).toBe(67);
+    expect(p.strike(0,1200).pitch).toBe(60);
+    expect(p.score).toBe(120);
+});
+
+test('a later settled chord cannot hide a still-sounding hold from the clock', () => {
+    const p = run([note(0,0,3200),note(1,1),note(1,2),note(2,1)]);
+    for (const n of p.notes) p.strike(n.lane,n.at);
+    p.advance(3200); p.advance(4200);
+    expect(p.score).toBe(500);
+    expect(p.grades).toEqual({perfect:4,good:0,missed:0});
+    expect(p.streak).toBe(3);
+});
+
 test('a chord advances once and pays all heads and its hold at the onset multiplier', () => {
     const p = run([...Array.from({length:10},(_,i) => note(i)),note(10,0,800),note(10,1)]);
     for (let i=0; i<10; i++) p.strike(0,i*1000);
@@ -65,6 +82,18 @@ test('a broken chord and an early release each reset a streak without taking ear
     p.strike(1,3010); p.advance(3300); expect(p.streak).toBe(0);
     p.strike(0,4000); p.advance(5200); expect(p.score).toBe(400);
     expect(p.accuracy).toBe(67);
+    expect(p.grades).toEqual({perfect: 2, good: 0, missed: 2});
+});
+
+test('the ranked breakdown counts individual keys, without counting hold bonuses as extra notes', () => {
+    const p = new Performance({notes:[note(1,0,800),note(1,1),note(2,2),note(2,3)], good:240, perfect:120}, undefined, true);
+    const held = p.strike(0,1120);
+    expect(held.rating).toBe('perfect');
+    expect(p.strike(1,1121).rating).toBe('good');
+    p.lift(held.heldNote,1800);
+    p.advance(2300);
+    expect(p.grades).toEqual({perfect: 1, good: 1, missed: 2});
+    expect(p.score).toBe(80 + 79 + 100);
 });
 
 test.each(songs.map(s=>[s.title,s]))('%s can reach full accuracy without an impossible hold or overlapping lane', (_,song) => {

@@ -185,8 +185,17 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 return scale;
             },
     
+            // A wide shot fits the desktop grid into the existing mobile canvas
+            // at native pixel size. Keep HUD layout and pointer coordinates intact.
+            setWideView: function(enabled) {
+                if (!!this.wideView === enabled) return;
+                this.wideView = enabled;
+                if (this.mobile) this.rescale();
+            },
+
             rescale: function(factor) {
                 this.scale = this.getScaleFactor();
+                if (this.mobile && this.wideView) this.scale = 1;
     
                 this.createCamera();
     
@@ -451,7 +460,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
             },
     
             drawEntity: function(entity, pose) {
-                pose = entity.surfPose || pose;
+                pose = entity.surfPose || pose || this.game.band?.poseFor(entity);
                 const worldX = pose?.x ?? entity.x, worldY = pose?.y ?? entity.y;
                 const projectedAnimation = pose?.animation;
                 const orientation = projectedAnimation ? pose.orientation : entity.orientation;
@@ -535,7 +544,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         entityData.translateY = dy;
                     }
     
-                    const canHoldItem = !entity.surfPose && entity instanceof Character && (!entity.isDead || entity.pixelDissolve) && entity.canHoldWeapon !== false;
+                    const canHoldItem = !pose?.hideItem && !entity.surfPose && entity instanceof Character && (!entity.isDead || entity.pixelDissolve) && entity.canHoldWeapon !== false;
                     const itemName = canHoldItem && (entity.actionToolName || (entity.hasWeapon() && entity.getWeaponName()));
                     const item = itemName && this.game.sprites[itemName];
                     const itemAnimations = item?.animationData;

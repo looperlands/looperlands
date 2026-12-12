@@ -172,6 +172,24 @@ test('boarding drops pursuing sharks, keeps other enemies and permits shark aggr
     expect(shark.target).toBe(rider.id);
 });
 
+test('taking an instrument releases aggro and protects the musician only on stage', async () => {
+    const {world, addPlayer, addMob} = setup();
+    world.id = 'world_taikotown';
+    world.band = require('./taikoband').fromMap(world);
+    const player = addPlayer(1, 79, 309);
+    Object.assign(player, {isBot: () => false, send: jest.fn(), hitPoints: 100});
+    const mob = addMob(7, Types.Entities.RAT, 79, 311);
+    expect(world.handleMobHate(mob.id, player.id, 5)).toBe(true);
+    await player.handleMessage([Types.Messages.BAND, 'join', 2, 0]);
+    expect(player.send).toHaveBeenCalledWith([Types.Messages.BAND, expect.objectContaining({own: 2})]);
+    expect(mob.target).toBeNull();
+    expect(world.handleMobHate(mob.id, player.id, 5)).toBe(false);
+    player.handleHurt(mob, 10);
+    expect(player.hitPoints).toBe(100);
+    player.setPosition(79, 314);
+    expect(world.handleMobHate(mob.id, player.id, 5)).toBe(true);
+});
+
 function useDuckvilleCollision(world) {
     const map = require('../maps/world_server_duckville.json');
     const collisions = new Set(map.collisions);

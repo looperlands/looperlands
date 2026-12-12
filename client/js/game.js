@@ -1,11 +1,11 @@
 define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animation', 'sprite', 'tile',
         'warrior', 'gameclient', 'audio', 'updater', 'transition', 'combatfeedback', 'toolimpactfeedback',
         'item', 'mob', 'npc', 'player', 'character', 'chest', 'mobs', 'exceptions', 'fieldeffect', 'config', 'float', 'projectile', 'tileactions',
-        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', 'cabinet-audio', 'bowling-spectator', '../../shared/js/tilevisibility', 'skipping-stone', '../../shared/js/gametypes', '../../shared/js/altnames'],
+        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'taiko-band', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', 'cabinet-audio', 'bowling-spectator', '../../shared/js/tilevisibility', 'skipping-stone', '../../shared/js/gametypes', '../../shared/js/altnames'],
 
     function (FootstepFeedback, InfoManager, BubbleManager, Renderer, Mapx, Animation, Sprite, AnimatedTile,
               Warrior, GameClient, AudioManager, Updater, Transition, CombatFeedback, ToolImpactFeedback,
-              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, BowlingSpectator, TileVisibility, SkippingStone) {
+              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, TaikoBand, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, BowlingSpectator, TileVisibility, SkippingStone) {
         const vendingMachineLakes = new Set(['m88nDreamPond3', 'mrmchipmachine', 'mrmsodamachine']);
 
         var Game = Class.extend({
@@ -6333,6 +6333,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 if (this.turtleSurfer) window.LooperHighscores.close('turtlesurfer.precision');
                 this.piano?.destroy();
                 this.piano = null;
+                this.band?.destroy();
+                this.band = null;
                 this.pinballRoomAudio?.close();
                 this.pinballRoomAudio = null;
                 this.turtleSurfer = null;
@@ -6370,6 +6372,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     }
                     const piano = Object.values(map.triggers || {}).find(t => t.minigame === 'piano');
                     if (piano) self.piano = new NexusPiano(self, piano);
+                    if (mapId === TaikoBand.mapId) self.band = new TaikoBand(self);
                     if (mapId === 'duckville') self.pinballRoomAudio = new PinballRoomAudio(self);
                     const berth = Object.values(map.triggers || {}).find(t => t.minigame === 'turtlesurfer');
                     if (berth) self.turtleSurfer = new TurtleSurfer(self, berth);
@@ -7309,8 +7312,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     this.turtleSurfer?.render();
                     if (this.arcadeSession?.updateView) this.arcadeSession.updateView(this.currentTime);
                     else if (this.penguinCrossing?.active) this.penguinCrossing.updateView();
-                    else if (this.canUseCenteredCamera() && !this.scriptedSequence?.cameraActive) {
-                        this.renderer.camera.follow(this.player);
+                    else if (!this.scriptedSequence?.cameraActive) {
+                        const focus = this.band?.stageFocus();
+                        if (focus || this.canUseCenteredCamera()) this.renderer.camera.follow(focus || this.player);
                     }
                     // Cutscenes and camera snaps can reveal tiles while the player is stationary.
                     // Refresh after all camera movement, before any frame is rendered.
@@ -7705,7 +7709,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.player.onCheckAggro(function () {
-                        if (self.player.surfPose || self.piano?.own) return;
+                        if (self.player.surfPose || self.piano?.own || self.band?.state.own >= 0) return;
                         self.forEachMob(function (mob) {
                             if (self.beachWaves?.scenery.has(mob.id)) return;
                             let aggroRange = Math.floor(mob.aggroRange / self.player.stealth);
@@ -8597,6 +8601,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.client.pianoEvent = event => self.piano?.receive(event);
+                    self.client.bandEvent = event => self.band?.receive(event);
                     self.client.pinballCue = (id, type, note) => self.pinballRoomAudio?.receive(id, type, note);
                     self.client.onSound(self.handleSound);
                     self.client.onMusic(self.handleMusic);
@@ -8611,6 +8616,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                     self.client.onDisconnected(function (message) {
                         self.piano?.quiet();
+                        self.band?.quiet();
                         self.pinballRoomAudio?.close();
                         self.beachWaves?.close();
                         self.penguinCrossing?.close({rearm: false});
@@ -8816,9 +8822,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                     self.gamestart_callback();
 
-                    // A reconnect can put the Looper back on the throwing line without a movement event.
+                    // A reconnect can put the Looper back at a game without a movement event.
                     const arrival = self.map.getCurrentTrigger(self.player);
-                    if (arrival?.minigame === 'darts') self.handleTrigger(arrival, self.player);
+                    if (arrival?.minigame === 'darts' || arrival?.minigame === 'band') self.handleTrigger(arrival, self.player);
 
                     if (self.mapTransition?.active) {
                         self.mapTransition.complete();
@@ -10255,7 +10261,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     if (!self.client) {
                         return;
                     }
-                    self.client.sendTrigger(trigger.id, true);
+                    if (!trigger.localOnly) self.client.sendTrigger(trigger.id, true);
                     if (entity.id === self.player.id && trigger.player_message) {
                         self.showNotification(trigger.player_message);
                     } else if (trigger.message) {
@@ -10296,7 +10302,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             self.showNotification(error.message || 'The arcade could not load. Please try again.');
                             rearm();
                         });
-                        const titles = {luckyfunkz: 'Lucky Funkz', turtlesurfer: 'Turtle Surfer', spaceowls: 'Space Owls', ufochase: 'Duckville UFO Chase', penguinglide: 'Penguin Glide', pocketpool: 'Pocket Pool', piano: 'Nexus Grand', bowling: 'Nexus Bowling', chess: 'Nexus Chess', darts: 'Nexus Darts',
+                        const titles = {luckyfunkz: 'Lucky Funkz', turtlesurfer: 'Turtle Surfer', spaceowls: 'Space Owls', ufochase: 'Duckville UFO Chase', penguinglide: 'Penguin Glide', pocketpool: 'Pocket Pool', piano: 'Nexus Grand', band: 'Taiko Live', bowling: 'Nexus Bowling', chess: 'Nexus Chess', darts: 'Nexus Darts',
                             'pinball.dragonforge': 'Dragonforge', 'pinball.lunaria-orbit': 'Lunaria Orbit', 'pinball.nexus-undertow': 'Nexus Undertow'};
                         prompt.attr('title', 'Play ' + (titles[trigger.minigame] || 'minigame'))
                             .addClass('active').one('click', launch);
@@ -10308,7 +10314,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             $("#minigameprompt").removeClass('active').removeAttr('style').off();
                             return;
                         }
-                        self.client.sendTrigger(trigger.id, false);
+                        if (!trigger.localOnly) self.client.sendTrigger(trigger.id, false);
                         if (entity.id === self.player.id && trigger.minigame && self.lastMinigameTrigger === trigger.id) {
                             $("#minigameprompt").removeClass('active').removeAttr('style').off();
                         }

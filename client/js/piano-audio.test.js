@@ -63,6 +63,29 @@ test('a removed Beginner note is played automatically for the pianist and a list
     expect(expert.voices.every(voice => voice.kind !== 'lead')).toBe(true);
 });
 
+test('practice keeps the private count-in and the shared backing on the slower clock for late arrivals', () => {
+    const song = songs[6], omitted = Difficulty.chartFor(song, 'beginner').automatic[0];
+    const start = -song.countIn / .75;
+    const local = listen(true), listener = listen(false);
+    const rehearsal = {mode: 'song', song: 6, difficulty: 'beginner', practice: true, notes: []};
+    local.audio.sync({...rehearsal, own: true, elapsed: start});
+    expect(local.voices.map(v => v.kind)).toEqual(['click']);
+    local.advance(song.beat);
+    expect(local.voices).toHaveLength(1);
+    local.advance(song.beat / .75 - song.beat);
+    expect(local.voices.map(v => v.kind)).toEqual(['click','click']);
+    const at = omitted.at / .75;
+    local.advance(at - local.audio.elapsed);
+    listener.audio.sync({...rehearsal, own: false, elapsed: at});
+    for (const piano of [local, listener]) {
+        expect(piano.voices).toContainEqual(expect.objectContaining({
+            kind: 'lead', pitch: omitted.pitch, at, duration: omitted.duration / .75
+        }));
+    }
+    expect(listener.voices.some(v => v.kind === 'click')).toBe(false);
+    expect(listener.audio.song.duration).toBeCloseTo(song.duration / .75);
+});
+
 function arcadePiano() {
     const Piano = require('../../shared/js/piano');
     let Audio, NexusPiano;
