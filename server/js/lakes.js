@@ -33,6 +33,16 @@ const Lakes = {
             tidecrown: "legendary"
         }
     },
+    mainLava: {
+        level: 4,
+        fish: {
+            emberguppy: "common",
+            obsidiankoi: "uncommon",
+            cinderpuffer: "rare",
+            magmamanta: "epic",
+            calderawyrm: "legendary"
+        }
+    },
     cobBathTub: {
         level: 17,
         fish: {

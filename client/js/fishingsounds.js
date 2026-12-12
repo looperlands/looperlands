@@ -31,6 +31,10 @@ define(function () {
         cast: clip(.24, (t, hiss) => Math.sin(Math.PI * t / .24) ** 2 *
             (hiss * .85 + .13 * Math.sin(tau * (940 * t - 1420 * t * t)))),
         land: clip(.26, (t, hiss) => .77 * plip(t, 175) + .32 * plip(t - .055, 330) + hiss * .32 * Math.exp(-24 * t)),
+        sizzle: clip(.38, (t, hiss) => {
+            const fizz = .6 * Math.exp(-8 * t) + .24 * Math.exp(-48 * Math.abs(t - .095)) + .16 * Math.exp(-48 * Math.abs(t - .18));
+            return .22 * plip(t, 98) + hiss * fizz;
+        }),
         bite: clip(.29, t => .56 * plip(t, 410) + .72 * plip(t - .105, 595)),
         reel: clip(.25, (t, hiss) => {
             const tooth = (29 * t - 23 * t * t) % 1;

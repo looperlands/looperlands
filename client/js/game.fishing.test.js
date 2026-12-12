@@ -306,6 +306,7 @@ function mapFishingFixture(mapId, gridX = 155, gridY = 415) {
     const blocked = new Set([...data.collisions, ...data.blocking]);
     game.map = {
         mapId,
+        isOutOfBounds: (x, y) => x < 0 || y < 0 || x >= data.width || y >= data.height,
         isDoor: (x, y) => data.doors.some(door => door.x === x && door.y === y),
         isColliding: (x, y) => blocked.has(y * data.width + x),
         getLakeName: (x, y) => data.fishingTiles[y * data.width + x],
@@ -351,6 +352,41 @@ test.each([
     expect(game.startFishing).toHaveBeenCalledWith(targetX, targetY);
 });
 
+test.each([[43, 54, 42, 54], [44, 54, 45, 54], [48, 47, 50, 47], [42, 40, 42, 39]])(
+    'the lava prompt at %i,%i selects a nearby marked flow that can also be clicked',
+    (x, y, targetX, targetY) => {
+        const {game} = mapFishingFixture('main', x, y);
+        game.forEachEntityAround = jest.fn();
+        game.map.findNearestActionTileAround = jest.fn();
+        game.interact();
+        expect(game.startFishing).toHaveBeenCalledWith(targetX, targetY);
+        game.click({x: targetX, y: targetY});
+        expect(game.startFishing).toHaveBeenCalledTimes(2);
+        expect(game.startFishing).toHaveBeenLastCalledWith(targetX, targetY);
+        expect(game.makePlayerGoTo).not.toHaveBeenCalled();
+    });
+
+test('a lava cast can cross the blocked rim without interfering with walking along the bridge', () => {
+    const {game} = mapFishingFixture('main', 48, 47);
+    expect(game.canFish(49, 47, true)).toEqual({gridX: 50, gridY: 47});
+    game.player.gridX = 43;
+    game.player.gridY = 54;
+    expect(game.canFish(44, 54, true)).toBe(false);
+    expect(game.canFish(44, 54, false)).toBe(false);
+});
+
+test('lava effects follow the terrain for nearby players even with a custom catch table', () => {
+    const {game, Float} = setup();
+    game.map.getLakeName = () => 'custom';
+    game.map.getBaseLakeName = () => 'mainLava';
+    game.getEntityById = () => undefined;
+    const remote = new Float(42, 54, 7, 'rod');
+    game.castFloat(remote);
+    jest.advanceTimersByTime(remote.landAt - remote.castAt);
+    expect(remote.isLava).toBe(true);
+    expect(game.audioManager.playFishingSound).toHaveBeenCalledWith('sizzle', remote);
+});
+
 test.each([[60, 305], [52, 473]])('the end of the dock at %i,%i casts with a click, tap or forward key', (x, y) => {
     for (const keyboard of [true, false]) {
         const {game} = mapFishingFixture('main', x, y);
@@ -381,14 +417,14 @@ test('the casting prompt uses the current coast tile and expires when the player
     game.gamepadListener = {isActive: () => false};
     game.forEachEntityAround = jest.fn();
     game.map.findNearestActionTileAround = jest.fn();
-    game.showCoastFishingPrompt();
+    game.showFishingPrompt();
     const [, label, visible] = game.createBubble.mock.calls[0];
     expect(label).toContain('Fish [E]');
     expect(visible()).toBe(true);
     game.player.gridY++;
     expect(visible()).toBe(false);
     game.renderer.mobile = true;
-    game.showCoastFishingPrompt();
+    game.showFishingPrompt();
     const [, tap, stillHere] = game.createBubble.mock.calls[1];
     expect(tap).toContain('Fish [Tap]');
     game.interact();
@@ -433,7 +469,7 @@ test('changing the surf catch table keeps shore casts available until the water 
     expect(game.canFish(46, 300, false)).toEqual({gridX: 46, gridY: 300});
     game.map.getLakeName = () => undefined;
     expect(game.canFish(46, 300, false)).toBe(false);
-    expect(game.coastFishingSpot()).toBeUndefined();
+    expect(game.mainFishingSpot()).toBeUndefined();
 });
 
 test.each([298, 466])('the Main beach at row %i still allows swimming through the surf', y => {

@@ -64,6 +64,21 @@
   "tidecrown": {
     "hint": "Cast from either dock to find the ruler of the southern sea."
   },
+  "emberguppy": {
+    "hint": "Head north from the Desert and cast into the first lava flow in Lavaland."
+  },
+  "obsidiankoi": {
+    "hint": "Try the lava by the western crossing in Lavaland."
+  },
+  "cinderpuffer": {
+    "hint": "Fish above the twin lava falls in southern Lavaland."
+  },
+  "magmamanta": {
+    "hint": "Cast into the lava just west of the miner in northeast Lavaland."
+  },
+  "calderawyrm": {
+    "hint": "Cast into the lava that winds around the northern edge of Lavaland."
+  },
   "cobtrashbag": {
     "hint": "Try fishing in the bathtub."
   },

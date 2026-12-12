@@ -23,12 +23,15 @@ Changes remain drafts until saved. Reload and map switches ask before discarding
 | Town and Forest ponds | 1 | (23, 242) → (23, 244) by the potion shop | Pennyfin, Lily Perch, Millpond Koi, Bottlefin |
 | River between Town and Forest | 2 | (46, 192) → (48, 192) from the middle bridge | Brook Darter, Copper Barbel, Glass Pike |
 | Beach and Party Beach docks | 3 | (60, 305) → (60, 306) or (52, 473) → (52, 474) | Sunskip Jack, Coral Bream, Storm Ray, Lantern Eel, Tidecrown |
+| Lavaland | 4 | (43, 54) → (42, 54) on the bridge north of the Desert | Ember Guppy, Obsidian Koi, Cinder Puffer, Magma Manta, Caldera Wyrm |
 
 Walk to the end of either wooden dock and click or tap **Fish**, press **E**, or step toward the open water to cast. Each dock has seven casting spots across the front.
 
 On either beach, **Fish** and **E** also work at the water’s edge and one step into the shallows. From the sand, clicking two tiles out to sea still casts, with one tile of leeway to either side. Click the first tile of open surf or use movement keys beside the dock to swim. At the outer edge of the sea, cast toward the boundary.
 
-Main uses the first, non-rendered TMX layer for lake markers. In Tiled, paint GID 466 for ponds, 426 for the river or 446 for the coast. Keep the markers off bridge decks, doors and hidden water. The markers follow the visible shoreline independently of the shared terrain artwork. The editable dock is in `art/fishing/main-dock.pxa` (seven columns starting at GID 3329). The editable fish icons are in `art/fishing/main-fish.pxa`, with one frame per fish ID.
+In Lavaland, choose **Fish in lava** or press **E** on a bridge or bank near a marked flow. You can also click the lava directly. The float lands with a sizzle and gives off sparks. The bite and catch controls are the same as for water.
+
+Main uses the first, non-rendered TMX layer for lake markers. In Tiled, paint GID 466 for ponds, 426 for the river, 446 for the coast or 1182 for lava. Keep the markers off bridge decks, doors and hidden water. The markers follow the visible shoreline independently of the shared terrain artwork. The editable dock is in `art/fishing/main-dock.pxa` (seven columns starting at GID 3329). The editable fish icons are in `art/fishing/main-fish.pxa`, with one frame per fish ID.
 
 ## Edit existing Tiled water
 

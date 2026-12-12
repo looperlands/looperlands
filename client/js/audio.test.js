@@ -110,19 +110,20 @@ test('fishing cues use audible, cached one-shots within earshot and honor mute',
     })};
     const connect = manager.soundscape.connect = jest.fn(() => ({}));
     const shore = {gridX: 3, gridY: 1};
-    for (const cue of ['cast', 'land', 'bite', 'reel']) {
+    const cues = ['cast', 'land', 'sizzle', 'bite', 'reel'];
+    for (const cue of cues) {
         manager.playFishingSound(cue, shore);
         const [buffer, loop, gain, pan] = connect.mock.lastCall;
         const peak = Math.max(...buffer.getChannelData(0).map(Math.abs));
         expect(peak).toBeGreaterThan(.15); expect(peak).toBeLessThanOrEqual(1);
         expect(loop).toBe(false); expect(gain).toBeGreaterThan(0); expect(pan).toBeGreaterThan(0);
     }
-    manager.playFishingSound('cast', shore);
-    expect(context.createBuffer).toHaveBeenCalledTimes(4);
+    for (const cue of cues) manager.playFishingSound(cue, shore);
+    expect(context.createBuffer).toHaveBeenCalledTimes(cues.length);
     manager.playFishingSound('land', {gridX: 20, gridY: 20});
     manager.enabled = false;
     manager.playFishingSound('bite', shore);
-    expect(connect).toHaveBeenCalledTimes(5);
+    expect(connect).toHaveBeenCalledTimes(2 * cues.length);
 });
 
 test('confirmed combo audio caps pitch and respects the existing audio switch', () => {
