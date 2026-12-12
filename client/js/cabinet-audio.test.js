@@ -18,7 +18,7 @@ test('the world effect is positional, audible at the far wall, and respects Soun
     const here={}, other={};
     const audioManager={enabled:true,volumes:{music:0,sound:.8},soundscape:{playCue:jest.fn()}};
     const game={started:true,player:{gridX:110,gridY:142},audioManager,
-        map:{mapId:'duckville',triggers:{1:{x:111,y:142,minigame:'pocketpool'}},
+        map:{mapId:'duckville',triggers:{12345:{id:1,x:111,y:142,minigame:'pocketpool'}},
             getCurrentScene:p=>p.gridX<125?here:other}};
     play(game,1,'pocket',2);
     const near=audioManager.soundscape.playCue.mock.lastCall[1];
@@ -34,4 +34,25 @@ test('the world effect is positional, audible at the far wall, and respects Soun
     game.minigameLoaded=false;audioManager.volumes.sound=0;
     play(game,1,'pocket',2);
     expect(audioManager.soundscape.playCue).toHaveBeenCalledTimes(2);
+});
+
+test('Pocket Pool shot and collision packets survive the real Duckville client trigger index', () => {
+    const {width, triggers, scenes} = require('../maps/world_client_duckville.json');
+    const pool = triggers.find(trigger => trigger.minigame === 'pocketpool');
+    const tile = pool.y * width + pool.x + 1;
+    expect(tile).not.toBe(pool.id);
+    const getCurrentScene = ({gridX,gridY}) => scenes.find(scene =>
+        gridX >= scene.x && gridX < scene.x + scene.w && gridY >= scene.y && gridY < scene.y + scene.h);
+    const audioManager = {enabled:true, volumes:{music:0,sound:.8}, soundscape:{playCue:jest.fn()}};
+    const game = {started:true, player:{gridX:130,gridY:143}, audioManager,
+        map:{mapId:'duckville', getCurrentScene, triggers:{[tile]:pool}}};
+    expect(getCurrentScene(game.player).id).toBe(1339);
+    for (const type of ['cue','ball','rail','pocket']) play(game,pool.id,type,3);
+    expect(audioManager.soundscape.playCue).toHaveBeenCalledTimes(4);
+    for (const [synthesize] of audioManager.soundscape.playCue.mock.calls) {
+        expect(synthesize(context).getChannelData(0).some(sample => Math.abs(sample) > .1)).toBe(true);
+    }
+    game.player.gridY = 132;
+    play(game, pool.id, 'ball', 3);
+    expect(audioManager.soundscape.playCue).toHaveBeenCalledTimes(4);
 });

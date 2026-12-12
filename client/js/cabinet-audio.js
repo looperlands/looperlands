@@ -1,7 +1,7 @@
 (function (factory) {
     if (typeof define === 'function' && define.amd) define(['../../shared/js/cabinet-cues'], factory);
     else if (typeof module !== 'undefined') module.exports = factory(require('../../shared/js/cabinet-cues'));
-})(function ({interval}) {
+})(function ({interval, sameAudioScene}) {
     const layers = {
         pocketpool: {
             cue: [[1100, 410, .05, .73], [320, 140, .065, .29]],
@@ -43,10 +43,11 @@
         const {player, map, audioManager: audio} = game;
         if (map?.mapId !== 'duckville' || !game.started || game.disconnected || game.isStopped ||
             game.minigameLoaded || !player || player.isDead || !audio?.enabled || !audio.volumes.sound) return;
-        const trigger = map.triggers?.[id];
+        // Wire IDs are Tiled object IDs; the client indexes triggers by tile.
+        const trigger = Object.values(map.triggers || {}).find(area => area.id === id);
         if (!trigger || !interval(trigger.minigame, type, level)) return;
         const scene = map.getCurrentScene({gridX: trigger.x, gridY: trigger.y});
-        if (!scene || map.getCurrentScene(player) !== scene) return;
+        if (!sameAudioScene(trigger.minigame, scene, map.getCurrentScene(player))) return;
         const dx = trigger.x - player.gridX, dy = trigger.y - player.gridY;
         const gain = .24 + .43 / (1 + Math.hypot(dx, dy) / 5);
         const pan = Math.max(-.8, Math.min(.8, dx * .13));

@@ -78,8 +78,8 @@ test('pending bonuses and a partially standing rack survive the first ball', () 
 });
 function fixture() {
     let now = 1000;
-    const scene = {x:125,y:133,w:26,h:18, name:'Nexus Arcade'};
-    const other = {x:90,y:133,w:35,h:15, name:'Nexus Arcade'};
+    const scene = {id:1339,x:125,y:133,w:26,h:18, name:'Nexus Arcade'};
+    const other = {id:1184,x:90,y:133,w:35,h:15, name:'Nexus Arcade'};
     const world = {players:{}, map:{getSceneAt:(x,y) => [scene, other].find(r =>
         x >= r.x && x < r.x+r.w && y >= r.y && y < r.y+r.h)}};
     const lane = new Lane(world,{x:128,y:143,w:2,h:1},() => now);
@@ -92,11 +92,11 @@ function fixture() {
         }};
     }
     const a=visitor('Ada',128,143), b=visitor('Bo',129,143), near=visitor('Spectator',132,144);
-    const far=visitor('Far',149,146), wall=visitor('Other scene',123,138);
-    return {lane,a,b,near,far,wall, advance(ms) {now+=ms;lane.tick();}};
+    const far=visitor('Far',149,146), west=visitor('West arcade',123,138), wall=visitor('Outside arcade',123,132);
+    return {lane,a,b,near,far,west,wall, advance(ms) {now+=ms;lane.tick();}};
 }
-test('both seats replay one release; spectators in the exact scene get one roll and one impact', () => {
-    const {lane,a,b,near,far,wall,advance}=fixture();
+test('both seats replay a release; both arcade halves get one roll and one impact', () => {
+    const {lane,a,b,near,far,west,wall,advance}=fixture();
     lane.command(a,'versus');expect(a.events.at(-1).game).toBeNull();
     lane.command(b,'versus');const revision=lane.revision;
     lane.command(b,'roll',revision,0,0,100);
@@ -122,7 +122,9 @@ test('both seats replay one release; spectators in the exact scene get one roll 
     const impact = p => p.events.filter(e => e.type === 'impact');
     for (const p of [a,b]) expect(impact(p)).toEqual([]);
     expect(impact(near)).toEqual([{type:'impact',source:lane.source,count:10}]);
-    expect(impact(far)).toEqual(impact(near));expect(wall.events).toEqual([]);
+    expect(impact(far)).toEqual(impact(near));
+    expect(west.events).toEqual(near.events);
+    expect(wall.events).toEqual([]);
     expect(near.events).toHaveLength(2);
     expect(a.events.at(-1).game).toEqual(b.events.at(-1).game);
     expect(a.events.at(-1).game).toMatchObject({turn:1,mask:1023,frame:1,cards:[[[10]],[[]]]});

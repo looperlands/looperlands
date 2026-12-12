@@ -72,7 +72,7 @@ function setup({safari = true, webAudio = true, howler = true, local = true, mp3
     vm.runInContext(fs.readFileSync(require.resolve('./fishingsounds'), 'utf8'), sandbox);
     sandbox.define = Object.assign((_, factory) => {sandbox.BowlingClatter = factory(require('../apps/bowling/rules'));}, {amd: true});
     vm.runInContext(fs.readFileSync(require.resolve('./bowling-clatter'), 'utf8'), sandbox);
-    sandbox.define = (dependencies, factory) => {sandbox.AudioManager = factory(sandbox.Area, sandbox.MusicPlayer, sandbox.AmbientConfig, sandbox.Soundscape, sandbox.FishingSounds, sandbox.BowlingClatter);};
+    sandbox.define = (dependencies, factory) => {sandbox.AudioManager = factory(sandbox.Area, sandbox.MusicPlayer, sandbox.AmbientConfig, sandbox.Soundscape, sandbox.FishingSounds, sandbox.BowlingClatter, require('../../shared/js/cabinet-cues'));};
     vm.runInContext(fs.readFileSync(require.resolve('./audio'), 'utf8'), sandbox);
     const manager = new sandbox.AudioManager({renderer: {mobile}, player: {gridX: 1, gridY: 1}});
     const dispatch = event => documentListeners.get(event)?.forEach(callback => callback());
@@ -560,8 +560,8 @@ test('bowling keeps its roll during arcade ambience suppression and cancels it o
 
 test('spectator bowling roll uses the FX bus, attenuates and stops on a scene change', () => {
     const {manager} = setup();
-    const scene = {id: 1339}, other = {id: 1184};
-    const map = {mapId:'duckville',isLoaded:true,getCurrentScene:point => point.gridX > 0 ? scene : other};
+    const scene = {id: 1339}, west = {id: 1184}, outside = {id: 42};
+    const map = {mapId:'duckville',isLoaded:true,getCurrentScene:point => point.gridX < 0 ? outside : point.gridX === 0 ? west : scene};
     Object.assign(manager.game, {started:true,map});
     manager.ambientMap = map;
     const voice = {source:{stop:jest.fn(),disconnect:jest.fn()}, gain:{gain:{setTargetAtTime:jest.fn()},disconnect:jest.fn()}};
@@ -582,6 +582,9 @@ test('spectator bowling roll uses the FX bus, attenuates and stops on a scene ch
     expect(voice.gain.gain.setTargetAtTime.mock.lastCall[0]).toBeGreaterThan(0);
     expect(voice.gain.gain.setTargetAtTime.mock.lastCall[0]).toBeLessThan(connect.mock.lastCall[2]);
     manager.game.player.gridX = 0;
+    manager.updateAmbience();
+    expect(voice.source.stop).not.toHaveBeenCalled();
+    manager.game.player.gridX = -1;
     manager.updateAmbience();
     expect(voice.source.stop).toHaveBeenCalledWith(1.055);
     manager.playBowlingImpact({...event,count:9});

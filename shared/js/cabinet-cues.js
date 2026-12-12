@@ -13,5 +13,13 @@
         if (!types || !Object.hasOwn(types, cue) || !Number.isInteger(level) || level < 0 || level > 4) return 0;
         return types[cue];
     }
-    return {interval};
+    // Tiled splits the two halves of Duckville's Nexus Arcade for camera bounds.
+    // They share audio with each other, not with other scenes.
+    const arcadeSections = new Set([1184, 1339]);
+    function sameAudioScene(game, source, listener) {
+        if (!source || !listener) return false;
+        return source === listener || ((game === 'pocketpool' || game === 'bowling') &&
+            arcadeSections.has(source.id) && arcadeSections.has(listener.id));
+    }
+    return {interval, sameAudioScene};
 });
