@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="172" height="500" tilewidth="16" tileheight="16" infinite="0" nextlayerid="209" nextobjectid="2054">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="172" height="500" tilewidth="16" tileheight="16" infinite="0" nextlayerid="209" nextobjectid="2060">
  <tileset firstgid="1" name="tilesheet" tilewidth="16" tileheight="16" tilecount="21666" columns="138">
   <image source="../../../client/img/1/tilesheet_m88n.png" width="2208" height="2512"/>
   <tile id="0">
@@ -13279,6 +13279,46 @@
     <property name="v" value=""/>
    </properties>
   </tile>
+  <tile id="8996">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="8997">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="8998">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="8999">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9000">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9001">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9002">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9003">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
   <tile id="9052">
    <properties>
     <property name="v" value=""/>
@@ -13364,6 +13404,46 @@
     <property name="v" value=""/>
    </properties>
   </tile>
+  <tile id="9134">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9135">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9136">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9137">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9138">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9139">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9140">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9141">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
   <tile id="9190">
    <properties>
     <property name="c" value=""/>
@@ -13445,6 +13525,41 @@
    </properties>
   </tile>
   <tile id="9265">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9272">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9273">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9274">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9275">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9276">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9277">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9278">
    <properties>
     <property name="v" value=""/>
    </properties>
@@ -13571,6 +13686,46 @@
    </properties>
   </tile>
   <tile id="9403">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9410">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9411">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9412">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9413">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9414">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9415">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9416">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9417">
    <properties>
     <property name="v" value=""/>
    </properties>
@@ -13738,6 +13893,46 @@
     <property name="c" value=""/>
    </properties>
   </tile>
+  <tile id="9548">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9549">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9550">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9551">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9552">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9553">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9554">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9555">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
   <tile id="9584">
    <properties>
     <property name="v" value=""/>
@@ -13881,6 +14076,41 @@
     <property name="length" value="1"/>
    </properties>
   </tile>
+  <tile id="9686">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9687">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9688">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9689">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9690">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9691">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9692">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
   <tile id="9742">
    <properties>
     <property name="c" value=""/>
@@ -14008,6 +14238,46 @@
   <tile id="9797">
    <properties>
     <property name="length" value="1"/>
+   </properties>
+  </tile>
+  <tile id="9824">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9825">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9826">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9827">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9828">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9829">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9830">
+   <properties>
+    <property name="v" value=""/>
+   </properties>
+  </tile>
+  <tile id="9831">
+   <properties>
+    <property name="v" value=""/>
    </properties>
   </tile>
   <tile id="9880">
@@ -25796,6 +26066,26 @@
   <tile id="106">
    <properties>
     <property name="type" value="GOLD"/>
+   </properties>
+  </tile>
+  <tile id="111">
+   <properties>
+    <property name="type" value="m88nspicyseeds"/>
+   </properties>
+  </tile>
+  <tile id="112">
+   <properties>
+    <property name="type" value="m88nzombieseeds"/>
+   </properties>
+  </tile>
+  <tile id="113">
+   <properties>
+    <property name="type" value="m88ndreamseeds"/>
+   </properties>
+  </tile>
+  <tile id="114">
+   <properties>
+    <property name="type" value="m88ngravityseeds"/>
    </properties>
   </tile>
   <tile id="115">
@@ -235941,6 +236231,13 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="8997"/>
+   <tile gid="8998"/>
+   <tile gid="8999"/>
+   <tile gid="9000"/>
+   <tile gid="9001"/>
+   <tile gid="9002"/>
+   <tile gid="9003"/>
    <tile/>
    <tile/>
    <tile/>
@@ -236106,6 +236403,13 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="9135"/>
+   <tile gid="9136"/>
+   <tile gid="9137"/>
+   <tile gid="9138"/>
+   <tile gid="9139"/>
+   <tile gid="9140"/>
+   <tile gid="9141"/>
    <tile/>
    <tile/>
    <tile/>
@@ -236271,6 +236575,13 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="9273"/>
+   <tile gid="9274"/>
+   <tile gid="9275"/>
+   <tile gid="9276"/>
+   <tile gid="9277"/>
+   <tile gid="9278"/>
+   <tile gid="9279"/>
    <tile/>
    <tile/>
    <tile/>
@@ -236436,6 +236747,13 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="9411"/>
+   <tile gid="9412"/>
+   <tile gid="9413"/>
+   <tile gid="9414"/>
+   <tile gid="9415"/>
+   <tile gid="9416"/>
+   <tile gid="9417"/>
    <tile/>
    <tile/>
    <tile/>
@@ -236601,6 +236919,13 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="9549"/>
+   <tile gid="9550"/>
+   <tile gid="9551"/>
+   <tile gid="9552"/>
+   <tile gid="9553"/>
+   <tile gid="9554"/>
+   <tile gid="9555"/>
    <tile/>
    <tile/>
    <tile/>
@@ -236767,6 +237092,11 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="9688"/>
+   <tile gid="9689"/>
+   <tile gid="9418"/>
+   <tile gid="9691"/>
+   <tile gid="9692"/>
    <tile/>
    <tile/>
    <tile/>
@@ -236935,6 +237265,9 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="9831"/>
+   <tile gid="9556"/>
+   <tile gid="9830"/>
    <tile/>
    <tile/>
    <tile/>
@@ -237104,52 +237437,9 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="9969"/>
+   <tile gid="9694"/>
+   <tile gid="9968"/>
    <tile/>
    <tile/>
    <tile/>
@@ -1101903,7 +1102193,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="3906"/>
    <tile gid="15673"/>
    <tile/>
    <tile/>
@@ -2933810,10 +2934100,10 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="4639"/>
+   <tile gid="4640"/>
+   <tile gid="4641"/>
+   <tile gid="4642"/>
    <tile/>
    <tile/>
    <tile/>
@@ -2933982,10 +2934272,10 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="4777"/>
+   <tile gid="4778"/>
+   <tile gid="4779"/>
+   <tile gid="4780"/>
    <tile/>
    <tile/>
    <tile/>
@@ -7370135,7 +7370425,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="21781"/>
    <tile/>
    <tile/>
    <tile/>
@@ -7370167,7 +7370457,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="21781"/>
    <tile/>
    <tile/>
    <tile/>
@@ -7372132,7 +7372422,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="21781"/>
    <tile/>
    <tile/>
    <tile/>
@@ -7372160,7 +7372450,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="21781"/>
    <tile/>
    <tile/>
    <tile/>
@@ -7375661,8 +7375951,8 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="21785"/>
+   <tile gid="21786"/>
    <tile/>
    <tile/>
    <tile/>
@@ -7381388,9 +7381678,9 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="21784"/>
+   <tile gid="21785"/>
+   <tile gid="21786"/>
    <tile/>
    <tile/>
    <tile gid="21782"/>
@@ -7384476,34 +7384766,34 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="21753"/>
    <tile/>
-   <tile gid="21753"/>
-   <tile/>
-   <tile gid="21753"/>
-   <tile/>
-   <tile gid="21753"/>
+   <tile gid="21867"/>
    <tile/>
    <tile/>
+   <tile gid="21867"/>
    <tile/>
+   <tile/>
+   <tile gid="21867"/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="21754"/>
    <tile/>
-   <tile gid="21754"/>
+   <tile gid="21867"/>
    <tile/>
-   <tile gid="21754"/>
    <tile/>
-   <tile gid="21755"/>
+   <tile gid="21867"/>
    <tile/>
-   <tile gid="21755"/>
    <tile/>
-   <tile gid="21755"/>
+   <tile gid="21867"/>
    <tile/>
+   <tile/>
+   <tile gid="21867"/>
+   <tile/>
+   <tile/>
+   <tile gid="21867"/>
    <tile/>
    <tile/>
    <tile/>
@@ -7385481,7 +7385771,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="21780"/>
    <tile/>
    <tile/>
    <tile/>
@@ -7452530,8 +7452820,8 @@
   <object id="1092" name="Rico Island" x="2096" y="864" width="16" height="16">
    <properties>
     <property name="o" value="d"/>
-    <property name="x" value="129"/>
-    <property name="y" value="478"/>
+    <property name="x" value="133"/>
+    <property name="y" value="472"/>
    </properties>
   </object>
   <object id="1101" name="420 Paradise Point Interior" x="2320" y="7472" width="16" height="16">
@@ -7454592,6 +7454882,41 @@
     <property name="o" value="d"/>
     <property name="x" value="14"/>
     <property name="y" value="112"/>
+   </properties>
+  </object>
+  <object id="2054" name="22 Wings Way" x="1968" y="944" width="16" height="16">
+   <properties>
+    <property name="map" value="duckville"/>
+    <property name="o" value="u"/>
+    <property name="x" value="129"/>
+    <property name="y" value="235"/>
+   </properties>
+  </object>
+  <object id="2056" name="22 Wings Way" x="352" y="1392" width="16" height="16">
+   <properties>
+    <property name="map" value="duckville"/>
+    <property name="o" value="u"/>
+    <property name="x" value="129"/>
+    <property name="y" value="235"/>
+   </properties>
+  </object>
+  <object id="2057" name="Duckville" x="752" y="3808" width="16" height="16">
+   <properties>
+    <property name="map" value="duckville"/>
+    <property name="nft" value="0xa9832762880987d1c9b9ba0554ad9e8a60d5440e3b4fd42e75a9256467561eb4"/>
+    <property name="nft_message" value="Cactus Pete's Lambo"/>
+    <property name="o" value="d"/>
+    <property name="x" value="146"/>
+    <property name="y" value="477"/>
+   </properties>
+  </object>
+  <object id="2059" name="Under Toe" x="64" y="1056" width="16" height="16">
+   <properties>
+    <property name="item" value="m88nbinoculars"/>
+    <property name="item_message" value="It's been 84 years..."/>
+    <property name="o" value="u"/>
+    <property name="x" value="15"/>
+    <property name="y" value="210"/>
    </properties>
   </object>
  </objectgroup>
@@ -7638176,9 +7638501,9 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="21907"/>
+   <tile gid="21907"/>
+   <tile gid="21907"/>
    <tile/>
    <tile/>
    <tile/>
@@ -7638348,9 +7638673,9 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="21907"/>
    <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="21907"/>
    <tile/>
    <tile/>
    <tile/>
@@ -7642892,7 +7643217,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
+   <tile gid="1"/>
    <tile/>
    <tile/>
    <tile/>
@@ -7643064,7 +7643389,7 @@
    <tile gid="1"/>
    <tile gid="1"/>
    <tile gid="1"/>
-   <tile gid="1"/>
+   <tile/>
    <tile gid="1"/>
    <tile gid="1"/>
    <tile gid="1"/>
@@ -7669059,10 +7669384,10 @@
    <tile/>
    <tile/>
    <tile/>
+   <tile gid="3"/>
+   <tile gid="3"/>
    <tile/>
-   <tile/>
-   <tile/>
-   <tile/>
+   <tile gid="3"/>
    <tile/>
    <tile/>
    <tile/>
