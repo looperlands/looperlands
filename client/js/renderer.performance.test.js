@@ -1440,3 +1440,104 @@ test('Christmas snow follows authored exposure and legacy outdoor bounds while s
     expect(render({darkness: 0})).toBeUndefined();
     expect(render({...area, weatherExposure: 'outdoor'}, null)).toBeUndefined();
 });
+
+test('animation snapshots only cross the worker boundary when the pose, stage or terrain changes', () => {
+    const renderer = mainRenderer(), game = renderer.game;
+    const colorDifference = {r: 12, g: 8, b: -5};
+    let progress = 0;
+    const tile = {id: 4, index: 33, getCurrentOffset: () => ({x: 4, y: 0}),
+        getColorShiftForFrame: () => ({progress, colorDifference})};
+    game.map.isAnimatedTile = () => true;
+    const command = () => {
+        renderer.drawTerrain();
+        return renderer.animatedTileCommand('background', [tile], false);
+    };
+    const first = command();
+    expect(first.tiles).toHaveLength(2);
+    renderer.camera.x = 2;
+    expect(command()).toMatchObject({cameraX: 2, terrainRevision: first.terrainRevision});
+    expect(command()).not.toHaveProperty('tiles');
+    progress = .5;
+    expect(command().tiles[0].colorShift.progress).toBe(.5);
+    expect(first.tiles[0].colorShift.progress).toBe(0);
+    game.tileStages['1.1'].stage++;
+    expect(command().tiles[1].tileid).toBe(3);
+    renderer.renderStaticCanvases();
+    const refreshed = command();
+    expect(refreshed.terrainRevision).not.toBe(first.terrainRevision);
+    expect(refreshed.tiles).toHaveLength(2);
+});
+
+test.each(['high', 'background'])('retained %s animation survives skipped frames, emits light, scrolls and clears', id => {
+    const worker = setup(), packet = retainTerrain(worker, frame());
+    const draw = jest.fn(), target = worker.canvases[id].ctx;
+    worker.sandbox.self.EmissiveGlow = {Pass: class {draw(...args) {draw(...args);}}};
+    worker.send({type: 'setLightEmittingTiles', lightEmittingTiles: {5: {glow: {glowIntensity: .8}}}});
+    const animation = {type: 'render', id, terrainRevision: 1, clear: false, cameraX: 0, cameraY: 0,
+        tiles: [{tileid: 4, cellid: 33, gridW: 30, setW: 16, setH: 16}]};
+    packet.renderData.splice(2, 0, animation);
+    worker.sandbox.extension = {ready: () => false, draw() {}};
+    vm.runInContext('rendererExtensions = extension', worker.sandbox);
+    worker.send(packet);
+    delete animation.tiles;
+    expect(target.drawImage).not.toHaveBeenCalled();
+    worker.sandbox.extension.ready = () => true;
+    worker.send(packet);
+    expect(target.drawImage).toHaveBeenCalledTimes(2);
+    expect(draw.mock.lastCall[1][0]).toMatchObject({x: 56, y: 24});
+    target.drawImage.mockClear();
+    draw.mockClear();
+    worker.send(packet);
+    expect(target.drawImage).not.toHaveBeenCalled();
+    expect(draw.mock.lastCall[1][0]).toMatchObject({x: 56, y: 24});
+    for (const command of packet.renderData) command.cameraX = 1;
+    worker.send(packet);
+    expect(target.drawImage).toHaveBeenCalledTimes(2);
+    expect(target.translate).toHaveBeenLastCalledWith(-1, -0);
+    target.drawImage.mockClear();
+    draw.mockClear();
+    animation.tiles = [];
+    worker.send(packet);
+    expect(target.drawImage).toHaveBeenCalledTimes(1);
+    expect(draw).not.toHaveBeenCalled();
+});
+
+test('missing WebGL support and a lost device present through Canvas without stranding a frame waiter', () => {
+    const worker = setup(), packet = frame();
+    const port = {postMessage: jest.fn(), close: jest.fn()};
+    packet.enhancedLighting = true;
+    worker.send(packet);
+    const report = worker.sandbox.self.postMessage;
+    expect(report).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'canvas', unavailable: true});
+    worker.sandbox.WebGL2RenderingContext = class {};
+    const device = {begin: jest.fn(() => true), draw: jest.fn(() => true), backend: 'webgl2'};
+    worker.sandbox.device = device;
+    vm.runInContext('compositor = device', worker.sandbox);
+    const ctx = worker.canvases.combined.ctx;
+    ctx.drawImage.mockClear();
+    worker.send(packet);
+    expect(report).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'webgl2', unavailable: false});
+    expect(device.draw).toHaveBeenCalledTimes(1);
+    expect(ctx.drawImage).not.toHaveBeenCalled();
+    device.begin.mockReturnValue(false);
+    worker.sandbox.onmessage({data: {type: 'notifyOnDraw'}, ports: [port]});
+    worker.send(packet);
+    expect(report).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'canvas', unavailable: true});
+    expect(ctx.drawImage).toHaveBeenCalledTimes(4);
+    expect(port.postMessage).toHaveBeenCalledWith(true);
+    device.begin.mockReturnValue(true);
+    packet.enhancedLighting = false;
+    worker.send(packet);
+    expect(device.begin).toHaveBeenCalledTimes(2);
+    expect(report).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'canvas', unavailable: false});
+});
+
+test('the real init packet needs only the transferred output and sizes the local layers for the view', () => {
+    const worker = setup(), output = new worker.Canvas(1, 1, 'output');
+    worker.send({type: 'initRenderer', canvas: output});
+    worker.send({type: 'setCanvasSize', width: 1440, height: 672});
+    worker.send(frame());
+    const inputs = output.ctx.drawImage.mock.calls.map(([surface]) => [surface.width, surface.height]);
+    expect(inputs).toEqual([[480,224],[1440,672],[480,224],[480,224]]);
+    expect(output.ctx.imageSmoothingEnabled).toBe(false);
+});

@@ -300,6 +300,20 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
                 const resume = document.getElementById('shadow-preview-live');
                 const weather = document.getElementById('shadow-preview-weather');
                 const preset = preview.get('weather');
+                const backend = document.getElementById('renderer-preview');
+                const mode = preview.get('renderer');
+                if (mode === 'canvas' || mode === 'webgl2') game.renderer.previewEnhancedLighting = mode === 'webgl2';
+                game.renderer.worker.addEventListener('message', ({data}) => {
+                    if (data.type !== 'renderBackend') return;
+                    backend.hidden = false;
+                    backend.disabled = data.unavailable;
+                    backend.title = data.unavailable ? 'WebGL2 unavailable' : 'Switch between enhanced lighting and Canvas';
+                    backend.textContent = data.backend === 'webgl2' ? 'WebGL2' : 'Canvas';
+                    backend.onclick = event => {
+                        game.renderer.previewEnhancedLighting = data.backend !== 'webgl2';
+                        if (event.detail) backend.blur();
+                    };
+                });
                 if (preset && Array.from(weather.options).some(option => option.value === preset)) weather.value = preset;
                 game.localPreviewWeather = weather.value;
                 weather.onchange = () => {game.localPreviewWeather = weather.value;};

@@ -99,6 +99,7 @@ class GameSettings {
         document.getElementById('renderPlayerShadow').checked = this.getRenderPlayerShadow();
         document.getElementById('enableDynamicLights').checked = this.getEnableDynamicLights();
         document.getElementById('emissiveGlowEnabled').checked = this.getEmissiveGlowEnabled();
+        document.getElementById('enhancedLighting').checked = this.getEnhancedLighting();
 
         const movementSpeedLimit = document.getElementById('movementSpeedLimit');
         movementSpeedLimit.value = this.getMovementSpeedLimit();
@@ -302,6 +303,10 @@ class GameSettings {
         localStorage.setItem('enableDynamicLights', enabled ? 'true' : 'false');
     }
 
+    getEnhancedLighting() {
+        return localStorage.getItem('enhancedLighting') !== 'false';
+    }
+
     getEmissiveGlowEnabled() {
         return this.previewEmissiveGlow ?? localStorage.getItem('emissiveGlowEnabled') !== 'false';
     }
@@ -397,6 +402,10 @@ class GameSettings {
         this.setEnableDynamicLights(document.getElementById('enableDynamicLights').checked);
         // Audio initialization also applies settings; only a form submission
         // should turn a temporary comparison override into a saved preference.
+        if (savePreview) {
+            localStorage.setItem('enhancedLighting', String(document.getElementById('enhancedLighting').checked));
+            if (this.app.game?.renderer) this.app.game.renderer.previewEnhancedLighting = undefined;
+        }
         if (this.previewEmissiveGlow === undefined || savePreview) {
             this.setEmissiveGlowEnabled(document.getElementById('emissiveGlowEnabled').checked);
         }
