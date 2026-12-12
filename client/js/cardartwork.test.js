@@ -143,3 +143,15 @@ test('a recovered primary source replaces temporary fallback artwork after the c
     primary.error = false; advance();
     await artwork.render(el, candidates); expect(el.style.backgroundImage).toContain('/primary.png');
 });
+
+test('inventory art fits even a seven-pixel sprite to the slot using its own idle frame', async () => {
+    const {artwork} = setup({'/snow.png': {width: 240, height: 432,
+        visible: (x, y) => x >= 30 && x < 37 && y >= 405 && y < 412}});
+    const el = element();
+    const game = {sprites: {snow: {width: 48, height: 48, animationData: sheet.animations}}};
+    expect(await artwork.renderSpriteSlot(el, game, 'snow', '/snow.png')).toBe(true);
+    const size = el.style.backgroundSize.split(' ').map(parseFloat);
+    expect(size[0]).toBeCloseTo(240 / 7 * 100);
+    expect(size[1]).toBeCloseTo(432 / 7 * 100);
+    expect(await artwork.renderSpriteSlot(el, game, 'missing', '/missing.png')).toBe(false);
+});

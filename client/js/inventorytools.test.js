@@ -35,7 +35,7 @@ function setup() {
             click() { this.emit('click'); },
             append(...children) { this.children.push(...children); },
             replaceChildren(...children) { this.children = children; },
-            remove: jest.fn()
+            replaceWith: jest.fn(), remove: jest.fn()
         };
     }};
     const content = document.createElement('div');
@@ -46,9 +46,13 @@ function setup() {
     const $ = () => ({addClass: jest.fn(), removeClass: jest.fn()});
     const axios = {get: jest.fn(), post: jest.fn().mockResolvedValue({})};
     let InventoryView, app, slots;
+    const renderSpriteSlot = jest.fn().mockResolvedValue(true);
     const context = {document, Types, axios, console: {error: jest.fn()}, Date, setInterval, clearInterval};
     vm.runInNewContext(fs.readFileSync(require.resolve('./inventoryview'), 'utf8'), {
-        ...context, define: factory => { InventoryView = factory(); }
+        ...context,
+        loadAssetSprites: data => data.nftId.replace('0x', 'NFT_'),
+        setDynamicNFTIconURL: data => '/assets/' + data.assetType + '/3/' + data.tokenHash + '.png',
+        define: (deps, factory) => { InventoryView = factory({renderSpriteSlot}); }
     });
     vm.runInNewContext(fs.readFileSync(require.resolve('./app'), 'utf8'), {
         ...context, Class: {extend: methods => methods},
@@ -67,7 +71,7 @@ function setup() {
         axios.get.mockResolvedValueOnce({data});
         return app.showInventory();
     };
-    return {app, axios, document, open, find, all};
+    return {app, axios, document, open, find, all, renderSpriteSlot};
 }
 
 const gold = String(Types.Entities.GOLD);
@@ -237,4 +241,29 @@ test('inspecting legacy consumables keeps the effect and full quantity together'
     expect(all().find(node => node.className === 'bag-name').textContent).toBe('Dessert');
     expect(all().find(node => node.className === 'bag-details').textContent).toBe('Restores 75 HP · 123 in your bag');
     expect(app.consumeItem).not.toHaveBeenCalled();
+});
+
+test('a missing inventory icon uses the full sprite without replacing the clickable button', async () => {
+    const {app, open, find, renderSpriteSlot} = setup();
+    await open({inventory: [{nftId: 'snow', level: 37}]});
+    const button = find('item_snow'), image = button.children[0];
+    expect(renderSpriteSlot).not.toHaveBeenCalled();
+    await image.onerror();
+    expect(renderSpriteSlot).toHaveBeenCalledWith(expect.objectContaining({className: 'bag-art'}),
+        app.game, 'snow', 'img/1/snow.png');
+    expect(image.replaceWith).toHaveBeenCalledWith(renderSpriteSlot.mock.calls[0][0]);
+    button.click();
+    expect(app.game.client.sendEquipInventory).toHaveBeenCalledTimes(1);
+});
+
+test('dynamic sheets keep a plain image fallback when the artwork cannot be read', async () => {
+    const {app, open, find, renderSpriteSlot} = setup();
+    renderSpriteSlot.mockResolvedValue(false);
+    const dynamicNFTData = {nftId: '0x123', tokenHash: 'snow', assetType: 'ranged_weapon'};
+    await open({inventory: [{nftId: 'NFT_123', dynamicNFTData}]});
+    const image = find('item_NFT_123').children[0];
+    expect(renderSpriteSlot).toHaveBeenCalledWith(expect.anything(), app.game, 'NFT_123', '/assets/ranged_weapon/1/snow.png');
+    await renderSpriteSlot.mock.results[0].value;
+    expect(image.src).toBe('/assets/ranged_weapon/1/snow.png');
+    expect(image.className).toBe('bag-frame');
 });
