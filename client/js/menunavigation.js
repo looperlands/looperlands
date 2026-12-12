@@ -3,6 +3,7 @@ define(function () {
     const editable = 'textarea, select, [contenteditable="true"], input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit])';
     const controls = 'button, a[href], input, select, textarea, summary, [role=button], [tabindex="0"]:not([role=tabpanel])';
     const displayPanels = ['miniMap', 'playerClassSelection', 'announcement'];
+    const walkAwayPanels = new Set(['field-menu', 'inventory', 'settings', 'miniMap', 'instructions', 'population', 'emoteMenu']);
     const shortcuts = {z: 'inventory', c: 'settings', m: 'miniMap', b: 'avatar', v: 'weapon'};
     const menuShortcuts = {z: 'inventory', c: 'settings', m: 'map', b: 'character', x: 'journal'};
 
@@ -142,10 +143,11 @@ define(function () {
             focus(preferred || items[0]);
         }
 
-        back() {
+        back({toWorld = false} = {}) {
             const app = this.app, panel = this.activePanel();
             if (!panel) return false;
-            if (panel.id === 'inventory' && app.inventoryView?.cancelAssignment()) return true;
+            if (toWorld) app.fieldMenu.forget();
+            else if (panel.id === 'inventory' && app.inventoryView?.cancelAssignment()) return true;
             if (panel.id === 'christmas-postcard') panel.close();
             else if (panel.id === 'field-menu') app.fieldMenu.close();
             else if (panel.id === 'chat-profile') app.socialChat.closeProfile();
@@ -167,8 +169,10 @@ define(function () {
                 else if (panel === app.eventBoard.board) app.eventBoard.close();
                 else if (panel.classList.contains('lc-card')) panel.querySelector('.lc-close').click();
                 else app.hideWindows();
-                app.fieldMenu.back(panel);
+                if (!toWorld) app.fieldMenu.back(panel);
             }
+            // Release focus before this same keydown reaches the movement handler.
+            if (toWorld) this.panelChanged();
             return true;
         }
 
@@ -191,7 +195,11 @@ define(function () {
             } else if (!panel) return;
             else if (key === 'Tab') this.tab(panel, !event.shiftKey);
             else if (current?.matches(editable)) return;
-            else if (key.startsWith('Arrow')) {
+            else if (/^[wasd]$/i.test(key) && !event.repeat && !event.defaultPrevented &&
+                (walkAwayPanels.has(panel.id) || panel.classList.contains('lc-card') || panel === this.app.fieldGuide.root)) {
+                this.back({toWorld: true});
+                return;
+            } else if (key.startsWith('Arrow')) {
                 if (current?.type === 'range' && ['ArrowLeft', 'ArrowRight'].includes(key)) return;
                 this.move(panel, key);
             } else if (key === 'Enter' || key === ' ') {

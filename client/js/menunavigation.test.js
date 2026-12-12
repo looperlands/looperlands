@@ -194,3 +194,55 @@ test('other native dialogs always retain controller ownership', () => {
     app.christmasPostcards = {isOpen: () => true};
     expect(nav.isSuspended('gamepad')).toBe(true);
 });
+
+test('a fresh movement key after Back leaves the menu and starts walking on that same keydown', () => {
+    const {app, game, nav, root, element, document, window, press} = setup();
+    root.children = [element('inventory-action')];
+    app.fieldMenu.back.mockImplementation(() => app.fieldMenu.open());
+    app.menuNavigation = nav;
+    app.settings = {getRenderText: () => true};
+    game.player = {onPathContinuation: jest.fn(), gridX: 4, gridY: 6};
+    game.click = jest.fn();
+    document.addEventListener = jest.fn();
+    document.body.tagName = 'BODY';
+    const Keyboard = vm.runInNewContext(fs.readFileSync(require.resolve('./keyboardhandler'), 'utf8') + '\nKeyBoardHandler', {
+        document, window, console: {log: jest.fn()}, setInterval: jest.fn(),
+        $: () => ({hasClass: () => false, filter: () => []}),
+    });
+    game.keyboardHandler = new Keyboard(game, app);
+    document.body.classList.add('inventory');
+    nav.panelChanged();
+    press('Escape');
+    expect(nav.activePanel()).toBe(root);
+    press('d', {repeat: true});
+    expect(nav.activePanel()).toBe(root);
+    window.addEventListener('keydown', event => game.keyboardHandler.handleKeyDown(event));
+    press('d');
+    expect(nav.activePanel()).toBeNull();
+    expect(game.click).toHaveBeenCalledWith({x: 5, y: 6, keyboard: true});
+});
+
+test('walking out of the bag skips the parent menu, while editing and modal choices keep their keys', () => {
+    const {app, nav, element, document, byId, press} = setup();
+    const bag = byId('inventory');
+    document.body.classList.add('inventory');
+    nav.panelChanged();
+    press('a', {ctrlKey: true});
+    press('s', {isComposing: true});
+    expect(nav.activePanel()).toBe(bag);
+    press('W');
+    expect(nav.activePanel()).toBeNull();
+    expect(app.fieldMenu.back).not.toHaveBeenCalled();
+
+    const chat = byId('chatbox');
+    chat.classList.add('active');
+    const input = Object.assign(element('chatinput'), {editable: true});
+    chat.children = [input];
+    input.focus();
+    press('s');
+    expect(nav.activePanel()).toBe(chat);
+    app.hideChat();
+    byId('shop-confirmation').classList.remove('hidden');
+    press('a');
+    expect(nav.activePanel()).toBe(byId('shop-confirmation'));
+});

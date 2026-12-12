@@ -115,7 +115,8 @@ class GamePadListener {
         if (!panel) {
             if (pressed.includes(1)) this.simulateKeyPress('Escape', 'Escape');
             else if (pressed.includes(0) || pressed.includes(10)) this.simulateKeyPress('Enter', 'Enter');
-        } else if (pressed.includes(1) || pressed.includes(9)) nav.back();
+        } else if (pressed.includes(9)) nav.back({toWorld: true});
+        else if (pressed.includes(1)) nav.back();
         else if (pressed.includes(0)) nav.select(panel);
         else if (pressed.includes(2) && panel.id === 'inventory') nav.assign(0);
         else if (panel.id === 'field-menu' && pressed.includes(3)) nav.shortcut(panel, 'z');

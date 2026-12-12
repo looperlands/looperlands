@@ -168,3 +168,15 @@ test('opening the menu mid-stride keeps the initial selection until the stick re
     listener.update();
     expect(nav.move).toHaveBeenCalledWith({id: 'field-menu'}, 'ArrowUp');
 });
+
+test('Start exits the HUD directly and the next fresh stick movement walks', () => {
+    const {show, button, nav, pad, listener} = connectMenus();
+    const press = jest.spyOn(listener, 'simulateKeyPress').mockImplementation(() => {});
+    show('inventory');
+    button(9);
+    expect(nav.back).toHaveBeenCalledWith({toWorld: true});
+    button(9, false);
+    pad.axes = [-1, 0];
+    listener.update();
+    expect(press).toHaveBeenCalledWith('a', 'KeyA');
+});

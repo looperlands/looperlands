@@ -413,11 +413,7 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation'], functi
             app.hideWindows();
             $('#foreground').click(function(event) {
                 event.stopPropagation();
-                if (app.menuNavigation?.activePanel()) {
-                    app.fieldMenu.forget();
-                    app.menuNavigation.back();
-                    return;
-                }
+                if (app.menuNavigation?.back({toWorld: true})) return;
                 app.center();
                 app.setMouseCoordinates(event);
                 game.click();
