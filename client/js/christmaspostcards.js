@@ -70,7 +70,7 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff'], function (Art, ma
             this.dialog.addEventListener('close', () => {
                 if (this.dialog.open) return;
                 this.clearDraft();
-                if (!this.trigger.hidden && !this.trigger.disabled) this.opener?.focus();
+                if (!this.trigger.hidden && !this.trigger.disabled) this.trigger.focus();
             }, options);
             this.bindLens(options);
             this.greeting.addEventListener('input', () => this.updateCard(), options);
@@ -168,7 +168,7 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff'], function (Art, ma
                 !game.scriptedSequence?.cameraActive && !game.renderer.inspectShadowProxies;
         }
 
-        async takePhoto(opener = this.trigger) {
+        async takePhoto() {
             if (this.trigger.disabled || this.dialog.open || this.listeners.signal.aborted) return;
             if (!this.canCapture()) {
                 this.game.showNotification('Return to the world to take a photo.');
@@ -178,7 +178,6 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff'], function (Art, ma
             const {map, sessionId} = game;
             const seasonal = this.seasonal;
             const place = photoPlace(game, map.mapId);
-            this.opener = opener;
             this.trigger.disabled = true;
             this.viewfinder.classList.add('framing');
             try {
@@ -217,7 +216,7 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff'], function (Art, ma
                 if (!this.listeners.signal.aborted) {
                     this.resetViewfinder();
                     this.trigger.disabled = false;
-                    if (!this.dialog.open && !this.trigger.hidden) this.opener?.focus();
+                    if (!this.dialog.open && !this.trigger.hidden) this.trigger.focus();
                 }
             }
         }

@@ -6,19 +6,6 @@
       "label": "Mockups",
       "groups": [
         {
-          "slug": "field-ui",
-          "files": [
-            {
-              "label": "HUD refresh",
-              "path": "mockups/field-ui/design.md"
-            },
-            {
-              "label": "Initial layout study",
-              "path": "mockups/field-ui/index.html"
-            }
-          ]
-        },
-        {
           "slug": "social-chat",
           "files": [
             {

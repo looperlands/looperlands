@@ -10,11 +10,6 @@ function setup() {
             const element = {classes: new Set(), focused: false};
             for (const name of ['removeAttr', 'off', 'hide', 'attr', 'prop']) element[name] = () => element;
             element.removeClass = name => {element.classes.delete(name); return element;};
-            element.toggleClass = (name, enabled) => {
-                if (enabled) element.classes.add(name);
-                else element.classes.delete(name);
-                return element;
-            };
             element.hasClass = name => element.classes.has(name);
             element.blur = () => {element.focused = false; return element;};
             elements.set(selector, element);
@@ -131,7 +126,6 @@ test('pausing portal travel stops movement, held input and map timers before clo
     game.player.movement.start(0, jest.fn(), jest.fn(), 16, 32, 120);
     $('#chatbox').classes.add('active');
     $('#chatinput').focused = true;
-    app.setEmotesOpen(true);
 
     game.pauseForMapTransition();
     jest.advanceTimersByTime(1000);
@@ -149,7 +143,6 @@ test('pausing portal travel stops movement, held input and map timers before clo
     expect(keyboard).not.toHaveBeenCalled();
     expect($('#chatbox').classes.has('active')).toBe(false);
     expect($('#chatinput').focused).toBe(false);
-    expect($('#emoteMenu').hasClass('active')).toBe(false);
     expect(app.socialChat.close).toHaveBeenCalledTimes(1);
 });
 

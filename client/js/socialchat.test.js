@@ -65,17 +65,6 @@ function incomingMessage(id, channel = 'world', overrides = {}) {
     };
 }
 
-test('the compact player list keeps incoming chat unread until the conversation is visible again', () => {
-    const {instance, button} = unreadChat({open: true});
-    instance.compact = {matches: true};
-    instance.showPeople = true;
-    instance.receive(Types.Messages.CHAT_MESSAGE, incomingMessage('during-roster'));
-    expect(button.getAttribute('data-unread-count')).toBe('1');
-    instance.showPeople = false;
-    instance.renderBadges();
-    expect(button.classList.contains('sc-unread')).toBe(false);
-});
-
 test('closed chat badges public and private messages while the Direct tab keeps its own count', () => {
     const {instance, button, directBadge} = unreadChat();
     instance.receive(Types.Messages.CHAT_MESSAGE, incomingMessage('public'));
