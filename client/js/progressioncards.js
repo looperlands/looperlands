@@ -147,8 +147,15 @@ define(['cardartwork'], function (CardArtwork) {
             }
             const footer = button(player ? 'View class modifiers' : 'View weapon details', () => this.flip(type), 'lc-flip');
             const banner = node('div', 'lc-banner', 'LEVEL UP'); banner.hidden = true;
-            el.append(top, name, subtitle, front, back, footer, banner); this.deck.append(el);
-            const card = {el, name, subtitle, art, sprite, artStatus, level, delta, percent, track, fill, facts, note, front, back, details, footer, banner, flipped: false};
+            const other = player ? 'weapon' : 'avatar';
+            const swap = button(player ? 'Equipment' : 'Character', () => {
+                this.close(type);
+                this.open(other);
+                if (other === 'avatar') this.loadModifiers();
+                this.cards[other].swap.focus({preventScroll: true});
+            }, 'lc-swap');
+            el.append(top, name, subtitle, front, back, footer, swap, banner); this.deck.append(el);
+            const card = {el, name, subtitle, art, sprite, artStatus, level, delta, percent, track, fill, facts, note, front, back, details, footer, swap, banner, flipped: false};
             this.cards[type] = card; return card;
         }
         async loadModifiers() {
@@ -181,6 +188,10 @@ define(['cardartwork'], function (CardArtwork) {
             card.name.textContent = player ? gamePlayer.name : weaponLabel && weaponLabel !== weaponName ? weaponLabel : titleCase(weaponName?.startsWith('NFT_') ? (tool ? 'Equipped tool' : 'Equipped weapon') : weaponName);
             card.subtitle.textContent = player ? titleCase(this.modifiers?.playerClass || this.app.storage.trait || 'Looper') : titleCase(this.stats.weaponInfo?.trait || 'Melee weapon') + ' trait';
             card.level.textContent = level; card.percent.textContent = percent.toFixed(1) + '%';
+            const slot = document.getElementById(player ? 'armor' : 'weapon');
+            const progress = 'Lv ' + level + (card.track.hidden ? '' : ' · ' + card.percent.textContent + ' XP');
+            slot.title = card.name.textContent + ' · ' + progress + (player ? ' (B)' : ' (V)');
+            if (player) document.getElementById('hud-progress').textContent = progress;
             card.track.setAttribute('aria-label', (player ? 'Player' : 'Weapon') + ' progress to level ' + (level + 1));
             card.track.setAttribute('aria-valuenow', String(percent)); card.fill.style.transform = 'scaleX(' + percent / 100 + ')';
             card.facts.replaceChildren();

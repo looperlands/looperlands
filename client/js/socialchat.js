@@ -32,7 +32,12 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
             this.pending = new Map();
             this.avatarSources = new Map();
             this.connected = false;
-            this.showPeople = window.innerWidth > 780;
+            this.compact = window.matchMedia('(max-width: 1000px), (max-height: 540px)');
+            this.showPeople = !this.compact.matches;
+            this.compact.addEventListener('change', () => {
+                this.showPeople = !this.compact.matches;
+                this.renderPeopleVisibility();
+            });
             this.hudMode = 'hidden';
             this.overlayMessages = [];
             try {
@@ -46,7 +51,8 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
         node(id) { return document.getElementById(id); }
         channelKey() { return this.tab === 'direct' ? 'direct:' + this.target : this.tab; }
         isOpen() { return this.panel.classList.contains('active'); }
-        isReading(channel) { return this.isOpen() && !document.hidden && channel === this.channelKey(); }
+        rosterCoversChat() { return this.showPeople && this.compact.matches; }
+        isReading(channel) { return this.isOpen() && !this.rosterCoversChat() && !document.hidden && channel === this.channelKey(); }
 
         bind() {
             this.panel.querySelectorAll('[data-chat-tab]').forEach(button => button.addEventListener('click', () => {
@@ -56,8 +62,8 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
                 this.scope = button.dataset.chatScope; this.renderRoster();
             }));
             this.node('chat-player-search').addEventListener('input', () => this.renderRoster());
-            this.node('chat-players-toggle').addEventListener('click', () => { this.showPeople = !this.showPeople; this.renderPeopleVisibility(); });
-            this.node('chat-players-close').addEventListener('click', () => { this.showPeople = false; this.renderPeopleVisibility(); this.node('chat-players-toggle').focus(); });
+            this.node('chat-players-toggle').addEventListener('click', () => this.showPeople ? this.closeRoster() : this.openRoster());
+            this.node('chat-players-close').addEventListener('click', () => this.closeRoster());
             this.node('chat-minimize').addEventListener('click', () => { this.setHudMode('hidden'); this.app.hideChat(); });
             this.node('chat-overlay').addEventListener('click', () => { this.setHudMode('compact'); this.app.hideChat(); });
             // Keep overlay controls from reaching the map's click-to-move handler.
@@ -76,8 +82,33 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
         }
 
         saveDraft() { this.drafts.set(this.channelKey(), this.node('chatinput').value); }
-        open() { this.renderHud(); this.markRead(); this.renderBadges(); if (this.connected) this.app.game.client.syncChat(); }
-        close() { this.saveDraft(); this.closeProfile(); this.renderHud(); }
+        openRoster() {
+            this.showPeople = true;
+            this.renderPeopleVisibility();
+            this.node('chat-player-search').focus();
+        }
+
+        closeRoster() {
+            this.showPeople = false;
+            this.renderPeopleVisibility();
+            this.renderBadges();
+            this.node('chat-players-toggle').focus();
+        }
+
+        open() {
+            this.renderBadges();
+            if (this.connected) this.app.game.client.syncChat();
+        }
+
+        close() {
+            this.saveDraft();
+            this.closeProfile();
+            if (this.rosterCoversChat()) {
+                this.showPeople = false;
+                this.renderPeopleVisibility();
+            }
+            this.renderHud();
+        }
 
         openFromOverlay(event) {
             event.preventDefault();
@@ -264,7 +295,8 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
 
         startDirect(player) {
             this.saveDraft(); this.tab = 'direct'; this.target = key(player.id);
-            this.closeProfile(); if (window.innerWidth <= 780) this.showPeople = false;
+            this.closeProfile();
+            if (this.compact.matches) this.showPeople = false;
             this.clearError(); this.markRead(); this.render(); this.node('chatinput').focus();
         }
 

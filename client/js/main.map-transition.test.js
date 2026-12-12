@@ -32,6 +32,8 @@ async function setup() {
     const window = {addEventListener: jest.fn(), location: {search: ''},
         visualViewport: {addEventListener: jest.fn()}};
     const startUpdates = jest.fn();
+    const FieldMenu = jest.fn();
+    const MenuNavigation = jest.fn();
     const KeyBoardHandler = jest.fn();
     const TouchListener = jest.fn();
     const GamePadListener = jest.fn();
@@ -42,7 +44,7 @@ async function setup() {
         require: (names, callback) => callback(function Game() {return game;}),
         define: (names, factory) => factory($, function App() {return app;}, function ClientUpdates() {
             return {loadSession: () => Promise.resolve(), start: startUpdates};
-        }),
+        }, FieldMenu, MenuNavigation),
     });
     await Promise.resolve();
     return {started, game, app, window, resizeBindings, KeyBoardHandler, TouchListener, GamePadListener, startUpdates};
@@ -52,6 +54,8 @@ test('another map welcome updates the socket and icons without duplicating input
     const {started, game, app, KeyBoardHandler, TouchListener, GamePadListener, startUpdates} = await setup();
     expect(typeof started).toBe('function');
     started();
+    const menu = app.fieldMenu;
+    const navigation = app.menuNavigation;
     const keyboard = game.keyboardHandler;
     const touch = game.touchListener;
     const gamepad = game.gamepadListener;
@@ -62,6 +66,8 @@ test('another map welcome updates the socket and icons without duplicating input
     expect(KeyBoardHandler).toHaveBeenCalledTimes(1);
     expect(TouchListener).toHaveBeenCalledTimes(1);
     expect(GamePadListener).toHaveBeenCalledTimes(1);
+    expect(app.fieldMenu).toBe(menu);
+    expect(app.menuNavigation).toBe(navigation);
     expect(game.keyboardHandler).toBe(keyboard);
     expect(game.touchListener).toBe(touch);
     expect(game.gamepadListener).toBe(gamepad);
