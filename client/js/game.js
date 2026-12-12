@@ -1,11 +1,11 @@
 define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animation', 'sprite', 'tile',
         'warrior', 'gameclient', 'audio', 'updater', 'transition', 'combatfeedback', 'toolimpactfeedback',
         'item', 'mob', 'npc', 'player', 'character', 'chest', 'mobs', 'exceptions', 'fieldeffect', 'config', 'float', 'projectile', 'tileactions',
-        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'taiko-band', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', 'cabinet-audio', 'bowling-spectator', '../../shared/js/tilevisibility', 'skipping-stone', '../../shared/js/gametypes', '../../shared/js/altnames'],
+        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'taiko-band', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', 'cabinet-audio', 'bowling-spectator', '../../shared/js/tilevisibility', 'skipping-stone', 'midway', '../../shared/js/gametypes', '../../shared/js/altnames'],
 
     function (FootstepFeedback, InfoManager, BubbleManager, Renderer, Mapx, Animation, Sprite, AnimatedTile,
               Warrior, GameClient, AudioManager, Updater, Transition, CombatFeedback, ToolImpactFeedback,
-              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, TaikoBand, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, BowlingSpectator, TileVisibility, SkippingStone) {
+              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, TaikoBand, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, BowlingSpectator, TileVisibility, SkippingStone, Midway) {
         const mainFish = [
             'pennyfin', 'lilyperch', 'millpondkoi', 'bottlefin',
             'brookdarter', 'copperbarbel', 'glasspike',
@@ -6343,6 +6343,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.band = null;
                 this.pinballRoomAudio?.close();
                 this.pinballRoomAudio = null;
+                this.midway?.destroy();
+                this.midway = null;
                 this.turtleSurfer = null;
                 this.beachWaves?.close();
                 this.beachWaves = null;
@@ -6379,7 +6381,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     const piano = Object.values(map.triggers || {}).find(t => t.minigame === 'piano');
                     if (piano) self.piano = new NexusPiano(self, piano);
                     if (mapId === TaikoBand.mapId) self.band = new TaikoBand(self);
-                    if (mapId === 'duckville') self.pinballRoomAudio = new PinballRoomAudio(self);
+                    if (mapId === 'duckville') {
+                        self.pinballRoomAudio = new PinballRoomAudio(self);
+                        self.midway = new Midway(self);
+                    }
                     const berth = Object.values(map.triggers || {}).find(t => t.minigame === 'turtlesurfer');
                     if (berth) self.turtleSurfer = new TurtleSurfer(self, berth);
                     const board = Object.values(map.triggers || {}).find(t => t.minigame === 'darts');
@@ -7355,6 +7360,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         const prompt = $("#minigameprompt");
                         if (prompt.hasClass('active')) this.positionMinigamePrompt(prompt, trigger.promptAnchor);
                     }
+                    this.midway?.update();
                     this.renderer.renderFrame();
                     if (!this.growthWorldReported) {
                         this.growthWorldReported = true;
@@ -8623,6 +8629,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                     self.client.pianoEvent = event => self.piano?.receive(event);
                     self.client.bandEvent = event => self.band?.receive(event);
+                    self.client.midway = (...packet) => self.midway?.receive(...packet);
                     self.client.pinballCue = (id, type, note) => self.pinballRoomAudio?.receive(id, type, note);
                     self.client.onSound(self.handleSound);
                     self.client.onMusic(self.handleMusic);
@@ -8639,6 +8646,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         self.piano?.quiet();
                         self.band?.quiet();
                         self.pinballRoomAudio?.close();
+                        self.midway?.clear();
                         self.beachWaves?.close();
                         self.penguinCrossing?.close({rearm: false});
                         self.app.fishingCatch?.clear();
@@ -10328,7 +10336,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         });
                         const titles = {luckyfunkz: 'Lucky Funkz', turtlesurfer: 'Turtle Surfer', spaceowls: 'Space Owls', ufochase: 'Duckville UFO Chase', penguinglide: 'Penguin Glide', pocketpool: 'Pocket Pool', piano: 'Nexus Grand', band: 'Taiko Live', bowling: 'Nexus Bowling', chess: 'Nexus Chess', darts: 'Nexus Darts',
                             'pinball.dragonforge': 'Dragonforge', 'pinball.lunaria-orbit': 'Lunaria Orbit', 'pinball.nexus-undertow': 'Nexus Undertow'};
-                        prompt.attr('title', 'Play ' + (titles[trigger.minigame] || 'minigame'))
+                        prompt.attr('title', 'Play ' + (titles[trigger.minigame] || self.midway?.name(trigger.minigame) || 'minigame'))
                             .addClass('active').one('click', launch);
                     }
 

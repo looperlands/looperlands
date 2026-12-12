@@ -11,6 +11,9 @@ Each board ranks one all-time personal best per Looper across worlds and cabinet
 | `piano.song-<index>-v1` | Best completed performance per Nexus Grand arrangement | Server-scored lane timing, holds and streaks |
 | `darts.nexus-nine` | Points on a completed nine-dart card at the Nexus Arcade board, up to 501 | Server-scored from the horizontal and vertical lock times |
 | `bowling.tenpin-solo-v1` | Best completed solo ten-frame game, including tenth-frame bonus balls, up to 300. Head-to-head does not rank. | Server-simulated rolls and pinfall |
+| `skeeball.nexus` | Points from nine Skee-Ball rolls, including jackpot cups | Server replay |
+| `crossing.nexus` | Rush Crossing progress, collected tickets and time bonuses across three lives | Server replay |
+| `duckshot.nexus` | Duck Snap photo accuracy, streaks and golden ducks across three flights | Server replay |
 | `ufochase.classic` | Highest points when clearing the arena or losing the last life. All three lives share one playthrough. | Client-reported |
 | `spaceowls.classic` | Highest points in one completed playthrough | Client-reported |
 | `penguinglide.fewest-moves` | Fewest moves in the solved paths of all 13 mazes. Undo and maze restarts discard the superseded path. | Client-reported |
@@ -55,6 +58,22 @@ Deploy the companion `looperlands-platform` migration `Version20261201120000` an
 - `GET /api/game/minigame-highscores/{boardId}?nftId=…` returns `{entries, personalBest}`. Each entry contains `rank`, `name`, `value` and `isMe`. The world server adds the display metadata.
 
 Mapmaker saves scores in its local platform state. The Space Owls world preview has a temporary score store for its fixture session.
+
+## Ranked Midway rounds
+
+Skee-Ball, Rush Crossing and Duck Snap share a replay format. Start on the
+game’s trigger in Duckville. The Duck Snap cabinet and Butterfly Grove Garden
+dock use one board. The world server issues a run ID and random seed for the
+authenticated Looper. The client sends `{replay: {version: 1, ticks, inputs}}`
+at the end of the round. Each input is a pair of the zero-based tick and an
+action array. The server checks chronological order, a limit of four actions
+per tick, each game's input and duration bounds, and elapsed time.
+
+The world server runs the [shared rules](../shared/js/midway.js) at 30 ticks
+per second and records the computed score only when the replay ends exactly
+on the final tick. A retry must reuse the same inputs and run ID. Spectator
+messages never submit scores. These three boards track personal bests and
+global rankings without awarding Daily Points.
 
 ## Verified Pinball scores and five-point world-record bonus
 

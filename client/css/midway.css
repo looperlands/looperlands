@@ -1,0 +1,103 @@
+.midway-game {
+    --ink: #100e27;
+    --cream: #fff3cc;
+    box-sizing: content-box;
+    padding: 0;
+    width: min(94dvw, (100dvh - 76px) * var(--ratio), 1000px);
+    max-width: none;
+    max-height: none;
+    margin: auto;
+    border: 3px solid var(--ink);
+    box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px var(--ink), 0 12px 0 4px #07062188;
+    background: var(--ink);
+    color: var(--cream);
+    font: 18px/1.2 GraphicPixel, monospace;
+    user-select: none;
+    text-align: center;
+    touch-action: none;
+}
+.midway-game::backdrop {background: #09051abc;}
+.midway-game [hidden] {display: none;}
+.midway-game header, .midway-game nav {display:flex; align-items:center; gap:10px; justify-content:center;}
+.midway-game header {padding: 5px 5px 5px 12px; background: #231939; border-bottom: 3px solid var(--ink);}
+.midway-game h2 {margin: 0 auto 0 0; color: var(--accent); font: inherit; text-transform: uppercase; text-align:left;}
+.midway-game header strong {font: bold 22px/1 monospace; color:#ffc75a; letter-spacing: 1px;}
+.midway-game header span {font-size: 15px;}
+.midway-game .midway-stage {position:relative;}
+.midway-game canvas {
+    position: static;
+    width: 100%;
+    height: auto;
+    display: block;
+    touch-action: none;
+    outline: none;
+    image-rendering: pixelated;
+}
+.midway-game[data-game="duckshot.nexus"].playing canvas {cursor: none;}
+.midway-game section {
+    position:absolute;
+    left:50%;
+    top:50%;
+    transform: translate(-50%, -50%);
+    width:min(84%, 390px);
+    box-sizing:border-box;
+    background:#1b152ff5;
+    color: var(--cream);
+    border:3px solid var(--ink);
+    box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px var(--ink), 0 9px 0 4px #0f092786;
+    padding: 20px;
+}
+.midway-game h3 {font: bold 30px/1.1 GraphicPixel, monospace; margin:0 0 10px; color: var(--accent);}
+.midway-game p {margin: 0 0 12px; font: inherit;}
+.midway-game p[role="status"] {color:#dcceed; font-size:16px;}
+.midway-game button {
+    background:#473662;
+    color: var(--cream);
+    font: inherit;
+    border:2px solid var(--ink);
+    padding: 8px 14px;
+    box-shadow: inset 0 2px #ffffff42, inset 0 -3px #0004, 0 2px var(--ink);
+    cursor: pointer;
+}
+.midway-game [data-action="play"] {color:var(--ink); background:var(--accent);}
+.midway-game [data-action="exit"] {padding:0; width:34px; min-width:34px; height:32px; font: bold 20px/1 monospace;}
+.midway-game button:disabled {opacity:.6; cursor:wait;}
+.midway-game button:hover:not(:disabled) {filter:brightness(1.2);}
+.midway-game button:focus-visible {outline: 2px solid var(--cream); outline-offset: 1px;}
+.midway-game button:active:not(:disabled) {transform:translateY(2px);}
+.midway-game.on-floor {
+    position:fixed;
+    inset:auto;
+    padding:0;
+    margin:0;
+    overflow:visible;
+    background:transparent;
+    border:0;
+    box-shadow:none;
+}
+.midway-game.on-floor::backdrop {background:transparent;}
+.midway-game.on-floor header {
+    position:absolute;
+    bottom:calc(100% + 5px);
+    left:50%;
+    transform:translateX(-50%);
+    box-shadow: 0 0 0 2px var(--accent), 0 0 0 5px var(--ink);
+    min-width:min(320px, 94dvw);
+    width:100%;
+    box-sizing:border-box;
+}
+.midway-game.on-floor canvas {opacity:0;}
+@media (max-width: 580px), (max-height: 480px) {
+    .midway-game {font-size:15px;}
+    .midway-game header {padding:2px 3px; gap:6px;}
+    .midway-game header span {font-size:13px;}
+    .midway-game header strong {font-size:17px;}
+    .midway-game section {width:min(94%, 360px); padding:9px;}
+    .midway-game h3 {font-size:21px; margin-bottom:5px;}
+    .midway-game p, .midway-game p[role="status"] {font-size:14px; margin-bottom:6px;}
+    .midway-game nav button {padding:6px 9px;}
+}
+@media (max-height: 350px) {
+    .midway-game.on-floor header {bottom:100%; padding:0 3px;}
+    .midway-game.on-floor [data-action="exit"] {height:28px;}
+}

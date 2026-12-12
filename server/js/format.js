@@ -10,6 +10,7 @@ var _ = require('underscore'),
             this.formats[Types.Messages.BOWLING] = ['s', 'n', 'n', 'n', 'n'];
             this.formats[Types.Messages.PIANO] = ['s', 'n'];
             this.formats[Types.Messages.BAND] = ['s', 'n', 'n'];
+            this.formats[Types.Messages.MIDWAY] = ['n', 'n', 'n', 'a'];
             this.formats[Types.Messages.PINBALL_CUE] = ['n', 's', 'n'];
             this.formats[Types.Messages.TURTLE_SURF] = ['s'];
             this.formats[Types.Messages.DARTS] = ['s'];
@@ -67,6 +68,9 @@ var _ = require('underscore'),
                         return false;
                     }
                     if(format[i] === 's' && !_.isString(message[i])) {
+                        return false;
+                    }
+                    if(format[i] === 'a' && !Array.isArray(message[i])) {
                         return false;
                     }
                     if(format[i] === 'b' && !_.isBoolean(message[i])) {

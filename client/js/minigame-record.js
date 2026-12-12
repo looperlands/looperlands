@@ -10,6 +10,9 @@
         ['pocketpool.solo','Pocket Pool · Solo'],
         ['pocketpool.cpu','Pocket Pool · vs CPU'],
         ['pocketpool.duel','Pocket Pool · Two players'],
+        ['skeeball.nexus','Skee-Ball'],
+        ['crossing.nexus','Rush Crossing'],
+        ['duckshot.nexus','Duck Snap'],
         ['pinball.dragonforge','Dragonforge'],
         ['pinball.lunaria-orbit','Lunaria Orbit'],
         ['pinball.nexus-undertow','Nexus Undertow']

@@ -105,6 +105,16 @@
         }
     }
 
+    async function startSeededRun(boardId, body) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 3500);
+        try {
+            return await request(endpoint(boardId) + '/runs', 'POST', body, controller.signal);
+        } finally {
+            clearTimeout(timeout);
+        }
+    }
+
     window.LooperHighscores = {
         open,
         close(boardId) {
@@ -115,15 +125,9 @@
         },
         finishPinballRun: finishReplay,
         finishUfoRun: finishReplay,
-        async startUfoRun(boardId, version) {
-            const controller = new AbortController();
-            const timeout = setTimeout(() => controller.abort(), 3500);
-            try {
-                return await request(endpoint(boardId) + '/runs', 'POST', {ufoReplay:version}, controller.signal);
-            } finally {
-                clearTimeout(timeout);
-            }
-        },
+        startUfoRun: (boardId, version) => startSeededRun(boardId, {ufoReplay: version}),
+        startMidwayRun: boardId => startSeededRun(boardId),
+        finishMidwayRun: finishReplay,
         async finishRun(boardId, runId, value) {
             return request(endpoint(boardId) + '/runs/' + encodeURIComponent(runId), 'PUT', {value});
         }
