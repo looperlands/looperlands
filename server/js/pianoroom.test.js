@@ -251,7 +251,7 @@ test('the first score clock calibration is bounded and does not change on later 
     expect(room.ranked.delay).toBe(175);
 });
 
-test.each([6,22])('the three validated difficulties for track %i write to one board', async track => {
+test.each([6,22,25,26])('the three validated difficulties for track %i write to one board', async track => {
     const {a, b, room, command, advance} = fixture();
     a.nftId = 'pianist';
     const platform = Object.create(LooperLandsPlatformClient.prototype);
@@ -289,7 +289,7 @@ test.each([6,22])('the three validated difficulties for track %i write to one bo
     expect(put).toHaveBeenCalledTimes(3);
 });
 
-test('ranked variants cannot be selected for an arrangement outside the Originals tab', () => {
+test('ranked variants cannot be selected for a legacy arrangement without opt-in', () => {
     const {room, a, command} = fixture();
     a.nftId = 'pianist';
     const platform = {recordMinigameScore: jest.fn()};
