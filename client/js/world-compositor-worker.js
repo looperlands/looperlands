@@ -7,6 +7,7 @@
     uniform sampler2D world, labels, overhead, lighting;
     uniform bool showLabels;
     uniform float night, sunlight;
+    const vec3 moonlight = vec3(.022, .036, .064);
     uniform ivec2 outputSize;
     out vec4 pixel;
     ${shader ? 'uniform vec4 effectData;' + shader : ''}
@@ -30,7 +31,7 @@
         float intensity = max(illumination.r, illumination.g);
         float unlit = smoothstep(.02, .17, intensity) * (1.0 - smoothstep(.30, .88, intensity));
         float moon = night * unlit * smoothstep(.01, .38, value);
-        vec3 reflected = vec3(.034, .065, .142) * moon;
+        vec3 reflected = moonlight * moon;
         return vec4(clamp(rgb * illumination + reflected, 0.0, 1.0) * art.a, art.a);
     }
 
@@ -50,7 +51,7 @@
         // crisp and the highlight is occluded by both text and overhead scenery.
         vec3 above = texelFetch(world, max(ivec2(0), p - ivec2(0, 1)), 0).rgb;
         float edge = smoothstep(.16, .43, dot(ground.rgb - above, vec3(.24, .65, .11)));
-        vec3 sky = vec3(.16, .11, .047) * sunlight + vec3(.03, .065, .13) * night;
+        vec3 sky = vec3(.16, .11, .047) * sunlight + moonlight * night;
         base.rgb += edge * sky * max(vec3(0.0), base.a - base.rgb) * smoothstep(.03, .2, factor.g);
         ${shader ? 'base.rgb += clamp(emission, 0.0, 1.0) * (base.a - base.rgb);' : ''}
         if (showLabels) {
