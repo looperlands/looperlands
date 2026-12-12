@@ -9,11 +9,22 @@
     ];
     const jackpotOrder = [0, 1, 2, 3, 4, 0, 1, 2, 3];
     const balls = jackpotOrder.length;
-    const aimLimit = 15 * 30;
+    const aimLimit = 10 * 30;
+    const center = 104, spread = 58;
+    const overfill = 17, jackpotRadius = 5;
+    const aimSweep = ball => 27 - ball;
+    const powerSweep = ball => 39 - ball;
     const approach = 7, celebration = 24;
-    const maxTicks = balls * (aimLimit + approach + 18 + 14 + celebration);
+    const maxTicks = balls * (aimLimit + powerSweep(1) + approach + 18 + 14 + celebration);
     const maxInputs = 128;
     const maxScore = jackpotOrder.reduce((total, index) => total + cups[index].points + 100, 0);
+
+    // Alternate starting rails so pressing immediately never locks the center.
+    function aimX(ball, age) {
+        const sweep = aimSweep(ball);
+        const offset = sweep - Math.abs(age % (4 * sweep) - 2 * sweep);
+        return center + Math.round(offset * spread / sweep) * (ball % 2 ? 1 : -1);
+    }
 
     // Everyone gets the same opportunities, with a different order each game.
     function create(seed) {
@@ -25,7 +36,7 @@
         }
         return {
             tick: 0, score: 0, over: false, jackpots, ball: 1, phase: 'aim', age: 0,
-            x: 104, y: 126, held: 0, flight: 0, roll: 0, award: 0, bonus: false, timedOut: false
+            x: aimX(1, 0), y: 126, held: 0, flight: 0, roll: 0, award: 0, bonus: false, timedOut: false
         };
     }
 
@@ -35,12 +46,15 @@
 
     // The lower two bands catch rolls which miss the small cups.
     function result({x, y, jackpots, ball}) {
-        const cup = cups.findIndex(target => (target.x - x) ** 2 + (target.y - y) ** 2 <= 9 ** 2);
-        if (cup !== -1) {
-            const bonus = jackpots[ball - 1] === cup;
-            return {award: cups[cup].points + (bonus ? 100 : 0), bonus};
+        if (y < overfill) return {award: 0};
+        for (const [index, cup] of cups.entries()) {
+            const distanceSquared = (cup.x - x) ** 2 + (cup.y - y) ** 2;
+            const radius = cup.points === 100 ? 7 : 8;
+            if (distanceSquared > radius ** 2) continue;
+            const bonus = jackpots[ball - 1] === index && distanceSquared <= jackpotRadius ** 2;
+            return {award: cup.points + (bonus ? 100 : 0), bonus};
         }
-        const dx = x - 104;
+        const dx = x - center;
         if ((dx / 35) ** 2 + ((y - 56) / 43) ** 2 <= 1) return {award: 20};
         if ((dx / 55) ** 2 + ((y - 64) / 56) ** 2 <= 1) return {award: 10};
         return {award: 0};
@@ -74,7 +88,7 @@
         state.phase = 'aim';
         state.age = state.held = state.award = 0;
         state.timedOut = state.bonus = false;
-        state.x = 104;
+        state.x = aimX(state.ball, 0);
         state.y = 126;
     }
 
@@ -90,17 +104,17 @@
             }
         }
         state.age++;
-        if (state.age >= aimLimit) {
+        if (state.phase === 'power') {
+            // A last-second lock still gets a full charge. Holding past red
+            // sends the ball over the cups instead of cycling the meter.
+            const sweep = powerSweep(state.ball);
+            state.y = 126 - Math.round(++state.held * 117 / sweep);
+            if (state.held >= sweep) launch(state, cues);
+        } else if (state.age >= aimLimit) {
             state.timedOut = true;
             score(state, cues);
-        } else if (state.phase === 'aim') {
-            const sweep = 32 - state.ball;
-            const offset = sweep - Math.abs((state.age + sweep) % (4 * sweep) - 2 * sweep);
-            state.x = 104 + Math.round(offset * 58 / sweep) * (state.ball % 2 ? 1 : -1);
         } else {
-            const sweep = 46 - state.ball;
-            const power = sweep - Math.abs(++state.held % (2 * sweep) - sweep);
-            state.y = 126 - Math.round(power * 117 / sweep);
+            state.x = aimX(state.ball, state.age);
         }
     }
 
@@ -121,5 +135,5 @@
         return cues;
     }
 
-    return {create, step, validInput, maxTicks, maxInputs, maxScore, cups, balls, approach, aimLimit, celebration};
+    return {create, step, validInput, maxTicks, maxInputs, maxScore, cups, balls, approach, aimLimit, celebration, overfill};
 });

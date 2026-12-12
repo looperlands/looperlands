@@ -351,7 +351,7 @@ test('verified UFO replay traverses the real local ledger and credits rival take
 });
 
 const openingMoves = {
-    'skeeball.nexus': () => [[0, [1]], [38, [0]]],
+    'skeeball.nexus': () => [[26, [1]], [58, [0]]],
     'crossing.nexus': () => [[0, [0]], [70, [0]]],
     'duckshot.nexus': ({ducks}) => [[0, [0, ducks[0].x, ducks[0].y]]]
 };

@@ -67,9 +67,50 @@ test('release without a hold, double presses and taps cannot create extra rolls'
     expect(rules.validInput([0])).toBe(true);
 });
 
-test('an unattended or stuck hold expires without points', () => {
-    const state = rules.create(3);
+test('a rim hit on the sparkling cup pays the cup but misses the jackpot', () => {
+    const state = rules.create(0);
+    const cup = rules.cups[state.jackpots[0]];
+    // Lock just inside the rim and release level with the target.
+    advance(state, () => state.x >= cup.x - 5);
     rules.step(state, [[1]]);
+    advance(state, () => state.y <= cup.y);
+    rules.step(state, [[0]]);
+    advance(state, () => state.phase === 'result');
+    expect(state).toMatchObject({bonus: false, award: cup.points});
+});
+
+test('aim alternates rails and both sweeps get quicker on later balls', () => {
+    const state = rules.create(0);
+    let previousAim = Infinity, previousPower = Infinity;
+    for (let ball = 1; ball <= rules.balls; ball++) {
+        expect(Math.sign(state.x - 104)).toBe(ball % 2 ? -1 : 1);
+        advance(state, () => state.x === 104);
+        expect(state.age).toBeLessThan(previousAim);
+        previousAim = state.age;
+        rules.step(state, [[1]]);
+        advance(state, () => state.phase === 'rolling');
+        expect(state.held).toBeLessThan(previousPower);
+        previousPower = state.held;
+        expect(state.y).toBeLessThan(rules.overfill);
+        advance(state, () => state.over || state.ball > ball);
+        expect(state.score).toBe(0);
+    }
+});
+
+test('a last-tick lock still gets a full charge before it overshoots', () => {
+    const state = rules.create(3);
+    advance(state, () => state.age === rules.aimLimit - 1);
+    rules.step(state, [[1]]);
+    advance(state, () => state.y <= 30);
+    expect(state.phase).toBe('power');
+    expect(view.status(state)).not.toContain('0s');
+    rules.step(state, [[0]]);
+    advance(state, () => state.phase === 'result');
+    expect(state.timedOut).toBe(false);
+});
+
+test('unattended aim expires without points', () => {
+    const state = rules.create(3);
     advance(state, () => state.age === rules.aimLimit - 1);
     expect(view.status(state)).toContain('1s');
     expect(rules.step(state, [])).toEqual(['miss']);
@@ -81,8 +122,8 @@ test('cabinet and spectator draws use the same live avatar and leave replay stat
     const state = rules.create(0);
     const ctx = {drawImage: jest.fn(), fillRect: jest.fn(), save: jest.fn(), restore: jest.fn()};
     const helpers = {image: name => name, avatar: jest.fn(), reduced: false, spectator: false};
-    for (const tick of [0, 1, 2, 12, 20, 32, 38, 40, 48, 57, 64, 68, 80]) {
-        while (state.tick < tick) rules.step(state, state.tick === 0 ? [[1]] : state.tick === 38 ? [[0]] : []);
+    for (const tick of [0, 1, 2, 12, 20, 32, 38, 40, 43, 48, 57, 64, 68, 80]) {
+        while (state.tick < tick) rules.step(state, state.tick === 8 ? [[1]] : state.tick === 40 ? [[0]] : []);
         const before = {...state};
         view.draw(ctx, state, helpers);
         view.draw(ctx, state, {...helpers, spectator: true, reduced: true});

@@ -1,5 +1,5 @@
 define(['../../shared/js/midway-skeeball', 'midway-pixels'], function (
-    {cups, balls, approach, aimLimit, celebration}, {led, star}
+    {cups, balls, approach, aimLimit, celebration, overfill}, {led, star}
 ) {
     const ink = '#100e28', ivory = '#fff7cd', mint = '#95f7de', gold = '#ffb351', red = '#f34c72';
     const width = 208, height = 240;
@@ -79,7 +79,8 @@ define(['../../shared/js/midway-skeeball', 'midway-pixels'], function (
                 ctx.fillRect(edge - 5, 7, 11, 122);
                 for (let j = 0; j < 29; j++) {
                     const row = 123 - j * 4;
-                    ctx.fillStyle = row < y ? '#43255b' : row < 20 ? red : row < 45 ? gold : mint;
+                    ctx.fillStyle = row < overfill ? (row < y ? '#8f2b51' : red) :
+                        row < y ? '#43255b' : row < 45 ? gold : mint;
                     ctx.fillRect(edge - 3, row, 7, 3);
                 }
                 ctx.fillStyle = ivory;
@@ -96,7 +97,7 @@ define(['../../shared/js/midway-skeeball', 'midway-pixels'], function (
             }
         }
         star(ctx, x, y, 3, ink);
-        star(ctx, x, y, 2, charging ? ivory : mint);
+        star(ctx, x, y, 2, y < overfill ? red : charging ? ivory : mint);
     }
 
     function sphere(ctx, strip, x, y, size, frame, lift = 0) {
@@ -154,7 +155,7 @@ define(['../../shared/js/midway-skeeball', 'midway-pixels'], function (
 
     function status(state) {
         const ball = 'BALL ' + state.ball + '/' + balls;
-        if (state.phase === 'rolling' || state.phase === 'result') return ball;
+        if (state.phase !== 'aim') return ball;
         const remaining = Math.ceil((aimLimit - state.age) / 30);
         return remaining <= 5 ? ball + ' · ' + remaining + 's' : ball;
     }
@@ -168,7 +169,8 @@ define(['../../shared/js/midway-skeeball', 'midway-pixels'], function (
         if (state.phase !== 'result') jackpot(ctx, state, atlas, helpers.reduced);
         delivery(ctx, state, helpers);
         if (state.phase === 'result') feedback(ctx, state, helpers, atlas);
-        const result = state.timedOut ? 'TIME UP' : state.award ? (state.bonus ? 'JACKPOT ' : '') + '+' + state.award : 'MISS';
+        const result = state.timedOut ? 'TIME UP' : state.y < overfill ? 'TOO STRONG' :
+            state.award ? (state.bonus ? 'JACKPOT ' : '') + '+' + state.award : 'MISS';
         const prompt = {aim: 'HOLD TO LOCK AIM', power: 'RELEASE TO ROLL', rolling: 'ROLLING', result};
         const action = helpers.spectator && (state.phase === 'aim' || state.phase === 'power')
             ? 'BALL ' + state.ball + '/' + balls : prompt[state.phase];
@@ -178,7 +180,7 @@ define(['../../shared/js/midway-skeeball', 'midway-pixels'], function (
 
     return {
         width, height, input, draw, status, accent: mint,
-        objective: 'Roll nine balls. The sparkling cup pays 100 extra points.',
-        controls: 'Hold Space or press the lane to lock aim. Release when the marker reaches your target.'
+        objective: 'Nine balls. Hit the center of the sparkling cup for 100 extra points.',
+        controls: 'Hold Space or press the lane to lock aim. Release at cup height. Power rises once. Red means too strong!'
     };
 });

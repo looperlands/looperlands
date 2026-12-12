@@ -73,7 +73,7 @@ Use the local preview server described above. Open each link in a separate tab f
 
 | Entrance | Controls |
 | --- | --- |
-| [Skee-Ball](http://127.0.0.1:8088/skeeball) | Hold Space or press the lane to lock the angle. Release to roll. The sparkling cup adds 100 points. |
+| [Skee-Ball](http://127.0.0.1:8088/skeeball) | Hold Space or press the lane to lock the angle. Release at cup height before the meter reaches red. Both sweeps speed up across nine rolls. Hit the center of the sparkling cup for 100 extra points. |
 | [Rush Crossing](http://127.0.0.1:8088/crossing) | Use the arrow keys, WASD, swipes or taps to hop. Dodge cars, collect tickets and time your ride on the rafts. |
 | [Duck Snap](http://127.0.0.1:8088/duck-snap) or [garden dock](http://127.0.0.1:8088/duck-snap/dock) | Click or tap a duck, or aim with the arrow keys and press Space. Centered photos and streaks increase your score. |
 
