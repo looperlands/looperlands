@@ -102,7 +102,7 @@ define(['sprites'], function (metadata) {
                     if (current.get(element) !== request) return false;
                     const backgroundImage = 'url("' + new URL(image.url, document.baseURI).href + '")';
                     if (options.slot) {
-                        // A square virtual crop centers the full weapon in the
+                        // A square virtual crop centers the full sprite in the
                         // responsive HUD slot without changing its click target.
                         const side = Math.max(image.width, image.height);
                         const x = image.x - (side - image.width) / 2, y = image.y - (side - image.height) / 2;

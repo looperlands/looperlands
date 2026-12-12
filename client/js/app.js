@@ -830,16 +830,9 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                     }
                 },
                 weapon = this.game.player.getWeaponName(),
-                armor = this.game.player.getSpriteName(),
                 weaponPath = getIconPath(weapon);
 
-            let armorPath;
-            if (this.game.player.dynamicArmorNFTData !== undefined) {
-                const { tokenHash } = this.game.player.dynamicArmorNFTData;
-                armorPath = `https://looperlands.sfo3.digitaloceanspaces.com/assets/looper/3/${tokenHash}.png`;
-            } else {
-                armorPath = 'img/3/' + armor + '.png';
-            }
+            CardArtwork.render(document.getElementById('armor'), CardArtwork.sources(this.game, this, 'avatar'), null, {slot: true});
 
             const weaponElement = document.getElementById('weapon'), iconRequest = {};
             this.equipmentIconRequest = iconRequest; CardArtwork.cancel(weaponElement);
@@ -870,14 +863,6 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                     preloaderImg = null;
                 });
                 preloaderImg.src = weaponPath;
-            }
-
-            if (armor !== 'firefox') {
-                if (scale === 2) {
-                    $('#armor').css('background-image', 'url("' + armorPath + '")').css('object-fit', 'cover').css('background-position', '-4px -311px');
-                } else if (scale === 3) {
-                    $("#armor").css('background-image', 'url("' + armorPath + '")').css('background-position', '-8px -468px'); //was -4px -408px, but new edit uses the idle frame 1 instead of walk frame 1
-                }
             }
         },
 
