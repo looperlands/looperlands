@@ -23,6 +23,12 @@ Use the existing `registerExtension` and `setExtensionData` hooks for gameplay-s
 
 For an image-space effect, use a small pass owned by the compositor. `webgl-device-worker.js` provides full-screen passes and reusable textures. Allocate once per context, resize storage only on dimension changes, and bind all inputs on every pass. The sky and world passes share the device and use different texture bindings. Rebuild GPU handles after context restoration. Keep native pixels aligned, bound work to the viewport, and respect reduced motion, ambience and lighting preferences. Avoid reading full images back into JavaScript during play.
 
+### Moonwave demo
+
+Open [the night playtest](http://127.0.0.1:8139/parallax/play/glow?renderer=webgl2) and click **Moonwave** in the top bar. Walk while it spreads. The seal stays at the cast location, the crest refracts the scene and the light passes behind overhead art. Click again to start a new wave. Reduced motion keeps the seal still. This is a local visual preview with no gameplay or network effects.
+
+`moonwave-worker.js` shows how to add a WebGL2 material without another full-screen pass. Register a `material` with a shader and a `sample(data, view, mapId)` function. Return four finite numbers for the `effectData` uniform or nothing for an inactive effect. The first active material in registration order supplies `vec3 worldEffect(inout ivec2 pixel)`. It can move the native sampling coordinate within the world texture and returns emitted RGB before labels and overhead art. Only registered worker code supplies GLSL. The compositor caches the shader variant for the current context and keeps the standard lighting program if it fails to compile.
+
 ## Local comparison
 
 Run from the repository root with the Node version in `.nvmrc` and dependencies installed.

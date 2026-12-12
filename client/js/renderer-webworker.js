@@ -505,7 +505,7 @@ function drawWorldComposite(ctx, frame, includeUi) {
     const {width, height} = canvases.combined;
     const text = includeUi && hasLabels ? textFrameKey : null;
     const night = Math.min(1, Math.max(0, 1 - GLOBAL_LIGHT_INTENSITY));
-    if (!activeCompositor?.draw(ctx, canvases, text, night, frame.sunlight)) {
+    if (!activeCompositor?.draw(ctx, canvases, text, night, frame.sunlight, frame.material)) {
         drawCanvasLayers(ctx, includeUi, width, height);
     }
     drawWorldEffects(ctx, frame, includeUi);
@@ -725,6 +725,7 @@ function renderFrame(packet) {
     const frame = {view, scale, scene, lightOptions, clock, animationClock, atmosphere: authoredLightAt(scene, clock),
         serverTime: packet.serverTime, mapId: packet.mapId, extensions: packet.extensions, ambience: packet.ambience};
     const shadows = prepareEnvironment(frame, packet);
+    if (activeCompositor) frame.material = rendererExtensions?.material?.(frame.extensions, view, frame.mapId);
     prepareTerrain(view);
     const overlays = drawWorldLayers(packet.renderData, frame, shadows);
     presentFrame(frame, shadows, overlays, packet.player, packet.combatFeedback);

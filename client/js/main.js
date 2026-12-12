@@ -301,11 +301,26 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
                 const weather = document.getElementById('shadow-preview-weather');
                 const preset = preview.get('weather');
                 const backend = document.getElementById('renderer-preview');
+                const moonwave = document.getElementById('moonwave-preview');
+                let clearWave;
+                moonwave.onclick = event => {
+                    if (event.detail) moonwave.blur();
+                    if (!game.started || !game.player || game.renderer.inspectShadowProxies) return;
+                    const duration = 3400;
+                    game.renderer.registerExtension('moonwave-worker.js');
+                    game.renderer.setExtensionData('moonwave', {
+                        x: game.player.x + 8, y: game.player.y + 14, mapId: game.map.mapId,
+                        start: game.currentTime, duration
+                    });
+                    clearTimeout(clearWave);
+                    clearWave = setTimeout(() => game.renderer.setExtensionData('moonwave', null), duration);
+                };
                 const mode = preview.get('renderer');
                 if (mode === 'canvas' || mode === 'webgl2') game.renderer.previewEnhancedLighting = mode === 'webgl2';
                 game.renderer.worker.addEventListener('message', ({data}) => {
                     if (data.type !== 'renderBackend') return;
                     backend.hidden = false;
+                    moonwave.hidden = data.backend !== 'webgl2';
                     backend.disabled = data.unavailable;
                     backend.title = data.unavailable ? 'WebGL2 unavailable' : 'Switch between enhanced lighting and Canvas';
                     backend.textContent = data.backend === 'webgl2' ? 'WebGL2' : 'Canvas';
@@ -342,6 +357,7 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
                 game.renderer.inspectShadowProxies = proxyMode === '1';
                 const updateButton = () => {
                     toggle.textContent = game.renderer.inspectShadowProxies ? 'Show cast shadows' : 'Show shadow proxies';
+                    document.getElementById('moonwave-preview').disabled = game.renderer.inspectShadowProxies;
                 };
                 game.renderer.worker.addEventListener('message', ({data}) => {
                     if (data.type !== 'shadowProxyAtlas') return;

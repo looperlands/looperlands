@@ -1,7 +1,7 @@
 // The presentation canvas stays 2D so the same extension, photo and UI passes
 // can follow either backend, including the frame in which a GPU context is lost.
 (function (root) {
-    const fragment = `#version 300 es
+    const fragment = shader => `#version 300 es
     precision highp float;
     precision highp int;
     uniform sampler2D world, labels, overhead, lighting;
@@ -9,6 +9,7 @@
     uniform float night, sunlight;
     uniform ivec2 outputSize;
     out vec4 pixel;
+    ${shader ? 'uniform vec4 effectData;' + shader : ''}
 
     vec4 over(vec4 front, vec4 back) {
         return front + back * (1.0 - front.a);
@@ -39,6 +40,7 @@
         ivec2 screen = ivec2(gl_FragCoord.xy);
         screen.y = outputSize.y - 1 - screen.y;
         ivec2 p = screen * textureSize(world, 0) / outputSize;
+        ${shader ? 'vec3 emission = worldEffect(p);' : ''}
         vec4 light = texelFetch(lighting, p, 0);
         vec3 factor = 1.0 - light.a + light.rgb;
         vec4 ground = texelFetch(world, p, 0);
@@ -50,6 +52,7 @@
         float edge = smoothstep(.16, .43, dot(ground.rgb - above, vec3(.24, .65, .11)));
         vec3 sky = vec3(.16, .11, .047) * sunlight + vec3(.03, .065, .13) * night;
         base.rgb += edge * sky * max(vec3(0.0), base.a - base.rgb) * smoothstep(.03, .2, factor.g);
+        ${shader ? 'base.rgb += clamp(emission, 0.0, 1.0) * (base.a - base.rgb);' : ''}
         if (showLabels) {
             vec4 text = texelFetch(labels, screen, 0);
             base = over(vec4(text.rgb * factor, text.a), base);
@@ -61,15 +64,27 @@
 
     function worldPass(gl) {
         const {Pass, Texture} = root.WebGLDevice;
-        const program = new Pass(gl, fragment, ['world', 'labels', 'overhead', 'lighting'],
-            ['showLabels', 'outputSize', 'night', 'sunlight']);
+        const compile = shader => new Pass(gl, fragment(shader), ['world', 'labels', 'overhead', 'lighting'],
+            ['showLabels', 'outputSize', 'night', 'sunlight', 'effectData']);
+        const standard = compile(), variants = new Map();
         const world = new Texture(gl, 0), labels = new Texture(gl, 1);
         const overhead = new Texture(gl, 2), lighting = new Texture(gl, 3);
         let lastText;
         labels.resize(1, 1);
-        return (layers, textVersion, night, sunlight) => {
+        return (layers, textVersion, night, sunlight, material) => {
+            const shader = material?.shader;
+            if (shader && !variants.has(shader)) {
+                try {variants.set(shader, compile(shader));}
+                catch (error) {
+                    // A broken optional effect must not disable world lighting.
+                    variants.set(shader, standard);
+                    console.warn('Skipping world material', error);
+                }
+            }
+            const program = variants.get(shader) || standard;
             const {width, height} = layers.combined;
             const u = program.begin(width, height);
+            if (program !== standard) gl.uniform4fv(u.effectData, material.values);
             gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
             world.upload(layers.entities);
             if (textVersion != null && textVersion !== lastText) {
@@ -135,10 +150,10 @@
             }
         }
 
-        draw(ctx, layers, textVersion, night, sunlight) {
+        draw(ctx, layers, textVersion, night, sunlight, material) {
             if (this.failed) return false;
             try {
-                this.passes.world(layers, textVersion, night, sunlight);
+                this.passes.world(layers, textVersion, night, sunlight, material);
                 if (this.gl.isContextLost()) return false;
                 ctx.drawImage(this.canvas, 0, 0);
                 return true;
