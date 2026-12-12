@@ -76,42 +76,40 @@ define(function () {
         }
 
         render({inventory = [], special = [], items = {}, bots = []}) {
+            for (const item of inventory) this.addGear(item, 'Weapons');
+            for (const item of special) this.addGear(item, 'Tools');
             for (const [id, item] of Object.entries(items)) {
                 if (item.qty <= 0 || (Types.isResource(Number(id)) && !item.consumable)) continue;
                 this.addItem(id, item);
             }
-            for (const item of inventory) this.addGear(item, 'Weapons');
-            for (const item of special) this.addGear(item, 'Tools');
             for (const bot of bots) if (bot) this.addGear(bot, 'Companions');
-            const filters = node('div', 'bag-filters');
-            for (const name of ['All', 'Weapons', 'Tools', 'Items', 'Companions']) {
-                const count = this.entries.filter(entry => name === 'All' || entry.category === name).length;
-                const tab = button('', name + ' (' + count + ')', () => this.filter(name));
-                tab.dataset.bagFilter = name;
-                tab.textContent = name;
-                tab.disabled = !count;
-                filters.append(tab);
-            }
-            this.content.replaceChildren(filters);
             if (!this.entries.length) {
-                this.content.append(this.message('Your bag is empty.'));
+                this.content.replaceChildren(this.message('Your bag is empty.'));
                 return;
             }
 
-            this.filters = filters.children;
-            this.grid = node('div', 'bag-grid');
-            // Keep the filters under the pointer when the visible item count changes.
-            const columns = 5;
-            this.grid.style.setProperty('--columns', columns);
-            this.grid.style.setProperty('--rows', Math.min(4, Math.ceil(this.entries.length / columns)));
-            this.grid.append(...this.entries.map(entry => entry.button));
+            const sections = node('div', 'bag-sections');
+            for (const category of ['Weapons', 'Tools', 'Items', 'Companions']) {
+                const entries = this.entries.filter(entry => entry.category === category);
+                const section = node('section', 'bag-section');
+                const heading = node('h2', 'bag-heading', category);
+                heading.append(node('span', 'bag-total', entries.length));
+                const grid = node('div', 'bag-grid');
+                grid.id = 'inventory-' + category.toLowerCase();
+                grid.setAttribute('role', 'group');
+                grid.setAttribute('aria-label', category);
+                if (entries.length) grid.append(...entries.map(entry => entry.button));
+                else grid.append(node('span', 'bag-empty', 'Empty'));
+                section.append(heading, grid);
+                sections.append(section);
+            }
             this.name = node('strong', 'bag-name');
             this.details = node('span', 'bag-details');
             this.action = node('span', 'bag-action');
             this.summary = node('div', 'bag-summary');
             this.summary.setAttribute('role', 'status');
             this.summary.append(this.action, this.name, this.details);
-            this.content.append(this.grid, this.summary);
+            this.content.replaceChildren(sections, this.summary);
 
             this.consumables = new Map(this.entries.filter(entry => entry.consumable).map(entry => [entry.id, entry]));
             if (this.consumables.size) this.createSlots();
@@ -120,21 +118,11 @@ define(function () {
             note.setAttribute('role', 'note');
             this.content.append(note);
             this.app.updateWeaponAppearanceNotice();
-            this.filter('All');
-            this.selected.button.focus({preventScroll: true});
+            sections.querySelector('.item').focus({preventScroll: true});
             if (this.cooling.size) {
                 this.timer = setInterval(() => this.updateCooldowns(), 1000);
                 this.updateCooldowns();
             }
-        }
-
-        filter(category) {
-            for (const tab of this.filters) tab.setAttribute('aria-pressed', String(tab.dataset.bagFilter === category));
-            for (const entry of this.entries) entry.button.hidden = category !== 'All' && category !== entry.category;
-            this.grid.scrollTop = 0;
-            this.assigning = null;
-            this.slotNumber = null;
-            this.inspect(this.entries.find(entry => !entry.button.hidden));
         }
 
         addGear(item, category) {
@@ -154,7 +142,7 @@ define(function () {
             const action = () => companion ? this.app.summonInventoryCompanion(item) : this.app.equipInventoryItem(item);
             const entry = {id: item.nftId, name, category, details, verb: companion ? 'Call' : equipped ? 'Equipped' : 'Equip'};
             this.add(entry, gearIcon(this.app, item, category), action);
-            if (level) entry.button.append(node('span', 'bag-level', 'Lv ' + item.level));
+            if (level) entry.button.append(node('span', 'bag-level', item.level));
             if (equipped) entry.button.classList.add('equipped');
         }
 
@@ -244,7 +232,6 @@ define(function () {
                 const slot = button('slot', 'Slot ' + number, () => {
                     if (this.assigning) return this.assign(this.assigning, number);
                     // Picking a slot first never spends an item, even with a mixed input sequence.
-                    this.filter('All');
                     this.slotNumber = number;
                     this.consumables.values().next().value.button.focus();
                 });

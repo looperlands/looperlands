@@ -1,16 +1,16 @@
-/* A single bounded grid keeps the selected item and quick slots in view. */
+/* Categories stay in place while each collection scrolls independently. */
 #inventory {
     --bag-row: 50px;
     --bag-gap: 6px;
-    --bag-inset: calc(10px + 5px * var(--hud-scale, 2));
-    --bag-bottom: calc(12px + 26px * var(--hud-scale, 2));
+    --bag-inset: 24px;
+    --bag-bottom: calc(12px + 17px * var(--hud-scale, 2));
     display: none;
     position: absolute;
-    right: var(--bag-inset);
-    bottom: var(--bag-bottom);
+    inset: var(--bag-inset) 0 var(--bag-bottom);
+    margin: auto;
     box-sizing: border-box;
-    width: min(360px, 100% - 2 * var(--bag-inset));
-    max-height: calc(100% - var(--bag-bottom) - var(--bag-inset) - 12px);
+    width: min(862px, 100% - 2 * var(--bag-inset));
+    height: min(446px, 100% - var(--bag-bottom) - var(--bag-inset));
     z-index: 9999;
     flex-direction: column;
     padding: 0 12px 10px;
@@ -49,12 +49,15 @@ body.inventory #inventory { display: flex; }
 #canvasborder #inventory .close:hover { background-position: -740px -252px; }
 #canvasborder #inventory .close:active { background-position: -772px -252px; }
 #inventorycontent {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
+    flex: 1;
     min-height: 0;
-    gap: 10px;
+    gap: 8px 16px;
 }
-#inventorycontent > :not(.bag-grid) { flex-shrink: 0; }
+#inventorycontent > :is(.bag-message, .bag-retry) { grid-column: 1 / -1; }
+#inventory .bag-message { place-self: center; color: var(--field-muted); }
 #inventorycontent button {
     background: var(--field-inset);
     border: none;
@@ -64,31 +67,39 @@ body.inventory #inventory { display: flex; }
     cursor: pointer;
     text-shadow: inherit;
 }
-#inventory .bag-filters {
+#inventory .bag-sections {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    min-height: 0;
+    border-bottom: 2px solid #805044;
+}
+#inventory .bag-section {
     display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0 8px 8px;
+}
+#inventory .bag-section + .bag-section { border-left: 2px solid #805044; }
+#inventory .bag-heading {
+    display: flex;
+    align-items: center;
     justify-content: space-between;
-    font-size: 15px;
-}
-#inventory .bag-filters button {
-    background: none;
-    color: #e6cd52;
-    flex: auto;
-    min-height: 30px;
-}
-#inventory .bag-filters button + button { border-left: 1px solid #a36952; }
-#inventory .bag-filters button:disabled { color: #b9a08c; cursor: default; }
-#inventory .bag-filters button:enabled:is([aria-pressed=true], :hover),
-#inventory .bag-retry:hover {
-    background: var(--field-active);
+    padding: 0 4px 8px;
+    font: 20px/1.2 GraphicPixel, monospace;
     color: var(--field-gold);
 }
+#inventory .bag-total { color: var(--field-muted); font-size: 15px; }
+#inventory .bag-empty { grid-column: 1 / -1; text-align: center; color: #b9a08c; padding-top: 12px; }
+#inventory .bag-retry:hover { background: var(--field-active); color: var(--field-gold); }
 #inventory .bag-grid {
     display: grid;
-    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-auto-rows: var(--bag-row);
+    align-content: start;
     gap: var(--bag-gap);
-    min-height: var(--bag-row);
-    height: calc(var(--rows) * (var(--bag-row) + var(--bag-gap)) - var(--bag-gap));
+    min-height: 0;
+    padding: 3px;
     overflow: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -106,7 +117,6 @@ body.inventory #inventory { display: flex; }
     border-image: url(../img/common/panel.png) 12 / 3px stretch;
     background-color: #341e28;
 }
-#inventory .item[hidden] { display: none; }
 #inventory .item {
     background-image: linear-gradient(to top, #74253c var(--remaining, 0%), transparent 0);
     outline: none;
@@ -154,6 +164,9 @@ body:is([data-menu-input=keyboard], [data-menu-input=gamepad]) #inventory .item:
     line-height: 16px;
     text-align: center;
 }
+@media (min-width: 1001px) {
+    #inventory .bag-level::before { content: "Lv "; }
+}
 #inventory .equipped::after {
     content: "";
     position: absolute;
@@ -173,14 +186,14 @@ body:is([data-menu-input=keyboard], [data-menu-input=gamepad]) #inventory .item:
 }
 #inventory .bag-summary {
     color: var(--field-muted);
-    border-top: 1px solid #805044;
-    padding-top: 4px;
-    height: 64px;
+    grid-column: 1 / -1;
+    height: 49px;
     font-size: 15px;
     overflow: auto;
     overflow-wrap: anywhere;
     scrollbar-width: thin;
 }
+#inventorycontent:has(.bag-slots) .bag-summary { grid-column: 1; }
 #inventory .bag-name {
     display: block;
     font: 19px/1.3 GraphicPixel, monospace;
@@ -201,7 +214,7 @@ body:is([data-menu-input=keyboard], [data-menu-input=gamepad]) #inventory .item:
 body[data-menu-input=gamepad] #inventory .bag-keyboard,
 body:not([data-menu-input=gamepad]) #inventory .bag-pad { display: none; }
 #inventory .slot {
-    width: 15%;
+    width: 46px;
     height: 42px;
     background-color: #aa6749;
 }
@@ -210,43 +223,26 @@ body:not([data-menu-input=gamepad]) #inventory .bag-pad { display: none; }
     width: 30px;
     height: 30px;
 }
-#inventory .bag-note { color: var(--field-muted); font-size: 14px; }
-#inventory .bag-retry { padding: 7px; }
-/* The original quick-access strip sits beside the bag when the world has room. */
-@media (min-width: 1001px) {
-    #inventory:has(.bag-slots) { right: calc(var(--bag-inset) + 70px); }
-    #inventory .bag-slots {
-        position: absolute;
-        right: -77px;
-        bottom: 0;
-        flex-direction: column;
-        box-sizing: border-box;
-        width: 70px;
-        padding: 6px;
-        text-align: center;
-        border: 6px solid transparent;
-        border-image: url(../img/common/panel.png) 12 / 6px stretch;
-        background: #341e28 padding-box;
-        box-shadow: var(--panel-shadow);
-    }
-    #inventory .bag-slot-label { font-size: 13px; }
-    #inventory :is(.bag-keyboard, .bag-pad) { margin-top: 4px; font-size: 11px; }
-    #inventory .slot { width: 100%; }
-}
+#inventory .bag-note { grid-column: 1 / -1; color: var(--field-muted); font-size: 14px; }
+#inventory .bag-retry { padding: 7px; place-self: center; }
 @media (max-width: 1000px) {
     #inventory {
-        --bag-inset: 9px;
-        --bag-bottom: calc(10px + 17px * var(--hud-scale, 1));
-        --bag-row: 30px;
+        --bag-inset: 12px;
+        --bag-bottom: 32px;
+        --bag-row: 32px;
         --bag-gap: 3px;
-        padding: 2px 8px 4px;
-        width: 334px;
-        max-height: calc(100% - var(--bag-bottom) - var(--bag-inset));
+        padding: 2px 6px 4px;
         font-size: 14px;
     }
-    #inventorycontent { gap: 3px; overflow: auto; }
+    #inventorycontent { gap: 3px 6px; }
+    #inventory .bag-section { padding: 0 3px 3px; }
+    #inventory .bag-heading { padding: 0 0 3px; font-size: 14px; justify-content: center; }
+    #inventory .bag-total { display: none; }
+    #inventory .bag-grid { padding: 0; gap: 2px; }
     #inventory .item { overflow: hidden; }
     #inventory .item img { width: 26px; height: 26px; }
+    #inventory .item[data-category=Companions] img,
+    #inventory .item img.bag-frame { scale: .8; place-self: center; }
     #canvasborder #inventory .field-heading { margin: -8px 0 1px; }
     #canvasborder #inventory .field-heading h1 {
         border-width: 4px;
@@ -257,22 +253,18 @@ body:not([data-menu-input=gamepad]) #inventory .bag-pad { display: none; }
     #canvasborder #inventory .close { transform: scale(.75); top: -10px; right: -10px; }
     #inventory :is(.item, .slot) { border-width: 2px; border-image-width: 2px; }
     #inventory :is(.itemCount, .bag-level) { top: 0; right: 0; line-height: 12px; font-size: 11px; padding: 0 2px; }
-    #inventory .bag-filters { font-size: 14px; }
-    #inventory .bag-filters button { min-height: 23px; }
     #inventory .bag-name { font-size: 16px; }
-    #inventory .bag-summary { height: 42px; padding-top: 1px; font-size: 13px; }
+    #inventory .bag-summary { height: 38px; padding-top: 1px; font-size: 13px; }
     #inventory .bag-action { line-height: 20px; }
-    #inventory .slot { height: 32px; }
+    #inventory .slot { height: 32px; width: 32px; }
     #inventory .slot img { width: 24px; height: 24px; }
-    #inventory .bag-slot-label { font-size: 12px; }
+    #inventory .bag-slot-label { display: none; }
+    #inventory .bag-note { font-size: 12px; line-height: 1.1; }
     #inventory :is(.shortcut, .bag-keyboard, .bag-pad) { font-size: 12px; }
-}
-@media (max-width: 800px) {
-    #inventory { --bag-row: 26px; --bag-bottom: 40px; }
 }
 @media (prefers-reduced-motion: no-preference) {
     body.inventory #inventory { animation: field-window-enter 150ms ease-out; }
     #inventory .item img { transition: translate 130ms ease-out; }
-    #inventory .item.selected img { translate: 0 -3px; }
+    #inventory .item.selected img { translate: 0 -6%; }
     #inventory button:active { translate: 0 2px; }
 }
