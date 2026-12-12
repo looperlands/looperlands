@@ -23,7 +23,7 @@ test.each(['#global', '#map-transition'])('arrow keys in %s do not start player 
 });
 
 // Use the real character, transition and animation code to exercise tile boundaries.
-function createMovementGame() {
+function createMovementGame(hoveredPanels = []) {
     const document = { activeElement: null, addEventListener: jest.fn() };
     const panels = new Set();
     const context = vm.createContext({
@@ -37,7 +37,11 @@ function createMovementGame() {
             Orientations: { UP: 1, DOWN: 2, LEFT: 3, RIGHT: 4 },
             getOrientationAsString: orientation => ['up', 'down', 'left', 'right'][orientation - 1],
         },
-        $: selector => ({ hasClass: () => panels.has(selector), filter: () => ({ length: 0 }) }),
+        $: selector => ({
+            hasClass: () => panels.has(selector),
+            is: query => query === ':hover' && hoveredPanels.includes(selector),
+            filter: predicate => hoveredPanels.filter(panel => predicate.call(panel)),
+        }),
     });
     vm.runInContext(fs.readFileSync(path.join(__dirname, 'lib/class.js'), 'utf8'), context);
     const modules = {};
@@ -528,4 +532,14 @@ test('Enter opens chat once, consumes the newline and leaves focused controls al
     document.activeElement = {tagName: 'TEXTAREA'};
     handler.handleKeyDown(key);
     expect(handler.app.showChat).toHaveBeenCalledTimes(1);
+});
+
+test('equipping gear releases movement even when the browser keeps the closed inventory hovered', () => {
+    const inventory = {getClientRects: () => [{}]};
+    const {handler, game} = createMovementGame([inventory]);
+    expect(handler.movementIsBlocked()).toBe(true);
+
+    inventory.getClientRects = () => [];
+    handler.handleKeyDown({key: 'd', code: 'KeyD'});
+    expect(game.click).toHaveBeenCalledWith({x: 3, y: 2, keyboard: true});
 });
