@@ -7305,7 +7305,6 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     this.updateCursorLogic();
                     this.updater.update();
                     if (this.movementSpeedLimitSync) this.flushMovementSpeedLimit();
-                    this.footstepFeedback?.render(this.renderer, this.currentTime);
                     this.scriptedSequence?.tick(this.currentTime);
                     this.turtleSurfer?.render();
                     if (this.arcadeSession?.updateView) this.arcadeSession.updateView(this.currentTime);
@@ -7322,7 +7321,17 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         this.findVisibleTiles();
                     }
                     this.toolImpactFeedback.render(this.renderer, this.currentTime);
+                    const hadMotion = this.worldFx?.motion?.size;
                     this.worldFx?.render?.(this.renderer, this.currentTime);
+                    this.footstepFeedback?.render(this.renderer, this.currentTime);
+                    // A landing or hover can move a bubble after the final movement callback.
+                    if (hadMotion || this.worldFx?.motion?.size) {
+                        this.bubbleManager.forEachBubble(({assignedTo}) => {
+                            if (assignedTo && assignedTo.lift !== this.worldFx.lift(assignedTo.character)) {
+                                this.assignBubbleTo(assignedTo.character, assignedTo.extraYOffset);
+                            }
+                        });
+                    }
                     this.stoneSkipping?.update(this.currentTime);
                     this.pixelFx?.render(this.renderer);
                     this.pickupFeedback?.render(this.renderer, this.currentTime);
@@ -9113,6 +9122,16 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     x = Math.floor((this.mouse.x / s + c.x) / ts),
                     y = Math.floor((this.mouse.y / s + c.y) / ts);
 
+                // A hovering saucer can be a full tile above its targetable ground position.
+                for (const [actor, pose] of this.worldFx?.motion || []) {
+                    if (!pose.hover || actor.isDead) continue;
+                    const rect = this.renderer.getEntityBoundingRect(actor);
+                    if (this.mouse.x >= rect.left && this.mouse.x < rect.right &&
+                        this.mouse.y >= rect.top && this.mouse.y < rect.bottom &&
+                        this.getEntityAt(actor.gridX, actor.gridY) === actor) {
+                        return {x: actor.gridX, y: actor.gridY};
+                    }
+                }
                 return {x: x, y: y};
             },
 
@@ -10684,11 +10703,12 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 var bubble = this.bubbleManager.getBubbleById(character.id);
 
                 if (bubble) {
-                    bubble.assignedTo = {character, extraYOffset};
+                    const lift = this.worldFx?.lift?.(character) || 0;
+                    bubble.assignedTo = {character, extraYOffset, lift};
                     var s = this.renderer.scale,
                         t = 16 * s, // tile size
                         x = ((character.x - this.camera.x) * s),
-                        y = ((character.y + (character.sprite?.groundOffsetY || 0) - this.camera.y) * s) - (t * 2),
+                        y = ((character.y + (character.sprite?.groundOffsetY || 0) - lift - this.camera.y) * s) - (t * 2),
                         offsetY = 0;
 
                     var lineHeight = this.renderer.mobile ? 24 : 35;

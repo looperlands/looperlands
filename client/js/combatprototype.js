@@ -338,7 +338,7 @@ define(function () {
                     }else {mob.animationLock=false;mob.idle();}
                 }
                 // Match the normal renderer's name anchor, including tall or raised sprites.
-                const labelY=mob.y+(mob.sprite?.offsetY??-16)+(mob.sprite?.groundOffsetY||0);
+                const labelY=mob.y+(mob.sprite?.offsetY??-16)+(mob.sprite?.groundOffsetY||0)-(game.worldFx?.lift?.(mob)||0);
                 frames.push({...attack,now,mobX:mob.x,mobY:mob.y,labelY,ordinary:true,reducedMotion:game.app?.settings.getReducedMotion()||false});
             }
             for(const [id,motion] of this.fieldMotions){

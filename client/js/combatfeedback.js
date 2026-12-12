@@ -28,7 +28,7 @@ define(['mob', 'hitfeel'], function (Mob, HitFeel) {
             const source = this.game.player;
             const dx = Number.isFinite(source?.x) ? entity.x - source.x : 0;
             const dy = Number.isFinite(source?.y) ? entity.y - source.y : 0;
-            this.impacts.push({x: entity.x + 8, y: entity.y + 4, startedAt: time, entity,
+            this.impacts.push({x: entity.x + 8, y: entity.y + 4 - (this.game.worldFx?.lift?.(entity) || 0), startedAt: time, entity,
                 recoilX: Math.abs(dx) >= Math.abs(dy) ? Math.sign(dx) : 0,
                 recoilY: Math.abs(dy) > Math.abs(dx) ? Math.sign(dy) : 0});
             if (this.impacts.length > MAX_IMPACTS) this.impacts.shift();
@@ -109,7 +109,7 @@ define(['mob', 'hitfeel'], function (Mob, HitFeel) {
                 shake: this.getShake(time),
                 target: activeTarget ? {
                     x: target.x - 2,
-                    y: target.y - 2,
+                    y: target.y - 2 - (this.game.worldFx?.lift?.(target) || 0),
                     width: 20,
                     height: 20,
                 } : null,

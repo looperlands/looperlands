@@ -466,6 +466,9 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     os = this.upscaledRendering ? 1 : this.scale,
                     ds = this.upscaledRendering ? this.scale : 1;
                 const groundOffsetY = sprite?.groundOffsetY || 0;
+                // The worker verifies the sprite's fixed ground anchor separately from animated lift.
+                const motion = !pose && this.game.worldFx?.motion?.get(entity);
+                const offsetY = groundOffsetY - (motion?.height || 0);
                 if (sprite?.groundAnchorSpriteName) {
                     entityData.bodySpriteName = sprite.groundAnchorSpriteName;
                     entityData.groundOffsetY = groundOffsetY;
@@ -474,7 +477,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 if(anim && sprite) {
                     const healthTargetId = this.game.combatPrototype?.getHealthTargetId() ?? this.game.player?.target?.id;
                     if (this.game.app?.settings?.getMobHealthBarsEnabled?.() !== false && entity instanceof Mob && entity.id === healthTargetId && !entity.isDead && entity.id !== this.game.combatPrototype?.state?.mob?.id) {
-                        entityData.healthBar = {id:entity.id,x:entity.x+8,y:entity.y+sprite.offsetY+groundOffsetY+3,
+                        entityData.healthBar = {id:entity.id,x:entity.x+8,y:entity.y+sprite.offsetY+offsetY+3,
                             hp:entity.hitPoints,maxHp:entity.maxHitPoints};
                     }
                     const frozenFrame = !projectedAnimation && this.game.combatFeedback?.hitFeel?.pose(entity, anim, this.game.currentTime);
@@ -506,7 +509,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     }
     
                     if(!pose && !dissolve && !(entity instanceof Mob && (entity.nameless || (entity.isFriendly && !entity.exitingCombat)))) { // friendly mobs render nameless by default, make sure mob is actually friendly and not just exiting combat
-                        textData = this.drawEntityName(entity, sprite.offsetY + groundOffsetY);
+                        textData = this.drawEntityName(entity, sprite.offsetY + offsetY, offsetY);
                         if (entityData.bodySpriteName) {
                             for (const text of textData) {
                                 text.bodySpriteName = entityData.bodySpriteName;
@@ -568,7 +571,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
     
                         if (heldItem && itemBehindBody) entityData.drawData.push(heldItem);
 
-                        const castsBodyShadow = !a && !entity.isDead &&
+                        // Airborne actors keep their contact shadow on the tile, including under point lights.
+                        const castsBodyShadow = !motion && !a && !entity.isDead &&
                             (entity instanceof Character ? hasContactShadow : Types.isChest(entity.kind) && sprite.hasShadow !== false);
                         entityData.drawData.push({
                             "id": sprite.id,
@@ -640,8 +644,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     }
                 }
                 // Align the visible actor and attachments without moving its ground footprint.
-                if (groundOffsetY) {
-                    const dy = groundOffsetY * this.scale * (entityData.scaleY === -1 ? -1 : 1);
+                if (offsetY) {
+                    const dy = offsetY * this.scale * (entityData.scaleY === -1 ? -1 : 1);
                     for (const draw of entityData.drawData) {
                         if (draw.spriteName !== 'shadow16') draw.dy += dy;
                     }
@@ -778,8 +782,10 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 }
     
                 if(spr) {
-                    rect.x = (entity.x + spr.offsetX - this.camera.x) * s;
-                    rect.y = (entity.y + spr.offsetY + (entity.sprite?.groundOffsetY || 0) - this.camera.y) * s;
+                    const offsetX = entity.flipSpriteX ? this.tilesize - spr.offsetX - spr.width : spr.offsetX;
+                    rect.x = (entity.x + offsetX - this.camera.x) * s;
+                    const lift = this.game.worldFx?.lift?.(entity) || 0;
+                    rect.y = (entity.y + spr.offsetY + (entity.sprite?.groundOffsetY || 0) - lift - this.camera.y) * s;
                     rect.w = spr.width * s;
                     rect.h = spr.height * s;
                     rect.left = rect.x;
@@ -856,7 +862,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 return 1 - t * t * (3 - 2 * t);
             },
 
-            drawEntityName: function(entity, oy) {
+            drawEntityName: function(entity, oy, offsetY = entity.sprite?.groundOffsetY || 0) {
                 let textData = [];
     
                 if (entity.id === this.game.combatPrototype?.state?.mob?.id) return textData;
@@ -893,7 +899,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                                 "type": "text",
                                 "text": entity.title,
                                 "x": (entity.x + 8) * this.scale,
-                                "y": (entity.y + entity.nameOffsetY + (entity.sprite?.groundOffsetY || 0) + 5) * this.scale,
+                                "y": (entity.y + entity.nameOffsetY + offsetY + 5) * this.scale,
                                 "pixelAligned": true,
                                 "centered": true,
                                 "color": "white",

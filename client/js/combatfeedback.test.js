@@ -279,3 +279,16 @@ test('only an explicitly marked armor deflection makes an impact at unchanged HP
     expect(self.infoManager.addDamageInfo).not.toHaveBeenCalled();
     expect(self.storage.addDamage).not.toHaveBeenCalled();
 });
+
+test.each([false, true])('target brackets and confirmed impact positions follow airborne actors (hit feel %s)', enabled => {
+    const {feedback, game, mob} = setup();
+    feedback.hitFeel.enabled = enabled;
+    Object.assign(game.player, {x: 24, y: 64});
+    game.worldFx = {lift: actor => actor === mob ? 14 : 6};
+    feedback.addImpact(mob, 10, 1000);
+    const frame = feedback.getFrame(1000);
+    expect(frame.target.y).toBe(48);
+    if (enabled) expect(frame.hitFeel[0]).toMatchObject({y: 54, sourceY: 64, dirX: 1, dirY: 0});
+    else expect(frame.impacts[0].y).toBe(54);
+    expect(mob.y).toBe(64);
+});

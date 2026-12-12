@@ -30,20 +30,18 @@ define(function () {
             const previous = this.previous;
             this.previous = {x: player.x, y: player.y, time};
             const delta = previous ? Math.hypot(player.x - previous.x, player.y - previous.y) : 0;
-            if (!previous || delta > 24 || time - previous.time > 250 || !player.isMoving()) {
-                this.distance = 0;
-            } else {
-                this.distance += delta;
-                if (this.distance >= 12 && time - this.lastStep >= 90) {
-                    this.distance %= 12;
-                    this.lastStep = time;
-                    const surface = this.game.map?.waterSurfaces?.sample(player.x + 8, player.y + 15) ? 'water' : surfaceFor(player.getScene()?.name);
-                    this.game.audioManager?.playFootstep(surface);
-                    if (!reduced && effects && surface !== 'stone' && surface !== 'water') {
-                        this.steps.push({x: player.x + 8, y: player.y + 14, startedAt: time,
-                            surface, lifetime: surface === 'sand' ? 650 : 380});
-                        if (this.steps.length > 24) this.steps.shift();
-                    }
+            const motion = this.game.worldFx?.motion?.get(player);
+            const continuous = previous && delta <= 24 && time - previous.time <= 250;
+            this.distance = continuous && !motion && player.isMoving() ? this.distance + delta : 0;
+            if (continuous && (motion?.landed || this.distance >= 12) && time - this.lastStep >= 90) {
+                this.distance %= 12;
+                this.lastStep = time;
+                const surface = this.game.map?.waterSurfaces?.sample(player.x + 8, player.y + 15) ? 'water' : surfaceFor(player.getScene()?.name);
+                this.game.audioManager?.playFootstep(surface);
+                if (!reduced && effects && surface !== 'stone' && surface !== 'water') {
+                    this.steps.push({x: player.x + 8, y: player.y + 14, startedAt: time,
+                        surface, lifetime: surface === 'sand' ? 650 : 380});
+                    if (this.steps.length > 24) this.steps.shift();
                 }
             }
             this.steps = this.steps.filter(step => time - step.startedAt < step.lifetime);
