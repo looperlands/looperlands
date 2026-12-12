@@ -1,6 +1,6 @@
 /* Categories stay in place while each collection scrolls independently. */
 #inventory {
-    --bag-row: 50px;
+    --bag-row: 54px;
     --bag-gap: 6px;
     --bag-inset: 24px;
     --bag-bottom: calc(12px + 17px * var(--hud-scale, 2));
@@ -78,14 +78,14 @@ body.inventory #inventory { display: flex; }
     display: flex;
     flex-direction: column;
     min-height: 0;
-    padding: 0 8px 8px;
+    padding: 0 8px 3px;
 }
 #inventory .bag-section + .bag-section { border-left: 2px solid #805044; }
 #inventory .bag-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 4px 8px;
+    padding: 0 4px 4px;
     font: 20px/1.2 GraphicPixel, monospace;
     color: var(--field-gold);
 }
@@ -97,9 +97,9 @@ body.inventory #inventory { display: flex; }
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-auto-rows: var(--bag-row);
     align-content: start;
-    gap: var(--bag-gap);
+    gap: 3px var(--bag-gap);
     min-height: 0;
-    padding: 3px;
+    padding: 1px 3px;
     overflow: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -117,18 +117,24 @@ body.inventory #inventory { display: flex; }
     border-image: url(../img/common/panel.png) 12 / 3px stretch;
     background-color: #341e28;
 }
+/* Keep the full sprite and its caption in separate rows inside one hit target. */
 #inventory .item {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    border-width: 2px;
+    border-image-width: 2px;
     background-image: linear-gradient(to top, #74253c var(--remaining, 0%), transparent 0);
     outline: none;
 }
 #inventory :is(.item.selected, .slot.dragover, .slot:hover) {
     background-color: #765041;
-    box-shadow: inset 0 -3px #ffd483;
+    box-shadow: inset 0 0 0 1px #ffd483;
 }
 body:is([data-menu-input=keyboard], [data-menu-input=gamepad]) #inventory .item:focus {
-    box-shadow: inset 0 -3px #d5b9ff;
+    box-shadow: inset 0 0 0 1px #d5b9ff;
 }
-#inventory img {
+#inventory img, #inventory .bag-art {
+    image-rendering: pixelated;
     width: 36px;
     height: 36px;
     object-fit: cover;
@@ -142,47 +148,36 @@ body:is([data-menu-input=keyboard], [data-menu-input=gamepad]) #inventory .item:
 }
 #inventory .item img.bag-frame { object-position: 0 -400px; }
 #inventory :is(.item, .slot) * { pointer-events: none; }
-#inventory :is(.itemCount, .shortcut) {
+#inventory .shortcut {
     position: absolute;
     right: 4px;
     bottom: 1px;
     font-size: 15px;
     text-shadow: -1px 0 #211421, 1px 0 #211421, 0 -1px #211421, 0 2px #211421;
 }
-#inventory :is(.itemCount, .bag-level) {
-    position: absolute;
-    right: -3px;
-    top: -3px;
-    bottom: auto;
-    min-width: 10px;
-    padding: 0 4px;
-    border-radius: 9px;
-    background: #533642;
-    box-shadow: 1px 1px #170e15;
+#inventory :is(.itemCount, .bag-level, .timer) {
+    grid-area: 2 / 1;
+    max-width: 100%;
     color: #ffdf71;
     font-size: 13px;
-    line-height: 16px;
+    line-height: 14px;
     text-align: center;
+    white-space: nowrap;
 }
-@media (min-width: 1001px) {
-    #inventory .bag-level::before { content: "Lv "; }
-}
+#inventory .bag-level::before { content: "Lv "; }
+#inventory .item:has(.timer) .itemCount { display: none; }
+#inventory .timer { color: #fff3da; }
+#inventory .equipped .bag-level { padding-left: 10px; }
 #inventory .equipped::after {
     content: "";
     position: absolute;
-    left: 3px;
+    left: 2px;
     bottom: 4px;
-    width: 5px;
-    height: 9px;
+    width: 4px;
+    height: 7px;
     border: solid #a2f6c0;
-    border-width: 0 3px 3px 0;
+    border-width: 0 2px 2px 0;
     rotate: 45deg;
-}
-#inventory .timer {
-    position: absolute;
-    padding: 1px 3px;
-    background: #210f1de6;
-    font-size: 14px;
 }
 #inventory .bag-summary {
     color: var(--field-muted);
@@ -238,9 +233,11 @@ body:not([data-menu-input=gamepad]) #inventory .bag-pad { display: none; }
     #inventory .bag-section { padding: 0 3px 3px; }
     #inventory .bag-heading { padding: 0 0 3px; font-size: 14px; justify-content: center; }
     #inventory .bag-total { display: none; }
-    #inventory .bag-grid { padding: 0; gap: 2px; }
-    #inventory .item { overflow: hidden; }
-    #inventory .item img { width: 26px; height: 26px; }
+    #inventory .bag-grid { padding: 0; gap: 2px; grid-auto-rows: max-content; }
+    #inventory .item { height: var(--bag-row); overflow: hidden; }
+    #inventory .item img, #inventory .bag-art { width: 26px; height: 26px; }
+    #inventory .item:has(.itemCount) { height: 41px; }
+    #inventory .bag-level { display: none; }
     #inventory .item[data-category=Companions] img,
     #inventory .item img.bag-frame { scale: .8; place-self: center; }
     #canvasborder #inventory .field-heading { margin: -8px 0 1px; }
@@ -252,7 +249,7 @@ body:not([data-menu-input=gamepad]) #inventory .bag-pad { display: none; }
     }
     #canvasborder #inventory .close { transform: scale(.75); top: -10px; right: -10px; }
     #inventory :is(.item, .slot) { border-width: 2px; border-image-width: 2px; }
-    #inventory :is(.itemCount, .bag-level) { top: 0; right: 0; line-height: 12px; font-size: 11px; padding: 0 2px; }
+    #inventory :is(.itemCount, .timer) { line-height: 11px; font-size: 11px; }
     #inventory .bag-name { font-size: 16px; }
     #inventory .bag-summary { height: 38px; padding-top: 1px; font-size: 13px; }
     #inventory .bag-action { line-height: 20px; }
@@ -264,7 +261,5 @@ body:not([data-menu-input=gamepad]) #inventory .bag-pad { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
     body.inventory #inventory { animation: field-window-enter 150ms ease-out; }
-    #inventory .item img { transition: translate 130ms ease-out; }
-    #inventory .item.selected img { translate: 0 -6%; }
     #inventory button:active { translate: 0 2px; }
 }

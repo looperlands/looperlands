@@ -1,4 +1,4 @@
-define(function () {
+define(['cardartwork'], function (CardArtwork) {
     function node(tag, name, text = '') {
         const element = document.createElement(tag);
         element.className = name;
@@ -28,9 +28,10 @@ define(function () {
             return icon(data ? 'https://looperlands.sfo3.digitaloceanspaces.com/assets/companion/1/' +
                 data.tokenHash + '.png' : 'img/1/' + item.nftId + '.png');
         }
-        let url = 'img/3/item-' + item.nftId + '.png';
+        let sprite = item.nftId;
+        let url = 'img/3/item-' + sprite + '.png';
         if (data) {
-            const sprite = loadAssetSprites(data, app.game);
+            sprite = loadAssetSprites(data, app.game);
             app.dynamicNFTData[sprite] = data;
             url = setDynamicNFTIconURL(data, app, sprite);
         }
@@ -40,10 +41,17 @@ define(function () {
         const image = node('img', '');
         image.draggable = false;
         image.alt = '';
-        const useFrame = () => {
+        const useFrame = async () => {
             image.onerror = null;
+            const sheet = data ? url.replace('/3/', '/1/').replace('_icon.png', '.png') : 'img/1/' + sprite + '.png';
+            const art = node('span', 'bag-art');
+            if (await CardArtwork.renderSpriteSlot(art, app.game, sprite, sheet)) {
+                image.replaceWith(art);
+                return;
+            }
+            // A remote image can still be displayed when canvas access is denied.
             image.className = 'bag-frame';
-            image.src = url.replace('/3/', '/1/').replace('item-', '');
+            image.src = sheet;
         };
         if (data?.assetType === 'ranged_weapon') useFrame();
         else {
