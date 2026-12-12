@@ -4,7 +4,7 @@ const vm = require('vm');
 
 // Exercise movement -> camera -> main-thread commands -> native worker pixels.
 // A fixed animation pose isolates transform jitter from deliberate sprite bobbing.
-function setup({dx = 1, dy = 0, speed = 87, scale = 2, manual = false} = {}) {
+function setup({dx = 1, dy = 0, speed = 87, scale = 2, manual = false, lunar = false} = {}) {
     const modules = {};
     const sandbox = {
         console: {debug() {}, log() {}}, self: {},
@@ -19,6 +19,15 @@ function setup({dx = 1, dy = 0, speed = 87, scale = 2, manual = false} = {}) {
     for (const name of ['entity', 'transition', 'character', 'player', 'camera', 'updater', 'renderer']) {
         vm.runInContext(fs.readFileSync(path.join(__dirname, `${name}.js`), 'utf8'), sandbox);
         modules[name] = modules.current;
+    }
+    if (lunar) {
+        sandbox.Types.Entities = {WARRIOR: 1};
+        sandbox.Types.isPlayer = kind => kind === 1;
+        modules.worldfxconfig = require('./worldfxconfig');
+        for (const name of ['lunarmotion', 'worldfx', 'footstepfeedback']) {
+            vm.runInContext(fs.readFileSync(require.resolve('./' + name), 'utf8'), sandbox);
+            modules[name] = modules.current;
+        }
     }
     const player = Object.assign(Object.create(modules.player.prototype), {
         id: 1, name: 'Looper', title: 'Explorer', nameOffsetY: -20, visible: true,
@@ -41,6 +50,17 @@ function setup({dx = 1, dy = 0, speed = 87, scale = 2, manual = false} = {}) {
     const renderer = Object.assign(Object.create(modules.renderer.prototype), {
         game, scale, tilesize: 16, upscaledRendering: true,
     });
+    const footsteps = [];
+    if (lunar) {
+        const scene = {id: '1971', name: 'Lunaria'};
+        Object.assign(game, {started: true, mapId: 'm88n2', map: {mapId: 'm88n2', getCurrentScene: () => scene},
+            audioManager: {playFootstep: () => footsteps.push(game.currentTime)}});
+        player.kind = 1;
+        player.getScene = () => scene;
+        Object.assign(game.app.settings, {getReducedMotion: () => false, getCombatEffectsEnabled: () => true});
+        game.worldFx = new modules.worldfx(game);
+        game.footstepFeedback = new modules.footstepfeedback(game);
+    }
     const camera = renderer.camera = new modules.camera(renderer);
     const updater = Object.assign(Object.create(modules.updater.prototype), {game});
 
@@ -75,13 +95,15 @@ function setup({dx = 1, dy = 0, speed = 87, scale = 2, manual = false} = {}) {
         updater.updateCharacter(player);
         updater.updateTransitions();
         camera.follow(player, time);
+        game.worldFx?.updateActors(time);
+        game.footstepFeedback?.getFrame(time);
         draws.length = 0;
         const [names, entity] = renderer.drawEntity(player);
         worker.drawEntities({id: 'entities', cameraX: camera.x, cameraY: camera.y,
             scale, entityData: [entity]});
         return {names, draws: draws.slice(), x: Math.round(player.x - camera.x), y: Math.round(player.y - camera.y)};
     }
-    return {player, camera, frame};
+    return {player, camera, frame, footsteps};
 }
 
 test.each([2, 3])('steady walking keeps a fixed screen pose and aligned equipment at scale %i', scale => {
@@ -137,4 +159,39 @@ test('camera bounds keep the avatar moving forward while the camera is clamped',
     }
     expect(camera.x).toBe(480);
     expect(previous).toBeGreaterThan(240);
+});
+
+test.each([30, 60, 144])('a Lunaria bound spans multiple tiles without moving the shadow or camera at %i Hz', hz => {
+    const moon = setup({lunar: true, scale: 3}), earth = setup({scale: 3});
+    let maxLift = 0;
+    for (let i = 0; i <= 2 * hz; i++) {
+        const time = i * 1000 / hz;
+        const a = moon.frame(time), b = earth.frame(time);
+        const lift = b.draws[1].y - a.draws[1].y;
+        maxLift = Math.max(maxLift, lift);
+        expect(a.draws[0]).toEqual(b.draws[0]);
+        expect(a.draws[2].y).toBe(b.draws[2].y - lift);
+        expect(a.names.map(label => label.y)).toEqual(b.names.map(label => label.y - lift * 3));
+        expect(moon.player.x).toBe(earth.player.x);
+        expect(moon.camera.x).toBe(earth.camera.x);
+    }
+    expect(maxLift).toBe(14);
+    expect(moon.footsteps).toHaveLength(2);
+    moon.footsteps.forEach((time, index) => expect(Math.abs(time - 860 * (index + 1))).toBeLessThan(1000 / hz));
+});
+
+test('a short tap lands once on the final tile without another jump at rest', () => {
+    const {player, frame, footsteps} = setup({lunar: true, speed: 120});
+    const height = time => {
+        const {draws} = frame(time);
+        return draws[0].y - draws[1].y - 12;
+    };
+    expect(height(0)).toBe(0);
+    player.stop();
+    expect(height(80)).toBeGreaterThan(0);
+    const peak = height(120);
+    expect(height(180)).toBeLessThan(peak);
+    for (const time of [240, 260, 360, 500]) expect(height(time)).toBe(0);
+    expect(footsteps).toEqual([240]);
+    expect(player.x).toBe(656);
 });

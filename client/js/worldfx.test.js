@@ -1,9 +1,15 @@
 const fs = require('fs'), vm = require('vm');
 const Config = require('./worldfxconfig');
+global.Types = {};
+const Types = require('../../shared/js/gametypes');
+let lunarMotion;
+vm.runInNewContext(fs.readFileSync(require.resolve('./lunarmotion'), 'utf8'), {
+    Types, define: (_, factory) => { lunarMotion = factory(); },
+});
 function setup() {
     let WorldFx;
     vm.runInNewContext(fs.readFileSync(require.resolve('./worldfx'), 'utf8'), {
-        define: (_, factory) => { WorldFx = factory(Config); }, console,
+        define: (_, factory) => { WorldFx = factory(Config, lunarMotion); }, console,
     });
     const settings = {getReducedMotion: () => false};
     const player = {id: 1, x: 160, y: 320}, item = {id: 2};
@@ -245,3 +251,75 @@ test('canceling or superseding a ceremony removes only that actor’s evolution 
     expect(fx.rings).toHaveLength(1); expect(fx.rings[0].actor).toBe(item);
     expect(fx.particles).toHaveLength(84);
 });
+
+function visitMap(game, mapId) {
+    const {scenes} = require('../maps/world_client_' + mapId + '.json');
+    game.mapId = mapId;
+    game.map = {mapId, getCurrentScene: ({gridX, gridY}) => scenes.find(s =>
+        gridX >= s.x && gridX < s.x + s.w && gridY >= s.y && gridY < s.y + s.h)};
+    Object.assign(game.player, {kind: Types.Entities.WARRIOR, isMoving: () => true});
+}
+
+test.each([
+    ['m88n2', 54, 35, true], ['m88n', 57, 11, true], ['m88n', 46, 30, true],
+    ['m88n', 148, 15, true], ['m88n', 45, 40, true], ['m88n', 80, 40, true],
+    ['m88n2', 59, 266, false], ['m88n2', 60, 55, false], ['m88n', 55, 105, false],
+    ['m88n', 10, 5, false], ['main', 54, 35, false],
+])('gravity follows the scene at %s (%i, %i)', (mapId, gridX, gridY, lunar) => {
+    const {fx, game, renderer} = setup();
+    visitMap(game, mapId);
+    Object.assign(game.player, {gridX, gridY});
+    for (const time of [1000, 1200, 1430]) fx.render(renderer, time);
+    expect(fx.lift(game.player)).toBe(lunar ? 14 : 0);
+});
+
+test('nearby players and hovering UFOs use independent poses, while scenery and stationary astronauts stay grounded', () => {
+    const {fx, game, renderer, settings} = setup();
+    visitMap(game, 'm88n2');
+    Object.assign(game.player, {gridX: 55, gridY: 35, isMoving: () => false});
+    // The local Mapmaker preview sends scene ids as strings.
+    const scene = game.map.getCurrentScene(game.player);
+    const previewScene = {...scene, id: String(scene.id)};
+    game.map.getCurrentScene = actor => actor.gridY < 47 ? previewScene : undefined;
+    const friend = {...game.player, id: 2, isMoving: () => true};
+    const [green, blue, astronaut, mine] = ['M88NUFO1', 'M88NUFO2', 'M88NASTRONAUT2', 'M88NMINE']
+        .map((kind, i) => ({...game.player, id: i + 3, kind: Types.Entities[kind]}));
+    game.forEachVisibleEntityByDepth = visit => [game.player, friend, green, blue, astronaut, mine].forEach(visit);
+    fx.render(renderer, 1000);
+    expect(fx.lift(green)).not.toBe(fx.lift(blue));
+    const height = fx.lift(green);
+    fx.render(renderer, 1200);
+    expect(fx.lift(green)).not.toBe(height);
+    expect(fx.lift(friend)).toBeGreaterThan(0);
+    for (const actor of [game.player, astronaut, mine]) expect(fx.lift(actor)).toBe(0);
+    friend.gridY = 60;
+    green.isDead = true;
+    game.forEachVisibleEntityByDepth = visit => [friend, green].forEach(visit);
+    fx.render(renderer, 1250);
+    expect(fx.motion.size).toBe(0);
+    game.player.isMoving = () => true;
+    fx.render(renderer, 1300);
+    fx.render(renderer, 1400);
+    expect(fx.lift(game.player)).toBeGreaterThan(0);
+    settings.getReducedMotion = () => true;
+    fx.render(renderer, 1500);
+    expect(fx.motion.size).toBe(0);
+});
+
+test.each(['warp', 'tab suspension', 'new session', 'dissolve', 'surf', 'projection', 'death'])(
+    'a %s cancels flight without landing on another tile', reason => {
+        const {fx, game, renderer} = setup();
+        visitMap(game, 'm88n2');
+        Object.assign(game.player, {gridX: 55, gridY: 35});
+        fx.render(renderer, 1000); fx.render(renderer, 1100);
+        expect(fx.lift(game.player)).toBeGreaterThan(0);
+        if (reason === 'warp') game.player.x += 128;
+        if (reason === 'new session') game.sessionId = 'two';
+        if (reason === 'dissolve') game.player.pixelDissolve = {};
+        if (reason === 'surf') game.player.surfPose = {};
+        if (reason === 'projection') renderer.playerRenderPose = {};
+        if (reason === 'death') game.player.isDead = true;
+        fx.render(renderer, reason === 'tab suspension' ? 5100 : 1200);
+        expect(fx.lift(game.player)).toBe(0);
+        expect(fx.motion.get(game.player)?.landed).toBeFalsy();
+    });

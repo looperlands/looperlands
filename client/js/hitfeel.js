@@ -55,8 +55,8 @@ define(function () {
                 lethal:entity.hitPoints===0&&entity.maxHitPoints>0,
                 dirX:horizontal ? Math.sign(dx) : 0,
                 dirY:horizontal ? 0 : Math.sign(dy),
-                x:entity.x+8,y:entity.y+4+(sprite?.groundOffsetY||0),
-                sourceX:hasOrigin ? source.x+8 : null,sourceY:hasOrigin ? source.y+6+(sourceSprite?.groundOffsetY||0) : null,sprite,
+                x:entity.x+8,y:entity.y+4+(sprite?.groundOffsetY||0)-(this.game.worldFx?.lift?.(entity)||0),
+                sourceX:hasOrigin ? source.x+8 : null,sourceY:hasOrigin ? source.y+6+(sourceSprite?.groundOffsetY||0)-(this.game.worldFx?.lift?.(source)||0) : null,sprite,
                 frame:entity.currentAnimation?{...entity.currentAnimation.currentFrame}:null,
                 poses:incoming ? [] : [source,entity].filter(actor=>actor.currentAnimation?.name?.startsWith('atk')).map(actor=>({actor,animation:actor.currentAnimation,frame:{...actor.currentAnimation.currentFrame}}))};
             // Older servers and damage without a visible attacker still get a short flinch.
