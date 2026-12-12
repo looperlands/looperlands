@@ -7,7 +7,7 @@ const {maps} = require('../config.json');
 
 const root = path.resolve(__dirname, '../..');
 
-test('every configured map receives the camera and snow for the whole annual window', () => {
+test('every map receives the Christmas camera while M88N and Looporia stay dry', () => {
     const registry = require('./index').register(new WorldDefinitions(), {root, authored: false});
     jest.useFakeTimers();
     try {
@@ -18,9 +18,10 @@ test('every configured map receives the camera and snow for the whole annual win
                 return scene.packet();
             };
             expect(render([2026, 12, 14, 23, 59, 59])).toBeUndefined();
-            expect(render([2026, 12, 15, 0, 0, 0])).toMatchObject({
-                christmasPostcards: true, christmasWeather: {type: 'snow'}
-            });
+            const start = render([2026, 12, 15, 0, 0, 0]);
+            expect(start.christmasPostcards).toBe(true);
+            if (['m88n', 'm88n2', 'oa', 'oaoverworld', 'oadungeon', 'oacity', 'oainteriors', 'oatenkai'].includes(mapId)) expect(start).not.toHaveProperty('christmasWeather');
+            else expect(start.christmasWeather).toMatchObject({type: 'snow'});
             expect(render([2026, 12, 31, 23, 59, 59])).toMatchObject({christmasPostcards: true});
             expect(render([2027, 1, 1, 0, 0, 0])).toBeUndefined();
         }
@@ -46,7 +47,7 @@ test('the holiday preview is per player and preserves outdoor and sheltered scen
         expect(legacy.packet({})).toBeUndefined();
         const indoor = createChristmasPostcardScene(root, 'oainteriors').packet(preview);
         expect(indoor.christmasPostcards).toBe(true);
-        expect(indoor.christmasWeather.areas).toBeUndefined();
+        expect(indoor).not.toHaveProperty('christmasWeather');
     } finally {
         jest.useRealTimers();
     }

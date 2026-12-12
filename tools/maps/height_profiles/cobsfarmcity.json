@@ -12,8 +12,15 @@
     {"name": "Snowy timber gable", "bounds": [1395, 436, 1469, 512], "front": 37, "slope": 0.52, "depth": 12, "shape": "gable"},
     {"name": "Snowy cottage", "bounds": [1433, 688, 1526, 752], "front": 32, "slope": 0.42, "depth": 12, "shape": "wall"},
     {"name": "Town hall", "bounds": [1792, 758, 1920, 864], "front": 64, "slope": 0.4, "depth": 18, "shape": "wall"},
-    {"name": "City station", "bounds": [1816, 865, 1949, 976], "front": 69, "slope": 0.38, "depth": 18, "shape": "wall"}
+    {"name": "City station", "bounds": [1816, 865, 1949, 976], "front": 69, "slope": 0.38, "depth": 18, "shape": "wall"},
+    {"name": "Autumn stump", "bounds": [305, 376, 319, 384], "front": 4, "slope": 0.35, "depth": 4},
+    {"name": "Green shrub", "bounds": [320, 386, 336, 400], "front": 4, "slope": 0.5, "depth": 6},
+    {"name": "Winter shrub variants", "bounds": [768, 464, 832, 480], "front": 4, "slope": 0.5, "depth": 6},
+    {"name": "Snowy market", "bounds": [1811, 981, 1904, 1056], "front": 35, "slope": 0.5, "depth": 12},
+    {"name": "Snowy wreath gable", "bounds": [844, 1063, 932, 1152], "front": 42, "slope": 0.43, "depth": 13, "shape": "gable"},
+    {"name": "Snowy porch gable", "bounds": [846, 1156, 931, 1248], "front": 39, "slope": 0.43, "depth": 13, "shape": "gable"},
+    {"name": "Canvas tent", "bounds": [112, 1120, 143, 1168], "front": 2, "slope": 0.16, "depth": 8, "shape": "gable"}
   ],
   "paint": [[480, 428, 512, 448], [672, 475, 704, 496], [736, 475, 768, 496]],
-  "outdoors": {"cobsfarmcity": [{"x": 0, "y": 306, "width": 126, "height": 188}]}
+  "outdoors": {"cobsfarmcity": [{"x": 0, "y": 100, "width": 172, "height": 394}]}
 }

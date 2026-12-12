@@ -314,7 +314,7 @@
     }
   ],
   "weather": {
-    "mode": "fixed",
+    "mode": "cycle",
     "type": "sunrays",
     "intensity": 0.4,
     "wind": 0.15,
@@ -326,7 +326,7 @@
         "duration": 120
       },
       {
-        "type": "rain",
+        "type": "cloudy",
         "intensity": 0.4,
         "duration": 90
       },

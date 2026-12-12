@@ -1,16 +1,56 @@
 import json
+import tempfile
 import unittest
+from pathlib import Path
 
 from PIL import Image
 
-from generate_main_height_proxies import ARTWORK, ATLAS, BAKED_SHADOWS, ROOT, body_image, products, profile_atlas, read_profile, make_shadow_mask
+from generate_main_height_proxies import (
+    ARTWORK, ATLAS, BAKED_SHADOWS, PROFILE_DIR, ROOT, bake_catalog, body_image, products,
+    profile_atlas, read_profile, make_shadow_mask,
+)
 
 
 class HeightProxyAtlasTest(unittest.TestCase):
+    def test_batch_checks_the_images_and_catalog_and_skips_deleted_profiles(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            artwork, output = root / 'client/img/1', root / 'output'
+            artwork.mkdir(parents=True)
+            (root / PROFILE_DIR).mkdir(parents=True)
+            (root / PROFILE_DIR / 'empty.json').write_text('{"bodies": []}')
+            Image.new('RGBA', (16, 16), 'white').save(artwork / 'tilesheet_post.png')
+            row = {'name': 'Post', 'bounds': [4, 2, 10, 14], 'front': 10, 'slope': .5, 'depth': 3}
+            profile = {'bodies': [row], 'paint': [[0, 0, 16, 16]]}
+            (root / PROFILE_DIR / 'post.json').write_text(json.dumps(profile))
+            bake_catalog(root, output, check=False)
+            self.assertEqual(bake_catalog(root, output, check=True),
+                             {'post': {'height': 'post.png', 'paint': 'post-baked-shadows.png'}})
+            (output / 'catalog.json').write_text('{}')
+            with self.assertRaisesRegex(ValueError, 'catalog.json'):
+                bake_catalog(root, output, check=True)
+            self.assertEqual((output / 'catalog.json').read_text(), '{}')
+            Image.new('RGBA', (16, 16)).save(output / 'post.png')
+            with self.assertRaisesRegex(ValueError, 'post.png'):
+                bake_catalog(root, output, check=True)
+
+    def test_classic_snow_surfaces_share_main_art_only_above_the_custom_rows(self):
+        with Image.open(ARTWORK) as image:
+            common = image.convert('RGBA').crop((0, 0, 320, 105 * 16))
+        for tileset in ('fhf', 'wk', 'crimsonspace', 'kbb'):
+            with self.subTest(tileset=tileset), Image.open(ROOT / f'client/img/1/tilesheet_{tileset}.png') as image:
+                self.assertEqual(image.width, common.width)
+                # Premultiplied RGBA ignores hidden RGB in fully transparent pixels.
+                sample = image.convert('RGBA').crop((0, 0, 320, common.height))
+                self.assertEqual(sample.convert('RGBa').tobytes(), common.convert('RGBa').tobytes())
+
     def test_outdoor_landmarks_use_registered_artwork_and_walkable_spawns(self):
         catalog = json.loads((ATLAS.parent / 'catalog.json').read_text())
         for map_id, spawn in [('m88n', (92, 140)), ('cobsfarm', (24, 484)), ('cobsfarmcity', (77, 410)),
-                              ('taikotown', (81, 156))]:
+                              ('taikotown', (81, 156)), ('m88n2', (40, 251)), ('oa', (73, 80)),
+                              ('oacity', (92, 145)), ('bitcorn', (76, 239)), ('rl', (94, 412)),
+                              ('robits', (65, 257)), ('shortdestroyers', (31, 10)),
+                              ('fhf', (49, 218)), ('wk', (49, 218)), ('crimsonspace', (49, 218)), ('kbb', (49, 218))]:
             with self.subTest(map_id=map_id), Image.open(ROOT / f'client/img/1/tilesheet_{map_id}.png') as artwork:
                 world = json.loads((ROOT / f'client/maps/world_client_{map_id}.json').read_text())
                 px, py = spawn
@@ -30,7 +70,9 @@ class HeightProxyAtlasTest(unittest.TestCase):
                                 self.assertIsNotNone(asset.crop((left, top, right, bottom)).getbbox(), row['name'])
                                 for ty in range(top // 16, (bottom + 15) // 16):
                                     for tx in range(left // 16, (right + 15) // 16):
-                                        gids.add(1 + ty * (artwork.width // 16) + tx)
+                                        tile = asset.crop((tx * 16, ty * 16, tx * 16 + 16, ty * 16 + 16))
+                                        if tile.getbbox():
+                                            gids.add(1 + ty * (artwork.width // 16) + tx)
                 self.assertFalse(names)
                 near_spawn = set()
                 for y in range(max(0, py - 8), min(world['height'], py + 9)):
@@ -50,7 +92,8 @@ class HeightProxyAtlasTest(unittest.TestCase):
     def test_duckville_trees_match_the_placed_roots_and_real_cavern_fire(self):
         with Image.open(ROOT / 'client/img/1/tilesheet_duckville.png') as artwork, \
                 Image.open(ATLAS.with_name('duckville.png')) as atlas:
-            self.assertEqual(atlas.size, (artwork.width, 7 * 16))
+            self.assertEqual(atlas.width, artwork.width)
+            self.assertLessEqual(atlas.height, artwork.height)
             self.assertEqual(atlas.tobytes(), profile_atlas(artwork, read_profile(ROOT, 'duckville')).tobytes())
             with (ROOT / 'client/maps/world_client_duckville.json').open() as file:
                 world = json.load(file)
@@ -63,6 +106,12 @@ class HeightProxyAtlasTest(unittest.TestCase):
                 ((529, 54), (113, 425), True), ((543, 67), (113, 426), False),
                 ((543, 80), (113, 427), False), ((621, 57), (69, 434), True),
                 ((592, 72), (68, 435), False), ((592, 96), (68, 436), False),
+                # Butterfly Grove oak, alternate roots, treehouse, and tower.
+                ((798, 476), (25, 49), True), ((847, 520), (72, 43), False),
+                ((536, 749), (77, 45), True), ((599, 775), (77, 49), False),
+                ((343, 710), (18, 125), False),
+                # Both brick roof palettes in Zombie Town.
+                ((1799, 45), (127, 185), False), ((1928, 45), (162, 185), False),
             ]
             for (ax, ay), (mx, my), raised in samples:
                 with self.subTest(source=(ax, ay), tile=(mx, my)):
@@ -71,9 +120,13 @@ class HeightProxyAtlasTest(unittest.TestCase):
                     self.assertEqual(artwork.getpixel((ax, ay))[3], 255)
                     red, z, blue, alpha = atlas.getpixel((ax, ay))
                     self.assertEqual(alpha, 255)
-                    self.assertEqual(red, 3 * z - int(raised))
+                    self.assertEqual(red, min(255, 3 * z) - int(raised))
                     self.assertGreater(z, 0)
                     self.assertGreater(255 - blue, 0)
+            # The oak's raised canopy has a solid trunk underneath.
+            red, z, _, alpha = atlas.getpixel((800, 510))
+            self.assertEqual(alpha, 255)
+            self.assertGreater(red, 3 * z)
             # A gap between branches is transparent. Either set of painted
             # toes joins the common trunk with one native pixel of height loss.
             self.assertEqual(atlas.getpixel((581, 61))[3], 0)
@@ -112,6 +165,11 @@ class HeightProxyAtlasTest(unittest.TestCase):
                     self.assertGreater(height, 0)
                     expected_red = min(255, 3 * height) - int(name == 'Town oak')
                     self.assertEqual((red, blue, alpha), (expected_red, 255 - depth, 255))
+            # A facade variant and a light truss need height without closing the gaps.
+            self.assertGreater(atlas.getpixel((7, 1329))[1], 0)
+            self.assertEqual(atlas.getpixel((25, 1349))[3], 0)
+            self.assertGreater(atlas.getpixel((24, 1940))[1], 0)
+            self.assertEqual(atlas.getpixel((24, 1964))[3], 0)
             # Lower facade pixels have less height than the slate roof. Flat
             # ground and the oak's translucent painted shadow cast nothing.
             self.assertLess(atlas.getpixel((74, 133))[1], atlas.getpixel((115, 50))[1])

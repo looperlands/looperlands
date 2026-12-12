@@ -123,9 +123,14 @@
     }
     function renderWeather(form, config, ui) {
         const {section, grid, field, check, button, touch, refresh}=ui;
+        const types = E.typesForMap(config.mapId);
         const weather = section(form, 'Map weather', 'One weather sequence and wind setting for every outdoor scene. Indoor scenes stay sheltered. Sunrays fade out at night.');
         check(weather, 'Enable outdoor weather', {enabled: !!config.weather}, 'enabled', () => {
-            if (config.weather) delete config.weather; else config.weather = clone(E.defaults.weather);
+            if (config.weather) delete config.weather;
+            else {
+                config.weather = clone(E.defaults.weather);
+                config.weather.sequence = config.weather.sequence.filter(phase => types.includes(phase.type));
+            }
             refresh();
         });
         if (config.weather) {
@@ -135,13 +140,13 @@
             if(value.nightOpacity===undefined)night.value=.45;
             field(row, 'Wind direction / strength', value, 'wind', {type: 'number', min: -1, max: 1, step: 'any', hint: 'Negative blows left; positive blows right.'});
             if (value.mode === 'fixed') {
-                field(row, 'Weather effect', value, 'type', {choices: choices(E.types)});
+                field(row, 'Weather effect', value, 'type', {choices: choices(types)});
                 field(row, 'Weather intensity', value, 'intensity', {type: 'number', min: 0, max: 1, step: 'any'});
             } else {
                 field(row, 'Transition seconds', value, 'transition', {type: 'number', min: 1, max: 30, hint: 'At most half the duration of the shortest phase.'});
                 value.sequence.forEach((phase, index) => {
                     const block = section(weather, 'Weather phase ' + (index + 1)), row = grid(block);
-                    field(row, 'Phase effect', phase, 'type', {choices: choices(E.types)});
+                    field(row, 'Phase effect', phase, 'type', {choices: choices(types)});
                     field(row, 'Phase intensity', phase, 'intensity', {type: 'number', min: 0, max: 1, step: 'any'});
                     field(row, 'Phase duration in seconds', phase, 'duration', {type: 'number', min: 10, max: 1800});
                     if (index) button(block, 'Move phase earlier', () => { [value.sequence[index - 1], value.sequence[index]] = [phase, value.sequence[index - 1]]; touch(); refresh(); });

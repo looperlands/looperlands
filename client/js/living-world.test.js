@@ -5,14 +5,14 @@ const Water = require('./watersurfaces');
 const {skip, StoneSkipping} = require('./skipping-stone');
 const createRegistry = require('./render-extensions-worker');
 
-function worker(file, self) {
-    vm.runInNewContext(fs.readFileSync(require.resolve('./' + file), 'utf8'), {self});
+function worker(file, self, globals) {
+    vm.runInNewContext(fs.readFileSync(require.resolve('./' + file), 'utf8'), {self, ...globals});
 }
 
 function playtestProfile(map, scene, weather = 'clear') {
     let panel;
     vm.runInNewContext(fs.readFileSync(require.resolve('./living-world'), 'utf8'), {
-        define: (_, factory) => {panel = factory(presets);}
+        define: (_, factory) => {panel = factory(presets, require('./sceneenvironment'));}
     });
     return panel.profile(map, scene, weather).effects;
 }
@@ -26,7 +26,33 @@ test('ordinary playtests select the same authored effects and let the weather pi
     expect(effects(624)).toEqual({windows: 'Warm windows'});
     expect(effects(624, 'rain')).toMatchObject({puddles: 'Puddles', lightning: 'Lightning', splashes: 'Rain splashes'});
     expect(playtestProfile({mapId: 'another'}, {id: 631})).not.toHaveProperty('heat');
-    expect(playtestProfile({mapId: 'another'}, {id: 624}, 'rain')).not.toHaveProperty('puddles');
+});
+
+test.each(['main', 'another'])('the weather picker exposes precipitation controls on %s', mapId => {
+    const effects = weather => playtestProfile({mapId}, {id: 624}, weather);
+    const rain = {puddles: 'Puddles', splashes: 'Rain splashes'};
+    const snow = {snowCover: 'Settled snow'};
+    expect(effects('')).toMatchObject({...rain, ...snow});
+    for (const type of ['rain', 'storm']) {
+        expect(effects(type)).toMatchObject(rain);
+        expect(effects(type)).not.toHaveProperty('snowCover');
+    }
+    for (const type of ['snow', 'blizzard']) {
+        expect(effects(type)).toMatchObject(snow);
+        expect(effects(type)).not.toHaveProperty('puddles');
+    }
+    expect(playtestProfile({mapId}, {id: 624, weatherExposure: 'indoor'}, 'storm')).not.toHaveProperty('puddles');
+    expect(effects('rain').lightning).toBe(mapId === 'main' ? 'Lightning' : undefined);
+    expect(effects('storm').lightning).toBe('Lightning');
+    expect(effects('fog')).not.toHaveProperty('lightning');
+    expect(effects('storm').windows).toBe(mapId === 'main' ? 'Warm windows' : 'Light glow');
+});
+
+test.each(['m88n', 'm88n2', 'oa', 'oaoverworld', 'oadungeon', 'oacity'])('the %s preview has no precipitation switches', mapId => {
+    for (const type of ['', 'storm', 'blizzard']) {
+        const effects = playtestProfile({mapId}, {id: 1971, weatherExposure: 'outdoor'}, type);
+        expect(effects).toEqual({fireflies: 'Fireflies', windows: 'Light glow'});
+    }
 });
 
 test('the explorer offers water controls on mapped coastlines, including maps without scenes', () => {
@@ -175,27 +201,53 @@ test('refraction retains lower pixels before immersion clips the visible body an
     expect(body).toMatchObject({dy: -2, dH: 17, sH: 34});
 });
 
-test('ordinary town follows the rain cycle, the light setting and the actual time of day', () => {
-    const registry = createRegistry();
-    worker('living-world-worker', {RendererExtensions: registry});
-    const town = {mapId: 'main', sceneId: 624, windows: true, puddles: true, followWeather: true};
-    const view = {mapId: 'main', sceneId: '624', lightIntensity: .3, cameraX: 880, cameraY: 3500,
-        viewportWidth: 320, viewportHeight: 180, rain: .4};
-    const emissions = changes => registry.groundEmission({'living-ground': town}, {...view, ...changes});
+function weatherPasses(options = {}, globals) {
+    const registry = createRegistry(), postMessage = jest.fn();
+    worker('living-world-worker', {RendererExtensions: registry, postMessage}, globals);
+    const state = {mapId: 'other', sceneId: 624, puddles: true, snowCover: true, lightning: true, ...options};
+    const data = {'living-ground': state, 'living-air': state};
+    const ctx = {canvas: {width: 512, height: 288}, beginPath() {}, rect: jest.fn(), clip: jest.fn(),
+        translate() {}, scale() {}, save() {}, restore() {}, drawImage: jest.fn(), fillRect: jest.fn(),
+        createRadialGradient: () => ({addColorStop() {}})};
+    // Both atlases use scene 624. The second has a blocked strip and walkable
+    // tiles extending outside the scene on every side.
+    const walkable = new Set(), gridW = state.cottage ? 93 : 32;
+    const x = state.cottage ? 55 : 0, y = state.cottage ? 218 : 0;
+    for (let j = y; j < y + 18; j++) for (let i = x; i < x + 32; i++) {
+        if (i < 14 || i >= 18) walkable.add(i + j * gridW);
+    }
+    const frame = {mapId: state.mapId, sceneId: '624', lightIntensity: .3, scale: 1, parallaxTime: 0,
+        cameraX: x * 16, cameraY: y * 16,
+        viewportWidth: ctx.canvas.width, viewportHeight: ctx.canvas.height,
+        sources: {tiles: [], walkable: {columns: gridW, cells: walkable}, background: ctx.canvas},
+        weatherBounds: state.cottage ? {x: 0, y: 193, width: 93, height: 61} : {x: 2, y: 2, width: 28, height: 14}};
+    function ground(wet = 1, changes = {}) {
+        const view = {...frame, groundWeather: {wet}, ...changes};
+        registry.draw('ground', ctx, data, view);
+        return view;
+    }
+    const emissions = (view, changes) => registry.groundEmission(data, {...view, ...changes});
+    const air = (parallaxTime, changes) => registry.draw('foreground', ctx, data,
+        {...frame, parallaxTime, rain: .8, storm: .8, ...changes});
+    return {state, ctx, ground, emissions, air, postMessage};
+}
+
+test('ordinary town reflections follow surface wetness after rain, the light setting and the actual time of day', () => {
+    const {ground, emissions} = weatherPasses({mapId: 'main', cottage: true, windows: true});
     const footsteps = [{x: 1008, y: 3598, progress: .24}];
-    expect(emissions({rain: 0, footsteps})).toHaveLength(0);
-    expect(emissions({})).toHaveLength(1);
-    expect(emissions({lightIntensity: 1})).toHaveLength(0);
-    expect(emissions({emissiveGlow: false})).toHaveLength(0);
-    expect(emissions({emissiveGlow: false, footsteps})).toHaveLength(1);
+    expect(emissions(ground(0), {footsteps})).toHaveLength(0);
+    expect(emissions(ground(1, {rain: .4}))).toHaveLength(1);
+    const afterRain = ground(.6, {rain: 0});
+    expect(emissions(afterRain)).toHaveLength(1);
+    expect(emissions(afterRain, {lightIntensity: 1})).toHaveLength(0);
+    expect(emissions(afterRain, {emissiveGlow: false})).toHaveLength(0);
+    expect(emissions(afterRain, {emissiveGlow: false, footsteps})).toHaveLength(1);
 });
 
 test('wet footsteps splash at the point of contact and fade as the player crosses the puddle', () => {
-    const registry = createRegistry();
-    worker('living-world-worker', {RendererExtensions: registry});
-    const state = {mapId: 'main', sceneId: 624, puddles: true};
-    const frame = {mapId: 'main', sceneId: '624', scale: 1, cameraX: 880, cameraY: 3500};
-    const paint = (footsteps, changes) => registry.groundEmission({'living-ground': state}, {...frame, footsteps, ...changes});
+    const {state, ground, emissions} = weatherPasses({mapId: 'main', cottage: true});
+    const frame = ground();
+    const paint = (footsteps, changes) => emissions(frame, {footsteps, ...changes});
     const contact = {x: 1008, y: 3598, progress: .24};
     expect(paint([])).toHaveLength(0);
     expect(paint([{...contact, x: 955, y: 3589}])).toHaveLength(0); // Dry corner of the bounding rectangle.
@@ -211,6 +263,169 @@ test('wet footsteps splash at the point of contact and fade as the player crosse
     expect(pixels.some(p => p.x < 990 && p.alpha < .25)).toBe(true);
     state.puddles = false;
     expect(paint([contact])).toHaveLength(0);
+});
+
+function exposed(x, y, w, h) {
+    return x >= 32 && y >= 32 && x + w <= 30 * 16 && y + h <= 16 * 16 && (x + w <= 14 * 16 || x >= 18 * 16);
+}
+
+test('puddles outside Town spread over exposed land without crossing blocked tiles or scene boundaries', () => {
+    const {ctx, ground, emissions} = weatherPasses({windows: true});
+    const view = ground();
+    expect(emissions(view)).toHaveLength(0); // No cottage reflection on a different atlas.
+    const rows = ctx.rect.mock.calls;
+    expect(rows.some(([x]) => x < 14 * 16)).toBe(true);
+    expect(rows.some(([x]) => x >= 18 * 16)).toBe(true);
+    expect(rows.every(row => exposed(...row))).toBe(true);
+    ctx.drawImage.mockClear();
+    ground(1, {sources: {...view.sources, walkable: {columns: 32, cells: new Set()}}});
+    ground(1, {ambienceEnabled: false});
+    expect(ctx.drawImage).not.toHaveBeenCalled();
+});
+
+test('settled snow remains visible with motion reduced and spreads only on exposed land', () => {
+    const coverage = [];
+    const ink = {
+        createImageData: (w, h) => ({data: new Uint8ClampedArray(w * h * 4)}),
+        putImageData: jest.fn(({data}) => coverage.push(data.slice()))
+    };
+    class OffscreenCanvas {getContext() {return ink;}}
+    const {ctx, ground, state} = weatherPasses({}, {OffscreenCanvas});
+    const draw = snow => ground(0, {groundWeather: {snow}, snow: 0, reducedMotion: true});
+    draw(.5);
+    expect(ctx.drawImage.mock.calls.length).toBeGreaterThan(0);
+    const [, x, y, width] = ctx.drawImage.mock.calls[0];
+    draw(.5);
+    expect(ink.putImageData).toHaveBeenCalledTimes(1);
+    draw(1);
+    const counts = coverage.map(data => {
+        let count = 0;
+        for (let p = 0; p < data.length / 4; p++) {
+            if (!data[p * 4 + 3]) continue;
+            const px = x + p % width, py = y + Math.floor(p / width);
+            if (!exposed(px, py, 1, 1)) throw new Error('Snow outside exposed land at ' + [px, py]);
+            count++;
+        }
+        return count;
+    });
+    expect(counts[0]).toBeGreaterThan(0);
+    expect(counts[1]).toBeGreaterThan(counts[0]);
+    ctx.drawImage.mockClear();
+    draw(0);
+    state.snowCover = false;
+    draw(1);
+    expect(ctx.drawImage).not.toHaveBeenCalled();
+});
+
+test('drift edges fade at individual pixels and stay anchored while the camera crosses a tile', () => {
+    let image;
+    class OffscreenCanvas {
+        getContext() {
+            return {createImageData: (width, height) => ({width, data: new Uint8ClampedArray(width * height * 4)}),
+                putImageData: frame => {image = frame;}};
+        }
+    }
+    const {ground} = weatherPasses({}, {OffscreenCanvas});
+    function sample(cameraX) {
+        ground(0, {cameraX, groundWeather: {snow: .75}});
+        const alpha = [];
+        for (let y = 32; y < 64; y++) for (let x = 32; x < 96; x++) {
+            alpha.push(image.data[(y * image.width + x - cameraX) * 4 + 3]);
+        }
+        return alpha;
+    }
+    const before = sample(0);
+    expect(new Set(before).size).toBeGreaterThan(8);
+    expect(before.some((a, i) => i % 2 === 0 && a !== before[i + 1])).toBe(true);
+    expect(sample(16)).toEqual(before);
+});
+
+test('snow around dry obstacles never gives a blocked tile momentum or covers water', () => {
+    const ink = {createImageData: (w, h) => ({data: new Uint8ClampedArray(w * h * 4)}), putImageData: jest.fn()};
+    class OffscreenCanvas {getContext() {return ink;}}
+    const {ground} = weatherPasses({}, {OffscreenCanvas});
+    const sources = ground(0).sources;
+    const bank = 8 * sources.walkable.columns + 14;
+    sources.walkable.banks = new Set([bank]);
+    // A one-pixel grass edge beside a raised rock shares a two-pixel snow grain.
+    const left = 14 * 16;
+    sources.groundAt = x => x <= left || x >= left + 16;
+    const draw = () => ground(0, {groundWeather: {snow: 1}, sources}).groundWeather.covered;
+    const covered = draw();
+    const painted = () => {
+        const {data} = ink.putImageData.mock.lastCall[0];
+        let count = 0;
+        for (let y = 8 * 16; y < 9 * 16; y++) for (let x = left; x < left + 32; x++) {
+            if (data[(y * 33 * 16 + x) * 4 + 3]) {
+                expect(x).toBe(left);
+                count++;
+            }
+        }
+        return count;
+    };
+    expect(painted()).toBeGreaterThan(0);
+    expect(covered.size).toBeGreaterThan(0);
+    expect(covered.has(bank)).toBe(false);
+    sources.groundAt = () => false;
+    expect(draw().size).toBe(0);
+    expect(painted()).toBe(0);
+});
+
+test('foot contact follows the painted shoreline as a generated puddle grows and dries', () => {
+    const {ground, emissions, ctx} = weatherPasses();
+    const small = ground(.1);
+    const first = ctx.rect.mock.calls;
+    ctx.rect.mockClear();
+    const full = ground(1);
+    const rows = ctx.rect.mock.calls;
+    const area = runs => runs.reduce((sum, [, , width]) => sum + width, 0);
+    expect(area(rows)).toBeGreaterThan(area(first));
+    const [x, y] = rows.find(([px, py]) => !first.some(([left, row, width]) =>
+        row === py && px >= left && px < left + width));
+    const contact = {footsteps: [{x, y, progress: .2}]};
+    expect(emissions(small, contact)).toHaveLength(0);
+    expect(emissions(full, contact)).toHaveLength(1);
+    expect(emissions(ground(.1), contact)).toHaveLength(0);
+    expect(emissions(ground(0), contact)).toHaveLength(0);
+});
+
+test('thunder follows the flash once even when the frame is composited twice', () => {
+    const {ctx, air, postMessage} = weatherPasses();
+    for (const t of [0, 800, 1600, 1900]) air(t);
+    expect(ctx.fillRect).toHaveBeenCalled();
+    expect(postMessage).not.toHaveBeenCalled();
+    for (const t of [2200, 2600, 3000, 3400, 3900]) {
+        air(t);
+        air(t);
+    }
+    expect(postMessage).toHaveBeenCalledTimes(1);
+    expect(postMessage).toHaveBeenCalledWith({type: 'thunder', intensity: .8, seed: expect.any(Number)});
+});
+
+test.each([
+    ['reduced motion', {reducedMotion: true}],
+    ['disabled ambience', {ambienceEnabled: false}],
+    ['shelter', {rain: 0, storm: 0}],
+    ['plain rain outside Town', {storm: 0}],
+    ['another map', {mapId: 'main'}],
+    ['disabled lightning', {}, false]
+])('a pending rumble is cancelled by %s', (_, changes, lightning = true) => {
+    const {ctx, air, postMessage, state} = weatherPasses();
+    for (const t of [0, 800, 1600]) air(t);
+    expect(ctx.fillRect).toHaveBeenCalled();
+    ctx.fillRect.mockClear();
+    state.lightning = lightning;
+    air(1800, changes);
+    expect(ctx.fillRect).not.toHaveBeenCalled();
+    state.lightning = true;
+    for (const t of [1900, 2400, 3000, 3300]) air(t);
+    expect(postMessage).not.toHaveBeenCalled();
+});
+
+test('a suspended tab does not replay a missed rumble on resume', () => {
+    const {air, postMessage} = weatherPasses();
+    for (const t of [0, 800, 1600, 7000]) air(t);
+    expect(postMessage).not.toHaveBeenCalled();
 });
 
 test('lava responds independently to heat and currents, and does not follow the player out of Lavaland', () => {

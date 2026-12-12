@@ -28,7 +28,20 @@ test('only the six approved effects are enabled by default', () => {
     expect(Object.values(setup().fx.flags).every(Boolean)).toBe(true);
 });
 
-test('ordinary play follows the viewed scene and clears local scenery on the beach or on another map', () => {
+test('the preview selects the new scene on the first world draw even with the clock paused', () => {
+    const {fx, game, renderer} = setup();
+    fx.livingWorld.preview(renderer, {mapId: 'main', sceneId: '624', snowCover: true});
+    game.getViewScene = () => ({id: '628'});
+    fx.livingWorld.refreshPreview = jest.fn(() => fx.livingWorld.preview(renderer,
+        {mapId: game.mapId, sceneId: game.getViewScene().id, snowCover: true}));
+    fx.render(renderer, 1000);
+    expect(renderer.setExtensionData).toHaveBeenCalledWith('living-ground',
+        expect.objectContaining({sceneId: '628', snowCover: true}));
+    fx.render(renderer, 1001);
+    expect(fx.livingWorld.refreshPreview).toHaveBeenCalledTimes(1);
+});
+
+test('ordinary play carries weather across atlases and keeps the cottage and other scenery local', () => {
     const {fx, game, renderer} = setup();
     const layers = {};
     renderer.setExtensionData.mockImplementation((id, data) => {layers[id] = data;});
@@ -36,25 +49,29 @@ test('ordinary play follows the viewed scene and clears local scenery on the bea
         game.mapId = mapId;
         game.getViewScene = () => ({id});
         fx.render(renderer, game.currentTime);
+        const town = mapId === 'main' && id === 624;
+        expect(layers['living-ground']).toMatchObject({mapId, sceneId: id, puddles: true, snowCover: true, cottage: town});
+        expect(layers['living-air']).toMatchObject({mapId, sceneId: id, lightning: true, splashes: true, cottage: town});
+        expect(layers['living-air']).not.toHaveProperty('rain');
     };
     visit('628');
     expect(layers['living-ground']).toMatchObject({foliage: true});
     expect(layers['living-air']).toMatchObject({rays: true, fireflies: true});
     visit(631);
-    expect(layers['living-ground']).toBeNull();
+    expect(layers['living-ground']).not.toHaveProperty('foliage');
     expect(layers['living-magma']).toMatchObject({heat: true, currents: true});
     expect(layers['living-air']).toMatchObject({embers: true});
     visit(627);
     expect(layers['living-magma']).toBeNull();
-    expect(layers['living-air']).toBeNull();
+    expect(layers['living-air']).not.toHaveProperty('embers');
+    expect(layers['living-air']).not.toHaveProperty('fireflies');
     expect(renderer.waterEffects).toBeUndefined(); // Use the surface defaults.
     visit(624);
-    expect(layers['living-ground']).toMatchObject({puddles: true, followWeather: true});
-    expect(layers['living-air']).toMatchObject({windows: true, lightning: true, splashes: true});
-    expect(layers['living-air']).not.toHaveProperty('rain');
+    expect(layers['living-air']).toMatchObject({windows: true});
     visit(624, 'other');
-    expect(layers['living-air']).toBeNull();
-    expect(layers['living-ground']).toBeNull();
+    expect(layers['living-air']).not.toHaveProperty('windows');
+    expect(layers['living-ground']).not.toHaveProperty('foliage');
+    visit(625, 'other');
     expect(renderer.registerExtension.mock.calls.filter(([name]) => name === 'living-world-worker.js')).toHaveLength(1);
 });
 
@@ -68,8 +85,11 @@ test('world settings take effect within a scene and playtest overrides survive s
     const [, material] = renderer.setExtensionData.mock.calls.find(([key]) => key === 'living-magma');
     expect(material.currents).toBe(true);
     expect(material.heat).toBeFalsy();
-    fx.livingWorld.preview(renderer, {mapId: 'main', sceneId: 631, currents: false});
+    fx.livingWorld.preview(renderer, {mapId: 'main', sceneId: 631, currents: false,
+        puddles: false, snowCover: false, lightning: false, splashes: false});
     expect(renderer.setExtensionData).toHaveBeenCalledWith('living-magma', null);
+    expect(renderer.setExtensionData).toHaveBeenCalledWith('living-ground', null);
+    expect(renderer.setExtensionData).toHaveBeenCalledWith('living-air', null);
     renderer.setExtensionData.mockClear();
     fx.configure({});
     fx.render(renderer, game.currentTime);

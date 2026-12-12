@@ -15,7 +15,12 @@ footer{margin-top:24px;color:#bec6d6;font-size:14px}footer a{border:0;background
 <p>Choose a map to play. Use Back to return here. Each launch starts a fresh local session with all doors unlocked.</p>
 <div class="options">
 <label>Time of day<select id="time"><option>16:00</option><option>22:00</option><option>07:00</option><option>12:00</option><option>18:30</option><option>00:00</option></select></label>
-<label>Weather<select id="weather"><option value="clear">Clear</option><option value="sunrays">Sun rays</option><option value="cloudy">Cloudy</option><option value="rain">Rain</option></select></label>
+<label>Weather<select id="weather">
+    <option value="">Default weather</option>
+    <option value="clear">Clear</option><option value="sunrays">Sun rays</option><option value="cloudy">Cloudy</option>
+    <option value="fog">Fog</option><option value="rain">Rain</option><option value="storm">Thunderstorm</option>
+    <option value="snow">Snow</option><option value="blizzard">Blizzard</option>
+</select></label>
 <label>Renderer<select id="renderer"><option value="webgl2">WebGL2</option><option value="canvas">Canvas</option></select></label>
 <label>Map<select id="world"></select></label><label>Checkpoint<select id="point"></select></label><button id="go" disabled>Play</button></div>
 <h2>Living World</h2>
@@ -42,6 +47,7 @@ footer{margin-top:24px;color:#bec6d6;font-size:14px}footer a{border:0;background
 <footer>Move with WASD, arrow keys or a tap. Watch the FPS counter beside the clock controls.
     &nbsp; <a href="/living/">Living World showcase</a> · <a href="/parallax/">All viewpoints</a>
 </footer></main>
+<script src="/js/sceneenvironment.js"></script>
 <script>
 const field = id => document.getElementById(id);
 const world = field('world'), point = field('point'), go = field('go');
@@ -51,7 +57,7 @@ function updateLinks() {
         if (link.parentElement.id === 'living') params.set('explore', '1');
         else {
             params.set('time', field('time').value);
-            params.set('weather', field('weather').value);
+            if (field('weather').value) params.set('weather', field('weather').value);
         }
         link.search = params;
     }
@@ -70,6 +76,12 @@ async function start() {
     if (!maps.length) throw new Error('Maps are still loading. Refresh in a moment.');
     function checkpoints() {
         const map = maps.find(row => row.id === world.value);
+        const weather = field('weather'), allowed = SceneEnvironment.typesForMap(map.id);
+        for (const option of weather.options) option.hidden = !!option.value && !allowed.includes(option.value);
+        if (weather.value && !allowed.includes(weather.value)) {
+            weather.value = '';
+            updateLinks();
+        }
         point.replaceChildren();
         for (const cp of map.checkpoints) {
             point.add(new Option('#' + cp.id + ' · ' + cp.x + ', ' + cp.y, cp.id, false, cp.starting));
@@ -86,7 +98,7 @@ async function start() {
         if (!session.ok) throw new Error(result.error || 'Could not start the playtest.');
         const url = new URL(result.url, location.origin);
         url.searchParams.set('renderer', field('renderer').value);
-        url.searchParams.set('weather', field('weather').value);
+        if (field('weather').value) url.searchParams.set('weather', field('weather').value);
         location.assign(url);
     }
     for (const map of maps) {

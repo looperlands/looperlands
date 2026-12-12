@@ -59,6 +59,60 @@ test('night opacity changes weather appearance without changing the shared phase
     expect(Weather.sample({...config,nightOpacity:.2},5000,0).opacity).toBe(.2);
 });
 
+test('storm, fog and blizzard can be authored and blend with ordinary rain and snow', () => {
+    const sequence = ['rain', 'storm', 'fog', 'snow', 'blizzard'].map(type => ({type, duration: 20, intensity: .8}));
+    const cycle = E.weather({...config, sequence});
+    for (const phase of sequence) {
+        const fixed = E.weather({...E.defaults.weather, type: phase.type, intensity: phase.intensity});
+        expect(Weather.sample(fixed, 1000)[phase.type]).toBe(.8);
+    }
+    expect(Weather.sample(cycle, 22500)).toMatchObject({rain: .8, storm: .4, fog: 0});
+    expect(Weather.sample(cycle, 42500)).toMatchObject({rain: .4, storm: .4, fog: .4});
+    expect(Weather.sample(cycle, 45000)).toMatchObject({rain: 0, storm: 0, snow: 0, fog: .8});
+    expect(Weather.sample(cycle, 82500)).toMatchObject({snow: .8, blizzard: .4});
+    expect(Weather.sample(cycle, 2500)).toMatchObject({snow: .4, blizzard: .4, rain: .4});
+});
+
+test('storm rain adds bounded, wind-driven streaks and spans large views', () => {
+    const view = {cameraX: 7000, cameraY: 9000, scale: 1};
+    const storm = Weather.sample({...E.defaults.weather, type: 'storm', intensity: 1, wind: -.5}, 0);
+    const ctx = context();
+    Weather.draw(ctx, storm, view, 1794960000000);
+    const drops = ctx.moveTo.mock.calls;
+    expect(drops.length).toBeLessThanOrEqual(1200);
+    expect(drops.some(([x, y]) => y > 640 && y < 720 && x >= 0 && x < 1280)).toBe(true);
+    expect(drops.some(([x], i) => ctx.lineTo.mock.calls[i][0] < x - 5)).toBe(true);
+    ctx.moveTo.mockClear();
+    Weather.draw(ctx, storm, {...view, reducedMotion: true}, 5000);
+    expect(ctx.moveTo).not.toHaveBeenCalled();
+});
+
+test('fog and blizzards share clipped mist banks, with windblown flakes only in moving blizzards', () => {
+    const foreground = jest.fn();
+    jest.isolateModules(() => {
+        jest.doMock('./parallax-renderer-worker', () => () => ({foreground}));
+        const weather = require('./weather-worker'), ctx = context();
+        const view = {cameraX: 100, cameraY: 200, scale: 2, bounds: {x: 0, y: 0, w: 1000, h: 1000}};
+        const draw = (type, options) => weather.draw(ctx, weather.sample({...E.defaults.weather, wind: -.6, type}, 0),
+            {...view, ...options}, 1000);
+        draw('fog');
+        expect(ctx.clip).toHaveBeenCalled();
+        const layers = foreground.mock.calls[0][1].scenes[0].layers;
+        expect(layers.every(layer => layer.image === '/img/parallax/mist.png' && layer.driftX < 0)).toBe(true);
+        const isStreak = ([, , width]) => width > 4 && width < 32;
+        expect(ctx.fillRect.mock.calls.some(isStreak)).toBe(false);
+        draw('blizzard', {reducedMotion: true});
+        expect(foreground.mock.calls[1][2].reducedMotion).toBe(true);
+        expect(ctx.fillRect.mock.calls.some(isStreak)).toBe(false);
+        draw('blizzard');
+        expect(ctx.fillRect.mock.calls.some(isStreak)).toBe(true);
+        foreground.mockClear();
+        draw('fog', {enabled: false});
+        expect(foreground).not.toHaveBeenCalled();
+    });
+    jest.dontMock('./parallax-renderer-worker');
+});
+
 test('cloudy is an authorable fixed effect and blends through shared weather phases', () => {
     const cloudy={...E.defaults.weather,type:'cloudy',intensity:.8};
     expect(E.weather(cloudy)).toBe(cloudy);

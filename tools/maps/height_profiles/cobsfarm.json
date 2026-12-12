@@ -7,8 +7,11 @@
     {"name": "Livestock barn", "bounds": [2016, 0, 2083, 80], "front": 32, "slope": 0.42, "depth": 13, "shape": "gable"},
     {"name": "Chicken coop", "bounds": [2129, 0, 2189, 64], "front": 29, "slope": 0.46, "depth": 11, "shape": "wall"},
     {"name": "Farmhouse", "bounds": [2244, 3, 2338, 76], "front": 32, "slope": 0.46, "depth": 11, "shape": "wall"},
-    {"name": "Grain silo", "bounds": [2200, 11, 2236, 79], "front": 52, "slope": 0.42, "depth": 9, "shape": "wall"}
+    {"name": "Grain silo", "bounds": [2200, 11, 2236, 79], "front": 52, "slope": 0.42, "depth": 9, "shape": "wall"},
+    {"name": "Orchard stump", "bounds": [130, 233, 141, 240], "front": 4, "slope": 0.35, "depth": 4},
+    {"name": "Orchard shrub", "bounds": [144, 242, 160, 256], "front": 4, "slope": 0.5, "depth": 6},
+    {"name": "Field scarecrow", "bounds": [81, 274, 96, 301], "front": 22, "slope": 0.45, "depth": 3, "raisedAbove": 26, "trunk": [6, 9]}
   ],
-  "paint": [[0, 249, 96, 272], [5, 297, 45, 319]],
+  "paint": [[0, 249, 96, 272], [5, 297, 45, 319], [80, 298, 96, 304]],
   "outdoors": {"cobsfarm": [{"x": 0, "y": 440, "width": 52, "height": 54}]}
 }

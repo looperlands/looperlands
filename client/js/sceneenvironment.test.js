@@ -1,12 +1,36 @@
 const E = require('./sceneenvironment');
 const clone = value => JSON.parse(JSON.stringify(value));
 test('all authored examples satisfy the shared contract', () => {
-    for (const id of ['main', 'm88n']) {
-        expect(E.weather(require('../../tools/worlds/' + id + '.json').weather)).toBeTruthy();
+    for (const id of ['main', 'm88n', 'm88n2']) {
+        expect(E.weather(require('../../tools/worlds/' + id + '.json').weather, id)).toBeTruthy();
         for (const row of require('../../tools/worlds/' + id + '.json').atmosphere) {
         for (const key of ['dayNight', 'weather', 'parallax']) if (row[key]) expect(E[key](row[key])).toBe(row[key]);
     }}
 });
+test.each(['m88n', 'm88n2'])('%s accepts only fair weather in both fixed and cycling forecasts', mapId => {
+    const forecast = require('../../tools/worlds/' + mapId + '.json').weather;
+    expect(forecast.mode).toBe('cycle');
+    expect(new Set(forecast.sequence.map(phase => phase.type))).toEqual(new Set(['sunrays', 'clear', 'cloudy']));
+    for (const type of ['rain', 'storm', 'fog', 'snow', 'blizzard']) {
+        const fixed = {...forecast, mode: 'fixed', type};
+        expect(() => E.weather(fixed, mapId)).toThrow('weather');
+        expect(() => E.weather({...forecast, sequence: [{type, intensity: .4, duration: 120}]}, mapId)).toThrow('phase');
+        expect(E.weather(fixed, 'main')).toBe(fixed);
+    }
+});
+
+test.each(['oa', 'oaoverworld', 'oadungeon', 'oacity', 'oainteriors', 'oatenkai'])('%s keeps Looporia dry and allows fog', mapId => {
+    const fog = {type: 'fog', intensity: .4, duration: 120};
+    const forecast = {...E.defaults.weather, type: 'fog', sequence: [fog]};
+    expect(E.weather(forecast, mapId)).toBe(forecast);
+    for (const type of ['rain', 'storm', 'snow', 'blizzard']) {
+        expect(() => E.weather({...forecast, type}, mapId)).toThrow('weather');
+        const cycle = {...forecast, mode: 'cycle', sequence: [fog, {...fog, type}]};
+        expect(() => E.weather(cycle, mapId)).toThrow('phase');
+        expect(E.weather(cycle, 'main')).toBe(cycle);
+    }
+});
+
 test('invalid timing, image sources and unbounded effects are rejected before saving', () => {
     expect(() => E.dayNight({...E.defaults.dayNight, dawn: 18})).toThrow('Dawn');
     expect(() => E.dayNight({...E.defaults.dayNight, dusk: 23, duskDuration: 2})).toThrow('midnight');

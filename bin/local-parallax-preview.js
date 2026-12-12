@@ -11,6 +11,7 @@ const server = require('./local-world-preview').startWorldPreview({
 require('../server/js/localmapworkspace').install(server.app, {root});
 server.app.get('/tour/', (req, res) => res.sendFile(path.join(__dirname, 'renderer-tour.html')));
 const living = require('../client/js/living-world-presets');
+const environment = require('../client/js/sceneenvironment');
 const destinations = {
     ...living,
     'dreamland-grove': {label: 'DreamLand · blossom grove', mapId: 'm88n', x: 92, y: 140, timeOfDay: '16:00', shadowProxies: true},
@@ -80,7 +81,7 @@ server.app.get('/parallax/play/:scene', async (req, res) => {
         }
         if (['webgl2', 'canvas'].includes(req.query.renderer)) gameUrl.searchParams.set('renderer', req.query.renderer);
         const weather = req.query.weather ?? destination.weather;
-        if (['clear', 'cloudy', 'rain', 'sunrays'].includes(weather)) gameUrl.searchParams.set('weather', weather);
+        if (environment.typesForMap(mapId).includes(weather)) gameUrl.searchParams.set('weather', weather);
         const proxyView = req.query.shadowProxies ?? (destination.shadowProxies ? '0' : undefined);
         if (['0', '1'].includes(proxyView)) gameUrl.searchParams.set('shadowProxies', proxyView);
         if (['0', '1'].includes(req.query.emissiveGlow)) gameUrl.searchParams.set('emissiveGlow', req.query.emissiveGlow);

@@ -408,7 +408,7 @@ let framePending = false, nextFrameTime;
 let frameMeter;
 const drawWaiters = [];
 let photoRequest;
-let frameWeather, frameWeatherScene, frameSky, nextPanelSample = 0, panelShadow, pendingPanelShadow;
+let weatherHistory, frameWeather, frameWeatherScene, frameSky, nextPanelSample = 0, panelShadow, pendingPanelShadow;
 const FRAME_INTERVAL = 1000 / 60;
 function scheduleNextFrame() {
     if (framePending) return;
@@ -737,8 +737,20 @@ function renderFrame(packet) {
     prepareTerrain(view);
     const overlays = drawWorldLayers(packet.renderData, frame, shadows);
     presentFrame(frame, shadows, overlays, packet.player, packet.combatFeedback);
+    reportSnowCover(view);
     if (!shadows.inspect) reportBackend(packet.enhancedLighting);
     finishDraw();
+}
+
+// Reuse the exact tile coverage computed during accumulation. The worker
+// only sends a new set after the ground layer changes, never per actor.
+let lastSnowCover;
+function reportSnowCover(view) {
+    const cells = view?.groundWeather?.covered;
+    if (lastSnowCover?.cells === cells && (!cells ||
+        (lastSnowCover.mapId === view.mapId && lastSnowCover.sceneId === view.sceneId))) return;
+    lastSnowCover = cells && {mapId: view.mapId, sceneId: view.sceneId, cells};
+    self.postMessage({type: 'snowCover', cover: lastSnowCover});
 }
 
 function prepareEnvironment(frame, packet) {
@@ -751,13 +763,19 @@ function prepareEnvironment(frame, packet) {
     const skyOptions = profileOptions && self.SceneEnvironment.outdoors(shadowScene) ? profileOptions : null;
     const inspect = profileOptions?.inspectShadowProxies === true;
     const activeScene = shadowScene || scene;
-    const christmasScene = christmasWeatherScene(activeScene, packet.christmasWeather, packet.player);
-    frameWeatherScene = christmasScene
-        ? previewWeatherScene(christmasScene, packet.previewWeather)
-        : previewWeatherScene(activeScene, packet.previewWeather, packet.extensions?.['seasonal-foreground']?.weather);
-    frameWeather = sampleSceneWeather(frameWeatherScene, view, clock, packet.mapId, lightOptions);
+    frameWeatherScene = resolveWeatherScene(activeScene, packet);
+    const config = sceneForecast(frameWeatherScene, packet.mapId);
+    frameWeather = sampleSceneWeather(frameWeatherScene, view, clock, lightOptions, config);
     if (view) {
+        if (frameWeather && boundedScene(frameWeatherScene)) {
+            if (!self.createWeatherHistory) importScripts('weather-history-worker.js');
+            weatherHistory ||= self.createWeatherHistory(self.SceneWeather.sample);
+            view.groundWeather = weatherHistory(packet.mapId, config, frameWeather, clock, view.parallaxTime, view.sceneId);
+            if (packet.extensions?.['living-ground']?.snowCover) view.snowDepth = view.groundWeather.snow;
+            view.weatherBounds = frameWeatherScene;
+        }
         view.rain = frameWeather?.rain || 0;
+        view.storm = frameWeather?.storm || 0;
         view.clearSky = frameWeather?.clearSky ?? 1;
         view.emissiveGlow = lightOptions?.emissiveGlow !== false;
     }
@@ -884,7 +902,7 @@ onmessage = (e) => {
     if (e.data.type === 'setTerrain') {
         const {id, tiles, revision} = e.data;
         if ((id === 'background' || id === 'high') && Array.isArray(tiles)) {
-            terrainDefinitions.set(id, {tiles, revision});
+            terrainDefinitions.set(id, {tiles, revision, walkable: e.data.walkable});
         }
         return;
     }
@@ -917,6 +935,7 @@ onmessage = (e) => {
         const generation = ++tilesetGeneration;
         const {requestId, src} = e.data;
         const previousTileset = tileset;
+        scenerySnow = null;
         tileset = undefined;
         clearImageCache();
         terrainCache.clear();
@@ -1132,16 +1151,27 @@ function clipToScene(ctx, scene, cameraX, cameraY) {
     ctx.clip();
 }
 
-function shadeTerrain(ctx, surface, scene, cameraX, cameraY) {
+let scenerySnow;
+function snowOnScenery(view, scene, canvas) {
+    if (!heightShadows || view.mapId !== bodyMap?.mapId || !(view.snowDepth > 0) || !boundedScene(scene)) return;
+    if (!self.createScenerySnow) importScripts('scenery-snow-worker.js');
+    scenerySnow ||= self.createScenerySnow();
+    const x = -Math.round(-view.cameraX), y = -Math.round(-view.cameraY);
+    const field = heightShadows.terrain(x, y, canvas.width, canvas.height, scene);
+    return scenerySnow(field, x, y, canvas.width, canvas.height, view.snowDepth, bodyMap, tileset);
+}
+
+function shadeTerrain(ctx, surface, scene, cameraX, cameraY, snow) {
     ctx.save();
     clipToScene(ctx, scene, cameraX, cameraY);
-    // Only the terrain already on this layer receives sky shadows. Transparent
-    // gaps in overhead tiles must stay open for the characters drawn below.
+    // Keep gaps in overhead art open to actors beneath. Snow receives
+    // the same daylight and shadows as the surface under it.
     ctx.globalCompositeOperation = 'source-atop';
-    if (surface === activeCompositor?.canvas) {
+    if (snow) ctx.drawImage(snow.canvas, snow.left + Math.round(-cameraX), snow.top + Math.round(-cameraY));
+    if (surface && surface === activeCompositor?.canvas) {
         const {width, height} = canvases.background;
         ctx.drawImage(surface, 0, 0, width, height, 0, 0, width, height);
-    } else ctx.drawImage(surface, 0, 0);
+    } else if (surface) ctx.drawImage(surface, 0, 0);
     ctx.restore();
 }
 
@@ -1180,6 +1210,7 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
     const cameraX = drawEntitiesData.cameraX;
     const cameraY = drawEntitiesData.cameraY;
     const scale = drawEntitiesData.scale;
+    const snow = composingWorld && snowOnScenery(drawEntitiesData, scene, canvas);
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.save();
@@ -1188,16 +1219,17 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
         ctx.drawImage(canvases.background, 0, 0);
         waterPainter?.ground(ctx, drawEntitiesData, tileset, drawEntitySprite);
         rendererExtensions?.draw('ground', ctx, frameExtensions, {...drawEntitiesData, scale: 1,
-            sources: {background: canvases.background, tiles: terrainDefinitions.get('background')?.tiles},
+            sources: {background: canvases.background, tiles: terrainDefinitions.get('background')?.tiles,
+                walkable: terrainDefinitions.get('background')?.walkable, groundAt: snow?.groundAt},
             fireLights: lights.concat(tileLights)});
-        if (shadowSurface) shadeTerrain(ctx, shadowSurface, scene, cameraX, cameraY);
+        if (shadowSurface || snow) shadeTerrain(ctx, shadowSurface, scene, cameraX, cameraY, snow);
         ctx.scale(1 / scale, 1 / scale);
     }
     highCtx.clearRect(0, 0, highCanvas.width, highCanvas.height);
     highCtx.save();
     if (composingWorld) {
         highCtx.drawImage(canvases.high, 0, 0);
-        if (shadowSurface) shadeTerrain(highCtx, shadowSurface, scene, cameraX, cameraY);
+        if (shadowSurface || snow) shadeTerrain(highCtx, shadowSurface, scene, cameraX, cameraY, snow);
         highCtx.scale(1 / scale, 1 / scale);
     }
 
@@ -1554,9 +1586,9 @@ function renderLightOverlay(lightSources, cameraX, cameraY, scale, serverTime, s
     } else {
         GLOBAL_LIGHT_INTENSITY = 1 - parseFloat(scene.darkness);
     }
-    const weather = scene.weather !== undefined ? scene.weather : scene.authoringAtmosphere?.weather;
+    const weather = !composingWorld && sceneForecast(scene, mapId);
     let state = composingWorld ? frameWeather : null;
-    if (!composingWorld && weather && options?.ambience !== false) {
+    if (weather && options?.ambience !== false) {
         if (!self.SceneWeather) importScripts('weather-worker.js');
         state = self.SceneWeather.sample(weather, worldTime ?? serverTime + performance.now());
     }
@@ -2190,29 +2222,41 @@ function christmasWeatherScene(scene, forecast, player) {
         ? scene
         : player && areas?.find(area => insideScene(area, player.x, player.y));
     if (!region) return;
-    if (!self.SceneEnvironment) importScripts('sceneenvironment.js');
     const authored = scene?.weather || scene?.authoringAtmosphere?.weather || self.SceneEnvironment.defaults.weather;
     return {...scene, ...region, weatherExposure: 'outdoor',
         weather: {...authored, mode: 'fixed', type, wind, intensity}};
 }
 
-function previewWeatherScene(scene, preset, seasonal) {
-    if ((!preset && !seasonal?.length) || !boundedScene(scene)) return scene;
+function resolveWeatherScene(scene, {mapId, previewWeather: preset, christmasWeather, player, extensions}) {
+    const seasonal = extensions?.['seasonal-foreground']?.weather;
+    if (!preset && !christmasWeather && !seasonal?.length) return scene;
     if (!self.SceneEnvironment) importScripts('sceneenvironment.js');
     const environment = self.SceneEnvironment;
-    const override = seasonal?.length ? environment.seasonalWeather(scene, seasonal) : undefined;
-    const preview = environment.types.includes(preset) && (override || environment.outdoors(scene));
+    const allowed = environment.typesForMap(mapId);
+    // Forecasts and preview controls can outlive a map transition.
+    const christmas = christmasWeather && allowed.includes(christmasWeather.type)
+        ? christmasWeatherScene(scene, christmasWeather, player) : undefined;
+    if (christmas) scene = christmas;
+    if (!boundedScene(scene)) return scene;
+    const override = !christmas && seasonal?.length ? environment.seasonalWeather(scene, seasonal, mapId) : undefined;
+    const preview = allowed.includes(preset) && (override || environment.outdoors(scene));
     if (!override && !preview) return scene;
     const authored = scene.weather || scene.authoringAtmosphere?.weather || environment.defaults.weather;
     return {...scene, weather: {...authored, mode: 'fixed', ...(override || {}),
         ...(preview ? {type: preset, intensity: .85} : {})}};
 }
 
-function sampleSceneWeather(scene, view, time, mapId, options) {
+function sceneForecast(scene, mapId) {
     const config = scene?.weather !== undefined ? scene.weather : scene?.authoringAtmosphere?.weather;
-    if (!config || !view || view.ambienceEnabled === false || options?.ambience === false) return;
+    if (!config) return null;
+    if (!self.SceneEnvironment) importScripts('sceneenvironment.js');
+    return self.SceneEnvironment.forecastForMap(config, mapId);
+}
+
+function sampleSceneWeather(scene, view, time, options, config = sceneForecast(scene, view?.mapId)) {
+    if (!config || scene.weatherExposure === 'indoor' || !view || view.ambienceEnabled === false || options?.ambience === false) return;
     if (!self.SceneWeather) importScripts('weather-worker.js');
-    return self.SceneWeather.sample(config, time, sceneDaylight(scene, time, mapId));
+    return self.SceneWeather.sample(config, time, sceneDaylight(scene, time, view.mapId));
 }
 
 function drawSceneWeather(context, scene, view, time, animationClock, state = sampleSceneWeather(scene, view, time)) {

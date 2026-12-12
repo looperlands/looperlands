@@ -432,6 +432,81 @@
       "front": 15,
       "slope": 0.42,
       "depth": 6
+    },
+    {
+      "name": "Open red gable entrance, left post",
+      "bounds": [
+        0,
+        1328,
+        12,
+        1361
+      ],
+      "front": 32,
+      "slope": 1,
+      "depth": 20
+    },
+    {
+      "name": "Open red gable entrance, right post",
+      "bounds": [
+        36,
+        1328,
+        48,
+        1361
+      ],
+      "front": 32,
+      "slope": 1,
+      "depth": 20
+    },
+    {
+      "name": "Town lighting truss",
+      "bounds": [
+        5,
+        1940,
+        44,
+        1984
+      ],
+      "front": 43,
+      "slope": 1,
+      "depth": 2,
+      "raisedAbove": 16
+    },
+    {
+      "name": "Horned fossil, left horn",
+      "bounds": [
+        0,
+        736,
+        28,
+        773
+      ],
+      "front": 9,
+      "slope": 0.34,
+      "depth": 6,
+      "raisedAbove": 17
+    },
+    {
+      "name": "Horned fossil, skull",
+      "bounds": [
+        28,
+        736,
+        52,
+        783
+      ],
+      "front": 4,
+      "slope": 0.34,
+      "depth": 9
+    },
+    {
+      "name": "Horned fossil, right horn",
+      "bounds": [
+        52,
+        736,
+        80,
+        773
+      ],
+      "front": 9,
+      "slope": 0.34,
+      "depth": 6,
+      "raisedAbove": 17
     }
   ],
   "paint": [

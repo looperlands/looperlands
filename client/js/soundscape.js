@@ -107,10 +107,9 @@
             }
             return null;
         }
-        connect(buffer, loop, gainValue, panValue) {
+        connect(buffer, loop, gainValue, panValue, bus) {
             const c = this.context, source = c.createBufferSource(), gain = c.createGain();
             const pan = c.createStereoPanner ? c.createStereoPanner() : null;
-            const bus = loop ? this.ambientBus : this.effectsBus;
             source.buffer = buffer; source.loop = loop; source.connect(gain);
             gain.gain.value = gainValue;
             if (pan) {pan.pan.value = panValue; gain.connect(pan); pan.connect(bus);}
@@ -140,16 +139,17 @@
                     // Include releasing voices in the budget when crossing overlapping edges.
                     if (this.voices.size + this.cues.size >= 24) continue;
                     const buffer = this.bufferFor(row.preset); if (!buffer) continue;
-                    voice = this.connect(buffer, true, 0, pan);
+                    voice = this.connect(buffer, true, 0, pan, this.ambientBus);
                     voice.preset = row.preset; this.voices.set(row.id, voice);
                 }
                 voice.gain.gain.setTargetAtTime(gain / Math.sqrt(Math.max(1, audible.length)), now, .12);
                 voice.pan?.pan.setTargetAtTime(pan, now, .08);
             }
         }
-        playCue(makeBuffer, position, level = 1) {
+        playCue(makeBuffer, position, {level = 1, channel = 'effects'} = {}) {
             if (!this.enabled || this.doc.hidden || this.context?.state !== 'running' || this.cues.size >= 16 || position.gain <= .001) return;
-            const voice = this.connect(makeBuffer(this.context), false, position.gain * level, position.pan);
+            const bus = channel === 'ambient' ? this.ambientBus : this.effectsBus;
+            const voice = this.connect(makeBuffer(this.context), false, position.gain * level, position.pan, bus);
             this.cues.add(voice);
             return voice;
         }
@@ -160,7 +160,7 @@
             voice.source.stop(now + .055);
         }
         cue(material, position = {gain: 1, pan: 0}, footstep = false) {
-            this.playCue(c => this.materialBuffer(c, material, footstep), position, footstep ? .22 : .65);
+            this.playCue(c => this.materialBuffer(c, material, footstep), position, {level: footstep ? .22 : .65});
         }
         materialBuffer(c, material, footstep) {
             const duration = footstep ? .075 : .16;

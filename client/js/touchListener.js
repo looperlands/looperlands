@@ -38,7 +38,7 @@ class TouchListener {
         canvas.addEventListener('pointerup', event => {
             if (event.pointerId !== this.pointerId) return;
             const tap = !this.dragging && !game.keyboardHandler.movementIsBlocked();
-            this.reset();
+            this.reset({released: true});
             if (tap) {
                 game.app.center();
                 game.app.setMouseCoordinates(event);
@@ -64,7 +64,8 @@ class TouchListener {
         });
     }
 
-    reset() {
+    reset({released = false} = {}) {
+        if (this.dragging && !released) this.game.keyboardHandler.cancelMomentum();
         const pointerId = this.pointerId;
         this.pointerId = null;
         if (pointerId !== null && this.canvas.hasPointerCapture(pointerId)) {

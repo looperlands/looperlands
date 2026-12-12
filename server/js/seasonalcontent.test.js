@@ -6,6 +6,12 @@ const document = () => structuredClone(require('../../tools/seasons/main.json'))
 const tile = () => ({x: 33, y: 202, from: 213, colorShift: {colorDifference: {r: 0, g: 0, b: 0}, progress: 1}});
 const sound = () => ({id: 'test', name: 'Test sound', preset: 'water', x: 46, y: 297, radius: 6, volume: .25});
 
+test.each(['m88n', 'm88n2'])('%s seasonal events cannot replace the fair weather with snow', mapId => {
+    const doc = Content.readDocument(root, mapId);
+    doc.events[0].weather = {type: 'snow', intensity: .6, wind: .2};
+    expect(() => Content.validate(root, mapId, doc)).toThrow('seasonal weather');
+});
+
 test('the migrated source validates against the map and feeds all existing adapters unchanged', () => {
     const source = Content.validate(root, 'main'), event = source.events[0];
     expect(require('../world-definitions/halloween-actors').placements).toEqual(event.actors);
