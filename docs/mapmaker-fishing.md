@@ -18,6 +18,8 @@ Changes remain drafts until saved. Reload and map switches ask before discarding
 
 ## Fishing on Main
 
+After building the client with `node bin/build-client.js`, run `node bin/local-fishing-preview.js`. Open [the lava bridge](http://127.0.0.1:8170/fishing/lava), [the Beach dock](http://127.0.0.1:8170/fishing/dock) or [the Party Beach dock](http://127.0.0.1:8170/fishing/party). Each location has its own local angler with a suitable rod. Bookmark these links to start a fresh session on each visit.
+
 | Water | Rod level | Example cast from → to | Catches |
 | --- | --- | --- | --- |
 | Town and Forest ponds | 1 | (23, 242) → (23, 244) by the potion shop | Pennyfin, Lily Perch, Millpond Koi, Bottlefin |
