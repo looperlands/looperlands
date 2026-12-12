@@ -11,9 +11,8 @@ test('production pruning retains the automatic anchor detector and its worker de
     fs.writeFileSync(path.join(scripts, 'renderer-webworker.js'), "importScripts('sprite-ground-anchor.js');");
     fs.copyFileSync(path.join(__dirname, '../client/js/sprite-ground-anchor.js'), path.join(scripts, 'sprite-ground-anchor.js'));
     fs.writeFileSync(path.join(scripts, 'sprite-ground-anchor.test.js'), '');
-    const prune = fs.readFileSync(path.join(__dirname, 'build.sh'), 'utf8').match(/find \$BUILDDIR\/js[\s\S]*?-delete/)[0];
     try {
-        const result = spawnSync('bash', ['-c', prune], {encoding: 'utf8', env: {...process.env, BUILDDIR: fixture}});
+        const result = spawnSync(process.execPath, [path.join(__dirname, 'check-client-assets.js'), fixture, '--prune-js'], {encoding: 'utf8'});
         expect(result.status).toBe(0);
         expect(fs.existsSync(path.join(scripts, 'sprite-ground-anchor.js'))).toBe(true);
         expect(fs.existsSync(path.join(scripts, 'sprite-ground-anchor.test.js'))).toBe(false);

@@ -16,8 +16,8 @@ function write(file, source = '') {
     fs.writeFileSync(path.join(fixture, file), source);
 }
 
-function check() {
-    return spawnSync(process.execPath, [path.join(__dirname, 'check-client-assets.js'), fixture], {encoding: 'utf8'});
+function check(...options) {
+    return spawnSync(process.execPath, [path.join(__dirname, 'check-client-assets.js'), fixture, ...options], {encoding: 'utf8'});
 }
 
 test('rejects missing entry scripts and accepts complete local entries with external URLs', () => {
@@ -90,13 +90,33 @@ test('production pruning retains the highscores and record UI scripts, on-demand
     write(darts, html);
     for (const [, src] of html.matchAll(/<script src="([^"]+)"/g)) write(path.posix.join(path.posix.dirname(darts), src));
     write('js/unused-module.js');
-    const build = fs.readFileSync(path.join(__dirname, 'build.sh'), 'utf8');
-    const pruning = build.match(/^find \$BUILDDIR\/js[\s\S]+?-delete$/m)[0];
-    const result = spawnSync('sh', ['-c', pruning], {env: {...process.env, BUILDDIR: fixture}, encoding: 'utf8'});
+    const result = check('--prune-js');
     expect(result.status).toBe(0);
     expect(fs.existsSync(path.join(fixture, 'js/unused-module.js'))).toBe(false);
     expect(fs.existsSync(path.join(fixture, 'js/arcade.js'))).toBe(true);
     expect(check().status).toBe(0);
+});
+
+test('production keeps HTML and transitive worker dependencies without listing their names', () => {
+    write('index.html', '<script src="js/new-ui.js?v=2"></script>');
+    write('js/new-ui.js');
+    write('js/taiko-band-worker.js', "importScripts('band-art.js', 'palette.js');");
+    write('js/band-art.js', "importScripts('./lighting.js');");
+    write('js/lighting.js', "importScripts('band-art.js');");
+    write('js/palette.js');
+    write('js/unused.js', "importScripts('not-shipped.js');");
+    expect(check('--prune-js').status).toBe(0);
+    expect(fs.readdirSync(path.join(fixture, 'js')).sort()).toEqual([
+        'band-art.js', 'lighting.js', 'new-ui.js', 'palette.js', 'taiko-band-worker.js'
+    ]);
+    expect(check().status).toBe(0);
+});
+
+test('production rejects missing worker scripts before deleting anything', () => {
+    write('js/taiko-band-worker.js', "importScripts('band-art.js');");
+    write('js/unused.js');
+    expect(check('--prune-js').stderr).toContain('js/band-art.js');
+    expect(fs.existsSync(path.join(fixture, 'js/unused.js'))).toBe(true);
 });
 
 function startupSprites(names, metadata) {
