@@ -52,7 +52,7 @@
         if (!['fixed', 'cycle'].includes(value.mode) || !allowed.includes(value.type)) fail('Choose fixed or cycling weather and a supported effect.');
         number(value.intensity, 0, 1, 'Weather intensity'); number(value.wind, -1, 1, 'Wind'); number(value.transition, 1, 30, 'Weather transition seconds');
         optionalNumbers(value, [['nightOpacity', 0, 1]]);
-        if (!Array.isArray(value.sequence) || value.sequence.length < 1 || value.sequence.length > 8) fail('Use one to eight weather phases.');
+        if (!Array.isArray(value.sequence) || value.sequence.length < 1 || value.sequence.length > 16) fail('Use one to sixteen weather phases.');
         for (const phase of value.sequence) {
             fields(phase, ['type', 'intensity', 'duration'], 'Weather phase');
             if (!allowed.includes(phase.type)) fail('Choose a supported weather phase.');
