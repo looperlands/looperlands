@@ -137,23 +137,10 @@
         standingWaist(sprite, groundOffset) {
             if (!sprite?.image || !sprite.animationData?.idle_down) return 10;
             if (this.waists.has(sprite)) return this.waists.get(sprite);
-            const {width, height, sourceScale = 1} = sprite;
-            // Read one standing frame once per skin. Weapons and moving attack frames cannot raise the waterline.
             let drop = 10;
             try {
                 const canvas = this.measureCanvas ||= new OffscreenCanvas(1,1);
-                canvas.width = width; canvas.height = height;
-                const ctx = canvas.getContext('2d', {willReadFrequently:true});
-                ctx.imageSmoothingEnabled = false;
-                ctx.drawImage(sprite.image, 0, sprite.animationData.idle_down.row * height * sourceScale,
-                    width * sourceScale, height * sourceScale, 0, 0, width, height);
-                const rgba = ctx.getImageData(0,0,width,height).data;
-                let top = height, bottom = -1;
-                for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-                    if (rgba[(y * width + x) * 4 + 3] < 32) continue;
-                    top = Math.min(top, y); bottom = y; break;
-                }
-                if (bottom > top) drop = Math.max(0, 15 - sprite.offsetY - groundOffset - (top + bottom + 1) / 2);
+                drop = root.WaterSurfaces.standingWaist(canvas, sprite, groundOffset);
             } catch (_) { /* A cross-origin sheet can still render with the standard Looper waist. */ }
             this.waists.set(sprite, drop);
             return drop;
@@ -176,7 +163,8 @@
             this.marks = this.marks.filter(m => now >= m.now && now - m.now < 950);
             for (const actor of actors) {
                 if (actor.waterActor == null) continue;
-                const id = actor.waterActor, x = actor.waterX, y = actor.waterY, wet = actor.immersion !== undefined;
+                // A sprite with its own painted waterline still leaves a wake.
+                const id = actor.waterActor, x = actor.waterX, y = actor.waterY, wet = actor.waterArea != null;
                 seen.add(id);
                 const last = this.actors.get(id), dx = x - (last?.x ?? x), dy = y - (last?.y ?? y);
                 const distance = Math.hypot(dx, dy);

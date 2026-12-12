@@ -25,6 +25,32 @@ test.each([Player, Mob])('%p uses the water at its feet for immersion and wakes'
     actor.surfPose = true;
     expect(draw().waterActor).toBeUndefined();
 });
+test.each([
+    ['nexan25', true], ['nexan26', true], ['nexan27', true], ['m88nswan', true], ['m88nflamingo', true],
+    ['sharkboss', true], ['m88njaws', true], ['m88nparrot', false], ['m88ntoucan', false], ['m88nvulture', false]
+])('%s retains its authored frame over water and only surface swimmers leave wakes', (name, wakes) => {
+    let Sprite;
+    vm.runInNewContext(fs.readFileSync(require.resolve('./sprite'), 'utf8'), {
+        Class: {extend: methods => methods}, define: (_, factory) => {Sprite = factory();},
+    });
+    const sprite = {name, load() {}};
+    Sprite.loadJSON.call(sprite, require('../sprites/' + name + '.json'));
+    const actor = Object.assign(new Mob(), {id: 4, x: 16, y: 32, hasShadow: () => false, canHoldWeapon: false,
+        normalSprite: sprite, sprite, isVisible: () => true, currentAnimation: {currentFrame: {x: 0, y: 0}}});
+    const sample = jest.fn(() => ({depth: 1, area: {id: 'ocean'}}));
+    const map = {waterSurfaces: {sample}, waterReflections: {reflectsActor: () => true}};
+    const host = {scale: 2, tilesize: 16, drawEntityName: jest.fn(), game: {map, shadows: {}}};
+    for (const pose of [sprite, {...sprite, waterPose: undefined, name: name + '_silhouette'}]) {
+        actor.sprite = pose;
+        const [, data] = renderer.drawEntity.call(host, actor);
+        expect(data.waterMirror).toBe(true);
+        expect(data.immersion).toBeUndefined();
+        expect(data.waterActor).toBe(wakes ? 4 : undefined);
+        expect(data.waterArea).toBe(wakes ? 'ocean' : undefined);
+    }
+    if (!wakes) expect(sample).not.toHaveBeenCalled();
+});
+
 test.each([false, true])('body and equipment recoil together with flipped=%s; shadow stays planted', flip => {
     const actor = Object.assign(new Mob(), {id:7,hitPoints:60,maxHitPoints:100,x: 32, y: 48, flipSpriteX: flip, orientation: 2,
         sprite: {id: 1, name: 'body', width: 32, height: 32, offsetX: -8, offsetY: -12},

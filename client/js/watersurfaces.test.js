@@ -55,7 +55,7 @@ test('movement emits distance-spaced wakes, one crossing splash, and clears on d
     const self = {WaterSurfaces:Water};
     vm.runInNewContext(fs.readFileSync(require.resolve('./water-renderer-worker'), 'utf8'), {self});
     const painter = new self.WaterPainter({wet:[],dry:[],sources:[]});
-    const update = (x,t,wet=true,reduced=false) => painter.track([{waterActor:'peer',waterX:x,waterY:20,...(wet ? {immersion:1} : {})}],t,reduced);
+    const update = (x,t,wet=true,reduced=false) => painter.track([{waterActor:'peer',waterX:x,waterY:20,...(wet ? {waterArea:'pool',immersion:1} : {})}],t,reduced);
     update(1,0,false); update(5,50); update(9,100); update(13,150);
     expect(painter.marks.map(m => m.type)).toEqual(['splash','wake']);
     for (let t=250;t<=1800;t+=100) update(13,t);
@@ -69,6 +69,20 @@ test('movement emits distance-spaced wakes, one crossing splash, and clears on d
     update(410,9100); painter.track([],9120,false);
     expect(painter.actors.size).toBe(0);
 });
+test('a surface swimmer leaves a wake without a second crop, bob or refracted body', () => {
+    const self = {WaterSurfaces:Water};
+    vm.runInNewContext(fs.readFileSync(require.resolve('./water-renderer-worker'),'utf8'),{self});
+    const painter = new self.WaterPainter({wet:[],dry:[],sources:[]});
+    const body = {spriteName:'nexan26', dy:-8, dH:32, sy:0, sH:32};
+    const swimmer = {waterActor:4, waterArea:'ocean', waterX:24, waterY:31, translateY:16, drawData:[{...body}]};
+    painter.prepare({scale:1, healthTime:500, entityData:[swimmer]}, {});
+    expect(swimmer.drawData).toEqual([body]);
+    expect(swimmer.submerged).toBeUndefined();
+    painter.track([swimmer],0,false);
+    painter.track([{...swimmer,waterX:32}],50,false);
+    expect(painter.marks.map(mark => mark.type)).toEqual(['wake']);
+});
+
 test('shore crossings throw foam into the wet side, then leave only the original ring', () => {
     const self = {WaterSurfaces:Water};
     const raster = {fillRect:jest.fn()};
@@ -77,7 +91,7 @@ test('shore crossings throw foam into the wet side, then leave only the original
     const painter = new self.WaterPainter({wet:[],dry:[],sources:[]});
     const ctx = {drawImage:jest.fn(),fillRect:jest.fn()};
     const step = (x, t, wet, reduced = false) => painter.track([{
-        waterActor:'swimmer', waterX:x, waterY:32, ...(wet ? {immersion:.1} : {})
+        waterActor:'swimmer', waterX:x, waterY:32, ...(wet ? {waterArea:'pool',immersion:.1} : {})
     }], t, reduced);
     step(32,0,false); step(34,40,true); step(32,80,false);
     const [entry, exit] = painter.marks;

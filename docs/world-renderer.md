@@ -78,7 +78,11 @@ On Main and Party Beach, **Surf** uses the incoming wave to reveal and cover the
 
 In Stormy Town the ground pass clips the reflected window light and footstep rings to the same puddle outline. Ground highlights share the actor and roof mask with background lighting. The splashes follow the existing footstep feedback setting. Reduced motion freezes the shoreline and suppresses splash animation.
 
-Ocean shading, schools, splash rings and submerged sprites run in the water painter on either backend. Players and enemies use the same depth at their feet. The painter extends the visible water behind the transparent Main cliffs while preserving the original swimming area and dry exclusions. Other atlases keep their authored shorelines. Check the [western cliffs](http://127.0.0.1:8141/parallax/play/beach-cliff) and the bend under the cliffs at Party Beach.
+Ocean shading, schools, splash rings and submerged sprites run in the water painter on either backend. Players and land mobs use the depth at their feet. [Mob water behavior](mapmaker-mobs.md#water-behavior) is stored as the optional sprite field `waterPose`. The default `wade` uses normal immersion, `surface` keeps the painted waterline and wakes, and `airborne` keeps the full frame without water contact. Reflections are independent of immersion.
+
+The painter extends the visible water behind the transparent Main cliffs while preserving the original swimming area and dry exclusions. Other atlases keep their authored shorelines. Check the [western cliffs](http://127.0.0.1:8141/parallax/play/beach-cliff) and the bend under the cliffs at Party Beach.
+
+![M88N at Paradise Point, with the old crop above and the corrected swimmers and flying birds below](images/m88n-mob-water.webp)
 
 Automatic throws work on dry ground within three tiles of mapped water. They pause during movement, combat, fishing and menus, and respect ambience and reduced motion. The first landing uses the same water field as swimming, then each hop checks the path for banks and piers. Stones, fish and ripples are local effects and do not change catches, inventory, collisions or server movement. Reduced motion freezes drifting light and fish, stops flashes, wake emission and heat displacement, and removes the height of manual throws.
 

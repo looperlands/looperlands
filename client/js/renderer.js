@@ -665,7 +665,9 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 const water = this.game.map?.waterSurfaces;
                 if (water && !entity.surfPose && entity instanceof Character && anim && sprite && entity.isVisible() && !entity.isDead && !entityData.groundEffect) {
                     const x = worldX + 8, y = worldY + 15;
-                    const swimmer = entity instanceof Player || entity instanceof Mob;
+                    // Use the authored pose even while the mob is highlighted or hurt.
+                    const waterPose = entity instanceof Mob ? (entity.normalSprite || sprite).waterPose : undefined;
+                    const swimmer = entity instanceof Player || (entity instanceof Mob && waterPose !== 'airborne');
                     const mirror = this.game.map.waterReflections.reflectsActor(x, y);
                     if (mirror) entityData.waterMirror = true;
                     if (swimmer || mirror) {
@@ -676,9 +678,11 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         entityData.waterActor = entity.id;
                         const wet = water.sample(x, y);
                         if (wet) {
-                            entityData.immersion = wet.depth;
                             entityData.waterArea = wet.area.id;
-                            entityData.waterBody = sprite.name;
+                            if (waterPose !== 'surface') {
+                                entityData.immersion = wet.depth;
+                                entityData.waterBody = sprite.name;
+                            }
                         }
                     }
                 }
