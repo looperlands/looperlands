@@ -1,0 +1,15 @@
+{
+  "bodies": [
+    {"name": "Blue turret", "bounds": [10, 2528, 65, 2688], "front": 65, "slope": 0.72, "depth": 16},
+    {"name": "Blue turret east eave", "bounds": [65, 2560, 70, 2688], "front": 65, "slope": 0.72, "depth": 16},
+    {"name": "Open tower", "bounds": [128, 2690, 176, 2784], "front": 75, "slope": 0.36, "depth": 13},
+    {"name": "Smithy", "bounds": [688, 2656, 768, 2736], "front": 41, "slope": 0.4, "depth": 13},
+    {"name": "Courtyard statue", "bounds": [535, 2593, 570, 2672], "front": 70, "slope": 0.5, "depth": 8},
+    {"name": "Wishing well", "bounds": [65, 2513, 94, 2560], "front": 25, "slope": 0.39, "depth": 8},
+    {"name": "Crate", "bounds": [917, 2628, 938, 2656], "front": 17, "slope": 0.45, "depth": 7},
+    {"name": "Training target", "bounds": [260, 2752, 284, 2784], "front": 26, "slope": 0.45, "depth": 5, "raisedAbove": 21}
+  ],
+  "outdoors": {
+    "rl": [{"x": 66, "y": 402, "width": 44, "height": 49}, {"x": 68, "y": 452, "width": 49, "height": 35}]
+  }
+}

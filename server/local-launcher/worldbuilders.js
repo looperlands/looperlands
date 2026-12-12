@@ -190,7 +190,8 @@
                 const outside=config.sceneId==='*'||window.SceneEnvironment.outdoors({...baseScene,...scene});
                 const weatherConfig=state.data.weather?(outside?state.data.weather:null):config.weather;
                 const daylight=config.cycle?light.daylight:1-config.dayDarkness;
-                const weather=window.SceneWeather.sample(weatherConfig,weatherTime,daylight);
+                const forecast=window.SceneEnvironment.forecastForMap(weatherConfig,state.data.mapId);
+                const weather=window.SceneWeather.sample(forecast,weatherTime,daylight);
                 const view={sceneId:scene.sceneId,cameraX:(point.x-6)*16,cameraY:(point.y-6)*16,scale:2,viewportWidth:208,viewportHeight:208,reducedMotion:reduced};
                 const parallaxState={scenes:[{...scene,id:scene.sceneId,...config.parallax}]}, cuts=parallax.terrainCutouts(parallaxState,view);
                 const key=JSON.stringify([crop?.revision,point.x,point.y,cuts]);
@@ -214,7 +215,13 @@
                 const elapsed=reduced?0:time/1000;
                 for(const effect of config.particles)for(const p of window.WorldParticles.positions(effect.type,Math.min(24,Number(effect.count)||0),elapsed,{x:view.cameraX,y:view.cameraY,scale:2},416,416,effect.design))window.WorldParticles.drawEffect(ctx,p,effect,elapsed,daylight);
                 window.SceneWeather.draw(ctx,weather,{...view,bounds:{x:scene.x*16,y:scene.y*16,w:scene.w*16,h:scene.h*16}},weatherTime);
-                const minutes=Math.floor(clock/window.WorldTime.duration*1440);caption.textContent=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0')+' · '+Math.round((1-light.darkness)*100)+'% ambient light · rain '+Math.round(weather.rain*100)+'% · sunrays '+Math.round(weather.sunrays*100)+'%'+(reduced?' · motion paused':'');
+                const minutes = Math.floor(clock / window.WorldTime.duration * 1440);
+                const timeLabel = String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+                const phases = {...weather, clear: weather.clearSky, rain: weather.rain - weather.storm, snow: weather.snow - weather.blizzard};
+                const conditions = window.SceneEnvironment.types.filter(type => Math.round(phases[type] * 100) > 0)
+                    .map(type => type + ' ' + Math.round(phases[type] * 100) + '%');
+                caption.textContent = [timeLabel, Math.round((1 - light.darkness) * 100) + '% ambient light', ...conditions]
+                    .join(' · ') + (reduced ? ' · motion paused' : '');
             };loadCrop();
         }
         $('.world-search').oninput=renderList;$('.world-save').onclick=save;$('.world-reload').onclick=()=>guard(()=>load($('#'+tool+'-map').value));$('#'+tool+'-map').onchange=e=>{const target=e.target.value;e.target.value=state.data?.mapId||target;guard(()=>load(target));};if(tool==='scenes'){const wrap=el('div','',{className:'field'}),select=el('select','',{id:'scene-template',className:'scene-template'});for(const [id,name]of [['blank','Blank scene'],['forest','Forest'],['camp','Night camp'],['cave','Cave']])select.append(el('option',name,{value:id}));wrap.append(el('label','Starting atmosphere',{htmlFor:'scene-template'}),select);$('.world-new').append(wrap);}

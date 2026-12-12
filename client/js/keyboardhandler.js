@@ -187,35 +187,56 @@ class KeyBoardHandler {
 
     getContinuationPath() {
         const player = this.game.player;
+        // Only a sustained, directly steered step carries momentum. Consume it
+        // once so a tap, replacement path or the slide itself cannot start a slide.
+        const heldPath = this.heldPath;
+        this.heldPath = null;
         if (!this.game.keyboardMovement || this.movementIsBlocked() || player.hasTarget()
             || this.game.map.isDoor(player.gridX, player.gridY)) {
             return null;
         }
 
-        const { dx, dy } = this.getMovementDirection();
-        if ((dx === 0 && dy === 0) || this.game.canFish(player.gridX + dx, player.gridY + dy, true)) {
-            return null;
+        let { dx, dy } = this.getMovementDirection();
+        const sliding = !dx && !dy;
+        if (sliding) {
+            if (!heldPath || heldPath !== player.path || Object.values(this.keys).some(Boolean)
+                || this.game.touchListener?.dragging || player.isFishing || player.surfPose
+                || document.hidden || this.game.isStopped || this.game.disconnected
+                || this.game.client?.connection?.connected === false || this.game.mapTransition?.active) return null;
+            const [[x, y], [toX, toY]] = heldPath;
+            if (player.gridX !== toX || player.gridY !== toY) return null;
+            dx = toX - x;
+            dy = toY - y;
         }
 
         const start = [player.gridX, player.gridY];
         const end = [player.gridX + dx, player.gridY + dy];
+        if (sliding && (!this.game.isSnowCovered?.(...start) || !this.game.isSnowCovered?.(...end))) return null;
+        if (this.game.canFish(end[0], end[1], true)) return null;
         const walkable = ([x, y]) => {
             const row = this.game.finalPathingGrid[y];
             const entity = this.game.getEntityAt(x, y);
             return row && (row[x] === 0 || row[x] === false) && !this.game.map.isColliding(x, y)
                 && (!entity || entity === this.game.getItemAt(x, y)) && !this.game.map.isDoor(x, y);
         };
-        if (dx && dy && [end, [end[0], start[1]], [start[0], end[1]]].every(walkable)) {
-            return [start, end];
+        if (!walkable(end)) return null;
+        if (dx && dy) {
+            const corners = [[end[0], start[1]], [start[0], end[1]]].filter(walkable);
+            // Held input can step around a blocked corner. A slide cannot turn.
+            if (corners.length < 2) return !sliding && corners.length ? [start, corners[0], end] : null;
         }
-        // Fall back to cardinal steps when a diagonal would cut a blocked corner.
-        const paths = dx && dy
-            ? [[start, [end[0], start[1]], end], [start, [start[0], end[1]], end]]
-            : [[start, end]];
-        return paths.find(path => path.slice(1).every(walkable)) || null;
+        const path = [start, end];
+        if (sliding) player.glidePath = path;
+        else this.heldPath = path;
+        return path;
+    }
+
+    cancelMomentum() {
+        this.heldPath = null;
     }
 
     handleBlur() {
+        this.cancelMomentum();
         for (let k in this.keys) {
             if(this.keys.hasOwnProperty(k)) {
                 this.keys[k] = 0;

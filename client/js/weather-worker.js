@@ -6,12 +6,13 @@
         return root.createSceneParallax();
     });
 })(typeof self !== 'undefined' ? self : null, function (createParallax) {
-    let clouds;
+    let parallax;
+    const effects = {rain: 0, storm: 0, snow: 0, blizzard: 0, fog: 0, sunrays: 0, cloudy: 0};
     const mod = (value, divisor) => ((value % divisor) + divisor) % divisor;
     const clamp = value => Math.max(0, Math.min(1, value));
     const smooth = value => {value = clamp(value); return value * value * (3 - 2 * value);};
     function sample(config, milliseconds, daylight = 1) {
-        const result = {clearSky: 0, rain: 0, snow: 0, sunrays: 0, cloudy: 0, wind: config?.wind || 0, darkness: 0};
+        const result = {...effects, clearSky: 0, wind: config?.wind || 0, darkness: 0};
         if (!config) return result;
         let phases = [{type: config.type, intensity: config.intensity, weight: 1}];
         if (config.mode === 'cycle' && config.sequence?.length) {
@@ -25,12 +26,16 @@
             // Clear phases have zero precipitation intensity. Keep their blend
             // weight so scenery can fade out as the next weather fades in.
             if (phase.type === 'clear') result.clearSky += phase.weight;
-            else if (phase.type === 'rain' || phase.type === 'snow' || phase.type === 'sunrays' || phase.type === 'cloudy') {
+            else if (Object.hasOwn(effects, phase.type)) {
                 result[phase.type] += clamp(phase.intensity) * phase.weight;
             }
         }
+        // Keep precipitation continuous as showers intensify or a blizzard eases.
+        // Ground accumulation and cloud cover consume these totals.
+        result.rain += result.storm;
+        result.snow += result.blizzard;
         result.sunrays *= clamp(daylight);
-        result.darkness = result.rain * .13 + result.cloudy * .08;
+        result.darkness = result.rain * .13 + result.storm * .12 + result.cloudy * .08 + result.blizzard * .1;
         const night = Number.isFinite(config.nightOpacity) ? clamp(config.nightOpacity) : .45;
         result.opacity = night + (1 - night) * clamp(daylight);
         return result;
@@ -157,6 +162,13 @@
         }
         ctx.restore();
     }
+    function drawLayers(ctx, view, layers) {
+        parallax ||= createParallax();
+        // A shared world origin keeps banks aligned across outdoor scene boundaries.
+        // The enclosing weather pass already clips to the active scene.
+        parallax.foreground(ctx, {scenes: [{x: 0, y: 0, w: 65536, h: 65536, layers}]}, view);
+    }
+
     function draw(ctx, weather, view, milliseconds) {
         if (!weather || !view || view.enabled === false) return;
         const scale = view.scale || 1, width = ctx.canvas.width / scale, height = ctx.canvas.height / scale;
@@ -171,61 +183,90 @@
         // old foreground haze. Fade through dawn rather than popping it off.
         const haze = weather.cloudLight ? 1 - smooth(weather.cloudLight.daylight / .4) : 1;
         if (weather.cloudy * haze > .001) {
-            clouds ||= createParallax();
-            // Use a shared world origin so crossing outdoor scene boundaries cannot
-            // reposition the cloud field. The enclosing weather pass clips the scene.
             const wind = weather.wind || 0;
             const layers = [
                 {width:512,height:384,factorX:.82,factorY:.88,opacity:.12,driftX:.55,driftY:.12},
                 {width:384,height:320,factorX:1.28,factorY:1.2,opacity:.38,driftX:1.1,driftY:.22,offsetX:96,offsetY:64}
             ].map(layer=>({...layer,image:'/img/parallax/clouds.png',plane:'foreground',nightOpacity:1,
                 opacity:layer.opacity*weather.cloudy*haze,driftX:layer.driftX+wind*2}));
-            clouds.foreground(ctx,{scenes:[{x:0,y:0,w:65536,h:65536,layers}]},view);
+            drawLayers(ctx, view, layers);
+        }
+        if (weather.fog > .001 || weather.blizzard > .001) {
+            const mist = (weather.fog || 0) + (weather.blizzard || 0) * .75;
+            ctx.fillStyle = 'rgba(190,213,225,' + mist * .16 + ')';
+            ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+            const bank = {image: '/img/parallax/mist.png', plane: 'foreground', nightOpacity: 1};
+            const wind = weather.wind || 0;
+            drawLayers(ctx, view, [
+                {...bank, width: 448, height: 304, factorX: .92, factorY: .92, opacity: mist * .6,
+                    driftX: wind * 12, driftY: .55},
+                {...bank, width: 352, height: 176, factorX: 1.12, factorY: 1.12, opacity: mist * .49,
+                    driftX: wind * 24, driftY: -.3, offsetX: 129, offsetY: 53}
+            ]);
         }
         if (weather.sunrays > .001) sunbeams(ctx, view, time, weather.sunrays);
-        // Rain is a bounded world-space field: no allocations or accumulating particles.
+        if (weather.storm > .001) {
+            ctx.fillStyle = 'rgba(25,41,81,' + weather.storm * .18 + ')';
+            ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+        }
+        // Crossfade fixed-speed fields. Scaling velocity by a changing intensity
+        // would jump particles across the map at server-epoch timestamps.
         if (weather.rain > .001 && !view.reducedMotion) {
-            const cell = 64, velocityY = 150, velocityX = weather.wind * 65;
-            const shiftX = time * velocityX, shiftY = time * velocityY;
-            const startX = Math.floor((view.cameraX - shiftX - 16) / cell), startY = Math.floor((view.cameraY - shiftY - 16) / cell);
-            const columns = Math.ceil((width + 32) / cell), rows = Math.ceil((height + 32) / cell);
-            ctx.strokeStyle = 'rgba(183,211,232,' + (.16 + weather.rain * .28) + ')'; ctx.lineWidth = Math.max(1, scale * .5);
-            ctx.beginPath(); let drawn = 0;
-            for (let row = startY; row <= startY + rows; row++) for (let col = startX; col <= startX + columns; col++) {
-                for (let n = 0; n < 6; n++) {
-                    if (hash(col, row, n + 1) > weather.rain || drawn++ >= 600) continue;
-                    const x = col * cell + hash(col, row, n + 17) * cell + shiftX - view.cameraX;
-                    const y = row * cell + hash(col, row, n + 37) * cell + shiftY - view.cameraY;
-                    const length = 5 + hash(col, row, n + 57) * 7;
-                    ctx.moveTo(x * scale, y * scale); ctx.lineTo((x + length * velocityX / velocityY) * scale, (y + length) * scale);
-                }
-            }
-            ctx.stroke();
+            drawRain(ctx, view, time, weather.rain, weather.wind * 65, 150);
+            if (weather.storm > .001) drawRain(ctx, view, time, weather.storm, drivingWind(weather.wind), 235);
         }
         if (weather.snow > .001 && !view.reducedMotion) drawSnow(ctx, weather, view, time, scale, width, height);
         ctx.restore();
     }
 
+    const drivingWind = wind => (wind < 0 ? -1 : 1) * (90 + Math.abs(wind) * 90);
+
+    function drawRain(ctx, view, time, intensity, velocityX, velocityY) {
+        const scale = view.scale || 1;
+        const width = ctx.canvas.width / scale + 40, height = ctx.canvas.height / scale + 40;
+        // Spread the same drop budget over wide views instead of cutting off the bottom.
+        const cell = Math.max(64, Math.ceil(Math.sqrt(width * height / 70)));
+        const shiftX = time * velocityX, shiftY = time * velocityY;
+        const startX = Math.floor((view.cameraX - shiftX - 20) / cell), startY = Math.floor((view.cameraY - shiftY - 20) / cell);
+        const columns = Math.ceil(width / cell), rows = Math.ceil(height / cell);
+        ctx.strokeStyle = 'rgba(183,211,232,' + (.16 + intensity * .28) + ')'; ctx.lineWidth = Math.max(1, scale * .5);
+        ctx.beginPath(); let drawn = 0;
+        for (let row = startY; row <= startY + rows; row++) for (let col = startX; col <= startX + columns; col++) {
+            for (let n = 0; n < 6; n++) {
+                if (hash(col, row, n + 1) > intensity || drawn++ >= 600) continue;
+                const x = col * cell + hash(col, row, n + 17) * cell + shiftX - view.cameraX;
+                const y = row * cell + hash(col, row, n + 37) * cell + shiftY - view.cameraY;
+                const streak = (5 + hash(col, row, n + 57) * 7) / 150;
+                ctx.moveTo(x * scale, y * scale); ctx.lineTo((x + streak * velocityX) * scale, (y + streak * velocityY) * scale);
+            }
+        }
+        ctx.stroke();
+    }
+
     function drawSnow(ctx, weather, view, time, scale, width, height) {
-        const cell = 36, margin = 12;
-        const columns = Math.ceil((width + 2 * margin) / cell);
-        const rows = Math.ceil((height + 2 * margin) / cell);
-        for (const layer of [0, 1]) {
+        const margin = 12;
+        for (let layer = 0; layer < (weather.blizzard > .001 ? 3 : 2); layer++) {
+            const gust = layer === 2;
+            const cell = gust ? 22 : 36;
+            const columns = Math.ceil((width + 2 * margin) / cell);
+            const rows = Math.ceil((height + 2 * margin) / cell);
             const seed = 91 + layer * 23;
-            const shiftX = time * weather.wind * (10 + layer * 8);
-            const shiftY = time * (12 + layer * 12);
+            const shiftX = time * (gust ? drivingWind(weather.wind) : weather.wind * (10 + layer * 8));
+            const shiftY = time * (gust ? 56 : 12 + layer * 12);
             const startX = Math.floor((view.cameraX - shiftX - margin) / cell);
             const startY = Math.floor((view.cameraY - shiftY - margin) / cell);
             ctx.fillStyle = layer ? 'rgba(250,255,255,.83)' : 'rgba(206,229,251,.55)';
             for (let row = startY; row <= startY + rows; row++) {
                 for (let col = startX; col <= startX + columns; col++) {
-                    if (hash(col, row, seed) > weather.snow) continue;
+                    if (hash(col, row, seed) > (gust ? weather.blizzard : weather.snow)) continue;
                     const phase = hash(col, row, seed + 1);
                     const sway = Math.sin(time * (1 + phase) + phase * 6.28) * (3 + layer * 3);
                     const x = col * cell + phase * cell + shiftX + sway - view.cameraX;
                     const y = row * cell + hash(col, row, seed + 2) * cell + shiftY - view.cameraY;
-                    const size = 1 + layer;
-                    ctx.fillRect(Math.round(x * scale), Math.round(y * scale), size * scale, size * scale);
+                    const size = gust ? 1 : 1 + layer;
+                    ctx.fillRect(Math.round(x * scale), Math.round(y * scale), (gust ? 3 : size) * scale, size * scale);
+                    if (gust) ctx.fillRect(Math.round(x * scale) + (weather.wind < 0 ? -1 : 2) * scale,
+                        Math.round(y * scale) + scale, 2 * scale, scale);
                 }
             }
         }

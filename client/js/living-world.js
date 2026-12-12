@@ -1,4 +1,4 @@
-define(['living-world-presets'], function (locations) {
+define(['living-world-presets', 'sceneenvironment'], function (locations, environment) {
     const beach = locations['crystal-beach'].effects;
     const forest = locations['enchanted-forest'].effects;
     const town = locations['stormy-town'].effects;
@@ -24,15 +24,19 @@ define(['living-world-presets'], function (locations) {
     function profile(map, scene, weather) {
         const id = map.mapId === 'main' && Object.keys(locations).find(key => locations[key].sceneId === Number(scene?.id));
         const effects = {...locations[id]?.effects};
-        // The playtest weather picker owns rain. Only show its extra effects in a storm.
+        // The blank picker follows the map cycle, including all precipitation effects.
         delete effects.rain;
-        if (weather === 'rain') {
+        const exposed = scene?.weatherExposure !== 'indoor';
+        const allowed = environment.typesForMap(map.mapId);
+        if (exposed && allowed.includes('rain') && (!weather || weather === 'rain' || weather === 'storm')) {
+            effects.puddles = town.puddles;
             effects.splashes = 'Rain splashes';
-            effects.lightning = town.lightning;
+            if (weather !== 'rain' || id === 'stormy-town') effects.lightning = town.lightning;
         } else {
             delete effects.puddles;
             delete effects.lightning;
         }
+        if (exposed && allowed.includes('snow') && (!weather || weather === 'snow' || weather === 'blizzard')) effects.snowCover = 'Settled snow';
         if (weather && weather !== 'clear') delete effects.rays;
         if (!id) {
             effects.fireflies = forest.fireflies;
@@ -63,6 +67,14 @@ define(['living-world-presets'], function (locations) {
         function refresh() {
             if (!game.started || !game.player || !game.localWorldTimeOverride || !game.map?.isLoaded) return;
             const scene = game.getViewScene();
+            if (game.map !== lastMap) {
+                const picker = document.getElementById('shadow-preview-weather');
+                const allowed = environment.typesForMap(game.map.mapId);
+                for (const option of picker.options) option.hidden = !!option.value && !allowed.includes(option.value);
+                if (game.localPreviewWeather && !allowed.includes(game.localPreviewWeather)) {
+                    game.localPreviewWeather = picker.value = '';
+                }
+            }
             const weather = game.localPreviewWeather;
             if (game.map !== lastMap || scene !== lastScene || weather !== lastWeather) {
                 lastMap = game.map;
@@ -71,6 +83,8 @@ define(['living-world-presets'], function (locations) {
                 panel.show(profile(game.map, scene, weather));
             }
         }
+        // Match the active scene before its first draw, even while the clock is paused.
+        game.worldFx.livingWorld.refreshPreview = refresh;
         refresh();
         return {refresh};
     }
@@ -131,7 +145,11 @@ define(['living-world-presets'], function (locations) {
             compare.setAttribute('aria-pressed', String(active));
             renderer.waterEffects = buttons.has('autoSkip') ? state : undefined;
             if (bypass) game.stoneSkipping.cancel();
-            if ('rain' in state) game.localPreviewWeather = state.rain ? 'rain' : 'clear';
+            if ('rain' in state) game.localPreviewWeather = state.rain ? 'storm' : 'clear';
+            // Keep ground effects as the sky clears, including their individual toggles.
+            for (const key of ['puddles', 'snowCover', 'lightning', 'splashes']) {
+                state[key] ??= !bypass && enabled.get(key) !== false;
+            }
             if ('windows' in state && settings.getEmissiveGlowEnabled() !== state.windows) {
                 settings.setEmissiveGlowPreview(state.windows);
             }

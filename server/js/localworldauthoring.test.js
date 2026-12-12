@@ -158,6 +158,13 @@ test('scene environments survive save/reload and both local client transports, w
     } finally {await new Promise(resolve=>server.close(resolve));}
 });
 
+test('Looporia scene overrides respect the same weather restrictions as the map forecast', () => {
+    const weather = {...require('../../client/js/sceneenvironment').defaults.weather, type: 'rain'};
+    const entry = {...atmosphere(), music: null, weather};
+    expect(() => W.validateAtmosphere([entry], {mapId: 'oa'})).toThrow('weather');
+    expect(W.validateAtmosphere([entry], {mapId: 'main'})).toEqual([entry]);
+});
+
 test('shared outdoor weather saves separately from lighting and survives both map transports', async () => {
     const base=await W.readTool(root,'one','scenes'), E=require('../../client/js/sceneenvironment');
     base.entries[1].weatherExposure='outdoor';

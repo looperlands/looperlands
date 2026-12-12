@@ -1380,13 +1380,23 @@
       },
       {
         "type": "rain",
-        "intensity": 0.4,
-        "duration": 90
+        "intensity": 0.55,
+        "duration": 60
+      },
+      {
+        "type": "storm",
+        "intensity": 0.9,
+        "duration": 45
+      },
+      {
+        "type": "fog",
+        "intensity": 0.65,
+        "duration": 60
       },
       {
         "type": "clear",
         "intensity": 0,
-        "duration": 90
+        "duration": 105
       }
     ],
     "nightOpacity": 0.4

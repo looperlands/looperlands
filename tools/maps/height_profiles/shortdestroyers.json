@@ -1,0 +1,25 @@
+{
+  "bodies": [
+    {"name": "Large canopy", "bounds": [290, 50, 351, 127], "front": 0, "slope": 0, "depth": 36, "shape": "round-crown", "crownBottom": 57, "trunk": [26, 37]},
+    {"name": "Medium canopy", "bounds": [361, 64, 409, 126], "front": 0, "slope": 0, "depth": 28, "shape": "round-crown", "crownBottom": 45, "trunk": [20, 29]},
+    {"name": "Small canopy", "bounds": [421, 83, 459, 126], "front": 0, "slope": 0, "depth": 18, "shape": "round-crown", "crownBottom": 31, "trunk": [16, 23]},
+    {"name": "Fallen trunk", "bounds": [624, 100, 704, 137], "front": 10, "slope": 0.38, "depth": 6},
+    {"name": "Blue compact car", "bounds": [770, 491, 831, 526], "front": 15, "slope": 0.45, "depth": 8},
+    {"name": "Orange compact car", "bounds": [834, 491, 895, 526], "front": 15, "slope": 0.45, "depth": 8},
+    {"name": "Grey compact car", "bounds": [705, 492, 766, 527], "front": 15, "slope": 0.45, "depth": 8},
+    {"name": "Fern", "bounds": [420, 39, 461, 76], "front": 5, "slope": 0.33, "depth": 6},
+    {"name": "Mossy stone", "bounds": [464, 42, 501, 77], "front": 8, "slope": 0.37, "depth": 4},
+    {"name": "Double fern", "bounds": [647, 54, 716, 91], "front": 6, "slope": 0.38, "depth": 6},
+    {"name": "Tall scrap bin", "bounds": [65, 456, 94, 496], "front": 22, "slope": 0.38, "depth": 6},
+    {"name": "Narrow scrap bin", "bounds": [165, 454, 187, 496], "front": 22, "slope": 0.38, "depth": 5},
+    {"name": "Loose boulder", "bounds": [470, 7, 496, 32], "front": 7, "slope": 0.43, "depth": 4},
+    {"name": "Low fern", "bounds": [425, 7, 448, 32], "front": 5, "slope": 0.36, "depth": 5},
+    {"name": "Underbrush", "bounds": [525, 55, 547, 76], "front": 6, "slope": 0.4, "depth": 4},
+    {"name": "Stacked drums", "bounds": [400, 407, 448, 445], "front": 22, "slope": 0.5, "depth": 7},
+    {"name": "Twin drums", "bounds": [339, 449, 365, 480], "front": 17, "slope": 0.48, "depth": 6},
+    {"name": "Wooden crate", "bounds": [295, 407, 313, 431], "front": 15, "slope": 0.4, "depth": 4}
+  ],
+  "outdoors": {
+    "shortdestroyers": [{"x": 0, "y": 0, "width": 106, "height": 142}]
+  }
+}

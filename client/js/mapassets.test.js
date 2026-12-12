@@ -70,6 +70,18 @@ test.each(['revision', 'renderer', 'failure'])('discards a prepared map after a 
     expect(preloader.take('duckville')).toBeUndefined();
 });
 
+test('legacy weather areas can render scenery heights on their own map, including the shared OA sheet', () => {
+    const {MapAssets} = fixture();
+    const legacy = require('../../server/world-definitions/legacy-outdoor-areas');
+    for (const [mapId, {areas}] of Object.entries(legacy)) {
+        const profile = MapAssets.shadowProfile(mapId);
+        expect(profile?.height).toBe(MapAssets.tilesetId(mapId) + '.png');
+        if (areas) expect(profile.outdoors[mapId]).toEqual(areas);
+    }
+    expect(MapAssets.shadowProfile('oaoverworld')).toBe(MapAssets.shadowProfile('oa'));
+    expect(MapAssets.shadowProfile('m88n2').height).toBe('m88n2.png');
+});
+
 test('map scenery uses the registered tilesheet profile and its optional paint mask', () => {
     const {MapAssets} = fixture();
     expect(MapAssets.shadowProfile('main')).toEqual({height: 'main.png', paint: 'main-baked-shadows.png'});

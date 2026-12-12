@@ -92,7 +92,7 @@ function tile(row) {
         number(row.colorShift.progress, 0, 1, 'Color progress');
     }
 }
-function validateDocument(document) {
+function validateDocument(document, mapId) {
     fields(document, ['version', 'events'], 'Seasonal content source');
     if (document.version !== 1) fail('Seasonal content source requires version: 1.');
     list(document.events, 10, 'Seasonal events');
@@ -108,7 +108,7 @@ function validateDocument(document) {
         try {Availability.validate(event.availability);} catch (error) {fail(error.message);}
         if (event.weather !== undefined) {
             fields(event.weather, ['type', 'intensity', 'wind', 'outdoorSceneIds'], 'Seasonal weather');
-            if (!Environment.types.includes(event.weather.type)) fail('Choose a supported seasonal weather type.');
+            if (!Environment.typesForMap(mapId).includes(event.weather.type)) fail('Choose a supported seasonal weather type.');
             number(event.weather.intensity, 0, 1, 'Seasonal weather intensity');
             number(event.weather.wind, -1, 1, 'Seasonal wind');
             if (event.weather.outdoorSceneIds !== undefined) {
@@ -157,7 +157,7 @@ function readDocument(root, mapId) {
     if (fs.statSync(file).size > MAX_BYTES) fail('Seasonal content source exceeds 1 MB.');
     let document;
     try {document = JSON.parse(fs.readFileSync(file, 'utf8'));} catch (error) {if (!(error instanceof SyntaxError)) throw error; fail('Repair tools/seasons/' + mapId + '.json: invalid JSON.', 422);}
-    return validateDocument(document);
+    return validateDocument(document, mapId);
 }
 function context(root, mapId) {
     source(root, mapId);
@@ -179,7 +179,7 @@ function png(root, image) {
     return {width, height};
 }
 function validate(root, mapId, document = readDocument(root, mapId)) {
-    validateDocument(document);
+    validateDocument(document, mapId);
     if (!document.events.length) return document;
     const {server, client} = context(root, mapId);
     const collisions = new Set(server.collisions), doors = new Set(server.doors.map(pointKey));

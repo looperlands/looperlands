@@ -6539,6 +6539,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.previewTimeMode = undefined;
                 this.holidayPreviewClock = undefined;
                 this.christmasWeather = undefined;
+                this.snowCover = undefined;
                 this.app.christmasPostcards?.setAvailable(false);
                 this.localWorldTimeOverride = false;
                 WorldScenery.update(this.renderer, null, this);
@@ -7409,6 +7410,14 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 } else {
                     console.error("Unknown float id : " + id, true);
                 }
+            },
+
+            isSnowCovered: function (x, y) {
+                const {map, snowCover} = this;
+                if (!snowCover || !map?.isLoaded || snowCover.mapId !== map.mapId || map.isOutOfBounds(x, y)) return false;
+                const scene = this.getViewScene();
+                return scene?.weatherExposure !== 'indoor' && scene?.id === snowCover.sceneId &&
+                    snowCover.cells.has(y * map.width + x) && !map.waterSurfaces?.sample(x * 16 + 8, y * 16 + 8);
             },
 
             getViewScene: function () {

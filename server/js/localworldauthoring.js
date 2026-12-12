@@ -46,7 +46,7 @@ function readDocument(root, mapId) {
             for (const coordinate of ['x','y']) number(chair[coordinate], 0, Number.MAX_SAFE_INTEGER, 'Chess chair coordinate', true);
         }
     }
-    if (value.weather != null) require('../../client/js/sceneenvironment').weather(value.weather);
+    if (value.weather != null) require('../../client/js/sceneenvironment').weather(value.weather, mapId);
     if (value.sceneBaseline !== undefined) validateScenes(value.sceneBaseline, {width: Number.MAX_SAFE_INTEGER, height: Number.MAX_SAFE_INTEGER});
     if (value.version !== 1) fail('World authoring source requires version: 1.');
     for (const key of Object.values(tools)) list(value[key] == null && key === 'scenes' ? [] : value[key] === undefined ? [] : value[key], 100, key);
@@ -133,7 +133,8 @@ function validateAtmosphere(entries, catalog) {
         if (row.music !== null && row.music !== '') reference(row.music, {source:'music',label:'Music'}, catalog);
         require('../../client/js/worldfxconfig').ambient(row.particles);
         const environment = require('../../client/js/sceneenvironment');
-        for (const key of ['dayNight', 'weather', 'parallax']) if (row[key] !== undefined) environment[key](row[key]);
+        if (row.weather !== undefined) environment.weather(row.weather, catalog?.mapId);
+        for (const key of ['dayNight', 'parallax']) if (row[key] !== undefined) environment[key](row[key]);
     }
     return entries;
 }
@@ -167,7 +168,7 @@ async function catalog(root, mapId) {
         const names=new Set((match?.[1].replace(/\/\/[^\n]*/g,'').match(/["'][^"']+["']/g)||[]).map(s=>s.slice(1,-1)));
         return [...groups.values()].filter(row=>names.has(row.id)).sort((a,b)=>a.name.localeCompare(b.name));
     }
-    return {...assets,customSounds:require('./localambientassets').catalog(root),quests:[...new Map(quests.map(q=>[q.id,q])).values()],routines:routines.map(r=>({id:r.key,name:r.label,npc:Types.getKindFromString(r.kind),x:r.origin.x,y:r.origin.y})).concat(seasonalActors(root, mapId)),
+    return {...assets,mapId,customSounds:require('./localambientassets').catalog(root),quests:[...new Map(quests.map(q=>[q.id,q])).values()],routines:routines.map(r=>({id:r.key,name:r.label,npc:Types.getKindFromString(r.kind),x:r.origin.x,y:r.origin.y})).concat(seasonalActors(root, mapId)),
         triggers:[...new Set([...(server.triggers||[]).map(t=>String(t.trigger)),...doors.doors.map(d=>String(d.properties.tid||'').replace(/^!/,''))].filter(Boolean))].map(id=>({id,name:id})),
         doors:doors.doors.map(d=>({id:d.id,name:(d.type==='portal'?'Portal #':'Door #')+d.id,trigger:String(d.properties.tid||'').replace(/^!/,''),inverted:String(d.properties.tid||'').startsWith('!'),x:d.tileX,y:d.tileY})),
         scenes:client.scenes||[],builtScenes:builtClient.scenes||[],width:client.width,height:client.height,collisions:server.collisions||[],music:audio('music'),sounds:audio('sounds'),bundledDialogues:bundled().dialogues(mapId).map(d=>({npc:d.npc,name:d.name||String(d.npc),start:d.start,nodeCount:Object.keys(d.nodes).length}))};
@@ -204,7 +205,7 @@ async function saveTool(root, input, beforeWrite = () => {}) {
         });
         validateAtmosphere(atmosphere,{...options,scenes});require('./localparallaxassets').validateLayers(root,atmosphere);changes={scenes,atmosphere,sceneBaseline:require('./localworldscenes').sceneBaseline(options.builtScenes)};
         if (Object.hasOwn(input,'weather')) {
-            if (input.weather !== null) require('../../client/js/sceneenvironment').weather(input.weather);
+            if (input.weather !== null) require('../../client/js/sceneenvironment').weather(input.weather, input.mapId);
             changes.weather=input.weather;
         }
     } else {validate[input.tool](input.entries,options);if(input.tool==='atmosphere')require('./localparallaxassets').validateLayers(root,input.entries);if(input.tool==='fx')require('./localfxassets').validateSprites(root,input.entries);changes={[section]:input.entries};}

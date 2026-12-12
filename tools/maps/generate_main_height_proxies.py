@@ -337,9 +337,55 @@ def products(source, profile, tileset):
         yield tileset + '-baked-shadows.png', make_shadow_mask(source, profile['paint'], profile.get('fullHeight', False))
 
 
+def bake(source, profile, tileset, directory, check):
+    registration = {'height': tileset + '.png'}
+    if profile.get('paint'):
+        registration['paint'] = tileset + '-baked-shadows.png'
+    if profile.get('outdoors'):
+        registration['outdoors'] = profile['outdoors']
+    for name, generated in products(source, profile, tileset):
+        target = directory / name
+        if check:
+            with Image.open(target) as current:
+                if current.size != generated.size or current.convert('RGBA').tobytes() != generated.tobytes():
+                    raise ValueError(f'{name} differs from the source artwork and profiles')
+        else:
+            directory.mkdir(exist_ok=True, parents=True)
+            generated.save(target, optimize=True)
+    return registration
+
+
+def artwork(root, tileset):
+    if not re.fullmatch('[A-Za-z0-9_-]+', tileset):
+        raise ValueError('Invalid tileset ID')
+    with Image.open(root / f'client/img/1/tilesheet_{tileset}.png') as image:
+        return image.convert('RGBA')
+
+
+def bake_catalog(root, directory, check):
+    catalog = {}
+    for path in sorted((root / PROFILE_DIR).glob('*.json')):
+        tileset = path.stem
+        profile = read_profile(root, tileset)
+        # Mapmaker keeps an empty document after the last body is deleted.
+        if profile['bodies']:
+            catalog[tileset] = bake(artwork(root, tileset), profile, tileset, directory, check)
+    if not catalog:
+        raise ValueError('No height profiles to register')
+    target = directory / 'catalog.json'
+    if check:
+        if json.loads(target.read_text()) != catalog:
+            raise ValueError('catalog.json differs from the height profiles')
+    else:
+        target.write_text(json.dumps(catalog, indent=2) + '\n')
+    return catalog
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--map', default='main', help='native tileset ID')
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument('--map', default='main', help='native tileset ID')
+    target.add_argument('--all', action='store_true', help='bake all nonempty profiles and their game catalog')
     parser.add_argument('--root', type=Path, default=ROOT)
     parser.add_argument('--profile-file', type=Path, help='bake a staged authoring document')
     parser.add_argument('--output-dir', type=Path)
@@ -347,32 +393,21 @@ def main():
     parser.add_argument('--output', type=Path, help='PNG for a single draft preview')
     parser.add_argument('--check', action='store_true', help='verify checked-in PNGs against the artwork')
     args = parser.parse_args()
-    if not re.fullmatch('[A-Za-z0-9_-]+', args.map):
-        parser.error('Invalid tileset ID')
-    with Image.open(args.root / f'client/img/1/tilesheet_{args.map}.png') as image:
-        source = image.convert('RGBA')
+    directory = args.output_dir or args.root / 'client/img/common/height-proxies'
+    if args.all:
+        if args.preview_body or args.profile_file or args.output:
+            parser.error('--all cannot be combined with a single draft or preview')
+        catalog = bake_catalog(args.root, directory, args.check)
+        print(f"{'Verified' if args.check else 'Baked'} {len(catalog)} height atlases")
+        return
+    source = artwork(args.root, args.map)
     if args.preview_body:
         if not args.output:
             parser.error('--preview-body requires --output')
         body_image(source, json.loads(args.preview_body.read_text())).save(args.output)
         return
     profile = json.loads(args.profile_file.read_text()) if args.profile_file else read_profile(args.root, args.map)
-    directory = args.output_dir or args.root / 'client/img/common/height-proxies'
-    registration = {'height': args.map + '.png'}
-    if profile.get('paint'):
-        registration['paint'] = args.map + '-baked-shadows.png'
-    if profile.get('outdoors'):
-        registration['outdoors'] = profile['outdoors']
-    for name, generated in products(source, profile, args.map):
-        target = directory / name
-        if args.check:
-            with Image.open(target) as current:
-                if current.size != generated.size or current.convert('RGBA').tobytes() != generated.tobytes():
-                    raise ValueError(f'{name} differs from the source artwork and profiles')
-        else:
-            directory.mkdir(exist_ok=True, parents=True)
-            generated.save(target, optimize=True)
-    print(json.dumps(registration))
+    print(json.dumps(bake(source, profile, args.map, directory, args.check)))
 
 
 if __name__ == '__main__':
