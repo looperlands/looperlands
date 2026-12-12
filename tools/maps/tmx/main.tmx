@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="172" height="500" tilewidth="16" tileheight="16" infinite="0" nextlayerid="88" nextobjectid="731">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="172" height="500" tilewidth="16" tileheight="16" infinite="0" nextlayerid="88" nextobjectid="739">
  <tileset firstgid="1" name="tilesheet" tilewidth="16" tileheight="16" tilecount="3740" columns="20">
   <image source="../../../client/img/1/tilesheet_main.png" width="320" height="3000"/>
   <tile id="0">
@@ -39812,6 +39812,46 @@
   <object id="567" name="portalchickens" type="cobchicken" x="544" y="3824" width="144" height="144" visible="0">
    <properties>
     <property name="nb" value="2"/>
+   </properties>
+  </object>
+  <object id="731" name="West tide line" type="m88nbabyturtle" x="240" y="4752" width="64" height="48">
+   <properties>
+    <property name="nb" value="1"/>
+   </properties>
+  </object>
+  <object id="732" name="West shallows" type="m88ndaddyturtle" x="256" y="4832" width="144" height="64">
+   <properties>
+    <property name="nb" value="1"/>
+   </properties>
+  </object>
+  <object id="733" name="Beach sand" type="m88nbabyturtle" x="480" y="4688" width="48" height="80">
+   <properties>
+    <property name="nb" value="1"/>
+   </properties>
+  </object>
+  <object id="734" name="West of the pier" type="m88ndaddyturtle" x="752" y="4832" width="80" height="64">
+   <properties>
+    <property name="nb" value="1"/>
+   </properties>
+  </object>
+  <object id="735" name="Pier shallows" type="m88nbabyturtle" x="848" y="4816" width="48" height="48">
+   <properties>
+    <property name="nb" value="1"/>
+   </properties>
+  </object>
+  <object id="736" name="Pier beach" type="m88nbabyturtle" x="880" y="4704" width="64" height="64">
+   <properties>
+    <property name="nb" value="1"/>
+   </properties>
+  </object>
+  <object id="737" name="East of the pier" type="m88ndaddyturtle" x="1056" y="4816" width="128" height="64">
+   <properties>
+    <property name="nb" value="1"/>
+   </properties>
+  </object>
+  <object id="738" name="East tide line" type="m88nbabyturtle" x="1184" y="4720" width="48" height="80">
+   <properties>
+    <property name="nb" value="1"/>
    </properties>
   </object>
  </objectgroup>
