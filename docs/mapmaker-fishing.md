@@ -16,6 +16,18 @@ Walkable docks and bank tiles keep normal movement, even when a fishing area ove
 
 Changes remain drafts until saved. Reload and map switches ask before discarding changes. If Tiled or another tab changed the file, save is rejected and the draft is retained; reload and reapply it. Fishing areas may not affect the same tile. Rotated shapes, layer offsets and non-rectangles must be corrected in Tiled.
 
+## Fishing on Main
+
+| Water | Rod level | Example cast from → to | Catches |
+| --- | --- | --- | --- |
+| Town and Forest ponds | 1 | (23, 242) → (23, 244) by the potion shop | Pennyfin, Lily Perch, Millpond Koi, Bottlefin |
+| River between Town and Forest | 2 | (46, 192) → (48, 192) from the middle bridge | Brook Darter, Copper Barbel, Glass Pike |
+| Beach and Party Beach | 3 | (46, 298) → (46, 300) or (64, 466) → (64, 468) | Sunskip Jack, Coral Bream, Storm Ray, Lantern Eel, Tidecrown |
+
+On the sand, click or tap the **second tile straight out to sea** to cast. Step into the shallows or use the arrow keys to swim. At the outer edge of the sea, cast toward the boundary.
+
+Main uses the first, non-rendered TMX layer for lake markers. In Tiled, paint GID 466 for ponds, 426 for the river or 446 for the coast. Keep the markers off bridge decks, doors and hidden water. The markers follow the visible shoreline independently of the shared terrain artwork. The editable fish icons are in `art/fishing/main-fish.pxa`, with one frame per fish ID.
+
 ## Edit existing Tiled water
 
 Select a lake under **Existing Tiled water** to see its current default table and required rod level. **Override on this map** creates a local override covering that lake's bounds. Only matching lake-tagged tiles inside the box change; other terrain and lakes keep their behavior. Resize the override to change just part of the lake.

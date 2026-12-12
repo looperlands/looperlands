@@ -28,6 +28,42 @@
     "visibility": "secret",
     "hint": "You have found a hidden opponent."
   },
+  "pennyfin": {
+    "hint": "Try the pond beside the potion shop in Town."
+  },
+  "lilyperch": {
+    "hint": "Cast by the lily pads in a Town pond."
+  },
+  "millpondkoi": {
+    "hint": "Try the small pond east of the windmill."
+  },
+  "bottlefin": {
+    "hint": "Look for a glint of glass in the Town or Forest ponds."
+  },
+  "brookdarter": {
+    "hint": "Cast from a bridge between Town and the Forest."
+  },
+  "copperbarbel": {
+    "hint": "Try the river along the northern edge of Town."
+  },
+  "glasspike": {
+    "hint": "Fish the river on either side of the three bridges."
+  },
+  "sunskipjack": {
+    "hint": "Stand at the edge of the Beach and click two tiles out to sea."
+  },
+  "coralbream": {
+    "hint": "Cast two tiles out from the sand at Party Beach."
+  },
+  "stormray": {
+    "hint": "Try the surf two tiles out from either beach."
+  },
+  "lanterneel": {
+    "hint": "Look for a light beyond the breaking waves at either beach."
+  },
+  "tidecrown": {
+    "hint": "Cast two tiles out from the sand to find the ruler of the southern sea."
+  },
   "cobtrashbag": {
     "hint": "Try fishing in the bathtub."
   },
