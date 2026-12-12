@@ -408,3 +408,39 @@ test.each(['d', 'ArrowRight'])('holding %s walks to the water edge without fishi
     expect(stopped).toHaveBeenCalledTimes(1);
     expect(game.canFish(5, 2, true)).toEqual({gridX: 5, gridY: 2});
 });
+
+test('menu ownership blocks held movement, combat and quick slots together', () => {
+    const {handler, game} = createMovementGame();
+    handler.app.consumeSlot = jest.fn();
+    handler.app.menuNavigation = {activePanel: () => ({id: 'emoteMenu'}), isSuspended: () => false};
+    game.makePlayerAttack = jest.fn();
+    game.highlightedTarget = {id: 20};
+    handler.handleKeyDown({key: 'd', code: 'KeyD'});
+    handler.handleKeyDown({key: ' ', code: 'Space'});
+    handler.handleKeyDown({key: '1', code: 'Digit1'});
+    expect(handler.keys.d).toBe(0);
+    expect(game.makePlayerAttack).not.toHaveBeenCalled();
+    expect(handler.app.consumeSlot).not.toHaveBeenCalled();
+    expect(handler.movementIsBlocked()).toBe(true);
+});
+
+test('a repeated bag shortcut cannot dismiss or reopen the bag', () => {
+    const {handler} = createMovementGame();
+    handler.app.toggleInventory = jest.fn();
+    handler.handleKeyDown({key: 'z', code: 'KeyZ'});
+    handler.handleKeyDown({key: 'z', code: 'KeyZ', repeat: true});
+    expect(handler.app.toggleInventory).toHaveBeenCalledTimes(1);
+});
+
+test('Enter opens chat once, consumes the newline and leaves focused controls alone', () => {
+    const {handler, document} = createMovementGame();
+    handler.app.showChat = jest.fn();
+    const key = {key: 'Enter', code: 'Enter', preventDefault: jest.fn()};
+    handler.handleKeyDown(key);
+    expect(key.preventDefault).toHaveBeenCalledTimes(1);
+    handler.handleKeyDown({...key, repeat: true});
+    handler.handleKeyDown({...key, target: {closest: () => ({tagName: 'BUTTON'})}});
+    document.activeElement = {tagName: 'TEXTAREA'};
+    handler.handleKeyDown(key);
+    expect(handler.app.showChat).toHaveBeenCalledTimes(1);
+});

@@ -49,6 +49,8 @@ function createApp() {
     vm.runInNewContext(appSource, {
         document,
         window,
+        setTimeout,
+        clearTimeout,
         $,
         axios: { get: () => Promise.resolve({ data: undefined }) },
         Class: { extend: methods => methods },
@@ -200,4 +202,39 @@ test.each([1, 1.5, 2])('mouse coordinates match the canvas at CSS scale %s witho
     expect(app.game.mouse).toEqual({x: 0, y: 0});
     app.setMouseCoordinates({clientX: 3000, clientY: 3000});
     expect(app.game.mouse).toEqual({x: 959, y: 447});
+});
+
+test('holding the chat shortcut cannot send a saved draft on key repeat', () => {
+    const {app, $} = createApp();
+    app.sendChatMessage = jest.fn();
+    $('#chatinput').val('Unfinished draft');
+    const event = chatEvent({originalEvent: {repeat: true}});
+    app.handleChatKeyboardInput(event);
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(app.sendChatMessage).not.toHaveBeenCalled();
+    expect($('#chatinput').val()).toBe('Unfinished draft');
+});
+
+test('a later HUD message keeps its own full lifetime and renders player text literally', () => {
+    jest.useFakeTimers();
+    try {
+        const {app, document} = createApp();
+        const classes = new Set();
+        const status = {classList: {add: name => classes.add(name), remove: name => classes.delete(name)},
+            removeAttribute: name => {delete status[name];}};
+        document.getElementById.mockReturnValue(status);
+        app.showMessage('First');
+        jest.advanceTimersByTime(4500);
+        const message = 'Welcome <img src=x>!';
+        app.showMessage(message);
+        jest.advanceTimersByTime(600);
+        expect(status.textContent).toBe(message);
+        expect(status.title).toBe(message);
+        expect(classes.has('showing')).toBe(true);
+        jest.advanceTimersByTime(4400);
+        expect(classes.has('showing')).toBe(false);
+        expect(status.title).toBeUndefined();
+    } finally {
+        jest.useRealTimers();
+    }
 });
