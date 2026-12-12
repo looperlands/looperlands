@@ -11251,8 +11251,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                                         } else {
                                             url = `img/1/${projectile}.png`;
                                         }
-                                        let projectileHtml = "<div class='item panelBorder pixel-corners-xs " + selected + "'><img id='" + projectile + "' style='width: 32px; height: 32px; object-fit: none; object-position: 100% 0;' src='" + url + "' /></div>";
-                                        let projectileElement = $(projectileHtml);
+                                        const projectileElement = $('<button type="button" class="item panelBorder pixel-corners-xs">')
+                                            .addClass(selected)
+                                            .attr({'aria-label': projectileType, 'aria-pressed': !!selected})
+                                            .append($('<img alt="">').attr({id: projectile, src: url}));
                                         projectileElement.click(function (event) {
                                             self.player.currentProjectileType = projectileType;
                                             self.client.sendSelectProjectile(projectileType);

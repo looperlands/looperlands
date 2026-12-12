@@ -97,3 +97,25 @@ test('mouse and overlay controls do not start touch movement', () => {
     fire('pointerdown', {target: {tagName: 'BUTTON'}});
     expect(touch.pointerId).toBeNull();
 });
+
+test.each(['touch', 'pen'])('%s can dismiss a HUD panel before the movement guard, without clicking through', pointerType => {
+    const {game, touch, fire, blocked} = setup();
+    let open = true;
+    game.app.menuNavigation = {back: jest.fn(() => {
+        const dismissed = open;
+        open = false;
+        return dismissed;
+    })};
+    blocked.mockImplementation(() => open);
+    fire('pointerdown', {pointerType});
+    fire('pointerup', {pointerType});
+    expect(open).toBe(false);
+    expect(touch.pointerId).toBeNull();
+    expect(game.click).not.toHaveBeenCalled();
+    const click = {pointerType, preventDefault: jest.fn(), stopImmediatePropagation: jest.fn()};
+    fire('click', click);
+    expect(click.stopImmediatePropagation).toHaveBeenCalled();
+    fire('pointerdown', {pointerType});
+    fire('pointerup', {pointerType});
+    expect(game.click).toHaveBeenCalledTimes(1);
+});

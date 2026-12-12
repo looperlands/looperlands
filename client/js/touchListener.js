@@ -12,7 +12,14 @@ class TouchListener {
 
         canvas.addEventListener('pointerdown', event => {
             if (event.pointerType === 'mouse' || this.pointerId !== null
-                || event.target.tagName !== 'CANVAS' || game.keyboardHandler.movementIsBlocked()) return;
+                || event.target.tagName !== 'CANVAS') return;
+            // We suppress the browser's synthetic click below, so handle dismissal here.
+            if (game.app.menuNavigation?.back({toWorld: true})) {
+                event.preventDefault();
+                this.lastTouchTime = Date.now();
+                return;
+            }
+            if (game.keyboardHandler.movementIsBlocked()) return;
             event.preventDefault();
             this.lastTouchTime = Date.now();
             this.hasTouchInput = true;
