@@ -56,3 +56,51 @@ test.each([{mobile: true}, {mobile: false}])('scaled rendering retains deferred 
     }
     expect(game.spritesets[1].rat.isLoaded).toBe(true);
 });
+
+test('speech bubbles follow the active artwork anchor without moving the character', () => {
+    const {game} = fixture();
+    const element = {outerWidth: () => 100, outerHeight: () => 30, css: jest.fn()};
+    game.bubbleManager = {getBubbleById: () => ({element})};
+    game.camera = {x: 0, y: 0};
+    const character = {id: 1, x: 32, y: 100, sprite: {groundOffsetY: 0}, normalSprite: {groundOffsetY: -4}};
+    const top = () => {
+        element.css.mockClear(); game.assignBubbleTo(character);
+        return parseInt(element.css.mock.calls.find(([property]) => property === 'top')[1], 10);
+    };
+    const legacy = top();
+    character.sprite = {groundOffsetY: -4};
+    expect(top()).toBe(legacy - 4 * game.renderer.scale);
+    character.sprite = {};
+    expect(top()).toBe(legacy);
+    expect(character.y).toBe(100);
+});
+
+test('dialogue bubbles stay inside both edges of the game viewport', () => {
+    const {game} = fixture();
+    const style = {setProperty: jest.fn()};
+    const element = {0: {style}, outerWidth: () => 200, outerHeight: () => 30, css: jest.fn(), toggleClass: jest.fn()};
+    game.bubbleManager = {container: [{clientWidth: 480, clientHeight: 224}], getBubbleById: () => ({element, dialogueText: {}})};
+    game.camera = {x: 0, y: 0};
+    const character = {id: 1, x: 0, y: 100};
+    game.assignBubbleTo(character);
+    expect(element.css).toHaveBeenCalledWith('left', '8px');
+    character.x = 480 / game.renderer.scale;
+    game.assignBubbleTo(character);
+    expect(element.css).toHaveBeenCalledWith('left', '272px');
+    expect(style.setProperty).toHaveBeenLastCalledWith('--dialogue-tail-x', '191px');
+    character.x = 0;
+    character.y = 25;
+    element.css.mockClear();
+    game.assignBubbleTo(character);
+    expect(style.setProperty).toHaveBeenLastCalledWith('--dialogue-tail-x', '9px');
+    expect(element.css).toHaveBeenCalledWith('top', '90px');
+    expect(element.toggleClass).toHaveBeenLastCalledWith('dialogue-below', true);
+    character.y = 100;
+    game.assignBubbleTo(character);
+    expect(element.toggleClass).toHaveBeenLastCalledWith('dialogue-below', false);
+    character.y = 25;
+    game.bubbleManager.container[0].clientHeight = 100;
+    game.assignBubbleTo(character);
+    expect(style.setProperty).toHaveBeenLastCalledWith('--dialogue-tail-x', '9px');
+    expect(element.toggleClass).toHaveBeenLastCalledWith('dialogue-below', false);
+});

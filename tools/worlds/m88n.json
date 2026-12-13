@@ -1,13 +1,190 @@
 {
   "version": 1,
   "rules": [],
-  "dialogues": [],
+  "dialogues": [
+    {
+      "id": "new_year_pip",
+      "name": "An empty cup",
+      "npc": 1800000009,
+      "key": "new-year:pip",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Pip is setting out cups in the Champagne Lounge. Most shine. One has a chip exactly the size of a thimble.",
+          "options": [
+            {
+              "text": "Who gets the chipped one?",
+              "goto": "invitation",
+              "conditions": [
+                {
+                  "if_not": "choice_made",
+                  "choice": "new-year:nibs-toast"
+                }
+              ]
+            },
+            {
+              "text": "Nib sent a toast downstairs.",
+              "goto": "deliver",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "new-year:nibs-toast"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "new-year:toast-delivered"
+                }
+              ]
+            },
+            {
+              "text": "Has anyone claimed the cup?",
+              "goto": "after",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "new-year:toast-delivered"
+                }
+              ]
+            },
+            {
+              "text": "What are you drinking?",
+              "goto": "drink"
+            }
+          ]
+        },
+        "invitation": {
+          "text": "“Nib. Every year Nib provides the toast and I provide the cup. Will you fetch this year’s words? Upstairs, through the doorway at the far right behind the bar.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "new-year:empty-cup"
+            }
+          ]
+        },
+        "deliver": {
+          "text": "“To the hands that hold the ladder.” Pip slides the chipped golden cup to the near edge of the bar. “That was my good speech. And that’s my good cup. Go on then, raise it.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "new-year:toast-delivered"
+            },
+            {
+              "type": "handout_quest",
+              "quest": "NEW_YEAR_PIPS_TOAST"
+            }
+          ]
+        },
+        "after": {
+          "text": "“That’s ours, on the near edge of the bar,” says Pip. “A good toast deserves the good cup.”"
+        },
+        "drink": {
+          "text": "“Pear juice. Last year I put bubbles in it and lost the cork in the punch bowl.”"
+        }
+      }
+    },
+    {
+      "id": "pips_chipped_chalice",
+      "name": "Pip’s chipped chalice",
+      "npc": 1800000016,
+      "key": "new-year:chalice",
+      "start": "cup",
+      "nodes": {
+        "cup": {
+          "text": "A thin line of gold shines around the chip in the rim. Someone has tied a tiny blue ribbon to the stem.",
+          "options": [
+            {
+              "text": "Who is the cup for?",
+              "goto": "reserved",
+              "conditions": [
+                {
+                  "if_not": "choice_made",
+                  "choice": "new-year:toast-delivered"
+                }
+              ]
+            },
+            {
+              "text": "Take the cup Pip set out for the toast.",
+              "goto": "lift",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "new-year:toast-delivered"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "NEW_YEAR_PIPS_TOAST"
+                }
+              ]
+            },
+            {
+              "text": "Look at the ribbon.",
+              "goto": "after",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "NEW_YEAR_PIPS_TOAST"
+                }
+              ]
+            }
+          ]
+        },
+        "reserved": {
+          "text": "Pip calls from the tables. “Still waiting for some words to go in that one!”"
+        },
+        "lift": {
+          "text": "Pip holds up a glass of pear juice. Nib waves from the stairs. The room goes quiet.",
+          "actions": [
+            {
+              "type": "handout_quest",
+              "quest": "NEW_YEAR_PIPS_TOAST"
+            }
+          ],
+          "options": [
+            {
+              "text": "Raise Pip’s cup. “To the hands that hold the ladder!”",
+              "goto": "raise",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "new-year:toast-delivered"
+                },
+                {
+                  "if": "quest_open",
+                  "quest": "NEW_YEAR_PIPS_TOAST"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "NEW_YEAR_PIPS_TOAST"
+                }
+              ]
+            }
+          ]
+        },
+        "raise": {
+          "text": "Clink! The crew lift their glasses and cheer. Pip pins a little gold badge to your coat. “You’re one of the hands now.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "new-year:cup-raised"
+            },
+            {
+              "type": "complete_quest",
+              "quest": "NEW_YEAR_PIPS_TOAST"
+            }
+          ]
+        },
+        "after": {
+          "text": "On the back of the ribbon someone has written the last line of the toast. Pip kept it for next year."
+        }
+      }
+    }
+  ],
   "atmosphere": [
     {
       "sceneId": "1943",
-      "cycle": false,
-      "dayDarkness": 0.0,
-      "nightDarkness": 0.0,
+      "cycle": true,
+      "dayDarkness": 0,
+      "nightDarkness": 0,
       "color": "#142438",
       "music": null,
       "particles": [
@@ -55,8 +232,89 @@
     }
   ],
   "sequences": [],
+  "ambientSounds": [],
+  "placedFx": [
+    {
+      "id": "fx_1",
+      "name": "Confetti",
+      "effect": "ui/confetti",
+      "x": 55,
+      "y": 140,
+      "width": 5,
+      "height": 1,
+      "scale": 0.5,
+      "background": "transparent",
+      "hazard": null
+    },
+    {
+      "id": "fx_2",
+      "name": "Confetti",
+      "effect": "ui/confetti",
+      "x": 149,
+      "y": 145,
+      "width": 5,
+      "height": 1,
+      "scale": 0.5,
+      "background": "transparent",
+      "hazard": null
+    },
+    {
+      "id": "fx_3",
+      "name": "Feather burst",
+      "effect": "holy/feather-burst",
+      "x": 148,
+      "y": 153,
+      "width": 7,
+      "height": 6,
+      "scale": 0.5,
+      "background": "transparent",
+      "hazard": {
+        "warningMs": 750,
+        "activeMs": 2000,
+        "cooldownMs": 500,
+        "damage": 100,
+        "tickMs": 500,
+        "impactMs": 0,
+        "placement": "random",
+        "areaWidth": 2,
+        "areaHeight": 2
+      }
+    }
+  ],
+  "waterSurfaces": [
+    {
+      "id": "ocean",
+      "name": "Ocean and island shores",
+      "kind": "ocean",
+      "x": 0,
+      "y": 0,
+      "width": 172,
+      "height": 500,
+      "tiles": [
+        294,
+        298,
+        302,
+        720,
+        846,
+        1819,
+        2095,
+        2233,
+        2371,
+        2509,
+        2647,
+        2785,
+        2923,
+        3061,
+        3199,
+        3337,
+        3475,
+        3613,
+        3889
+      ]
+    }
+  ],
   "weather": {
-    "mode": "fixed",
+    "mode": "cycle",
     "type": "sunrays",
     "intensity": 0.4,
     "wind": 0.15,
@@ -68,7 +326,7 @@
         "duration": 120
       },
       {
-        "type": "rain",
+        "type": "cloudy",
         "intensity": 0.4,
         "duration": 90
       },
@@ -278,6 +536,184 @@
       "w": 35,
       "h": 16,
       "weatherExposure": "indoor"
+    }
+  ],
+  "sceneBaseline": [
+    {
+      "id": 1871,
+      "name": "888 Infinity Boulevard",
+      "x": 135,
+      "y": 0,
+      "w": 37,
+      "h": 39
+    },
+    {
+      "id": 1879,
+      "name": "88 Infinity Boulevard",
+      "x": 98,
+      "y": 0,
+      "w": 37,
+      "h": 39
+    },
+    {
+      "id": 1891,
+      "name": "The Chamber of Secrets",
+      "x": 53,
+      "y": 47,
+      "w": 51,
+      "h": 20
+    },
+    {
+      "id": 1892,
+      "name": "An Underwater Cave",
+      "x": 53,
+      "y": 73,
+      "w": 51,
+      "h": 20
+    },
+    {
+      "id": 1894,
+      "name": "The Captain's Quarters",
+      "x": 0,
+      "y": 102,
+      "w": 34,
+      "h": 13
+    },
+    {
+      "id": 1922,
+      "name": "8888 Infinity Boulevard",
+      "x": 39,
+      "y": 19,
+      "w": 29,
+      "h": 16
+    },
+    {
+      "id": 1923,
+      "name": "8 Infinity Boulevard",
+      "x": 69,
+      "y": 35,
+      "w": 29,
+      "h": 12
+    },
+    {
+      "id": 1924,
+      "name": "the m88n lab",
+      "x": 39,
+      "y": 0,
+      "w": 59,
+      "h": 19
+    },
+    {
+      "id": 1939,
+      "name": "8 Infinity Boulevard",
+      "x": 68,
+      "y": 19,
+      "w": 30,
+      "h": 16
+    },
+    {
+      "id": 1940,
+      "name": "8888 Infinity Boulevard",
+      "x": 39,
+      "y": 35,
+      "w": 30,
+      "h": 12
+    },
+    {
+      "id": 1943,
+      "name": "DreamLand",
+      "x": 0,
+      "y": 120,
+      "w": 126,
+      "h": 60
+    },
+    {
+      "id": 1944,
+      "name": "The Forbidden City",
+      "x": 0,
+      "y": 181,
+      "w": 172,
+      "h": 36
+    },
+    {
+      "id": 1954,
+      "name": "741 Paradise Point East",
+      "x": 117,
+      "y": 73,
+      "w": 55,
+      "h": 25
+    },
+    {
+      "id": 1955,
+      "name": "420 Paradise Point East",
+      "x": 117,
+      "y": 47,
+      "w": 55,
+      "h": 26
+    },
+    {
+      "id": 2020,
+      "name": "Paradise Point East",
+      "x": 0,
+      "y": 218,
+      "w": 172,
+      "h": 86
+    },
+    {
+      "id": 2021,
+      "name": "The Deep Blue",
+      "x": 0,
+      "y": 304,
+      "w": 172,
+      "h": 196
+    },
+    {
+      "id": 2029,
+      "name": "Apo Island",
+      "x": 0,
+      "y": 0,
+      "w": 39,
+      "h": 17
+    },
+    {
+      "id": 2030,
+      "name": "Caro Island",
+      "x": 0,
+      "y": 17,
+      "w": 39,
+      "h": 21
+    },
+    {
+      "id": 2031,
+      "name": "Lido Island",
+      "x": 0,
+      "y": 38,
+      "w": 39,
+      "h": 21
+    },
+    {
+      "id": 2032,
+      "name": "Oro Island",
+      "x": 0,
+      "y": 59,
+      "w": 39,
+      "h": 21
+    },
+    {
+      "id": 2033,
+      "name": "Rico Island",
+      "x": 0,
+      "y": 80,
+      "w": 39,
+      "h": 22
+    },
+    {
+      "id": 2034,
+      "name": "The Champagne Lounge",
+      "x": 72,
+      "y": 100,
+      "w": 35,
+      "h": 16
     }
   ]
 }

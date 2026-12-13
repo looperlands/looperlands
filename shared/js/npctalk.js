@@ -873,13 +873,14 @@
 
         "m88ntownies": [
             "Heyyy! What's up?",
-            "We're The Townies! Are you on Taiko yet?",
-            "A new NFT collection of all my friends are on Taiko!",
-            'You can <a target="_blank" href="https://on.mintpad.co/townies">mint your Townie NFTs</a> directly on Mintpad.',
+            "We're The Townies! We're all over the blockchain and we love to party!",
+            'We have a collection on Bitcoin... <a target="_blank" href="https://unisat.io/market/collection?collectionId=taproot-townies">purchase your Taproot Townie NFTs</a> here.',
+            'A collection on Base... <a target="_blank" href="https://based-townies.mintopia.top/">mint your Townie NFTs</a> here.',
+            'And a collection on Taiko... <a target="_blank" href="https://on.mintpad.co/townies">mint your Townie NFTs</a> here.',
             "Then just talk to m88nwalker if you want to upgrade and have it integrated like me.",
             "Wanna know something else cool?...",
             "If you get lucky and mint a legendary Zombie Townie...",
-            'You get to pick out another one from the <a target="_blank" href="https://loopexchange.art/collection/zombie-townies">Zombie Townies collection</a> on Loopring for free!',
+            'You get to pick out another one from the <a target="_blank" href="https://looperlands.io/assets/0x1E8Ab2Cc09bE581530Bb9F3Ac94353f6f7412239/Zombie%20Townies">Zombie Townies collection</a> on Loopring for free!',
             "Join the Townie Clan!"
         ],
 
@@ -929,6 +930,13 @@
             "Think I'm gonna go grab some chicken wings.",
             "Speaking of...can you and your companion go slay hotwing while I'm gone?",
             "That labyrinth balances out the funky energy in here so we need to keep it clear."
+        ],
+
+        "m88ngardenfairy": [
+            "Hello there! Welcome to the garden market!",
+            "This is where you can trade in crops that you've harvested for special power-ups and items.",
+            "Take a look around and let me know if you'd like to make a trade.",
+            "/openShop the_farmers_market The Farmers Market"
         ],
 
         //MRMlabs NPCs
@@ -1239,11 +1247,11 @@
         ],
         "WENMOONBIT":  [
             "Hey there, I'm wenmoon. I was sent here by m88nwalker, welcome to LooperLands!",
-            "There are many different galaxies in LooperLands, our home is The Nexus.",
+            "There are many different galaxies in LooperLands, my home is The Nexus.",
             "Come check it out sometime, Paradise Point is where you're gonna want to start.",
             'On X? <a target="_blank" href="https://twitter.com/moonwalker_nfts">Give us a follow</a> to stay updated.',
             'How about Discord? <a target="_blank" href="https://discord.gg/bjjNewZegM">Checkout PLANET M88NWALKER</a> for lots more!',
-            "Check out our collections <a target='_blank' href='https://loopexchange.art/profile/0x1e8ab2cc09be581530bb9f3ac94353f6f7412239'>here</a>!",
+            // "Check out our collections <a target='_blank' href='https://loopexchange.art/profile/0x1e8ab2cc09be581530bb9f3ac94353f6f7412239'>here</a>!",
             "Have fun exploring LooperLands!"
         ],
         "FEDORABIT":  [

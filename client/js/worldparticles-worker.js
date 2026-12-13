@@ -81,6 +81,31 @@
         context.restore();
     }
 
+    // Three pixel profiles keep the flutter crisp without a fractional rotation.
+    // Signed widths mirror the tip and stem together around the drifting center.
+    function drawLeaf(context, point, elapsed, daylight, visibility) {
+        const {scale, seed} = point;
+        const x = Math.round(point.x), y = Math.round(point.y);
+        const turn = Math.sin(elapsed * 0.9 + seed);
+        const edge = Math.abs(turn) < 0.28;
+        const step = turn < -0.28 ? -scale : scale;
+        if (daylight > 0) {
+            context.fillStyle = 'rgba(67,61,24,' + daylight * 0.78 + ')';
+            context.fillRect(x - 3 * step, y + scale, step, scale);
+            context.fillRect(x - step, y + scale, 2 * step, scale);
+            if (!edge) context.fillRect(x + step, y, 2 * step, scale);
+        }
+        context.fillStyle = 'rgba(194,141,37,' + visibility * 0.9 + ')';
+        context.fillRect(x - 2 * step, y, 3 * step, scale);
+        if (!edge) context.fillRect(x, y - scale, 3 * step, scale);
+        context.fillStyle = 'rgba(255,221,94,' + visibility * (step > 0 ? 0.95 : 0.72) + ')';
+        if (edge) context.fillRect(x + scale, y, 2 * scale, scale);
+        else {
+            context.fillRect(x - step, y - scale, step, scale);
+            context.fillRect(x, y - 2 * scale, 3 * step, scale);
+        }
+    }
+
     function draw(context, point, type, elapsed, daylight, design) {
         if (type === 'custom') {if (design) drawCustom(context, point, elapsed, design);return;}
         const {x, y, scale, seed} = point;
@@ -91,25 +116,15 @@
                 const glow = (1 - daylight) * flutter;
                 if (glow <= 0) return;
                 context.globalCompositeOperation = 'lighter';
-                halo(context, x, y, 8 * scale, '236,255,148', glow * 0.45);
-                context.fillStyle = 'rgba(255,255,208,' + glow + ')';
-                context.fillRect(x, y, 2 * scale, 2 * scale);
+                // Keep fireflies visible as small living lights, not bright HUD-like dots.
+                halo(context, x, y, 5 * scale, '236,255,148', glow * 0.25);
+                context.fillStyle = 'rgba(255,255,208,' + glow * 0.8 + ')';
+                context.fillRect(x, y, scale, scale);
                 context.globalCompositeOperation = 'source-over';
                 break;
             }
             case 'leaves':
-                context.save();
-                context.translate(x, y);
-                context.rotate(Math.sin(elapsed * 0.9 + seed) * 0.8 + seed);
-                if (daylight > 0) {
-                    context.fillStyle = 'rgba(65,70,34,' + daylight * 0.55 + ')';
-                    context.fillRect(-2 * scale, 0, 4 * scale, scale);
-                    context.fillRect(-scale, -scale / 2, 2 * scale, 2 * scale);
-                }
-                context.fillStyle = 'rgba(171,158,72,' + (visibility * 0.5 + daylight * 0.3) + ')';
-                context.fillRect(-2 * scale, -scale / 2, 4 * scale, scale);
-                context.fillRect(-scale, -scale, 2 * scale, 2 * scale);
-                context.restore();
+                drawLeaf(context, point, elapsed, daylight, visibility);
                 break;
             case 'dust':
                 halo(context, x, y, 10 * scale, '205,169,111', visibility * flutter * 0.13);

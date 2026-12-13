@@ -435,6 +435,7 @@ define(['npc'], function(Npc) {
         nexanzombie4: Npc.extend({init: function(id) {this._super(id, Types.Entities.NEXANZOMBIE4, 1);}}),
         nexanzombie5: Npc.extend({init: function(id) {this._super(id, Types.Entities.NEXANZOMBIE5, 1);}}),
         nexanhazmat2: Npc.extend({init: function(id) {this._super(id, Types.Entities.NEXANHAZMAT2, 1);}}),
+        m88ngardenfairy: Npc.extend({init: function(id) {this._super(id, Types.Entities.M88NGARDENFAIRY, 1);}}),
         //MRMlabs NPCs
         tylerdurden: Npc.extend({init: function(id) {this._super(id, Types.Entities.TYLERDURDEN, 1);}}),
         //Taiko Town NPCs

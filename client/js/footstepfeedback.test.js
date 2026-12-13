@@ -62,3 +62,87 @@ test.each(['Town', 'Forest'])('%s marks remain visible after the original faint 
     expect(feedback.getFrame(1450)).toHaveLength(1);
     expect(feedback.getFrame(1480)).toHaveLength(0);
 });
+
+test('swimming across sand makes water sounds and resumes sand footprints on the bank', () => {
+    const {feedback, game} = setup();
+    game.map = {waterSurfaces: {sample: x => x < 60 ? {depth: 1} : null}};
+    feedback.getFrame(1000);
+    game.player.x += 12;
+    expect(feedback.getFrame(1100)).toEqual([]);
+    expect(game.audioManager.playFootstep).toHaveBeenLastCalledWith('water');
+    game.player.x += 12;
+    expect(feedback.getFrame(1200)[0].surface).toBe('sand');
+});
+
+function snowyWalk() {
+    const state = setup();
+    state.game.snowCover = {sceneId: 'town', cells: new Set([1])};
+    state.game.isSnowCovered = (x, y) => x >= 3 && y >= 3;
+    return state;
+}
+
+test('boots alternate across the path, turn with the walker and fade in place after stopping', () => {
+    const {game, feedback} = snowyWalk();
+    const player = game.player;
+    feedback.getFrame(1000);
+    player.x += 12;
+    const [first] = feedback.getFrame(1100);
+    expect(first).toMatchObject({surface: 'snow', dx: 1, dy: 0, progress: 0});
+    player.x += 12;
+    const [, second] = feedback.getFrame(1200);
+    expect(second.x - first.x).toBe(12);
+    expect(first.y).toBeLessThan(player.y + 13);
+    expect(second.y).toBeGreaterThan(player.y + 13);
+    player.y += 12;
+    const turn = feedback.getFrame(1300)[2];
+    expect(turn).toMatchObject({surface: 'snow', dx: 0, dy: 1});
+    expect(turn.x).toBeGreaterThan(player.x + 8);
+    player.isMoving = () => false;
+    const stopped = feedback.getFrame(3200);
+    expect(stopped).toHaveLength(3);
+    expect(stopped[0]).toMatchObject({x: first.x, y: first.y});
+    expect(stopped[0].progress).toBeGreaterThan(stopped[2].progress);
+    expect(feedback.getFrame(6000)).toEqual([]);
+    expect(game.audioManager.playFootstep).toHaveBeenCalledTimes(3);
+});
+
+test('a glide leaves the planted print behind, water takes precedence, and bare sand resumes', () => {
+    const {game, feedback} = snowyWalk();
+    const step = time => {game.player.x += 12; return feedback.getFrame(time);};
+    feedback.getFrame(1000);
+    expect(step(1100)[0].surface).toBe('snow');
+    game.player.path = game.player.glidePath = [[3, 3], [4, 3]];
+    expect(step(1200)).toHaveLength(1);
+    game.player.path = [];
+    game.map = {waterSurfaces: {sample: () => ({depth: 1})}};
+    expect(step(1300)).toHaveLength(1);
+    expect(game.audioManager.playFootstep).toHaveBeenLastCalledWith('water');
+    game.map = {};
+    game.isSnowCovered = () => false;
+    expect(step(1400).map(mark => mark.surface)).toEqual(['snow', 'sand']);
+    game.snowCover = undefined;
+    expect(feedback.getFrame(1500).map(mark => mark.surface)).toEqual(['sand']);
+});
+
+test('nearby visible players leave independent silent prints, with no trail across a warp or scene change', () => {
+    const {feedback, game} = snowyWalk();
+    const friend = {...game.player, isVisible: () => true};
+    game.camera = {isVisible: () => true};
+    const move = time => {
+        feedback.onRemoteMove(friend);
+        feedback.onRemoteMove(friend);
+        return feedback.getFrame(time);
+    };
+    move(1000);
+    friend.x += 10;
+    friend.y += 10;
+    expect(move(1100)).toMatchObject([{surface: 'snow', dx: 1, dy: 1}]);
+    friend.x += 64;
+    expect(move(1200)).toHaveLength(1);
+    game.camera.isVisible = () => false;
+    friend.x += 12;
+    expect(move(1300)).toHaveLength(1);
+    game.snowCover.sceneId = 'forest';
+    expect(feedback.getFrame(1400)).toEqual([]);
+    expect(game.audioManager.playFootstep).not.toHaveBeenCalled();
+});

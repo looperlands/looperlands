@@ -86,6 +86,30 @@ test('drop percentages use exact fractional boundaries, skip zero weights and le
     expect(effects.rollDrop(drops,()=>0.5)).toBeNull();
     expect(effects.rollDrop({wood:100},()=>0.99999)).toBe('wood');
 });
+test.each([
+    ['m88nplasmoebit', {flask: 46, loopring: 5, m88ngrub: 27, m88ngravityseeds: 20, m88nglowstick: 2}],
+    ['m88nxemoebit', {flask: 46, loopring: 5, m88ngrub: 29, m88ngravityseeds: 20}],
+])('%s can drop Gravity Seeds across the ordinary loot roll', (kind, expected) => {
+    const {Types, Properties} = runtime([]);
+    let roll = 0;
+    const random = jest.fn(() => roll);
+    const world = {
+        ...worldMethods(Types, Properties, random),
+        createItem: itemKind => itemKind,
+        addItem: itemKind => itemKind,
+    };
+    const mob = {kind: Types.getKindFromString(kind), x: 2, y: 3};
+    const counts = {};
+
+    for (; roll < 100; roll++) {
+        const item = world.getDroppedItem(mob);
+        const name = item === null ? 'noDrop' : Types.getKindAsString(item);
+        counts[name] = (counts[name] || 0) + 1;
+    }
+
+    expect(random.mock.calls).toEqual(Array.from({length: 100}, () => [100]));
+    expect(counts).toEqual(expected);
+});
 test('the authored loot table only affects the consuming player and matching mob, then expires',()=>{
     jest.useFakeTimers();jest.setSystemTime(1000);
     try {

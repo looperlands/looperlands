@@ -1,5 +1,6 @@
 {
 	"id": "nexan26",
+	"waterPose": "surface",
 	"width": 32,
 	"height": 32,
 	"animations": {

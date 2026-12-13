@@ -2,6 +2,8 @@
 
 Open **Dialogue trees**, choose a map and click **New conversation**. Select the NPC type, then choose whether the conversation applies to every NPC of that type or to one specific NPC routine key. Routine keys come from the map's [NPC behaviour](mapmaker-npcs.md) definitions.
 
+For an actor placed by **Temporary content**, select its event-prefixed key in the routine picker. This works for stationary actors too. The conversation follows that actor’s event dates and enabled switch.
+
 An authored conversation replaces a matching bundled tree in local playtests and production. A specific routine conversation takes priority over a general conversation for that NPC type. Removing the authored conversation and saving restores the bundled behaviour after the next build and fresh session. The editor creates saved conversations; it does not import bundled tree nodes for editing.
 
 ## Build a conversation

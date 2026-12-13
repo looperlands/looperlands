@@ -1,9 +1,10 @@
-define(['jquery', 'area', 'mapassets'], function ($, Area, MapAssets) {
+define(['jquery', 'area', 'mapassets', 'watersurfaces', 'waterreflections'], function ($, Area, MapAssets, WaterSurfaces, WaterReflections) {
 
     var Mapx = Class.extend({
         init: function (loadMultiTilesheets, game, mapId) {
             this.game = game;
             this.mapId = mapId;
+            this.shadowProfile = MapAssets.shadowProfile(mapId);
             this.data = [];
             this.isLoaded = false;
             this.tilesetsLoaded = false;
@@ -171,7 +172,8 @@ define(['jquery', 'area', 'mapassets'], function ($, Area, MapAssets) {
         },
 
         preloadNearDoors: function (x, y) {
-            this.assetPreloader = this.assetPreloader || new MapAssets(this.game.renderer);
+            this.assetPreloader = this.assetPreloader || new MapAssets(this.game.renderer,
+                mapId => new Mapx(!this.game.renderer.upscaledRendering, this.game, mapId));
             this.assetPreloader.near(this, x, y);
         },
 
@@ -184,9 +186,15 @@ define(['jquery', 'area', 'mapassets'], function ($, Area, MapAssets) {
             this.plateau = map.plateau || [];
             this.musicAreas = map.musicAreas || [];
             this.ambientSounds = map.ambientSounds || [];
+            this.waterSurfaces = map.waterSurfaces?.length ? new WaterSurfaces.Field(map.waterSurfaces, map) : null;
+            for (const area of this.waterSurfaces?.wet || []) {
+                if (area.kind === 'ocean') area.edges = MapAssets.oceanEdges(this.mapId, map, area);
+            }
+            this.waterReflections = this.waterSurfaces ? new WaterReflections(map, this.waterSurfaces) : null;
             this.placedFx = map.placedFx || [];
             this.pvpZones = map.pvpZones || [];
             this.fishingTiles = map.fishingTiles || {};
+            this.baseFishingTiles = map.baseFishingTiles || {};
             this.collisions = map.collisions;
             this.high = map.high;
             this.animated = map.animated;
@@ -287,6 +295,13 @@ define(['jquery', 'area', 'mapassets'], function ($, Area, MapAssets) {
                 area.player_message = trigger.player_message;
                 area.minigame = trigger.minigame;
                 area.offset = trigger.offset; // used to control location of minigame prompt
+                if (typeof trigger.promptAnchor === 'string') {
+                    const coordinates = trigger.promptAnchor.split(',').map(value => value.trim() ? Number(value) : NaN);
+                    if (coordinates.length === 2 && coordinates.every(Number.isFinite)) {
+                        const [x, y] = coordinates;
+                        area.promptAnchor = {x, y};
+                    }
+                }
                 triggers[self.GridPositionToTileIndex(trigger.x, trigger.y)] = area;
             });
             return triggers;
@@ -635,6 +650,10 @@ define(['jquery', 'area', 'mapassets'], function ($, Area, MapAssets) {
             }
 
             return nearestAction;
+        },
+
+        getBaseLakeName: function (x, y) {
+            return this.baseFishingTiles[this.GridPositionToTileIndex(x, y) - 1];
         },
 
         getLakeName: function (x, y) {

@@ -53,8 +53,8 @@ function matches(o, event) {
         default: return false;
     }
 }
-async function consume(quest, event) {
-    if (!availability.isAvailable(quest.availability)) return false;
+async function consume(quest, event, {now, registerChoice = (...args) => dao.registerChoice(...args)} = {}) {
+    if (!availability.isAvailable(quest.availability, now)) return false;
     const objectives = progress(event.playerCache.gameData, quest);
     for (const o of objectives) {
         if (o.done) continue;
@@ -72,7 +72,7 @@ async function consume(quest, event) {
                 continue;
             }
             const key = flag(quest, o, next);
-            const response = await dao.registerChoice(event.playerCache.nftId, key);
+            const response = await registerChoice(event.playerCache.nftId, key);
             if (response === undefined || response === false || response?.status === false) throw new Error('Could not save quest progress. Please try again.');
             const sessionId = event.data.player?.sessionId;
             const latest = event.data.cache?.get(sessionId);

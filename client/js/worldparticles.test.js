@@ -40,26 +40,27 @@ test('leaf wake reacts only to a moving nearby player and remains camera-continu
     expect(WorldParticles.react(point, 'leaves', 1, {cameraX: 500, cameraY: 10}, fx)).toBe(point);
 });
 
-function draw(type, daylight) {
+function draw(type, daylight, point = {x: 20, y: 20, scale: 2, seed: 0.5}, elapsed = 10) {
     const pixels = [];
     const context = {
         globalCompositeOperation: 'source-over', save() {}, restore() {}, translate() {}, rotate() {},
-        createRadialGradient: () => ({addColorStop() {}}),
+        createRadialGradient: () => ({
+            addColorStop(offset, color) {if (offset === 0) this.centerColor = color;}
+        }),
         fillRect(...rect) {
-            if (typeof this.fillStyle === 'string') {
-                pixels.push({rect, color: this.fillStyle.match(/[\d.]+/g).map(Number), blend: this.globalCompositeOperation});
-            }
+            const gradient = typeof this.fillStyle !== 'string';
+            const color = gradient ? this.fillStyle.centerColor : this.fillStyle;
+            pixels.push({rect, gradient, color: color.match(/[\d.]+/g).map(Number), blend: this.globalCompositeOperation});
         },
     };
-    WorldParticles.draw(context, {x: 20, y: 20, scale: 2, seed: 0.5}, type, 10, daylight);
+    WorldParticles.draw(context, point, type, elapsed, daylight);
     return pixels;
 }
 
 test.each(['leaves', 'dust', 'spray', 'pollen', 'sand', 'ash'])(
     '%s gets a darker underside and a stronger core in daylight', type => {
-        const day = draw(type, 1);
-        const dusk = draw(type, 0.5);
-        const night = draw(type, 0);
+        const [day, dusk, night] = [1, .5, 0].map(daylight =>
+            draw(type, daylight).filter(pixel => !pixel.gradient));
         const brightness = pixel => pixel.color.slice(0, 3).reduce((sum, value) => sum + value, 0);
         expect(day.length).toBeGreaterThan(night.length);
         expect(brightness(day[0])).toBeLessThan(brightness(day.at(-1)) / 2);
@@ -77,9 +78,14 @@ test('ember cores use normal compositing and stay strong at noon', () => {
     expect(noon.at(-1).color[3]).toBeGreaterThan(night.at(-1).color[3]);
 });
 
-test('fireflies retain their night-only additive glow', () => {
+test('fireflies retain their night-only additive glow with smaller, quieter cores', () => {
     expect(draw('fireflies', 1)).toHaveLength(0);
-    expect(draw('fireflies', 0).at(-1).blend).toBe('lighter');
+    const night = draw('fireflies', 0);
+    expect(night.at(-1).blend).toBe('lighter');
+    // Native one-pixel center and five-pixel radius, both scaled by display zoom.
+    expect(night.at(-1).rect.slice(2)).toEqual([2, 2]);
+    expect(night[0].rect.slice(2)).toEqual([20, 20]);
+    expect(night.at(-1).color[3]).toBeLessThan(.8);
 });
 
 test('night opacity dims ordinary particles while retaining configurable luminous effects', () => {
@@ -91,4 +97,21 @@ test('night opacity dims ordinary particles while retaining configurable luminou
     alphas.length=0;WorldParticles.drawEffect(ctx,p,{type:'fireflies',nightOpacity:.2},1,0);expect(alphas[0]).toBe(.2);
     alphas.length=0;WorldParticles.drawEffect(ctx,p,{type:'leaves',nightOpacity:0},1,1);expect(alphas[0]).toBe(1);
     expect(ctx.globalAlpha).toBe(1);
+});
+
+test.each([1, 2, 3])('drifting leaves turn edge-on without subpixel edges at %ix', scale => {
+    const point = {x: 17.3 * scale, y: 29.8 * scale, scale, seed: 0};
+    function frame(elapsed) {
+        const pixels = draw('leaves', 1, point, elapsed).map(pixel => pixel.rect);
+        expect(pixels.flat().every(Number.isInteger)).toBe(true);
+        return pixels;
+    }
+    const edge = frame(0);
+    const quarterTurn = Math.PI / (2 * 0.9);
+    const face = frame(quarterTurn);
+    const back = frame(3 * quarterTurn);
+    const area = pixels => pixels.reduce((sum, [, , w, h]) => sum + Math.abs(w) * h, 0);
+    expect(area(edge)).toBeLessThan(area(face));
+    expect(face).not.toEqual(back);
+    expect(frame(0)).toEqual(edge);
 });

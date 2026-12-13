@@ -4094,6 +4094,114 @@ define(['mob', 'timer'], function(Mob, Timer) {
             }
         }),
 
+        m88nbabybearbrown: Mob.extend({
+            init: function(id) {
+                this._super(id, Types.Entities.M88NBABYBEARBROWN);
+                this.idleSpeed = 420;
+                this.walkSpeed = 225;
+                this.moveSpeed = 250;
+                this.isFriendly = true;
+            },
+
+            idle: function(orientation) {
+                if(!this.hasTarget()) {
+                    this._super(Types.Orientations.DOWN);
+                } else {
+                    this._super(orientation);
+                }
+            }
+        }),
+
+        m88nbabydeer: Mob.extend({
+            init: function(id) {
+                this._super(id, Types.Entities.M88NBABYDEER);
+                this.idleSpeed = 420;
+                this.walkSpeed = 225;
+                this.moveSpeed = 250;
+                this.isFriendly = true;
+            },
+
+            idle: function(orientation) {
+                if(!this.hasTarget()) {
+                    this._super(Types.Orientations.DOWN);
+                } else {
+                    this._super(orientation);
+                }
+            }
+        }),
+
+        m88nmommydeer: Mob.extend({
+            init: function(id) {
+                this._super(id, Types.Entities.M88NMOMMYDEER);
+                this.idleSpeed = 420;
+                this.walkSpeed = 225;
+                this.moveSpeed = 250;
+                this.isFriendly = true;
+            },
+
+            idle: function(orientation) {
+                if(!this.hasTarget()) {
+                    this._super(Types.Orientations.DOWN);
+                } else {
+                    this._super(orientation);
+                }
+            }
+        }),
+
+        m88ndaddydeer: Mob.extend({
+            init: function(id) {
+                this._super(id, Types.Entities.M88NDADDYDEER);
+                this.idleSpeed = 420;
+                this.walkSpeed = 225;
+                this.moveSpeed = 250;
+                this.isFriendly = true;
+            },
+
+            idle: function(orientation) {
+                if(!this.hasTarget()) {
+                    this._super(Types.Orientations.DOWN);
+                } else {
+                    this._super(orientation);
+                }
+            }
+        }),
+
+        m88nbrownchicken: Mob.extend({
+            init: function(id) {
+                this._super(id, Types.Entities.M88NBROWNCHICKEN);
+                this.idleSpeed = 420;
+                this.walkSpeed = 225;
+                this.moveSpeed = 250;
+                this.isFriendly = true;
+            },
+
+            idle: function(orientation) {
+                if(!this.hasTarget()) {
+                    this._super(Types.Orientations.DOWN);
+                } else {
+                    this._super(orientation);
+                }
+            }
+        }),
+
+        m88ngraychicken: Mob.extend({
+            init: function(id) {
+                this._super(id, Types.Entities.M88NGRAYCHICKEN);
+                this.idleSpeed = 420;
+                this.walkSpeed = 225;
+                this.moveSpeed = 250;
+                this.isFriendly = true;
+            },
+
+            idle: function(orientation) {
+                if(!this.hasTarget()) {
+                    this._super(Types.Orientations.DOWN);
+                } else {
+                    this._super(orientation);
+                }
+            }
+        }),
+
         //m88n Mob Nexans
         nexan1: Mob.extend({
             init: function(id) {

@@ -1,10 +1,12 @@
 const Config = require('../../shared/js/placedfxconfig');
 const Types = require('../../shared/js/gametypes');
+const {selectedHitForPreview} = require('./holidaypreview');
 
 // The server owns timing and damage. Rendered pixels never determine collision.
 class PlacedFxController {
     constructor(world, clock = Date.now) {
         this.world = world; this.clock = clock; this.players = new Map(); this.serial = 0; this.revision = 0;
+        this.nextSnowBurst = new WeakMap();
         this.configure(world.map.placedFx || []);
     }
     configure(rows) {
@@ -77,8 +79,20 @@ class PlacedFxController {
     }
     hit(entity, attacker, damage, critical) {
         if (damage<=0 || attacker.type!=='player') return;
-        const effect = critical ? 'impacts/crit-hit' : Config.hitStyles[attacker.selectedHit];
-        if (!effect) return;
+        const hit = selectedHitForPreview(attacker.holidayPreview?.session, attacker.selectedHit);
+        const style = Config.hitStyles[hit];
+        if (hit === 'hit:first-snow') {
+            const now = this.clock();
+            if (now >= (this.nextSnowBurst.get(attacker) ?? -Infinity)) {
+                this.nextSnowBurst.set(attacker, now + 1000);
+                this.broadcastHit(entity, style);
+            }
+        } else if (style && !critical) {
+            this.broadcastHit(entity, style);
+        }
+        if (critical) this.broadcastHit(entity, 'impacts/crit-hit');
+    }
+    broadcastHit(entity, effect) {
         this.world.pushToAdjacentGroups(entity.group, this.packet({type:'hit', mapId:this.world.id, id:++this.serial, effect, seed:this.randomSeed(), x:entity.x,y:entity.y}));
     }
 }

@@ -6,6 +6,43 @@ const rarities = Object.fromEntries(Object.entries(require('../../shared/js/fish
 //---START CONFIG---
 //Not all rarities have to be defined within a lake, but a COMMON is mandatory
 const Lakes = {
+    mainPonds: {
+        level: 1,
+        fish: {
+            pennyfin: "common",
+            lilyperch: "uncommon",
+            millpondkoi: "rare",
+            bottlefin: "epic"
+        }
+    },
+    mainRiver: {
+        level: 2,
+        fish: {
+            brookdarter: "common",
+            copperbarbel: "uncommon",
+            glasspike: "rare"
+        }
+    },
+    mainCoast: {
+        level: 3,
+        fish: {
+            sunskipjack: "common",
+            coralbream: "uncommon",
+            stormray: "rare",
+            lanterneel: "epic",
+            tidecrown: "legendary"
+        }
+    },
+    mainLava: {
+        level: 4,
+        fish: {
+            emberguppy: "common",
+            obsidiankoi: "uncommon",
+            cinderpuffer: "rare",
+            magmamanta: "epic",
+            calderawyrm: "legendary"
+        }
+    },
     cobBathTub: {
         level: 17,
         fish: {
@@ -195,8 +232,9 @@ const Lakes = {
         fish: {
             m88nnightmareduckyb: "common",
             m88nnightmareduckyv: "uncommon",
-            m88nnightmareduckyr: "epic",
-            m88nnightmareduckyg: "legendary",
+            m88nnightmareduckyred: "rare",
+            m88nnightmareduckyg: "epic",
+            m88nnightmareduckyr: "legendary",
         }
     },
 
@@ -271,7 +309,7 @@ const Lakes = {
     },
 
     m88nocean8: {
-        level: 16,
+        level: 1,
         fish: {
             m88nguppy: "common",
             m88nsanddollar: "uncommon",
@@ -434,6 +472,17 @@ const Lakes = {
             dragonbreath: "uncommon",
             dragonclaw: "rare",
             luckybabydragon: "epic",
+        }
+    },
+
+    m88nballpitlake: {
+        level: 1,
+        fish: {
+            m88nreddodgeball: "common",
+            m88nsock: "uncommon",
+            m88ndigitalwatch: "rare",
+            m88ninhaler: "epic",
+            m88nprostheticleg: "legendary",
         }
     },
 

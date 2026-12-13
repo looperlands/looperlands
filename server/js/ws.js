@@ -24,6 +24,7 @@ const ens = require("./ens.js");
 const chat = require("./chat.js");
 const { SocialChat } = require('./socialchat');
 const PlayerTitleController = require('./playertitlecontroller');
+const PlayerMovementController = require('./playermovementcontroller');
 const {EventEquipment, effectiveLevel, effectiveLevelInfo} = require('./eventequipment');
 const {EventBoardController} = require('./eventboardcontroller');
 const {FieldGuide} = require('./fieldguide');
@@ -37,10 +38,13 @@ const Collectables = require('./collectables.js');
 const Properties = require('./properties.js')
 const Types = require("../../shared/js/gametypes");
 const platform = require('./looperlandsplatformclient.js');
-const minigame = require('../apps/minigame.js');
+const luckyfunkz = require('../apps/luckyfunkz/luckyfunkz');
 const MinigameController = require('./minigamecontroller.js');
 const DialogueController = require('./dialoguecontroller.js');
 const {npcForPlayer} = require('./npcinteraction');
+const {visitChristmasPip} = require('./christmassnowball');
+const {installHolidayPreview, npcForPreview} = require('./holidaypreview');
+const HolidayPreviewDialogue = require('./holidaypreviewdialogue');
 const TileActionsController = require('./tileactionscontroller.js');
 const ActivityTracker = require('./activitytracker');
 const {buildActivityCatalog} = require('./activitycatalog');
@@ -197,7 +201,7 @@ var Connection = cls.Class.extend({
  http://codevolution.com
  ***************/
 WS.socketIOServer = Server.extend({
-    init: function () {
+    init: function ({listenPort, access} = {}) {
         self = this;
         self.protocol = urlDetails.protocol;
         self.host = urlDetails.host;
@@ -232,6 +236,7 @@ WS.socketIOServer = Server.extend({
         var express = require('express');
         var app = express();
         this.app = app;
+        access?.install(app);
         const updates = require('./hotreload').current();
         updates?.attach(app, process.env.LIVE_UPDATE_KEY || process.env.LOOPWORMS_API_KEY);
         if (updates?.clients) {
@@ -253,10 +258,18 @@ WS.socketIOServer = Server.extend({
         console.log("APP_URL", APP_URL);
         self.io = require('socket.io')(http, {
             allowEIO3: true,
+            ...(access && {allowRequest: (req, accept) => accept(null, access.allowed(req))}),
             cors: {origin: APP_URL, credentials: true}
         });
 
+        require('../apps/pocketpool').installPocketPool(self.io);
+        require('../apps/darts').installDarts(self.io, () => Object.values(self.worldsMap || {}));
         app.use(express.json())
+        function activePlayer(sessionId) {
+            const session = cache.get(sessionId);
+            return session?.entityId && self.worldsMap[session.mapId]?.getPlayerById(session.entityId);
+        }
+        installHolidayPreview(app, {appUrl: APP_URL, activePlayer});
         require('./worlddefinitions').definitions.installHttp(app, {cache, inventoryExchanges: this.inventoryExchanges,
             worlds: () => self.worldsMap, fieldGuide: this.fieldGuide});
         if (updates?.clients) {
@@ -276,6 +289,8 @@ WS.socketIOServer = Server.extend({
         const playerTitles = new PlayerTitleController(cache, () => self.worldsMap, platformClient, self.socialChat);
         app.put('/session/:sessionId/title', (req, res) => playerTitles.save(req, res));
         app.post('/session/:sessionId/title/prompt', (req, res) => playerTitles.prompt(req, res));
+        const playerMovement = new PlayerMovementController(cache, () => self.worldsMap);
+        app.put('/session/:sessionId/movement-speed-limit', (req, res) => playerMovement.save(req, res));
         app.get('/session/:sessionId/field-guide', (req, res) => self.fieldGuide.list(req, res));
         const fishingCatalog = require('./fishingcatalog').buildFishingCatalog(self.fieldGuide.catalog, Lakes, map => {
             const file = require('path').join(__dirname, '../../client/maps/world_client_' + map + '.json');
@@ -284,9 +299,18 @@ WS.socketIOServer = Server.extend({
         app.get('/fishing-catalog', (req, res) => res.json(fishingCatalog));
         app.get('/activity-catalog', (req, res) => res.json(buildActivityCatalog(Types, tileActionsController.stageDefinitions, Object.keys(self.worldsMap || {}), Lakes, AltNames.getName, Collectables.isTransferable)));
 
+        require('./minigamehighscores').installMinigameHighscores(app, cache, () => self.worldsMap, platformClient);
+
         const eventBoard = new EventBoardController(cache, () => self.worldsMap, platformClient, data => {
             for (const event of data.events) {
-                event.rules = event.rules.map(rule => ({...rule, targetLabel: (Array.isArray(rule.target) ? rule.target : [rule.target]).map(target => target === '*' ? 'All targets' : AltNames.getName(/^\d+$/.test(target) ? Types.getKindAsString(Number(target)) || target : target) || target).join(', ')}));
+                event.rules = event.rules.map(rule => ({...rule, targetLabel: (Array.isArray(rule.target) ? rule.target : [rule.target]).map(target => {
+                    if (target === '*') return rule.type === 'fishing' ? 'All fish' : 'All targets';
+                    if (rule.type === 'fishing' && target.startsWith('rarity:')) {
+                        const rarity = target.slice('rarity:'.length);
+                        return rarity.charAt(0).toUpperCase() + rarity.slice(1) + ' fish';
+                    }
+                    return AltNames.getName(/^\d+$/.test(target) ? Types.getKindAsString(Number(target)) || target : target) || target;
+                }).join(', ')}));
                 event.prizes = event.prizes.map(prize => ({...prize, itemLabel: prize.item ? AltNames.getName(/^\d+$/.test(prize.item) ? Types.getKindAsString(Number(prize.item)) || prize.item : prize.item) || prize.item : null}));
             }
             const base = process.env.LOOPERLANDS_WEBSITE_BASE_URL || 'https://looperlands.io';
@@ -303,6 +327,7 @@ WS.socketIOServer = Server.extend({
             const id = crypto.randomBytes(20).toString('hex');
             // this prevents failed logins not being able to login again
             body.isDirty = false;
+            if (!teleport) delete body.holidayPreview;
             //console.log("New Session", id, body);
             if (body.mapId === undefined) {
                 body.mapId = "main";
@@ -429,8 +454,11 @@ WS.socketIOServer = Server.extend({
             body.f2p = sessionData.f2p;
             body.trait = sessionData.trait;
             body.localDoorAccess = sessionData.localDoorAccess;
+            body.movementSpeedLimit = sessionData.movementSpeedLimit;
             // The browser can request a destination, never a different avatar form.
             body.avatar = sessionData.avatar;
+            const sourcePlayer = activePlayer(sessionId);
+            body.holidayPreview = sourcePlayer ? sourcePlayer.holidayPreview : sessionData.holidayPreview;
             delete body.map;
 
             let responseJson = await newSession(body, true);
@@ -709,11 +737,13 @@ WS.socketIOServer = Server.extend({
 
             // Loop over this.quests and check if they are completed / available by lookup at session game quest data
             let availableQuests = [];
-            let questStatus = sessionData?.gameData?.quests;
+            const preview = activePlayer(sessionId)?.holidayPreview;
+            const isPreview = quest => preview && quest.availabilityEvent === preview.pack;
+            const gameData = quest => isPreview(quest) ? preview.session.gameData : sessionData.gameData;
 
-            if (quests && questStatus) {
+            if (quests && (preview || sessionData.gameData?.quests)) {
                 _.each(quests?.questsByID, function (quest) {
-                    if (_.findIndex(questStatus.COMPLETED, {questKey: quest.id}) !== -1) {
+                    if (_.findIndex(gameData(quest).quests?.COMPLETED, {questKey: quest.id}) !== -1) {
 
                         availableQuests.push({
                             id: quest.id,
@@ -730,20 +760,21 @@ WS.socketIOServer = Server.extend({
                     }
                 });
                 _.each(quests?.questsByID, function (quest) {
-                    if (!require('./contentavailability').isAvailable(quest.availability)) return;
-                    if (_.findIndex(questStatus.COMPLETED, {questKey: quest.id}) !== -1) {
+                    const date = isPreview(quest) ? preview.date : undefined;
+                    if (!require('./contentavailability').isAvailable(quest.availability, date)) return;
+                    if (_.findIndex(gameData(quest).quests?.COMPLETED, {questKey: quest.id}) !== -1) {
                         return;
                     }
-                    if (_.findIndex(questStatus.IN_PROGRESS, {questKey: quest.id}) !== -1) {
+                    if (_.findIndex(gameData(quest).quests?.IN_PROGRESS, {questKey: quest.id}) !== -1) {
 
                         let progressCount = 0;
                         if (quest.eventType === "LOOT_ITEM") {
-                            let itemCount = sessionData.gameData.items[quest.target];
+                            let itemCount = gameData(quest).items?.[quest.target];
                             if (itemCount !== undefined) {
                                 progressCount = itemCount;
                             }
                         } else if (quest.eventType === "KILL_MOB") {
-                            let mobCount = sessionData.gameData.mobKills[quest.target];
+                            let mobCount = gameData(quest).mobKills?.[quest.target];
                             if (mobCount !== undefined) {
                                 progressCount = mobCount;
                             }
@@ -773,9 +804,10 @@ WS.socketIOServer = Server.extend({
             const mapsForQuest = require('./quests/questmaps').mapResolver(self.worldsMap, require('./worlddefinitions').definitions);
             for (const entry of availableQuests) {
                 const definition = quests.questsByID[entry.id];
+                if (isPreview(definition)) entry.name += ' (Preview)';
                 entry.mapIds = mapsForQuest(definition);
                 if (!definition.objectives) continue;
-                const progress = require('./quests/objectives').progress(sessionData.gameData, definition);
+                const progress = require('./quests/objectives').progress(gameData(definition), definition);
                 entry.objectives = progress.map(o => ({id: o.id, label: o.label || o.id, count: o.count, amount: o.amount || 1, done: o.done}));
                 entry.amount = progress.length; entry.progressCount = progress.filter(o => o.done).length;
                 entry.desc = progress.find(o => !o.done)?.label || (entry.status === 'COMPLETED' ? definition.endText : definition.inProgressText) || definition.startText;
@@ -1069,9 +1101,17 @@ WS.socketIOServer = Server.extend({
 
             const world = self.worldsMap[sessionData.mapId];
             const player = world?.getPlayerById(sessionData.entityId);
+            const previewNpc = npcForPreview(world, player, npcId, req.query.entityId);
+            if (previewNpc) {
+                const preview = new HolidayPreviewDialogue(player.holidayPreview, sessionData);
+                return res.status(202).json(await preview.talk(previewNpc) || '');
+            }
             const npc = npcForPlayer(world, player, npcId, req.query.entityId);
             if (!npc) return res.status(409).json({error: 'Move closer to this NPC to talk.'});
             const npcKey = npc.behaviorState?.key || 'placed:' + npc.id;
+            void visitChristmasPip(player, npcKey, platformClient, message => {
+                if (!player.disconnected) world.sendNotifications(player, message);
+            });
             const behaviorDialogue = world.npcBehavior?.interact(player, npcId, npc.id);
             try {await player.playerEventBroker.npcTalked(npcId, '', npcKey);}
             catch (error) {return res.status(409).json({error: error.message});}
@@ -1099,6 +1139,7 @@ WS.socketIOServer = Server.extend({
             const session = cache.get(req.params.sessionId);
             const world = session && self.worldsMap[session.mapId];
             const player = world?.getPlayerById(session.entityId);
+            if (npcForPreview(world, player, req.params.npcId, req.query.entityId)) return res.sendStatus(204);
             const npc = npcForPlayer(world, player, req.params.npcId, req.query.entityId);
             if (!npc) return res.sendStatus(409);
             world.npcBehavior?.listen(player, npc.id, req.body?.active !== false);
@@ -1122,6 +1163,12 @@ WS.socketIOServer = Server.extend({
 
             const world = self.worldsMap[sessionData.mapId];
             const player = world?.getPlayerById(sessionData.entityId);
+            const previewNpc = npcForPreview(world, player, npcId, req.query.entityId);
+            if (previewNpc) {
+                const preview = new HolidayPreviewDialogue(player.holidayPreview, sessionData);
+                if (!preview.choose(previewNpc, gotoNode)) return res.sendStatus(409);
+                return res.status(200).json({});
+            }
             const npc = npcForPlayer(world, player, npcId, req.query.entityId);
             if (!npc) return res.sendStatus(409);
             const npcKey = npc.behaviorState?.key || 'placed:' + npc.id;
@@ -1183,8 +1230,11 @@ WS.socketIOServer = Server.extend({
             }
         });
 
-        app.get("/session/:sessionId/requestFish/:lakeName/:x/:y", (req, res) => {
-            const result = require('./fishingrequest').requestFish(cache.get(req.params.sessionId), self.worldsMap, req.params);
+        app.get("/session/:sessionId/requestFish/:lakeName/:x/:y", async (req, res) => {
+            const result = await require('./fishingrequest').requestFish(cache.get(req.params.sessionId), self.worldsMap, req.params, Date.now(), {
+                getInventory: dao.getInventory,
+                createRod: (wallet, kind) => new (require('./nftspecialitem').NFTSpecialItem)(wallet, kind)
+            });
             res.status(result.status).send(result.body);
         });
 
@@ -1402,8 +1452,9 @@ WS.socketIOServer = Server.extend({
         // LUCKYFUNKZ 
         app.get('/session/:sessionId/getSpin/:linesPlayed/:bet', async (req, res) => {
             try {
-                const linesPlayed = parseInt(req.params.linesPlayed);
-                const betPerLine = parseInt(req.params.bet);
+                const wager = luckyfunkz.parseWager(req.params.linesPlayed, req.params.bet);
+                if (!wager) return res.status(400).json({message: 'Invalid LuckyFUNKZ wager'});
+                const {linesPlayed, betPerLine, spinCost} = wager;
                 const sessionId = req.params.sessionId;
                 const sessionData = cache.get(sessionId);
 
@@ -1419,7 +1470,6 @@ WS.socketIOServer = Server.extend({
                 player.resetTimeout();
 
                 // MAKE SURE PLAYER CAN AFFORD SPIN
-                const spinCost = linesPlayed * betPerLine;
                 const playerBalance = await dao.getResourceBalance(sessionData.nftId, Types.Entities.GOLD);
 
                 // LOG BALANCE BEFORE SPIN
@@ -1433,7 +1483,7 @@ WS.socketIOServer = Server.extend({
                 }
 
                 // GET SPIN
-                const spinResponse = await minigame.getSpin(platformClient, linesPlayed, betPerLine);
+                const spinResponse = await luckyfunkz.getSpin(platformClient, linesPlayed, betPerLine);
                 const {chosenSpin, payout, winningLines} = spinResponse;
 
                 const spinResult = payout - spinCost;
@@ -1461,10 +1511,8 @@ WS.socketIOServer = Server.extend({
                     }
                 }
 
-                // LOG BALANCE AFTER SPIN
-                //const playerBalanceAfter = await dao.getResourceBalance(sessionData.nftId,Types.Entities.GOLD);
-                //const sessionData2 = cache.get(sessionId);
-                //console.log(`DAO, ${playerBalanceAfter}, SESSION, ${sessionData2.gameData.items[Types.Entities.GOLD]}, AFTER SPIN [- ${spinCost}, + ${payout}, = ${spinResult}]`);
+                luckyfunkz.recordSettledSpin(platformClient, sessionData.nftId, spinResponse, spinCost)
+                    .catch(error => console.warn('LuckyFUNKZ score recording failed:', error.message));
 
                 const response = {
                     spinData: chosenSpin,
@@ -1644,8 +1692,8 @@ WS.socketIOServer = Server.extend({
 
         })
 
-        http.listen(port, process.env.LOOPERLANDS_BIND_ADDRESS, function () {
-            console.log('listening on *:' + port);
+        http.listen(listenPort ?? port, process.env.LOOPERLANDS_BIND_ADDRESS, function () {
+            console.log('listening on *:' + (listenPort ?? port));
         });
     },
 

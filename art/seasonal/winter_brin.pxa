@@ -1,0 +1,119 @@
+PXA 2
+SIZE 32 32
+NAME "Brin, the arctic hare rigging clerk"
+PAL #212738 #413640 #61475b #806077 #714a37 #b77443 #dc9750 #f2cb78 #32566a #47858a #6da39e #b7c3cb #e3e7db #f6ead2 #544859 #b2e2dc #ecae9f #e87557
+LAYER figure "Brin and the dispatch board" 1 0
+OUTLINE 0
+PART boots 8 4
+SPAN 0 0 11....11
+SPAN 0 1 21....12
+SPAN 0 2 13....31
+SPAN 0 3 123..321
+ENDPART
+PART apron 9 9
+SPAN 0 0 445555544
+SPAN 0 1 455666554
+SPAN 0 2 455555554
+SPAN 0 3 466575664
+SPAN 0 4 455555554
+SPAN 0 5 456777654
+SPAN 0 6 456665654
+SPAN 0 7 455555554
+SPAN 0 8 444444444
+ENDPART
+PART far-sleeve 2 5
+SPAN 0 0 88
+SPAN 0 1 89
+SPAN 0 2 89
+SPAN 0 3 89
+SPAN 0 4 A9
+ENDPART
+PART near-sleeve 2 5
+SPAN 0 0 88
+SPAN 0 1 89
+SPAN 0 2 89
+SPAN 0 3 89
+SPAN 0 4 A9
+ENDPART
+PART ears 11 7
+SPAN 0 0 .BB.....BB.
+SPAN 0 1 BCB....BCB.
+SPAN 0 2 BCB...BCCB.
+SPAN 0 3 BCBB..BCBB.
+SPAN 0 4 BCCB.BCCB..
+SPAN 0 5 BBCCBBCCB..
+SPAN 0 6 BBBCCCBB...
+ENDPART
+PART head 10 8
+SPAN 0 0 .BBBBBBB..
+SPAN 0 1 BBCCCCCBB.
+SPAN 0 2 BCCCCCBBBB
+SPAN 0 3 BCBCBCCBCB
+SPAN 0 4 BCBCBCCBCB
+SPAN 0 5 BCCCBBCCCB
+SPAN 0 6 BBBDDDDBBB
+SPAN 0 7 ...BBBBB..
+ENDPART
+PART glasses 10 4
+SPAN 0 0 .EE...EE..
+SPAN 0 1 EFFE.EFFEE
+SPAN 0 2 EFEEEEFE..
+SPAN 0 3 .EE...EE..
+ENDPART
+PART clipboard 7 7
+SPAN 0 0 .77777.
+SPAN 0 1 76DDDD7
+SPAN 0 2 7DDDDD7
+SPAN 0 3 7DEDDE7
+SPAN 0 4 7DDDDD7
+SPAN 0 5 7DEEDD7
+SPAN 0 6 7777777
+ENDPART
+PART pencil 2 4
+SPAN 0 0 .H
+SPAN 0 1 H.
+SPAN 0 2 H.
+SPAN 0 3 7.
+ENDPART
+ANIM idle "Checks the work order" 3
+FRAME standing 620 CLEAR KEY
+CEL figure
+USE feet boots 12 25
+USE arm-r far-sleeve 20 20
+USE body apron 11 19
+USE ears ears 10 3
+USE face head 10 10
+USE specs glasses 10 13
+USE arm-l near-sleeve 10 20
+USE board clipboard 7 21
+USE pencil pencil 19 20
+PIVOT face 5 7
+PIVOT ears 5 6
+PIVOT arm-l 1 0
+PIVOT arm-r 1 0
+PIVOT board 5 0
+FRAME lift 200 FROM standing BREAKDOWN
+CEL figure
+AT board 7 20
+AT pencil 18 19
+FRAME tally 430 FROM lift KEY
+CEL figure
+AT board 7 19
+AT pencil 17 18
+AT face 11 11
+AT ears 11 4
+AT specs 11 14
+FRAME lower 240 FROM standing INBETWEEN
+CEL figure
+AT board 7 20
+AT pencil 18 19
+BONE torso figure body PARENT -
+BONE boots figure feet PARENT torso
+BONE head figure face PARENT torso
+BONE ears figure ears PARENT head
+BONE glasses figure specs PARENT head
+BONE left-arm figure arm-l PARENT torso
+BONE right-arm figure arm-r PARENT torso
+BONE clipboard figure board PARENT left-arm
+BONE pencil figure pencil PARENT right-arm
+END

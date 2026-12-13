@@ -1,0 +1,73 @@
+PXA 2
+SIZE 320 180
+NAME "Nexus Arcade - Penguin Glide"
+PAL #0e1c32 #1c344b #284a68 #396786 #4c87a3 #68a6b8 #79cbdb #b8edec #f2ffff #312c43 #ee995e #ffdc8a
+LAYER shell "Enamel case and screen lip" 1 0
+LAYER marquee "Penguin Glide backlit marquee" 1 0
+LAYER hardware "Buttons and grille" 1 0
+PART title 60 5
+SPAN 0 0 888..8888.8..8..888.8..8.888.8..8.....888.8....888.888..8888
+SPAN 0 1 8..8.8....88.8.8....8..8..8..88.8....8....8.....8..8..8.8...
+SPAN 0 2 888..888..8.88.8.88.8..8..8..8.88....8.88.8.....8..8..8.888.
+SPAN 0 3 7....7....7..7.7..7.7..7..7..7..7....7..7.7.....7..7..7.7...
+SPAN 0 4 6....6666.6..6..666..66..666.6..6.....666.6666.666.666..6666
+ENDPART
+PART penguin 12 9
+SPAN 3 0 0000
+SPAN 2 1 011880
+SPAN 2 2 018080AA
+SPAN 2 3 018880
+SPAN 1 4 0118880
+SPAN 0 5 01118880
+SPAN 0 6 00118880
+SPAN 2 7 011880
+SPAN 2 8 AAA.AAA
+ENDPART
+PART peak 36 8
+LINE 0 7 9 2 4
+LINE 9 2 16 7 4
+LINE 12 5 21 0 7
+LINE 21 0 32 7 5
+LINE 17 2 21 0 8
+LINE 22 1 24 2 8
+ENDPART
+PART button 7 4
+RECT 0 1 7 2 0
+RECT 1 0 5 4 3
+RECT 1 0 5 2 6
+RECT 2 0 3 1 8
+ENDPART
+ANIM cabinet "Cabinet" 1
+FRAME front 1000 CLEAR KEY
+CEL shell
+RECT 0 0 320 180 0
+RECT 1 1 318 178 3
+RECT 2 1 316 1 6
+RECT 1 2 1 175 5
+RECT 318 2 1 175 1
+RECT 3 3 314 9 1
+RECT 3 12 314 1 5
+RECT 2 13 316 160 1
+RECT 3 14 314 158 -1
+RECT 2 173 316 1 5
+RECT 2 174 316 4 2
+RECT 2 178 316 1 1
+CEL marquee
+USE logo title 100 2
+RESIZE logo 120 10
+USE bird-left penguin 83 3
+USE bird-right penguin 225 3 FX
+USE ridge-left peak 14 4
+USE ridge-right peak 270 4 FX
+LINE 48 10 69 10 4
+LINE 60 8 77 8 5
+LINE 244 9 262 9 5
+LINE 253 11 275 11 4
+CEL hardware
+USE key-one button 34 174
+USE key-two button 43 174
+USE key-three button 274 174
+USE key-four button 283 174
+RECT 142 175 36 1 1
+RECT 146 177 28 1 1
+END

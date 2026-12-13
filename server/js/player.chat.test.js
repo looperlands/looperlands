@@ -18,9 +18,15 @@ function createPlayer() {
                 case '../../shared/js/gametypes': return Types;
                 case './utils': return Utils;
                 case './formulas': return {level: () => 1};
-                case './message': return { Chat: function (player, message) { this.message = message; } };
+                case './message': return {
+                    Chat: function (player, message) { this.message = message; },
+                    Emote: function (player, emotion) { this.emotion = emotion; },
+                };
+                case './discord.js': return {sendMessage: jest.fn()};
                 case './format': return { check: () => true };
                 case './chat.js': return chat;
+                case '../../shared/js/pixelfxcatalog': return require('../../shared/js/pixelfxcatalog');
+                case './holidaypreview': return require('./holidaypreview');
                 case './socialchat': return {gameplayNameFromSession: () => 'Companion'};
                 case './playerclassmodifiers.js': return {PlayerClassModifiers: function () {}};
                 case './looperlandsplatformclient.js': return { LooperLandsPlatformClient: function () {} };
@@ -64,6 +70,23 @@ test('server caps oversized input and still sanitizes it', async () => {
     expect(chat.addMessage).toHaveBeenCalledWith('Farmer', expected);
 });
 
+test('Midnight Firework requires ownership and shares one launch with the sender and their zone', async () => {
+    const {player, receive} = createPlayer();
+    const canEmote = jest.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+    player.server = {server: {pointsStore: {canEmote}}};
+    const packet = [Types.Messages.EMOTE, 'midnightfirework'];
+    await receive(packet);
+    expect(player.broadcastToZone).not.toHaveBeenCalled();
+    const beforeLaunch = Date.now();
+    await Promise.all([receive(packet), receive(packet)]);
+    expect(player.nextFireworkAt).toBeGreaterThanOrEqual(beforeLaunch + 3800);
+    expect(player.nextFireworkAt).toBeLessThanOrEqual(Date.now() + 3800);
+    expect(player.broadcastToZone.mock.calls).toEqual([[{emotion: 'midnightfirework'}, false]]);
+    player.nextFireworkAt = Date.now() - 1;
+    await receive(packet);
+    expect(player.broadcastToZone).toHaveBeenCalledTimes(2);
+});
+
 test.each([Types.Messages.CHAT, Types.Messages.CHAT_SEND])('chat packet %s is not broadcast in the game when persistence fails', async type => {
     const {player, chat, receive} = createPlayer();
     const send = jest.fn().mockReturnValue(false);
@@ -72,6 +95,23 @@ test.each([Types.Messages.CHAT, Types.Messages.CHAT_SEND])('chat packet %s is no
     expect(send).toHaveBeenCalled();
     expect(player.broadcastToZone).not.toHaveBeenCalled();
     expect(chat.addMessage).not.toHaveBeenCalled();
+});
+
+test('preview commands from older clients never reach chat history, gifts or world chat', async () => {
+    const {player, chat, receive} = createPlayer();
+    const socialChat = {send: jest.fn(), sendGift: jest.fn()};
+    player.server = {server: {socialChat}};
+    const command = ' /holiday new-year ';
+    await receive([Types.Messages.CHAT, command]);
+    await receive([Types.Messages.CHAT_SEND, 'world', '', command, 'request']);
+    await receive([Types.Messages.CHAT_SEND, 'direct', 'bob', command, 'request']);
+    await receive([Types.Messages.CHAT_GIFT, 'bob', command, 'item', 1, 'request']);
+    player.server = {server: {}};
+    await receive([Types.Messages.CHAT, command]);
+    expect(socialChat.send).not.toHaveBeenCalled();
+    expect(socialChat.sendGift).not.toHaveBeenCalled();
+    expect(chat.addMessage).not.toHaveBeenCalled();
+    expect(player.broadcastToZone).not.toHaveBeenCalled();
 });
 
 test('a second connection cannot reuse an active authenticated session', async () => {

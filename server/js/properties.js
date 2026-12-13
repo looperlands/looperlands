@@ -1196,8 +1196,9 @@ let Properties = {
     BORAC: {
         level: 35,
         drops: {
-            GREYPOTION: 90,
-            EYEBALL: 10
+            GREYPOTION: 80,
+            EYEBALL: 10,
+            m88nspicyseeds: 5
         },
         respawnDelay: 30000
     },
@@ -1226,8 +1227,9 @@ let Properties = {
     GAUNTER: {
         level: 40,
         drops: {
-            GREYPOTION: 90,
-            EYEBALL: 10
+            GREYPOTION: 80,
+            EYEBALL: 10,
+            m88nspicyseeds: 5
         },
         respawnDelay: 30000
     },
@@ -1235,7 +1237,7 @@ let Properties = {
     MASTROM: {
         level: 21,
         drops: {
-            GREYPOTION: 100,
+            GREYPOTION: 80,
             EYEBALL: 10
         },
         respawnDelay: 30000
@@ -1245,7 +1247,8 @@ let Properties = {
         level: 30,
         drops: {
             REDPOTION: 40,
-            EYEBALL: 10
+            EYEBALL: 10,
+            m88nspicyseeds: 5
         },
         respawnDelay: 30000
     },
@@ -1481,10 +1484,14 @@ let Properties = {
     PUMPKINWARLOCK: {
         level: 69,
         drops: {
-            taikoboost: 40,
-            GOLD: 40,
+            m88nzombieseeds: 35,
             GOLD2: 10,
-            GOLD3: 2
+            GOLD3: 2,
+            candycorntreat: 3,
+            lollitreat: 2,
+            chocolatetreat: 1,
+            headstonetrick: 2,
+            spidertrick: 1
         },
         messages: ['Shinu!'],
         armorMod: 2.2,
@@ -1525,10 +1532,11 @@ let Properties = {
     balloondogg: {
         level: 6,
         drops: {
+            m88ndreamseeds: 1,
             m88nmap: 3,
             taikoboost: 20,
-            GOLD: 30,
-            GOLD2: 10
+            GOLD: 20,
+            GOLD2: 5
         },
         xp: 222
     },
@@ -1536,10 +1544,11 @@ let Properties = {
     balloondoga: {
         level: 8,
         drops: {
+            m88ndreamseeds: 3,
             m88nmap: 5,
             taikoboost: 20,
-            GOLD: 30,
-            GOLD2: 20,
+            GOLD: 20,
+            GOLD2: 10,
             GOLD3: 10,
         },
         xp: 444
@@ -1548,14 +1557,15 @@ let Properties = {
     balloondogv: {
         level: 10,
         drops: {
+            m88ndreamseeds: 5,
             m88nmap: 7,
             m88nsteak: 1,
             m88nmail: 1,
             m88nshovel: 1,
             taikoboost: 25,
             GOLD: 10,
-            GOLD2: 20,
-            GOLD3: 30,
+            GOLD2: 10,
+            GOLD3: 20,
         },
         xp: 777
     },
@@ -1574,13 +1584,14 @@ let Properties = {
     balloonhotdogr: {
         level: 20,
         drops: {
+            m88ndreamseeds: 10,
             m88nmap: 10,
             m88nsteak: 1,
             m88nmail: 1,
             m88nshovel: 1,
             taikoboost: 5,
             GOLD2: 20,
-            GOLD3: 55
+            GOLD3: 25
         },
         xp: 2222
     },
@@ -1588,12 +1599,13 @@ let Properties = {
     balloongiraffeo: {
         level: 40,
         drops: {
+            m88ndreamseeds: 20,
             m88nmap: 15,
             m88nsteak: 1,
             m88nmail: 1,
             m88nshovel: 1,
             taikoboost: 5,
-            GOLD3: 50,
+            GOLD3: 20,
             loopring: 20
         },
         xp: 22222
@@ -1602,12 +1614,13 @@ let Properties = {
     m88nbigchungus: {
         level: 50,
         drops: {
-            m88nmap: 30,
+            m88ndreamseeds: 40,
+            m88nmap: 20,
             m88nsteak: 1,
             m88nmail: 1,
             m88nshovel: 1,
-            taikoboost: 15,
-            GOLD3: 25,
+            taikoboost: 5,
+            GOLD3: 5,
             loopring: 20
         },
         messages: ['Mmmmm, Easter Eggs!', 'O Doyle Rules!', 'Cant touch this...', 'Stay away or come back with friends!'],
@@ -1635,8 +1648,8 @@ let Properties = {
             battery: 3,
             hardwallet: 2,
             movieglasses: 1,
-            m88ntentacle: 2,
-            GOLD3: 10,
+            m88ntentacle: 5,
+            GOLD3: 5,
             loopring: 10
         },
         messages: ['Hahaha, no chance!', 'You should stay out of the ocean...', 'Why are you wasting my time?', 'Stay away or come back with friends!'],
@@ -2003,11 +2016,11 @@ let Properties = {
         level: 8,
         drops: {
             wood: 25,
-            m88nturkeyleg: 10,
-            m88nturkeydinner: 7,
-            m88nturkeyfeather: 4
+            m88nturkeyleg: 7,
+            m88nturkeydinner: 4,
+            m88nturkeyfeather: 1
         },
-        respawnDelay: 30000,
+        respawnDelay: 60000,
     },
 
     m88nicecrab: {
@@ -2097,12 +2110,13 @@ let Properties = {
         friendly: true, //not actually friendly, just AoE immune
         hp: 1,
         drops: {
-            m88ndirt: 94,
+            m88ndirt: 93,
             m88nsourworm: 1,
             m88nsourworm2: 1,
             m88ngoldworm: 1,
             m88ndiamondworm: 1,
             m88ngrub: 1,
+            m88ngravityseeds: 1,
             m88ngem: 1,
         },
         respawnDelay: 4000000 //one hour
@@ -2118,7 +2132,9 @@ let Properties = {
             m88nsourworm2: 1,
             m88ngoldworm: 1,
             m88ndiamondworm: 1,
-            m88ndirt: 95,
+            m88ngrub: 1,
+            m88ngravityseeds: 1,
+            m88ndirt: 93,
         },
         respawnDelay: 600000 //10 minutes
     },
@@ -2146,8 +2162,8 @@ let Properties = {
         drops: {
             flask: 25,
             loopring: 5,
-            m88ngoldclover: 15,
-            m88nluckyclover: 5,
+            m88ngoldclover: 5,
+            m88nluckyclover: 1,
             m88nluckygoldclover: 1
         },
         messages: ['Ribbit!', 'Touch me, I am definitely not poisonous...', 'I live in the poinsonous pond, does not seem to bother me...'],
@@ -2160,10 +2176,8 @@ let Properties = {
         level: 20,
         drops: {
             flask: 35,
-            loopring: 5,
-            m88ngoldclover: 15,
-            m88nluckyclover: 5,
-            m88nluckygoldclover: 1
+            loopring: 15,
+            m88nzombieseeds: 5
         },
         messages: ['Ribbit!', 'Touch me, I am definitely not poisonous...', 'I live in the poinsonous pond, does not seem to bother me...'],
         hpMod: 20,
@@ -2175,10 +2189,8 @@ let Properties = {
         level: 30,
         drops: {
             flask: 45,
-            loopring: 5,
-            m88ngoldclover: 15,
-            m88nluckyclover: 5,
-            m88nluckygoldclover: 1
+            loopring: 15,
+            m88nzombieseeds: 10
         },
         messages: ['Ribbit!', 'Touch me, I am definitely not poisonous...', 'I live in the poinsonous pond, does not seem to bother me...'],
         hpMod: 20,
@@ -2190,10 +2202,8 @@ let Properties = {
         level: 40,
         drops: {
             flask: 55,
-            loopring: 5,
-            m88ngoldclover: 15,
-            m88nluckyclover: 5,
-            m88nluckygoldclover: 1
+            loopring: 15,
+            m88nzombieseeds: 15
         },
         messages: ['Ribbit!', 'Touch me, I am definitely not poisonous...', 'I live in the poinsonous pond, does not seem to bother me...'],
         hpMod: 20,
@@ -2204,11 +2214,9 @@ let Properties = {
     m88npoisonfrog5: {
         level: 50,
         drops: {
-            flask: 65,
-            loopring: 5,
-            m88ngoldclover: 15,
-            m88nluckyclover: 5,
-            m88nluckygoldclover: 1
+            flask: 60,
+            loopring: 15,
+            m88nzombieseeds: 20
         },
         messages: ['Ribbit!', 'Touch me, I am definitely not poisonous...', 'I live in the poinsonous pond, does not seem to bother me...'],
         hpMod: 20,
@@ -2220,9 +2228,7 @@ let Properties = {
         level: 69,
         drops: {
             loopring: 75,
-            m88nluckyclover: 15,
-            m88nluckygoldclover: 5,
-            m88nluckydiamondclover: 1
+            m88nzombieseeds: 10
         },
         messages: ['Boo!', 'Pet me, I definitely do not bite...', 'Do not trust anything that is alive...'],
         hpMod: 20,
@@ -2236,7 +2242,7 @@ let Properties = {
             flask: 45,
             loopring: 5,
             m88ngrub: 15,
-            m88ndirt: 1
+            m88ngravityseeds: 5
         },
         messages: ['Greetings!', 'I like to snack on m88n grubs. Do you?', 'I am the first form of life on Lunaria...', 'Please do not hurt me, I am trying to evolve.'],
         armorMod: 1.2,
@@ -2251,7 +2257,7 @@ let Properties = {
             flask: 45,
             loopring: 5,
             m88ngrub: 30,
-            m88ndirt: 1
+            m88ngravityseeds: 10
         },
         messages: ['Greetings!', 'I like to snack on m88n grubs. Do you?', 'I can feel myself changing...', 'Please do not hurt me, I am trying to evolve into something more powerful.'],
         armorMod: 1.4,
@@ -2266,7 +2272,7 @@ let Properties = {
             flask: 45,
             loopring: 5,
             m88ngrub: 10,
-            m88nspicyseeds: 2
+            m88nspicyseeds: 15
         },
         messages: ['Greetings!', 'I like to snack on spicy seeds. Do you?', 'I can feel myself charging up...', 'I came down here from Lunaria, searching for warmth.'],
         armorMod: 1.8,
@@ -2280,7 +2286,8 @@ let Properties = {
         drops: {
             flask: 45,
             loopring: 5,
-            m88ngrub: 50,
+            m88ngrub: 27,
+            m88ngravityseeds: 20,
             m88nglowstick: 2
         },
         messages: ['Greetings!', 'I like to snack on m88n grubs. Do you?', 'I can feel myself charging up...', 'I really like that plasma lake, for drinking/bathing/whatever.'],
@@ -2296,7 +2303,7 @@ let Properties = {
             flask: 45,
             loopring: 5,
             m88ngrub: 10,
-            m88ndirt: 1
+            m88nspicyseeds: 3
         },
         messages: ['Greetings!', 'I like to snack on m88n grubs. Do you?', 'I came from Lunaria, that place is way too cold for me...', 'Please do not hurt me, I am trying to evolve.'],
         armorMod: 1.2,
@@ -2306,11 +2313,11 @@ let Properties = {
     },
 
     m88nskorch: {
-        level: 69,
+        level: 101,
         drops: {
             flask: 45,
             loopring: 5,
-            m88nspicyseeds: 1
+            m88nspicyseeds: 10
         },
         messages: ['Ahhhhh!', 'I am coming for you!', 'You cannot avoid me or my flames...', 'You should have never come down here!'],
         armorMod: 1.6,
@@ -2324,8 +2331,8 @@ let Properties = {
         drops: {
             flask: 45,
             loopring: 5,
-            m88ngrub: 50,
-            m88ndirt: 1
+            m88ngrub: 29,
+            m88ngravityseeds: 20
         },
         messages: ['Greetings!', 'I like to snack on m88n grubs. Do you?', 'This side of Lunaria is pretty cool, I like the other side better...', 'I need to find a new source of xenon, have you seen any?'],
         armorMod: 2.2,
@@ -2338,9 +2345,8 @@ let Properties = {
         level: 22,
         drops: {
             flask: 45,
-            loopring: 5,
-            m88nclover: 15,
-            m88nluckyclover: 5,
+            loopring: 15,
+            m88nzombieseeds: 5,
             m88ngoldclover: 1
         },
         messages: ['Bzzzzzz!', 'Yum!', 'Eww, that was a little tough...', 'You thought you were already dead, huh?'],
@@ -2353,15 +2359,14 @@ let Properties = {
     m88nhotwing: {
         level: 88,
         drops: {
-            m88nclover: 34,
-            m88ngoldclover: 22,
-            m88ndiamondclover: 15,
-            m88nluckyclover: 10,
-            m88ngravestone: 4,
-            m88nskull: 4,
-            m88nspiderweb: 4,
-            m88nluckygoldclover: 5,
-            m88nluckydiamondclover: 1
+            flask: 40,
+            m88nzombieseeds: 50,
+            m88ngoldclover: 1,
+            m88ndiamondclover: 1,
+            m88ngravestone: 1,
+            m88nskull: 1,
+            m88nglowstick: 1,
+            m88nspiderweb: 1
         },
         messages: ['What is this labyrinth?!', 'Yum!', 'You can not handle the hot wing...', 'Stay back or die!'],
         armorMod: 3,
@@ -2440,6 +2445,7 @@ let Properties = {
             m88nzombiesears: 1,
             m88nzombietoyrf: 1,
             m88nzombiefish: 10,
+            m88nzombieseeds: 5,
         },
         respawnDelay: 900000 //fifteen minutes
     },
@@ -2462,7 +2468,8 @@ let Properties = {
         friendly: true, //not actually friendly, just AoE immune
         hp: 1,
         drops: {
-            m88nsticks: 99,
+            m88nseeds: 50,
+            m88nsticks: 40,
             wood: 1,
         },
         respawnDelay: 900000 //fifteen minutes
@@ -2495,6 +2502,9 @@ let Properties = {
             m88nwatercan: 1,
             m88nseeds: 1,
             m88nspicyseeds: 1,
+            m88nzombieseeds: 1,
+            m88ndreamseeds: 1,
+            m88ngravityseeds: 1,
             m88npotato: 1,
             m88npackage: 1,
             m88nsalad: 1,
@@ -2510,10 +2520,10 @@ let Properties = {
             m88ngrenade: 1,
             m88nkevlararmor: 1,
             m88nwizardshat: 1,
-            m88ndirt: 10,
+            m88ndirt: 5,
             m88ngem: 15,
-            GOLD4: 9,
-            GOLD5: 9,
+            GOLD4: 10,
+            GOLD5: 10,
             m88nsourworm: 1,
             m88nsourworm2: 1,
             m88ngoldworm: 1,
@@ -2800,6 +2810,42 @@ let Properties = {
     },
 
     m88nreindeer: {
+        nonCombat: true,
+        level: 1,
+        friendly: true
+    },
+
+    m88nbabybearbrown: {
+        nonCombat: true,
+        level: 1,
+        friendly: true
+    },
+
+    m88nbabydeer: {
+        nonCombat: true,
+        level: 1,
+        friendly: true
+    },
+
+    m88nmommydeer: {
+        nonCombat: true,
+        level: 1,
+        friendly: true
+    },
+
+    m88ndaddydeer: {
+        nonCombat: true,
+        level: 1,
+        friendly: true
+    },
+
+    m88nbrownchicken: {
+        nonCombat: true,
+        level: 1,
+        friendly: true
+    },
+
+    m88ngraychicken: {
         nonCombat: true,
         level: 1,
         friendly: true
@@ -3933,7 +3979,7 @@ let Properties = {
         },
         inventoryDescription: "Protection Pop",
         onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('meleeDamageTaken', 0.5, 20000);
+            player.playerClassModifiers.applyTemporaryModifierWithTimeout('meleeDamageTaken', 0.5, 30000);
         }
     },
     chocolatetreat: {
@@ -4053,9 +4099,9 @@ let Properties = {
             group: "rangedDamageDealt",
             duration: 90000
         },
-        inventoryDescription: "Cherry Cream Pie - 10x Range Damage 20s",
+        inventoryDescription: "Cherry Cream Pie - 5x Range Damage 20s",
         onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('rangedDamageDealt', 10, 20000);
+            player.playerClassModifiers.applyTemporaryModifierWithTimeout('rangedDamageDealt', 5, 20000);
         }
     },
     m88nlemonpie: {
@@ -4065,9 +4111,9 @@ let Properties = {
             group: "rangedDamageDealt",
             duration: 90000
         },
-        inventoryDescription: "Lemon Cream Pie - 10x Range Damage 20s",
+        inventoryDescription: "Lemon Cream Pie - 5x Range Damage 20s",
         onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('rangedDamageDealt', 10, 20000);
+            player.playerClassModifiers.applyTemporaryModifierWithTimeout('rangedDamageDealt', 5, 20000);
         }
     },
     m88npumpkinpie: {
@@ -4077,9 +4123,9 @@ let Properties = {
             group: "rangedDamageDealt",
             duration: 90000
         },
-        inventoryDescription: "Pumpkin Cream Pie - 10x Range Damage 20s",
+        inventoryDescription: "Pumpkin Cream Pie - 5x Range Damage 20s",
         onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('rangedDamageDealt', 10, 20000);
+            player.playerClassModifiers.applyTemporaryModifierWithTimeout('rangedDamageDealt', 5, 20000);
         }
     },
     m88nfastshoes: {

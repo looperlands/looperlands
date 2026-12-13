@@ -99,3 +99,11 @@
 .points-exchange img.ps-keepsake-symbol { width: 40px; height: 40px; object-fit: contain; image-rendering: pixelated; }
 .points-exchange img.ps-reward-symbol { width: 96px; height: 96px; object-fit: contain; image-rendering: pixelated; }
 .points-exchange .ps-trail-preview { width: 48px; height: 48px; image-rendering: pixelated; }
+
+.points-exchange .ps-seasonal { padding: 14px; margin-bottom: 12px; background: var(--ev-raised); border: 1px solid var(--ev-line); }
+.points-exchange .ps-seasonal h4 { margin: 0; color: var(--ev-gold); }
+.points-exchange .ps-seasonal .ps-reward-row:last-child { padding-bottom: 0; border-bottom: 0; }
+.points-exchange .ps-seasonal button { margin-top: 6px; }
+.points-exchange .ps-seasonal-badges { list-style: none; padding: 0; margin: 12px 0; }
+.points-exchange .ps-seasonal-badges li { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 8px; min-height: 36px; font-size: 12px; }
+.points-exchange .ps-badge-icon { width: 32px; height: 32px; image-rendering: pixelated; }

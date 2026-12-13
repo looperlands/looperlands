@@ -1,0 +1,166 @@
+{
+  "bodies": [
+    {
+      "name": "Small bare tree",
+      "shape": "bare-tree",
+      "bounds": [
+        528,
+        32,
+        560,
+        96
+      ],
+      "trunkX": 15.5,
+      "trunkRadius": 5.5,
+      "forkY": 30
+    },
+    {
+      "name": "Tall bare tree",
+      "shape": "bare-tree",
+      "bounds": [
+        560,
+        16,
+        624,
+        96
+      ],
+      "trunkX": 32,
+      "trunkRadius": 8,
+      "forkY": 54
+    },
+    {
+      "name": "Butterfly Grove oak",
+      "shape": "round-crown",
+      "bounds": [
+        768,
+        448,
+        832,
+        528
+      ],
+      "front": 0,
+      "slope": 0,
+      "depth": 33,
+      "crownBottom": 51,
+      "trunk": [
+        23,
+        40
+      ]
+    },
+    {
+      "name": "Butterfly Grove oak with hollow trunk",
+      "bounds": [
+        832,
+        448,
+        864,
+        480
+      ],
+      "front": 31,
+      "slope": 1,
+      "depth": 3,
+      "raisedAbove": 3
+    },
+    {
+      "name": "Butterfly Grove oak with climbing vine",
+      "bounds": [
+        864,
+        448,
+        896,
+        480
+      ],
+      "front": 31,
+      "slope": 1,
+      "depth": 3,
+      "raisedAbove": 3
+    },
+    {
+      "name": "Butterfly Grove oak with mossy roots",
+      "bounds": [
+        832,
+        496,
+        864,
+        528
+      ],
+      "front": 31,
+      "slope": 1,
+      "depth": 3,
+      "raisedAbove": 3
+    },
+    {
+      "name": "Butterfly Grove oak with spreading roots",
+      "bounds": [
+        864,
+        496,
+        896,
+        528
+      ],
+      "front": 31,
+      "slope": 1,
+      "depth": 3,
+      "raisedAbove": 3
+    },
+    {
+      "name": "Butterfly Grove treehouse",
+      "shape": "round-crown",
+      "bounds": [
+        480,
+        704,
+        592,
+        832
+      ],
+      "front": 0,
+      "slope": 0,
+      "depth": 50,
+      "crownBottom": 81,
+      "trunk": [
+        39,
+        72
+      ]
+    },
+    {
+      "name": "Butterfly Grove treehouse door",
+      "bounds": [
+        592,
+        752,
+        608,
+        800
+      ],
+      "front": 47,
+      "slope": 1,
+      "depth": 3
+    },
+    {
+      "name": "Butterfly Grove watchtower",
+      "bounds": [
+        304,
+        656,
+        384,
+        816
+      ],
+      "front": 81,
+      "slope": 0.42,
+      "depth": 26
+    },
+    {
+      "name": "Zombie Town weathered brick building",
+      "bounds": [
+        1776,
+        16,
+        1872,
+        112
+      ],
+      "front": 48,
+      "slope": 0.45,
+      "depth": 18
+    },
+    {
+      "name": "Zombie Town blue brick building",
+      "bounds": [
+        1888,
+        16,
+        1984,
+        112
+      ],
+      "front": 48,
+      "slope": 0.45,
+      "depth": 18
+    }
+  ]
+}

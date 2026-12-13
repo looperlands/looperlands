@@ -2,7 +2,7 @@ const fs = require('fs');
 const vm = require('vm');
 
 function setup() {
-    const modules = {};
+    const modules = Object.fromEntries(['mob', 'player', 'item', 'npc', 'chest'].map(name => [name, class {}]));
     const axios = {get: jest.fn()};
     const sandbox = {
         define(dependencies, factory) {
@@ -11,6 +11,7 @@ function setup() {
         },
         axios, console: {error: jest.fn()}, setTimeout, clearTimeout, setInterval, clearInterval,
         Date, Math, AltNames: {getName: fish => fish},
+        $: () => ({hasClass: () => false, filter: () => [], is: () => false}),
     };
     vm.createContext(sandbox);
     for (const name of ['lib/class', 'float', 'game']) {
@@ -20,16 +21,17 @@ function setup() {
     const game = Object.assign(Object.create(modules.game.prototype), {
         sessionId: 'session', player: {id: 1, isFishing: false, orientation: 'right',
             getWeaponName: () => 'rod', getOrientationTo: () => 'right', idle: jest.fn(),
-            animate: (name, speed, count, onEnd) => onEnd()},
-        map: {getLakeName: () => 'm88nDreamPond1'}, floats: {}, fish: {},
+            animate: jest.fn()},
+        map: {getBaseLakeName: () => undefined, getLakeName: () => 'm88nDreamPond1', isDoor: () => false, isColliding: () => true}, floats: {}, fish: {},
         fishingData: {fishName: null, fishPos: 0}, renderer: {scale: 1}, camera: {isVisible: () => true},
         app: {setFish: jest.fn(), setFishPos: jest.fn(), setFishingTarget: jest.fn(),
             showFishing: jest.fn(), hideFishing: jest.fn(), holdFishing: jest.fn()},
         client: {sendFishingResult: jest.fn()}, showNotification: jest.fn(),
-        audioManager: {playSound: jest.fn()}, renderStatistics: jest.fn(),
+        audioManager: {playSound: jest.fn(), playFishingSound: jest.fn()}, renderStatistics: jest.fn(),
     });
     game.getEntityById = () => game.player;
-    return {game, axios};
+    sandbox.self = game;
+    return {game, axios, Float: modules.float};
 }
 
 beforeEach(() => jest.useFakeTimers());
@@ -75,9 +77,12 @@ test.each([[0, 6000], [0.5, 9000]])('a cast stays active until the bite (random=
     jest.advanceTimersByTime(wait - 1);
     expect(game.player.isFishing).toBe(true);
     expect(game.floats[1]).toEqual(expect.objectContaining({gridX: 2, gridY: 3}));
+    expect(game.audioManager.playFishingSound.mock.calls.map(([cue]) => cue)).toEqual(['cast', 'land']);
     expect(game.app.showFishing).not.toHaveBeenCalled();
     expect(game.client.sendFishingResult).not.toHaveBeenCalled();
     jest.advanceTimersByTime(1);
+    expect(game.floats[1].biteAt).toBe(Date.now());
+    expect(game.audioManager.playFishingSound).toHaveBeenLastCalledWith('bite', game.floats[1]);
     expect(game.app.showFishing).toHaveBeenCalledTimes(1);
     expect(game.player.isFishing).toBe(true);
     expect(game.showNotification).not.toHaveBeenCalled();
@@ -94,7 +99,7 @@ test('a successful catch clears its escape timer and allows another cast immedia
     game.clickFishingBar();
     expect(game.player.isFishing).toBe(false);
     expect(game.client.sendFishingResult).toHaveBeenCalledWith(true, true);
-    expect(game.floats[1]).toBeUndefined();
+    expect(game.floats[1].reelAt).toBe(Date.now());
 
     game.startFishing(2, 3);
     await settle();
@@ -103,7 +108,37 @@ test('a successful catch clears its escape timer and allows another cast immedia
     expect(game.floats[1]).toBeDefined();
     expect(game.app.showFishing).toHaveBeenCalledTimes(2);
     expect(game.client.sendFishingResult).toHaveBeenCalledTimes(1);
-    expect(game.showNotification).toHaveBeenCalledTimes(1);
+    expect(game.showNotification).not.toHaveBeenCalled();
+    expect(game.audioManager.playSound).not.toHaveBeenCalledWith('fishingsuccess');
+});
+
+test('a successful local result waits for the server award and cannot submit twice', async () => {
+    const {game, axios} = setup();
+    axios.get.mockResolvedValue(catchResponse);
+    game.startFishing(2, 3); await settle();
+    jest.advanceTimersByTime(12000);
+    game.fishingData.fishPos = game.fishingData.targetPos + game.fishingData.bullseyeRelPos - 12;
+    game.clickFishingBar(); game.clickFishingBar();
+    expect(game.audioManager.playFishingSound).toHaveBeenLastCalledWith('reel', game.player);
+    jest.advanceTimersByTime(game.floats[1].reelDuration);
+    expect(game.floats[1]).toBeUndefined();
+    expect(game.client.sendFishingResult).toHaveBeenCalledTimes(1);
+    expect(game.showNotification).not.toHaveBeenCalled();
+    expect(game.audioManager.playSound).not.toHaveBeenCalledWith('fishingsuccess');
+});
+
+test('an old held bar cannot hide a new cast', async () => {
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    const {game, axios} = setup();
+    game.player.isFishing = true;
+    game.finishFishing(false, 9000, false);
+    axios.get.mockResolvedValue(catchResponse);
+    game.startFishing(2, 3); await settle();
+    jest.advanceTimersByTime(6000);
+    game.app.hideFishing.mockClear();
+    jest.advanceTimersByTime(3000);
+    expect(game.app.hideFishing).not.toHaveBeenCalled();
+    expect(game.player.isFishing).toBe(true);
 });
 
 test('the escape timer starts at the bite and reports the fish escaping after seven seconds', () => {
@@ -132,4 +167,425 @@ test('fishing XP refreshes stats without treating a fish as a mob kill',()=>{
     const game={renderStatistics:jest.fn(),showNotification:jest.fn(),storage:{incrementTotalKills:jest.fn(),incrementRatCount:jest.fn(),incrementSkeletonCount:jest.fn()},client:{onPlayerKillMob(fn){handler=fn;}}};
     vm.runInNewContext(source.slice(start,end),{self:game,Types:{isMob:kind=>typeof kind==='number',getKindAsString:()=> 'rat',Entities:{RAT:2}},AltNames:{getName:()=> 'rat'},_:{include:(items,value)=>items.includes(value)}});
     expect(()=>handler('cobguppy',13)).not.toThrow();expect(game.renderStatistics).toHaveBeenCalledTimes(1);expect(game.storage.incrementTotalKills).not.toHaveBeenCalled();handler(2,10);expect(game.storage.incrementTotalKills).toHaveBeenCalledTimes(1);
+});
+
+test('water can be selected while holding a weapon, with the same distance and axis rules', () => {
+    const {game} = setup();
+    game.player.weaponName = 'sword1';
+    game.player.isOnSameAxis = (x, y) => x === 2 || y === 2;
+    game.player.isNear = pos => Math.abs(pos.gridX - 2) + Math.abs(pos.gridY - 2) <= 2;
+    game.map.getLakeName = (x, y) => y === 4 ? 'pond' : null;
+    expect(game.canFish(2, 4, false)).toEqual({gridX: 2, gridY: 4});
+    expect(game.canFish(3, 4, false)).toBe(false);
+    expect(game.canFish(2, 5, false)).toBe(false);
+    game.player.getOneStepFurther = () => ({gridX: 2, gridY: 4});
+    expect(game.canFish(2, 3, true)).toEqual({gridX: 2, gridY: 4});
+});
+test('a cancelled pending request cannot cast a float or overlap a newer request', async () => {
+    const {game, axios} = setup();
+    let finish;
+    axios.get.mockReturnValue(new Promise(resolve => {finish = resolve;}));
+    game.startFishing(2, 3);
+    game.stopFishing();
+    game.startFishing(4, 5);
+    expect(axios.get).toHaveBeenCalledTimes(1);
+    finish(catchResponse); await settle();
+    expect(game.floats[1]).toBeUndefined();
+    expect(game.player.isFishing).toBe(false);
+    expect(jest.getTimerCount()).toBe(0);
+    expect(game.client.sendFishingResult).toHaveBeenLastCalledWith(false, false);
+    game.startFishing(4, 5); expect(axios.get).toHaveBeenCalledTimes(2);
+});
+test('the accepted rod determines the float even before its equipment broadcast arrives', async () => {
+    const {game, axios} = setup();
+    axios.get.mockResolvedValue({data: {...catchResponse.data, rod: 'selected-rod'}});
+    game.startFishing(2, 3); await settle();
+    expect(game.floats[1].spriteName).toBe('item-selected-rod');
+});
+
+test('walking away during the swing cancels the line, splash and bite', async () => {
+    const {game, axios} = setup();
+    axios.get.mockResolvedValue(catchResponse);
+    game.startFishing(2, 3); await settle();
+    expect(game.player.animate).toHaveBeenCalledWith('atk', 75, 1);
+    expect(game.floats[1]).toBeDefined();
+    game.clickFishingBar(); // Input before the bite cannot hook a fish.
+    expect(game.client.sendFishingResult).not.toHaveBeenCalled();
+    game.stopFishing();
+    jest.advanceTimersByTime(30000);
+    expect(game.floats[1]).toBeUndefined();
+    expect(game.audioManager.playFishingSound.mock.calls.map(([cue]) => cue)).toEqual(['cast']);
+    expect(game.app.showFishing).not.toHaveBeenCalled();
+    expect(game.client.sendFishingResult).toHaveBeenCalledTimes(1);
+});
+
+test('observer casts survive an offscreen caster and a replacement owns its landing and lifetime', () => {
+    const {game, Float} = setup();
+    game.camera.isVisible = () => false;
+    const first = new Float(2, 3, 7, 'old-rod');
+    game.castFloat(first);
+    expect(game.floats[7]).toBe(first);
+    expect(game.player.animate).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(200);
+    const next = new Float(3, 3, 7, 'new-rod');
+    game.getEntityById = () => undefined;
+    game.castFloat(next);
+    jest.advanceTimersByTime(first.despawnDuration - 200);
+    expect(game.floats[7]).toBe(next);
+    expect(game.audioManager.playFishingSound.mock.calls.filter(([cue]) => cue === 'land')).toEqual([['land', next]]);
+    game.removeFloat(7); game.removeFloat(7);
+    expect(jest.getTimerCount()).toBe(0);
+    expect(game.client.sendFishingResult).not.toHaveBeenCalled();
+});
+
+test('server equipment broadcasts update the local rod and restore the weapon and its metadata', () => {
+    const {game} = setup();
+    game.player.setWeaponName = name => {game.player.weaponName = name;};
+    const source = fs.readFileSync(require.resolve('./game'), 'utf8');
+    // This method uses global Types in the AMD runtime, just like normal gameplay.
+    let methods;
+    const rodKind = 10, swordKind = 11;
+    vm.runInNewContext(source, {define: (_, factory) => factory(), Class: {extend: value => {methods = value;}},
+        Types: {isArmor: () => false, isWeapon: kind => kind === swordKind, isFishingRod: kind => kind === rodKind}});
+    const metadata = {assetType: 'weapon', tokenHash: 'sword'};
+    methods.applyEquipmentAppearance.call(game, game.player, 'rod', rodKind);
+    expect(game.player.weaponName).toBe('rod');
+    methods.applyEquipmentAppearance.call(game, game.player, 'sword', swordKind, metadata);
+    expect(game.player.weaponName).toBe('sword'); expect(game.player.dynamicWeaponNFTData).toBe(metadata);
+});
+
+function doorwayFixture() {
+    const {game} = setup();
+    Object.assign(game, {
+        started: true, previousClickPosition: {}, pathingGrid: Array.from({length: 6}, () => Array(6).fill(0)),
+        getEntityAt: () => null, isZoningTile: () => false, makePlayerGoTo: jest.fn(), startFishing: jest.fn(),
+    });
+    Object.assign(game.player, {
+        gridX: 2, gridY: 2, weaponName: 'sword1', isOnSameAxis: () => true, isNear: () => true,
+        getOneStepFurther: () => ({gridX: 2, gridY: 4}),
+    });
+    game.app.hideChat = jest.fn();
+    return {game};
+}
+
+test.each([false, true])('a door tagged as fishable still receives movement (keyboard=%s)', keyboard => {
+    const {game} = doorwayFixture();
+    game.map.isDoor = (x, y) => x === 2 && y === 3;
+    game.click({x: 2, y: 3, keyboard});
+    expect(game.makePlayerGoTo).toHaveBeenCalledWith(2, 3);
+    expect(game.startFishing).not.toHaveBeenCalled();
+});
+
+test('keyboard movement through a dry door cannot cast into water beyond it', () => {
+    const {game} = doorwayFixture();
+    game.map.isDoor = (x, y) => x === 2 && y === 3;
+    game.map.getLakeName = (x, y) => y === 4 ? 'pond' : null;
+    game.click({x: 2, y: 3, keyboard: true});
+    expect(game.makePlayerGoTo).toHaveBeenCalledWith(2, 3);
+    expect(game.startFishing).not.toHaveBeenCalled();
+});
+
+test('the keyboard fishing probe excludes door tiles beyond the movement target', () => {
+    const {game} = doorwayFixture();
+    game.map.isDoor = (x, y) => x === 2 && y === 4;
+    game.map.getLakeName = (x, y) => y === 4 ? 'pond' : null;
+    expect(game.canFish(2, 3, true)).toBe(false);
+});
+
+test('leaving a door tile does not start fishing instead of walking', () => {
+    const {game} = doorwayFixture();
+    game.map.isDoor = (x, y) => x === 2 && y === 2;
+    game.click({x: 2, y: 3, keyboard: true});
+    expect(game.makePlayerGoTo).toHaveBeenCalledWith(2, 3);
+    expect(game.startFishing).not.toHaveBeenCalled();
+});
+
+function mapFishingFixture(mapId, gridX = 155, gridY = 415) {
+    const {game} = doorwayFixture();
+    const data = require(`../maps/world_client_${mapId}.json`);
+    const blocked = new Set([...data.collisions, ...data.blocking]);
+    game.map = {
+        mapId,
+        isOutOfBounds: (x, y) => x < 0 || y < 0 || x >= data.width || y >= data.height,
+        isDoor: (x, y) => data.doors.some(door => door.x === x && door.y === y),
+        isColliding: (x, y) => blocked.has(y * data.width + x),
+        getLakeName: (x, y) => data.fishingTiles[y * data.width + x],
+        getBaseLakeName: (x, y) => data.baseFishingTiles?.[y * data.width + x],
+    };
+    Object.assign(game.player, {gridX, gridY});
+    game.player.isOnSameAxis = (x, y) => x === game.player.gridX || y === game.player.gridY;
+    game.player.isNear = pos => Math.abs(pos.gridX - game.player.gridX) + Math.abs(pos.gridY - game.player.gridY) <= 2;
+    game.player.getOneStepFurther = (x, y) => ({gridX: x + Math.sign(x - game.player.gridX), gridY: y + Math.sign(y - game.player.gridY)});
+    game.pathingGrid = Array.from({length: data.height}, () => Array(data.width).fill(0));
+    return {game};
+}
+
+test('Main fishing targets match the authoritative map and stay off doors and bridge decks', () => {
+    const client = require('../maps/world_client_main.json');
+    const server = require('../../server/maps/world_server_main.json');
+    expect(client.fishingTiles).toEqual(server.fishingTiles);
+    for (const {x, y} of server.doors) expect(server.fishingTiles[y * server.width + x]).toBeUndefined();
+    for (const x of [5, 6, 42, 43, 44, 45, 46, 71, 72]) {
+        const tile = 192 * server.width + x;
+        expect(server.collisions).not.toContain(tile);
+        expect(server.fishingTiles[tile]).toBeUndefined();
+    }
+});
+
+test.each([
+    ['potion shop pond', 23, 242, 23, 243, 'mainPonds'],
+    ['windmill pond', 60, 243, 60, 244, 'mainPonds'],
+    ['forest pond', 17, 150, 17, 149, 'mainPonds'],
+    ['river bank', 33, 195, 33, 194, 'mainRiver'],
+    ['west bridge', 6, 192, 8, 192, 'mainRiver'],
+    ['middle bridge', 46, 192, 48, 192, 'mainRiver'],
+    ['east bridge', 71, 192, 69, 192, 'mainRiver'],
+    ['Beach', 46, 298, 46, 300, 'mainCoast'],
+    ['Party Beach', 46, 466, 46, 468, 'mainCoast']
+])('Main %s has a walkable casting position and a selectable catch table', (_, x, y, targetX, targetY, lake) => {
+    const {game} = mapFishingFixture('main', x, y);
+    const server = require('../../server/maps/world_server_main.json');
+    expect(server.collisions).not.toContain(y * server.width + x);
+    expect(game.map.isColliding(x, y)).toBe(false);
+    expect(game.map.getLakeName(targetX, targetY)).toBe(lake);
+    game.click({x: targetX, y: targetY, keyboard: false});
+    expect(game.startFishing).toHaveBeenCalledWith(targetX, targetY);
+});
+
+test.each([[43, 54, 42, 54], [44, 54, 45, 54], [48, 47, 50, 47], [42, 40, 42, 39]])(
+    'the lava prompt at %i,%i selects a nearby marked flow that can also be clicked',
+    (x, y, targetX, targetY) => {
+        const {game} = mapFishingFixture('main', x, y);
+        game.forEachEntityAround = jest.fn();
+        game.map.findNearestActionTileAround = jest.fn();
+        game.interact();
+        expect(game.startFishing).toHaveBeenCalledWith(targetX, targetY);
+        game.click({x: targetX, y: targetY});
+        expect(game.startFishing).toHaveBeenCalledTimes(2);
+        expect(game.startFishing).toHaveBeenLastCalledWith(targetX, targetY);
+        expect(game.makePlayerGoTo).not.toHaveBeenCalled();
+    });
+
+test('a lava cast can cross the blocked rim without interfering with walking along the bridge', () => {
+    const {game} = mapFishingFixture('main', 48, 47);
+    expect(game.canFish(49, 47, true)).toEqual({gridX: 50, gridY: 47});
+    game.player.gridX = 43;
+    game.player.gridY = 54;
+    expect(game.canFish(44, 54, true)).toBe(false);
+    expect(game.canFish(44, 54, false)).toBe(false);
+});
+
+test('lava effects follow the terrain for nearby players even with a custom catch table', () => {
+    const {game, Float} = setup();
+    game.map.getLakeName = () => 'custom';
+    game.map.getBaseLakeName = () => 'mainLava';
+    game.getEntityById = () => undefined;
+    const remote = new Float(42, 54, 7, 'rod');
+    game.castFloat(remote);
+    jest.advanceTimersByTime(remote.landAt - remote.castAt);
+    expect(remote.isLava).toBe(true);
+    expect(game.audioManager.playFishingSound).toHaveBeenCalledWith('sizzle', remote);
+});
+
+test.each([[60, 305], [52, 473]])('the end of the dock at %i,%i casts with a click, tap or forward key', (x, y) => {
+    for (const keyboard of [true, false]) {
+        const {game} = mapFishingFixture('main', x, y);
+        game.click({x, y: y + 1, keyboard});
+        expect(game.startFishing).toHaveBeenCalledWith(x, y + 1);
+        expect(game.makePlayerGoTo).not.toHaveBeenCalled();
+    }
+    const {game} = mapFishingFixture('main', x, y - 1);
+    game.click({x, y, keyboard: true});
+    expect(game.makePlayerGoTo).toHaveBeenCalledWith(x, y);
+    expect(game.startFishing).not.toHaveBeenCalled();
+});
+
+test.each([298, 466])('pointer casts at row %i aim straight ahead from sand or shallows', y => {
+    const {game} = mapFishingFixture('main', 46, y);
+    for (const x of [45, 46, 47]) {
+        expect(game.canFish(x, y + 2, false)).toEqual({gridX: 46, gridY: y + 2});
+    }
+    expect(game.canFish(48, y + 2, false)).toBe(false);
+    game.player.gridY++;
+    expect(game.canFish(46, y + 3, false)).toEqual({gridX: 46, gridY: y + 2});
+});
+
+test('the casting prompt uses the current coast tile and expires when the player moves or fishes', () => {
+    const {game} = mapFishingFixture('main', 46, 298);
+    game.createBubble = jest.fn();
+    game.assignBubbleTo = jest.fn();
+    game.gamepadListener = {isActive: () => false};
+    game.forEachEntityAround = jest.fn();
+    game.map.findNearestActionTileAround = jest.fn();
+    game.showFishingPrompt();
+    const [, label, visible] = game.createBubble.mock.calls[0];
+    expect(label).toContain('Fish [E]');
+    expect(visible()).toBe(true);
+    game.player.gridY++;
+    expect(visible()).toBe(false);
+    game.renderer.mobile = true;
+    game.showFishingPrompt();
+    const [, tap, stillHere] = game.createBubble.mock.calls[1];
+    expect(tap).toContain('Fish [Tap]');
+    game.interact();
+    expect(game.startFishing).toHaveBeenCalledWith(46, 300);
+    game.player.isFishing = true;
+    expect(stillHere()).toBe(false);
+    game.interact();
+    game.finishFishing(true, false, false);
+    expect(game.createBubble).toHaveBeenCalledTimes(3);
+    game.player.gridY++;
+    game.interact();
+    expect(game.startFishing).toHaveBeenCalledTimes(1);
+});
+
+test('scene redraws restore the fishing prompt on Main and leave it off during map travel', () => {
+    const {game} = mapFishingFixture('main', 60, 305);
+    game.playerPositionReady = true;
+    game.gamepadListener = {isActive: () => false};
+    game.createBubble = jest.fn();
+    game.assignBubbleTo = jest.fn();
+    game.bubbleManager = {clean: jest.fn()};
+    game.initAnimatedTiles = jest.fn();
+    game.renderer.renderStaticCanvases = jest.fn();
+    game.resetZone();
+    expect(game.createBubble).toHaveBeenCalledTimes(1);
+    game.mapTransition = {active: true};
+    game.resetZone();
+    expect(game.createBubble).toHaveBeenCalledTimes(1);
+});
+
+test('a fresh cast can use the same water tile again after the input throttle', () => {
+    const {game} = mapFishingFixture('main', 60, 305);
+    game.click({x: 60, y: 306});
+    jest.advanceTimersByTime(500);
+    game.click({x: 60, y: 306});
+    expect(game.startFishing).toHaveBeenCalledTimes(2);
+});
+
+test('changing the surf catch table keeps shore casts available until the water is closed', () => {
+    const {game} = mapFishingFixture('main', 46, 298);
+    game.map.getLakeName = () => 'toolbox-fishing-local';
+    expect(game.canFish(46, 300, false)).toEqual({gridX: 46, gridY: 300});
+    game.map.getLakeName = () => undefined;
+    expect(game.canFish(46, 300, false)).toBe(false);
+    expect(game.mainFishingSpot()).toBeUndefined();
+});
+
+test.each([[298, 'ArrowDown'], [467, 's']])('Down reels at Main row %i and swims only on a fresh press', (y, key) => {
+    const {game} = mapFishingFixture('main', 46, y);
+    const source = fs.readFileSync(require.resolve('./keyboardhandler'), 'utf8');
+    const Keyboard = vm.runInNewContext(`${source}\nKeyBoardHandler;`, {
+        document: {addEventListener: jest.fn()}, window: {addEventListener: jest.fn()}, setInterval, clearInterval,
+    });
+    game.player.onPathContinuation = jest.fn();
+    const handler = new Keyboard(game, {settings: {getRenderText: () => true}});
+    handler.inputHasFocus = handler.movementIsBlocked = () => false;
+    game.showFishingPrompt = jest.fn();
+    game.player.isFishing = true;
+    game.floats[1] = game.mainFishingSpot();
+    handler.handleKeyDown({key});
+    handler.handleKeyUp({key});
+    expect(game.client.sendFishingResult).not.toHaveBeenCalled();
+    Object.assign(game.fishingData, {fishName: 'fish', targetPos: 10, targetHeight: 5});
+    handler.handleKeyDown({key});
+    handler.handleKeyDown({key, repeat: true});
+    jest.advanceTimersByTime(250);
+    expect(game.client.sendFishingResult).toHaveBeenCalledWith(true, false);
+    expect(game.makePlayerGoTo).not.toHaveBeenCalled();
+    handler.handleKeyUp({key});
+    handler.handleKeyDown({key});
+    expect(game.makePlayerGoTo).toHaveBeenCalledWith(46, y + 1);
+});
+
+test.each([298, 466])('the Main beach at row %i still allows swimming through the surf', y => {
+    const {game} = mapFishingFixture('main', 46, y);
+    for (const keyboard of [false, true]) {
+        game.player.gridY = y;
+        expect(game.canFish(46, y + 1, keyboard)).toBe(false);
+        game.player.gridY = y + 1;
+        expect(game.canFish(46, y + 2, keyboard)).toBe(false);
+    }
+    game.player.gridY = y + 12;
+    expect(game.canFish(46, y + 13, true)).toEqual({gridX: 46, gridY: y + 13});
+});
+
+for (const mapId of ['m88n', 'm88n2']) {
+    test.each([false, true])(`${mapId} dock movement does not fish past the next walkable tile (keyboard=%s)`, keyboard => {
+        const {game} = mapFishingFixture(mapId);
+        expect(game.map.isColliding(155, 416)).toBe(false);
+        expect(game.map.getLakeName(155, 416)).toBeUndefined();
+        expect(game.map.getLakeName(155, 417)).toBe('m88ndarkpool');
+        game.click({x: 155, y: 416, keyboard});
+        expect(game.makePlayerGoTo).toHaveBeenCalledWith(155, 416);
+        expect(game.startFishing).not.toHaveBeenCalled();
+    });
+
+    test.each([false, true])(`${mapId} walkable tiles overlapping water still receive movement (keyboard=%s)`, keyboard => {
+        const {game} = mapFishingFixture(mapId);
+        game.player.gridX = 154; game.player.gridY = 417;
+        expect(game.map.isColliding(155, 417)).toBe(false);
+        expect(game.map.getLakeName(155, 417)).toBe('m88ndarkpool');
+        game.click({x: 155, y: 417, keyboard});
+        expect(game.makePlayerGoTo).toHaveBeenCalledWith(155, 417);
+        expect(game.startFishing).not.toHaveBeenCalled();
+    });
+
+    test.each([false, true])(`${mapId} blocked water beside the dock remains fishable (keyboard=%s)`, keyboard => {
+        const {game} = mapFishingFixture(mapId);
+        game.player.gridX = 155; game.player.gridY = 417;
+        expect(game.map.isColliding(156, 417)).toBe(true);
+        expect(game.map.getLakeName(156, 417)).toBe('m88ndarkpool');
+        game.click({x: 156, y: 417, keyboard});
+        expect(game.startFishing).toHaveBeenCalledWith(156, 417);
+        expect(game.makePlayerGoTo).not.toHaveBeenCalled();
+    });
+}
+
+test.each([false, true])('water beyond a blocked bank remains selectable within the two-tile cast range (keyboard=%s)', keyboard => {
+    const {game} = doorwayFixture();
+    game.map.isColliding = (x, y) => y === 3;
+    game.map.getLakeName = (x, y) => y === 4 ? 'pond' : null;
+    expect(game.canFish(2, 4, keyboard)).toEqual({gridX: 2, gridY: 4});
+});
+
+const vendingMachines = [
+    ['m88n', 158, 63, 64, 'm88nDreamPond3'],
+    ['m88n', 158, 88, 89, 'm88nDreamPond3'],
+    ['m88n', 158, 116, 117, 'm88nDreamPond3'],
+    ['m88n', 154, 130, 131, 'm88nDreamPond3'],
+    ['m88n2', 158, 63, 64, 'm88nDreamPond3'],
+    ['m88n2', 158, 116, 117, 'm88nDreamPond3'],
+    ['duckville', 10, 494, 493, 'm88nDreamPond3'],
+    ['MRMlabs', 62, 488, 489, 'mrmchipmachine'],
+    ['MRMlabs', 129, 488, 489, 'mrmsodamachine'],
+];
+
+for (const [mapId, x, machineY, playerY, lake] of vendingMachines) {
+    test.each([false, true])(`${mapId} ${lake} at (${x}, ${machineY}) casts from an adjacent tile (keyboard=%s)`, keyboard => {
+        const {game} = mapFishingFixture(mapId, x, playerY);
+        expect(game.map.isColliding(x, playerY)).toBe(false);
+        expect(game.map.isColliding(x, machineY)).toBe(false);
+        expect(game.map.getLakeName(x, machineY)).toBe(lake);
+        game.click({x, y: machineY, keyboard});
+        expect(game.startFishing).toHaveBeenCalledWith(x, machineY);
+        expect(game.makePlayerGoTo).not.toHaveBeenCalled();
+    });
+}
+
+test('a mouse cast can reach a vending machine two tiles away while keyboard input walks up to it first', () => {
+    const {game} = mapFishingFixture('MRMlabs', 62, 490);
+    expect(game.canFish(62, 488, false)).toEqual({gridX: 62, gridY: 488});
+    game.click({x: 62, y: 489, keyboard: true});
+    expect(game.makePlayerGoTo).toHaveBeenCalledWith(62, 489);
+    expect(game.startFishing).not.toHaveBeenCalled();
+});
+
+test('a vending machine cast still needs an aligned target one or two tiles away', () => {
+    const {game} = mapFishingFixture('MRMlabs', 62, 488);
+    expect(game.canFish(62, 488, false)).toBe(false);
+    game.player.gridY = 489;
+    expect(game.canFish(63, 488, false)).toBe(false);
+    game.player.gridY = 491;
+    expect(game.canFish(62, 488, false)).toBe(false);
 });

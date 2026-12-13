@@ -70,3 +70,14 @@ test('failed batch saves retain all additions for correction and retry', async (
     expect(h.nodes['.encounter-save'].disabled).toBe(false);expect(h.nodes['.encounter-save'].textContent).toContain('(2)');
     expect(h.nodes['.encounter-status'].textContent).toContain('changed in Tiled');
 });
+
+test('draws and configures a survival trial using the ordinary save workflow',async()=>{
+    const h=await setup();
+    h.button('Draw survival arena').onclick();
+    h.interaction.start(h.context(12,10));h.interaction.end(h.context(21,17),false);
+    const seconds=h.field('Seconds per wave'),mob=h.field('Common enemy');
+    expect(seconds.value).toBe('30');
+    seconds.value='36';seconds.oninput();mob.value='crab';mob.oninput();
+    await h.nodes['.encounter-save'].onclick();
+    expect(h.payloads[0].operations[0].object).toMatchObject({kind:'survival',x:12,y:10,width:10,height:8,commonMob:'crab',waveSeconds:36});
+});

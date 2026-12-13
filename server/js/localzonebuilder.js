@@ -9,7 +9,7 @@ function catalog(root) {
     const names = (fs.existsSync(audio)?fs.readFileSync(audio,'utf8'):'').match(/this\.musicNames\s*=\s*\[([\s\S]*?)\];/)?.[1] || '';
     const music = [...names.replace(/\/\/[^\n]*/g,'').matchAll(/["']([^"']+)["']/g)].map(match=>match[1]);
     const available = music.filter(id=>['mp3','ogg'].some(ext=>fs.existsSync(path.join(root,'client/audio/music',id+'.'+ext))));
-    return {music:available.map(id=>({id,name:id})), musicOrder:music, minigames:['spaceowls','luckyfunkz','JackAce']};
+    return {music:available.map(id=>({id,name:id})), musicOrder:music, minigames:['spaceowls','luckyfunkz','JackAce','pocketpool']};
 }
 function run(root, id, input = {}) {
     return new Promise((resolve,reject)=>{

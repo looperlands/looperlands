@@ -21,6 +21,7 @@
   <script src="./dropeditor.js" defer></script>
   <script src="./item-effects.js" defer></script>
   <script src="./itemsettings.js" defer></script>
+  <script src="./vendor/watersurfaces.js" defer></script>
   <script src="./assetbuilder.js" defer></script>
   <script src="./doorbuilder.js" defer></script>
   <script src="./mapmaker-path.js" defer></script>
@@ -53,12 +54,14 @@
   <script src="./vendor/pixelfxcatalog.js" defer></script>
   <script src="./vendor/placedfxconfig.js" defer></script>
   <script src="./vendor/attackwarning-worker.js" defer></script>
+  <script src="./waterbuilder.js" defer></script>
   <script src="./fxbuilder.js" defer></script>
   <script src="./seasonbuilder.js" defer></script>
   <script src="./sequence-contract.js" defer></script>
   <script src="./sequencebuilder.js" defer></script>
   <script src="./lighting-contract.js" defer></script>
   <script src="./lightingbuilder.js" defer></script>
+  <script src="./shadowprofiles.js" defer></script>
   <script src="./interaction-templates.js" defer></script>
   <script src="./interactionartwork.js" defer></script>
   <script src="./interactioneditor.js" defer></script>
@@ -85,9 +88,11 @@
           <a id="tab-doors" href="#doors" aria-controls="doors-pane" data-pane="doors">Doors &amp; portals</a>
           <a id="tab-connections" href="#connections" aria-controls="connections-pane" data-pane="connections">World connections</a>
           <a id="tab-fx" href="#fx" aria-controls="fx-pane" data-pane="fx">Effects &amp; hazards</a>
+          <a id="tab-water" href="#water" aria-controls="water-pane" data-pane="water">Water &amp; swimming</a>
           <a id="tab-ambient" href="#ambient" aria-controls="ambient-pane" data-pane="ambient">Ambient sounds</a>
           <a id="tab-scenes" href="#scenes" aria-controls="scenes-pane" data-pane="scenes">Scene manager</a>
           <a id="tab-seasons" href="#seasons" aria-controls="seasons-pane" data-pane="seasons">Temporary content</a>
+          <a id="tab-shadow-profiles" href="#shadow-profiles" aria-controls="shadow-profiles-pane" data-pane="shadow-profiles">Scenery shadows</a>
           <a id="tab-lighting" href="#lighting" aria-controls="lighting-pane" data-pane="lighting">Lights &amp; shadows</a>
         </div>
       </details>
@@ -443,12 +448,14 @@ You only have {{remaining}} blue monsters left to slay!</pre>
     <section id="dialogues-pane" class="tool-pane" role="region" aria-labelledby="tab-dialogues" hidden></section>
     <section id="sequences-pane" class="tool-pane" role="tabpanel" aria-labelledby="tab-sequences" hidden></section>
     <section id="fx-pane" class="tool-pane" role="region" aria-labelledby="tab-fx" hidden></section>
+    <section id="water-pane" class="tool-pane" role="region" aria-labelledby="tab-water" hidden></section>
     <section id="ambient-pane" class="tool-pane" role="region" aria-labelledby="tab-ambient" hidden></section>
     <section id="scenes-pane" class="tool-pane" role="region" aria-labelledby="tab-scenes" hidden></section>
     <section id="seasons-pane" class="tool-pane" role="region" aria-labelledby="tab-seasons" hidden></section>
     <section id="zones-pane" class="tool-pane" role="region" aria-labelledby="tab-zones" hidden></section>
     <section id="fishing-pane" class="tool-pane" role="region" aria-labelledby="tab-fishing" hidden></section>
     <section id="encounters-pane" class="tool-pane" role="region" aria-labelledby="tab-encounters" hidden></section>
+    <section id="shadow-profiles-pane" class="tool-pane" role="region" aria-labelledby="tab-shadow-profiles" hidden></section>
     <section id="lighting-pane" class="tool-pane" role="region" aria-labelledby="tab-lighting" hidden></section>
     <section id="validator-pane" class="tool-pane" role="region" aria-labelledby="tab-validator" hidden></section>
     <section id="inspector-pane" class="tool-pane" role="region" aria-labelledby="tab-inspector" hidden></section>
@@ -474,6 +481,7 @@ You only have {{remaining}} blue monsters left to slay!</pre>
           <a href="#documentation/mapmaker-events">Triggers &amp; events</a>
           <a href="#documentation/mapmaker-dialogues">Dialogue trees</a>
           <a href="#documentation/mapmaker-sequences">Sequences &amp; cutscenes</a>
+          <a href="#documentation/mapmaker-visuals">Visual recipes</a>
           <a href="#documentation/mapmaker-atmosphere">Scene manager</a>
           <a href="#documentation/mapmaker-zones">Checkpoints &amp; gameplay zones</a>
           <a href="#documentation/mapmaker-fishing">Fishing</a>

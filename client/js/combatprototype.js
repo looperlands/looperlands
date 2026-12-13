@@ -140,7 +140,7 @@ define(function () {
 
         canTechnique() {
             const {player} = this.game, state = this.techniqueState(), now = this.now();
-            if (!this.enabled || !state || now < state.lockUntil) return false;
+            if (!this.enabled || !state || player.surfPose || now < state.lockUntil) return false;
             const opening = state.combo && now <= state.comboUntil;
             // Buffer a press just before impact, but only after leaving the warned lane.
             const early = !state.combo && (state.phase === 'lunge'
@@ -223,7 +223,7 @@ define(function () {
         }
 
         reportPosition() {
-            if (!this.enabled || !this.state) return;
+            if (!this.enabled || !this.state || this.game.player?.surfPose) return;
             const player = this.game.player;
             const next = player.isMoving() && player.nextGridX >= 0 && player.nextGridY >= 0
                 && (player.nextGridX !== player.gridX || player.nextGridY !== player.gridY)
@@ -337,7 +337,9 @@ define(function () {
                         }
                     }else {mob.animationLock=false;mob.idle();}
                 }
-                frames.push({...attack,now,mobX:mob.x,mobY:mob.y,ordinary:true,reducedMotion:game.app?.settings.getReducedMotion()||false});
+                // Match the normal renderer's name anchor, including tall or raised sprites.
+                const labelY=mob.y+(mob.sprite?.offsetY??-16)+(mob.sprite?.groundOffsetY||0)-(game.worldFx?.lift?.(mob)||0);
+                frames.push({...attack,now,mobX:mob.x,mobY:mob.y,labelY,ordinary:true,reducedMotion:game.app?.settings.getReducedMotion()||false});
             }
             for(const [id,motion] of this.fieldMotions){
                 if(live.has(id))continue;

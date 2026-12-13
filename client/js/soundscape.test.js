@@ -73,7 +73,13 @@ test('mute prevents new cues and gestures, while enabling can restart the sounds
     engine.setEnabled(true); engine.update([fire()], {x: 10, y: 10}); expect(engine.voices.size).toBe(1);
 });
 test.each(Object.keys(Config.presets))('%s texture is finite, audible and tapered at the loop join', preset => {
-    const {context} = setup(), buffer = Soundscape.texture(context, preset), data = buffer.getChannelData(0);
+    // Seed 40 produces an over-range campfire crackle before peak normalization.
+    let state = 40;
+    const random = () => {
+        state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+        return state / 2 ** 32;
+    };
+    const {context} = setup(), buffer = Soundscape.texture(context, preset, random), data = buffer.getChannelData(0);
     let power = 0, peak = 0;
     for (const value of data) {power += value * value; peak = Math.max(peak, Math.abs(value));}
     expect(Number.isFinite(power)).toBe(true);

@@ -34,7 +34,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
+        with:
+          # Production reads exported maps. Keep editor sources in the PR checks.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/tools/maps/tmx/
 
       - name: Prepare reboot announcement
         id: reboot
@@ -59,13 +65,22 @@ jobs:
       - name: Log in to Docker Hub
         run: echo "${{ secrets.DOCKER_PASSWORD }}" | docker login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin
 
-      - name: Build Docker Image
-        run: docker build -f Dockerfile.prod --build-arg GAME_RELEASE_ID=${{ github.sha }} -t balkshamster/looperlands:${{ github.sha }} -t balkshamster/looperlands:latest .
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
-      - name: Push Docker Image to Docker Hub
-        run: |
-          docker push balkshamster/looperlands:${{ github.sha }}
-          docker push balkshamster/looperlands:latest
+      - name: Build and push production image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.prod
+          build-args: GAME_RELEASE_ID=${{ github.sha }}
+          push: true
+          tags: |
+            balkshamster/looperlands:${{ github.sha }}
+            balkshamster/looperlands:latest
+          cache-from: type=registry,ref=balkshamster/looperlands:latest
+          cache-to: type=inline
+
       - name: Check deployment destination
         env:
           DEPLOY_HOST: ${{ secrets.HOST }}

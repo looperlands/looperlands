@@ -1,0 +1,196 @@
+{
+  "bodies": [
+    {
+      "name": "DreamLand cloud plaza oak",
+      "bounds": [240, 1030, 320, 1118],
+      "shape": "round-crown", "front": 0, "slope": 0, "depth": 44,
+      "crownBottom": 59, "trunk": [34, 47],
+      "foliageColors": ["#32524f", "#33b642", "#6cdb00", "#2a8160", "#279453", "#392523"]
+    },
+    {
+      "name": "DreamLand pink blossom tree",
+      "bounds": [1313, 1075, 1359, 1133],
+      "shape": "round-crown", "front": 0, "slope": 0, "depth": 27,
+      "crownBottom": 49, "trunk": [18, 27],
+      "foliageColors": ["#354048", "#782c4d", "#d57bab", "#c258a2", "#b43a83", "#e698ba", "#efb3c9"]
+    },
+    {
+      "name": "DreamLand blue blossom tree",
+      "bounds": [1313, 1139, 1359, 1197],
+      "shape": "round-crown", "front": 0, "slope": 0, "depth": 27,
+      "crownBottom": 49, "trunk": [18, 27],
+      "foliageColors": ["#354048", "#003471", "#0054a6", "#0072bc", "#00aeef"]
+    },
+    {
+      "name": "DreamLand violet blossom tree",
+      "bounds": [1313, 1203, 1359, 1261],
+      "shape": "round-crown", "front": 0, "slope": 0, "depth": 27,
+      "crownBottom": 49, "trunk": [18, 27],
+      "foliageColors": ["#354048", "#32004b", "#662d91", "#92278f", "#b81eb5"]
+    },
+    {
+      "name": "DreamLand blue garden sapling",
+      "bounds": [1436, 1161, 1456, 1197],
+      "shape": "round-crown", "front": 0, "slope": 0, "depth": 11,
+      "crownBottom": 23, "trunk": [8, 13],
+      "foliageColors": ["#354048", "#003471", "#0054a6", "#0072bc", "#00aeef"]
+    },
+    {
+      "name": "DreamLand bridge lamp",
+      "bounds": [355, 1669, 364, 1705],
+      "front": 33, "slope": 0.5, "depth": 3,
+      "raisedAbove": 13, "trunk": [3, 6]
+    },
+    {
+      "name": "DreamLand plaza flower box",
+      "bounds": [451, 1734, 476, 1749],
+      "front": 4, "slope": 0.52, "depth": 5
+    },
+    {
+      "name": "DreamLand blue-roof cottage",
+      "bounds": [1267, 1536, 1373, 1648],
+      "shape": "gable", "front": 24, "slope": 0.14, "depth": 6
+    },
+    {
+      "name": "DreamLand cottage blue flower box",
+      "bounds": [1243, 1224, 1269, 1236],
+      "front": 4, "slope": 0.52, "depth": 5
+    },
+    {
+      "name": "DreamLand plaza sign",
+      "bounds": [258, 1698, 285, 1711],
+      "front": 12, "slope": 1, "depth": 2, "raisedAbove": 10
+    },
+    {
+      "name": "DreamLand park shrub",
+      "bounds": [338, 1062, 365, 1084],
+      "front": 5, "slope": 0.55, "depth": 10
+    },
+    {
+      "name": "DreamLand low hedge",
+      "bounds": [371, 1056, 397, 1071],
+      "front": 3, "slope": 0.5, "depth": 7
+    },
+    {
+      "name": "DreamLand small shrub",
+      "bounds": [400, 1057, 416, 1071],
+      "front": 3, "slope": 0.5, "depth": 7
+    },
+    {
+      "name": "Paradise Point yellow flower box",
+      "bounds": [1195, 1224, 1222, 1236],
+      "front": 4, "slope": 0.52, "depth": 5
+    },
+    {
+      "name": "Paradise Point pink flower box",
+      "bounds": [1195, 1256, 1221, 1268],
+      "front": 4, "slope": 0.52, "depth": 5
+    },
+    {
+      "name": "Paradise Point green planter",
+      "bounds": [1243, 1256, 1269, 1268],
+      "front": 4, "slope": 0.52, "depth": 5
+    },
+    {
+      "name": "Paradise Point small blue flower box",
+      "bounds": [1287, 1227, 1305, 1239],
+      "front": 4, "slope": 0.52, "depth": 5
+    },
+    {
+      "name": "Paradise Point small yellow flower box",
+      "bounds": [1287, 1259, 1305, 1271],
+      "front": 4, "slope": 0.52, "depth": 5
+    },
+    {
+      "name": "Paradise Point leaning palm",
+      "bounds": [113, 212, 159, 270],
+      "shape": "round-crown", "front": 0, "slope": 0, "depth": 19,
+      "crownBottom": 32, "trunk": [20, 28],
+      "foliageColors": ["#67ae2e", "#428a2a", "#2c5e56", "#354048"]
+    },
+    {
+      "name": "Paradise Point leaning palm with coconuts, alternate middle tiles",
+      "bounds": [113, 272, 158, 310],
+      "shape": "round-crown", "front": 0, "slope": 0, "depth": 13,
+      "crownBottom": 20, "trunk": [20, 28],
+      "foliageColors": ["#67ae2e", "#428a2a", "#2c5e56", "#354048"]
+    },
+    {
+      "name": "Paradise Point upright palm",
+      "bounds": [114, 311, 158, 365],
+      "shape": "round-crown", "front": 0, "slope": 0, "depth": 19,
+      "crownBottom": 33, "trunk": [13, 20],
+      "foliageColors": ["#67ae2e", "#428a2a", "#2c5e56", "#354048"]
+    },
+    {
+      "name": "Paradise Point upright palm with coconuts, alternate trunk",
+      "bounds": [114, 368, 143, 397],
+      "shape": "round-crown", "front": 0, "slope": 0, "depth": 5,
+      "crownBottom": 8, "trunk": [13, 20],
+      "foliageColors": ["#67ae2e", "#428a2a", "#2c5e56", "#354048"]
+    },
+    {
+      "name": "Island tall palm, western fronds",
+      "bounds": [163, 289, 192, 359],
+      "shape": "round-crown", "front": 0, "slope": 0, "depth": 26,
+      "crownBottom": 41, "trunk": [27, 29],
+      "foliageColors": ["#67ae2e", "#428a2a", "#2c5e56", "#354048"]
+    },
+    {
+      "name": "Island tall palm, eastern fronds and trunk",
+      "bounds": [192, 279, 234, 359],
+      "shape": "round-crown", "front": 0, "slope": 0, "depth": 26,
+      "crownBottom": 46, "trunk": [0, 12],
+      "foliageColors": ["#67ae2e", "#428a2a", "#2c5e56", "#354048"]
+    },
+    {
+      "name": "Paradise Point hammock palms",
+      "bounds": [290, 197, 367, 255],
+      "shape": "round-crown", "front": 0, "slope": 0, "depth": 19,
+      "crownBottom": 35, "trunk": [13, 20],
+      "foliageColors": ["#67ae2e", "#428a2a", "#2c5e56", "#354048"]
+    },
+    {
+      "name": "Paradise Point suspended hammock",
+      "bounds": [311, 235, 338, 255],
+      "front": 19, "slope": 1, "depth": 4, "raisedAbove": 20
+    },
+    {
+      "name": "Paradise Point promenade tree",
+      "bounds": [1315, 1013, 1357, 1062],
+      "shape": "round-crown", "front": 0, "slope": 0, "depth": 22,
+      "crownBottom": 40, "trunk": [14, 28],
+      "foliageColors": ["#22783f", "#679c30", "#164a45", "#9abf44", "#0b262d", "#d8d788"]
+    },
+    {
+      "name": "Paradise Point boardwalk bench",
+      "bounds": [849, 1266, 895, 1291],
+      "front": 10, "slope": 0.46, "depth": 7
+    },
+    {
+      "name": "Paradise Point empty bin",
+      "bounds": [833, 1155, 847, 1175],
+      "front": 14, "slope": 0.45, "depth": 7
+    },
+    {
+      "name": "Paradise Point full bin",
+      "bounds": [849, 1155, 863, 1177],
+      "front": 14, "slope": 0.45, "depth": 7
+    },
+    {
+      "name": "Paradise Point picnic table",
+      "bounds": [775, 1288, 810, 1325],
+      "front": 9, "slope": 0.08, "depth": 4
+    },
+    {
+      "name": "Paradise Point barbecue",
+      "bounds": [770, 1253, 798, 1277],
+      "front": 12, "slope": 0.4, "depth": 7
+    },
+    {
+      "name": "Forbidden City stone obelisk",
+      "bounds": [433, 784, 463, 846],
+      "shape": "column", "front": 33, "slope": 0, "depth": 28
+    }
+  ]
+}

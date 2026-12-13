@@ -16,8 +16,8 @@ function write(file, source = '') {
     fs.writeFileSync(path.join(fixture, file), source);
 }
 
-function check() {
-    return spawnSync(process.execPath, [path.join(__dirname, 'check-client-assets.js'), fixture], {encoding: 'utf8'});
+function check(...options) {
+    return spawnSync(process.execPath, [path.join(__dirname, 'check-client-assets.js'), fixture, ...options], {encoding: 'utf8'});
 }
 
 test('rejects missing entry scripts and accepts complete local entries with external URLs', () => {
@@ -43,12 +43,27 @@ test('detects missing renderer and pathfinder workers referenced by built JavaSc
     expect(check().status).toBe(0);
 });
 
+test('resolves arcade entry scripts against the cabinet directory and the build root', () => {
+    write('apps/darts/index.html', '<script src="../../js/infomanager.js?v=1"></script><script src="/js/lib/class.js"></script><script src="board.js"></script>');
+    write('board.js');
+    const result = check();
+    expect(result.status).not.toBe(0);
+    for (const file of ['js/infomanager.js', 'js/lib/class.js', 'apps/darts/board.js']) {
+        expect(result.stderr).toContain(file);
+        write(file);
+    }
+    expect(check().status).toBe(0);
+});
+
 test('checks static worker imports relative to the worker and leaves dynamic map imports to runtime', () => {
     write('js/mapworker.js', "importScripts('lib/underscore.min.js'); importScripts('../maps/world_client_' + event.data + '.js');");
+    write('js/renderer-webworker.js', "loadImg('../img/common/height-proxies/main.png');");
     const result = check();
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('js/lib/underscore.min.js');
+    expect(result.stderr).toContain('img/common/height-proxies/main.png');
     write('js/lib/underscore.min.js');
+    write('img/common/height-proxies/main.png');
     expect(check().status).toBe(0);
 });
 
@@ -61,17 +76,47 @@ test('checks literal dynamic imports relative to the importing script', () => {
     expect(check().status).toBe(0);
 });
 
-test('production pruning retains the on-demand arcade module', () => {
+test('production pruning retains the highscores and record UI scripts, on-demand arcade and shadow dependencies', () => {
+    write('index.html', '<script src="js/minigame-highscores.js"></script><script src="js/minigame-record.js"></script>');
+    write('js/minigame-highscores.js');
+    write('js/minigame-record.js');
     write('js/minigame.js', "import('./arcade.js');");
     write('js/arcade.js');
+    write('js/renderer-webworker.js', "importScripts('height-shadows-worker.js'); importScripts('sceneenvironment.js');");
+    write('js/height-shadows-worker.js');
+    write('js/sceneenvironment.js');
+    const darts = 'apps/darts/index.html';
+    const html = fs.readFileSync(path.join(__dirname, '../client', darts), 'utf8');
+    write(darts, html);
+    for (const [, src] of html.matchAll(/<script src="([^"]+)"/g)) write(path.posix.join(path.posix.dirname(darts), src));
     write('js/unused-module.js');
-    const build = fs.readFileSync(path.join(__dirname, 'build.sh'), 'utf8');
-    const pruning = build.match(/^find \$BUILDDIR\/js[\s\S]+?-delete$/m)[0];
-    const result = spawnSync('sh', ['-c', pruning], {env: {...process.env, BUILDDIR: fixture}, encoding: 'utf8'});
+    const result = check('--prune-js');
     expect(result.status).toBe(0);
     expect(fs.existsSync(path.join(fixture, 'js/unused-module.js'))).toBe(false);
     expect(fs.existsSync(path.join(fixture, 'js/arcade.js'))).toBe(true);
     expect(check().status).toBe(0);
+});
+
+test('production keeps HTML and transitive worker dependencies without listing their names', () => {
+    write('index.html', '<script src="js/new-ui.js?v=2"></script>');
+    write('js/new-ui.js');
+    write('js/taiko-band-worker.js', "importScripts('band-art.js', 'palette.js');");
+    write('js/band-art.js', "importScripts('./lighting.js');");
+    write('js/lighting.js', "importScripts('band-art.js');");
+    write('js/palette.js');
+    write('js/unused.js', "importScripts('not-shipped.js');");
+    expect(check('--prune-js').status).toBe(0);
+    expect(fs.readdirSync(path.join(fixture, 'js')).sort()).toEqual([
+        'band-art.js', 'lighting.js', 'new-ui.js', 'palette.js', 'taiko-band-worker.js'
+    ]);
+    expect(check().status).toBe(0);
+});
+
+test('production rejects missing worker scripts before deleting anything', () => {
+    write('js/taiko-band-worker.js', "importScripts('band-art.js');");
+    write('js/unused.js');
+    expect(check('--prune-js').stderr).toContain('js/band-art.js');
+    expect(fs.existsSync(path.join(fixture, 'js/unused.js'))).toBe(true);
 });
 
 function startupSprites(names, metadata) {
@@ -113,5 +158,42 @@ test('validates automatically registered Toolbox sprites embedded in the bundle'
     fs.appendFileSync(path.join(fixture,'js/game.js'), `\ndefine('mapmakerentities', function () {return ${JSON.stringify([{sprite:{id:'item-moon_shard'}}])};});`);
     expect(check().stderr).toContain('img/1/item-moon_shard.png');
     write('img/1/item-moon_shard.png');
+    expect(check().status).toBe(0);
+});
+
+test('verifies the atlas and optional paint images registered by the built shadow catalog', () => {
+    const id = 'text!../img/common/height-proxies/catalog.json', folder = 'img/common/height-proxies/';
+    const profiles = {harbor: {height: 'quay.png', paint: 'quay-paint.png'}, caves: {height: 'rock.png'}};
+    write('js/game.js', `define('${id}', function () {return ${JSON.stringify(JSON.stringify(profiles))};});
+        define('mapassets', ['${id}'], function () {});`);
+    // Stale loose metadata cannot satisfy the catalog used inside the game bundle.
+    write(folder + 'catalog.json', '{}');
+    write(folder + 'quay.png');
+    const incomplete = check();
+    expect(incomplete.status).not.toBe(0);
+    expect(incomplete.stderr).toContain(folder + 'quay-paint.png');
+    expect(incomplete.stderr).toContain(folder + 'rock.png');
+    write(folder + 'quay-paint.png'); write(folder + 'rock.png');
+    expect(check().status).toBe(0);
+
+    write('js/game.js', `define('mapassets', ['${id}'], function () {});`);
+    fs.unlinkSync(path.join(fixture, folder, 'catalog.json'));
+    expect(check().stderr).toContain(folder + 'catalog.json');
+    write(folder + 'catalog.json', JSON.stringify({island: {height: 'island.png'}}));
+    expect(check().stderr).toContain(folder + 'island.png');
+    write(folder + 'island.png');
+    expect(check().status).toBe(0);
+});
+
+test('a bundled chess app includes its private CPU worker and local rules modules', () => {
+    write('apps/chess/index.html', '<script src="play.js"></script>');
+    write('apps/chess/play.js', "new Worker('cpu-worker.mjs', {type: 'module'});");
+    expect(check().stderr).toContain('apps/chess/cpu-worker.mjs');
+    write('apps/chess/cpu-worker.mjs', "import {Chess} from './chess-engine.mjs'; import './cpu-opponent.js';");
+    const result = check();
+    expect(result.stderr).toContain('apps/chess/chess-engine.mjs');
+    expect(result.stderr).toContain('apps/chess/cpu-opponent.js');
+    write('apps/chess/chess-engine.mjs');
+    write('apps/chess/cpu-opponent.js');
     expect(check().status).toBe(0);
 });

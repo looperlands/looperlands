@@ -1,6 +1,10 @@
 define(['reforgefx', 'cardartwork', 'sprites'], function (Forge, CardArtwork, sprites) {
     const node = (tag, className, text) => {const el=document.createElement(tag); if(className) el.className=className; if(text!=null) el.textContent=String(text); return el;};
     const button = (label, action) => {const el=node('button','ev-button',label); el.type='button'; el.addEventListener('click',action); return el;};
+    const firstSnow = 'hit:first-snow';
+    const midnightFirework = 'emote:midnightfirework';
+    const seasonalBadgeIds = ['badge:quiet-landing', 'badge:pips-toast'];
+    const endOfYearBadges = 'Earn the Quiet Landing Present on Santa’s Island at Christmas and Pip’s Toast in the Champagne Lounge at New Year.';
     class PointsStore {
         constructor(app) {
             this.app=app; this.tab='shop'; this.opened=false; this.busy=false; this.pending=null; this.session=null;
@@ -24,9 +28,10 @@ define(['reforgefx', 'cardartwork', 'sprites'], function (Forge, CardArtwork, sp
         close() {this.fx?.stop();this.opened=false; this.root.hidden=true; this.root.classList.remove('ev-open'); this.opener?.focus?.();}
         async tick() {
             const game=this.app.game;
-            if(!game?.started || game.player?.isDead || !game.client?.connection?.connected) {if(this.opened)this.close(); return;}
+            if(!game?.started || game.beachWaves?.active || game.player?.isDead || !game.client?.connection?.connected) {if(this.opened)this.close(); return;}
             if(this.session!==this.app.sessionId) {
                 this.session=this.app.sessionId; this.data=null; this.progress=null; this.progressSession=null; this.pending=null;
+                this.applyRewards({unlocks: []});
                 // The wallet returned by the server supplies the durable retry identity.
                 this.purchaseStorageKey=null;
             }
@@ -44,7 +49,11 @@ define(['reforgefx', 'cardartwork', 'sprites'], function (Forge, CardArtwork, sp
             finally {this.progressPending=false;}
         }
         async loadRewards() {
-            try {const response=await axios.get(this.url('rewards')); this.applyRewards(response.data);} catch (_) {this.applyRewards({unlocks:[]});}
+            const session = this.app.sessionId;
+            try {
+                const response = await axios.get(this.url('rewards'));
+                if (session === this.app.sessionId) this.applyRewards(response.data);
+            } catch (_) { /* Keep the last confirmed profile until the next poll. */ }
         }
         applyRewards(data) {
             this.rewards=data;
@@ -52,9 +61,36 @@ define(['reforgefx', 'cardartwork', 'sprites'], function (Forge, CardArtwork, sp
             document.querySelectorAll('#emoteMenu [data-emotion]').forEach(el=>{
                 const id=el.dataset.emotion, source=Types.unlockableEmotions[id];
                 if(!source)return;
-                const owned=(data.unlocks || []).includes('emote:'+id);
-                el.disabled=!owned; el.title=owned ? id : source==='event' ? 'Unlock through an event' : 'Unlock at the Points Exchange';
-                el.setAttribute('aria-label',id+(owned ? '' : ' — '+el.title));
+                const rewardId = 'emote:' + id;
+                const owned = (data.unlocks || []).includes(rewardId);
+                const label = data.rewards?.find(reward => reward.id === rewardId)?.label || id;
+                const unlockHint = source === 'event' ? 'Unlock through an event' : 'Unlock at the Points Exchange';
+                el.disabled = !owned;
+                el.title = owned ? label : (rewardId === midnightFirework ? endOfYearBadges : unlockHint);
+                el.setAttribute('aria-label', label + (owned ? '' : ' — ' + el.title));
+            });
+            if (!data.holidayPreview && data.unlocks?.includes(firstSnow) && data.unlocks.includes(midnightFirework)) {
+                this.announceSeasonalRewards(data.wallet || this.app.storage?.walletId);
+            }
+        }
+        announceSeasonalRewards(wallet) {
+            if (!wallet || this.opened || !this.app.game.started) return;
+            const key = 'seasonal-rewards:midnightfirework:' + wallet.toLowerCase().split(':')[0];
+            if (this.announcedSeason === key) return;
+            this.announcedSeason = key;
+            try {
+                if (localStorage.getItem(key)) return;
+                localStorage.setItem(key, 'seen');
+            } catch (_) { /* The in-memory key still suppresses repeat celebrations this session. */ }
+            const session = this.app.sessionId;
+            this.app.showRewardCelebration({
+                title: 'Seasonal rewards unlocked!',
+                questName: 'First Snow & Midnight Firework',
+                endText: 'Both badges are yours. Equip First Snow under Weapon hit effects in your Points Exchange collection. Your rocket is in the emote menu.',
+                actionLabel: 'Launch your first rocket',
+                action: () => {
+                    if (this.app.sessionId === session) this.app.game.emote('midnightfirework');
+                }
             });
         }
         async load() {
@@ -252,7 +288,7 @@ define(['reforgefx', 'cardartwork', 'sprites'], function (Forge, CardArtwork, sp
         }
         renderObjectives(content) {
             const goals=this.data.objectives,spread=node('div','ps-spread'),daily=node('section','ps-page'),weekly=node('section','ps-page');
-            daily.append(node('h3','','Daily objectives'),node('p','ps-description','Earn '+goals.dailyReward+(goals.dailyReward===1?' point per challenge.':' points per challenge.')+' Complete all three for '+(goals.dailyReward*goals.daily.length)+' points.'),node('p','ps-footnote','Combat level '+(goals.level || 1)+(goals.locked?' · fixed for today':' · lock when you start')));
+            daily.append(node('h3','','Daily objectives'),node('p','ps-description','Earn '+goals.dailyReward+(goals.dailyReward===1?' point per challenge.':' points per challenge.')+' Complete all three for '+(goals.dailyReward*goals.daily.length)+' points.'),node('p','ps-footnote','Daily target level '+(goals.level || 1)+(goals.locked?' · fixed for today':' · lock when you start')));
             for(const goal of goals.daily) {
                 const completed=goal.progress>=goal.target;
                 const row=node('div','ps-goal');row.append(node('strong','',(completed?'✓ ':'')+goal.label),node('span','',completed?'Completed · +'+goals.dailyReward+' point'+(goals.dailyReward===1?'':'s'):goal.progress+' / '+goal.target),this.progressBar(goal.progress,goal.target,goal.label));daily.append(row);
@@ -306,12 +342,51 @@ define(['reforgefx', 'cardartwork', 'sprites'], function (Forge, CardArtwork, sp
                 tile.className='ps-title-tile';tile.disabled=!!this.hitBusy;tile.setAttribute('aria-pressed',String((this.data.selectedHit || null)===hit.id));
                 tile.append(hit.id?this.rewardArtwork(hit,'ps-hit-preview'):node('span','ps-title-mark','—'),node('span','',hit.label));hitTiles.append(tile);
             }
-            ownedPage.append(hitTiles,node('p','ps-footnote','Equip a style after buying it. Critical hits use their own effect. Damage is unchanged.'),node('h3','','Emotes'));
-            eventPage.append(node('h3','','Event keepsakes'),node('p','ps-description','Some things you have to be there for. These emotes are reserved for events.'));
-            for(const reward of this.data.rewards.filter(row=>row.type==='emote')) {
+            const hitHint = this.data.holidayPreview
+                ? 'Your hit effect selection lasts until you leave the holiday preview.'
+                : 'Choose the effect other players see when your weapon hits.';
+            ownedPage.append(hitTiles,node('p','ps-footnote',hitHint),node('h3','','Emotes'));
+            eventPage.append(node('h3','','Event keepsakes'));
+            const seasonal = node('section', 'ps-seasonal');
+            const badgeRewards = this.data.rewards.filter(row => seasonalBadgeIds.includes(row.id));
+            const previewUnlocks = this.data.previewUnlocks || [];
+            if (badgeRewards.length || this.data.rewards.some(row => row.id === firstSnow || row.id === midnightFirework)) {
+                const bothBadges = seasonalBadgeIds.every(id => this.data.unlocks.includes(id));
+                seasonal.append(node('h4', '', 'End-of-year rewards'), node('p', 'ps-description', bothBadges ? 'Both seasonal badges earned.' : endOfYearBadges));
+                if (this.data.holidayPreview) {
+                    seasonal.append(node('p', 'ps-footnote', 'Badges earned in this holiday preview last until you leave it.'));
+                }
+                const badges = node('ul', 'ps-seasonal-badges');
+                for (const badge of badgeRewards) {
+                    const entry = node('li');
+                    const status = previewUnlocks.includes(badge.id) ? 'Earned in preview' : this.data.unlocks.includes(badge.id) ? 'Earned' : 'Missing';
+                    entry.append(this.rewardArtwork(badge, 'ps-badge-icon'), node('span', '', badge.label),
+                        node('span', 'ps-footnote', status));
+                    badges.append(entry);
+                }
+                seasonal.append(badges);
+                eventPage.append(seasonal);
+            }
+            for(const reward of this.data.rewards.filter(row=>row.type==='emote' || row.source==='event' && row.type==='hit')) {
                 const owned=this.data.unlocks.includes(reward.id),row=node('article','ps-reward-row');
-                const text=node('div');text.append(node('strong','',reward.label),node('span','ps-footnote',owned?'Unlocked':reward.source==='event'?'Event exclusive · not for sale':'Available in the shop'));
-                row.append(node('span','ps-emote',reward.symbol),text);(reward.source==='event'?eventPage:ownedPage).append(row);
+                const status = owned ? (previewUnlocks.includes(reward.id) ? 'Unlocked in preview' : 'Unlocked')
+                    : reward.source === 'event' ? 'Event exclusive · not for sale' : 'Available in the shop';
+                const text=node('div');text.append(node('strong','',reward.label),node('span','ps-footnote',status));
+                if (owned && reward.id === midnightFirework) {
+                    const launch = () => {
+                        this.close();
+                        this.app.game.emote('midnightfirework');
+                    };
+                    const tile = button('', launch);
+                    tile.className = 'ps-title-tile';
+                    tile.setAttribute('aria-label', 'Launch ' + reward.label);
+                    tile.append(this.rewardArtwork(reward, 'ps-emote'), node('span', '', reward.label));
+                    ownedPage.append(tile);
+                    text.append(button('Launch a rocket', launch));
+                }
+                row.append(this.rewardArtwork(reward,'ps-emote'),text);
+                if (reward.id === firstSnow || reward.id === midnightFirework) seasonal.append(row);
+                else (reward.source === 'event' ? eventPage : ownedPage).append(row);
             }
             ownedPage.append(node('p','ps-footnote','Unlocked emotes are in your emote menu.'));
             eventPage.append(node('p','ps-footnote','Permanent unlocks stay with your wallet, across all your avatars.'));

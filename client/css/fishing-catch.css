@@ -1,0 +1,73 @@
+/* A brief catch reveal using the game's panel frame, fonts and real fish sprites. */
+.fishing-catch { --fc-accent:#e4d0b6; --fc-water:#344347; --fc-surface:#342433; --fc-ink:#291d29; --fc-reveal:650ms; --fc-impact:370ms; --fc-size:1; position:fixed; left:50%; top:43%; width:164px; z-index:1250; transform:translate(-50%,-50%); pointer-events:none; color:#f4dfbc; font:11px/1.4 GraphicPixel,sans-serif; text-align:center; perspective:900px; }
+.fishing-catch[hidden],.fishing-catch [hidden] { display:none !important; }
+.fishing-catch * { box-sizing:border-box; }
+.fc-uncommon { --fc-accent:#b9e794; --fc-water:#375638; --fc-surface:#26382a; --fc-glow:#7bb54ca3; --fc-wash-width:560px; --fc-wash-height:500px; }
+.fc-rare { --fc-accent:#7cdbff; --fc-water:#205575; --fc-surface:#1d3249; --fc-glow:#2cafffc7; --fc-wash-width:650px; --fc-wash-height:580px; }
+.fc-epic { --fc-accent:#e5b4ff; --fc-water:#66377d; --fc-surface:#382344; --fc-glow:#ba53efdb; --fc-wash-width:750px; --fc-wash-height:660px; }
+.fc-legendary { --fc-accent:#ffe08a; --fc-water:#815b25; --fc-surface:#46331e; --fc-glow:#ffbc35ed; --fc-wash-width:850px; --fc-wash-height:740px; }
+.fc-card { position:relative; z-index:1; scale:var(--fc-size); animation:fc-arrive var(--fc-reveal) cubic-bezier(.16,1,.3,1) both; }
+.fc-turn { position:relative; display:grid; transform-style:preserve-3d; transform:rotateY(180deg); animation:fc-flip var(--fc-reveal) cubic-bezier(.22,.7,.2,1) both; }
+.fc-face { grid-area:1/1; border:6px solid transparent; border-image:url('../img/common/panel.png') 12 fill / 6px / 0 stretch; padding:8px 9px; backface-visibility:hidden; image-rendering:pixelated; box-shadow:0 12px 28px #100c1480; }
+.fc-front { transform:rotateY(180deg); border-image-source:url('../img/common/panel.png'); border-image-slice:12; background:var(--fc-surface) padding-box; }
+.fc-rare .fc-front,.fc-epic .fc-front,.fc-legendary .fc-front { outline:2px solid var(--fc-accent); outline-offset:-5px; }
+.fc-back { display:grid; place-content:center; gap:24px; }
+.fc-hook { display:block; width:36px; height:46px; border:5px solid var(--fc-accent); border-top:0; border-radius:0 0 20px 20px; margin:auto; position:relative; }
+.fc-hook::before { content:''; position:absolute; right:-5px; top:-20px; height:24px; border-right:5px solid var(--fc-accent); }
+.fc-ripples { width:72px; height:12px; border:2px solid var(--fc-accent); border-radius:50%; }
+.fc-heading { display:flex; justify-content:space-between; align-items:center; gap:6px; min-height:25px; padding-bottom:6px; }
+.fc-result { font:20px/1 AdvoCut,GraphicPixel,sans-serif; color:#f4dfbc; }
+.fc-perfect .fc-result { color:#f6d57d; }
+.fc-rarity { color:var(--fc-ink); background:var(--fc-accent); padding:3px 5px; font-size:9px; text-transform:capitalize; }
+.fc-art { height:80px; position:relative; display:grid; place-items:center; background:var(--fc-water) url(../img/common/catch-pond.svg) center / cover no-repeat; overflow:hidden; margin:0 -2px; }
+.fc-art::after { content:''; position:absolute; inset:0; background:#fff2d5; opacity:0; animation:fc-flash 320ms var(--fc-impact) ease-out both; }
+.fc-sprite { position:relative; display:block; width:64px; height:64px; z-index:1; image-rendering:pixelated; filter:drop-shadow(0 -1px 0 #c6ffedb3) drop-shadow(1px 2px 0 #132333bf); animation:fc-specimen 600ms var(--fc-impact) cubic-bezier(.16,1,.3,1) both; }
+.fc-shadow { position:absolute; bottom:9px; width:52px; height:6px; background:#17121c66; border-radius:50%; }
+/* A single wake at the existing reveal beat, behind the sprite. */
+.fc-shadow::after {
+    content:""; position:absolute; inset:-2px -4px; opacity:0;
+    background:linear-gradient(#ccffec 0 0) center top / 60% 20%,
+               linear-gradient(#ccffec 0 0) center bottom / 60% 20%,
+               linear-gradient(90deg,#ccffec 14%,transparent 14% 86%,#ccffec 86%) center / 92% 60%;
+    background-repeat:no-repeat;
+}
+.fishing-catch:not(.fc-quiet) .fc-shadow::after { animation:fc-wake 650ms steps(7) var(--fc-impact); }
+.fishing-catch:not(.fc-quiet) .fc-xp { transform-origin:right; animation:fc-payout 350ms ease-out calc(var(--fc-impact) + 230ms); }
+@keyframes fc-wake {
+    from { opacity:.9; transform:scale(.5,.6); }
+    to { opacity:0; transform:scale(1.65,1.4); }
+}
+@keyframes fc-payout {
+    35% { color:#fff9db; transform:scale(1.11,.94); }
+    65% { transform:scale(.98,1.05); }
+}
+.fc-art-status { background:#122034; padding:2px; position:absolute; inset:auto 5px 10px; font-size:10px; color:var(--fc-accent); }
+.fc-name { font:22px/1.08 AdvoCut,GraphicPixel,sans-serif; margin:10px 0 8px; overflow-wrap:anywhere; color:var(--fc-accent); }
+.fc-rewards { display:flex; justify-content:space-between; align-items:center; gap:8px; border-block:1px solid #9a6c545c; padding:7px 0; font-size:11px; }
+.fc-xp { color:var(--fc-accent); font-variant-numeric:tabular-nums; }
+.fc-quantity { color:#e4d0b6; font-variant-numeric:tabular-nums; }
+.fc-effects { position:absolute; inset:0; pointer-events:none; }
+.fc-wash { position:absolute; left:50%; top:40%; width:var(--fc-wash-width); height:var(--fc-wash-height); background:radial-gradient(ellipse,var(--fc-glow) 8%,transparent 66%),radial-gradient(ellipse,#130e1bcc 12%,#130e1b99 42%,transparent 70%); opacity:0; transform:translate(-50%,-50%); animation:fc-wash 1900ms var(--fc-impact) ease-out both; }
+.fc-ring { position:absolute; left:50%; top:40%; width:180px; height:180px; border:4px solid var(--fc-accent); border-radius:50%; opacity:0; animation:fc-ring 850ms var(--fc-impact) cubic-bezier(.16,1,.3,1) both; }
+.fc-rays { position:absolute; left:50%; top:40%; }
+.fc-ray { position:absolute; left:-18px; bottom:0; width:36px; height:260px; background:linear-gradient(to top,transparent,var(--fc-accent)); clip-path:polygon(45% 0,55% 0,100% 100%,0 100%); transform-origin:50% 100%; opacity:0; animation:fc-ray 1200ms var(--fc-impact) ease-out both; }
+.fc-legendary .fc-ray { height:350px; width:48px; left:-24px; }
+.fc-sparks { position:absolute; left:50%; top:35%; z-index:2; }
+.fc-spark { position:absolute; width:4px; height:4px; background:var(--fc-accent); opacity:0; animation:fc-spark 900ms var(--fc-delay) ease-out both; }
+.fc-spark:nth-child(3n) { width:6px; height:6px; background:#fff0d7; }
+.fc-spark:nth-child(4n) { width:3px; height:3px; }
+.fc-leaving .fc-card { animation:fc-depart 220ms ease-in both; }
+.fc-quiet .fc-card,.fc-quiet .fc-turn,.fc-quiet .fc-sprite,.fc-quiet .fc-art::after { animation:none; }
+.fc-quiet .fc-effects { display:none; }
+@keyframes fc-arrive { 0% { opacity:0; transform:translateY(34px) rotate(-9deg) scale(.65); } 26% { opacity:1; transform:translateY(-8px) rotate(-4deg) scale(.92); } 48% { transform:translateY(-8px) rotate(4deg) scale(.88); } 68% { transform:translateY(2px) rotate(-2deg) scale(1.12); } 84% { transform:translateY(-2px) rotate(1deg) scale(.98); } 100% { opacity:1; transform:none; } }
+@keyframes fc-flip { 0%,24% { transform:rotateY(-12deg); } 44% { transform:rotateY(22deg); } 72% { transform:rotateY(195deg); } 100% { transform:rotateY(180deg); } }
+@keyframes fc-specimen { 0% { transform:translateY(12px) scale(.6); } 45% { transform:translateY(-7px) scale(1.13); } 75% { transform:translateY(2px) scale(.97); } 100% { transform:none; } }
+@keyframes fc-flash { 0% { opacity:.45; } 100% { opacity:0; } }
+@keyframes fc-spark { 0% { opacity:0; transform:translate(0,0) scale(1.6); } 12% { opacity:1; } 100% { opacity:0; transform:translate(var(--fc-x),var(--fc-y)) scale(.2); } }
+@keyframes fc-wash { 0% { opacity:0; transform:translate(-50%,-50%) scale(.45); } 14% { opacity:1; transform:translate(-50%,-50%) scale(1.12); } 55% { opacity:.7; } 100% { opacity:0; transform:translate(-50%,-50%) scale(1.2); } }
+@keyframes fc-ring { 0% { opacity:.9; transform:translate(-50%,-50%) scale(.6); } 100% { opacity:0; transform:translate(-50%,-50%) scale(2.7); } }
+@keyframes fc-ray { 0% { opacity:0; transform:rotate(var(--fc-angle)) scaleY(.45); } 12% { opacity:.55; transform:rotate(var(--fc-angle)) scaleY(1); } 100% { opacity:0; transform:rotate(calc(var(--fc-angle) + 12deg)) scaleY(1.2); } }
+@keyframes fc-depart { to { opacity:0; transform:translateY(-12px) scale(.94); } }
+@media (max-width:760px),(max-height:540px) { .fishing-catch { width:144px; } .fc-art { height:64px; } .fc-sprite { width:56px; height:56px; } .fc-name { margin:8px 0; font-size:20px; } .fc-face { padding:6px 8px; } .fc-result { font-size:18px; } .fc-rarity { font-size:8px; padding:3px 4px; } }
+@media (max-width:420px) { .fishing-catch { width:136px; } .fc-name { font-size:19px; } }
+@media (prefers-reduced-motion:reduce) { .fishing-catch *,.fishing-catch *::after { animation:none !important; } .fc-sparks { display:none; } }

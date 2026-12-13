@@ -7,7 +7,8 @@ function fixture() {
     let MapTransition;
     const maps = [], storages = [], order = [];
     const nextClient = () => ({disable: jest.fn()});
-    const game = {sessionId: 'old', client: nextClient(), renderer: {upscaledRendering: true, whenTilesetReady: jest.fn().mockResolvedValue()},
+    const game = {sessionId: 'old', client: nextClient(), renderer: {upscaledRendering: true,
+        whenTilesetReady: jest.fn().mockResolvedValue(), whenNextFrameDrawn: jest.fn().mockResolvedValue()},
         app: {setMapTransition: jest.fn(), showMapTransitionFailure: jest.fn()},
         pauseForMapTransition: jest.fn(), tick: jest.fn(), initAchievements: jest.fn(),
         resetForMapTransition: jest.fn((map, storage) => {
@@ -26,7 +27,7 @@ function fixture() {
                 this.sessionId = sessionId; this.data = {mapId: 'destination'};
                 this.loadData = (...args) => {order.push('session'); return storageLoad(...args);}; storages.push(this);
             });
-        }, setTimeout, clearTimeout, URL, console: {error: jest.fn()},
+        }, setTimeout, clearTimeout, URL, performance, console: {error: jest.fn(), debug: jest.fn()},
     });
     const transition = game.mapTransition = new MapTransition(game, {http, history,
         location: {href: 'https://game.test/?sessionId=old&test=1#hud'}});
@@ -67,6 +68,32 @@ test('a failed map download leaves the old session intact and explicit retry res
     await turn();
     f.transition.complete();
     expect(await retry).toBe(true);
+});
+
+test('a fast map waits for black before adoption and for a drawn destination frame before revealing', async () => {
+    const {game, transition, maps} = fixture();
+    let cover, draw, reveal;
+    game.app.setMapTransition.mockImplementation(active => new Promise(resolve => {
+        if (active) cover = resolve;
+        else reveal = resolve;
+    }));
+    game.renderer.whenNextFrameDrawn.mockReturnValue(new Promise(resolve => {draw = resolve;}));
+    const trip = transition.start({map: 'destination'});
+    maps[0].resolve();
+    await turn();
+    expect(game.resetForMapTransition).not.toHaveBeenCalled();
+    cover();
+    await turn();
+    expect(game.connect).toHaveBeenCalledTimes(1);
+    transition.complete();
+    expect(game.tick).toHaveBeenCalledTimes(1);
+    expect(game.app.setMapTransition).not.toHaveBeenCalledWith(false);
+    draw();
+    await turn();
+    expect(game.app.setMapTransition).toHaveBeenLastCalledWith(false);
+    expect(transition.start({map: 'again'})).toBe(trip);
+    reveal();
+    expect(await trip).toBe(true);
 });
 
 test('a lost session response rotates its possibly consumed ticket using the still-live original session', async () => {
@@ -140,4 +167,27 @@ test('an expired source session offers character recovery without an endless ret
     expect(await pending).toBe(false);
     expect(f.game.app.showMapTransitionFailure).toHaveBeenCalledWith(null, expect.stringContaining('expired'));
     expect(f.history.replaceState).not.toHaveBeenCalled();
+});
+
+test.each([false, true])('travel claims the in-flight map and falls back on failure: %s', async fails => {
+    const f = fixture();
+    const prepared = {mapId: 'destination', ready: jest.fn()};
+    f.game.map = {assetPreloader: {take: jest.fn(() => prepared)}};
+    const pending = f.transition.start({map: 'destination'});
+    expect(f.game.map.assetPreloader.take).toHaveBeenCalledWith('destination');
+    expect(f.maps).toHaveLength(0);
+    expect(f.http.post).not.toHaveBeenCalled();
+    const [resolve, reject] = prepared.ready.mock.calls[0];
+    if (fails) {
+        reject(new Error('offline'));
+        await turn();
+        expect(f.http.post).not.toHaveBeenCalled();
+        f.maps[0].resolve();
+    } else {
+        resolve();
+    }
+    await turn();
+    expect(f.game.resetForMapTransition.mock.calls[0][0]).toBe(fails ? f.maps[0] : prepared);
+    f.transition.complete();
+    expect(await pending).toBe(true);
 });

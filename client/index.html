@@ -40,17 +40,32 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
         <meta property="og:site_name" content="LooperLands">
         <meta property="og:description" content="Play LooperLands, an HTML5 massively multiplayer game demo powered by Loopring!">
         <link rel="stylesheet" href="css/main.css" type="text/css">
+        <link rel="stylesheet" href="css/game-panel.css">
+        <link rel="stylesheet" href="css/christmas-postcards.css">
         <link rel="stylesheet" href="css/social-chat.css" type="text/css">
         <link rel="stylesheet" href="css/player-name.css" type="text/css">
         <link rel="stylesheet" href="css/quest-celebration.css" type="text/css">
         <link rel="stylesheet" href="css/progression-cards.css" type="text/css">
+        <link rel="stylesheet" href="css/fishing-catch.css" type="text/css">
         <link rel="stylesheet" href="css/event-board.css" type="text/css">
         <link rel="stylesheet" href="css/points-store.css" type="text/css">
         <link rel="stylesheet" href="css/field-guide.css" type="text/css">
+        <link rel="stylesheet" href="css/beachwaves.css" type="text/css">
+        <link rel="stylesheet" href="css/turtlesurfer.css" type="text/css">
+        <link rel="stylesheet" href="css/ufochase.css" type="text/css">
+        <link rel="stylesheet" href="css/pinball.css" type="text/css">
+        <link rel="stylesheet" href="css/midway.css" type="text/css">
+        <link rel="stylesheet" href="css/music-feedback.css" type="text/css">
+        <link rel="stylesheet" href="css/nexus-piano.css" type="text/css">
+        <link rel="stylesheet" href="css/taiko-band.css" type="text/css">
+        <link rel="stylesheet" href="css/penguin-crossing.css" type="text/css">
         <link rel="stylesheet" href="css/achievements.css" type="text/css">
 		<link rel="stylesheet" href="css/dialogue.css" type="text/css">
         <link rel="stylesheet" href="css/death.css" type="text/css">
 		<link rel="stylesheet" href="css/selection-popup.css" type="text/css">
+        <link rel="stylesheet" href="css/field-panels.css">
+        <link rel="stylesheet" href="css/field-inventory.css">
+        <link rel="stylesheet" href="css/field-hud.css">
         <script src="js/lib/modernizr.js" type="text/javascript"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/2.0.1/socket.io.js"></script>
 		<script src="https://unpkg.com/gsap@3.12.5/dist/gsap.min.js"></script> <!--GSAP Animation Tool-->
@@ -62,6 +77,9 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 		<script src="js/gamepad.js"></script>
 		<script src="js/touchListener.js"></script>
 		<script src="https://cdn.jsdelivr.net/npm/console-ban@5.0.0/dist/console-ban.min.js"></script>
+		<link rel="stylesheet" href="css/minigame-highscores.css">
+		<script src="js/minigame-highscores.js"></script>
+        <script src="js/minigame-record.js"></script>
 		<script src="js/minigame.js"></script>
 		<script src="js/dynamicnft.js"></script>
 		<script src="js/pathfinder.js"></script>
@@ -177,166 +195,115 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
         </article>
 		<div id="container" class="pixel-corners">
 		    <div id="canvasborder">
-		        <article id="instructions" class="panel">
-					<div class="panelTitle pixel-corners-xs">Instructions</div>
-					<div class="panelContent">
-						<br>
-						<button id="keyboardCommandsButton" class="panelBorder">Keyboard Commands</button>
-						<button id="gamepadCommandsButton" class="panelBorder">Gamepad Commands</button>
-						<ul>
-							<li>Left click or tap to move, attack and pick up items.</li>
-							<li>WASD, arrow keys, and game controllers work too.</li>
-							<li>Your character is automatically saved as you play.</li>
-							<li>Progress on premium avatars is transferable with the NFT.</li>
-							<li>Free-To-Play assets don't retain progress, but can enjoy the full game experience.</li>
-							<li>Please Visit <a href="https://looperlands.io/shop" target="_blank">https://looperlands.io/shop</a> to purchase a premium avatar.</li>
-							<li>Click button at the bottom right and then "Instructions" to view this information again.</li>
-						</ul>
-						<span id="close-instructions" class="close" onclick="(e) => { e.stopImmediatePropagation(); e.preventDefault(); return false}"></span>
-					</div>
-		        </article>
-				<article id="inventory" class="panel">
-					<div class="panelTitle pixel-corners-xs">Inventory</div>
-					<div class="panelContent">
-						<div id="inventorycontent">
-							Your inventory is empty.
-						</div>
-						<span id="close-inventory" class="close" onclick="(e) => { e.stopImmediatePropagation(); e.preventDefault(); return false}"></span>
+		        <article id="instructions" class="panel field-window clickable" role="dialog" aria-labelledby="controls-title">
+					<header class="field-heading">
+						<h1 id="controls-title" class="panelTitle pixel-corners-xs">Instructions &amp; Controls</h1>
+						<button class="close" type="button" aria-label="Close controls">×</button>
+					</header>
+					<div class="panelContent" tabindex="0" role="region" aria-label="Controls guide">
+						<p>Left-click or tap to move, attack or pick up items. You can also move with WASD, the arrow keys or the left stick.</p>
+						<p>Premium avatars save automatically. Their progress transfers with the NFT. Free avatars can play the full game, but progress resets between sessions. <a href="https://looperlands.io/shop" target="_blank" rel="noopener">View premium avatars</a></p>
+						<p>To open this guide again, choose <strong>Menu</strong> in the bottom right, then <strong>Controls</strong>.</p>
+						<table>
+							<thead>
+								<tr><th scope="col">Action</th><th scope="col">Keyboard</th><th scope="col">Controller</th></tr>
+							</thead>
+							<tbody>
+								<tr class="controls-section"><th scope="rowgroup" colspan="3">Menus</th></tr>
+								<tr><th scope="row">Open menu</th><td>Esc</td><td>Start</td></tr>
+								<tr><th scope="row">Browse menus</th><td>Arrow keys</td><td>D-pad or left stick</td></tr>
+								<tr><th scope="row">Next / previous</th><td>Tab / Shift + Tab</td><td>RB / LB</td></tr>
+								<tr><th scope="row">Select</th><td>Enter or Space</td><td>A</td></tr>
+								<tr><th scope="row">Back</th><td>Esc</td><td>B</td></tr>
+								<tr><th scope="row">Return to play from the HUD</th><td>WASD</td><td>Start</td></tr>
+							</tbody>
+							<tbody>
+								<tr class="controls-section"><th scope="rowgroup" colspan="3">Movement and combat</th></tr>
+								<tr><th scope="row">Move up / down</th><td>W / S or ↑ / ↓</td><td>Left stick ↑ / ↓</td></tr>
+								<tr><th scope="row">Move left / right</th><td>A / D or ← / →</td><td>Left stick ← / →</td></tr>
+								<tr><th scope="row">Interact</th><td>E</td><td>Press left stick</td></tr>
+								<tr><th scope="row">Engage highlighted target</th><td>Space</td><td>A</td></tr>
+								<tr><th scope="row">Highlight closest target</th><td>T</td><td>LT</td></tr>
+								<tr><th scope="row">Highlight next target</th><td>Tab</td><td>RT</td></tr>
+								<tr><th scope="row">Previous weapon</th><td>Comma ( , )</td><td>RB</td></tr>
+								<tr><th scope="row">Next weapon</th><td>Period ( . )</td><td>LB</td></tr>
+							</tbody>
+							<tbody>
+								<tr class="controls-section"><th scope="rowgroup" colspan="3">Quick slots</th></tr>
+								<tr><th scope="row">Use slot 1</th><td>1</td><td>D-pad up</td></tr>
+								<tr><th scope="row">Use slot 2</th><td>2</td><td>D-pad down</td></tr>
+								<tr><th scope="row">Use slot 3</th><td>3</td><td>D-pad left</td></tr>
+								<tr><th scope="row">Use slot 4</th><td>4</td><td>D-pad right</td></tr>
+								<tr><th scope="row">Assign selected item</th><td>Q or 1 to 4</td><td>X</td></tr>
+							</tbody>
+							<tbody>
+								<tr class="controls-section"><th scope="rowgroup" colspan="3">Game shortcuts</th></tr>
+								<tr><th scope="row">Character info</th><td>B</td><td>B</td></tr>
+								<tr><th scope="row">Weapon info</th><td>V</td><td>X</td></tr>
+								<tr><th scope="row">Inventory</th><td>Z</td><td>Y</td></tr>
+								<tr><th scope="row">Journal and quests</th><td>X</td><td>Back</td></tr>
+								<tr><th scope="row">Field Guide</th><td>J</td><td>Journal → Field Guide</td></tr>
+								<tr><th scope="row">Map</th><td>M</td><td>Press right stick</td></tr>
+								<tr><th scope="row">Chat</th><td>Enter</td><td>Menu → Chat</td></tr>
+								<tr><th scope="row">Settings</th><td>C</td><td>Menu → Settings</td></tr>
+								<tr><th scope="row">Show names</th><td>Hold Ctrl</td><td>—</td></tr>
+							</tbody>
+						</table>
+						<p>In Inventory, drag a consumable onto a quick slot or select the item and choose a slot. Use the number keys or D-pad while playing to use that item.</p>
 					</div>
 				</article>
-				<article id="miniMap">
-					<div class="panelContent">
-						<img src="" alt="Mini Map">
+				<article id="inventory" class="panel clickable" role="dialog" aria-labelledby="inventory-title">
+					<div class="field-heading">
+						<h1 id="inventory-title">Inventory</h1>
+						<button type="button" class="close" id="close-inventory" aria-label="Close inventory">×</button>
+					</div>
+					<div id="inventorycontent"></div>
+				</article>
+				<article id="miniMap" class="panel field-window clickable" role="dialog" aria-labelledby="miniMap-title">
+					<header class="field-heading">
+						<h1 id="miniMap-title" class="panelTitle pixel-corners-xs">Area Map</h1>
+						<button class="close" type="button" aria-label="Close map">×</button>
+					</header>
+					<div class="panelContent" tabindex="0" role="region" aria-label="Area map">
+						<img alt="Area map">
 						<div class="playerDot" id="playerDot">
 							<span class="playerLabel">You</span>
 						</div>
+						<p role="status" hidden>No map available for this area.</p>
 					</div>
 				</article>
-				</article>
-				<article id="keyboardCommands" class="panel">
-					<div class="panelTitle pixel-corners-xs">Keyboard Commands</div>
-					<div class="panelContent">
-						<div class="section">
-							<h2>Movement</h2>
-							<ul>
-								<li><span>W or &uarr;</span>: Move Up</li>
-								<li><span>A or &larr;</span>: Move Left</li>
-								<li><span>S or &darr;</span>: Move Down</li>
-								<li><span>D or &rarr;</span>: Move Right</li>
-							</ul>
-						</div>
-					
-						<div class="section">
-							<h2>Weapon Control</h2>
-							<ul>
-								<li><span>Comma (',')</span>: Switch to the Previous Weapon</li>
-								<li><span>Period ('.')</span>: Switch to the Next Weapon</li>
-							</ul>
-						</div>
-					
-						<div class="section">
-							<h2>Targeting and Combat</h2>
-							<ul>
-								<li><span>Tab</span>: Highlight the Next Target</li>
-								<li><span>Space</span>: Engage or Attack the Highlighted Target</li>
-								<li><span>T</span>: Highlight the Closest Target</li>
-							</ul>
-						</div>
-					
-						<div class="section">
-							<h2>Game Functions</h2>
-							<ul>
-								<li><span>Z</span>: Toggle Inventory</li>
-								<li><span>X</span>: Journal and quest log</li>
-                                <li><span>J</span>: Journal Field Guide</li>
-								<li><span>C</span>: Toggle Settings</li>
-								<li><span>V</span>: Toggle Weapon Information</li>
-								<li><span>B</span>: Toggle Avatar Information</li>
-								<li><span>CTRL</span>: Temporary Show Names</li>
-								<li><span>ENTER</span>: Chat</li>
-								<li><span>M</span>Mini map</li>
-								<li><span>E</span>Interact</li>
-							</ul>
-						</div>
-					
-						<div class="section">
-							<h2>Quick Actions</h2>
-							<ul>
-								<li><span>1</span>: Use Item in Slot 1</li>
-								<li><span>2</span>: Use Item in Slot 2</li>
-								<li><span>3</span>: Use Item in Slot 3</li>
-								<li><span>4</span>: Use Item in Slot 4</li>
-							</ul>
-						</div>
-						<span id="close-instructions" class="close" onclick="(e) => { e.stopImmediatePropagation(); e.preventDefault(); return false}"></span>
-					</div>
-				</article>
-				<article id="gamepadCommands" class="panel">
-					<div class="panelTitle pixel-corners-xs">Gamepad Commands</div>
-					<div class="panelContent">
-						<div class="section">
-							<h2>Movement</h2>
-							<ul>
-								<li><span>Left Stick Up</span>: Move Up</li>
-								<li><span>Left Stick Down</span>: Move Down</li>
-								<li><span>Left Stick Left</span>: Move Left</li>
-								<li><span>Left Stick Right</span>: Move Right</li>
-							</ul>
-						</div>
-						<div class="section">
-							<h2>Quick Actions</h2>
-							<ul>
-								<li><span>D-Pad Up</span>: Use Item in Slot 1</li>
-								<li><span>D-Pad Down</span>: Use Item in Slot 2</li>
-								<li><span>D-Pad Left</span>: Use Item in Slot 3</li>
-								<li><span>D-Pad Right</span>: Use Item in Slot 4</li>
-							</ul>
-						</div>						
-						<div class="section">
-							<h2>Button Controls</h2>
-							<ul>
-								<li><span>A</span>: Engage/Attack</li>
-								<li><span>B</span>: Toggle Weapon Info</li>
-								<li><span>X</span>: Toggle Avatar Info</li>
-								<li><span>Y</span>: Toggle Inventory</li>
-								<li><span>LB</span>: Next Weapon</li>
-								<li><span>RB</span>: Previous Weapon</li>
-								<li><span>LT</span>: Highlight Closest Target</li>
-								<li><span>RT</span>: Cycle Target</li>
-								<li><span>Back</span>: Toggle Quests</li>
-								<li><span>Start</span>: Toggle Settings</li>
-								<li><span>Right stick button</span>: Toggle Mini Map</li>
-								<li><span>Left stick button</span>: Interact</li>
-							</ul>
-						</div>
-						<span id="close-instructions" class="close" onclick="(e) => { e.stopImmediatePropagation(); e.preventDefault(); return false}"></span>
-					</div>
-				</article>
-				<article id="announcement" class="panel">
-					<div class="panelTitle pixel-corners-xs" style="margin: 0 auto; width:250px;">Announcement</div>
-					<div class="panelContent">
+				<article id="announcement" class="panel field-window clickable" role="dialog" aria-labelledby="announcement-title">
+					<header class="field-heading">
+						<h1 id="announcement-title" class="panelTitle pixel-corners-xs">Announcement</h1>
+						<button class="close" type="button" aria-label="Close announcement">×</button>
+					</header>
+					<div class="panelContent" tabindex="0">
 						<div id="announcementContent"></div>
-						<span id="close-instructions" class="close" onclick="(e) => { e.stopImmediatePropagation(); e.preventDefault(); return false}"></span>
 					</div>
 				</article>
-				<article id="playerClassSelection" class="panel">
-					<div class="panelTitle pixel-corners-xs" style="margin: 0 auto; width:250px;">Class Selection</div>
+				<article id="playerClassSelection" class="panel field-window clickable" role="dialog" aria-labelledby="playerClassSelection-title">
+					<header class="field-heading">
+						<h1 id="playerClassSelection-title" class="panelTitle pixel-corners-xs">Class Selection</h1>
+						<button class="close" type="button" aria-label="Close class selection">×</button>
+					</header>
 					<div class="panelContent">
 						<div id="class-containers"></div>
 						<div class="navigation-buttons">
-							<button id="prevClass" class="panelBorder">Previous Class</button>
-							<button id="nextClass" class="panelBorder">Next Class</button>
+							<button id="prevClass">Previous Class</button>
+							<button id="nextClass">Next Class</button>
 						</div>
-						<span id="close-instructions" class="close" onclick="(e) => { e.stopImmediatePropagation(); e.preventDefault(); return false}"></span>
 					</div>
 				</article>										
-				<article id="settings" class="panel">
-					<div class="panelTitle pixel-corners-xs" style="margin: 0 auto; width:250px;">Game Settings</div>
+				<article id="settings" class="panel field-window clickable" role="dialog" aria-labelledby="settings-title">
+					<header class="field-heading">
+						<h1 id="settings-title" class="panelTitle pixel-corners-xs">Game Settings</h1>
+						<button class="close" type="button" aria-label="Close settings">×</button>
+					</header>
 					<div class="settings-tabs" role="tablist" aria-label="Settings sections">
-						<button type="button" class="panelBorder" role="tab" id="settings-tab-combat" data-settings-tab="combat" aria-controls="settings-panel-combat" aria-selected="true" tabindex="0">Combat</button>
-						<button type="button" class="panelBorder" role="tab" id="settings-tab-display" data-settings-tab="display" aria-controls="settings-panel-display" aria-selected="false" tabindex="-1">Display</button>
-						<button type="button" class="panelBorder" role="tab" id="settings-tab-interface" data-settings-tab="interface" aria-controls="settings-panel-interface" aria-selected="false" tabindex="-1">Interface</button>
-						<button type="button" class="panelBorder" role="tab" id="settings-tab-audio" data-settings-tab="audio" aria-controls="settings-panel-audio" aria-selected="false" tabindex="-1">Audio</button>
+						<button type="button" role="tab" id="settings-tab-combat" data-settings-tab="combat" aria-controls="settings-panel-combat" aria-selected="true" tabindex="0">Combat</button>
+						<button type="button" role="tab" id="settings-tab-display" data-settings-tab="display" aria-controls="settings-panel-display" aria-selected="false" tabindex="-1">Display</button>
+						<button type="button" role="tab" id="settings-tab-interface" data-settings-tab="interface" aria-controls="settings-panel-interface" aria-selected="false" tabindex="-1">Interface</button>
+						<button type="button" role="tab" id="settings-tab-audio" data-settings-tab="audio" aria-controls="settings-panel-audio" aria-selected="false" tabindex="-1">Audio</button>
 					</div>
 					<form id="settingsForm">
 						<div class="settings-options">
@@ -345,54 +312,53 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 								<ul class="settings-list">
 									<li>
 										<input type="checkbox" id="mobHealthBarsEnabled" name="mobHealthBarsEnabled" value="true">
-										<label for="mobHealthBarsEnabled">Mob Health Bars</label>
+										<label for="mobHealthBarsEnabled">Mob health bars</label>
 									</li>
 									<li>
 										<input type="checkbox" id="hitTargetIndicatorEnabled" name="hitTargetIndicatorEnabled" value="true">
-										<label for="hitTargetIndicatorEnabled">Hit Target Indicator</label>
+										<label for="hitTargetIndicatorEnabled">Hit target indicator</label>
 									</li>
 									<li>
 										<input type="checkbox" id="highlightTargetTiles" name="highlightTargetTiles" value="true">
-										<label for="highlightTargetTiles">Highlight Target Tiles</label>
+										<label for="highlightTargetTiles">Highlight target tiles</label>
 									</li>
 									<li>
 										<input type="checkbox" id="damageNumbersEnabled" name="damageNumbersEnabled" value="true">
-										<label for="damageNumbersEnabled">Damage &amp; Healing Numbers</label>
+										<label for="damageNumbersEnabled">Damage and healing numbers</label>
 									</li>
 									<li>
 										<input type="checkbox" id="experiencePopupsEnabled" name="experiencePopupsEnabled" value="true">
-										<label for="experiencePopupsEnabled">XP Popups</label>
+										<label for="experiencePopupsEnabled">XP popups</label>
 									</li>
 									<li>
 										<input type="checkbox" id="comboMessagesEnabled" name="comboMessagesEnabled" value="true">
-										<label for="comboMessagesEnabled">Combo &amp; Counter Messages</label>
+										<label for="comboMessagesEnabled">Combo and counter messages</label>
 									</li>
 									<li>
 										<input type="checkbox" id="comboPraiseEnabled" name="comboPraiseEnabled" value="true">
-										<label for="comboPraiseEnabled">Combo Praise (Awesome, etc.)</label>
+										<label for="comboPraiseEnabled">Combo praise (Awesome, etc.)</label>
 									</li>
 									<li>
 										<input type="checkbox" id="combatEffectsEnabled" name="combatEffectsEnabled" value="true">
-										<label for="combatEffectsEnabled">Combat &amp; Tool Impact Effects</label>
+										<label for="combatEffectsEnabled">Combat and tool impact effects</label>
 									</li>
 									<li>
 										<input type="checkbox" id="cameraShakeEnabled" name="cameraShakeEnabled" value="true">
-										<label for="cameraShakeEnabled">Camera Shake (Kills, Crits &amp; Counters)</label>
+										<label for="cameraShakeEnabled">Camera shake</label>
 									</li>
 								</ul>
                                 <div class="hit-feel-settings">
                                     <h2>Extra effects</h2>
-                                    <p class="settings-hint">Subtle hit feedback is part of combat. Customize the stronger effects below.</p>
                                     <ul class="settings-list">
-                                        <li><input type="checkbox" id="finisherShatterEnabled" name="finisherShatterEnabled"><label for="finisherShatterEnabled">Finisher Shatter</label></li>
-                                        <li><input type="checkbox" id="intenseCombatEffectsEnabled" name="intenseCombatEffectsEnabled"><label for="intenseCombatEffectsEnabled">Arcade Intensity</label></li>
+                                        <li><input type="checkbox" id="finisherShatterEnabled" name="finisherShatterEnabled"><label for="finisherShatterEnabled">Finisher shatter</label></li>
+                                        <li><input type="checkbox" id="intenseCombatEffectsEnabled" name="intenseCombatEffectsEnabled"><label for="intenseCombatEffectsEnabled">Arcade intensity</label></li>
                                     </ul>
-                                    <p class="settings-hint">Opt in to stronger recoil, longer hit-stop, more sparks and bigger finisher bursts. Your effects and reduced-motion preferences still apply.</p>
+                                    <p class="settings-hint">Basic hit feedback stays on. Arcade intensity adds recoil, a longer hit-stop, more sparks and bigger finisher bursts. Your effects and reduced motion settings still apply.</p>
                                 </div>
 							</section>
 							<section class="settings-panel" role="tabpanel" id="settings-panel-display" data-settings-panel="display" aria-labelledby="settings-tab-display" tabindex="0" hidden>
 								<h2>Display &amp; performance</h2>
-								<p class="settings-hint">Disable centered camera and/or animated tiles for performance.</p>
+								<p class="settings-hint">If play feels slow, try turning off camera centering or animated tiles.</p>
 								<ul class="settings-list">
 									<li>
 										<input type="checkbox" id="fullscreen" name="fullscreen" value="true">
@@ -400,57 +366,75 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 									</li>
 									<li>
 										<input type="checkbox" id="centeredCamera" name="centeredCamera" value="true">
-										<label for="centeredCamera">Centered Camera</label>
+										<label for="centeredCamera">Centered camera</label>
 									</li>
 									<li>
 										<input type="checkbox" id="animatedTiles" name="animatedTiles" value="true">
-										<label for="animatedTiles">Animated Tiles</label>
+										<label for="animatedTiles">Animated tiles</label>
 									</li>
 									<li>
 										<input type="checkbox" id="cursor" name="cursor" value="true">
-										<label for="cursor">Draw Cursor</label>
+										<label for="cursor">Draw game cursor</label>
 									</li>
 									<li>
 										<input type="checkbox" id="renderShadows" name="renderShadows" value="true">
-										<label for="renderShadows">Show Others' Shadows</label>
+										<label for="renderShadows">Other players’ shadows</label>
 									</li>
 									<li>
 										<input type="checkbox" id="renderPlayerShadow" name="renderPlayerShadow" value="true">
-										<label for="renderPlayerShadow">Show Player Shadow</label>
+										<label for="renderPlayerShadow">My shadow</label>
 									</li>
 									<li>
 										<input type="checkbox" id="enableDynamicLights" name="enableDynamicLights" value="true">
-										<label for="enableDynamicLights">Enable Dynamic Lights</label>
+										<label for="enableDynamicLights">Dynamic lights</label>
+									</li>
+									<li>
+                                        <input type="checkbox" id="enhancedLighting" name="enhancedLighting">
+                                        <label for="enhancedLighting">Enhanced lighting (WebGL2)</label>
+                                    </li>
+                                    <li>
+										<input type="checkbox" id="emissiveGlowEnabled" name="emissiveGlowEnabled" value="true">
+										<label for="emissiveGlowEnabled">Light-source glow</label>
 									</li>
 								</ul>
 							</section>
 							<section class="settings-panel" role="tabpanel" id="settings-panel-interface" data-settings-panel="interface" aria-labelledby="settings-tab-interface" tabindex="0" hidden>
+								<h2>Movement</h2>
+                                <div class="movement-speed-settings">
+                                    <label for="movementSpeedLimit">Maximum movement speed <output id="movementSpeedLimitValue" for="movementSpeedLimit">100%</output></label>
+                                    <input id="movementSpeedLimit" name="movementSpeedLimit" type="range" min="50" max="100" step="5" value="100" aria-describedby="movementSpeedLimitHint">
+                                    <p class="settings-hint" id="movementSpeedLimitHint">Lower this limit to slow down. At 100% you can move as fast as your level allows. Choose Save Settings to keep this limit in this browser.</p>
+                                </div>
 								<h2>Interface</h2>
                                 <div id="player-name-editor" role="group" aria-label="Display name">
                                     <label for="player-display-name">Display name</label>
                                     <div class="player-name-controls">
                                         <input id="player-display-name" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="player-name-status">
-                                        <button id="player-name-save" type="button" class="panelBorder">Save name</button>
+                                        <button id="player-name-save" type="button">Save name</button>
                                     </div>
                                     <p id="player-name-status" role="status" aria-live="polite"></p>
                                 </div>
 								<ul class="settings-list">
 									<li>
 										<input type="checkbox" id="renderMyText" name="renderMyText" value="true">
-										<label for="renderMyText">Show My Name/Info</label>
+										<label for="renderMyText">My name and info</label>
 									</li>
 									<li>
 										<input type="checkbox" id="renderText" name="renderText" value="true">
-										<label for="renderText">Show Others' Name/Combat Info</label>
+										<label for="renderText">Others’ names and combat info</label>
 									</li>
 									<li>
 										<input type="checkbox" id="effectTimersEnabled" name="effectTimersEnabled" value="true">
-										<label for="effectTimersEnabled">Effect Timers</label>
+										<label for="effectTimersEnabled">Effect timers</label>
 									</li>
+                                    <li>
+                                        <input type="checkbox" id="fishCatchCardsEnabled" name="fishCatchCardsEnabled" value="true">
+                                        <label for="fishCatchCardsEnabled">Fish catch cards</label>
+                                    </li>
 								</ul>
 								<div class="settings-tools">
-									<button id="toggleInstructionsButton" type="button" class="panelBorder">Instructions</button>
-									<button id="toggleMiniMapButton" type="button" class="panelBorder">Map</button>
+									<button id="toggleInstructionsButton" type="button">Controls</button>
+									<button id="toggleMiniMapButton" type="button">Map</button>
 								</div>
 							</section>
 							<section class="settings-panel" role="tabpanel" id="settings-panel-audio" data-settings-panel="audio" aria-labelledby="settings-tab-audio" tabindex="0" hidden>
@@ -458,27 +442,29 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 								<div class="audio-volumes">
 									<label for="musicVolume">Music <output id="musicVolumeValue" for="musicVolume">100%</output></label>
 									<input id="musicVolume" type="range" min="0" max="100" step="1" value="100">
-									<label for="soundVolume">Sound effects <output id="soundVolumeValue" for="soundVolume">100%</output></label>
+									<label for="pianoVolume">Piano &amp; band <output id="pianoVolumeValue" for="pianoVolume">100%</output></label>
+                                    <input id="pianoVolume" type="range" min="0" max="100" step="1" value="100">
+                                    <label for="soundVolume">Sound effects <output id="soundVolumeValue" for="soundVolume">100%</output></label>
 									<input id="soundVolume" type="range" min="0" max="100" step="1" value="100">
 									<label for="ambientVolume">Ambience <output id="ambientVolumeValue" for="ambientVolume">100%</output></label>
 									<input id="ambientVolume" type="range" min="0" max="100" step="1" value="100">
-									<p class="settings-hint">Changes are heard and saved immediately. Music also controls streams.</p>
+									<p class="settings-hint">Volume changes apply and save immediately. Music also controls streams.</p>
 								</div>
 								<ul class="settings-list">
 									<li>
 										<input type="checkbox" id="musicEnabled" name="musicEnabled" value="true">
-										<label for="musicEnabled">Game audio enabled</label>
+										<label for="musicEnabled">Game audio</label>
 									</li>
 									<li>
 										<input type="checkbox" id="streamMusicEnabled" name="streamMusicEnabled" value="true">
-										<label for="streamMusicEnabled">Stream music enabled</label>
+										<label for="streamMusicEnabled">Music streams</label>
 									</li>
 								</ul>
 							</section>
 						</div>
 						<div class="settings-actions">
-							<button type="submit" class="panelBorder">Save Settings</button>
-							<small class="settings-build">Build: <time id="settings-build-date">unavailable</time></small>
+							<button type="submit">Save Settings</button>
+							<small class="settings-build">Build <time id="settings-build-date">unavailable</time></small>
 						</div>
 					</form>
 				</article>
@@ -529,8 +515,35 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
     				<canvas id="background"></canvas>
     				<canvas id="entities"></canvas>
     				<canvas id="foreground" class="clickable"></canvas>
+                    <div id="christmas-postcard-shutter" aria-hidden="true">
+                        <i></i><i></i><i></i><i></i>
+                    </div>
     			</div>
-				<div id="time"></div>
+                <button id="christmas-postcard-button" type="button" aria-label="World camera"
+                    aria-haspopup="dialog" title="Take a world photo" hidden></button>
+                <div id="shadow-preview">
+                    <time id="time"></time>
+                    <div id="shadow-preview-clock" hidden>
+                        <label for="shadow-preview-time">Time of day</label>
+                        <input type="range" id="shadow-preview-time" min="0" max="1439" step="1">
+                        <button type="button" id="shadow-preview-live" disabled>Resume clock</button>
+                        <label for="shadow-preview-weather">Weather</label>
+                        <select id="shadow-preview-weather">
+                            <option value="">Default weather</option>
+                            <option value="clear">Clear</option>
+                            <option value="cloudy">Cloudy</option>
+                            <option value="fog">Fog</option>
+                            <option value="rain">Rain</option>
+                            <option value="storm">Thunderstorm</option>
+                            <option value="snow">Snow</option>
+                            <option value="blizzard">Blizzard</option>
+                            <option value="sunrays">Sunrays</option>
+                        </select>
+                    </div>
+                    <button type="button" id="renderer-preview" hidden title="Switch between enhanced lighting and Canvas">Renderer</button>
+                    <button type="button" id="moonwave-preview" hidden title="Cast a ripple of moonlight from your current position">Moonwave</button>
+                    <button type="button" id="shadow-proxy-toggle" hidden disabled>Loading shadow proxies…</button>
+                </div>
     			<div id="bubbles">
     			</div>
 			<div id="evolution-notification" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -557,54 +570,65 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 					</div>
 					<div id="bullseye">BULLSEYE</div>
 				</div>
-				<div id="minigameprompt" class="clickable"></div>
-    			<div id="bar-container" class="pixel-corners-bottom">
-					<div id="healthbar">
-					</div>
-                    <div id="hitpoints-trail" aria-hidden="true"></div>
-					<div id="hitpoints">
-					</div>
-					<div id="weapon"></div>
-					<div id="armor"></div>
+				<button type="button" id="minigameprompt" class="clickable" aria-keyshortcuts="E"><kbd aria-hidden="true">E</kbd></button>
+                <button type="button" class="clickable" id="turtle-surf-scores">Global highscores</button>
+                <div id="bar-container" class="clickable">
+                    <button id="vitals" type="button" data-action="character" title="Character (B)">
+                        <span id="healthbar" aria-hidden="true">
+                            <span id="hitpoints-trail"></span>
+                            <span id="hitpoints"></span>
+                        </span>
+                        <span id="health-amount"></span>
+                    </button>
+                    <button id="weapon" type="button" data-action="weapon" aria-label="Equipment" aria-keyshortcuts="V" title="Equipment (V)"></button>
+                    <button id="armor" type="button" data-action="character" aria-label="Character" aria-keyshortcuts="B" title="Character (B)"></button>
                     <div id="bar-status">
-                        <div id="notifications">
-                            <div>
-                                <span id="message1"></span>
-                                <span id="message2"></span>
-                            </div>
-                        </div>
-                        <div id="game-emotes" class="clickable">
-                            <button id="emoteMenuToggle" class="clickable" type="button" aria-label="Emotes" aria-expanded="false" aria-controls="emoteMenu" title="Emotes"></button>
-                        </div>
+                        <span id="hud-progress"></span>
+                        <div id="notifications" role="status" aria-atomic="true"></div>
                     </div>
-                    <div id="playercount" class="clickable">
-                        <span class="count">0</span> <span>players</span>
-                    </div>
-                    <div id="barbuttons">
-                        <div id="chatbutton" class="barbutton clickable"></div>
-                        <div id="achievementsbutton" class="barbutton clickable" role="button" tabindex="0" aria-label="Journal" title="Journal: quests and Field Guide (X / J)"></div>
-                        <div id="inventorybutton" class="barbutton clickable"></div>
-                        <div id="mutebutton" class="barbutton clickable active"></div>
-                    </div>
-    			</div>
+                    <button id="emoteMenuToggle" type="button" aria-label="Emotes" title="Emotes" aria-expanded="false" aria-controls="emoteMenu"></button>
+                    <button id="playercount" type="button" data-action="players" aria-controls="population" aria-expanded="false" title="Online players">
+                        <span class="count">0</span> <span class="people-label">players</span>
+                    </button>
+                    <nav id="barbuttons" aria-label="Game shortcuts">
+                        <button id="chatbutton" type="button" data-action="chat" aria-keyshortcuts="Enter" aria-label="Chat" title="Chat (Enter)"></button>
+                        <button id="achievementsbutton" type="button" data-action="journal" aria-label="Journal" title="Quests (X) and Field Guide (J)"></button>
+                        <button id="inventorybutton" type="button" data-action="inventory" aria-label="Inventory" aria-keyshortcuts="Z" title="Inventory (Z)"></button>
+                        <button id="field-menu-toggle" type="button" data-action="menu" aria-haspopup="dialog" aria-label="Menu"
+                            aria-expanded="false" aria-controls="field-menu" title="Menu (Esc)"></button>
+                    </nav>
+                </div>
+                <div id="population" class="clickable" hidden>
+                    <div id="instance-population"></div>
+                    <div id="world-population"></div>
+                    <button type="button" id="show-players">View players</button>
+                </div>
                 <div id="emoteMenu" class="clickable" role="group" aria-label="Choose an emote"></div>
+                <section id="field-menu" class="game-panel clickable" role="dialog" aria-label="Game menu" hidden>
+                    <button type="button" data-action="character">Character<kbd>B</kbd></button>
+                    <button type="button" data-action="inventory">Inventory<kbd data-pad="Y">Z</kbd></button>
+                    <button type="button" data-action="journal">Journal<kbd data-pad="Back">X</kbd></button>
+                    <button type="button" data-action="map">Map<kbd data-pad="R3">M</kbd></button>
+                    <button type="button" data-action="chat">Chat<kbd>Enter</kbd></button>
+                    <button type="button" data-action="camera" aria-haspopup="dialog" hidden>Camera</button>
+                    <hr>
+                    <button type="button" data-action="settings">Settings<kbd>C</kbd></button>
+                    <button type="button" data-action="controls">Controls</button>
+                </section>
                 <section id="chatbox" class="social-chat" aria-label="Chat">
-                    <header class="sc-panel-heading">
-                        <strong>Chat</strong>
-                    </header>
                     <div class="sc-channel-heading">
-                                <nav id="chat-tabs" class="sc-tabs" aria-label="Chat channels" aria-describedby="chat-channel-info">
-                                    <button type="button" data-chat-tab="world" class="active">World</button>
-                                    <button type="button" data-chat-tab="map">My map</button>
-                                    <button type="button" data-chat-tab="direct">Direct messages <span id="chat-unread" hidden></span></button>
-                                </nav>
-                                <div id="chat-channel-info" hidden></div>
-                                <button id="chat-players-toggle" type="button" aria-expanded="true">Hide players</button>
-                                <div class="sc-panel-controls">
-                                    <button id="chat-overlay" type="button" aria-label="Map overlay" title="Show incoming messages over the map"><span class="sc-overlay-icon" aria-hidden="true"></span><span class="sc-overlay-label">Map overlay</span></button>
-                                    <button id="chat-expand" type="button" aria-label="Expand chat" title="Expand chat">□</button>
-                                    <button id="chat-minimize" type="button" aria-label="Minimize chat" title="Minimize chat"><span class="sc-close-sprite" aria-hidden="true"></span></button>
-                                </div>
+                        <nav id="chat-tabs" class="sc-tabs" aria-label="Chat channels" aria-describedby="chat-channel-info">
+                            <button type="button" data-chat-tab="world" class="active">World</button>
+                            <button type="button" data-chat-tab="map">My map</button>
+                            <button type="button" data-chat-tab="direct">Direct messages <span id="chat-unread" hidden></span></button>
+                        </nav>
+                        <div id="chat-channel-info" hidden></div>
+                        <button id="chat-players-toggle" type="button" aria-expanded="false">Players</button>
+                        <div class="sc-panel-controls">
+                            <button id="chat-overlay" type="button" aria-label="Map overlay" title="Show incoming messages over the map"><span class="sc-overlay-icon" aria-hidden="true"></span><span class="sc-overlay-label">Map overlay</span></button>
+                            <button id="chat-expand" type="button" aria-label="Expand chat" title="Expand chat">□</button>
+                            <button id="chat-minimize" type="button" aria-label="Minimize chat" title="Minimize chat">×</button>
+                        </div>
                     </div>
                     <div class="sc-panel-content">
                         <div class="sc-conversation">
@@ -614,6 +638,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                                 <div id="chat-gift-preview" hidden></div>
                                 <div class="sc-input-wrap">
                                     <textarea id="chatinput" rows="2" maxlength="4000" aria-label="Chat message" aria-describedby="chat-help" placeholder="Write a message..."></textarea>
+                                    <button type="button" id="chat-emotes" aria-expanded="false" aria-controls="emoteMenu">Emotes</button>
                                     <button id="chat-attach" type="button" aria-label="Attach consumables" title="Attach consumables" hidden>Gift</button>
                                     <button id="chatsend" type="button" disabled>Send</button>
                                 </div>
@@ -634,15 +659,6 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                     <header><button id="chat-mini-open" type="button">Open chat</button><button id="chat-mini-hide" type="button">Hide</button></header>
                     <div id="chat-mini-messages" role="log" aria-live="polite" aria-label="Incoming world messages" tabindex="0"></div>
                 </section>
-                <div id="population" class="pixel-corners-top">
-                    <div id="instance-population" class="">
-                        <span>0</span> <span>players</span> in this world
-                    </div>
-                    <div id="world-population" class="">
-                        <span>0</span> <span>players</span> total
-                    </div>
-                </div>
-
                 <aside id="player-name-hint" aria-label="Choose a display name" hidden>
                     <p>What should we call you?</p>
                     <button id="player-name-choose" type="button">Choose name</button>
@@ -674,7 +690,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 					<div id="resource-text"></div>
 				</div>
 
-				<div id="new-achievement-popup" class="panel hidden">
+				<div id="new-achievement-popup" class="clickable panel hidden">
 					<div class="panelTitle pixel-corners-xs">New Quest Received</div>
 					<div class="header">
 						<div id="new-achievement-name" class="stroke"></div>
@@ -682,7 +698,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 					<div class="body">
 						<div id="new-achievement-text"></div>
 					</div>
-					<div id="close-new-achievement"></div>
+					<div id="close-new-achievement" role="button" tabindex="0" aria-label="Close"></div>
 				</div>
 
 				<div id="dialogue-popup" class="panel hidden" role="dialog" aria-modal="true" aria-label="Conversation" aria-hidden="true">
@@ -703,7 +719,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 					<button id="close-dialogue-popup" type="button" aria-label="Close conversation"></button>
 				</div>
 
-				<div id="selection-popup" class="panel hidden">
+				<div id="selection-popup" class="clickable panel hidden">
 					<div class="header">
 						<div id="selection-header" class="stroke"></div>
 					</div>
@@ -711,20 +727,20 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 						<div id="selection-choices"></div>
 						<div style="clear: both"></div>
 					</div>
-					<div id="close-selection-popup"></div>
+					<div id="close-selection-popup" role="button" tabindex="0" aria-label="Close"></div>
 				</div>
 
-				<div id="shop-confirmation" class="panel hidden">
+				<div id="shop-confirmation" class="clickable panel hidden">
 					<div id="shop-confirmation-longtext"></div>
 					<div id="shop-confirmation-text"></div>
 					<div id="shop-quantity-controls" hidden><label for="shop-quantity">Quantity</label><input id="shop-quantity" type="number" min="1" max="99" step="1" value="1" inputmode="numeric"><p id="shop-total" aria-live="polite"></p></div>
-					<div id="cancel-shop-purchase">Cancel</div>
-					<div id="confirm-shop-purchase">Buy</div>
+					<div id="cancel-shop-purchase" role="button" tabindex="0">Cancel</div>
+					<div id="confirm-shop-purchase" role="button" tabindex="0">Buy</div>
 				</div>
-				<div id="shop-popup" class="panelBorder hidden">
+				<div id="shop-popup" class="clickable panelBorder hidden">
 					<div class="panelTitle pixel-corners-xs" id="shop-popup-name"></div>
 					<div class="items" id="shop-popup-items"></div>
-					<div id="close-shop" class="close"></div>
+					<div id="close-shop" role="button" tabindex="0" aria-label="Close" class="close"></div>
 				</div>
 		    </div>
 		</div>
@@ -741,6 +757,83 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
         <img src="img/common/thingy.png" alt="" class="preload">
 
         <div id="resize-check"></div>
+
+        <dialog id="ufo-chase" aria-label="Duckville UFO Chase">
+            <section class="chase-glass">
+                <div class="chase-screen">
+                    <div class="chase-surface" tabindex="0" aria-label="Laser tag arena. Use arrow keys, WASD, or swipe to steer."></div>
+                    <header class="chase-strip">
+                        <div class="chase-counters">
+                            <div class="chase-counter chase-score"><span>Score</span><strong data-hud="score">000000</strong></div>
+                            <div class="chase-counter chase-gold"><span>Gold left</span><b data-hud="gold"></b></div>
+                            <div class="chase-counter chase-lives"><span>Lives</span><b data-hud="lives"></b></div>
+                        </div>
+                        <button data-action="exit" aria-label="Return to Nexus Arcade">Exit</button>
+                    </header>
+                    <canvas class="chase-radar" width="76" height="47" aria-label="Arena radar. Gold dots are gold, white is you, red is a UFO."></canvas>
+                    <div class="chase-feedback">
+                        <div class="chase-award" data-hud="award" role="status" hidden>
+                            <b data-hud="awardLabel"></b><strong data-hud="awardPoints"></strong>
+                        </div>
+                        <div class="chase-power" data-hud="power" hidden>
+                            <span>UFOs vulnerable</span><strong data-hud="seconds"></strong>
+                            <div class="chase-meter" aria-hidden="true"><i></i></div>
+                        </div>
+                        <span class="chase-cherry" data-hud="cherry" hidden>Bonus cherry in tunnel</span>
+                    </div>
+                    <div class="chase-card">
+                        <h2>Duckville UFO Chase</h2><p></p>
+                        <div class="chase-actions">
+                            <button type="button" data-action="start">Start chase</button>
+                            <button type="button" data-action="leaderboard">Highscores</button>
+                        </div>
+                        <small class="chase-score-status" role="status"></small>
+                    </div>
+                </div>
+                <nav aria-label="Steer"><button data-dir="left" aria-label="Left">◀</button><button data-dir="up" aria-label="Up">▲</button><button data-dir="down" aria-label="Down">▼</button><button data-dir="right" aria-label="Right">▶</button></nav>
+            </section>
+        </dialog>
+        <dialog id="penguin-crossing" aria-labelledby="penguin-title">
+            <div class="ice-cabinet" aria-hidden="true"></div>
+            <div class="ice-rink-input" data-ice="board" role="region" aria-label="Ice maze" tabindex="0"></div>
+            <div class="ice-hud">
+                <div class="ice-head">
+                    <div><span data-ice="level"></span><h2 id="penguin-title"></h2></div>
+                    <button type="button" data-action="close" aria-label="Close puzzle">×</button>
+                </div>
+                <p class="ice-rotate">Rotate your device to see the ice.</p>
+                <p class="ice-rules">Slide until a block or the edge stops you. Come to rest on the flag.</p>
+                <section class="ice-finale" data-ice="finale" aria-labelledby="ice-cup-title" hidden>
+                    <img data-ice="cup" alt="" width="32" height="32">
+                    <div>
+                        <h3 id="ice-cup-title"></h3>
+                        <p data-ice="stars"></p>
+                        <p data-ice="total"></p>
+                    </div>
+                </section>
+                <div class="ice-console">
+                    <div class="ice-dpad" role="group" aria-label="Slide direction">
+                        <button type="button" data-slide="up" aria-label="Slide up">▲</button>
+                        <button type="button" data-slide="left" aria-label="Slide left">◀</button>
+                        <button type="button" data-slide="down" aria-label="Slide down">▼</button>
+                        <button type="button" data-slide="right" aria-label="Slide right">▶</button>
+                    </div>
+                    <div class="ice-score">
+                        <span data-ice="moves"></span>
+                        <span data-ice="par"></span>
+                        <p class="ice-status" data-ice="status" role="status"></p>
+                        <span class="ice-perfect" data-ice="perfect" hidden>✦ Perfect</span>
+                    </div>
+                </div>
+                <div class="ice-controls">
+                    <button type="button" data-action="leaderboard">Highscores</button>
+                    <button type="button" data-action="undo">Undo</button>
+                    <button type="button" data-action="restart">Restart</button>
+                    <button type="button" data-action="next" aria-keyshortcuts="Space" hidden>Next maze <kbd>Space</kbd></button>
+                    <button type="button" data-action="replay" hidden>Play again</button>
+                </div>
+            </div>
+        </dialog>
 
         <script type="text/javascript">
             var ctx = document.querySelector('canvas').getContext('2d'),
@@ -772,5 +865,97 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                 var require = { waitSeconds: 60 };
         </script>
         <script data-main="js/home" src="js/lib/require-jquery.js"></script>
-	</body>
+	<dialog id="turtle-surf" aria-label="Turtle Surfer" tabindex="-1">
+    <section>
+        <header><span>Turtle Surfer</span><strong></strong><button type="button" data-leave>Dismount</button></header>
+        <output aria-live="polite"></output>
+        <div class="surf-launch" hidden>
+            <b>Aim for the centre of each gate</b>
+            <small>A clear scores 100–150 points and resets your miss streak. The closer to centre, the higher the score.</small>
+            <strong aria-live="polite"></strong>
+        </div>
+        <nav aria-label="Balance controls"><button type="button" data-lean="-1">◀ Lean left</button><button type="button" data-lean="1">Lean right ▶</button></nav>
+    </section>
+</dialog>
+    <dialog id="christmas-postcard" aria-labelledby="christmas-postcard-title">
+        <header>
+            <div class="postcard-heading">
+                <img src="img/common/christmas-postcard-camera.png" alt="" width="44" height="44">
+                <h2 id="christmas-postcard-title">Christmas postcard</h2>
+            </div>
+            <form method="dialog">
+                <button class="postcard-close" type="submit" aria-label="Back to the world" autofocus>×</button>
+            </form>
+        </header>
+        <canvas id="christmas-postcard-preview" role="img" aria-label="Your Christmas postcard preview"></canvas>
+        <fieldset class="postcard-lens" aria-describedby="postcard-lens-help">
+            <legend>Photo controls</legend>
+            <p id="postcard-lens-help">Drag the photo, or use the arrow buttons to reframe.</p>
+            <div class="postcard-lens-tools">
+                <label>Zoom
+                    <select id="postcard-zoom">
+                        <option value="0">Wide</option>
+                        <option value="1" selected>Normal</option>
+                        <option value="2">Close</option>
+                        <option value="3">Detail</option>
+                    </select>
+                </label>
+                <label>Light
+                    <select id="postcard-light">
+                        <option value="dark">Darker</option>
+                        <option value="normal" selected>Natural</option>
+                        <option value="bright">Brighter</option>
+                    </select>
+                </label>
+                <label>Focus
+                    <select id="postcard-depth">
+                        <option value="detail" selected>All sharp</option>
+                        <option value="portrait">Soft edges</option>
+                    </select>
+                </label>
+            </div>
+            <div class="postcard-lens-tools postcard-pan" role="group" aria-label="Move the frame">
+                <button type="button" aria-label="Frame left" data-postcard-pan="-1,0">←</button>
+                <button type="button" aria-label="Frame up" data-postcard-pan="0,-1">↑</button>
+                <button type="button" aria-label="Frame down" data-postcard-pan="0,1">↓</button>
+                <button type="button" aria-label="Frame right" data-postcard-pan="1,0">→</button>
+                <button id="postcard-reset" type="button">Reset photo</button>
+            </div>
+            <div class="postcard-lens-tools postcard-shutter-tools">
+                <label>Shutter
+                    <select id="postcard-shutter-mode" aria-describedby="postcard-shutter-help">
+                        <option value="instant">Freeze</option>
+                        <option value="motion">Motion trail</option>
+                    </select>
+                </label>
+                <button id="postcard-retake" type="button">Retake photo</button>
+            </div>
+            <p id="postcard-shutter-help">Retake to apply. Motion trail blends movement across ⅕ second.</p>
+        </fieldset>
+        <label class="postcard-note" for="christmas-postcard-greeting">Your greeting
+            <input id="christmas-postcard-greeting" type="text" maxlength="64" autocomplete="off">
+        </label>
+        <div class="postcard-exports">
+            <div class="postcard-actions" role="group" aria-label="Download postcard">
+                <a id="christmas-postcard-gif" aria-disabled="true">Download GIF</a>
+                <a id="christmas-postcard-png" aria-disabled="true">Download PNG</a>
+                <button id="postcard-share-memory" type="button" disabled>Share as Memory</button>
+            </div>
+            <div class="postcard-actions postcard-socials" role="group" aria-label="Share postcard">
+                <a data-postcard-platform="instagram" target="_blank" rel="noopener noreferrer" aria-disabled="true">
+                    <span class="postcard-social-icon" aria-hidden="true"></span>Instagram
+                </a>
+                <a data-postcard-platform="x" target="_blank" rel="noopener noreferrer" aria-disabled="true">
+                    <span class="postcard-social-icon" aria-hidden="true"></span>X
+                </a>
+                <a data-postcard-platform="discord" target="_blank" rel="noopener noreferrer" aria-disabled="true">
+                    <span class="postcard-social-icon" aria-hidden="true"></span>Discord
+                </a>
+                <button id="christmas-postcard-share" type="button" hidden>More apps</button>
+            </div>
+        </div>
+        <p id="christmas-postcard-status" role="status"></p>
+        <p id="postcard-memory-status" role="status"></p>
+    </dialog>
+</body>
 </html>

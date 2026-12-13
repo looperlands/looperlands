@@ -1,0 +1,221 @@
+PXA 2
+SIZE 16 16
+NAME "Santa’s Island skater"
+PAL #1b263e #273a52 #384f6a #627d91 #a5c0c1 #d2ddd0 #fff3d2 #cc7750 #f4ad61 #ffe7aa #172233 #963b54 #e84661 #ff9296
+LAYER bird "Skater" 1 0
+OUTLINE 0
+PART belly 8 8
+SPAN 2 0 2222
+SPAN 1 1 233225
+SPAN 0 2 22335565
+SPAN 0 3 22355565
+SPAN 0 4 12255665
+SPAN 0 5 12245554
+SPAN 1 6 112444
+SPAN 2 7 1122
+ENDPART
+PART face 8 6
+SPAN 2 0 2322
+SPAN 1 1 233222
+SPAN 0 2 22322555
+SPAN 0 3 232256A6
+SPAN 1 4 2225566
+SPAN 2 5 25565
+ENDPART
+PART slide-belly 9 5
+SPAN 2 0 332222
+SPAN 0 1 233222225
+SPAN 0 2 223322555
+SPAN 0 3 122255665
+SPAN 1 4 1445554
+ENDPART
+PART raised-wing 3 4
+SPAN 0 0 3
+SPAN 0 1 32
+SPAN 1 2 32
+SPAN 2 3 2
+ENDPART
+PART bill 2 2
+SPAN 0 0 89
+SPAN 0 1 7
+ENDPART
+PART flipper 3 4
+SPAN 2 0 2
+SPAN 1 1 32
+SPAN 0 2 32
+SPAN 0 3 2
+ENDPART
+PART far-foot 3 2
+SPAN 1 0 7
+SPAN 0 1 778
+ENDPART
+PART near-foot 3 2
+SPAN 1 0 8
+SPAN 0 1 789
+ENDPART
+PART tail 3 2
+SPAN 0 0 2
+SPAN 0 1 12
+ENDPART
+PART wrap-berry 7 3
+SPAN 1 0 BDDDCC
+SPAN 0 1 BBDCCBB
+SPAN 1 2 B
+ENDPART
+PART fringe-berry 6 3
+SPAN 3 0 DDC
+SPAN 0 1 DDCCCB
+SPAN 0 2 BCBB
+ENDPART
+PART face-front 9 6
+SPAN 2 0 23222
+SPAN 1 1 2332222
+SPAN 0 2 235565552
+SPAN 0 3 25A656A62
+SPAN 0 4 225666552
+SPAN 1 5 2256652
+ENDPART
+PART face-back 9 6
+SPAN 2 0 23322
+SPAN 1 1 2333222
+SPAN 0 2 233322221
+SPAN 0 3 222222221
+SPAN 0 4 222222211
+SPAN 1 5 2222111
+ENDPART
+PART belly-front 8 7
+SPAN 2 0 2222
+SPAN 1 1 255552
+SPAN 0 2 22566552
+SPAN 0 3 25566651
+SPAN 0 4 25566551
+SPAN 0 5 12555541
+SPAN 1 6 124441
+ENDPART
+PART back 8 7
+SPAN 2 0 2222
+SPAN 1 1 233222
+SPAN 0 2 23322221
+SPAN 0 3 22222221
+SPAN 0 4 22222211
+SPAN 0 5 12221111
+SPAN 1 6 111111
+ENDPART
+PART front-bill 3 2
+SPAN 0 0 898
+SPAN 1 1 7
+ENDPART
+PART wrap-front 9 3
+SPAN 1 0 BCDDCCB
+SPAN 0 1 BCCDCCCCB
+SPAN 1 2 BBCBBBC
+ENDPART
+PART knot-tail 3 4
+SPAN 1 0 DC
+SPAN 0 1 CCB
+SPAN 0 2 DC
+SPAN 0 3 B
+ENDPART
+ANIM slide "Gliding and turning" 10
+FRAME side-rest 100 CLEAR KEY
+CEL bird
+USE far-foot far-foot 8 12
+USE tail tail 2 10
+USE far-wing flipper 8 8 FX
+USE torso belly 4 6
+USE near-foot near-foot 5 12
+USE wing flipper 3 8
+USE head face 5 1
+USE bill bill 12 5
+USE tassel fringe-berry 1 7
+USE scarf wrap-berry 5 6
+PIVOT torso 3 4
+PIVOT head 3 5
+PIVOT wing 2 0
+PIVOT bill 0 0
+PIVOT far-foot 1 0
+PIVOT near-foot 1 0
+PIVOT tassel 5 0
+PIVOT scarf 1 0
+PIVOT tail 1 1
+FRAME side-slide 180 FROM side-rest KEY
+CEL bird
+SWAP torso slide-belly
+AT torso 2 9
+AT far-wing 6 9
+AT near-foot 1 9
+TURN near-foot FY
+AT far-foot 2 10
+AT tail 1 10
+AT head 6 6
+AT bill 13 10
+AT wing 4 10
+TURN wing FX
+AT tassel 3 8
+AT scarf 7 10
+FRAME front-rest 180 FROM side-rest KEY
+CEL bird
+SWAP torso belly-front
+AT torso 4 7
+SWAP head face-front
+AT head 4 1
+SWAP bill front-bill
+AT bill 7 5
+AT far-wing 10 8
+TURN far-wing FX
+AT wing 3 8
+AT far-foot 9 12
+AT near-foot 4 12
+AT tail 7 11
+SWAP scarf wrap-front
+AT scarf 4 6
+SWAP tassel knot-tail
+AT tassel 4 7
+FRAME front-glide 120 FROM front-rest BREAKDOWN
+CEL bird
+AT torso 4 6
+AT far-foot 9 8
+AT near-foot 4 8
+AT wing 2 8
+AT far-wing 11 8
+AT head 4 4
+AT bill 7 8
+AT scarf 4 9
+AT tassel 4 9
+FRAME back-rest 180 FROM front-rest KEY
+CEL bird
+SWAP head face-back
+SWAP torso back
+AT bill 7 3
+AT tassel 7 7
+DROP bill
+FRAME back-glide 120 FROM back-rest BREAKDOWN
+CEL bird
+AT torso 4 6
+AT head 4 1
+AT scarf 4 5
+AT tassel 7 7
+AT far-foot 10 13
+AT near-foot 3 13
+AT wing 2 7
+AT far-wing 11 7
+FRAME finish 250 FROM front-rest KEY
+CEL bird
+SWAP wing raised-wing
+AT wing 1 3
+SWAP far-wing raised-wing
+AT far-wing 12 3
+TURN far-wing FX
+AT far-foot 9 13
+AT near-foot 4 13
+BONE torso bird torso PARENT -
+BONE head bird head PARENT torso
+BONE beak bird bill PARENT head
+BONE wing-r bird far-wing PARENT torso
+BONE wing bird wing PARENT torso
+BONE leg-l bird near-foot PARENT torso
+BONE leg-r bird far-foot PARENT torso
+BONE feathers bird tail PARENT torso
+BONE scarf bird scarf PARENT torso
+BONE fringe bird tassel PARENT scarf
+END

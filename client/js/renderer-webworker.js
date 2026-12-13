@@ -1,8 +1,29 @@
 let rendererExtensions = null;
+let compositor, activeCompositor, reportedBackend;
+
+// Never request a GL context from the transferred game canvas. A separate
+// device lets the worker fall back mid-session without losing the world.
+function beginWorldFrame(enabled) {
+    activeCompositor = null;
+    if (!enabled || typeof WebGL2RenderingContext === 'undefined') return;
+    const {width, height} = canvases.combined;
+    if (compositor === undefined) {
+        try {
+            importScripts('webgl-device-worker.js');
+            importScripts('world-compositor-worker.js');
+            compositor = self.WorldCompositor.create(width, height);
+        } catch (error) {
+            compositor = null;
+            console.warn('Using Canvas renderer', error);
+        }
+    }
+    if (compositor?.begin(width, height)) activeCompositor = compositor;
+}
 const extensionModules = new Set();
 let tileset = undefined;
 let tilesetGeneration = 0;
 let tilesize = 16;
+const worldLayers = ['background', 'high', 'entities', 'highEntities', 'lighting'];
 let canvases = {};
 let contexes = {};
 let cursors = {};
@@ -10,8 +31,13 @@ let cursor = undefined;
 let sprites = {};
 
 let lightEmittingTiles = {};
-let lights = [];
+let lights = [], frameGlowSources = [];
 let obstacles = [];
+let bodyMap, heightShadows, proxyAtlasRequest, bakedShadowMask;
+let outdoorShadowAreas = [];
+let framePointShadows, actorPointShadows;
+let emissiveGlowPass, frameEmissionForeground, frameLightTime;
+const frameTerrainBounce = [];
 
 let hasLoadedFont = false;
 let fontLoadPromise = null;
@@ -22,6 +48,7 @@ const MAIN_MAP_MIN_LIGHT_INTENSITY = 0.18;
 const MAIN_MAP_MAX_LIGHT_INTENSITY = 0.95;
 const MAX_LIGHTS_TO_RENDER = 100;
 const MAX_SHADOWS_TO_RENDER = 100;
+const DEFAULT_POINT_SHADOW_STRENGTH = .65;
 
 let OPTION_SHADOWS = true;
 let OPTION_DYNAMIC_LIGHTS = true;
@@ -38,6 +65,7 @@ function transformObstacles(obstacles) {
     }
 
     obstacles.forEach(obstacle => {
+        const owner = obstacle.proxyOwner;
         // if we get an object with x, y, width, height, convert it to a polygon
         if (obstacle.width !== undefined && obstacle.height !== undefined) {
             obstacle = [
@@ -55,6 +83,7 @@ function transformObstacles(obstacles) {
             });
         }
 
+        if (owner) obstacle.proxyOwner = owner;
         transformedObstacles.push(obstacle);
     })
 
@@ -62,27 +91,21 @@ function transformObstacles(obstacles) {
 }
 
 function fireAnimation(lightSource, time) {
-    const flickerStrength = 0.05; // Controls how much the light flickers
-    const positionVariation = 0.8; // Controls how much the light "jumps" in position
-    const radiusVariation = 0.15; // Controls the variation in light radius
-    const intensityVariation = 0.01; // Controls the variation in light intensity
-
-    // Simulate flickering by adjusting the radius and intensity with sine and random noise
-    const flicker = Math.sin(time * 3) * flickerStrength + Math.random() * flickerStrength;
-
-    // Adjust radius with a slight random flicker
-    lightSource.radius = Math.max(2, lightSource.radius * (1 + flicker * radiusVariation));
-
-    // Adjust intensity to simulate the flickering effect
-    lightSource.intensity = Math.max(0.3, lightSource.intensity * (1 + flicker * intensityVariation));
-
-    // Optional: Add a slight movement to simulate the light source "dancing"
-    lightSource.x += (Math.random() - 0.5) * positionVariation;
-    lightSource.y += (Math.random() - 0.5) * positionVariation;
+    // A flame changes over real time. Several rates give each emitter its own
+    // irregular rhythm, independent of frame rate and the day/night slider.
+    const t = time / 1000, phase = lightSource.x * .37 + lightSource.y * .23;
+    const pulse = .53 * Math.sin(t * 5.1 + phase) + .31 * Math.sin(t * 9.7 - phase) +
+        .16 * Math.sin(t * 16.3 + phase * .7);
+    const sway = Math.sin(t * 6.3 + phase) * .65 + Math.sin(t * 11.1 - phase) * .35;
+    lightSource.radius = (lightSource.radius || 1) * (1 + .045 * pulse);
+    lightSource.intensity = Math.min(1, (lightSource.intensity ?? 1) * (1 + .09 * pulse));
+    lightSource.x += .55 * sway;
+    lightSource.y -= .45 * pulse;
+    lightSource.flamePulse = pulse;
 }
 
 class Sprite {
-    constructor(id, src, animationData, width, height, offsetX, offsetY) {
+    constructor(id, src, animationData, width, height, offsetX, offsetY, anchor = {}) {
         this.id = id;
         this.src = src;
         this.animationData = animationData;
@@ -90,6 +113,10 @@ class Sprite {
         this.height = height;
         this.offsetX = offsetX;
         this.offsetY = offsetY;
+        this.sourceScale = anchor.sourceScale ?? 1;
+        this.requestId = anchor.requestId;
+        this.autoGroundAnchor = anchor.autoGroundAnchor === true && Number.isSafeInteger(this.requestId) && this.requestId > 0;
+        this.groundAnchorPending = this.autoGroundAnchor;
     }
 
     load() {
@@ -99,12 +126,32 @@ class Sprite {
         if (!this.loadPromise) {
             this.loadPromise = loadImg(this.src).then((img) => {
                 this.image = img;
+                if (img && this.autoGroundAnchor) this.resolveGroundAnchor(img);
                 return img;
             }).finally(() => {
                 this.loadPromise = null;
             });
         }
         return this.loadPromise;
+    }
+
+    resolveGroundAnchor(image) {
+        let groundOffsetY = 0;
+        try {
+            if (!self.SpriteGroundAnchor) importScripts('sprite-ground-anchor.js');
+            if (self.SpriteGroundAnchor.frameLayout(image.width, image.height, this)) {
+                const canvas = new OffscreenCanvas(image.width, image.height);
+                const context = canvas.getContext('2d', {willReadFrequently: true});
+                context.drawImage(image, 0, 0);
+                groundOffsetY = self.SpriteGroundAnchor.inferOffset(context.getImageData(0, 0, image.width, image.height), this);
+            }
+        } catch (error) {
+            // Missing canvas support or unreadable artwork keeps its legacy placement.
+        }
+        if (sprites[this.id] !== this) return;
+        this.groundOffsetY = groundOffsetY;
+        self.postMessage({type: 'spriteGroundAnchor', requestId: this.requestId,
+            spriteName: this.id, src: this.src, groundOffsetY});
     }
 }
 
@@ -117,6 +164,42 @@ async function loadImg(src) {
     } catch (e) {
         console.log(e, src);
     }
+}
+
+async function setBodyMap(map) {
+    bodyMap = map;
+    outdoorShadowAreas = [];
+    heightShadows = null;
+    bakedShadowMask = null;
+    if (!map) {
+        self.postMessage({type: 'shadowProxyAtlas', available: false, ready: false});
+        return;
+    }
+    self.postMessage({type: 'shadowProxyAtlas', loading: true, ready: false});
+    const {height, paint} = map.profile;
+    if (!proxyAtlasRequest || proxyAtlasRequest.height !== height || proxyAtlasRequest.paint !== paint) {
+        proxyAtlasRequest?.images.then(images => images.forEach(image => image?.close?.()));
+        const base = '../img/common/height-proxies/';
+        proxyAtlasRequest = {height, paint, images: Promise.all([loadImg(base + height), paint ? loadImg(base + paint) : null])};
+    }
+    const [atlas, mask] = await proxyAtlasRequest.images;
+    if (map !== bodyMap) return;
+    if (!atlas || (paint && !mask)) {
+        atlas?.close?.();
+        mask?.close?.();
+        proxyAtlasRequest = null;
+        self.postMessage({type: 'shadowProxyAtlas', ready: false});
+        return;
+    }
+    if (!self.HeightShadows) importScripts('height-shadows-worker.js');
+    if (!self.SceneEnvironment) importScripts('sceneenvironment.js');
+    const areas = map.profile.outdoors?.[map.mapId] || [];
+    outdoorShadowAreas = areas.map((area, index) => ({...area, id: 'shadow-area-' + index,
+        weatherExposure: 'outdoor', authoringAtmosphere: {cycle: true, dayDarkness: 0, nightDarkness: 0,
+            dayNight: self.SceneEnvironment.defaults.dayNight}}));
+    bakedShadowMask = mask;
+    heightShadows = new self.HeightShadows.Pass(map, atlas);
+    self.postMessage({type: 'shadowProxyAtlas', ready: true});
 }
 
 async function loadFont() {
@@ -200,9 +283,17 @@ function clearImageCache() {
     cacheBytes = 0;
 }
 
-function drawScaledImage(ctx, image, x, y, w, h, dx, dy, scale, colorShift = null, cutoutColors = []) {
+function imageId(image) {
     if (!imageIds.has(image)) imageIds.set(image, ++nextImageId);
-    const cacheKey = imageIds.get(image) + ':' + getCacheKey(x, y, w, h, scale, colorShift) + ':' + cutoutColors.join(';');
+    return imageIds.get(image);
+}
+
+function drawScaledImage(ctx, image, x, y, w, h, dx, dy, scale, colorShift = null, cutoutColors = [], paint = null) {
+    // Paint masks use the native artwork's full width and can end above the tilesheet's last row.
+    const ratio = paint ? paint.width / image.width : 0;
+    const masked = paint && y * ratio < paint.height;
+    const cacheKey = imageId(image) + ':' + getCacheKey(x, y, w, h, scale, colorShift) + ':' + cutoutColors.join(';') +
+        (masked ? ':paint:' + imageId(paint) : '');
 
     let dxs = dx * scale;
     let dys = dy * scale;
@@ -214,9 +305,11 @@ function drawScaledImage(ctx, image, x, y, w, h, dx, dy, scale, colorShift = nul
         // Draw the cached image
         ctx.drawImage(imageCache[cacheKey], dxs, dys);
     } else {
-        // Create an offscreen canvas
+        // Palette variants immediately read back each new tile. Keep those
+        // small surfaces CPU-readable to avoid a GPU stall per cache miss.
         const offCanvas = new OffscreenCanvas(dw, dh);
-        const offCtx = offCanvas.getContext('2d');
+        const readsPixels = !!colorShift || cutoutColors.length > 0;
+        const offCtx = offCanvas.getContext('2d', readsPixels ? {willReadFrequently: true} : undefined);
 
         // Disable image smoothing
         offCtx.imageSmoothingEnabled = false;
@@ -224,9 +317,14 @@ function drawScaledImage(ctx, image, x, y, w, h, dx, dy, scale, colorShift = nul
         // Clear offscreen canvas then draw the scaled image
         offCtx.clearRect(0, 0, dw, dh);
         offCtx.drawImage(image, x, y, w, h, 0, 0, dw, dh);
+        if (masked) {
+            offCtx.globalCompositeOperation = 'destination-out';
+            offCtx.drawImage(paint, x * ratio, y * ratio, w * ratio, h * ratio, 0, 0, dw, dh);
+            offCtx.globalCompositeOperation = 'source-over';
+        }
 
         // Apply color transition if applicable
-        if (colorShift || cutoutColors.length) {
+        if (readsPixels) {
             let imageData = offCtx.getImageData(0, 0, dw, dh);
             // Palette cutouts are sampled once per tile variant, never by reading back a whole frame.
             // Cliff edges, bridges and collision data remain exactly where the map put them.
@@ -275,17 +373,42 @@ function drawTile(ctx, tileid, tileset, setW, setH, gridW, cellid, scale, slideO
         const colors = cutouts.filter(area => destX >= area.x && destY >= area.y && destX < area.x + area.w && destY < area.y + area.h &&
             !(area.exclude || []).some(hole => destX >= hole.x && destY >= hole.y && destX < hole.x + hole.w && destY < hole.y + hole.h))
             .flatMap(area => area.colors);
-        drawScaledImage(ctx, tileset, tileX, tileY, tilesize, tilesize, destX, destY, scale, colorShift, colors);
+        const scene = frameSkyTerrain;
+        const x = destX / tilesize, y = destY / tilesize;
+        const inSkyScene = scene && x >= scene.x && x < scene.x + scene.width && y >= scene.y && y < scene.y + scene.height;
+        drawScaledImage(ctx, tileset, tileX, tileY, tilesize, tilesize, destX, destY, scale, colorShift, colors,
+            inSkyScene ? framePaint : null);
     }
 }
 
 const terrainCache = new Map();
+const terrainDefinitions = new Map();
+let frameSkyTerrain = null, framePaint = null;
+
+function setSkyTerrain(scene) {
+    const paint = scene ? bakedShadowMask : null;
+    if (framePaint !== paint || frameSkyTerrain?.x !== scene?.x || frameSkyTerrain?.y !== scene?.y ||
+        frameSkyTerrain?.width !== scene?.width || frameSkyTerrain?.height !== scene?.height) {
+        terrainCache.clear();
+    }
+    frameSkyTerrain = scene;
+    framePaint = paint;
+}
+
+function boundedScene(scene) {
+    return scene && [scene.x, scene.y, scene.width, scene.height].every(Number.isFinite) && scene.width > 0 && scene.height > 0;
+}
 let renderScale = 1;
 let composingWorld = false;
+let waterPainter;
 let frameExtensions;
 let frameCutouts = [], frameCutoutKey = '';
 let frameTileAppearance = new Map(), frameTileAppearanceKey = '';
 let framePending = false, nextFrameTime;
+let frameMeter;
+const drawWaiters = [];
+let photoRequest;
+let weatherHistory, frameWeather, frameWeatherScene, frameSky, nextPanelSample = 0, panelShadow, pendingPanelShadow;
 const FRAME_INTERVAL = 1000 / 60;
 function scheduleNextFrame() {
     if (framePending) return;
@@ -301,15 +424,147 @@ function scheduleNextFrame() {
             if (nextFrameTime === undefined || time - nextFrameTime > 250) nextFrameTime = time;
             do { nextFrameTime += FRAME_INTERVAL; } while (nextFrameTime <= time + 0.5);
         }
-        postMessage({type: 'rendered'});
+        const message = {type: 'rendered'};
+        if (frameMeter && time - frameMeter.start >= 1000) {
+            message.fps = Math.round(frameMeter.draws * 1000 / (time - frameMeter.start));
+            frameMeter = {start: time, draws: 0};
+        }
+        if (pendingPanelShadow) {
+            message.panelShadow = pendingPanelShadow;
+            pendingPanelShadow = null;
+        }
+        postMessage(message);
     }
     requestAnimationFrame(ready);
+}
+
+function finishDraw() {
+    // Missing tiles and pending extensions request another tick without presenting a frame.
+    if (frameMeter) frameMeter.draws++;
+    while (drawWaiters.length) {
+        const port = drawWaiters.pop();
+        port.postMessage(true);
+        port.close();
+    }
+    scheduleNextFrame();
+}
+
+function captureWorldPhoto(mapId, composite, player) {
+    if (!photoRequest) return;
+    const request = photoRequest;
+    const {port, mapId: expectedMap, expiresAt, exposure} = request;
+    let pending = false;
+    try {
+        const now = performance.now();
+        if (Date.now() > expiresAt) return;
+        if (mapId !== expectedMap) {
+            port.postMessage(null);
+            return;
+        }
+        const {width, height} = canvases.combined;
+        if (request.sample && (request.sample.width !== width || request.sample.height !== height)) {
+            port.postMessage(null);
+            return;
+        }
+        if (request.lastSample !== undefined && now - request.lastSample < 40 && now - request.started < exposure) {
+            pending = true;
+            return;
+        }
+        const sample = request.sample || new OffscreenCanvas(width, height);
+        const ctx = sample.getContext('2d');
+        if (request.sample) ctx.clearRect(0, 0, width, height);
+        ctx.imageSmoothingEnabled = false;
+        drawWorldComposite(ctx, composite, false);
+        let photo = sample;
+        if (exposure) {
+            request.sample = sample;
+            request.started ??= now;
+            request.lastSample = now;
+            request.count = (request.count || 0) + 1;
+            photo = request.accumulated ||= new OffscreenCanvas(width, height);
+            const acc = photo.getContext('2d');
+            acc.globalAlpha = 1 / request.count;
+            acc.drawImage(sample, 0, 0);
+            if (now - request.started < exposure) {
+                pending = true;
+                return;
+            }
+        }
+        const bitmap = photo.transferToImageBitmap();
+        const {view, scale} = composite;
+        const focus = view && player ? {
+            x: Math.round(player.x + tilesize / 2 - view.cameraX) * scale,
+            y: Math.round(player.y + tilesize / 4 - view.cameraY) * scale
+        } : null;
+        port.postMessage({bitmap, focus}, [bitmap]);
+    } catch (error) {
+        port.postMessage(null);
+        console.warn('Unable to capture world photo', error);
+    } finally {
+        if (!pending) {
+            photoRequest = null;
+            port.close();
+        }
+    }
+}
+
+function drawWorldComposite(ctx, frame, includeUi) {
+    const {width, height} = canvases.combined;
+    const text = includeUi && hasLabels ? textFrameKey : null;
+    const night = Math.min(1, Math.max(0, 1 - GLOBAL_LIGHT_INTENSITY));
+    if (!activeCompositor?.draw(ctx, canvases, text, night, frame.sunlight, frame.material)) {
+        drawCanvasLayers(ctx, includeUi, width, height);
+    }
+    drawWorldEffects(ctx, frame, includeUi);
+}
+
+function drawCanvasLayers(ctx, includeUi, width, height) {
+    // World buffers are native pixel art resolution. Text keeps its display resolution.
+    ctx.drawImage(canvases.entities, 0, 0, width, height);
+    if (includeUi) ctx.drawImage(canvases.text, 0, 0);
+    ctx.drawImage(canvases.highEntities, 0, 0, width, height);
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.drawImage(canvases.lighting, 0, 0, width, height);
+    ctx.globalCompositeOperation = 'source-over';
+}
+
+function drawWorldEffects(ctx, frame, includeUi) {
+    const {scale, view, scene, lightOptions, clock, animationClock, extensions, ambience} = frame;
+    const {width, height} = canvases.combined;
+    if (frameTerrainBounce.length && view) {
+        ctx.save();
+        ctx.scale(scale, scale);
+        if (boundedScene(scene)) clipToScene(ctx, scene, view.cameraX, view.cameraY);
+        // Color dodge lifts the lit facets of the existing pixels and keeps black crevices dark.
+        ctx.globalCompositeOperation = 'color-dodge';
+        ctx.imageSmoothingEnabled = true;
+        for (const spill of frameTerrainBounce) {
+            ctx.globalAlpha = spill.strength;
+            ctx.drawImage(spill.image, spill.x, spill.y, spill.width, spill.height);
+        }
+        ctx.restore();
+    }
+    drawEmissiveGlow(ctx, frameGlowSources, view?.cameraX || 0, view?.cameraY || 0,
+        {...lightOptions, scene, scale, time: frameLightTime, excludeWorld: true});
+    drawWorldEmission(ctx, view);
+    if (includeUi) {
+        framePointShadows = null;
+        drawWorldUi(ctx, view);
+        composingWorld = false;
+    }
+    const foregroundView = {...view, scene, lightIntensity: GLOBAL_LIGHT_INTENSITY};
+    if (frameWeather?.cloudLight) {
+        foregroundView.shadePlacedForeground = ctx => drawFrameClouds(ctx, view.cameraX, view.cameraY, scale, 'source-atop');
+    }
+    rendererExtensions?.draw('foreground', ctx, extensions, foregroundView);
+    drawWorldAmbience(ctx, ambience, view, width, height, clock, scene);
+    if (frameWeather) drawSceneWeather(ctx, frameWeatherScene, view, clock, animationClock, frameWeather);
 }
 
 function resizeWorkerLayers(scale) {
     renderScale = scale;
     const output = canvases.combined;
-    for (const id of ['background', 'high', 'entities', 'highEntities', 'lighting']) {
+    for (const id of worldLayers) {
         const canvas = canvases[id];
         const width = Math.ceil(output.width / scale), height = Math.ceil(output.height / scale);
         if (canvas.width !== width || canvas.height !== height) {
@@ -320,7 +575,34 @@ function resizeWorkerLayers(scale) {
     }
 }
 
-function drawStaticTerrain(id, tiles, cameraX, cameraY, revision) {
+// Tile artwork and animation frames share one emitter at the center of the map cell.
+function tileLightAt(tile) {
+    const source = lightEmittingTiles?.[tile.tileid + 1];
+    if (!source) return;
+    return {...source, x: (getX(tile.cellid + 1, tile.gridW) + .5) * tilesize,
+        y: (Math.floor(tile.cellid / tile.gridW) + .5) * tilesize};
+}
+
+// An authored source at a tile glow's precise anchor can paint that placement's surroundings.
+function glowSourcesForTiles(placed, tiles) {
+    let result, occupied;
+    for (const tile of tiles) {
+        if (!tile.glow) continue;
+        if (!result) {
+            result = placed.slice();
+            occupied = new Set(placed.filter(source => source.glowIntensity > 0).map(source => source.x + ',' + source.y));
+        }
+        const {offsetX = 0, offsetY = 0, ...glow} = tile.glow;
+        const x = tile.x + offsetX * tilesize / 16, y = tile.y + offsetY * tilesize / 16;
+        const key = x + ',' + y;
+        if (occupied.has(key)) continue;
+        occupied.add(key);
+        result.push({...glow, x, y, animation: tile.animation, color: tile.color, shadow: 0});
+    }
+    return result || placed;
+}
+
+function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation) {
     const ctx = contexes[id], canvas = canvases[id];
     const key = revision === undefined ? JSON.stringify(tiles) : revision;
     let cached = terrainCache.get(id);
@@ -338,7 +620,8 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision) {
         for (const tile of tiles) {
             const tx = getX(tile.cellid + 1, tile.gridW) * tilesize;
             const ty = Math.floor(tile.cellid / tile.gridW) * tilesize;
-            if (lightEmittingTiles?.[tile.tileid + 1]) tileSources.push({...lightEmittingTiles[tile.tileid + 1], x: tx, y: ty});
+            const source = tileLightAt(tile);
+            if (source) tileSources.push(source);
             if (tx + 16 > x && ty + 16 > y && tx < x + buffer.width && ty < y + buffer.height) {
                 drawTile(bufferCtx, tile.tileid, tileset, tile.setW, tile.setH, tile.gridW, tile.cellid, 1, tile.slideOffsetX, tile.slideOffsetY, tile.colorShift, id === 'background' ? frameCutouts : []);
             }
@@ -347,57 +630,286 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision) {
         cached = {key, tileset, cutoutKey: frameCutoutKey, appearanceKey: frameTileAppearanceKey, x, y, width: canvas.width, height: canvas.height, canvas: buffer, lights: tileSources};
         terrainCache.set(id, cached);
     }
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(cached.canvas, Math.round(cached.x - cameraX), Math.round(cached.y - cameraY));
+    const dx = Math.round(cached.x - cameraX), dy = Math.round(cached.y - cameraY);
+    // The target already contains both tile layers until the pixel-aligned
+    // camera, static raster or animation snapshot changes. Lights still emit.
+    if (!animation || cached.animation !== animation || cached.dx !== dx || cached.dy !== dy) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(cached.canvas, dx, dy);
+        cached.dx = dx;
+        cached.dy = dy;
+        cached.animation = animation;
+        cached.animationLights = null;
+    }
     tileLights.push(...cached.lights);
 }
 
 let tileLights = [];
 
-function render(id, tiles, cameraX, cameraY, scale, clear, serverTime, scene, options, mapId, worldTime, revision) {
-    let ctx = contexes[id];
-    if (id !== 'lights' && clear) {
-        drawStaticTerrain(id, tiles, cameraX, cameraY, revision);
+function drawTileAnimation(id, tiles, cameraX, cameraY) {
+    const ctx = contexes[id], sources = [];
+    ctx.save();
+    ctx.translate(Math.round(-cameraX), Math.round(-cameraY));
+    for (const tile of tiles) {
+        if (tile.tileid === -1) continue;
+        drawTile(ctx, tile.tileid, tileset, tile.setW, tile.setH, tile.gridW, tile.cellid, 1,
+            tile.slideOffsetX, tile.slideOffsetY, tile.colorShift, id === 'background' ? frameCutouts : []);
+        const source = tileLightAt(tile);
+        if (source) sources.push(source);
+    }
+    ctx.restore();
+    return sources;
+}
+
+function render(command, frame) {
+    const {id, cameraX, cameraY, clear, tiles, options, revision, terrainRevision} = command;
+    if (id === 'lights') {
+        renderLightOverlay(lights, cameraX, cameraY, 1, frame.serverTime, frame.scene, tileLights, options,
+            frame.mapId, frame.clock, frame.atmosphere);
+        if (composingWorld && options?.emissiveGlow !== false) frameGlowSources = glowSourcesForTiles(lights, tileLights);
+        tileLights = [];
         return;
     }
-    if(id !== "lights") {
-        let canvas = canvases[id];
-        if (clear === true) {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (clear) {
+        const definition = tiles === undefined ? terrainDefinitions.get(id) : null;
+        if (tiles === undefined && (!definition || definition.revision !== revision)) {
+            contexes[id].clearRect(0, 0, canvases[id].width, canvases[id].height);
+            terrainCache.delete(id);
+            return;
         }
-        ctx.save();
-        ctx.translate(Math.round(-cameraX) * scale, Math.round(-cameraY) * scale);
+        drawStaticTerrain(id, tiles ?? definition.tiles, cameraX, cameraY, revision, definition?.animation);
+        return;
+    }
+    if (terrainRevision === undefined) {
+        tileLights.push(...drawTileAnimation(id, tiles, cameraX, cameraY));
+        return;
+    }
+    const cached = terrainCache.get(id);
+    if (!cached?.animation || cached.key !== terrainRevision) return;
+    cached.animationLights ??= drawTileAnimation(id, cached.animation, cameraX, cameraY);
+    tileLights.push(...cached.animationLights);
+}
 
-        const tilesLength = tiles.length;
-
-        // Render the game world normally (tiles, entities, etc.)
-        for (let i = 0; i < tilesLength; i++) {
-            let tile = tiles[i];
-            if (tile.id !== -1) {
-                // Render your tile here as usual...
-                drawTile(ctx, tile.tileid, tileset, tile.setW, tile.setH, tile.gridW, tile.cellid, scale, tile.slideOffsetX, tile.slideOffsetY, tile.colorShift, id === 'background' ? frameCutouts : []);
-
-                if (lightEmittingTiles && lightEmittingTiles[String(parseInt(tile.tileid + 1))]) {
-                    let lightEmittingTile = Object.assign({}, lightEmittingTiles[tile.tileid + 1]);
-
-                    let destX = getX(tile.cellid + 1, tile.gridW) * tilesize;
-                    let destY = Math.floor(tile.cellid / tile.gridW) * tilesize;
-                    lightEmittingTile.x = destX;
-                    lightEmittingTile.y = destY;
-                    tileLights.push(lightEmittingTile);
-                }
-            }
-        }
-
-        ctx.restore();
-    } else {
-        renderLightOverlay(lights, cameraX, cameraY, scale, serverTime, scene, tileLights, options, mapId, worldTime);
-        tileLights = [];
+// A packet may be skipped while a tilesheet or an extension is loading.
+// Its animation data must survive until the next drawable frame.
+function retainAnimations(commands) {
+    for (const command of commands) {
+        if (command?.terrainRevision === undefined || !command.tiles) continue;
+        const layer = terrainDefinitions.get(command.id);
+        if (layer?.revision === command.terrainRevision) layer.animation = command.tiles;
     }
 }
 
+// Only a fully presented frame can fulfil a photo or draw waiter. A skipped
+// frame still has to acknowledge the game loop and retain incoming tile data.
+function renderFrame(packet) {
+    retainAnimations(packet.renderData);
+    if (!tileset) {
+        scheduleNextFrame();
+        return;
+    }
+    const frameTime = performance.now();
+    const actors = packet.renderData.find(data => data?.type === 'entities');
+    const view = actors && {...filterReadyActors(actors), mapId: packet.mapId, player: packet.player,
+        parallaxTime: frameTime, worldTime: packet.worldTime};
+    if (view && waterPainter) waterPainter.prepare(view, sprites);
+    const scale = view?.scale || 1;
+    resizeWorkerLayers(scale);
+    if (rendererExtensions?.ready?.(packet.extensions, {...view,
+        viewportWidth: canvases.background.width / scale, viewportHeight: canvases.background.height / scale}) === false) {
+        scheduleNextFrame();
+        return;
+    }
+    composingWorld = true;
+    frameEmissionForeground = null;
+    frameTerrainBounce.length = 0;
+    frameGlowSources = lights;
+    frameExtensions = packet.extensions;
+    const scene = packet.scene;
+    const lightOptions = packet.renderData.find(layer => layer?.id === 'lights')?.options;
+    playerPosition = packet.player;
+    const animationClock = (packet.serverTime ?? 0) + frameTime;
+    const clock = packet.worldTime ?? animationClock;
+    const frame = {view, scale, scene, lightOptions, clock, animationClock, atmosphere: authoredLightAt(scene, clock),
+        serverTime: packet.serverTime, mapId: packet.mapId, extensions: packet.extensions, ambience: packet.ambience};
+    const shadows = prepareEnvironment(frame, packet);
+    if (activeCompositor) frame.material = rendererExtensions?.material?.(frame.extensions, view, frame.mapId);
+    prepareTerrain(view);
+    const overlays = drawWorldLayers(packet.renderData, frame, shadows);
+    presentFrame(frame, shadows, overlays, packet.player, packet.combatFeedback);
+    reportSnowCover(view);
+    if (!shadows.inspect) reportBackend(packet.enhancedLighting);
+    finishDraw();
+}
+
+// Reuse the exact tile coverage computed during accumulation. The worker
+// only sends a new set after the ground layer changes, never per actor.
+let lastSnowCover;
+function reportSnowCover(view) {
+    const cells = view?.groundWeather?.covered;
+    if (lastSnowCover?.cells === cells && (!cells ||
+        (lastSnowCover.mapId === view.mapId && lastSnowCover.sceneId === view.sceneId))) return;
+    lastSnowCover = cells && {mapId: view.mapId, sceneId: view.sceneId, cells};
+    self.postMessage({type: 'snowCover', cover: lastSnowCover});
+}
+
+function prepareEnvironment(frame, packet) {
+    const {scene, view, lightOptions, clock, animationClock, atmosphere} = frame;
+    // Legacy maps can pack an outdoor town and its interiors onto the same sheet
+    // without defining gameplay scenes. Limit only the shadow pass to their authored areas.
+    const shadowScene = boundedScene(scene) ? scene : packet.mapId === bodyMap?.mapId && outdoorShadowAreas.find(area =>
+        insideScene(area, packet.player.x, packet.player.y));
+    const profileOptions = heightShadows && view && packet.mapId === bodyMap?.mapId && shadowScene ? lightOptions : null;
+    const skyOptions = profileOptions && self.SceneEnvironment.outdoors(shadowScene) ? profileOptions : null;
+    const inspect = profileOptions?.inspectShadowProxies === true;
+    const activeScene = shadowScene || scene;
+    frameWeatherScene = resolveWeatherScene(activeScene, packet);
+    const config = sceneForecast(frameWeatherScene, packet.mapId);
+    frameWeather = sampleSceneWeather(frameWeatherScene, view, clock, lightOptions, config);
+    if (view) {
+        if (frameWeather && boundedScene(frameWeatherScene)) {
+            if (!self.createWeatherHistory) importScripts('weather-history-worker.js');
+            weatherHistory ||= self.createWeatherHistory(self.SceneWeather.sample);
+            view.groundWeather = weatherHistory(packet.mapId, config, frameWeather, clock, view.parallaxTime, view.sceneId);
+            if (packet.extensions?.['living-ground']?.snowCover) view.snowDepth = view.groundWeather.snow;
+            view.weatherBounds = frameWeatherScene;
+        }
+        view.rain = frameWeather?.rain || 0;
+        if (view.rain && !view.reducedMotion && heightShadows && packet.mapId === bodyMap?.mapId && boundedScene(frameWeatherScene)) {
+            const {width, height} = canvases.background;
+            view.rainSurface = heightShadows.terrain(-Math.round(-view.cameraX), -Math.round(-view.cameraY), width, height, frameWeatherScene);
+        }
+        view.storm = frameWeather?.storm || 0;
+        view.clearSky = frameWeather?.clearSky ?? 1;
+        view.emissiveGlow = lightOptions?.emissiveGlow !== false;
+    }
+    const cloudy = frameWeather && (frameWeather.cloudy || frameWeather.rain);
+    if (cloudy && !self.SceneEnvironment) importScripts('sceneenvironment.js');
+    const outdoorClouds = cloudy && boundedScene(frameWeatherScene) && self.SceneEnvironment.outdoors(frameWeatherScene);
+    frameSky = null;
+    if (inspect || skyOptions || outdoorClouds) {
+        if (!self.HeightShadows) importScripts('height-shadows-worker.js');
+        const skyScene = shadowScene || scene, mapId = packet.mapId;
+        const skyAtmosphere = skyScene === scene ? atmosphere : authoredLightAt(skyScene, clock);
+        const daylight = skyAtmosphere?.daylight ?? cycleDaylight(mapId, clock);
+        const legacyCycle = !skyAtmosphere && mapId !== 'main';
+        const cycle = legacyCycle ? {dawn: 0, dusk: 12, duskDuration: 0} : skyScene.authoringAtmosphere?.dayNight;
+        frameSky = self.HeightShadows.skyLight(clock, cycle, daylight);
+        if (outdoorClouds && frameSky.sun && daylight > 0) {
+            const viewport = {x: -Math.round(-view.cameraX), y: -Math.round(-view.cameraY),
+                width: canvases.background.width, height: canvases.background.height};
+            frameWeather.cloudLight = self.SceneWeather.prepareCloudLight(viewport, frameWeather, daylight, animationClock, view.reducedMotion);
+            frameSky.cloudField = frameWeather.cloudLight;
+        }
+    }
+    beginWorldFrame(!inspect && packet.enhancedLighting !== false);
+    const shadowSurface = (inspect || skyOptions) && renderSkyShadows(view, shadowScene, frameSky, profileOptions);
+    framePointShadows = !inspect && view && lightOptions && (lightOptions.shadows !== false || lightOptions.playerShadow !== false)
+        ? {view, scene, mapId: packet.mapId, options: lightOptions, pass: skyOptions ? heightShadows : null} : null;
+    setSkyTerrain(bakedShadowMask && skyOptions && skyOptions.shadows !== false ? shadowScene : null);
+    frame.sunlight = frameSky?.sun ? Math.min(1, frameSky.strength / .33) : 0;
+    return {skyOptions, inspect, shadowSurface, shadowScene};
+}
+
+function prepareTerrain(view) {
+    const tileAppearance = rendererExtensions?.tileAppearance?.(frameExtensions) || [];
+    const appearanceKey = JSON.stringify(tileAppearance);
+    if (appearanceKey !== frameTileAppearanceKey) {
+        frameTileAppearance = new Map(tileAppearance.map(tile => [tile.x + ',' + tile.y + ',' + tile.from, tile]));
+        frameTileAppearanceKey = appearanceKey;
+    }
+    frameCutouts = rendererExtensions?.terrainCutouts?.(frameExtensions, {...view,
+        viewportWidth: canvases.background.width, viewportHeight: canvases.background.height}) || [];
+    frameCutoutKey = JSON.stringify(frameCutouts);
+}
+
+function drawWorldLayers(commands, frame, {skyOptions, inspect, shadowSurface, shadowScene}) {
+    const {view} = frame;
+    let cursorCommand, combatTextCommand;
+    for (const renderData of commands) {
+        if (!renderData) continue;
+        if (renderData.cursor !== undefined) {
+            cursorCommand = renderData;
+        } else if (renderData.type === 'combatText') {
+            combatTextCommand = renderData;
+        } else if (renderData.type === "text") {
+            drawText(renderData);
+        } else if (renderData.type === "entities") {
+            drawEntities(view, skyOptions, inspect ? null : shadowSurface, shadowScene);
+        } else {
+            render(renderData, frame);
+        }
+    }
+
+    return {cursorCommand, combatTextCommand};
+}
+
+function presentFrame(frame, {inspect, shadowSurface}, {cursorCommand, combatTextCommand}, player, combatFeedback) {
+    const {scale} = frame;
+    const combinedCanvas = canvases.combined, combinedCtx = contexes.combined;
+
+    if (inspect && shadowSurface) {
+        framePointShadows = null;
+        composingWorld = false;
+        combinedCtx.drawImage(shadowSurface, 0, 0, combinedCanvas.width, combinedCanvas.height);
+        if (cursorCommand) renderCursor({...cursorCommand, id: 'combined'}, false);
+        return;
+    }
+
+    captureWorldPhoto(frame.mapId, frame, player);
+    combinedCtx.clearRect(0, 0, combinedCanvas.width, combinedCanvas.height);
+    combinedCtx.save();
+    const shake = combatFeedback?.shake;
+    if (shake) combinedCtx.translate(shake.x * scale, shake.y * scale);
+    drawWorldComposite(combinedCtx, frame, true);
+    drawCombatFeedback(combinedCtx, combatFeedback);
+    if (combatFeedback?.hitFeel?.length) {
+        if (!self.HitFeelRenderer) importScripts('hitfeel-worker.js');
+        self.HitFeelRenderer.drawImpacts(combinedCtx, combatFeedback);
+    }
+    // Combat labels stay above scenery, overhead sprites, lighting and feature overlays.
+    if (combatTextCommand) drawText({...combatTextCommand, id: 'combined'}, false);
+    combinedCtx.restore();
+    // Cursor and DOM HUD do not participate in the camera shake.
+    if (cursorCommand) renderCursor({...cursorCommand, id: 'combined'}, false);
+}
+
+function reportBackend(requested) {
+    const backend = activeCompositor?.backend || 'canvas';
+    const unavailable = requested === true && backend === 'canvas';
+    if (requested === undefined || (backend === reportedBackend?.backend && unavailable === reportedBackend.unavailable)) return;
+    reportedBackend = {type: 'renderBackend', backend, unavailable};
+    self.postMessage(reportedBackend);
+}
+
+function attachLayer(id, canvas) {
+    canvases[id] = canvas;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    contexes[id] = ctx;
+}
 
 onmessage = (e) => {
+    if (e.data.type === 'measureFrameRate') {
+        frameMeter = e.data.enabled ? {start: performance.now(), draws: 0} : null;
+        return;
+    }
+    if (e.data.type === 'setWaterSurfaces') {
+        waterPainter = null;
+        if (e.data.wet.length) {
+            if (!self.WaterSurfaces) importScripts('watersurfaces.js');
+            if (!self.WaterPainter) importScripts('ocean-worker.js', 'water-renderer-worker.js');
+            waterPainter = new self.WaterPainter(e.data);
+        }
+        return;
+    }
+    if (e.data.type === 'setTerrain') {
+        const {id, tiles, revision} = e.data;
+        if ((id === 'background' || id === 'high') && Array.isArray(tiles)) {
+            terrainDefinitions.set(id, {tiles, revision, walkable: e.data.walkable});
+        }
+        return;
+    }
     if (e.data.type === 'registerExtension') {
         const name = e.data.module;
         if (!/^[a-z][a-z0-9-]*-worker\.js$/.test(name) || extensionModules.has(name)) return;
@@ -418,13 +930,20 @@ onmessage = (e) => {
         });
     }
 
-    if (e.data.type === "setTileset") {
+    if (e.data.type === 'notifyOnDraw') {
+        drawWaiters.push(e.ports[0]);
+    } else if (e.data.type === 'captureWorldPhoto') {
+        photoRequest?.port.close();
+        photoRequest = {port: e.ports[0], mapId: e.data.mapId, expiresAt: e.data.expiresAt, exposure: e.data.longExposure === true ? 200 : 0};
+    } else if (e.data.type === "setTileset") {
         const generation = ++tilesetGeneration;
         const {requestId, src} = e.data;
         const previousTileset = tileset;
+        scenerySnow = null;
         tileset = undefined;
         clearImageCache();
         terrainCache.clear();
+        terrainDefinitions.clear();
         previousTileset?.close?.();
         loadImg(src).then((img) => {
             if (generation !== tilesetGeneration) {
@@ -440,79 +959,7 @@ onmessage = (e) => {
             console.log("loaded cursor", e.data.name);
         });
     } else if (e.data.type === "render") {
-        if (!tileset) {
-            scheduleNextFrame();
-            return;
-        }
-        const view = e.data.renderData.find(data => data.type === 'entities');
-        const scale = view?.scale || 1;
-        resizeWorkerLayers(scale);
-        if (rendererExtensions?.ready?.(e.data.extensions, {...view,
-            viewportWidth: canvases.background.width / scale, viewportHeight: canvases.background.height / scale}) === false) {
-            scheduleNextFrame();
-            return;
-        }
-        composingWorld = true;
-        frameExtensions = e.data.extensions;
-        const tileAppearance = rendererExtensions?.tileAppearance?.(frameExtensions) || [];
-        const appearanceKey = JSON.stringify(tileAppearance);
-        if (appearanceKey !== frameTileAppearanceKey) {
-            frameTileAppearance = new Map(tileAppearance.map(tile => [tile.x + ',' + tile.y + ',' + tile.from, tile]));
-            frameTileAppearanceKey = appearanceKey;
-        }
-        frameCutouts = rendererExtensions?.terrainCutouts?.(frameExtensions, {...view,
-            viewportWidth: canvases.background.width, viewportHeight: canvases.background.height}) || [];
-        frameCutoutKey = JSON.stringify(frameCutouts);
-        const renderDataLength = e.data.renderData.length;
-        let cursorCommand, combatTextCommand;
-        for (let i = 0; i < renderDataLength; i++) {
-            let renderData = e.data.renderData[i];
-            if (!renderData) continue;
-            playerPosition = e.data.player;
-
-            if (renderData.cursor !== undefined) {
-                cursorCommand = renderData;
-            } else if (renderData.type === 'combatText') {
-                combatTextCommand = renderData;
-            } else if (renderData.type === "text") {
-                drawText(renderData);
-            } else if (renderData.type === "entities") {
-                drawEntities(renderData);
-            } else {
-                render(renderData.id, renderData.tiles, renderData.cameraX, renderData.cameraY, 1, renderData.clear, e.data.serverTime, e.data.scene, renderData.options, e.data.mapId, e.data.worldTime, renderData.revision);
-            }
-        }
-
-        let combinedCanvas = canvases["combined"];
-        let combinedCtx = contexes["combined"];
-
-        // World buffers are native pixel art resolution. Text keeps its display resolution.
-        combinedCtx.clearRect(0, 0, combinedCanvas.width, combinedCanvas.height);
-        combinedCtx.save();
-        const shake = e.data.combatFeedback?.shake;
-        if (shake) combinedCtx.translate(shake.x * scale, shake.y * scale);
-        combinedCtx.drawImage(canvases.entities, 0, 0, combinedCanvas.width, combinedCanvas.height);
-        combinedCtx.drawImage(canvases.text, 0, 0);
-        combinedCtx.drawImage(canvases.highEntities, 0, 0, combinedCanvas.width, combinedCanvas.height);
-        combinedCtx.globalCompositeOperation = 'multiply';
-        combinedCtx.drawImage(canvases.lighting, 0, 0, combinedCanvas.width, combinedCanvas.height);
-        combinedCtx.globalCompositeOperation = 'source-over';
-        composingWorld = false;
-        rendererExtensions?.draw('foreground', combinedCtx, e.data.extensions, {...view, lightIntensity: GLOBAL_LIGHT_INTENSITY});
-        drawWorldAmbience(combinedCtx, e.data.ambience, view, combinedCanvas.width, combinedCanvas.height, e.data.worldTime, e.data.scene);
-        drawSceneWeather(combinedCtx, e.data.scene, view, e.data.worldTime);
-        drawCombatFeedback(combinedCtx, e.data.combatFeedback);
-        if (e.data.combatFeedback?.hitFeel?.length) {
-            if (!self.HitFeelRenderer) importScripts('hitfeel-worker.js');
-            self.HitFeelRenderer.drawImpacts(combinedCtx, e.data.combatFeedback);
-        }
-        // Combat labels stay above scenery, overhead sprites, lighting and feature overlays.
-        if (combatTextCommand) drawText({...combatTextCommand, id: 'combined'}, false);
-        combinedCtx.restore();
-        // Cursor and DOM HUD do not participate in the camera shake.
-        if (cursorCommand) renderCursor({...cursorCommand, id: 'combined'}, false);
-
-        scheduleNextFrame();
+        renderFrame(e.data);
     } else if (e.data.type === "setCanvasSize") {
 
         for (const id of ['combined', 'text']) {
@@ -524,21 +971,27 @@ onmessage = (e) => {
         terrainCache.clear();
         textFrameKey = undefined;
         resizeWorkerLayers(renderScale);
-    } else if (e.data.type === "setCanvas") {
-        let id = e.data.id;
-        let canvas = e.data.canvas;
-        canvases[id] = canvas;
-        const ctx = canvas.getContext('2d');
-        ctx.imageSmoothingEnabled = false;
-        contexes[id] = ctx;
+    } else if (e.data.type === 'initRenderer') {
+        attachLayer('combined', e.data.canvas);
+        for (const id of [...worldLayers, 'text']) attachLayer(id, new OffscreenCanvas(1, 1));
+    } else if (e.data.type === 'setCanvas') {
+        attachLayer(e.data.id, e.data.canvas);
     } else if (e.data.type === "loadSprite") {
-        sprites[e.data.spriteName] = new Sprite(e.data.spriteName, e.data.src, e.data.animationData, e.data.width, e.data.height, e.data.offsetX, e.data.offsetY);
+        sprites[e.data.spriteName] = new Sprite(e.data.spriteName, e.data.src, e.data.animationData, e.data.width, e.data.height, e.data.offsetX, e.data.offsetY, e.data);
+    } else if (e.data.type === 'spriteGroundAnchorApplied') {
+        const sprite = sprites[e.data.spriteName];
+        if (sprite && sprite.autoGroundAnchor && sprite.image && sprite.requestId === e.data.requestId && sprite.src === e.data.src) {
+            sprite.groundAnchorPending = false;
+        }
     }  else if (e.data.type === "setLights") {
         lights = e.data.lights ?? [];
     } else if (e.data.type === "setObstacles") {
         obstacles = e.data.obstacles;
         obstacles = transformObstacles(obstacles);
         obstacleRevision++;
+        return setBodyMap(e.data.bodyMap);
+    } else if (e.data.type === 'retryShadowProxyAtlas') {
+        if (bodyMap && !heightShadows) return setBodyMap(bodyMap);
     }  else if (e.data.type === "setLightEmittingTiles") {
         lightEmittingTiles = e.data.lightEmittingTiles || {};
         terrainCache.clear();
@@ -563,7 +1016,7 @@ function renderCursor(renderData, clear = true) {
 
 const labelCache = new Map();
 const MAX_LABEL_BYTES = 2 * 1024 * 1024;
-let labelBytes = 0, textFrameKey;
+let labelBytes = 0, textFrameKey, hasLabels = false;
 function clearTextCache() {
     for (const label of labelCache.values()) label.canvas.width = label.canvas.height = 0;
     labelCache.clear(); labelBytes = 0; textFrameKey = undefined;
@@ -604,11 +1057,13 @@ function cachedLabel(text, fontSize, strokeSize, color, strokeColor, fontWeight 
 
 function drawText(renderData, clear = true) {
     const ctx = contexes[renderData.id], canvas = canvases[renderData.id];
-    const {cameraX, cameraY, scale, textData} = renderData;
+    const {cameraX, cameraY, scale} = renderData;
+    const textData = readySpriteEntries(renderData.textData);
     if (clear) {
         const key = JSON.stringify([cameraX, cameraY, scale, textData, canvas.width, canvas.height, hasLoadedFont]);
         if (key === textFrameKey) return;
         textFrameKey = key;
+        hasLabels = textData.length > 0;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
     }
     ctx.save();
@@ -638,6 +1093,37 @@ function drawText(renderData, clear = true) {
 }
 
 let mobHealthBars;
+const worldUiScratch = {}, healthBarScratch = {};
+
+function drawWorldUi(ctx, view) {
+    const healthBars = (view?.entityData || []).map(entity => entity.healthBar).filter(Boolean);
+    const nativeWidth = canvases.entities.width, nativeHeight = canvases.entities.height;
+    let bars;
+    if (healthBars.length || mobHealthBars) {
+        bars = scratchCanvas(healthBarScratch, nativeWidth, nativeHeight);
+        if (!mobHealthBars) {
+            importScripts('mobhealthbar-worker.js');
+            mobHealthBars = new self.MobHealthBars.Bars();
+        }
+        // Retain the original native-pixel rasterization and damage-trail clock.
+        bars.ctx.save();
+        bars.ctx.scale(1 / (view?.scale || 1), 1 / (view?.scale || 1));
+        mobHealthBars.draw(bars.ctx, healthBars, view || {}, view?.healthTime || 0, view?.reducedMotion);
+        bars.ctx.restore();
+    }
+    if (!healthBars.length) return;
+
+    const {width, height} = canvases.combined;
+    const ui = scratchCanvas(worldUiScratch, width, height);
+    ui.ctx.drawImage(bars.canvas, 0, 0, nativeWidth, nativeHeight, 0, 0, width, height);
+    // Health bars remain readable after lighting, but overhead scenery still occludes them.
+    ui.ctx.globalCompositeOperation = 'destination-out';
+    ui.ctx.drawImage(canvases.highEntities, 0, 0, width, height);
+    ui.ctx.globalCompositeOperation = 'source-over';
+    // Scratch surfaces grow on demand, so only copy the current viewport.
+    ctx.drawImage(ui.canvas, 0, 0, width, height, 0, 0, width, height);
+}
+
 // Draw sprite-colored pixel fragments without reading back a canvas or adding a
 // full-screen effect. Stable cell ranks make repeated frames dissolve coherently.
 function drawDissolvingSprite(ctx, image, sx, sy, sw, sh, dx, dy, dw, dh, dissolve) {
@@ -663,7 +1149,62 @@ function drawDissolvingSprite(ctx, image, sx, sy, sw, sh, dx, dy, dw, dh, dissol
     }
 }
 
-function drawEntities(drawEntitiesData) {
+function clipToScene(ctx, scene, cameraX, cameraY) {
+    ctx.beginPath();
+    ctx.rect(Math.round(scene.x * tilesize - cameraX), Math.round(scene.y * tilesize - cameraY), scene.width * tilesize, scene.height * tilesize);
+    ctx.clip();
+}
+
+let scenerySnow;
+function snowOnScenery(view, scene, canvas) {
+    if (!heightShadows || view.mapId !== bodyMap?.mapId || !(view.snowDepth > 0) || !boundedScene(scene)) return;
+    if (!self.createScenerySnow) importScripts('scenery-snow-worker.js');
+    scenerySnow ||= self.createScenerySnow();
+    const x = -Math.round(-view.cameraX), y = -Math.round(-view.cameraY);
+    const field = heightShadows.terrain(x, y, canvas.width, canvas.height, scene);
+    return scenerySnow(field, x, y, canvas.width, canvas.height, view.snowDepth, bodyMap, tileset);
+}
+
+function shadeTerrain(ctx, surface, scene, cameraX, cameraY, snow) {
+    ctx.save();
+    clipToScene(ctx, scene, cameraX, cameraY);
+    // Keep gaps in overhead art open to actors beneath. Snow receives
+    // the same daylight and shadows as the surface under it.
+    ctx.globalCompositeOperation = 'source-atop';
+    if (snow) ctx.drawImage(snow.canvas, snow.left + Math.round(-cameraX), snow.top + Math.round(-cameraY));
+    if (surface && surface === activeCompositor?.canvas) {
+        const {width, height} = canvases.background;
+        ctx.drawImage(surface, 0, 0, width, height, 0, 0, width, height);
+    } else if (surface) ctx.drawImage(surface, 0, 0);
+    ctx.restore();
+}
+
+function groundAnchorReady(entity) {
+    const body = sprites[entity.bodySpriteName];
+    if (!body?.autoGroundAnchor) return true;
+    if (body.image === undefined) body.load();
+    return body.image !== undefined && !body.groundAnchorPending && (entity.groundOffsetY || 0) === body.groundOffsetY;
+}
+
+function readySpriteEntries(entries) {
+    const firstPending = entries.findIndex(entry => !groundAnchorReady(entry));
+    if (firstPending === -1) return entries;
+    const ready = entries.slice(0, firstPending);
+    for (let i = firstPending + 1; i < entries.length; i++) {
+        if (groundAnchorReady(entries[i])) ready.push(entries[i]);
+    }
+    return ready;
+}
+
+function filterReadyActors(data) {
+    const entityData = readySpriteEntries(data.entityData);
+    return entityData === data.entityData ? data : {...data, entityData};
+}
+
+function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
+    // The main thread applies the inferred baseline to body, gear and labels together.
+    // Until its acknowledgement, withhold the whole actor rather than paint one stale frame.
+    drawEntitiesData = filterReadyActors(drawEntitiesData);
     let id = drawEntitiesData.id;
     let ctx = contexes[id];
     let canvas = canvases[id];
@@ -673,27 +1214,51 @@ function drawEntities(drawEntitiesData) {
     const cameraX = drawEntitiesData.cameraX;
     const cameraY = drawEntitiesData.cameraY;
     const scale = drawEntitiesData.scale;
+    const snow = composingWorld && snowOnScenery(drawEntitiesData, scene, canvas);
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.save();
     if (composingWorld) {
         rendererExtensions?.draw('background', ctx, frameExtensions, {...drawEntitiesData, scale: 1});
         ctx.drawImage(canvases.background, 0, 0);
+        waterPainter?.ground(ctx, drawEntitiesData, tileset, drawEntitySprite);
         rendererExtensions?.draw('ground', ctx, frameExtensions, {...drawEntitiesData, scale: 1,
-            sources: {background: canvases.background}, fireLights: lights.concat(tileLights)});
+            sources: {background: canvases.background, tiles: terrainDefinitions.get('background')?.tiles,
+                walkable: terrainDefinitions.get('background')?.walkable, groundAt: snow?.groundAt},
+            fireLights: lights.concat(tileLights)});
+        if (shadowSurface || snow) shadeTerrain(ctx, shadowSurface, scene, cameraX, cameraY, snow);
         ctx.scale(1 / scale, 1 / scale);
     }
     highCtx.clearRect(0, 0, highCanvas.width, highCanvas.height);
     highCtx.save();
     if (composingWorld) {
         highCtx.drawImage(canvases.high, 0, 0);
+        if (shadowSurface || snow) shadeTerrain(highCtx, shadowSurface, scene, cameraX, cameraY, snow);
         highCtx.scale(1 / scale, 1 / scale);
     }
 
     const entityCount = drawEntitiesData.entityData.length;
+    for (const entity of drawEntitiesData.entityData) {
+        const contact = entity.drawData.find(part => part.spriteName === 'shadow16');
+        if (!contact) continue;
+        if (skyOptions && insideScene(scene, entity.translateX / scale + (entity.scaleX === -1 ? -8 : 8),
+            entity.depthY ?? entity.translateY / scale + tilesize)) {
+            const caster = self.HeightShadows.casterDraw(entity, sprites, scale);
+            if (caster && (caster.shadowBody === 'player' ? skyOptions.playerShadow : skyOptions.shadows) !== false) continue;
+        } else if (hasLocalCast(entity, drawEntitiesData, framePointShadows)) continue;
+        ctx.save();
+        applyActorTransform(ctx, entity, cameraX, cameraY, scale);
+        drawEntitySprite(ctx, entity, contact, scale);
+        ctx.restore();
+    }
+
     const scenery = composingWorld ? rendererExtensions?.sorted?.(frameExtensions, {
         ...drawEntitiesData, viewportWidth: canvas.width, viewportHeight: canvas.height
     }) || [] : [];
+    let foreground;
+    const foregroundSurface = () => foreground ??= pointForeground(drawEntitiesData, scenery);
+    if (framePointShadows) framePointShadows.foreground = foregroundSurface;
+    if (composingWorld) frameEmissionForeground = foregroundSurface;
     let sceneryIndex = 0;
     const drawSceneryUntil = depth => {
         while (sceneryIndex < scenery.length && scenery[sceneryIndex].y <= depth) scenery[sceneryIndex++].draw(ctx);
@@ -705,130 +1270,336 @@ function drawEntities(drawEntitiesData) {
         ctx.save();
         highCtx.save();
 
-        if (entityData.globalAlpha !== undefined && Number.isNaN(entityData.globalAlpha) === false) {
-            ctx.globalAlpha = entityData.globalAlpha;
-            highCtx.globalAlpha = entityData.globalAlpha;
-        }
-
-        // Snap the composed actor-camera transform once, on the native art grid.
-        // Body, equipment, shadow and indicators share this same screen position.
-        const screenX = Math.round(entityData.translateX / scale - cameraX) * scale;
-        const screenY = Math.round(entityData.translateY / scale - cameraY) * scale;
-        ctx.translate(screenX, screenY);
-        highCtx.translate(screenX, screenY);
-        if (entityData.scaleX !== undefined && entityData.scaleY !== undefined) {
-            ctx.scale(entityData.scaleX, entityData.scaleY);
-            highCtx.scale(entityData.scaleX, entityData.scaleY);
-        }
-        let drawDataLength = entityData.drawData.length;
-
-        for (let y = 0; y < drawDataLength; y++) {
-            const drawData = entityData.drawData[y];
-            const {id, spriteName, sx, sy, sW, sH, dx, dy, dW, dH, a, renderAbove} = drawData;
-            const origCtx = ctx;
-            if (renderAbove) {
-                ctx = highCtx;
-            }
-            let sprite = sprites[spriteName];
-
-            if (sprite) {
-                if (sprite.image === undefined) {
-                    sprite.load();
-                    ctx = origCtx;
-                    continue;
-                }
-                try {
-                    if (entityData.hitFeel && spriteName !== 'shadow16' && !renderAbove && !a) {
-                        if (!self.HitFeelRenderer) importScripts('hitfeel-worker.js');
-                        self.HitFeelRenderer.drawSprite(ctx, sprite.image, drawData, entityData.hitFeel, scale);
-                    } else if (entityData.dissolve) {
-                        drawDissolvingSprite(ctx, sprite.image, sx, sy, sW, sH, dx, dy, dW, dH, entityData.dissolve);
-                    } else if (a) {
-                        let centerX = dW / 2;
-                        let centerY = dH / 2;
-
-                        ctx.translate(centerX, centerY);
-                        ctx.rotate(a);
-
-                        let offsetFactorX = Math.cos(a);
-                        let offsetFactoryY = Math.cos(a);
-
-                        ctx.drawImage(sprite.image, sx, sy, sW, sH, ((offsetFactorX * dx) - (dW / 2)), ((offsetFactoryY * dy) - (dW / 2)), dW, dH);
-                        ctx.rotate(-a);
-                        ctx.translate(-centerX, -centerY);
-                    } else {
-                        ctx.drawImage(sprite.image, sx, sy, sW, sH, dx, dy, dW, dH);
-                    }
-                } catch (e) {
-                    console.log('exception', e);
-                }
-            } else {
-                console.log('no sprite', spriteName);
-            }
-
-            ctx = origCtx;
+        applyActorTransform(ctx, entityData, cameraX, cameraY, scale);
+        applyActorTransform(highCtx, entityData, cameraX, cameraY, scale);
+        for (const drawData of entityData.drawData) {
+            if (drawData.spriteName === 'shadow16') continue;
+            drawEntitySprite(drawData.renderAbove ? highCtx : ctx, entityData, drawData, scale);
         }
         ctx.restore();
         highCtx.restore();
+        if (entityData.immersion !== undefined) waterPainter?.contact(ctx, entityData, drawEntitiesData);
     }
     drawSceneryUntil(Infinity);
-    const healthBars = drawEntitiesData.entityData.map(entity=>entity.healthBar).filter(Boolean);
-    if (healthBars.length || mobHealthBars) {
-        if (!mobHealthBars) { importScripts('mobhealthbar-worker.js'); mobHealthBars = new self.MobHealthBars.Bars(); }
-        mobHealthBars.draw(ctx,healthBars,drawEntitiesData,drawEntitiesData.healthTime || 0,drawEntitiesData.reducedMotion);
-    }
     ctx.restore();
     highCtx.restore();
+}
+
+function applyActorTransform(ctx, entity, cameraX, cameraY, scale) {
+    if (entity.globalAlpha !== undefined && !Number.isNaN(entity.globalAlpha)) ctx.globalAlpha = entity.globalAlpha;
+    // All layers align to the same native-art pixel, including flipped or moving actors.
+    ctx.translate(Math.round(entity.translateX / scale - cameraX) * scale,
+        Math.round(entity.translateY / scale - cameraY) * scale);
+    if (entity.scaleX !== undefined && entity.scaleY !== undefined) ctx.scale(entity.scaleX, entity.scaleY);
+}
+
+function pointForeground(view, scenery) {
+    const {width, height} = canvases.entities;
+    const {ctx, canvas} = scratchCanvas(pointForegroundScratch, width, height);
+    ctx.save();
+    ctx.scale(1 / view.scale, 1 / view.scale);
+    // Depth-sorted scenery and all visible actor parts sit above ground casts.
+    // Drawing the sprite alpha here also preserves recoil, gear, and dissolution.
+    for (const entry of scenery) entry.draw(ctx);
+    // Extensions can paint outside their sprite metadata. Preserve their whole stencil.
+    let regions = scenery.length ? null : [];
+    function drawActors(overhead) {
+        for (const actor of view.entityData) {
+            if (actor.groundEffect) continue;
+            ctx.save();
+            applyActorTransform(ctx, actor, view.cameraX, view.cameraY, view.scale);
+            let transform;
+            for (const draw of actor.drawData) {
+                if (draw.spriteName === 'shadow16' || !!draw.renderAbove !== overhead) continue;
+                drawEntitySprite(ctx, actor, draw, view.scale);
+                if (!regions) continue;
+                if (draw.a || actor.hitFeel) { regions = null; continue; }
+                transform ??= ctx.getTransform();
+                const x = transform.e + draw.dx * transform.a, y = transform.f + draw.dy * transform.d;
+                const right = x + draw.dW * transform.a, bottom = y + draw.dH * transform.d;
+                regions.push({left: Math.min(x, right), top: Math.min(y, bottom),
+                    right: Math.max(x, right), bottom: Math.max(y, bottom)});
+            }
+            ctx.restore();
+        }
+    }
+    drawActors(false);
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.drawImage(canvases.high, 0, 0, width * view.scale, height * view.scale);
+    ctx.globalCompositeOperation = 'source-over';
+    drawActors(true);
+    ctx.restore();
+    return {canvas, regions};
+}
+
+function drawEntitySprite(ctx, entity, draw, scale) {
+    const {spriteName, sx, sy, sW, sH, dx, dy, dW, dH, a, renderAbove} = draw;
+    const sprite = sprites[spriteName];
+    if (!sprite) {
+        console.log('no sprite', spriteName);
+        return;
+    }
+    if (sprite.image === undefined) {
+        sprite.load();
+        return;
+    }
+    if (sprite.groundAnchorPending) return;
+    try {
+        if (entity.hitFeel && spriteName !== 'shadow16' && !renderAbove && !a) {
+            if (!self.HitFeelRenderer) importScripts('hitfeel-worker.js');
+            self.HitFeelRenderer.drawSprite(ctx, sprite.image, draw, entity.hitFeel, scale);
+        } else if (entity.dissolve) {
+            drawDissolvingSprite(ctx, sprite.image, sx, sy, sW, sH, dx, dy, dW, dH, entity.dissolve);
+        } else if (a) {
+            const centerX = dW / 2, centerY = dH / 2;
+            ctx.translate(centerX, centerY);
+            ctx.rotate(a);
+            ctx.drawImage(sprite.image, sx, sy, sW, sH, Math.cos(a) * dx - centerX,
+                Math.cos(a) * dy - centerX, dW, dH);
+            ctx.rotate(-a);
+            ctx.translate(-centerX, -centerY);
+        } else {
+            ctx.drawImage(sprite.image, sx, sy, sW, sH, dx, dy, dW, dH);
+        }
+    } catch (e) {
+        console.log('exception', e);
+    }
 }
 
 lastTime = null;
 
 let worldClock = null;
-function getMainMapCycleIntensity(cycleProgress) {
+function cycleDaylight(mapId, time) {
+    if (mapId !== 'main') return .5 + .5 * Math.sin(time % CYCLE_DURATION / CYCLE_DURATION * Math.PI * 2);
     if (!worldClock) {
         importScripts('worldtime-worker.js');
         worldClock = self.WorldTime;
     }
-    return worldClock.mainDaylight(cycleProgress * CYCLE_DURATION);
+    return worldClock.mainDaylight(time);
+}
+
+// The spot gradient starts half a spread to either side of its heading.
+// The extrema of a sector lie at its center, its ends, or a cardinal axis.
+function beamBounds(light) {
+    const spread = parseInt(light.spread);
+    if (!(spread > 0 && spread < 360) || light.global) return null;
+    const heading = toRad((parseInt(light.angle) || 0) + 90), half = toRad(spread / 2);
+    const start = heading - half, end = heading + half, limit = Math.cos(half);
+    const dx = Math.cos(heading), dy = Math.sin(heading);
+    const radius = (light.radius || 1) * tilesize * (light.animation ? 1.045 : 1);
+    return {
+        x: Math.floor(light.x + radius * (dx <= -limit ? -1 : Math.min(0, Math.cos(start), Math.cos(end)))) - 1,
+        right: Math.ceil(light.x + radius * (dx >= limit ? 1 : Math.max(0, Math.cos(start), Math.cos(end)))) + 1,
+        y: Math.floor(light.y + radius * (dy <= -limit ? -1 : Math.min(0, Math.sin(start), Math.sin(end)))) - 1,
+        bottom: Math.ceil(light.y + radius * (dy >= limit ? 1 : Math.max(0, Math.sin(start), Math.sin(end)))) + 1,
+    };
 }
 
 function lightIntersectsView(light, cameraX, cameraY, width, height) {
     const dx = light.x - cameraX, dy = light.y - cameraY;
-    // Leave a pixel of room for the small positional/radius flicker at viewport edges.
-    const radius = (light.radius || 1) * tilesize * (light.animation ? 1.02 : 1) + 1;
-    return light.global
-        ? dx + light.w >= 0 && dy + light.h >= 0 && dx <= width && dy <= height
-        : dx + radius >= 0 && dy + radius >= 0 && dx - radius <= width && dy - radius <= height;
+    if (light.global) return dx + light.w >= 0 && dy + light.h >= 0 && dx <= width && dy <= height;
+    const radius = (light.radius || 1) * tilesize * (light.animation ? 1.045 : 1) + 1;
+    if (dx + radius < 0 || dy + radius < 0 || dx - radius > width || dy - radius > height) return false;
+    if (dx >= 0 && dx <= width && dy >= 0 && dy <= height) return true;
+    const bounds = beamBounds(light);
+    return !bounds || bounds.right >= cameraX && bounds.bottom >= cameraY &&
+        bounds.x <= cameraX + width && bounds.y <= cameraY + height;
 }
 
-function renderLightOverlay(lightSources, cameraX, cameraY, scale, serverTime, scene, tileLights, options, mapId, worldTime) {
+function authoredLightAt(scene, clock) {
+    if (!scene?.authoringAtmosphere) return;
+    if (!worldClock) {importScripts('worldtime-worker.js');worldClock = self.WorldTime;}
+    return worldClock.atmosphereLight(scene.authoringAtmosphere, clock);
+}
+
+function renderSkyShadows(view, scene, sky, options) {
+    const inspect = options.inspectShadowProxies === true;
+    const shadows = options.shadows !== false, playerShadow = options.playerShadow !== false;
+    if (!inspect && !shadows && !playerShadow) return;
+    const canvas = canvases.background;
+    const scenery = frameShadowBodies(view, canvas);
+    return heightShadows.draw(canvas, view, scene, sky, view.entityData, sprites, {shadows, playerShadow}, scenery, inspect, activeCompositor);
+}
+
+function frameShadowBodies(view, canvas) {
+    return rendererExtensions?.shadowBodies?.(frameExtensions, {...view,
+        viewportWidth: canvas.width, viewportHeight: canvas.height,
+        casterClip: self.HeightShadows.casterClip(canvas.width, canvas.height)}) || [];
+}
+
+function playerLantern() {
+    return {
+        id: 9999,
+        x: playerPosition.x + 8,
+        y: playerPosition.y + 6,
+        radius: 4,
+        innerRadius: 0,
+        intensity: 0.2,
+        shadow: .45,
+        owner: 'player',
+    };
+}
+
+function lightInScene(light, scene) {
+    return !boundedScene(scene) || insideScene(scene, light.x, light.y);
+}
+
+function insideScene(scene, x, y) {
+    return x >= scene.x * tilesize && x < (scene.x + scene.width) * tilesize &&
+        y >= scene.y * tilesize && y < (scene.y + scene.height) * tilesize;
+}
+
+function pointContribution(light, x, y) {
+    const dx = x - light.x, dy = y - light.y, range = (light.radius || 1) * tilesize;
+    const spread = Number(light.spread);
+    if (spread > 0 && spread < 360) {
+        const angle = Math.atan2(dy, dx) - ((Number(light.angle) || 0) + 90) * Math.PI / 180;
+        if (Math.cos(angle) < Math.cos(spread * Math.PI / 360)) return 0;
+    }
+    return Math.max(0, 1 - Math.hypot(dx, dy) / range) * (light.intensity ?? 1) * (light.shadow ?? DEFAULT_POINT_SHADOW_STRENGTH);
+}
+
+function hasLocalCast(entity, view, state) {
+    if (!state) return false;
+    const draw = entity.drawData.find(part => part.shadowBody);
+    if (!draw || state.options[draw.shadowBody === 'player' ? 'playerShadow' : 'shadows'] === false) return false;
+    const x = entity.translateX / view.scale + (entity.scaleX === -1 ? -8 : 8);
+    const y = entity.depthY ?? entity.translateY / view.scale + 16;
+    state.contactLights ??= lights.concat(tileLights, playerLantern()).filter(light =>
+        !light.global && light.shadow !== 0 && lightInScene(light, state.scene));
+    const illuminated = state.contactLights.some(light => {
+        if (light.owner === 'player' && draw.shadowBody === 'player') return false;
+        return pointContribution(light, x, y) >= .02;
+    });
+    if (!illuminated) return false;
+    if (!self.HeightShadows) importScripts('height-shadows-worker.js');
+    return !!self.HeightShadows.casterDraw(entity, sprites, view.scale);
+}
+
+function preparePointShadows(state) {
+    if (!state) return;
+    if (!state.pass) {
+        if (!self.HeightShadows) importScripts('height-shadows-worker.js');
+        state.pass = (state.mapId === bodyMap?.mapId && heightShadows) || (actorPointShadows ??= new self.HeightShadows.Pass());
+        const {view, scene, options} = state, canvas = canvases.background;
+        state.pass.prepare(canvas, view, scene, view.entityData, sprites,
+            {shadows: options.shadows !== false, playerShadow: options.playerShadow !== false}, frameShadowBodies(view, canvas));
+    }
+    state.pass.pointFrame.foreground = state.foreground;
+    return state.pass;
+}
+
+function drawFrameClouds(ctx, cameraX, cameraY, scale, operation) {
+    const x = -Math.round(-cameraX), y = -Math.round(-cameraY);
+    ctx.save();
+    if (scale !== 1) ctx.scale(scale, scale);
+    clipToScene(ctx, frameWeatherScene, x, y);
+    self.SceneWeather.drawCloudLight(ctx, frameWeather.cloudLight, x, y, operation);
+    ctx.restore();
+}
+
+// Build the receiver field only when the padded static terrain cache changes.
+// The *visible cutout*, not the parallax bitmap underneath solid rock, emits light.
+// A small, softly upscaled field can illuminate nearby walls, bridges and actors.
+function terrainSpillRaster(cached, setting, areas) {
+    const step = 4, width = Math.ceil(cached.canvas.width / step), height = Math.ceil(cached.canvas.height / step);
+    const raster = new OffscreenCanvas(width, height);
+    const rasterCtx = raster.getContext('2d', {willReadFrequently: true});
+    rasterCtx.imageSmoothingEnabled = false;
+    rasterCtx.drawImage(cached.canvas, 0, 0, width, height);
+    let pixels;
+    try {pixels = rasterCtx.getImageData(0, 0, width, height);}
+    catch (error) {raster.width = raster.height = 0; return null;}
+    const mask = new Uint8Array(width * height);
+    let sources = 0;
+    for (let y = 0; y < height; y++) {
+        const worldY = cached.y + (y + .5) * cached.canvas.height / height;
+        for (let x = 0; x < width; x++) {
+            const i = y * width + x;
+            if (pixels.data[i * 4 + 3] >= 64) continue;
+            const worldX = cached.x + (x + .5) * cached.canvas.width / width;
+            if (!areas.some(area => worldX >= area.x && worldY >= area.y &&
+                worldX < area.x + area.w && worldY < area.y + area.h &&
+                !(area.exclude || []).some(hole => worldX >= hole.x && worldY >= hole.y &&
+                    worldX < hole.x + hole.w && worldY < hole.y + hole.h))) continue;
+            mask[i] = 1;
+            sources++;
+        }
+    }
+    if (!sources) {raster.width = raster.height = 0; return null;}
+    if (!self.AreaEmission) importScripts('area-emission-worker.js');
+    const field = self.AreaEmission.build(mask, width, height, setting.radius / step);
+    pixels.data.set(field.light);
+    rasterCtx.putImageData(pixels, 0, 0);
+    const bounce = new OffscreenCanvas(width, height);
+    pixels.data.set(field.bounce);
+    bounce.getContext('2d').putImageData(pixels, 0, 0);
+    return {light: raster, bounce};
+}
+
+function drawTerrainIllumination(ctx, setting, cameraX, cameraY) {
+    if (!(setting?.intensity > 0) || !(GLOBAL_LIGHT_INTENSITY < 1)) return;
+    const cached = terrainCache.get('background');
+    if (!cached) return;
+    const areas = frameCutouts.filter(area => area?.colors?.length &&
+        area.x < setting.x + setting.w && area.x + area.w > setting.x &&
+        area.y < setting.y + setting.h && area.y + area.h > setting.y);
+    if (!areas.length) return;
+    const key = JSON.stringify([setting, frameCutoutKey]);
+    cached.spillFields ??= new Map();
+    if (!cached.spillFields.has(key)) {
+        if (cached.spillFields.size >= 4) {
+            const oldest = cached.spillFields.keys().next().value;
+            const previous = cached.spillFields.get(oldest);
+            if (previous) {
+                previous.light.width = previous.light.height = 0;
+                previous.bounce.width = previous.bounce.height = 0;
+            }
+            cached.spillFields.delete(oldest);
+        }
+        cached.spillFields.set(key, terrainSpillRaster(cached, setting, areas));
+    }
+    const field = cached.spillFields.get(key);
+    if (!field) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const strength = Math.min(1, setting.intensity) * (1 - GLOBAL_LIGHT_INTENSITY);
+    ctx.globalAlpha *= strength;
+    ctx.imageSmoothingEnabled = true;
+    const x = Math.round(cached.x - cameraX), y = Math.round(cached.y - cameraY);
+    const {width, height} = cached.canvas;
+    ctx.drawImage(field.light, 0, 0, field.light.width, field.light.height, x, y, width, height);
+    frameTerrainBounce.push({image: field.bounce, strength, x, y, width, height});
+    ctx.restore();
+}
+
+function renderLightOverlay(lightSources, cameraX, cameraY, scale, serverTime, scene, tileLights, options, mapId, worldTime,
+    atmosphereLight = authoredLightAt(scene, worldTime ?? serverTime + performance.now())) {
 
     OPTION_SHADOWS = options?.shadows ?? true;
     OPTION_PLAYER_SHADOW = options?.playerShadow ?? true;
-    OPTION_DYNAMIC_LIGHTS = options?.dynamicLights ?? true;
+    OPTION_DYNAMIC_LIGHTS = options?.dynamicLights !== false && options?.reducedMotion !== true;
 
-    let atmosphereLight;
-    if (scene.authoringAtmosphere) {
-        if (!worldClock) {importScripts('worldtime-worker.js');worldClock = self.WorldTime;}
-        atmosphereLight = worldClock.atmosphereLight(scene.authoringAtmosphere, worldTime ?? serverTime + performance.now());
+    if (atmosphereLight) {
         GLOBAL_LIGHT_INTENSITY = 1 - atmosphereLight.darkness;
     } else if(scene.dn_cycle && scene.dn_cycle !== "false") {
-        const cycleProgress = ((worldTime ?? serverTime + performance.now()) % CYCLE_DURATION) / CYCLE_DURATION;
-        if (mapId === 'main') {
-            const cycleIntensity = getMainMapCycleIntensity(cycleProgress);
-            GLOBAL_LIGHT_INTENSITY = cycleIntensity * (MAIN_MAP_MAX_LIGHT_INTENSITY - MAIN_MAP_MIN_LIGHT_INTENSITY) + MAIN_MAP_MIN_LIGHT_INTENSITY;
-        } else {
-            const cycleAngle = cycleProgress * Math.PI * 2;
-            const cycleIntensity = Math.sin(cycleAngle) * 0.5 + 0.5;
-            GLOBAL_LIGHT_INTENSITY = cycleIntensity * (MAX_GLOBAL_LIGHT_INTENSITY - MIN_GLOBAL_LIGHT_INTENSITY) + MIN_GLOBAL_LIGHT_INTENSITY;
-        }
+        const daylight = cycleDaylight(mapId, worldTime ?? serverTime + performance.now());
+        const min = mapId === 'main' ? MAIN_MAP_MIN_LIGHT_INTENSITY : MIN_GLOBAL_LIGHT_INTENSITY;
+        const max = mapId === 'main' ? MAIN_MAP_MAX_LIGHT_INTENSITY : MAX_GLOBAL_LIGHT_INTENSITY;
+        GLOBAL_LIGHT_INTENSITY = min + daylight * (max - min);
     } else {
         GLOBAL_LIGHT_INTENSITY = 1 - parseFloat(scene.darkness);
     }
-    const weather = scene.weather !== undefined ? scene.weather : scene.authoringAtmosphere?.weather;
+    const weather = !composingWorld && sceneForecast(scene, mapId);
+    let state = composingWorld ? frameWeather : null;
     if (weather && options?.ambience !== false) {
         if (!self.SceneWeather) importScripts('weather-worker.js');
-        GLOBAL_LIGHT_INTENSITY = Math.max(0, GLOBAL_LIGHT_INTENSITY - self.SceneWeather.sample(weather, worldTime ?? serverTime + performance.now()).darkness);
+        state = self.SceneWeather.sample(weather, worldTime ?? serverTime + performance.now());
+    }
+    if (state && options?.ambience !== false) {
+        // Night haze gives way to the spatial daylight pass through dawn and dusk.
+        const haze = 1 - (state.cloudLight?.daylight || 0);
+        GLOBAL_LIGHT_INTENSITY = Math.max(0, GLOBAL_LIGHT_INTENSITY - state.darkness * haze);
     }
     // Clear the light canvas
     let canvas = canvases['lighting'];
@@ -838,14 +1609,11 @@ function renderLightOverlay(lightSources, cameraX, cameraY, scale, serverTime, s
     ctx.globalCompositeOperation = 'source-over';
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    const bounded = [scene.x, scene.y, scene.width, scene.height].every(Number.isFinite) && scene.width > 0 && scene.height > 0;
-    const inScene = light => !bounded || (light.x >= scene.x * tilesize && light.x < (scene.x + scene.width) * tilesize &&
-        light.y >= scene.y * tilesize && light.y < (scene.y + scene.height) * tilesize);
+    const bounded = boundedScene(scene);
+    const inScene = light => lightInScene(light, scene);
     if (bounded) {
         // Clip the entire pass, including ambient tint, tile lights, flicker and the player's lantern.
-        ctx.beginPath();
-        ctx.rect(Math.round(scene.x * tilesize - cameraX), Math.round(scene.y * tilesize - cameraY), scene.width * tilesize, scene.height * tilesize);
-        ctx.clip();
+        clipToScene(ctx, scene, cameraX, cameraY);
     }
 
     // Add global light
@@ -854,51 +1622,191 @@ function renderLightOverlay(lightSources, cameraX, cameraY, scale, serverTime, s
     ctx.fillStyle = `rgba(${rgb.join(',')}, ${1 - GLOBAL_LIGHT_INTENSITY})`;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    const time = performance.now()
+    // Local emitters add their light after the patches of sunlight and cloud shade.
+    if (state?.cloudLight) drawFrameClouds(ctx, cameraX, cameraY, 1, 'source-over');
+    // Lava outlines already exist as transparent static terrain cutouts. Reuse
+    // their cached geometry to light the entire nearby world, not isolated tile
+    // centers, without regenerating a blur texture for every animated frame.
+    if (composingWorld && rendererExtensions?.terrainIllumination) {
+        const surfaceView = {cameraX, cameraY, scale: 1, viewportWidth: canvas.width,
+            viewportHeight: canvas.height, sceneId: scene?.id};
+        for (const setting of rendererExtensions.terrainIllumination(frameExtensions, surfaceView)) {
+            drawTerrainIllumination(ctx, setting, cameraX, cameraY);
+        }
+    }
+
+
+    const time = performance.now();
+    frameLightTime = time;
+    // Panels share one screen-space direction sampled at the player's feet.
+    // Reuse the visible emitters and the sky direction that this frame already drew.
+    const samplePanels = composingWorld && time >= nextPanelSample;
+    let panelX = 3, panelY = 6, brightest = .02;
+    if (samplePanels && frameSky?.strength > .02) {
+        const cover = frameSky.cloudField ? self.SceneWeather.cloudCoverAt(frameSky.cloudField, playerPosition.x + 8, playerPosition.y + tilesize) : 0;
+        brightest = 3 * (cover ? self.HeightShadows.coveredSunStrength(frameSky.strength, cover) : frameSky.strength);
+        panelX = -frameSky.x * 7;
+        panelY = -frameSky.y * 12;
+    }
+    function drawSource(source) {
+        if (samplePanels && !source.global && !source.owner) {
+            const x = playerPosition.x + 8, y = playerPosition.y + tilesize;
+            const strength = pointContribution(source, x, y);
+            if (strength > brightest) {
+                brightest = strength;
+                const dx = x - source.x, dy = y - source.y, distance = Math.max(tilesize, Math.hypot(dx, dy));
+                panelX = 9 * dx / distance;
+                panelY = 9 * dy / distance;
+            }
+        }
+        if (!source.global && source.shadow == null) source = {...source, shadow: DEFAULT_POINT_SHADOW_STRENGTH};
+        const light = source.animation && OPTION_DYNAMIC_LIGHTS ? updateAnimatedLightSource(source, time) : source;
+        const pointPass = !source.global && source.shadow > 0 ? preparePointShadows(framePointShadows) : null;
+        drawLightSource(ctx, light, cameraX, cameraY, pointPass, source);
+    }
 
     if(lightSources) {
         // Draw each light source on the light canvas
         lightSources.filter((lightSource) => {
             // Light source in camera view
-            return inScene(lightSource) && lightIntersectsView(lightSource, cameraX, cameraY, canvas.width, canvas.height);
-        }).slice(0, MAX_LIGHTS_TO_RENDER).forEach(lightSource => {
-            if (lightSource.animation && OPTION_DYNAMIC_LIGHTS) {
-                lightSource = updateAnimatedLightSource(lightSource, time);
-            }
-            drawLightSource(ctx, lightSource, cameraX, cameraY);
-        });
+            // Glow-only companions do not consume the ordinary-light budget.
+            return (lightSource.intensity ?? 1) > 0 && inScene(lightSource) &&
+                lightIntersectsView(lightSource, cameraX, cameraY, canvas.width, canvas.height);
+        }).slice(0, MAX_LIGHTS_TO_RENDER).forEach(drawSource);
     }
 
     // Draw tile lights
     for(let i = 0; i < tileLights.length; i++) {
-        let lightSource = tileLights[i];
-        if (!inScene(lightSource)) continue;
+        const lightSource = tileLights[i];
+        if (lightSource.intensity === 0 || !inScene(lightSource)) continue;
         if (!lightIntersectsView(lightSource, cameraX, cameraY, canvas.width, canvas.height)) continue;
-        lightSource = Object.assign({}, lightSource); // Clone the light source to avoid modifying the original
-
-        if (lightSource.animation && OPTION_DYNAMIC_LIGHTS) {
-            lightSource = updateAnimatedLightSource(tileLights[i], time);
-        }
-
-        drawLightSource(ctx, lightSource, cameraX, cameraY);
+        drawSource(lightSource);
     }
 
-    // Player holds lantern
-    const lantern = {
-        id: 9999,
-        x: playerPosition.x + 8,
-        y: playerPosition.y + 6,
-        radius: 4,
-        innerRadius: 0,
-        intensity: 0.2,
-        shadow: 0,
-    };
-    if (inScene(lantern)) drawLightSource(ctx, lantern, cameraX, cameraY);
+    const lantern = playerLantern();
+    if (inScene(lantern) && lightIntersectsView(lantern, cameraX, cameraY, canvas.width, canvas.height)) drawSource(lantern);
+    if (samplePanels) {
+        nextPanelSample = time + 200;
+        const x = Math.round(panelX), y = Math.round(panelY);
+        if (x !== panelShadow?.x || y !== panelShadow?.y) {
+            panelShadow = pendingPanelShadow = {x, y};
+        }
+    }
     if (composingWorld) {
         rendererExtensions?.draw('lighting', ctx, frameExtensions, {cameraX, cameraY, scale: 1,
             sources: {overhead: canvases.highEntities}});
     }
     ctx.restore();
+}
+
+// The preview uses the same source-only pass on a transparent surface. Its
+// coordinates and tilesize are resolution-scaled; glowRadius stays in art pixels.
+function drawEmissiveGlow(ctx, sources, cameraX, cameraY, options = {}) {
+    if (options.emissiveGlow === false || !Array.isArray(sources)) return 0;
+    const scene = options.scene;
+    const visible = sources.filter(source => source?.glowIntensity > 0 && lightInScene(source, scene));
+    if (!visible.length) return 0;
+    if (!self.EmissiveGlow) importScripts('emissive-glow-worker.js');
+    emissiveGlowPass ??= new self.EmissiveGlow.Pass();
+    const time = options.time ?? performance.now();
+    const animated = options.dynamicLights !== false && options.reducedMotion !== true;
+    const emitters = visible.map(source => {
+        if (!animated || source.animation !== 'fire') return source;
+        const flame = {...source};
+        fireAnimation(flame, time);
+        // Emission is independent of ordinary intensity: an existing tile light
+        // can opt into a local glow with a zero-intensity authored companion.
+        return {...source, glowIntensity: source.glowIntensity * (1 + .2 * flame.flamePulse)};
+    });
+    const scale = options.scale || 1;
+    ctx.save();
+    if (scale !== 1) ctx.scale(scale, scale);
+    if (boundedScene(scene)) clipToScene(ctx, scene, cameraX, cameraY);
+    const drawn = emissiveGlowPass.draw(ctx, emitters, {
+        cameraX, cameraY, width: ctx.canvas.width / scale, height: ctx.canvas.height / scale,
+        pixelScale: tilesize / 16, darkness: 1 - GLOBAL_LIGHT_INTENSITY, onTexturePending: options.onTexturePending,
+        emberTime: animated && options.ambience !== false && activeCompositor?.backend === 'webgl2' ? time : null,
+        mask: (mask, source, region) => subtractEmissiveOcclusion(mask, source, region, options)
+    });
+    ctx.restore();
+    return drawn;
+}
+
+function drawWorldEmission(ctx, view) {
+    if (!view || !rendererExtensions?.backgroundEmission) return;
+    const width = canvases.entities.width, height = canvases.entities.height;
+    const projection = {...view, scale: 1, viewportWidth: width, viewportHeight: height,
+        lightIntensity: GLOBAL_LIGHT_INTENSITY, footsteps: frameExtensions?.footsteps};
+    const background = rendererExtensions.backgroundEmission(frameExtensions, projection);
+    const ground = rendererExtensions.groundEmission?.(frameExtensions, projection) || [];
+    if (!background.length && !ground.length) return;
+    const emission = scratchCanvas(worldEmissionScratch, width, height);
+    if (background.length) {
+        for (const paint of background) paint(emission.ctx);
+        emission.ctx.globalCompositeOperation = 'destination-out';
+        emission.ctx.drawImage(canvases.background, 0, 0, width, height);
+        emission.ctx.globalCompositeOperation = 'source-over';
+    }
+    // Ground reflections sit on the terrain. Both layers share the actor and roof stencil.
+    for (const paint of ground) paint(emission.ctx);
+    emission.ctx.globalCompositeOperation = 'destination-out';
+    emission.ctx.drawImage(canvases.highEntities, 0, 0, width, height);
+    const foreground = frameEmissionForeground?.();
+    if (foreground) emission.ctx.drawImage(foreground.canvas, 0, 0, width, height);
+    emission.ctx.globalCompositeOperation = 'source-over';
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.drawImage(emission.canvas, 0, 0, width, height, 0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.restore();
+}
+
+function subtractEmissiveOcclusion(ctx, source, region, options) {
+    const shadow = source.shadow ?? DEFAULT_POINT_SHADOW_STRENGTH;
+    if (shadow > 0 && (options.shadows !== false || options.playerShadow !== false)) {
+        const pointPass = preparePointShadows(framePointShadows);
+        const radius = region.width / 2;
+        if (pointPass) {
+            // A glow may extend beyond a tiny ordinary light. Reuse its mask
+            // whenever that mask already covers the authored emission radius.
+            const shadowSource = radius > (source.radius || 1) * tilesize
+                ? {...source, radius: radius / tilesize} : source;
+            const mask = pointPass.pointMask(shadowSource, beamBounds(shadowSource));
+            if (mask) {
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.globalAlpha = Math.min(1, shadow);
+                ctx.drawImage(mask.canvas, mask.x - region.worldX, mask.y - region.worldY);
+                ctx.globalAlpha = 1;
+            }
+        }
+        if (options.shadows !== false) {
+            const frame = pointPass?.pointFrame;
+            const independent = frame ? (frame.obstacles ??= obstacles.filter(p =>
+                !p.proxyOwner || !pointPass.ownsPointBlocker(p.proxyOwner, frame.scenery))) : obstacles;
+            const blockers = independent.filter(p => polygonIntersectsLight(p, source, radius));
+            if (blockers.length) {
+                ctx.save();
+                ctx.translate(source.x - radius - region.worldX, source.y - radius - region.worldY);
+                subtractShadows(ctx, {...source, radius: radius / tilesize, innerRadius: 0,
+                    intensity: 1, shadow, animation: undefined}, blockers, region.width, region.height);
+                ctx.restore();
+            }
+        }
+    }
+    if (!options.excludeWorld) return;
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.globalAlpha = 1;
+    const foreground = frameEmissionForeground?.();
+    const overlaps = !foreground?.regions || foreground.regions.some(r =>
+        r.left < region.x + region.width && r.right > region.x && r.top < region.y + region.height && r.bottom > region.y);
+    const erase = canvas => {
+        if (!canvas) return;
+        ctx.drawImage(canvas, region.x, region.y, region.width, region.height,
+            0, 0, region.width, region.height);
+    };
+    if (overlaps) erase(foreground?.canvas);
+    // A painted light includes its static receivers (e.g. both rows of a tall tent).
+    // The foreground stencil above already covers visible actors and their overhead gear.
+    if (!source.glowTexture) erase(canvases.highEntities);
 }
 
 function updateAnimatedLightSource(lightSource, time) {
@@ -922,7 +1830,8 @@ function updateAnimatedLightSource(lightSource, time) {
     return lightSource
 }
 
-const lightScratch = {}, shadowScratch = {}, gradientScratch = {};
+const lightScratch = {}, shadowScratch = {}, gradientScratch = {}, worldEmissionScratch = {};
+const pointForegroundScratch = {}, pointMaskScratch = {};
 let obstacleRevision = 0;
 function scratchCanvas(scratch, width, height) {
     if (!scratch.canvas) scratch.canvas = new OffscreenCanvas(width, height);
@@ -931,22 +1840,33 @@ function scratchCanvas(scratch, width, height) {
     const ctx = scratch.canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
     ctx.globalCompositeOperation = 'source-over';
-    ctx.clearRect(0, 0, scratch.canvas.width, scratch.canvas.height);
+    ctx.clearRect(0, 0, width, height);
     return {canvas: scratch.canvas, ctx};
 }
 
-function drawLightSource(ctx, light, cameraX, cameraY) {
-    const lightX = light.x - cameraX, lightY = light.y - cameraY;
+function drawLightSource(ctx, light, cameraX, cameraY, pointPass, source = light) {
     const innerRadius = (light.innerRadius || 0) * tilesize;
     const outerRadius = (light.radius || 1) * tilesize;
+    // Blit the active rectangle of shared scratch canvases on the terrain's pixel grid.
+    // At half a pixel, nearest-neighbour sampling can pick up the previous light's edge.
+    const offsetX = Math.round(-cameraX), offsetY = Math.round(-cameraY);
+    const screenX = Math.round(light.global ? light.x : light.x - outerRadius) + offsetX;
+    const screenY = Math.round(light.global ? light.y : light.y - outerRadius) + offsetY;
     const intensity = light.intensity ?? 1;
-    const color = light.color || {r: 255, g: 255, b: 255};
+    let color = light.color || {r: 255, g: 255, b: 255};
+    if (light.color && !light.global) {
+        // On a translucent multiply lightmap the unpainted portion is white daylight.
+        // Lift each channel to that floor so a colored point light cannot darken a sunny field.
+        const channel = value => Math.round(value + (255 - value) * GLOBAL_LIGHT_INTENSITY);
+        color = {r: channel(color.r), g: channel(color.g), b: channel(color.b)};
+    }
+    const flameCore = !!light.color && light.animation === 'fire';
     const spread = parseInt(light.spread || 0), innerSpread = parseInt(light.innerSpread || 0);
     const angle = parseInt(light.angle || 0);
     const width = Math.max(1, Math.ceil(light.global ? light.w : outerRadius * 2));
     const height = Math.max(1, Math.ceil(light.global ? light.h : outerRadius * 2));
     const gradientKey = ['gradient', width, height, outerRadius, innerRadius, intensity,
-        color.r, color.g, color.b, spread, innerSpread, angle, !!light.global].join(',');
+        color.r, color.g, color.b, spread, innerSpread, angle, !!light.global, flameCore].join(',');
     let gradientCanvas = imageCache[gradientKey];
     if (!gradientCanvas) {
         // Animated lights use one growing scratch surface instead of retaining each flicker.
@@ -973,7 +1893,14 @@ function drawLightSource(ctx, light, cameraX, cameraY) {
             gradientCtx.fillStyle = `rgba(${color.r},${color.g},${color.b},${intensity})`;
         } else {
             const gradient = gradientCtx.createRadialGradient(outerRadius, outerRadius, innerRadius, outerRadius, outerRadius, outerRadius);
-            gradient.addColorStop(0, `rgba(${color.r},${color.g},${color.b},${intensity})`);
+            if (flameCore && outerRadius > innerRadius) {
+                // Let the actual animated flame keep its white-hot pixels inside the amber pool.
+                const core = Math.min(1, tilesize / (outerRadius - innerRadius));
+                gradient.addColorStop(0, `rgba(255,255,255,${intensity})`);
+                gradient.addColorStop(core, `rgba(${color.r},${color.g},${color.b},${intensity * (1 - core)})`);
+            } else {
+                gradient.addColorStop(0, `rgba(${color.r},${color.g},${color.b},${intensity})`);
+            }
             gradient.addColorStop(1, `rgba(${color.r},${color.g},${color.b},0)`);
             gradientCtx.fillStyle = gradient;
         }
@@ -983,7 +1910,34 @@ function drawLightSource(ctx, light, cameraX, cameraY) {
     }
 
     let output = gradientCanvas;
-    if (light.shadow > 0 && (OPTION_SHADOWS || OPTION_PLAYER_SHADOW)) {
+    const region = {x: screenX, y: screenY, width, height};
+    if (pointPass && !light.global && light.shadow > 0 && (OPTION_SHADOWS || OPTION_PLAYER_SHADOW)) {
+        const mask = pointPass.pointMask(source, beamBounds(source));
+        const frame = pointPass.pointFrame;
+        const independent = OPTION_SHADOWS ? (frame.obstacles ??= obstacles.filter(p =>
+            !p.proxyOwner || !pointPass.ownsPointBlocker(p.proxyOwner, frame.scenery))) : [];
+        const blockers = independent.filter(p => polygonIntersectsLight(p, source, outerRadius));
+        if (mask || blockers.length) {
+            region.x = Math.max(0, screenX);
+            region.y = Math.max(0, screenY);
+            region.width = Math.min(screenX + width, ctx.canvas.width) - region.x;
+            region.height = Math.min(screenY + height, ctx.canvas.height) - region.y;
+            if (region.width <= 0 || region.height <= 0) return;
+            const cropX = region.x - screenX, cropY = region.y - screenY;
+            const scratch = scratchCanvas(lightScratch, region.width, region.height);
+            scratch.ctx.drawImage(gradientCanvas, cropX, cropY, region.width, region.height, 0, 0, region.width, region.height);
+            if (blockers.length) {
+                scratch.ctx.save();
+                scratch.ctx.translate(-cropX, -cropY);
+                subtractShadows(scratch.ctx, light, blockers, width, height);
+                scratch.ctx.restore();
+            }
+            if (mask) {
+                subtractPointMask(scratch.ctx, mask, frame, light, region, offsetX, offsetY);
+            }
+            output = scratch.canvas;
+        }
+    } else if (light.shadow > 0 && (OPTION_SHADOWS || OPTION_PLAYER_SHADOW)) {
         const staticShadow = !light.animation || !OPTION_DYNAMIC_LIGHTS;
         const shadowKey = [gradientKey, 'shadow', light.x, light.y, light.shadow, OPTION_SHADOWS, obstacleRevision].join(',');
         if (staticShadow && OPTION_SHADOWS && obstacles.length) {
@@ -999,7 +1953,7 @@ function drawLightSource(ctx, light, cameraX, cameraY) {
         }
         // Buildings stay cached even while the player's shadow moves.
         const movingPolygons = !staticShadow && OPTION_SHADOWS ? obstacles.slice() : [];
-        if (OPTION_PLAYER_SHADOW && playerPosition) {
+        if (OPTION_PLAYER_SHADOW && playerPosition && source.owner !== 'player') {
             const playerPolygon = transformObstacles([{
                 x: playerPosition.x + 6, y: playerPosition.y + 6, width: 6, height: 6
             }])[0];
@@ -1013,9 +1967,36 @@ function drawLightSource(ctx, light, cameraX, cameraY) {
         }
     }
     ctx.globalCompositeOperation = 'screen';
-    ctx.drawImage(output, 0, 0, width, height,
-        light.global ? lightX : lightX - outerRadius,
-        light.global ? lightY : lightY - outerRadius, width, height);
+    ctx.drawImage(output, 0, 0, region.width, region.height,
+        region.x, region.y, region.width, region.height);
+}
+
+function subtractPointMask(ctx, mask, frame, light, region, offsetX, offsetY) {
+    // The mask includes elevated receivers such as tree crowns. Keep those pixels
+    // registered to the artwork while the flame changes radius, position and opacity.
+    const x = mask.x + offsetX - region.x, y = mask.y + offsetY - region.y;
+    const left = Math.max(0, x), top = Math.max(0, y);
+    const right = Math.min(region.width, x + mask.canvas.width), bottom = Math.min(region.height, y + mask.canvas.height);
+    if (right <= left || bottom <= top) return;
+
+    const foreground = frame.foregroundSurface ??= frame.foreground?.();
+    const screenLeft = region.x + left, screenTop = region.y + top;
+    const cw = right - left, ch = bottom - top;
+    const overlap = foreground && (!foreground.regions || foreground.regions.some(r =>
+        r.left < screenLeft + cw && r.right > screenLeft && r.top < screenTop + ch && r.bottom > screenTop));
+    const flameOpacity = light.animation === 'fire' ? .78 + .055 * (light.flamePulse || 0) : 1;
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.globalAlpha = Math.min(1, light.shadow * flameOpacity);
+    if (overlap) {
+        const clipped = scratchCanvas(pointMaskScratch, cw, ch);
+        clipped.ctx.drawImage(mask.canvas, left - x, top - y, cw, ch, 0, 0, cw, ch);
+        clipped.ctx.globalCompositeOperation = 'destination-out';
+        clipped.ctx.drawImage(foreground.canvas, screenLeft, screenTop, cw, ch, 0, 0, cw, ch);
+        ctx.drawImage(clipped.canvas, 0, 0, cw, ch, left, top, cw, ch);
+    } else {
+        ctx.drawImage(mask.canvas, left - x, top - y, cw, ch, left, top, cw, ch);
+    }
+    ctx.globalAlpha = 1;
 }
 
 function polygonIntersectsLight(polygon, light, radius) {
@@ -1228,18 +2209,62 @@ function ambienceParticlePositions(config, view, elapsed, width, height) {
         {x: view.cameraX, y: view.cameraY, scale: view.scale}, width, height, config.design);
 }
 
-function sceneDaylight(scene, time) {
+function sceneDaylight(scene, time, mapId = 'main') {
     if (scene?.authoringAtmosphere) {
         if (!worldClock) {importScripts('worldtime-worker.js'); worldClock = self.WorldTime;}
         const config = scene.authoringAtmosphere;
         return config.cycle ? worldClock.atmosphereLight(config, time).daylight : 1 - config.dayDarkness;
     }
-    return getMainMapCycleIntensity(time / CYCLE_DURATION);
+    return cycleDaylight(mapId, time);
 }
-function drawSceneWeather(context, scene, view, time) {
+function christmasWeatherScene(scene, forecast, player) {
+    if (!forecast || scene?.weatherExposure === 'indoor') return;
+    const {type, wind, intensity, outdoorSceneIds, indoorSceneIds, areas} = forecast;
+    const id = String(scene?.id);
+    if (scene?.weatherExposure !== 'outdoor' && indoorSceneIds?.includes(id)) return;
+    const region = boundedScene(scene) && (scene.weatherExposure === 'outdoor' || outdoorSceneIds?.includes(id))
+        ? scene
+        : player && areas?.find(area => insideScene(area, player.x, player.y));
+    if (!region) return;
+    const authored = scene?.weather || scene?.authoringAtmosphere?.weather || self.SceneEnvironment.defaults.weather;
+    return {...scene, ...region, weatherExposure: 'outdoor',
+        weather: {...authored, mode: 'fixed', type, wind, intensity}};
+}
+
+function resolveWeatherScene(scene, {mapId, previewWeather: preset, christmasWeather, player, extensions}) {
+    const seasonal = extensions?.['seasonal-foreground']?.weather;
+    if (!preset && !christmasWeather && !seasonal?.length) return scene;
+    if (!self.SceneEnvironment) importScripts('sceneenvironment.js');
+    const environment = self.SceneEnvironment;
+    const allowed = environment.typesForMap(mapId);
+    // Forecasts and preview controls can outlive a map transition.
+    const christmas = christmasWeather && allowed.includes(christmasWeather.type)
+        ? christmasWeatherScene(scene, christmasWeather, player) : undefined;
+    if (christmas) scene = christmas;
+    if (!boundedScene(scene)) return scene;
+    const override = !christmas && seasonal?.length ? environment.seasonalWeather(scene, seasonal, mapId) : undefined;
+    const preview = allowed.includes(preset) && (override || environment.outdoors(scene));
+    if (!override && !preview) return scene;
+    const authored = scene.weather || scene.authoringAtmosphere?.weather || environment.defaults.weather;
+    return {...scene, weather: {...authored, mode: 'fixed', ...(override || {}),
+        ...(preview ? {type: preset, intensity: .85} : {})}};
+}
+
+function sceneForecast(scene, mapId) {
     const config = scene?.weather !== undefined ? scene.weather : scene?.authoringAtmosphere?.weather;
-    if (!config || !view || view.ambienceEnabled === false) return;
+    if (!config) return null;
+    if (!self.SceneEnvironment) importScripts('sceneenvironment.js');
+    return self.SceneEnvironment.forecastForMap(config, mapId);
+}
+
+function sampleSceneWeather(scene, view, time, options, config = sceneForecast(scene, view?.mapId)) {
+    if (!config || scene.weatherExposure === 'indoor' || !view || view.ambienceEnabled === false || options?.ambience === false) return;
     if (!self.SceneWeather) importScripts('weather-worker.js');
-    self.SceneWeather.draw(context, self.SceneWeather.sample(config, time, sceneDaylight(scene, time)), {...view,
-        bounds: {x: scene.x * 16, y: scene.y * 16, w: scene.width * 16, h: scene.height * 16}}, time);
+    return self.SceneWeather.sample(config, time, sceneDaylight(scene, time, view.mapId));
+}
+
+function drawSceneWeather(context, scene, view, time, animationClock, state = sampleSceneWeather(scene, view, time)) {
+    if (!state) return;
+    self.SceneWeather.draw(context, state, {...view,
+        bounds: {x: scene.x * 16, y: scene.y * 16, w: scene.width * 16, h: scene.height * 16}}, animationClock);
 }

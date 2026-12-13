@@ -1,5 +1,7 @@
 # Scene manager
 
+For working examples with screenshots and short gameplay clips, start with [Visual recipes](mapmaker-visuals.md).
+
 Open **Scene manager** and choose a map. It combines scene regions and the former Atmosphere editor: every scene is listed, including scenes without local atmosphere overrides. Existing atmosphere settings are loaded automatically. Old Atmosphere bookmarks still open the manager.
 
 Scenes define named rectangular map regions. The game uses them for the camera, area objectives, events and ambience. Scripted cutscenes and NPC routines remain separate tools.
@@ -55,9 +57,21 @@ Continue with [Building maps](mapmaker-building.md) and [Interactive map inspect
 
 Under **Dawn & dusk**, enable **Customize daylight hours and colors** to set dawn/dusk start hours, their durations, and day/night/dawn/dusk tints. Enable the day/night cycle above to activate these settings. Dawn must finish before dusk; dusk must finish by midnight. The shared one-hour game clock stays unchanged, so quests, NPC schedules and doors retain their timing. Old atmosphere files without these settings keep their original lighting.
 
-Select **Whole map default**, enable **Outdoor weather** under **Map weather**, and choose **Fixed weather** or **Repeating weather sequence**. Effects are Clear, Rain, Sunrays and Cloudy. Cloudy uses the Beach cloud artwork at two parallax depths, with wind-driven drift and a soft reduction in daylight. It supports fixed weather and sequence phases, fades with intensity, and respects nighttime opacity, indoor shelter and reduced motion. Intensity runs from 0–1; wind from -1 (left) to 1 (right). Each sequence phase lasts 10–1800 real seconds, with a 1–30 second transition that must fit within half of each phase. Each scene has a **Weather exposure** setting independent of its lighting: **Outdoor** uses this map weather, **Indoor** stays sheltered, and **Automatic** uses the original Tiled day/night flag. All outdoor scenes share the same sequence, wind, intensity and phase. The sequence repeats on the shared world clock, including after entering a scene; weather does not restart when the camera moves. Rain adds soft cloud cover. **Weather opacity at night** reduces visual contrast without changing rain density or the shared weather phase; the default is 0.45. Sunrays fade with the scene's daylight and disappear at night. Reduced motion removes falling rain and freezes ray movement; the ambience setting disables weather.
+Select **Whole map default**, enable **Outdoor weather** under **Map weather**, and choose **Fixed weather**, **Repeating weather sequence** or **Weighted random weather**. Choose Clear, Sunrays, Cloudy, Fog, Rain, Storm, Snow or Blizzard. Intensity runs from 0 to 1 and wind from -1 (left) to 1 (right). In repeating mode each phase lasts 10–1800 real seconds. Set a transition of 1–30 seconds that fits within half of every phase.
 
-Use **Animate day/night preview** to scrub through a day at one game hour per second without saving or changing the game clock. The preview caption shows the active rain and sunray strengths. Weather continues to animate while the hour slider is stationary.
+**Weighted random weather** (Main) draws an effect every five minutes on the shared world clock. Consecutive draws can extend the same weather for another five minutes. Phase durations become relative weights (10–1800), so a weight of 60 is twice as likely as 30. The transition takes 1–30 seconds. Intensity varies smoothly between 45% and 100% of each peak. Prevailing wind biases the gusts. Use 0 for balanced directions or ±1 for constant wind.
+
+M88N and M88N2 share a five-minute cycle of sunrays, passing clouds and clear skies. These are the only weather choices for both maps, including seasonal events and local playtests. Looporia allows the same three choices plus fog. Both regions keep the Christmas postcard camera without the snow forecast. Snow painted into the original Looporia tiles remains part of the scenery.
+
+Each scene has a **Weather exposure** setting independent of lighting. **Outdoor** uses the map weather, **Indoor** stays sheltered and **Automatic** follows the Tiled day/night flag. All outdoor scenes share a sequence on the world clock. Moving the camera or entering a scene keeps the current phase. **Weather opacity at night** reduces contrast without changing particle density or phase. The default is 0.45. Sunrays fade with daylight.
+
+On maps with height data, raindrops end in small splashes on exposed roofs, slopes and ground. Vertical walls do not catch drops. In gameplay, rain and storms fill reflective puddles on walkable land. Snow and blizzards leave patches that grow during snowfall and melt gradually afterward. A fixed snowy forecast starts with settled snow on arrival. Snow collects on exposed slopes and upper edges wherever the map has height data, and on the Forest canopy layers. Releasing a held direction on snow can carry the player one extra tile. Storms add driving rain, lightning and delayed thunder. Fog uses two drifting layers of mist. **Reduced motion** suppresses falling particles, flashes and their thunder and freezes moving banks. Turning off ambience disables weather.
+
+During daylight, cloud banks cast broad, cool patches across the ground and leave warm openings between them. The cast from a tree stays distinct in an opening and softens where a bank passes over it. **Cloudy** produces the strongest change, while **Rain** adds a smaller overcast effect. Wind carries the patches across the map. **Reduced motion** holds the cloud field still. In the local playtest, choose **Town · passing clouds**, hold the clock at 09:00 and switch **Weather** between **Clear** and **Cloudy** to compare the same tree or roof. The weather selector affects only that playtest session.
+
+![At 09:00 in Town, a cloud shades part of the path while the adjacent grass stays sunlit. The same patch moves eight seconds later.](town-cloud-light.png)
+
+Use **Animate day/night preview** to scrub through a day at one game hour per second without saving or changing the game clock. The preview caption shows the strength of each active phase. Use the game playtest to check ground accumulation and thunder. Weather continues to animate while the hour slider is stationary.
 
 ## Parallax and lower terrain
 
@@ -84,3 +98,9 @@ Enable scene parallax and add root, trunk and canopy layers. Upload or select an
 
 Newly loaded repeating atmosphere images fade in over 0.8 seconds. Placed tree layers appear fully opaque immediately. Reduced motion shows them immediately. Recessed background layers appear fully opaque when ready so terrain cutouts never expose a transparent replacement.
 Visible placed tree images are requested before presenting a map frame. Rendering waits up to three seconds for each pending image; failed or stalled downloads cannot indefinitely block gameplay.
+
+Scene saves record the built Tiled layout in `sceneBaseline`. After a rebuild,
+unchanged scene fields follow Tiled renames and geometry changes; fields edited
+in Toolbox keep their overrides. New Tiled scenes appear and deleted Tiled scenes
+are removed. Toolbox scene order, removals, custom regions and atmosphere settings
+remain part of the saved layout. Reload map data after building to see the result.

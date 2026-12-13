@@ -158,6 +158,7 @@ define(function() {
         setHighlight: function(value) {
             if(value === true) {
                 if(!this.sprite.silhouetteSprite) {
+                    if (!this.sprite.image?.width || !this.sprite.image.height) return;
                     this.sprite.createSilhouette();
                 }
                 this.sprite = this.sprite.silhouetteSprite;
@@ -248,6 +249,7 @@ define(function() {
     
         fadeIn: function(currentTime) {
             this.isFading = true;
+            this.fadingAlpha = 0;
             this.startFadingTime = currentTime;
         },
     

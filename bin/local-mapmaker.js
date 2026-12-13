@@ -128,6 +128,7 @@ class MapmakerToolbox {
         if (this.zoneSaveCount) throw Object.assign(new Error('Wait for the checkpoint or zone save to finish before building.'), {status:409});
         if (this.fishingSaveCount) throw Object.assign(new Error('Wait for the fishing save to finish before building.'), {status: 409});
         if (this.encounterSaveCount) throw Object.assign(new Error('Wait for the chest or encounter save to finish before building.'), {status: 409});
+        if (this.shadowSave) throw Object.assign(new Error('Wait for the shadow profile save to finish before building.'), {status: 409});
         validateMap(this.root, mapId);
         this.job = {id: require('crypto').randomUUID(), status: 'running', step: 'Stop game', logs: []};
         this.buildAbort = new AbortController();
@@ -275,6 +276,7 @@ class MapmakerToolbox {
         this.closed = true;
         this.buildAbort?.abort();
         if (this.buildPromise) await this.buildPromise;
+        if (this.shadowSave) await this.shadowSave.catch(() => {});
         await this.stopGame();
     }
 }
@@ -305,6 +307,7 @@ function createToolboxApp(toolbox) {
     require('../server/js/localdoorbuilder').install(app, toolbox);
     require('../server/js/localnpcbuilder').install(app, toolbox);
     require('../server/js/localmapanalysis').install(app, toolbox);
+    require('../server/js/localshadowprofiles').install(app, toolbox);
     require('../server/js/localentitybuilder').install(app, toolbox);
     require('../server/js/locallightingbuilder').install(app, toolbox);
     require('../server/js/localencounterbuilder').install(app, toolbox);
@@ -331,9 +334,25 @@ function createToolboxApp(toolbox) {
     const guides = new Set(['mapmaker-toolbox', 'mapmaker-sessions', 'mapmaker-building', 'mapmaker-quest-builder', 'mapmaker-mobs', 'mapmaker-npcs', 'mapmaker-live-assets', 'mapmaker-tile-actions', 'mapmaker-routes', 'mapmaker-connections', 'mapmaker-events', 'mapmaker-dialogues', 'mapmaker-atmosphere', 'mapmaker-sequences', 'mapmaker-lighting', 'mapmaker-audio', 'mapmaker-encounters', 'mapmaker-fishing', 'mapmaker-zones', 'mapmaker-validator', 'mapmaker-inspector', 'mapmaker-area-editor', 'mapmaker-items', 'mapmaker-doors', 'mapmaker-production']);
     guides.add('mapmaker-temporary-content');
     guides.add('mapmaker-fx');
+    guides.add('mapmaker-visuals');
     app.get('/local/guides/:slug.md', (req, res) => {
         if (!guides.has(req.params.slug)) return res.status(404).type('text/plain').send('Guide not found.');
         res.type('text/plain').sendFile(path.join(toolbox.root, 'docs', req.params.slug + '.md'));
+    });
+    const guideMedia = new Map([
+        ['map-lighting-locations.png', 'images/map-lighting-locations.png'],
+        ['source-glow-town.png', 'images/source-glow-town.png'],
+        ['lavaland-lighting.png', 'images/lavaland-lighting.png'],
+        ['town-firelight-walk.mp4', 'images/town-firelight-walk.mp4'],
+        ['lavaland-bridge-walk.mp4', 'images/lavaland-bridge-walk.mp4'],
+        ['town-shadow-proxies.png', 'town-shadow-proxies.png'],
+        ['town-cloud-light.png', 'town-cloud-light.png'],
+        ['scenery-profile-editor.png', 'scenery-profile-editor.png']
+    ]);
+    app.get('/local/guide-media/:file', (req, res) => {
+        const source = guideMedia.get(req.params.file);
+        if (!source) return res.sendStatus(404);
+        res.sendFile(path.join(toolbox.root, 'docs', source));
     });
     app.get('/local/api/build', (req, res) => res.json({job: toolbox.job}));
     app.get('/local/api/checks', async (req, res) => {

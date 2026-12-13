@@ -1,0 +1,41 @@
+{
+  "bodies": [
+    {"name": "Crimson stone house", "bounds": [704, 1351, 848, 1538], "front": 42, "slope": 0.27, "depth": 20, "shape": "gable"},
+    {"name": "Emerald stone house", "bounds": [527, 1127, 671, 1314], "front": 42, "slope": 0.27, "depth": 20, "shape": "gable"},
+    {"name": "Blue plaster house", "bounds": [1117, 2189, 1234, 2368], "front": 50, "slope": 0.26, "depth": 20, "shape": "gable"},
+    {"name": "Purple plaster house", "bounds": [1117, 1997, 1234, 2176], "front": 50, "slope": 0.26, "depth": 20, "shape": "gable"},
+    {"name": "Brown plaster house", "bounds": [974, 1997, 1090, 2176], "front": 50, "slope": 0.26, "depth": 20, "shape": "gable"},
+    {"name": "Green plaster house", "bounds": [973, 2189, 1090, 2368], "front": 50, "slope": 0.26, "depth": 20, "shape": "gable"},
+    {"name": "Slate dormer", "bounds": [1007, 1363, 1121, 1552], "front": 48, "slope": 0.27, "depth": 20, "shape": "gable"},
+    {"name": "Green dormer", "bounds": [1151, 1363, 1264, 1552], "front": 48, "slope": 0.27, "depth": 20, "shape": "gable"},
+    {"name": "Plaza guardian facing right", "bounds": [455, 170, 547, 329], "front": 135, "slope": 0.5, "depth": 16},
+    {"name": "Plaza guardian facing left", "bounds": [589, 170, 681, 329], "front": 135, "slope": 0.5, "depth": 16},
+    {"name": "Fish statue", "bounds": [548, 407, 649, 508], "front": 68, "slope": 0.52, "depth": 17},
+    {"name": "Satellite dish", "bounds": [1481, 2068, 1556, 2154], "front": 67, "slope": 0.5, "depth": 10, "raisedAbove": 57},
+    {"name": "Twin streetlamp", "bounds": [658, 823, 702, 875], "front": 51, "slope": 1, "depth": 4, "raisedAbove": 40, "trunk": [19, 25]},
+    {"name": "Promenade bench", "bounds": [480, 960, 527, 993], "front": 21, "slope": 0.4, "depth": 6},
+    {"name": "Barrel", "bounds": [371, 698, 395, 725], "front": 18, "slope": 0.4, "depth": 5},
+    {"name": "Park bench", "bounds": [704, 590, 751, 623], "front": 21, "slope": 0.4, "depth": 6},
+    {"name": "Low bench", "bounds": [790, 599, 840, 619], "front": 10, "slope": 0.45, "depth": 5},
+    {"name": "Garden tree", "bounds": [304, 9, 320, 31], "front": 0, "slope": 0, "depth": 10, "shape": "round-crown", "crownBottom": 16, "trunk": [6, 10]},
+    {"name": "Garden tree by the wall", "bounds": [352, 10, 368, 32], "front": 0, "slope": 0, "depth": 10, "shape": "round-crown", "crownBottom": 16, "trunk": [6, 10]}
+  ],
+  "paint": [
+    [708, 1538, 844, 1546],
+    [531, 1314, 667, 1322],
+    [1008, 1552, 1120, 1560],
+    [1152, 1552, 1264, 1560],
+    [455, 297, 539, 332],
+    [597, 297, 681, 332],
+    [564, 473, 649, 512],
+    [1481, 2145, 1556, 2160],
+    [674, 873, 686, 883],
+    [483, 975, 524, 997],
+    [371, 714, 395, 727],
+    [704, 617, 751, 626],
+    [790, 615, 839, 622]
+  ],
+  "outdoors": {
+    "oacity": [{"x": 0, "y": 0, "width": 172, "height": 288}]
+  }
+}

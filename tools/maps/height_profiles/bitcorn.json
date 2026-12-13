@@ -1,0 +1,13 @@
+{
+  "bodies": [
+    {"name": "Glass building", "bounds": [0, 320, 64, 448], "front": 102, "slope": 0.5, "depth": 17},
+    {"name": "Neon arcade entrance", "bounds": [252, 2, 389, 97], "front": 80, "slope": 0.42, "depth": 8, "raisedAbove": 49},
+    {"name": "Timber booth", "bounds": [116, 448, 156, 511], "front": 33, "slope": 0.35, "depth": 8, "shape": "gable"}
+  ],
+  "paint": [
+    [252, 51, 382, 99]
+  ],
+  "outdoors": {
+    "bitcorn": [{"x": 64, "y": 222, "width": 51, "height": 34}]
+  }
+}

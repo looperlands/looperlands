@@ -1,5 +1,5 @@
 
-define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
+define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation'], function($, App, ClientUpdates, FieldMenu, MenuNavigation) {
     var app, game;
 
     var initApp = function() {
@@ -37,34 +37,6 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
                     }                    
                 });
         
-                $('.barbutton').click(function() {
-                    $(this).toggleClass('active');
-                });
-        
-                $('#chatbutton').click(function() {
-                    if($('#chatbutton').hasClass('active')) {
-                        app.showChat();
-                    } else {
-                        app.hideChat();
-                    }
-                });
-        
-                $('#inventorybutton').click(function() {
-                    app.showInventory();
-                });
-        
-                $('#achievementsbutton').click(function() {
-                    app.toggleAchievements();
-                    if(app.blinkInterval) {
-                        clearInterval(app.blinkInterval);
-                    }
-                    $(this).removeClass('blink');
-                });
-                $('#achievementsbutton').on('keydown', function(event) {
-                    if (!['Enter', ' '].includes(event.key)) return;
-                    event.preventDefault(); event.stopImmediatePropagation(); app.toggleAchievements();
-                });
-
                 $("#toggleInstructionsButton").click(function() {
                     app.hideWindows();
                     app.toggleInstructions();
@@ -75,30 +47,8 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
                     app.toggleMiniMap();
                 });
 
-                $('#instructions').click(function() {
-                    app.hideWindows();
-                });
-                
-                $('#playercount').click(function() {
-                    app.togglePopulationInfo();
-                });
-                
-                $('#population').click(function() {
-                    app.togglePopulationInfo();
-                });
+                $('#turtle-surf-scores').click(() => window.LooperHighscores.open('turtlesurfer.precision'));
 
-                $('#weapon').click(function(event) {
-                    app.toggleWeaponInfo(event)
-
-                    return false;
-                });
-
-                $('#armor').click(function(event) {
-                    app.toggleAvatarInfo(event)
-
-                    return false;
-                });
-        
                 $('.clickable').click(function(event) {
                     event.stopPropagation();
                 });
@@ -195,8 +145,6 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
                     }
                 });
 
-                $('#notifications div').bind(TRANSITIONEND, app.resetMessagesPosition.bind(app));
-        
                 $('.close').click(function() {
                     app.hideWindows();
                 });
@@ -244,6 +192,7 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
                 $('#resize-check').bind("oTransitionEnd", app.scheduleResize.bind(app));
 
                 document.addEventListener("visibilitychange", () => {
+                    if (!app.game) return;
                     if (document.visibilityState === 'hidden') {
                         app.game.windowHidden = true;
                         setTimeout(app.game.tick.bind(app.game), 60);
@@ -282,6 +231,114 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
     		game.setup('#bubbles', canvas, background, foreground, input);
     		game.setStorage(app.storage);
     		app.setGame(game);
+
+            const preview = new URLSearchParams(window.location.search);
+            const glowMode = preview.get('emissiveGlow');
+            if (preview.get('previewClock') === '1' && (glowMode === '0' || glowMode === '1')) {
+                app.settings.setEmissiveGlowPreview(glowMode === '1');
+            }
+            const proxyMode = preview.get('shadowProxies');
+            const living = preview.has('living') && preview.get('previewClock') === '1';
+            const inspectShadows = !living && (proxyMode === '1' || proxyMode === '0');
+            if (living) {
+                require(['living-world'], function (showcase) {showcase.start(game, preview);});
+            } else if (preview.get('previewClock') === '1' || inspectShadows) {
+                const controls = document.getElementById('shadow-preview');
+                const clock = document.getElementById('shadow-preview-clock');
+                const slider = document.getElementById('shadow-preview-time');
+                const resume = document.getElementById('shadow-preview-live');
+                const weather = document.getElementById('shadow-preview-weather');
+                const preset = preview.get('weather');
+                const backend = document.getElementById('renderer-preview');
+                const moonwave = document.getElementById('moonwave-preview');
+                // A cast temporarily takes priority over continuous materials such as lava.
+                game.renderer.registerExtension('moonwave-worker.js');
+                let playtest;
+                if (preview.get('previewClock') === '1') {
+                    require(['living-world'], function (world) {
+                        playtest = world.playtest(game, controls);
+                    });
+                }
+                let clearWave;
+                moonwave.onclick = event => {
+                    if (event.detail) moonwave.blur();
+                    if (!game.started || !game.player || game.renderer.inspectShadowProxies) return;
+                    const duration = 3400;
+                    game.renderer.setExtensionData('moonwave', {
+                        x: game.player.x + 8, y: game.player.y + 14, mapId: game.map.mapId,
+                        start: game.currentTime, duration
+                    });
+                    clearTimeout(clearWave);
+                    clearWave = setTimeout(() => game.renderer.setExtensionData('moonwave', null), duration);
+                };
+                const mode = preview.get('renderer');
+                if (mode === 'canvas' || mode === 'webgl2') game.renderer.previewEnhancedLighting = mode === 'webgl2';
+                game.renderer.worker.addEventListener('message', ({data}) => {
+                    if (data.type !== 'renderBackend') return;
+                    backend.hidden = false;
+                    moonwave.hidden = data.backend !== 'webgl2';
+                    backend.disabled = data.unavailable;
+                    backend.title = data.unavailable ? 'WebGL2 unavailable' : 'Switch between enhanced lighting and Canvas';
+                    backend.textContent = data.backend === 'webgl2' ? 'WebGL2' : 'Canvas';
+                    backend.onclick = event => {
+                        game.renderer.previewEnhancedLighting = data.backend !== 'webgl2';
+                        if (event.detail) backend.blur();
+                    };
+                });
+                if (preset && Array.from(weather.options).some(option => option.value === preset)) weather.value = preset;
+                game.localPreviewWeather = weather.value;
+                weather.onchange = () => {
+                    game.localPreviewWeather = weather.value;
+                    playtest?.refresh();
+                };
+                controls.classList.add('active');
+                for (const type of ['click', 'mousemove', 'touchstart', 'keydown']) {
+                    controls.addEventListener(type, event => event.stopPropagation());
+                }
+                app.onClockDisplay = (minute, time) => {
+                    playtest?.refresh();
+                    clock.hidden = !game.localWorldTimeOverride;
+                    slider.value = minute;
+                    slider.setAttribute('aria-valuetext', time);
+                    resume.disabled = game.localPreviewHour === undefined;
+                };
+                slider.oninput = () => {
+                    game.localPreviewHour = slider.valueAsNumber / 60;
+                    app.updateClockDisplay();
+                };
+                resume.onclick = () => {
+                    game.localPreviewHour = undefined;
+                    app.updateClockDisplay();
+                };
+            }
+            if (inspectShadows) {
+                const toggle = document.getElementById('shadow-proxy-toggle');
+                let atlasReady = false;
+                game.renderer.inspectShadowProxies = proxyMode === '1';
+                const updateButton = () => {
+                    toggle.textContent = game.renderer.inspectShadowProxies ? 'Show cast shadows' : 'Show shadow proxies';
+                    document.getElementById('moonwave-preview').disabled = game.renderer.inspectShadowProxies;
+                };
+                game.renderer.worker.addEventListener('message', ({data}) => {
+                    if (data.type !== 'shadowProxyAtlas') return;
+                    toggle.hidden = data.available === false;
+                    atlasReady = data.ready;
+                    toggle.disabled = !!data.loading;
+                    if (data.loading) {toggle.textContent = 'Loading shadow proxies…'; return;}
+                    if (atlasReady) updateButton();
+                    else toggle.textContent = 'Retry loading shadow proxies';
+                });
+                toggle.onclick = () => {
+                    if (atlasReady) {
+                        game.renderer.inspectShadowProxies = !game.renderer.inspectShadowProxies;
+                        updateButton();
+                    } else {
+                        toggle.disabled = true;
+                        toggle.textContent = 'Loading shadow proxies…';
+                        game.renderer.worker.postMessage({type: 'retryShadowProxyAtlas'});
+                    }
+                };
+            }
     		
     		if(app.isDesktop && app.supportsWorkers) {
     		    game.loadMap(mapId);
@@ -293,6 +350,8 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
                 app.initEquipmentIcons();
                 app.scheduleResize();
                 if (!game.keyboardHandler) {
+                    app.fieldMenu = new FieldMenu(app);
+                    app.menuNavigation = new MenuNavigation(app, game);
                     game.keyboardHandler = new KeyBoardHandler(game, app);
                     game.touchListener = new TouchListener(game);
                     game.gamepadListener = new GamePadListener(game);
@@ -321,32 +380,14 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
     		    $('#hitpoints').toggleClass('invincible');
     		});
 
-    		game.onNbPlayersChange(function(worldPlayers, totalPlayers) {
-    		    var setWorldPlayersString = function(string) {
-        		        $("#instance-population").find("span:nth-child(2)").text(string);
-        		        $("#playercount").find("span:nth-child(2)").text(string);
-        		    },
-        		    setTotalPlayersString = function(string) {
-        		        $("#world-population").find("span:nth-child(2)").text(string);
-        		    };
-    		    
-    		    $("#playercount").find("span.count").text(worldPlayers);
-    		    
-    		    $("#instance-population").find("span").text(worldPlayers);
-    		    if(worldPlayers == 1) {
-    		        setWorldPlayersString("player");
-    		    } else {
-    		        setWorldPlayersString("players");
-    		    }
-    		    
-    		    $("#world-population").find("span").text(totalPlayers);
-    		    if(totalPlayers == 1) {
-    		        setTotalPlayersString("player");
-    		    } else {
-    		        setTotalPlayersString("players");
-    		    }
-    		});
-	
+            game.onNbPlayersChange(function(worldPlayers, totalPlayers) {
+                const label = count => count === 1 ? 'player' : 'players';
+                $('#playercount .count').text(worldPlayers);
+                $('#playercount .people-label').text(label(worldPlayers));
+                $('#instance-population').text(worldPlayers + ' ' + label(worldPlayers) + ' in this world');
+                $('#world-population').text(totalPlayers + ' ' + label(totalPlayers) + ' total');
+            });
+
             game.onAchievementUnlock(function(questName, endText, xpReward, medal, reward) {
                 app.unlockAchievement(questName, endText, xpReward, medal, reward);
     		});
@@ -371,6 +412,8 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
     		
             app.hideWindows();
             $('#foreground').click(function(event) {
+                event.stopPropagation();
+                if (app.menuNavigation?.back({toWorld: true})) return;
                 app.center();
                 app.setMouseCoordinates(event);
                 game.click();
@@ -396,6 +439,7 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
 
             $('body').unbind('click');
             $('body').click(function(event) {
+                if (app.christmasPostcards?.isOpen() || app.menuNavigation?.activePanel()) return;
                 var hasClosedParchment = false;
                 
                 if($('#parchment').hasClass('credits')) {
@@ -430,24 +474,13 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
             });
             
             $(document).mousemove(function(event) {
+                if (app.christmasPostcards?.isOpen()) return;
             	app.setMouseCoordinates(event);
             	if(game.started) {
             	    game.movecursor();
             	}
             });
 
-            $(document).keydown(function(e) {
-            	var key = e.which;
-
-                if(key === 13 && !$(e.target).closest('#chatbox').length) {
-                    if($('#chatbox').hasClass('active')) {
-                        app.hideChat();
-                    } else {
-                        app.showChat();
-                    }
-                }
-            });
-            
             $('#chatinput').attr('maxlength', Types.MAX_CHAT_LENGTH)
                 .keydown(app.handleChatKeyboardInput.bind(app))
                 .on('input', app.resizeChatInput.bind(app));
@@ -481,14 +514,21 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
                 }
             });
 
-            $('#emoteMenuToggle').click(function(event) {
+            $('#show-players').click(function() {
+                app.hideWindows();
+                app.showChat('players');
+            });
+
+            $('#emoteMenuToggle, #chat-emotes').click(function(event) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
-                if (!$('#emoteMenu').hasClass('active')) app.hideChat();
-                $('#emoteMenu').toggleClass('active');
-                $(this).toggleClass('active', $('#emoteMenu').hasClass('active')).attr('aria-expanded', $('#emoteMenu').hasClass('active'));
-
-                return false;
+                if (app.menuNavigation.isSuspended() || $('#dialogue-popup').hasClass('active')) return;
+                const opening = !$('#emoteMenu').hasClass('active');
+                if (opening) {
+                    app.hideWindows();
+                    app.progressionCards.closeAll();
+                }
+                app.setEmotesOpen(opening);
             });
 
             for (var emotion in Types.emotions) {
@@ -498,8 +538,7 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
                 }
                 emotionDiv.click(function(event) {
                     game.emote($(event.target).data('emotion'));
-                    $('#emoteMenu').removeClass('active');
-                    $('#emoteMenuToggle').removeClass('active').attr('aria-expanded', 'false').focus();
+                    app.menuNavigation.back();
 
                     event.preventDefault();
                     event.stopImmediatePropagation();
@@ -507,75 +546,7 @@ define(['jquery', 'app', 'clientupdates'], function($, App, ClientUpdates) {
                 });
                 $('#emoteMenu').append(emotionDiv);
             }
-            $('#game-emotes, #emoteMenu').on('keydown', function(event) {
-                event.stopPropagation();
-                if (event.key === 'Escape') {
-                    $('#emoteMenu').removeClass('active');
-                    $('#emoteMenuToggle').removeClass('active').attr('aria-expanded', 'false').focus();
-                }
-            });
 
-            $('#mutebutton').click(function() {
-                game.app.toggleSettings();
-            });
-
-            $('#keyboardCommandsButton').click(function(){
-                setTimeout(function() {
-                    $("#keyboardCommands").show();
-                }, 250);
-            });
-
-            $('#gamepadCommandsButton').click(function(){
-                console.log("sup");
-                setTimeout(function() {
-                    $("#gamepadCommands").show();
-                }, 250);
-            });            
-            
-            $(document).bind("keydown", function(e) {
-                if ($(e.target).closest('#chatbox').length) {
-                    return;
-                }
-                if ($(e.target).closest('#global').length && [32, 33, 34, 35, 36, 38, 40].indexOf(e.which) !== -1) {
-                    return;
-                }
-            	var key = e.which,
-            	    $chat = $('#chatinput');
-
-                if($('#chatinput:focus').size() == 0 && $('#nameinput:focus').size() == 0) {
-                    if(key === 13) { // Enter
-                        if(game.ready) {
-                            $chat.focus();
-                            return false;
-                        }
-                    }
-                    if(key === 32) { // Space
-                        // game.togglePathingGrid();
-                        return false;
-                    }
-                    if(key === 70) { // F
-                        // game.toggleDebugInfo();
-                        return false;
-                    }
-                    if(key === 27) { // ESC
-                        app.hideWindows();
-                        /*_.each(game.player.attackers, function(attacker) {
-                            attacker.stop();
-                        });*/
-                        return false;
-                    }
-                    if(key === 65) { // a
-                        // game.player.hit();
-                        return false;
-                    }
-                } else {
-                    if(key === 13 && game.ready) {
-                        $chat.focus();
-                        return false;
-                    }
-                }
-            });
-            
             if(game.renderer.tablet) {
                 $('body').addClass('tablet');
             }

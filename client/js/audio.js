@@ -1,5 +1,5 @@
 
-define(['area', 'musicplayer', 'ambientconfig', 'soundscape'], function (Area, MusicPlayer, AmbientConfig, Soundscape) {
+define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', 'bowling-clatter', '../../shared/js/cabinet-cues', 'thunder-sound'], function (Area, MusicPlayer, AmbientConfig, Soundscape, FishingSounds, bowlingClatter, CabinetCues, thunderSound) {
 
     // At full sliders, reproduce the reference mix without changing spatial attenuation.
     const BASE_MIX = Object.freeze({music: .13, sound: .09, ambient: .88});
@@ -18,7 +18,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape'], function (Area, M
             this.musicPlayer = new MusicPlayer();
             this.streamMusic = new MusicPlayer();
             this.areas = [];
-            this.volumes = {music: 1, sound: 1, ambient: 1};
+            this.volumes = {music: 1, sound: 1, ambient: 1, piano: 1};
             this.outputVolumes = {};
             this.setVolumes(this.volumes);
             this.musicNames = [
@@ -46,7 +46,9 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape'], function (Area, M
                 // FISHING SOUNDS
                 "fishingfail", "fishingsuccess", "watersplash",
                 // BITCORN SOUNDS
-                "honk"
+                "honk", "toast-clink",
+                "ufo-coin", "ufo-capture", "ufo-countdown", "postcard-shutter",
+                "chess-tap", "chess-capture", "chess-check", "chess-mate"
             ];
 
 
@@ -69,12 +71,18 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape'], function (Area, M
                 if (Number.isFinite(values[key])) this.volumes[key] = Math.max(0, Math.min(1, values[key]));
                 this.outputVolumes[key] = this.volumes[key] * BASE_MIX[key];
             }
-            this.musicPlayer.setVolume(this.outputVolumes.music);
-            this.streamMusic.setVolume(this.outputVolumes.music);
+            if (Number.isFinite(values.piano)) this.volumes.piano = Math.max(0, Math.min(1, values.piano));
+            this.setMusicDucking(this.musicDucking ?? 1);
             this.soundscape.setVolumes(this.outputVolumes.sound, this.outputVolumes.ambient);
             for (const channels of Object.values(this.sounds)) for (const sound of channels || []) sound.volume = this.outputVolumes.sound;
             for (const sound of Object.values(this.soundEffects)) sound.volume?.(this.outputVolumes.sound);
             if (this.impactGain) this.impactGain.gain.value = this.enabled ? this.outputVolumes.sound : 0;
+        },
+
+        setMusicDucking: function (level) {
+            this.musicDucking = level;
+            this.musicPlayer.setVolume(this.outputVolumes.music * level);
+            this.streamMusic.setVolume(this.outputVolumes.music * level);
         },
 
         disable: function () {
@@ -127,13 +135,22 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape'], function (Area, M
             }
         },
 
+        ambienceActive: function () {
+            const game = this.game;
+            return this.enabled && game.started && !game.isStopped && !game.disconnected &&
+                game.map?.isLoaded && game.player && !game.player.isDead;
+        },
+
         updateAmbience: function () {
-            const game = this.game, player = game.player, map = game.map;
+            const game = this.game, map = game.map;
             if (this.ambientMap !== map) {this.soundscape.clear(); this.ambientMap = map;}
             const sceneSounds = game.worldAmbience?.config?.ambientSounds || [];
+            const active = this.ambienceActive();
+            // Keep the lane's own shot while world ambience is suppressed in the arcade.
+            const bowlingVoice = active && game.minigameLoaded ? this.bowlingVoice : undefined;
             this.soundscape.update([...(map?.ambientSounds || []), ...sceneSounds], this.listenerPosition(),
-                !!(this.enabled && game.started && !game.isStopped && !game.disconnected && !game.minigameLoaded &&
-                    map?.isLoaded && player && !player.isDead));
+                !!(active && (!game.minigameLoaded || game.arcadeSession?.keepRoomAudio)), bowlingVoice);
+            this.updateBowlingSpectator();
         },
 
         listenerPosition: function () {
@@ -146,6 +163,74 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape'], function (Area, M
             if (this.enabled) this.soundscape.cue(surface, {gain: 1, pan: 0}, true);
         },
 
+        playThunder: function ({intensity, seed}) {
+            if (!this.ambienceActive() || this.game.minigameLoaded || !this.volumes.ambient ||
+                !Number.isFinite(intensity) || intensity <= 0 || !Number.isInteger(seed) ||
+                this.soundscape.cues.has(this.thunderVoice)) return;
+            const position = {gain: .23 * Math.min(intensity, 1), pan: Math.sin(seed * 1.7) * .28};
+            this.thunderVoice = this.soundscape.playCue(thunderSound(seed), position, {channel: 'ambient'});
+        },
+
+        playFishingSound: function (name, source) {
+            const game = this.game;
+            if (!this.enabled || !game.started || game.isStopped || game.disconnected || game.minigameLoaded || game.player?.isDead) return;
+            this.soundscape.playCue(FishingSounds[name], AmbientConfig.spatial({
+                x: source.gridX, y: source.gridY, radius: 9, volume: 1
+            }, this.listenerPosition()));
+        },
+
+        playBowlingRoll: function (event) {
+            this.stopBowlingRoll();
+            if (!this.enabled || !this.volumes.sound) return;
+            this.bowlingVoice = this.soundscape.playCue(bowlingClatter.roll(event), {gain: 1.35, pan: 0});
+        },
+
+        stopBowlingRoll: function () {
+            if (this.bowlingVoice) this.soundscape.stopCue(this.bowlingVoice);
+            this.bowlingVoice = null;
+        },
+
+        bowlingSpectatorPosition: function (source) {
+            const g = this.game, map = g.map, player = g.player;
+            if (!source || !this.enabled || !this.volumes.sound || !g.started || g.isStopped || g.disconnected ||
+                g.minigameLoaded || !player || player.isDead || map?.mapId !== 'duckville') return null;
+            const position = AmbientConfig.spatial(source, this.listenerPosition());
+            if (!map.getCurrentScene) return position;
+            const room = map.getCurrentScene({gridX: Math.floor(source.x), gridY: Math.floor(source.y)});
+            if (!CabinetCues.sameAudioScene('bowling', room, map.getCurrentScene(player))) return null;
+            // Keep the lane audible at the other end of the arcade while retaining pan.
+            return {...position, gain: Math.max(position.gain, .24)};
+        },
+
+        playBowlingSpectator: function (event) {
+            this.stopBowlingSpectator();
+            const position = this.bowlingSpectatorPosition(event.source);
+            if (!position || position.gain <= 0) return;
+            // Impacts arrive separately from the lane, including for listeners who join mid-shot.
+            const voice = this.soundscape.playCue(bowlingClatter.roll(event, {pins: false}), position);
+            if (voice) this.bowlingSpectator = {source: event.source, voice};
+        },
+
+        updateBowlingSpectator: function () {
+            if (!this.bowlingSpectator) return;
+            const {source, voice} = this.bowlingSpectator;
+            const position = this.bowlingSpectatorPosition(source);
+            if (!position || position.gain <= 0 || !this.soundscape.cues.has(voice)) return this.stopBowlingSpectator();
+            const now = this.soundscape.context.currentTime;
+            voice.gain.gain.setTargetAtTime(position.gain, now, .08);
+            voice.pan?.pan.setTargetAtTime(position.pan, now, .08);
+        },
+
+        stopBowlingSpectator: function () {
+            if (this.bowlingSpectator) this.soundscape.stopCue(this.bowlingSpectator.voice);
+            this.bowlingSpectator = null;
+        },
+
+        playBowlingImpact: function ({source, count}) {
+            const position = this.bowlingSpectatorPosition(source);
+            if (position?.gain > 0) this.soundscape.playCue(bowlingClatter(count), position);
+        },
+
         playToolImpact: function (material, x, y) {
             if (!this.enabled || !this.game.started || this.game.isStopped || this.game.disconnected || this.game.minigameLoaded || this.game.player?.isDead) return;
             const size = this.game.map?.tilesize || 16;
@@ -154,10 +239,6 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape'], function (Area, M
         },
 
         getAudioPath: function (basePath, name) {
-            if (!(window.location.href.indexOf("127.0.0.1") > -1)) {
-                basePath = 'https://cdn.jsdelivr.net/gh/balkshamster/looperlands@main/client/' + basePath;
-            }
-
             return basePath + name + "." + this.extension;
         },
 

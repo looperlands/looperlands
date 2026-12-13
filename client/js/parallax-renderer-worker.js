@@ -5,9 +5,9 @@
         root.createSceneParallax = factory;
         if (!root.RendererExtensions) return;
         const parallax = factory();
-        root.RendererExtensions.register('parallax-background', {layer: 'background', draw: parallax.background, terrainCutouts: parallax.terrainCutouts, ready: parallax.ready});
+        root.RendererExtensions.register('parallax-background', {layer: 'background', draw: parallax.background, backgroundEmission: parallax.backgroundEmission, terrainIllumination: parallax.terrainIllumination, terrainCutouts: parallax.terrainCutouts, ready: parallax.ready});
         root.RendererExtensions.register('parallax-ground', {layer: 'ground', subpixel: true, draw: parallax.ground});
-        root.RendererExtensions.register('parallax-entities', {layer: 'entities', entries: parallax.entries});
+        root.RendererExtensions.register('parallax-entities', {layer: 'entities', entries: parallax.entries, shadowBodies: parallax.shadowBodies});
         root.RendererExtensions.register('parallax-foreground', {layer: 'foreground', draw: parallax.foreground});
     }
 })(typeof self !== 'undefined' ? self : null, function (options = {}) {
@@ -15,6 +15,7 @@
     const rasters = new Map(), imageIds = new WeakMap();
     const maxRasterBytes = 16 * 1024 * 1024;
     let rasterBytes = 0, nextImageId = 0;
+    let foregroundGroup;
     const createCanvas = options.createCanvas || ((width, height) => new OffscreenCanvas(width, height));
     const now = options.now || (() => performance.now());
     const loadImage = options.loadImage || (async source => {
@@ -59,7 +60,26 @@
         return progress * progress * (3 - 2 * progress);
     }
 
-    function rasterFor(image, width, height, scale, brightness = 1) {
+    // The brightest greens mark the tops of leaf clusters in the Forest artwork.
+    // Exposed edges catch snow first. Preserve the silhouette and the shaded gaps.
+    function snowOnCrown(ctx, width, height, level) {
+        const image = ctx.getImageData(0, 0, width, height), pixels = image.data;
+        for (let y = 0, i = 0; y < height; y++) {
+            const threshold = 211 - 8 * level + 41 * y / height;
+            for (let x = 0; x < width; x++, i += 4) {
+                if (pixels[i + 3] < 96) continue;
+                const exposed = y < 2 || pixels[i - width * 8 + 3] < 96;
+                const cover = pixels[i + 1] + (exposed ? 36 : 0) - threshold;
+                if (cover <= 0) continue;
+                pixels[i] = cover > 60 ? 241 : cover > 18 ? 205 : 145;
+                pixels[i + 1] = cover > 60 ? 252 : cover > 18 ? 234 : 191;
+                pixels[i + 2] = cover > 18 ? 255 : 220;
+            }
+        }
+        ctx.putImageData(image, 0, 0);
+    }
+
+    function rasterFor(image, width, height, scale, brightness = 1, snowLevel = 0) {
         let w = Math.max(1, Math.round(width)), h = Math.max(1, Math.round(height));
         let zoom = Math.max(1, Math.ceil(scale));
         if (w * h * zoom * zoom * 4 > maxRasterBytes / 2) {
@@ -71,7 +91,7 @@
         // Bound cache variants while keeping day/night changes visually gradual.
         brightness = Math.round(brightness * 128) / 128;
         if (!imageIds.has(image)) imageIds.set(image, ++nextImageId);
-        const key = imageIds.get(image) + ':' + w + 'x' + h + '@' + zoom + ':' + brightness;
+        const key = imageIds.get(image) + ':' + w + 'x' + h + '@' + zoom + ':' + brightness + ':' + snowLevel;
         let entry = rasters.get(key);
         if (entry) {
             rasters.delete(key); rasters.set(key, entry);
@@ -85,9 +105,10 @@
         }
         // Sample the artwork once on its native pixel grid, then enlarge without filtering.
         // Only the final fractional display-pixel translation is filtered each frame.
-        const native = createCanvas(w, h), nativeCtx = native.getContext('2d');
+        const native = createCanvas(w, h), nativeCtx = native.getContext('2d', snowLevel ? {willReadFrequently: true} : undefined);
         nativeCtx.imageSmoothingEnabled = false;
         nativeCtx.drawImage(image, 0, 0, w, h);
+        if (snowLevel) snowOnCrown(nativeCtx, w, h, snowLevel);
         // Canvas filters are not implemented consistently in Safari. Composite onto
         // the artwork itself so transparent edges keep their alpha in every browser.
         if (brightness < 1) {
@@ -137,17 +158,51 @@
         const x = Math.cos(angle) * radius, y = Math.sin(angle) * radius * .65;
         const vx = -Math.sin(angle) * radius * angularSpeed, vy = Math.cos(angle) * radius * .65 * angularSpeed;
         const scaleVariation = finite(layer.scaleVariation, 0, 0, .75);
-        return {x: x * cos - y * sin, y: x * sin + y * cos,
+        return {x: x * cos - y * sin, y: x * sin + y * cos, seed,
             rotation: Math.atan2(vx * sin + vy * cos + finite(layer.driftY, 0, -32, 32),
                 vx * cos - vy * sin + finite(layer.driftX, 0, -32, 32)) + Math.PI / 2,
             scale: 1 + scaleVariation * (.65 * (unit(seed + 19) * 2 - 1) + .35 * Math.sin(seconds * .32 + unit(seed + 23) * Math.PI * 2))};
     }
 
-    function drawLayer(ctx, layer, scene, view, clip, time, brightness) {
-        if (layer.placed) {
-            for (const sprite of placedSprites(layer, scene, view, clip, time)) drawSprite(ctx, sprite, clip, view.scale, view.scale, brightness);
+    // Only these two silhouettes have outstretched wings and a vertical spine.
+    // The repeat cell, not the camera or render order, sets the beat phase.
+    function wingFold(image, seconds, seed) {
+        const dragon = image === '/img/parallax/dragon-shadow.png';
+        if (!dragon && image !== '/img/parallax/bird-shadow.png') return 0;
+        const period = dragon ? 5.2 : 3.2;
+        const phase = (seconds / period + unit(seed + 29)) % 1;
+        const stroke = phase * (dragon ? 4 : 9);
+        if (stroke >= (dragon ? 1 : 2)) return 0;
+        return Math.sin(Math.PI * stroke) ** 2 * (dragon ? .34 : .48);
+    }
+
+    // Articulate at integer shoulder pixels before rotation so translucent
+    // slices never overlap or show a seam. Reuse one bounded scratch surface.
+    let wings;
+    function drawFlight(ctx, raster, width, height, fold) {
+        if (!fold) {
+            ctx.drawImage(raster, -width / 2, -height / 2, width, height);
             return;
         }
+        const w = Math.min(864, raster.width), h = Math.min(864, raster.height);
+        if (!wings) wings = createCanvas(w, h);
+        if (wings.width < w) wings.width = w;
+        if (wings.height < h) wings.height = h;
+        const pose = wings.getContext('2d');
+        pose.clearRect(0, 0, w, h);
+        const arm = Math.round(w * .39), source = arm * raster.width / w;
+        const span = arm * (1 - fold), sweep = h * fold * .36;
+        pose.drawImage(raster, source, 0, raster.width - source * 2, raster.height, arm, 0, w - arm * 2, h);
+        pose.save();
+        pose.setTransform(1, -sweep / span, 0, 1, arm, 0);
+        pose.drawImage(raster, 0, 0, source, raster.height, -span, 0, span, h);
+        pose.setTransform(1, sweep / span, 0, 1, w - arm, 0);
+        pose.drawImage(raster, raster.width - source, 0, source, raster.height, 0, 0, span, h);
+        pose.restore();
+        ctx.drawImage(wings, 0, 0, w, h, -width / 2, -height / 2, width, height);
+    }
+
+    function drawLayer(ctx, layer, scene, view, clip, time, brightness) {
         const image = imageFor(layer.image);
         if (!image) return;
         const scale = view.scale;
@@ -189,7 +244,8 @@
                     ctx.save();
                     ctx.translate((px + spriteWidth / 2) * scale, (py + spriteHeight / 2) * scale);
                     ctx.rotate(flight.rotation);
-                    ctx.drawImage(raster, -spriteWidth * scale / 2, -spriteHeight * scale / 2, spriteWidth * scale, spriteHeight * scale);
+                    drawFlight(ctx, raster, spriteWidth * scale, spriteHeight * scale,
+                        view.reducedMotion ? 0 : wingFold(layer.image, seconds, flight.seed));
                     ctx.restore();
                 } else ctx.drawImage(raster, px * scale, py * scale, spriteWidth * scale, spriteHeight * scale);
             }
@@ -205,7 +261,7 @@
         return clip.right > clip.left && clip.bottom > clip.top ? clip : null;
     }
 
-    function placedSprites(layer, scene, view, clip, time = now()) {
+    function placedSprites(layer, scene, view, clip, time = view.parallaxTime ?? now()) {
         const result = [], placements = Array.isArray(scene.placements) ? scene.placements : [];
         const centerX = view.viewportWidth / 2, centerY = view.viewportHeight / 2;
         const factorX = view.reducedMotion ? 1 : finite(layer.factorX, 1, 0.5, 2);
@@ -225,7 +281,7 @@
             if (x >= clip.right || y >= clip.bottom || x + width <= clip.left || y + height <= clip.top) continue;
             const image = imageFor(layer.image);
             const opacity = finite(layer.opacity, 1, 0, 1);
-            if (image) result.push({image, x, y, width, height, opacity, worldY, flipX: placement.flipX === true});
+            if (image) result.push({image, x, y, width, height, opacity, worldX, worldY, flipX: placement.flipX === true});
         }
         return result;
     }
@@ -245,15 +301,15 @@
         }
     }
 
-    function drawSprite(ctx, sprite, clip, scale, rasterScale = scale, brightness = 1) {
+    function drawSprite(ctx, sprite, clip, scale, rasterScale = scale, brightness = 1, snowLevel = 0) {
         ctx.save();
-        applyClip(ctx, clip, scale);
+        if (clip) applyClip(ctx, clip, scale);
         ctx.globalAlpha *= sprite.opacity;
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'low';
         const x = sprite.x * scale, y = sprite.y * scale;
         const width = Math.round(sprite.width) * scale, height = Math.round(sprite.height) * scale;
-        const raster = rasterFor(sprite.image, sprite.width, sprite.height, rasterScale, brightness);
+        const raster = rasterFor(sprite.image, sprite.width, sprite.height, rasterScale, brightness, snowLevel);
         if (sprite.flipX) {
             ctx.translate(x + width, y); ctx.scale(-1, 1);
             ctx.drawImage(raster, 0, 0, width, height);
@@ -272,6 +328,50 @@
                 for (const sprite of placedSprites(layer, scene, view, clip)) {
                     result.push({y: sprite.worldY, draw: ctx => drawSprite(ctx, sprite, clip, view.scale, 1)});
                 }
+            }
+        }
+        return result;
+    }
+
+    const forestParts = new Map([
+        ['/img/parallax/forest-roots.png', 'roots'],
+        ['/img/parallax/forest-trunk.png', 'trunk'],
+        ['/img/parallax/forest-canopy-lower.png', 'crown'],
+        ['/img/parallax/forest-canopy-upper.png', 'crown']
+    ]);
+
+    function forestBody(part, width, height, rootY) {
+        if (part === 'roots') {
+            // Root tips surround the anchor on the ground, including those toward the viewer.
+            return {base: height, front: Math.max(1, Math.round(height * .06)), slope: 0, depth: 1};
+        }
+        if (part === 'trunk') {
+            // The last four percent of the illustrated trunk overlaps the near roots.
+            const base = rootY + Math.round(height * .04);
+            return {base, front: base, slope: 1, depth: Math.max(1, Math.round(width * .10))};
+        }
+        // At mid-crown the front foliage sits half a canopy depth in front of the root.
+        // Each row rises along the crown while leaving open air back to the ground.
+        const depth = Math.max(1, Math.round(width * .45));
+        const middle = height / 2, slope = .72;
+        const elevation = rootY - middle + depth / 2;
+        return {base: Math.round(middle + elevation / slope), front: 0, slope, depth, raised: true};
+    }
+
+    function shadowBodies(state, view) {
+        const result = [];
+        const scene = state.scenes?.find(area => String(area.id) === String(view.sceneId));
+        if (!scene?.placements?.length) return result;
+        for (const layer of scene.layers || []) {
+            const part = forestParts.get(layer.image);
+            if (!part || !layer.placed || !visibleLayer(layer, scene, view)) continue;
+            for (const sprite of placedSprites(layer, scene, view, view.casterClip)) {
+                const width = Math.round(sprite.width), height = Math.round(sprite.height);
+                const x = Math.round(sprite.x + view.cameraX), y = Math.round(sprite.y + view.cameraY);
+                const body = forestBody(part, width, height, sprite.worldY - y);
+                result.push({image: sprite.image, x, y, width, height, body, flipX: sprite.flipX,
+                    receivesOnGround: layer.plane === 'ground',
+                    ...(part === 'trunk' ? {rootX: sprite.worldX, rootY: sprite.worldY} : {})});
             }
         }
         return result;
@@ -306,11 +406,63 @@
         return result;
     }
 
+    function startForegroundGroup(canvas) {
+        if (!foregroundGroup) foregroundGroup = createCanvas(canvas.width, canvas.height);
+        if (foregroundGroup.width !== canvas.width) foregroundGroup.width = canvas.width;
+        if (foregroundGroup.height !== canvas.height) foregroundGroup.height = canvas.height;
+        const group = foregroundGroup.getContext('2d');
+        group.clearRect(0, 0, canvas.width, canvas.height);
+        return group;
+    }
+
+    function compositeForegroundGroup(ctx, group, shade) {
+        shade(group);
+        ctx.drawImage(foregroundGroup, 0, 0);
+    }
+
+    // Emission is a second sampling of the SAME moving background; the worker
+    // composites it through an occlusion stencil after the world is darkened.
+    // The lava *shoreline* is fixed to terrain cutouts, even though the texture
+    // behind it drifts. Return the small authored receiver field, not point lights.
+    function terrainIllumination(state, view) {
+        if (!state || !view) return [];
+        const fields = [];
+        for (const scene of (Array.isArray(state.scenes) ? state.scenes : []).slice(0, 100)) {
+            if (!scene.cutoutColors?.length || (view.sceneId != null && String(view.sceneId) !== String(scene.id)) ||
+                !sceneClip(scene, view, view.viewportWidth, view.viewportHeight)) continue;
+            for (const layer of (Array.isArray(scene.layers) ? scene.layers : []).slice(0, 8)) {
+                if (layer?.plane !== 'background' || layer.placed ||
+                    !(layer.emissionIntensity > 0) || !(layer.illuminationIntensity > 0) ||
+                    !visibleLayer(layer, scene, view)) continue;
+                fields.push({x: scene.x * 16, y: scene.y * 16, w: scene.w * 16, h: scene.h * 16,
+                    intensity: finite(layer.illuminationIntensity, 0, 0, 1),
+                    radius: finite(layer.illuminationRadius, 36, 8, 64)});
+                if (fields.length === 4) return fields;
+            }
+        }
+        return fields;
+    }
+
+    function backgroundEmission(state, view) {
+        if (!state || !view || ![view.cameraX, view.cameraY, view.viewportWidth, view.viewportHeight].every(Number.isFinite) ||
+            !(view.viewportWidth > 0 && view.viewportHeight > 0) || !(view.lightIntensity < 1)) return null;
+        const active = (Array.isArray(state.scenes) ? state.scenes : []).slice(0, 100).some(scene =>
+            sceneClip(scene, view, view.viewportWidth, view.viewportHeight) &&
+            (Array.isArray(scene.layers) ? scene.layers : []).slice(0, 8).some(layer =>
+                layer && layer.plane === 'background' && layer.placed !== true &&
+                Number.isFinite(layer.emissionIntensity) && layer.emissionIntensity > 0 &&
+                visibleLayer(layer, scene, view)));
+        return active ? ctx => draw('backgroundEmission', ctx, state, {...view, scale: 1}) : null;
+    }
+
     function draw(plane, ctx, state, view) {
         if (!state || !view || ![view.cameraX, view.cameraY, view.scale].every(Number.isFinite) || view.scale <= 0) return;
-        const time = now();
+        const time = view.parallaxTime ?? now();
         const viewportWidth = ctx.canvas.width / view.scale, viewportHeight = ctx.canvas.height / view.scale;
         view = {...view, viewportWidth, viewportHeight};
+        const shade = plane === 'foreground' && view.shadePlacedForeground;
+        const emission = plane === 'backgroundEmission';
+        const sourcePlane = emission ? 'background' : plane;
         for (const scene of (Array.isArray(state.scenes) ? state.scenes : []).slice(0, 100)) {
             const clip = sceneClip(scene, view, viewportWidth, viewportHeight);
             if (!clip) continue;
@@ -320,31 +472,58 @@
                 ctx.fillStyle = scene.backgroundColor;
                 ctx.fillRect(clip.left * view.scale, clip.top * view.scale, (clip.right - clip.left) * view.scale, (clip.bottom - clip.top) * view.scale);
             }
+            let group;
             for (const layer of (Array.isArray(scene.layers) ? scene.layers : []).slice(0, 8)) {
-                if (!layer || (layer.plane || 'foreground') !== plane) continue;
+                if (!layer || (layer.plane || 'foreground') !== sourcePlane) continue;
+                if (emission && (layer.placed || !(layer.emissionIntensity > 0))) continue;
                 // Do not show neighboring outdoor layers while the viewer is in an interior.
                 if (!visibleLayer(layer, scene, view)) continue;
-                ctx.save();
+                const sprites = layer.placed && placedSprites(layer, scene, view, clip, time);
+                if (sprites && !sprites.length) continue;
+                // Only combine adjacent placed art. A passing mist or bird keeps its position
+                // in the layer order. Display resolution preserves fractional crown sway.
+                if (group && !sprites) {
+                    compositeForegroundGroup(ctx, group, shade);
+                    group = null;
+                }
+                if (shade && sprites && !group) group = startForegroundGroup(ctx.canvas);
+                const target = group || ctx;
+                target.save();
                 // Overhead art is composed after world lighting. Dim it continuously
                 // with ambient light, while luminous effects can opt into brighter nights.
                 let layerBrightness = 1;
+                if (emission) {
+                    // Night-only screen contribution: hot lava stays bright while
+                    // dark crust contributes little. No extra image decoding/readbacks.
+                    target.globalAlpha *= finite(layer.emissionIntensity, 0, 0, 1) *
+                        (1 - finite(view.lightIntensity, 1, 0, 1));
+                }
                 if (plane === 'foreground' && Number.isFinite(view.lightIntensity)) {
                     const light = finite(view.lightIntensity, 1, 0, 1);
                     const opacity = finite(layer.nightOpacity, layer.placed ? 1 : .45, 0, 1);
                     const brightness = finite(layer.nightBrightness, layer.placed ? .35 : .55, 0, 1);
-                    ctx.globalAlpha *= opacity + (1 - opacity) * light;
+                    target.globalAlpha *= opacity + (1 - opacity) * light;
                     layerBrightness = brightness + (1 - brightness) * light;
                 }
-                drawLayer(ctx, layer, scene, view, clip, time, layerBrightness);
-                ctx.restore();
+                if (sprites) {
+                    // The enclosing scene clip is applied to the direct draw or the finished group.
+                    const crown = plane === 'foreground' && forestParts.get(layer.image) === 'crown';
+                    const snowLevel = crown ? Math.round(finite(view.snowDepth, 0, 0, 1) * 16) : 0;
+                    for (const sprite of sprites) drawSprite(target, sprite, null, view.scale, view.scale, layerBrightness, snowLevel);
+                } else drawLayer(target, layer, scene, view, clip, time, layerBrightness);
+                target.restore();
             }
+            if (group) compositeForegroundGroup(ctx, group, shade);
             ctx.restore();
         }
     }
     return {
         ready,
         entries,
+        shadowBodies,
         terrainCutouts,
+        backgroundEmission,
+        terrainIllumination,
         background: (ctx, state, view) => draw('background', ctx, state, view),
         ground: (ctx, state, view) => draw('ground', ctx, state, view),
         foreground: (ctx, state, view) => draw('foreground', ctx, state, view)

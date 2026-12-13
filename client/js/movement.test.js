@@ -120,6 +120,24 @@ test('returning from a suspended tab limits catch-up rather than racing through 
     expect(character.x).toBe(40);
 });
 
+test('a hero spawned before the first game tick fades in from that tick and finishes once', () => {
+    const {modules} = loadMovement();
+    const game = {}, updater = new modules.updater(game), hero = new modules.entity(1, 1);
+    hero.fadeIn(game.currentTime);
+    updater.updateEntityFading(hero);
+    expect(hero.fadingAlpha).toBe(0);
+    for (const [now, opacity] of [[100, 0], [600, .5], [1100, 1], [1200, 1]]) {
+        game.currentTime = now;
+        updater.updateEntityFading(hero);
+        expect(hero.fadingAlpha).toBe(opacity);
+        expect(hero.isFading).toBe(opacity < 1);
+    }
+    hero.fadeIn(game.currentTime);
+    game.currentTime += 250;
+    updater.updateEntityFading(hero);
+    expect(hero.fadingAlpha).toBe(.25);
+});
+
 test('game ticks render every worker animation frame at 60 Hz', () => {
     const {modules, sandbox} = loadMovement();
     let now = 0;
@@ -287,4 +305,26 @@ test('a held mob cannot start or advance an ordinary movement tween',()=>{
     frame(0);character.combatMovementHeld=true;frame(60);frame(180);
     expect(character.x).toBe(0);expect(character.gridX).toBe(0);
     delete character.combatMovementHeld;frame(240);expect(character.x).toBeGreaterThan(0);
+});
+
+test('a left-facing hovering UFO can be targeted above its tile without changing the map grid', () => {
+    const {modules, sandbox} = loadMovement();
+    vm.runInContext(fs.readFileSync(require.resolve('./renderer'), 'utf8'), sandbox);
+    const saucer = {x: 160, y: 320, gridX: 10, gridY: 20, flipSpriteX: true,
+        sprite: {width: 20, height: 20, offsetX: 0, offsetY: -10}};
+    const motion = new Map([[saucer, {height: 14, hover: true}]]);
+    const game = Object.assign(Object.create(modules.game.prototype), {
+        worldFx: {motion, lift: actor => motion.get(actor)?.height || 0},
+        getEntityAt: (x, y) => x === 10 && y === 20 ? saucer : null,
+        mouse: {x: 38 * 3, y: 66 * 3},
+    });
+    game.renderer = Object.assign(Object.create(modules.current.prototype), {
+        game, scale: 3, tilesize: 16, camera: {x: 120, y: 240},
+    });
+    expect(game.getMouseGridPosition()).toEqual({x: 10, y: 20});
+    game.mouse.x = 57 * 3;
+    expect(game.getMouseGridPosition()).toEqual({x: 11, y: 19});
+    game.mouse.x = 38 * 3;
+    motion.clear();
+    expect(game.getMouseGridPosition()).toEqual({x: 9, y: 19});
 });

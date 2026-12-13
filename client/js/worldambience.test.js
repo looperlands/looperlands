@@ -14,7 +14,7 @@ function setup(reducedMotion = false) {
         requestAnimationFrame, define: factory => { WorldAmbience = factory(); }
     });
     const worker = {self: {WorldTime, WorldParticles: require('./worldparticles-worker')}, console, postMessage: jest.fn(), requestAnimationFrame,
-        importScripts: jest.fn(), Date: {now: () => 100000}};
+        importScripts: jest.fn(), Date: {now: () => 100000}, performance: {now: () => 0}};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'renderer-webworker.js'), 'utf8') + '\ntileset = {}; hasLoadedFont = true;', worker);
     worker.OffscreenCanvas = class {
         constructor(width,height) {this.width=width; this.height=height;}
@@ -37,7 +37,7 @@ function setup(reducedMotion = false) {
 
 function core(context, scale) {
     return context.fillRect.mock.calls.find(([x, y, width, height]) =>
-        width === 2 * scale && height === 2 * scale && x > 100 && y > 100);
+        width === scale && height === scale && x > 100 && y > 100);
 }
 
 test('configuration supplies the worker without creating an overlay or animation loop', () => {

@@ -87,17 +87,17 @@ Messages.Attack = Message.extend({
 });
 
 Messages.Health = Message.extend({
-    init: function(points, isRegen) {
+    init: function(points, isRegen, attackerId, deflected = false) {
         this.points = points;
         this.isRegen = isRegen;
+        this.attackerId = attackerId;
+        this.deflected = deflected;
     },
     serialize: function() {
-        var health = [Types.Messages.HEALTH,
-                      this.points];
-        
-        if(this.isRegen) {
-            health.push(1);
-        }
+        const health = [Types.Messages.HEALTH, this.points];
+        if (this.isRegen) health.push(1);
+        else if (this.deflected) health.push(0, this.attackerId ?? null, true);
+        else if (this.attackerId != null) health.push(0, this.attackerId);
         return health;
     }
 });
@@ -228,6 +228,15 @@ Messages.Kill = Message.extend({
     serialize: function() {
         return [Types.Messages.KILL,
                 this.mob.kind, this.xp];
+    }
+});
+
+Messages.FishingCatch = Message.extend({
+    init: function(receipt) {
+        this.receipt = receipt;
+    },
+    serialize: function() {
+        return [Types.Messages.FISHING_CATCH, this.receipt];
     }
 });
 

@@ -18,7 +18,11 @@ var cls = require("./lib/class"),
     Types = require("../../shared/js/gametypes"),
     dao = require("./dao.js"),
     discord = require("./discord.js"),
+    gameLog = require("./gameloglore"),
+    AltNames = require("../../shared/js/altnames"),
     Fieldeffect = require('./fieldeffect');
+const TurtleSurfer = require('./turtlesurfer');
+const {clearTileLine} = require('../../shared/js/tilevisibility');
 const quests = require("./quests/quests");
 const {NpcBehavior, loadConfig: loadNpcBehaviorConfig} = require('./npcbehavior');
 const {definitions} = require('./worlddefinitions');
@@ -99,7 +103,7 @@ module.exports = World = cls.Class.extend({
                 player.forEachAttacker(function (mob) {
                     var target = self.getEntityById(mob.target);
                     if (target) {
-                        var pos = self.findPositionNextTo(mob, target);
+                        var pos = self.findMobPursuitPosition(mob, target);
                         if (pos) {
                             if (mob.distanceToSpawningPoint(pos.x, pos.y) > 25) {
                                 mob.clearTarget();
@@ -200,7 +204,7 @@ module.exports = World = cls.Class.extend({
         this.onEntityAttack(function (attacker) {
             var target = self.getEntityById(attacker.target);
             if (target && attacker.type === "mob") {
-                var pos = self.findPositionNextTo(attacker, target);
+                var pos = self.findMobPursuitPosition(attacker, target);
                 if (pos) {
                     self.moveEntity(attacker, pos.x, pos.y);
                 }
@@ -256,6 +260,10 @@ module.exports = World = cls.Class.extend({
                 self.mobAreas.push(area);
             });
 
+            self.pianoRoom = require('./pianoroom').fromMap(self);
+            self.band = require('./taikoband').fromMap(self);
+            self.chess = require('../apps/chess').fromMap(self);
+            self.turtleBerth = Object.values(self.map.triggers || {}).find(t => t.minigame === 'turtlesurfer');
             // Create all trigger areas
             _.each(self.map.triggers, function (a) {
                 var area = new Area(a.id, a.x, a.y, a.w, a.h, self);
@@ -265,6 +273,8 @@ module.exports = World = cls.Class.extend({
                 area.offset = a.offset;
                 area.delay = a.delay;
                 self.triggerAreas[a.id] = area;
+                if (a.minigame === 'bowling') self.bowling = new (require('../apps/bowling'))(self, a);
+                if (a.minigame === 'darts') self.darts = new (require('../apps/darts').DartsRoom)(self, a);
             });
 
             // Spawn static chests
@@ -289,6 +299,7 @@ module.exports = World = cls.Class.extend({
             }
 
             self.scenes = definitions.create(self);
+            if (self.map.survivalArena) self.beachWaves = new (require('./beachwaves'))(self);
 
             if (self.server.tileActionsController) {
                 self.server.tileActionsController.loadPersistedPlots(self.id.replace(/^world_/, ""), self)
@@ -305,13 +316,23 @@ module.exports = World = cls.Class.extend({
         var updateCount = 0;
 
         setInterval(function () {
+            self.bowling?.tick();
+            self.darts?.tick();
+            self.chess?.tick();
             if (self.getPlayerCount() < 1) {
                 return;
             }
             if (self.npcBehavior) self.npcBehavior.tick();
             self.scenes?.tick();
+            self.beachWaves?.tick();
+            self.pianoRoom?.tick();
+            self.band?.tick();
             if (!self.npcBehavior) self.scenes?.sync(self);
             self.server.tileActionsController?.localSequences?.tick(self).catch(error => console.error('Interaction timer failed:', error.message));
+            if (self.turtleBerth) {
+                const now = Date.now();
+                self.forEachPlayer(player => TurtleSurfer.tick(player, now));
+            }
             self.combat?.tick();
             self.placedFx?.tick();
             self.processGroups();
@@ -416,6 +437,7 @@ module.exports = World = cls.Class.extend({
     },
 
     pushToPlayer: function (player, message) {
+        if (player?.beachRun) return;
         let playerIdInQueue = player.id in this.outgoingQueues;
         if (player && playerIdInQueue) {
             if (message !== undefined) {
@@ -510,15 +532,16 @@ module.exports = World = cls.Class.extend({
         this.handleEntityGroupMembership(entity);
     },
 
+    closePlayerCompanions: function (player) {
+        this.forEachPlayer(function (companion) {
+            if (companion.isBot() && companion.companionOwnerId === player.id) {
+                companion.connection.close('Companion owner left the world');
+            }
+        });
+    },
+
     removeEntity: function (entity) {
-        if (entity.type === "player" && !entity.isBot()) {
-            // Companion sockets can miss the owner's proximity-based despawn.
-            this.forEachPlayer(function (companion) {
-                if (companion.isBot() && companion.companionOwnerId === entity.id) {
-                    companion.connection.close('Companion owner left the world');
-                }
-            });
-        }
+        if (entity.type === "player" && !entity.isBot()) this.closePlayerCompanions(entity);
         if (entity.id in this.entities) {
             delete this.entities[entity.id];
         }
@@ -561,6 +584,9 @@ module.exports = World = cls.Class.extend({
         if (!player.isBot() && player.walletId) {
             const walletId = player.walletId.toLowerCase();
             for (const world of Object.values(this.server.worldsMap)) {
+                for (const previous of world.beachWaves?.detached.values() || []) {
+                    if (previous.walletId?.toLowerCase() === walletId) previous.connection.close('Player moved to a new session');
+                }
                 world.forEachPlayer(function (previousPlayer) {
                     if (previousPlayer !== player && !previousPlayer.isBot() &&
                         previousPlayer.walletId?.toLowerCase() === walletId) {
@@ -578,11 +604,15 @@ module.exports = World = cls.Class.extend({
     },
 
     removePlayer: function (player) {
+        this.bowling?.forget(player);
+        this.pianoRoom?.forget(player);
+        this.chess?.forget(player);
         this.server.cache.del(player.sessionId);
-        player.broadcast(player.despawn());
+        if (player.group) player.broadcast(player.despawn());
         this.removeEntity(player);
         this.scenes?.forget(player);
         delete this.players[player.id];
+        this.band?.forget(player);
         delete this.outgoingQueues[player.id];
         player.playerEventBroker.destroy();
     },
@@ -748,33 +778,34 @@ module.exports = World = cls.Class.extend({
         this.forEachMob(callback);
     },
 
+    hasMobSight: function (mob, target) {
+        return clearTileLine(mob.x, mob.y, target.x, target.y, (x, y) => this.isValidPosition(x, y));
+    },
+
     handleMobHate: function (mobId, playerId, hatePoints) {
-        var mob = this.getEntityById(mobId),
-            player = this.getEntityById(playerId);
+        const mob = this.getEntityById(mobId);
+        const player = this.getEntityById(playerId);
+        if (!player || !mob || !this.hasMobSight(mob, player) || player.isPerforming?.() ||
+            (player.turtleRide && TurtleSurfer.sheltered(player, mob))) return false;
 
-        if (player && mob) {
-            mob.increaseHateFor(playerId, hatePoints);
-            player.addHater(mob);
-
-            if (mob.hitPoints > 0) { // only choose a target if still alive
-                this.chooseMobTarget(mob);
-            }
-        }
+        mob.increaseHateFor(playerId, hatePoints);
+        player.addHater(mob);
+        if (mob.hitPoints > 0) this.chooseMobTarget(mob);
+        return mob.hitPoints > 0 && mob.target === playerId;
     },
 
     chooseMobTarget: function (mob, hateRank) {
-        var player = this.getEntityById(mob.getHatedPlayerId(hateRank));
+        const targetId = mob.getHatedPlayerId(hateRank, id => {
+            const player = this.getEntityById(id);
+            return player && this.hasMobSight(mob, player);
+        });
+        const player = this.getEntityById(targetId);
+        if (!player) return;
 
-        // If the mob is not already attacking the player, create an attack link between them.
-        if (player) {
-            this.clearMobAggroLink(mob);
-
-            player.addAttacker(mob);
-            mob.setTarget(player);
-
-            this.broadcastAttacker(mob);
-            //console.debug(mob.id + " is now attacking " + player.id);
-        }
+        this.clearMobAggroLink(mob);
+        player.addAttacker(mob);
+        mob.setTarget(player);
+        this.broadcastAttacker(mob);
     },
 
     onEntityAttack: function (callback) {
@@ -843,7 +874,7 @@ module.exports = World = cls.Class.extend({
 
         if (entity.type === 'player') {
             // A player is only aware of his own hitpoints
-            this.pushToPlayer(entity, entity.health());
+            this.pushToPlayer(entity, entity.health(attacker.id, damage === 0));
         }
 
         if (attacker.type === 'player') {
@@ -876,6 +907,10 @@ module.exports = World = cls.Class.extend({
                 // Distribute exp first, so the multiplier doesnt apply to this kill (that would be OP)
                 this.handleExpMultiplierOnDeath(mob);
                 if (attacker.type === 'player') {
+                    if (!attacker.isBot?.() && damage > 0) {
+                        const comeback = gameLog.comeback(attacker, kind, () => AltNames.getName(kind));
+                        if (comeback) discord.sendMessage(...comeback);
+                    }
                     mob.dmgTakenArray.forEach(function (arrElem) {
                         let accomplice = self.getEntityById(arrElem.id);
                         if (accomplice !== undefined && accomplice.type === 'player' && !accomplice.isBot()) {
@@ -966,7 +1001,7 @@ module.exports = World = cls.Class.extend({
         return false;
     },
 
-    handlePlayerVanish: function (player) {
+    releasePlayerAggro: function (player, matches = () => true) {
         var self = this,
             affectedMobs = {};
 
@@ -978,6 +1013,7 @@ module.exports = World = cls.Class.extend({
         });
 
         _.each(affectedMobs, function (mob) {
+            if (!matches(mob)) return;
             var wasAttackingPlayer = mob.target === player.id;
             player.removeAttacker(mob);
             player.removeHater(mob);
@@ -991,7 +1027,10 @@ module.exports = World = cls.Class.extend({
                 self.chooseMobTarget(mob);
             }
         });
+    },
 
+    handlePlayerVanish: function (player) {
+        this.releasePlayerAggro(player);
         if (this.handleEntityGroupMembership(player)) {
             this.pushToPreviousGroups(player, new Messages.Destroy(player));
         }
@@ -1052,7 +1091,14 @@ module.exports = World = cls.Class.extend({
         this.handleEntityGroupMembership(npc);
     },
 
-    findPositionNextTo: function (entity, target) {
+    findMobPursuitPosition: function (mob, target) {
+        if (!this.hasMobSight(mob, target)) return false;
+        // The client animates the chase; the server tracks its destination for snapshots.
+        // Checking only the destination tile lets this projection jump through a wall.
+        return this.findPositionNextTo(mob, target, position => this.hasMobSight(mob, position));
+    },
+
+    findPositionNextTo: function (entity, target, canUse = () => true) {
         if (entity.isStationary?.()) return false;
         let positions = ['N', 'S', 'W', 'E'];
 
@@ -1061,7 +1107,7 @@ module.exports = World = cls.Class.extend({
             let side = positions[randArrPos];
 
             let pos = entity.getPositionNextTo(target, side);
-            if (this.isValidPosition(pos.x, pos.y)) {
+            if (this.isValidPosition(pos.x, pos.y) && canUse(pos)) {
                 return pos;
             }
             positions.splice(randArrPos, 1);
@@ -1280,6 +1326,8 @@ module.exports = World = cls.Class.extend({
 
 
     getPollingInfo: function (playerId) {
+        const run = this.beachWaves?.detached.get(Number(playerId))?.beachRun;
+        if (run) return run.pollingInfo();
         let player = this.getEntityById(playerId);
 
         if (!player) {

@@ -33,8 +33,9 @@ def scan(filename, observer=None):
     def start(tag, attrs):
         nonlocal group_start, map_start, max_object, max_layer, tile_id, first_gid
         nonlocal entity_data, entity_index, encoded, encoding, compression
-        if observer is not None and tag not in ['tile', 'data']:
-            observer.start(tag, attrs, stack)
+        if observer is not None and tag != 'data':
+            if tag != 'tile' or (len(stack) == 2 and stack[-1][0] == 'tileset'):
+                observer.start(tag, attrs, stack)
         if not stack and tag == 'map':
             attributes.update(attrs)
             map_start = parser.CurrentByteIndex
@@ -68,8 +69,9 @@ def scan(filename, observer=None):
 
     def end(tag):
         nonlocal group_end, map_end, tile_id, first_gid, entity_data
-        if observer is not None and tag not in ['tile', 'data']:
-            observer.end(tag)
+        if observer is not None and tag != 'data':
+            if tag != 'tile' or (len(stack) == 3 and stack[-2][0] == 'tileset'):
+                observer.end(tag, stack)
         stack.pop()
         if len(stack) == 1 and tag == 'objectgroup' and group_start is not None and group_end is None:
             group_end = parser.CurrentByteIndex
@@ -102,7 +104,7 @@ def scan(filename, observer=None):
             map_end = parser.CurrentByteIndex
 
     def text(value):
-        if observer is not None and observer.prop is not None:
+        if observer is not None and observer.captures_text:
             observer.text(value)
         if entity_data and encoding:
             encoded.append(value)

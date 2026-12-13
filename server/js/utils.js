@@ -5,19 +5,11 @@ module.exports = Utils;
 
 const sanitizeHtml = require('sanitize-html');
 
-const bad_words = require("profane-words");
-const whitelisted_words = ["cornhole", "wang", "rigger"];
-const badWordsToFilter = bad_words.filter(word => !new Set(whitelisted_words.map(e => e.toLowerCase())).has(word.toLowerCase()));
+const filterProfanity = require('./filterprofanity');
 
 Utils.sanitize = function(string) {
     // Strip unsafe tags, then escape as html entities.
-    let injectSafe = sanitizeHtml(string)
-    
-    // Replace bad words with asterisks
-    for (const badWord of badWordsToFilter) {
-        injectSafe = injectSafe.replace(new RegExp(`\\b${badWord}\\b`, "ig"), "*".repeat(badWord.length));
-    }
-    return injectSafe;
+    return filterProfanity(sanitizeHtml(string));
 };
 
 Utils.random = function(range) {

@@ -6,7 +6,8 @@
     optimizeCss: "standard.keepLines",
     
     paths: {
-        "jquery": "lib/require-jquery"
+        "jquery": "lib/require-jquery",
+        "midway-games": "../../shared/js/midway"
     },
 
     modules: [
@@ -18,7 +19,8 @@
         
         {
             name: "game",
-            exclude: ["jquery"]
+            exclude: ["jquery"],
+            excludeShallow: ["text!../img/common/height-proxies/catalog.json"]
         },
          
         {

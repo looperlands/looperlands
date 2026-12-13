@@ -1,0 +1,96 @@
+PXA 2
+SIZE 96 40
+NAME "Over the bridge — the Christmas flyover"
+PAL #202135
+LAYER team "Reindeer team" 1 0
+LAYER sled "Sleigh and driver" 1 0
+PART deer 23 18
+# Antlers, clear double fork above the long neck
+LINE 15 6 12 1 0
+LINE 13 3 10 3 0
+LINE 14 4 15 1 0
+LINE 17 5 19 1 0
+LINE 18 3 21 3 0
+LINE 19 2 19 0 0
+LINE 17 7 14 6 0
+# Shoulder, rump and raised chest
+ELLIPSE 3 8 13 6 0
+RECT 13 7 4 5 0
+RECT 15 5 4 5 0
+RECT 17 6 4 3 0
+RECT 20 7 3 2 0
+RECT 2 8 3 2 0
+RECT 1 7 2 2 0
+# Paired legs tucked at different joints
+LINE 5 12 2 15 0
+LINE 2 15 0 15 0
+LINE 7 12 5 15 0
+LINE 5 15 8 17 0
+LINE 12 11 16 13 0
+LINE 16 13 19 10 0
+LINE 14 10 18 11 0
+LINE 18 11 21 9 0
+ENDPART
+PART sled-body 31 19
+SPAN 1 4 00
+SPAN 0 5 0000
+SPAN 1 6 000000
+SPAN 2 7 0000000000
+SPAN 2 8 0000000000000000000
+SPAN 3 9 00000000000000000000000
+SPAN 3 10 000000000000000000000000
+SPAN 4 11 000000000000000000000
+SPAN 6 12 00000000000000000
+LINE 21 12 29 6 0
+LINE 22 11 29 5 0
+LINE 29 5 29 3 0
+LINE 29 3 27 3 0
+LINE 7 12 9 16 0
+LINE 18 12 20 16 0
+LINE 2 15 4 17 0
+LINE 4 17 23 17 0
+LINE 23 17 30 12 0
+LINE 28 13 30 11 0
+ENDPART
+PART sack 13 13
+ELLIPSE 0 4 13 9 0
+ELLIPSE 2 2 7 8 0
+LINE 6 4 4 0 0
+LINE 6 4 8 0 0
+ENDPART
+PART driver 12 15
+ELLIPSE 2 4 7 7 0
+RECT 1 3 8 2 0
+LINE 7 3 4 0 0
+LINE 4 0 1 2 0
+RECT 0 1 2 2 0
+RECT 8 7 2 2 0
+RECT 5 9 3 3 0
+ELLIPSE 0 9 8 6 0
+LINE 6 12 11 9 0
+ENDPART
+ANIM fly "Flyover" 1
+FRAME pass 1000 CLEAR KEY
+CEL team
+LINE 24 19 33 22 0
+LINE 33 22 55 14 0
+LINE 55 14 75 11 0
+LINE 26 18 34 27 0
+LINE 34 27 57 31 0
+LINE 57 31 77 26 0
+USE nearback deer 38 3
+USE nearfront deer 68 0
+USE farback deer 40 21
+USE farfront deer 70 16
+CEL sled
+USE bag sack 3 10
+USE santa driver 16 6
+USE carriage sled-body 0 16
+BONE sleigh sled carriage PARENT -
+BONE cargo sled bag PARENT sleigh
+BONE rider sled santa PARENT sleigh
+BONE deer1 team nearback PARENT -
+BONE deer2 team nearfront PARENT -
+BONE deer3 team farback PARENT -
+BONE deer4 team farfront PARENT -
+END

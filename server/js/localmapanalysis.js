@@ -82,6 +82,13 @@ async function analyze(root, mapId, options = {}) {
     }
     for (const entry of sourceEncounters?.objects || []) {
         if (entry.kind === 'encounter') continue;
+        if (entry.kind === 'survival') {
+            const row=add('survival',entry.id,entry.name || 'Survival arena',entry,{
+                editor:link('encounters',{map:mapId,object:entry.id}),tiledLayer:'survivalWaves',source:'Tiled source'});
+            try {require('../world-definitions/survival-site').validate(entry,map);}
+            catch (error) {finding('error','survival-site',error.message,row);}
+            continue;
+        }
         const row = add(entry.kind,entry.id,entry.name || (entry.kind === 'chest' ? 'Chest' : 'Clear-area reward'),entry,{editor:link('encounters',{map:mapId,object:entry.id}),tiledLayer:entry.kind === 'chest' ? 'chests' : 'chestareas',source:'Tiled source',loot:entry.loot});
         const target = entry.kind === 'chest' ? entry : {x:entry.rewardX,y:entry.rewardY};
         if(!terrain.walkable(target))finding('error','chest-position','Chest destination is blocked or outside playable bounds.',row);

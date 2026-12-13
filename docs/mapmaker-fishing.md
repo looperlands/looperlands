@@ -4,15 +4,36 @@ Open **Gameplay → Fishing** in the Mapmaker Toolbox. Choose the map you want t
 
 ## Place fishing areas
 
-1. Choose **Draw fishing area**, then drag a box on the water. The box makes every covered tile fishable, including ground if you draw over it. Terrain artwork and collisions stay as authored in Tiled.
+1. Choose **Draw fishing area**, then drag a box on the water. The box marks every covered tile as a fishing area, including ground if you draw over it. Walkable ground keeps normal movement input. Terrain artwork and collisions stay as authored in Tiled.
 2. Drag the box to move it; drag an edge or corner to resize. Shift-drag pans, scroll zooms. Arrow keys move; Shift and arrows resize. Numeric tile coordinates also work on touchscreens.
 3. Set the required **rod level**, then choose catches with the visual item picker and assign a rarity to each one. Use registered fish only and include at least one common catch.
 4. Select another area from **Authored areas** to keep editing. **Save all changes** saves additions, edits and removals together to Tiled.
 5. Choose **Build this map**, wait for completion, then start a fresh playtest with a fishing rod at the appropriate level.
 
-Casting requires a living player with a rod equipped, standing in the same row or column, one or two tiles from a fishing tile. The server checks the saved fishing map, position and rod level before selecting a catch. The validator warns when an area has no reachable casting position under the built base collisions.
+Casting requires a living player with an owned fishing rod, standing in the same row or column, one or two tiles from a fishing tile. Clicking the water automatically equips the last-used owned rod, or the first owned rod if none has been used this session. The server waits for its level and traits to load and checks the saved fishing map, position and rod level before selecting a catch. The rod stays equipped between casts, including after catching, missing or losing a fish. Moving to another tile restores the previous weapon; manual equipment selections take precedence. If no rod is owned or its level is too low, the weapon stays equipped. The validator warns when an area has no reachable casting position under the built base collisions.
+
+Walkable docks and bank tiles keep normal movement, even when a fishing area overlaps them. Keyboard movement reaches the water's edge before casting instead of fishing past a walkable step. Water across a blocked bank remains selectable within the two-tile cast range.
 
 Changes remain drafts until saved. Reload and map switches ask before discarding changes. If Tiled or another tab changed the file, save is rejected and the draft is retained; reload and reapply it. Fishing areas may not affect the same tile. Rotated shapes, layer offsets and non-rectangles must be corrected in Tiled.
+
+## Fishing on Main
+
+After building the client with `node bin/build-client.js`, run `node bin/local-fishing-preview.js`. Open [the lava bridge](http://127.0.0.1:8170/fishing/lava), [the Beach dock](http://127.0.0.1:8170/fishing/dock) or [the Party Beach dock](http://127.0.0.1:8170/fishing/party). Each location has its own local angler with a suitable rod. Bookmark these links to start a fresh session on each visit.
+
+| Water | Rod level | Example cast from → to | Catches |
+| --- | --- | --- | --- |
+| Town and Forest ponds | 1 | (23, 242) → (23, 244) by the potion shop | Pennyfin, Lily Perch, Millpond Koi, Bottlefin |
+| River between Town and Forest | 2 | (46, 192) → (48, 192) from the middle bridge | Brook Darter, Copper Barbel, Glass Pike |
+| Beach and Party Beach docks | 3 | (60, 305) → (60, 306) or (52, 473) → (52, 474) | Sunskip Jack, Coral Bream, Storm Ray, Lantern Eel, Tidecrown |
+| Lavaland | 4 | (43, 54) → (42, 54) on the bridge north of the Desert | Ember Guppy, Obsidian Koi, Cinder Puffer, Magma Manta, Caldera Wyrm |
+
+Walk to the end of either wooden dock and click or tap **Fish**, press **E**, or step toward the open water to cast. Each dock has seven casting spots across the front.
+
+On either beach, **Fish** and **E** also work at the water’s edge and one step into the shallows. From the sand, clicking two tiles out to sea still casts, with one tile of leeway to either side. Click the first tile of open surf or use movement keys beside the dock to swim. At the outer edge of the sea, cast toward the boundary.
+
+In Lavaland, choose **Fish in lava** or press **E** on a bridge or bank near a marked flow. You can also click the lava directly. The float lands with a sizzle and gives off sparks. The bite and catch controls are the same as for water.
+
+Main uses the first, non-rendered TMX layer for lake markers. In Tiled, paint GID 466 for ponds, 426 for the river, 446 for the coast or 1182 for lava. Keep the markers off bridge decks, doors and hidden water. The markers follow the visible shoreline independently of the shared terrain artwork. The editable dock is in `art/fishing/main-dock.pxa` (seven columns starting at GID 3329). The editable fish icons are in `art/fishing/main-fish.pxa`, with one frame per fish ID.
 
 ## Edit existing Tiled water
 

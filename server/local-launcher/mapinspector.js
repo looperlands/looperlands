@@ -3,8 +3,8 @@
     const fetchData = (...args) => (window.ToolboxMapData?.fetch || fetch)(...args);
     const el = (tag, text = '', attrs = {}) => Object.assign(document.createElement(tag), {textContent: text, ...attrs});
     const href = (screen, values = {}) => '#' + screen + '/?' + new URLSearchParams(values);
-    const colors = {pvp:'#2563eb',music:'#596575',eventboard:'#145f52',sequence:'#633b88',chest:'#9b5b14',reward:'#145f52',door:'#7c3b92',npc:'#185c9b',mob:'#a52828',item:'#376239',spawn:'#9b4824',checkpoint:'#145f52',trigger:'#6c5416',scene:'#596575',routine:'#185c9b',quest:'#633b88',entity:'#202936'};
-    const labels = {pvp:'PvP areas',music:'Music areas',eventboard:'Event-board areas',sequence:'Scripted sequences',chest:'Chests',reward:'Clear-area rewards',door:'Doors / portals',npc:'NPCs',mob:'Mobs',item:'Items',spawn:'Spawn areas',checkpoint:'Checkpoints',trigger:'Triggers',scene:'Scenes',routine:'NPC routines',quest:'Quests',entity:'Other entities'};
+    const colors = {survival:'#986719',pvp:'#2563eb',music:'#596575',eventboard:'#145f52',sequence:'#633b88',chest:'#9b5b14',reward:'#145f52',door:'#7c3b92',npc:'#185c9b',mob:'#a52828',item:'#376239',spawn:'#9b4824',checkpoint:'#145f52',trigger:'#6c5416',scene:'#596575',routine:'#185c9b',quest:'#633b88',entity:'#202936'};
+    const labels = {survival:'Survival arenas',pvp:'PvP areas',music:'Music areas',eventboard:'Event-board areas',sequence:'Scripted sequences',chest:'Chests',reward:'Clear-area rewards',door:'Doors / portals',npc:'NPCs',mob:'Mobs',item:'Items',spawn:'Spawn areas',checkpoint:'Checkpoints',trigger:'Triggers',scene:'Scenes',routine:'NPC routines',quest:'Quests',entity:'Other entities'};
     let libraryPromise;
     const images = new Map();
     async function request(url, body) {
@@ -62,7 +62,16 @@
         }
         const sprites = checkbox('Entity sprites', restored.sprites !== false), collisions = checkbox('Collisions', !!restored.collisions), grid = checkbox('Tile grid', !!restored.grid);
         layerOptions.append(sprites.wrap,collisions.wrap,grid.wrap);layers.append(layerOptions);toolbar.append(layers);
-        const expand = button('Expand map',()=>{const expanded=workspace.classList.toggle('inspector-expanded');expand.textContent=expanded?'Exit expanded view':'Expand map';expand.setAttribute('aria-pressed',String(expanded));expand.classList.toggle('inspector-expanded-exit',expanded);(expanded?workspace:toolbar).append(expand);});toolbar.append(expand);
+        const expand = button('Expand map', () => {
+            const restoreFocus = document.activeElement === expand;
+            const expanded = workspace.classList.toggle('inspector-expanded');
+            expand.textContent = expanded ? 'Exit expanded view' : 'Expand map';
+            expand.setAttribute('aria-pressed', String(expanded));
+            expand.classList.toggle('inspector-expanded-exit', expanded);
+            (expanded ? workspace : toolbar).append(expand);
+            if (restoreFocus) expand.focus({preventScroll: true});
+        }, {ariaPressed: 'false'});
+        toolbar.append(expand);
         parent.append(toolbar);
         const notice = el('p','',{className:'inspector-notice field-hint',role:'status',ariaLive:'polite'});main.append(notice);
         if (data.sources.stale) notice.append('Source changes are visible here. Build the map to update the game. ',el('a','Build this map',{href:href('build',{map:data.mapId})}));
@@ -75,7 +84,13 @@
         const hint = el('p','Drag to pan · Scroll to zoom · Escape to cancel placement',{className:'map-art-hint field-hint'});main.append(canvas,hint);
         const jump = el('form','',{className:'inspector-jump'}), jumpX = numberInput('Go to tile X','inspector-jump-x',1,data.width-1), jumpY = numberInput('Go to tile Y','inspector-jump-y',1,data.height-1);
         jump.append(jumpX.wrap,jumpY.wrap,el('button','Go to tile',{type:'submit'}));
-        jump.onsubmit=event=>{event.preventDefault();const p={x:Number(jumpX.input.value),y:Number(jumpY.input.value)};center(p);pick(p);};main.append(jump);
+        jump.onsubmit = event => {
+            event.preventDefault();
+            const tile = {x: Number(jumpX.input.value), y: Number(jumpY.input.value)};
+            center(tile);
+            if (mode === 'inspect') pick(tile);
+        };
+        main.append(jump);
         const inspectPanel = el('div','',{className:'inspector-inspect-panel'}), detail = el('section','',{className:'inspector-detail',ariaLabel:'Selected map object',tabIndex:-1});
         inspectPanel.append(detail);
         const search = el('input','',{type:'search',id:'inspector-object-search',value:query,placeholder:'Name, type, ID or tile',ariaLabel:'Search map objects'});

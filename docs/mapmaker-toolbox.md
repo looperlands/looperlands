@@ -22,9 +22,11 @@ Expand a group to find its tools. **Map & world** starts open; opening a tool fr
 - **Map inspector:** place items, mobs and NPCs with sprite previews; explore searchable object layers and open their editors. See [Interactive map inspector](mapmaker-inspector.md).
 - **Doors & portals:** find entrances and edit access rules, opening hours and player messages. See [Doors & portals](mapmaker-doors.md).
 - **World connections:** explore map links and find broken destinations or missing return routes. See [World connections](mapmaker-connections.md).
+- **Water & swimming** lets you draw ponds, streams, dry decks and reflections. Use existing artwork or paint a new water surface on a walkable route. [Author a crossing](#author-a-water-crossing)
 - **Scene manager:** create, duplicate and place scene regions, then edit lighting, music and particles with a game-time preview. See [Scene manager](mapmaker-atmosphere.md).
 - **Temporary content:** create seasonal events on any map; edit their schedules, actors, decorations, tile appearance, parallax and positional sounds, even outside the active dates. Link custom quests to an event's dates in Quest builder. See [Temporary content](mapmaker-temporary-content.md).
 - **Lights & shadows:** place torches, lamps, area lights and shadow blockers, with a live lighting preview. See [Lights & shadows](mapmaker-lighting.md).
+- **Scenery shadows** lets you draw or edit a height profile on the tilesheet, preview its cast and save it for every placement of that artwork. See [Editing height profiles](mapmaker-lighting.md#add-height-aware-scenery-to-another-tileset).
 
 ### Gameplay
 
@@ -32,7 +34,7 @@ Expand a group to find its tools. **Map & world** starts open; opening a tool fr
 - **Dialogue trees:** build branching NPC conversations and preview player choices. See [Dialogue trees](mapmaker-dialogues.md).
 - **Interactions:** create reusable resource deposits, chests, repairs and switches; choose rewards, artwork and repeat behavior, then place them on any map. Existing farming stays available in its compatibility editor. See [Interactions](mapmaker-tile-actions.md).
 - **Sequences & cutscenes:** build ordered NPC movement, dialogue, camera, audio and gate actions. See [Scripted sequences & cutscenes](mapmaker-sequences.md).
-- **Chests & encounters:** place chests, draw mob areas and add clear-area reward chests. See [Chests & encounters](mapmaker-encounters.md).
+- **Chests & encounters:** place chests, draw mob areas, add clear-area rewards and configure timed survival arenas. See [Chests & encounters](mapmaker-encounters.md).
 - **Triggers & events:** configure event, condition and action rules with a simulation. See [Trigger & event builder](mapmaker-events.md).
 
 ### Characters & items
@@ -92,6 +94,7 @@ Saving updates your checkout. Local playtesting and production use the same save
 - `tools/seasons`: temporary event schedules, placements and appearance.
 - `tools/tiles`: farming overrides, generic stage sequences and action placements.
 - `tools/npcs`: NPC routines and schedules.
+- `tools/maps/height_profiles` and `client/img/common/height-proxies` contain editable scenery profiles, baked images and their catalog.
 - Shared entity definitions, sprite metadata and PNG artwork from the asset editors.
 
 For TMX edits, use **Build tools** and commit the TMX source together with its generated client/server map exports. Include every saved definition and asset file used by your change. Push or merge the reviewed changes into `main`; the deployment workflow builds and deploys the production image. A local commit alone does not deploy.
@@ -137,3 +140,21 @@ Use **Gameplay → Checkpoints & zones** to edit spawn and revival areas, trigge
 ## Sound design
 
 Use [Ambient sounds](mapmaker-audio.md) to place campfires, water, surf, wind, birds and lava sounds. Preview from a movable listener, adjust radius and volume, then save and playtest. Sources fade and pan relative to the player.
+
+## Author a water crossing
+
+Main’s southern beach has a crossing beside the palm at **(46, 297)**. Walk south to **(46, 302)** to swim, then return to the sand. Party Beach and the oceans on **m88n** and **m88n2** also support swimming.
+
+Use [Mobs → Water behavior](mapmaker-mobs.md#water-behavior) to preview and set how a creature moves through or above the water. Choose **Swim at surface** for artwork with a built-in waterline and **Fly over water** for birds.
+
+On **m88n**, the entrance from Paradise Point East into the open ocean is at **(157, 266)**. Bring **Octopussy’s Tentacle**. For a local playtest, add one `m88ntentacle` to Starting inventory and start at **(157, 265)**. Step south onto the entrance, then swim south from the arrival tile. The return crossing is at **(157, 268)**.
+
+1. Open **Map & world → Water & swimming**, choose your map, and add an area.
+2. For an existing ocean, choose **Ocean from map tiles** and draw a box around the coastline. Use **Pick a water tile on the map** for each distinct surf or open-water tile. The highlighted tiles show where players swim. A dock or island drawn over the ocean stays dry.
+3. For a hand-drawn crossing, choose **Pond** or **Stream**, drag out the footprint, and choose the depth. **Use existing map art** keeps the original tiles. **Paint a water surface** adds a bank and water. A stream also has a current direction for foam, leaves and wakes.
+4. Players, NPCs and monsters reflect as they approach water. A player's reflection grows shorter and fainter as they wade in. Raised shoreline scenery and recognizable objects over the ocean reflect automatically when their image reaches water to the south. For custom artwork or a different waterline, draw a **Scenery reflection** box and end it at the base of the object. This replaces its automatic reflection. Use **Dry deck or island** for places where players should stand inside a crossing.
+5. Click **Save water** and start a fresh playtest. Swimming follows the map’s collision. To open a blocked route, edit the collision in Tiled and rebuild the map. To switch off a crossing, remove its area and save.
+
+![An equipped Looper leaves the sand and swims past the reflected palm on Main’s southern beach](images/ocean-swimming.webp)
+
+![A dock on m88n casts its automatic reflection into the ocean below the planks](images/m88n-dock-reflection.png)

@@ -28,14 +28,15 @@ function setup(cards = ['5C', '9D', '6S', '8H'], money = 100) {
         return require(id);
     }};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'jackace_ss.js'), 'utf8'), sandbox);
-    const game = new sandbox.module.exports({get: id => sessions.get(id), set: (id, data) => sessions.set(id, data)}, {});
+    const recordScore = jest.fn().mockResolvedValue();
+    const game = new sandbox.module.exports({get: id => sessions.get(id), set: (id, data) => sessions.set(id, data)}, {recordMinigameScore: recordScore});
     game.initializeDeck = () => [...cards, ...Array(80).fill('2C')];
     const request = async (action, body = {}, session = 'one') => {
         const res = {statusCode: 200, status(code) {this.statusCode = code; return this;}, json(data) {this.data = structuredClone(data); return this;}};
         await game.handleAction({params: {sessionId: session}, body}, res, action);
         return res;
     };
-    return {game, dao, balances, receipts, sessions, discord, request};
+    return {game, dao, balances, receipts, sessions, discord, request, recordScore};
 }
 
 test('public access works, cached GOLD uses the receipt, and Discord announces once', async () => {
@@ -156,15 +157,60 @@ test('an uncertain committed debit reuses its ID and does not double-charge', as
 });
 
 test('a committed natural payout with a lost receipt can replay the entire DEAL at zero balance', async () => {
-    const {request, dao, balances} = setup(['AC', '9D', 'KS', '8H'], 10);
+    const {request, dao, balances, game, recordScore} = setup(['AC', '9D', 'KS', '8H'], 10);
     const transfer = dao.transferItems.getMockImplementation();
     let calls = 0;
     dao.transferItems.mockImplementation(async req => {const receipt = await transfer(req); if (++calls === 2) throw Object.assign(new Error('receipt unavailable'), {transferUncertain: true}); return receipt;});
     expect((await request('DEAL', {playerBet: 10})).statusCode).toBe(503);
+    const runId = game.playerGameStates.one.actionRecovery.roundId;
+    expect(recordScore).not.toHaveBeenCalled();
     expect((await request('DEAL', {playerBet: 10})).statusCode).toBe(200);
+    expect(recordScore.mock.calls).toEqual([['jackace.win-streak', runId, 'player', 1]]);
     expect(balances.get('player')).toBe(25);
     expect(dao.transferItems.mock.calls[0][0].requestId).toBe(dao.transferItems.mock.calls[2][0].requestId);
     expect(dao.transferItems.mock.calls[1][0].requestId).toBe(dao.transferItems.mock.calls[3][0].requestId);
+});
+
+test('split wins and losses cancel, pushes preserve a streak, and losing or leaving starts it over', async () => {
+    const natural = ['AC', '9D', 'KS', '8H'];
+    const {request, recordScore} = setup([
+        ...natural,
+        '8C', '0D', '8S', '8H', 'AS', '9H', // split 19 and 17 against 18
+        '0C', '0D', '8S', '8H',              // push
+        ...natural,
+        '0C', '0D', '7S', '8H',              // loss
+        ...natural, ...natural
+    ]);
+    const deal = () => request('DEAL', {playerBet: 10});
+    expect((await deal()).data.winStreak).toBe(1);
+    await deal();
+    await request('SPLIT');
+    await request('STAND');
+    expect((await request('STAND')).data.winStreak).toBe(1);
+    await deal();
+    expect((await request('STAND')).data.winStreak).toBe(1);
+    expect((await deal()).data.winStreak).toBe(2);
+    await deal();
+    expect((await request('STAND')).data.winStreak).toBe(0);
+    expect((await deal()).data.winStreak).toBe(1);
+    await request('RESET');
+    expect((await deal()).data.winStreak).toBe(1);
+    expect(recordScore.mock.calls.map(call => call[3])).toEqual([1, 2, 1, 1]);
+    expect(new Set(recordScore.mock.calls.map(call => call[1])).size).toBe(4);
+});
+
+test('insurance settlement counts every wager and scoring failures leave the paid round complete', async () => {
+    const {request, recordScore, balances} = setup(['5C', 'KD', '6S', 'AH', 'AC', '9D', 'KS', '8H']);
+    await request('DEAL', {playerBet: 10});
+    expect((await request('INSURANCE', {boughtInsurance: true})).data.winStreak).toBe(0);
+    expect(recordScore).not.toHaveBeenCalled();
+    recordScore.mockRejectedValueOnce(new Error('score service unavailable'));
+    const paid = await request('DEAL', {playerBet: 10});
+    expect(paid.statusCode).toBe(200);
+    expect(paid.data.winStreak).toBe(1);
+    expect(paid.data.inProgress).toBe(false);
+    expect(balances.get('player')).toBe(115);
+    expect(recordScore).toHaveBeenCalledTimes(1);
 });
 
 test('failed STAND payout preserves the hand and retries without an extra dealer draw', async () => {

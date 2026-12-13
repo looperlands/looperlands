@@ -38,13 +38,13 @@ def scan(filename):
             ids.add(attrs['id'])
         if tag in ['objectgroup', 'layer', 'group', 'imagelayer']:
             max_layer = max(max_layer, int(attrs.get('id', 0)))
-        if len(stack) == 1 and tag == 'objectgroup' and attrs.get('name') in ['chests', 'roaming', 'chestareas']:
+        if len(stack) == 1 and tag == 'objectgroup' and attrs.get('name') in ['chests', 'roaming', 'chestareas', 'survivalWaves']:
             name = attrs['name']
             if name in groups:
                 fail('Merge duplicate ' + name + ' object layers in Tiled first.')
             groups[name] = {'start': parser.CurrentByteIndex, 'end': None}
         if len(stack) == 2 and stack[-1][0] == 'objectgroup' and stack[-1][1] in groups and tag == 'object':
-            current = {'id': attrs['id'], 'kind': {'chests': 'chest', 'roaming': 'encounter', 'chestareas': 'reward'}[stack[-1][1]], 'mob': attrs.get('type', attrs.get('class', '')),
+            current = {'id': attrs['id'], 'kind': {'chests': 'chest', 'roaming': 'encounter', 'chestareas': 'reward', 'survivalWaves': 'survival'}[stack[-1][1]], 'mob': attrs.get('type', attrs.get('class', '')),
                        'name': attrs.get('name', ''), 'shape': 'rectangle', 'properties': {},
                        'start': parser.CurrentByteIndex, 'rotation': float(attrs.get('rotation', 0)),
                        **{k: float(attrs.get(k, 0)) for k in ['x', 'y', 'width', 'height']}}
@@ -160,7 +160,7 @@ def edit(filename, payload, result, original, groups, ids, max_layer, map_start,
         if existing:
             patches.append((existing['start'], existing['end'], replacement))
         else:
-            group_name = {'chest': 'chests', 'encounter': 'roaming', 'reward': 'chestareas'}[data['kind']]
+            group_name = {'chest': 'chests', 'encounter': 'roaming', 'reward': 'chestareas', 'survival': 'survivalWaves'}[data['kind']]
             if plan is not None:
                 plan.insert(group_name, replacement)
             else:

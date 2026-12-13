@@ -1,0 +1,79 @@
+PXA 2
+SIZE 59 69
+NAME "Nexus Bowling • Pit, lifting table and sweep"
+PAL #191924 #262632 #353747 #484458 #5a5868 #708595 #a9afb3 #b6d6cc #29828f #62dabb #aa644a #bd824e #d69758 #f7bd78 #b96c51 #ffca6c
+LAYER machine "Lane 01 pinsetter" 1 0
+# Pit: dark raised rim blends into the source posts. Deck continues the maple boards.
+PART deck 49 34
+RECT 0 0 49 34 1
+RECT 0 1 49 4 2
+RECT 0 5 49 3 3
+RECT 0 8 49 20 10
+RECT 1 8 47 20 11
+RECT 2 9 45 19 12
+RECT 3 9 1 19 13
+RECT 11 8 1 20 11
+RECT 20 8 1 20 11
+RECT 28 8 1 20 11
+RECT 36 8 1 20 11
+RECT 45 8 1 20 11
+RECT 2 16 9 1 13
+RECT 12 12 8 1 11
+RECT 21 20 7 1 13
+RECT 29 13 7 1 13
+RECT 37 19 8 1 11
+RECT 7 24 4 1 11
+RECT 0 28 49 6 12
+RECT 0 32 49 2 11
+RECT 2 29 12 1 14
+RECT 21 30 18 1 13
+ENDPART
+# Moving table: two gray guide arms and the insulated tooling.
+PART table 59 9
+RECT 0 0 59 5 0
+RECT 1 1 57 3 5
+RECT 3 2 53 2 4
+RECT 6 2 47 1 6
+RECT 7 5 5 2 2
+RECT 17 5 5 2 2
+RECT 27 5 5 2 2
+RECT 37 5 5 2 2
+RECT 47 5 5 2 2
+RECT 6 6 7 2 5
+RECT 16 6 7 2 5
+RECT 26 6 7 2 5
+RECT 36 6 7 2 5
+RECT 46 6 7 2 5
+ENDPART
+# Moving sweep with amber center marking.
+PART sweep 59 9
+RECT 0 1 59 6 0
+RECT 1 0 57 4 4
+RECT 2 1 55 2 7
+RECT 3 3 53 3 5
+RECT 18 2 23 3 10
+RECT 21 2 3 2 15
+RECT 28 2 3 2 15
+RECT 35 2 3 2 15
+ENDPART
+# Housing matches the scale and perspective of the Arcade entrance.
+PART housing 59 12
+RECT 0 1 59 11 0
+RECT 1 0 57 3 5
+RECT 2 3 55 4 3
+RECT 5 3 49 2 4
+RECT 7 6 45 1 8
+RECT 8 8 43 2 2
+RECT 4 4 2 2 9
+RECT 53 4 2 2 9
+RECT 0 9 5 2 3
+RECT 54 9 5 2 3
+ENDPART
+ANIM idle "Sprite kit" 5
+FRAME base 200 CLEAR
+CEL machine
+USE deck deck 0 0
+USE table table 0 34
+USE sweep sweep 0 48
+USE housing housing 0 57
+END

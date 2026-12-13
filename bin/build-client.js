@@ -28,6 +28,12 @@ config.onBuildRead = (name, file, source) => babel.transformSync(source, {
 let fingerprint;
 try {fingerprint = clientFingerprint(root);} catch (_) {} // Full builds also support legacy/symlinked checkouts.
 requirejs.optimize(config, () => {
+    // Serve the pinned rules dependency locally with the cabinet's module worker, not a CDN.
+    const chessPackage = path.dirname(require.resolve('chess.js/package.json'));
+    const chessApp = path.join(config.dir, 'apps/chess');
+    const chessJs = fs.readFileSync(path.join(chessPackage, 'dist/esm/chess.js'), 'utf8');
+    fs.writeFileSync(path.join(chessApp, 'chess-engine.mjs'), chessJs.replace(/^\/\/# sourceMappingURL=.*$/m, ''));
+    fs.copyFileSync(path.join(chessPackage, 'LICENSE'), path.join(chessApp, 'chess-engine.LICENSE'));
     try {recordClientBuild(root, fingerprint);} catch (_) {} // Cache metadata must never fail a production build.
     console.log('Client build complete');
 }, error => {

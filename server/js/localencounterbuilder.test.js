@@ -71,10 +71,13 @@ test('creates missing/self-closing layers, unique IDs, equal loot and removes ob
     data=await saveObject(root,{mapId:'one',revision:data.revision,operation:'update',objectId:weighted.id,object:{...weighted,lootMode:'uniform'}});
     expect(data.objects.find(r=>r.kind==='reward').lootMode).toBe('uniform');
 });
+function convertMap(destination) {
+    const converter=fs.readFileSync(path.resolve(__dirname,'../../tools/maps/tmx2json.py'),'utf8').replace('from lxml import etree','import xml.etree.ElementTree as etree');
+    execFileSync('python3',['-c',converter,file,destination]);
+}
 test('normal TMX converter and production map exporter preserve gameplay fields',async()=>{
     let data=await add('encounter');data=await add('reward',{},data);data=await add('chest',{x:16,y:12},data);
-    const json=path.join(root,'converted.json'), converter=fs.readFileSync(path.resolve(__dirname,'../../tools/maps/tmx2json.py'),'utf8').replace('from lxml import etree','import xml.etree.ElementTree as etree');
-    execFileSync('python3',['-c',converter,file,json]);
+    const json=path.join(root,'converted.json');convertMap(json);
     const log=jest.spyOn(console,'log').mockImplementation(()=>{});let built;
     try {built=processMap(JSON.parse(fs.readFileSync(json)),{mode:'server'});}finally{log.mockRestore();}
     expect(built.roamingAreas).toEqual([expect.objectContaining({objectId:30,type:'rat',nb:3,x:6,y:6,width:4,height:3})]);
@@ -101,4 +104,30 @@ test('build and shutdown guards reject source writes',async()=>{
     const routes={}, app={get(){},post(url,handler){routes[url]=handler;}}, toolbox={root,job:{status:'running'}};install(app,toolbox);
     const res={status:jest.fn().mockReturnThis(),json:jest.fn()};await routes['/local/api/encounters']({body:{}},res);expect(res.status).toHaveBeenCalledWith(409);
     toolbox.job=null;toolbox.closed=true;await routes['/local/api/encounters']({body:{}},res);expect(res.status).toHaveBeenCalledWith(503);
+});
+
+test('a second map saves, exports and removes its own timed wave preset',async()=>{
+    const area={name:'Harbor',x:12,y:9,width:10,height:8,commonMob:'crab',waveSeconds:36};
+    const saved=await add('survival',area),row=saved.objects.find(r=>r.kind==='survival');
+    expect(row).toMatchObject(area);
+    const converted=path.join(root,'converted.json');
+    convertMap(converted);
+    const raw=JSON.parse(fs.readFileSync(converted)),log=jest.spyOn(console,'log').mockImplementation(()=>{});
+    let built;
+    try {built=processMap(raw,{mode:'server'});} finally {log.mockRestore();}
+    expect(built.survivalArena).toMatchObject(area);
+    const settings=require('../world-definitions/beach-waves')(built.survivalArena);
+    expect(settings).toMatchObject({sign:{x:16,y:8},waveTimeMs:36000,area:{x:12,y:9,width:10,height:8}});
+    expect(settings.waves[0].pack[0].kind).toBe(Types.Entities.CRAB);
+    await expect(add('survival',area,saved)).rejects.toThrow('already has');
+    const changed=await saveObject(root,{mapId:'one',revision:saved.revision,operation:'update',objectId:row.id,object:{...row,waveSeconds:40}});
+    expect(changed.objects.find(r=>r.kind==='survival').waveSeconds).toBe(40);
+    const removed=await saveObject(root,{mapId:'one',revision:changed.revision,operation:'remove',objectId:row.id});
+    expect(removed.objects.some(r=>r.kind==='survival')).toBe(false);
+});
+test('rejects a blocked sign, too-short countdown or insufficient space before saving',async()=>{
+    const area={kind:'survival',width:7,height:5,x:2,y:6,commonMob:'crab',waveSeconds:30};
+    await expect(add('survival',area)).rejects.toThrow('5, 5');
+    await expect(add('survival',{...area,waveSeconds:1})).rejects.toThrow('wave time');
+    await expect(add('survival',{...area,width:2})).rejects.toThrow('5 × 5');
 });

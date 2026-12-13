@@ -30,11 +30,112 @@ function setup(saved = {}) {
     return {settings: new GameSettings(app), values, elements, reducedMotion, app, tabs, panels, options};
 }
 
+test('movement speed limit defaults to the full game ceiling without changing stored preferences', () => {
+    const {settings, elements, values} = setup();
+    expect(settings.getMovementSpeedLimit()).toBe(100);
+    expect(elements.get('movementSpeedLimit').value).toBe(100);
+    expect(elements.get('movementSpeedLimitValue').textContent).toBe('100%');
+    expect(values.has('movementSpeedLimit')).toBe(false);
+});
+
+test('movement slider updates its label and applies the saved limit through the game', () => {
+    const {settings, elements, values, app} = setup();
+    app.game.setMovementSpeedLimit = jest.fn();
+    const slider = elements.get('movementSpeedLimit');
+    slider.value = '75';
+    listener(slider, 'input')();
+    expect(elements.get('movementSpeedLimitValue').textContent).toBe('75%');
+    expect(settings.getMovementSpeedLimit()).toBe(100);
+    expect(app.game.setMovementSpeedLimit).not.toHaveBeenCalled();
+    settings.setSettings(); // Audio startup must not commit an unsaved slider choice.
+    expect(settings.getMovementSpeedLimit()).toBe(100);
+    expect(elements.get('movementSpeedLimitValue').textContent).toBe('75%');
+    expect(app.game.setMovementSpeedLimit).toHaveBeenLastCalledWith(100);
+    listener(elements.get('settingsForm'), 'submit')({preventDefault: jest.fn()});
+    expect(values.get('movementSpeedLimit')).toBe('75');
+    expect(app.game.setMovementSpeedLimit).toHaveBeenLastCalledWith(75);
+
+    const reopened = setup(Object.fromEntries(values));
+    expect(reopened.settings.getMovementSpeedLimit()).toBe(75);
+    expect(reopened.elements.get('movementSpeedLimit').value).toBe(75);
+    expect(reopened.elements.get('movementSpeedLimitValue').textContent).toBe('75%');
+
+    slider.value = '100';
+    listener(elements.get('settingsForm'), 'submit')({preventDefault: jest.fn()});
+    expect(settings.getMovementSpeedLimit()).toBe(100);
+    expect(app.game.setMovementSpeedLimit).toHaveBeenLastCalledWith(100);
+});
+
+test.each([
+    ['', 100], ['  ', 100], ['fast', 100], ['NaN', 100], ['Infinity', 100],
+    ['0', 50], ['125', 100], ['73', 75],
+])('saved movement limit %j is normalized to a usable slider value %i', (saved, expected) => {
+    const {settings, elements, app, values} = setup({movementSpeedLimit: saved});
+    expect(settings.getMovementSpeedLimit()).toBe(expected);
+    expect(elements.get('movementSpeedLimit').value).toBe(expected);
+    expect(elements.get('movementSpeedLimitValue').textContent).toBe(expected + '%');
+    app.game.setMovementSpeedLimit = jest.fn();
+    settings.setSettings();
+    expect(values.get('movementSpeedLimit')).toBe(String(expected));
+    expect(app.game.setMovementSpeedLimit).toHaveBeenLastCalledWith(expected);
+});
+
 test('combat effects default on and retain a saved disabled preference', () => {
     expect(setup().settings.getCombatEffectsEnabled()).toBe(true);
     const disabled = setup({combatEffectsEnabled: 'false'});
     expect(disabled.settings.getCombatEffectsEnabled()).toBe(false);
     expect(disabled.elements.get('combatEffectsEnabled').checked).toBe(false);
+});
+
+test('light-source glow defaults on and persists independently of light animation', () => {
+    const {settings, elements, values} = setup({enableDynamicLights: 'false'});
+    expect(settings.getEmissiveGlowEnabled()).toBe(true);
+    expect(elements.get('emissiveGlowEnabled').checked).toBe(true);
+    elements.get('emissiveGlowEnabled').checked = false;
+    settings.setSettings();
+    const reopened = setup(Object.fromEntries(values));
+    expect(reopened.settings.getEmissiveGlowEnabled()).toBe(false);
+    expect(reopened.elements.get('emissiveGlowEnabled').checked).toBe(false);
+    reopened.elements.get('emissiveGlowEnabled').checked = true;
+    reopened.settings.setSettings();
+    expect(reopened.settings.getEmissiveGlowEnabled()).toBe(true);
+    expect(reopened.settings.getEnableDynamicLights()).toBe(false);
+});
+
+test('local glow comparisons are temporary until the player saves settings', () => {
+    const {settings, elements, values} = setup({emissiveGlowEnabled: 'false'});
+    settings.setEmissiveGlowPreview(true);
+    expect(settings.getEmissiveGlowEnabled()).toBe(true);
+    expect(elements.get('emissiveGlowEnabled').checked).toBe(true);
+    expect(values.get('emissiveGlowEnabled')).toBe('false');
+    expect(setup(Object.fromEntries(values)).settings.getEmissiveGlowEnabled()).toBe(false);
+    // The game applies settings when its audio manager starts or restarts.
+    settings.setSettings();
+    expect(values.get('emissiveGlowEnabled')).toBe('false');
+    expect(settings.getEmissiveGlowEnabled()).toBe(true);
+    listener(elements.get('settingsForm'), 'submit')({preventDefault: jest.fn()});
+    expect(values.get('emissiveGlowEnabled')).toBe('true');
+    settings.setEmissiveGlowPreview(false);
+    expect(settings.getEmissiveGlowEnabled()).toBe(false);
+    expect(values.get('emissiveGlowEnabled')).toBe('true');
+    elements.get('emissiveGlowEnabled').checked = true;
+    listener(elements.get('settingsForm'), 'submit')({preventDefault: jest.fn()});
+    expect(settings.getEmissiveGlowEnabled()).toBe(true);
+});
+
+test('each player can disable fish cards, retain the preference and dismiss an active reveal', () => {
+    const {settings,elements,values,app}=setup();
+    expect(settings.getFishCatchCardsEnabled()).toBe(true);
+    expect(elements.get('fishCatchCardsEnabled').checked).toBe(true);
+    app.fishingCatch={clear:jest.fn()};
+    elements.get('fishCatchCardsEnabled').checked=false;settings.setSettings();
+    expect(app.fishingCatch.clear).toHaveBeenCalledTimes(1);
+    expect(values.get('fishCatchCardsEnabled')).toBe('false');
+    const reopened=setup(Object.fromEntries(values));
+    expect(reopened.settings.getFishCatchCardsEnabled()).toBe(false);
+    expect(reopened.elements.get('fishCatchCardsEnabled').checked).toBe(false);
+    reopened.elements.get('fishCatchCardsEnabled').checked=true;reopened.settings.setSettings();
+    expect(reopened.settings.getFishCatchCardsEnabled()).toBe(true);
 });
 
 test('build information shows the actual timestamp in local time with release details available', () => {
@@ -197,14 +298,31 @@ test('fullscreen changes persist before refitting through the shared viewport la
 });
 
 test('audio defaults are balanced and a saved zero survives reopening and applying settings', () => {
-    expect(setup().settings.getAudioVolumes()).toEqual({music: 1, sound: 1, ambient: 1});
+    expect(setup().settings.getAudioVolumes()).toEqual({music: 1, sound: 1, ambient: 1, piano: 1});
     const {settings, elements, values, app} = setup({musicVolume: '0', soundVolume: '45', ambientVolume: '60'});
     app.game.audioManager.setVolumes = jest.fn();
-    expect(settings.getAudioVolumes()).toEqual({music: 0, sound: .45, ambient: .6});
+    expect(settings.getAudioVolumes()).toEqual({music: 0, sound: .45, ambient: .6, piano: 1});
     const slider = elements.get('soundVolume'); slider.value = '30';
     slider.addEventListener.mock.calls.find(([event]) => event === 'input')[1]();
     expect(elements.get('soundVolumeValue').textContent).toBe('30%');
-    expect(app.game.audioManager.setVolumes).toHaveBeenCalledWith({music: 0, sound: .3, ambient: .6});
-    expect(setup(Object.fromEntries(values)).settings.getAudioVolumes()).toEqual({music: 0, sound: .3, ambient: .6});
-    settings.setSettings(); expect(app.game.audioManager.setVolumes).toHaveBeenLastCalledWith({music: 0, sound: .3, ambient: .6});
+    expect(app.game.audioManager.setVolumes).toHaveBeenCalledWith({music: 0, sound: .3, ambient: .6, piano: 1});
+    const piano = elements.get('pianoVolume'); piano.value = '0';
+    piano.addEventListener.mock.calls.find(([event]) => event === 'input')[1]();
+    expect(elements.get('pianoVolumeValue').textContent).toBe('0%');
+    expect(setup(Object.fromEntries(values)).settings.getAudioVolumes()).toEqual({music: 0, sound: .3, ambient: .6, piano: 0});
+    settings.setSettings(); expect(app.game.audioManager.setVolumes).toHaveBeenLastCalledWith({music: 0, sound: .3, ambient: .6, piano: 0});
+});
+
+test('previewing a renderer does not persist it and submitting Display restores the saved backend choice', () => {
+    const {app, settings, elements, values} = setup();
+    app.game.renderer = {previewEnhancedLighting: false};
+    expect(settings.getEnhancedLighting()).toBe(true);
+    expect(elements.get('enhancedLighting').checked).toBe(true);
+    elements.get('enhancedLighting').checked = false;
+    settings.setSettings();
+    expect(values.has('enhancedLighting')).toBe(false);
+    expect(app.game.renderer.previewEnhancedLighting).toBe(false);
+    listener(elements.get('settingsForm'), 'submit')({preventDefault: jest.fn()});
+    expect(app.game.renderer.previewEnhancedLighting).toBeUndefined();
+    expect(setup(Object.fromEntries(values)).settings.getEnhancedLighting()).toBe(false);
 });

@@ -25,7 +25,7 @@ class CombatController {
     }
 
     handleCommand(player, command) {
-        if (player.clientReloadPending) return;
+        if (player.clientReloadPending || player.turtleRide) return;
         if (!player.hasEnteredGame || player.isDead || this.world.players[player.id] !== player) return;
         if (!command || typeof command !== 'object') return;
         if (command.action === 'ready') {
@@ -42,6 +42,7 @@ class CombatController {
     handleMessage(player, receive, message) {
         if (player.clientReloadPending) return;
         const encounter = this.encounters.get(player.id);
+        if (player.turtleRide) return receive(message);
         if (!encounter || !Array.isArray(message)) return receive(message);
         const type = Number(message[0]);
         if (type === Types.Messages.HURT && !message[2]) {

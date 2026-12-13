@@ -1,0 +1,319 @@
+/* Keep the atlas and its 480x17 footprint. The phone strip occupies
+   a separate 240x17 row in the same sheet. All coordinates are sprite pixels. */
+#bar-container {
+    --px: calc(1px * var(--hud-scale));
+    --sheet: url(../img/1/barsheet.png);
+    position: relative;
+    top: calc(-1 * var(--px));
+    z-index: 10;
+    height: calc(17 * var(--px));
+    background: var(--sheet) 0 0 / calc(480 * var(--px)) auto no-repeat;
+    image-rendering: pixelated;
+    color: #fff3da;
+    font: calc(6px + 5 * var(--px))/1 GraphicPixel, monospace;
+    text-shadow: 0 2px #1f1520;
+}
+#bar-container button, #field-menu button {
+    appearance: none;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    font: inherit;
+    text-shadow: inherit;
+    color: inherit;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+#bar-container > button, #barbuttons, #bar-status {
+    position: absolute;
+    top: var(--px);
+    height: calc(15 * var(--px));
+}
+#bar-container #vitals {
+    left: 0;
+    width: calc(102 * var(--px));
+}
+#vitals::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: calc(2 * var(--px));
+    width: 100%;
+    height: calc(13 * var(--px));
+    pointer-events: none;
+    background: var(--sheet) 0 calc(-17 * var(--px)) / calc(480 * var(--px)) auto no-repeat;
+}
+#healthbar, #health-amount {
+    position: absolute;
+    left: calc(11 * var(--px));
+    width: calc(88 * var(--px));
+    top: calc(3 * var(--px));
+    height: calc(9 * var(--px));
+}
+#hitpoints, #hitpoints-trail { position: absolute; inset: 0 auto 0 0; width: 0; }
+#hitpoints { background: #d83939; box-shadow: inset 0 var(--px) #ea6767, inset 0 calc(-1 * var(--px)) #a63036; }
+#hitpoints-trail { background: #fff; }
+#health-amount {
+    display: grid;
+    place-items: center;
+    font-size: .86em;
+    text-shadow: 1px 1px #421825, -1px -1px #421825, -1px 1px #421825, 1px -1px #421825;
+}
+#bar-container :is(#weapon, #armor) {
+    width: calc(16 * var(--px));
+    height: calc(16 * var(--px));
+    padding: var(--px);
+    background-origin: content-box;
+    background-clip: content-box;
+    background-repeat: no-repeat;
+}
+#weapon { left: calc(104 * var(--px)); }
+#armor { left: calc(121 * var(--px)); }
+#bar-container :is(#weapon, #armor, #emoteMenuToggle):is(:hover, :focus-visible, .active) {
+    filter: brightness(1.18);
+    box-shadow: inset 0 0 0 var(--px) #ffdc84;
+}
+#bar-status {
+    left: calc(140 * var(--px));
+    right: calc(157 * var(--px));
+    display: grid;
+    align-items: center;
+    text-align: center;
+    grid-template-columns: minmax(0, 1fr);
+}
+#bar-status > * {
+    grid-area: 1 / 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#hud-progress { color: #ebd0ba; }
+#notifications, #bar-status:has(.showing) #hud-progress { opacity: 0; pointer-events: none; }
+#notifications.showing { opacity: 1; pointer-events: auto; }
+#bar-container #emoteMenuToggle {
+    right: calc(141 * var(--px));
+    width: calc(14 * var(--px));
+    display: grid;
+    place-items: center;
+}
+#emoteMenuToggle::before {
+    content: "";
+    width: calc(12 * var(--px));
+    height: calc(12 * var(--px));
+    filter: brightness(1.25);
+    background: var(--sheet) 0 calc(-65 * var(--px)) / calc(480 * var(--px)) auto no-repeat;
+}
+#bar-container #playercount { right: calc(61 * var(--px)); width: calc(77 * var(--px)); padding-left: calc(13 * var(--px)); }
+#bar-container #playercount:is(:hover, [aria-expanded=true]) { color: #fce045; }
+#population:not([hidden]) {
+    position: absolute;
+    right: calc(36px * var(--hud-scale));
+    bottom: calc(17px * var(--hud-scale) + 10px);
+    z-index: 96;
+    padding: 10px 24px;
+    color: var(--field-text);
+    background: var(--field-panel) padding-box;
+    border: 7px solid transparent;
+    border-image: var(--field-frame);
+    text-align: center;
+    font: 16px/1.5 GraphicPixel, monospace;
+}
+#population button {
+    cursor: pointer;
+    color: var(--field-gold);
+    background: var(--field-active);
+    font: inherit;
+    border: 0;
+    padding: 2px 12px;
+    margin-top: 6px;
+}
+#barbuttons {
+    right: var(--px);
+    display: flex;
+    gap: var(--px);
+}
+#barbuttons button {
+    position: relative;
+    width: calc(14 * var(--px));
+    height: 100%;
+    background: var(--sheet) calc(var(--x) * var(--px)) calc(-17 * var(--px)) / calc(480 * var(--px)) auto no-repeat;
+}
+#chatbutton { --x: -102; }
+#achievementsbutton { --x: -144; }
+#inventorybutton { --x: -186; }
+#field-menu-toggle { --x: -228; }
+#barbuttons #achievementsbutton.blink { background-position-x: calc(-288 * var(--px)); }
+#barbuttons button:is(:hover, :focus-visible) { background-position-x: calc((var(--x) - 14) * var(--px)); }
+#barbuttons button:is(:active, .active, [aria-expanded=true]) { background-position-x: calc((var(--x) - 28) * var(--px)); }
+#field-menu button { position: relative; padding: 0 12px; }
+
+#consumable-hud-anchor { position: relative; height: 0; z-index: 11; }
+#consumable-hud {
+    position: absolute;
+    right: 8px;
+    bottom: 6px;
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    max-width: calc(100% - 16px);
+    font: 14px GraphicPixel, sans-serif;
+    color: #ffe3a1;
+}
+#consumable-hud[hidden], #consumable-hud [hidden] { display: none; }
+.hud-consumables { display: flex; gap: 4px; }
+/* Keep timed effects clear of right-hand windows. The bag has its own slots. */
+body.inventory #consumable-hud,
+body:has(> .progression-cards > .lc-deck > .lc-card:not([hidden])) #consumable-hud,
+#consumable-hud-anchor:has(~ #field-menu:not([hidden]), ~ #population:not([hidden]), ~ #emoteMenu.active) #consumable-hud {
+    left: 8px;
+    right: auto;
+}
+body.inventory .hud-consumables,
+body:is(.settings, .field-guide-open) #consumable-hud,
+#instructions.active ~ #consumable-hud-anchor,
+#consumable-hud-anchor:has(~ #chatbox.active) {
+    display: none;
+}
+.hud-consumable {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    padding: 4px;
+    border: 2px solid #b99761;
+    border-radius: 2px;
+    overflow: hidden;
+    background: #341e28;
+    color: #ffe3a1;
+    font: inherit;
+    cursor: pointer;
+}
+.hud-consumable img { width: 32px; height: 32px; object-fit: cover; object-position: 100% 0; image-rendering: pixelated; }
+.hud-consumable:hover:not(:disabled) { border-color: #ffe3a1; }
+.hud-consumable:focus-visible { outline: 2px solid #fff2bf; outline-offset: 2px; }
+.hud-consumable:disabled { cursor: default; }
+.hud-consumable:disabled img { opacity: .65; }
+.hud-consumable.cooling img { opacity: 1; }
+.hud-key, .hud-count { position: absolute; z-index: 1; background: #341e28; font-size: 12px; line-height: 14px; padding: 0 2px; }
+.hud-key { top: -2px; left: -2px; }
+.hud-count { bottom: -2px; right: -2px; }
+.hud-cooldown { position: absolute; inset: 9px 0; text-align: center; padding: 3px 0; background: rgba(52, 30, 40, .7); color: #fff2bf; }
+.hud-effects { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; max-height: min(240px, 45vh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #b99761 #341e28; }
+.hud-effect { display: flex; flex: none; align-items: center; gap: 6px; height: 44px; box-sizing: border-box; max-width: 220px; padding: 4px 8px; border: 2px solid #b99761; border-radius: 2px; background: #341e28; line-height: 16px; }
+.hud-effect-name { min-width: 0; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.hud-effect-time { display: inline-flex; align-items: center; flex: none; gap: 6px; white-space: nowrap; }
+.hud-effect-timer { display: inline-flex; flex: none; white-space: pre; }
+.hud-effect-timer > span { display: inline-block; flex: none; width: 1ch; text-align: center; }
+@media (max-width: 480px) {
+    #consumable-hud { gap: 4px; }
+    .hud-effect { max-width: 140px; font-size: 12px; padding: 4px; }
+}
+
+#field-menu {
+    position: absolute;
+    bottom: calc(24px * var(--hud-scale));
+    right: calc(9px * var(--hud-scale));
+    width: calc(132px + 32px * var(--hud-scale));
+    padding: 8px 6px;
+    border: 7px solid transparent;
+    border-image: var(--field-frame);
+    background: var(--field-panel) padding-box;
+    box-shadow: var(--panel-shadow);
+    color: var(--field-text);
+    font: calc(11px + 3px * var(--hud-scale))/1 GraphicPixel, monospace;
+    text-shadow: 0 2px #1f1520;
+    max-height: calc(100% - 34px * var(--hud-scale));
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #9c6647 var(--field-panel);
+    z-index: 100;
+}
+#field-menu[hidden], #field-menu button[hidden] { display: none; }
+#field-menu button:not([hidden]) {
+    width: 100%;
+    height: calc(14px + 11px * var(--hud-scale));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 30px;
+    text-align: left;
+}
+#field-menu hr { border: 0; height: 2px; background: var(--field-line); margin: 7px 12px; }
+#field-menu kbd {
+    font: .8em GraphicPixel, monospace;
+    color: var(--field-muted);
+    position: static;
+}
+#field-menu button:not(:focus) kbd { color: #bfa599; }
+/* Enter activates the focused row while the menu is open. */
+#field-menu button[data-action="chat"]:not(:focus) kbd { display: none; }
+#field-menu button:focus {
+    background: var(--field-active);
+    color: var(--field-gold);
+    outline: none;
+}
+#field-menu button:focus::before {
+    content: "";
+    position: absolute;
+    left: 10px;
+    width: 9px;
+    height: 15px;
+    background: currentColor;
+    clip-path: polygon(0 0,33% 0,33% 20%,66% 20%,66% 40%,100% 40%,100% 60%,66% 60%,66% 80%,33% 80%,33% 100%,0 100%);
+}
+body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
+:is(#canvasborder, .field-guide, .progression-cards, .points-exchange, .event-board)
+:is(button, [role=button], a, input, select, textarea, [tabindex="0"]):focus:not(#field-menu button, #inventory .item) {
+    outline: 2px solid #d5c2ff;
+    outline-offset: -2px;
+}
+.progression-cards .lc-swap {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 36px;
+    color: var(--field-gold);
+}
+.progression-cards .lc-swap:hover { background: var(--field-active); }
+.lc-deck .lc-card { max-height: calc(100dvh - 112px); min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+
+/* Small desktop frames and phones share a 480-pixel world but different bars. */
+@media (max-width: 1000px) {
+    #bar-container { font-size: 11px; text-shadow: 0 1px #1f1520; }
+    #health-amount { font-size: 9px; }
+    .hud-consumable { width: 34px; height: 34px; padding: 0; }
+    .hud-consumable img { width: 26px; height: 26px; }
+    .hud-cooldown { inset: 5px 0; }
+    .hud-effect { font-size: 12px; height: 34px; }
+    #field-menu { padding: 2px 3px; width: 166px; bottom: calc(16px * var(--hud-scale) + 7px); right: 8px; max-height: calc(100% - 48px); font-size: 14px; }
+    #field-menu button:not([hidden]) { height: 22px; }
+    #field-menu hr { margin: 3px 8px; }
+}
+@media (max-width: 800px) {
+    #bar-container { background-position-y: calc(-48 * var(--px)); font-size: 15px; }
+    #health-amount { font-size: 13px; }
+    #bar-container #playercount { left: calc(137 * var(--px)); right: auto; width: calc(28 * var(--px)); font-size: 13px; }
+    #bar-container #emoteMenuToggle { right: calc(61 * var(--px)); }
+    #playercount .people-label, #hud-progress { display: none; }
+    #bar-status { top: auto; bottom: calc(100% + 6px); left: 8px; right: 8px; height: auto; pointer-events: none; }
+    #notifications.showing { padding: 4px 8px; background: #301f29ef; pointer-events: none; }
+    #consumable-hud-anchor:has(+ #bar-container .showing) #consumable-hud { bottom: 36px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    #field-menu, #population, #emoteMenu.active { animation: field-menu-in 150ms ease-out; }
+    #field-menu button:focus::before { animation: field-pointer 140ms steps(3) both; }
+    #bar-container button[data-action]:active, #field-menu button:active { translate: 0 1px; }
+    #hitpoints-trail.settling { transition: width 280ms ease-out; }
+    #vitals:has(.white) { animation: field-hit 240ms steps(3); }
+    #notifications, #hud-progress { transition: opacity 140ms; }
+    #notifications.showing { animation: field-menu-in 160ms ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #hitpoints.white, #hitpoints.invincible { animation: none; }
+    #hitpoints.invincible { background: var(--field-gold); }
+}
+@keyframes field-menu-in { from { opacity: 0; translate: 0 6px; } }
+@keyframes field-pointer { from { translate: -6px 0; } }
+@keyframes field-hit { 50% { filter: brightness(1.35); } }

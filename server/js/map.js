@@ -4,6 +4,7 @@ var fs = require('fs'),
     _ = require('underscore'),
     Utils = require('./utils'),
     Checkpoint = require('./checkpoint');
+const {Field} = require('../../client/js/watersurfaces');
 
 module.exports = class Mapx {
     constructor(filepath) {
@@ -16,12 +17,13 @@ module.exports = class Mapx {
      
             fs.readFile(filepath, async function(err, file) {
                 var json = JSON.parse(file.toString());
+                const clientPath = path.join(root, 'client/maps', path.basename(filepath).replace('world_server_', 'world_client_'));
+                let companion;
                 // Existing server exports omit scenes; their companion client export
                 // contains the configured names and bounds used by the game camera.
                 if (!json.scenes || !json.fishingTiles) {
-                    const clientPath = path.join(root, 'client/maps', path.basename(filepath).replace('world_server_', 'world_client_'));
                     try {
-                        const companion = JSON.parse(await fs.promises.readFile(clientPath, 'utf8'));
+                        companion = JSON.parse(await fs.promises.readFile(clientPath, 'utf8'));
                         json.scenes ??= companion.scenes || [];
                         json.fishingTiles ??= companion.fishingTiles || {};
                     } catch (error) {
@@ -33,7 +35,14 @@ module.exports = class Mapx {
                     const mapId = path.basename(filepath).replace(/^world_server_/, '').replace(/\.json$/, '');
                     const doc = require('./localworldauthoring').readDocument(root, mapId);
                     json.placedFx = doc.placedFx;
-                    json = require('./localworldauthoring').applyAtmosphere(require('./localworldscenes').applyScenes(json, doc.scenes), doc.atmosphere, doc.weather);
+                    json.waterSurfaces = doc.waterSurfaces;
+                    if (doc.waterSurfaces?.some(area => area.kind === 'ocean')) {
+                        companion ??= JSON.parse(await fs.promises.readFile(clientPath, 'utf8'));
+                        const tiles = require('./localtilebuilder');
+                        const clientMap = tiles.applyMap({...companion, waterSurfaces: doc.waterSurfaces}, tiles.document(root, mapId));
+                        json.waterSurfaces = require('./mapmakercontent').serverWaterSurfaces(clientMap);
+                    }
+                    json = require('./localworldauthoring').applyAtmosphere(require('./localworldscenes').applyScenes(json, doc.scenes, doc.sceneBaseline), doc.atmosphere, doc.weather);
                 }
                 self.initMap(json);
             });
@@ -49,10 +58,12 @@ module.exports = class Mapx {
         this.height = map.height;
         this.collisions = map.collisions;
         this.scenes = map.scenes || [];
+        this.waterSurfaces = map.waterSurfaces?.length ? new Field(map.waterSurfaces, map) : null;
         this.placedFx = require('../../shared/js/placedfxconfig').validate(map.placedFx || [], map);
         this.fishingTiles = map.fishingTiles || {};
         this.eventBoards = map.eventBoards || [];
         this.mobAreas = map.roamingAreas;
+        this.survivalArena = map.survivalArena;
         this.chestAreas = map.chestAreas;
         this.staticChests = map.staticChests;
         this.staticEntities = map.staticEntities;
@@ -313,6 +324,7 @@ module.exports = class Mapx {
                 y: trigger.y,
                 w: trigger.w,
                 h: trigger.h,
+                minigame: trigger.minigame,
                 trigger: trigger.trigger,
                 delay: trigger.delay
             };

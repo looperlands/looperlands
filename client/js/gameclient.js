@@ -14,7 +14,7 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             this.visibleEntities = new Set();
             this.resetPendingSpawns();
             this.deferredEntityActions = new Set([
-                Types.Messages.MOVE, Types.Messages.LOOTMOVE, Types.Messages.ATTACK,
+                Types.Messages.TURTLE_SURF, Types.Messages.MOVE, Types.Messages.LOOTMOVE, Types.Messages.ATTACK,
                 Types.Messages.TELEPORT, Types.Messages.EQUIP, Types.Messages.NPC_STATE,
                 Types.Messages.MOBEXITCOMBAT, Types.Messages.PLAYER_TITLE, Types.Messages.PLAYER_TRAIL, Types.Messages.AVATAR_APPEARANCE
             ]);
@@ -26,6 +26,20 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             this.movement_callback = null;
         
             this.handlers = [];
+            if (Number.isInteger(Types.Messages.MINIGAME_RECORD)) {
+                this.handlers[Types.Messages.MINIGAME_RECORD] = data => this.minigameRecord?.(data[1]);
+            }
+            this.handlers[Types.Messages.BAND] = data => this.bandEvent?.(data[1]);
+            this.handlers[Types.Messages.PIANO] = data => this.pianoEvent?.(data[1]);
+            this.handlers[Types.Messages.CABINET_CUE] = data => this.cabinetCue?.(data[1], data[2], data[3]);
+            this.handlers[Types.Messages.SKIPPING_STONE] = data => this.skippingStone?.(...data.slice(1));
+            this.handlers[Types.Messages.MIDWAY] = data => this.midway?.(data[1], data[2], data[3], data[4], data[5]);
+            this.handlers[Types.Messages.PINBALL_CUE] = data => this.pinballCue?.(data[1], data[2], data[3]);
+            this.handlers[Types.Messages.BEACH_WAVES] = data => this.beachState?.(data[1]);
+            this.handlers[Types.Messages.BOWLING] = data => this.bowlingEvent?.(data[1]);
+            this.handlers[Types.Messages.DARTS] = data => this.dartsState?.(data[1]);
+            this.handlers[Types.Messages.CHESS] = data => this.chessState?.(data[1]);
+            this.handlers[Types.Messages.TURTLE_SURF] = data => this.surfState?.(data[1], data[2]);
             this.handlers[Types.Messages.WELCOME] = this.receiveWelcome;
             this.handlers[Types.Messages.MOVE] = this.receiveMove;
             this.handlers[Types.Messages.LOOTMOVE] = this.receiveLootMove;
@@ -51,6 +65,7 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             this.handlers[Types.Messages.LIST] = this.receiveList;
             this.handlers[Types.Messages.DESTROY] = this.receiveDestroy;
             this.handlers[Types.Messages.KILL] = this.receiveKill;
+            this.handlers[Types.Messages.FISHING_CATCH] = data => this.fishingCatch_callback?.(data[1]);
             this.handlers[Types.Messages.HP] = this.receiveHitPoints;
             this.handlers[Types.Messages.BLINK] = this.receiveBlink;
             this.handlers[Types.Messages.MOBDOSPECIAL] = this.receiveMobDoSpecial;
@@ -191,6 +206,10 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             }
         },
 
+        sendSkippingStone: function(x, y) {
+            if (this.supportsSkippingStone) this.sendMessage([Types.Messages.SKIPPING_STONE, x, y]);
+        },
+
         sendMessage: function(json) {
             if (this.sequencePlayer?.locked && ![Types.Messages.CHAT,Types.Messages.WHO,Types.Messages.ZONE,Types.Messages.HURT].includes(Number(json[0]))) return;
             if(!this.isDisposed && this.connection?.connected) {
@@ -254,6 +273,7 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
         },
     
         receiveWelcome: function(data) {
+            this.supportsSkippingStone = data[8]?.skippingStone === true;
             var id = data[1],
                 name = data[2],
                 x = data[3],
@@ -300,7 +320,7 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             const state = {id: data[1], kind: data[2], x: data[3], y: data[4]};
             if (Types.isPlayer(state.kind)) {
                 Object.assign(state, {name: data[5], orientation: data[6], armor: data[7],
-                    weapon: data[8], title: data[9], level: data[10], target: data[11], selectedTrail: data[12] || null, avatarAppearance: data[13] || null});
+                    weapon: data[8], title: data[9], level: data[10], target: data[11], selectedTrail: data[12] || null, avatarAppearance: data[13] || null, invincible: data[14]});
             } else if (Types.isMob(state.kind)) {
                 Object.assign(state, {orientation: data[5], level: data[6], target: data[7]});
             } else if (Types.isNpc(state.kind)) {
@@ -317,6 +337,14 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             for (const id of ids) {
                 if (!this.visibleEntities.has(id)) this.receiveDestroy([Types.Messages.DESTROY, id]);
             }
+        },
+
+        syncHolidayPreviewActors: function(actors) {
+            const previous = this.holidayPreviewActors || new Set();
+            const current = new Set(actors.map(([id]) => id));
+            this.holidayPreviewActors = current;
+            this.releaseSequenceActors([...previous].filter(id => !current.has(id)));
+            for (const actor of actors) if (!previous.has(actor[0])) this.receiveSequenceActor(actor);
         },
 
         receiveSpawn: function(data, fromSequence = false) {
@@ -392,6 +420,7 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
                     if (latest.selectedTrail !== undefined) character.selectedTrail = latest.selectedTrail;
                     if (latest.level !== undefined) character.level = latest.level;
                     character.avatarAppearance = latest.avatarAppearance;
+                    if (latest.invincible) character.startInvincibility();
                     if (Types.isNpc(kind)) {
                         character.setShowIndicator(latest.indicator);
                         character.applyBehaviorState(latest.behavior);
@@ -459,7 +488,7 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             }
         
             if(this.health_callback) {
-                this.health_callback(points, isRegen);
+                this.health_callback(points, isRegen, data[3], data[4] === true);
             }
         },
     
@@ -553,8 +582,8 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
         receiveList: function(data) {
             data = data.slice(1);
             this.visibleEntities = new Set(data);
-            // Cutscene actors remain subscribed while the camera leaves the player's groups.
-            data = [...new Set([...data, ...(this.sequencePlayer?.actorIds() || [])])];
+            // Client-only actors survive a refresh of the server's visible entities.
+            data = [...new Set([...data, ...(this.sequencePlayer?.actorIds() || []), ...(this.holidayPreviewActors || [])])];
             const visible = new Set(data);
             for (const id of this.pendingSpawns.keys()) {
                 if (!visible.has(id)) this.pendingSpawns.delete(id);
@@ -733,10 +762,8 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
         },
 
         receiveNotify: function(data) {
-            let text = data[1];
-        
             if(this.notify_callback) {
-                this.notify_callback(text);
+                this.notify_callback(data[1], data[2]);
             }
         },
 
@@ -863,6 +890,10 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
     
         onPlayerKillMob: function(callback) {
             this.kill_callback = callback;
+        },
+
+        onFishingCatch: function(callback) {
+            this.fishingCatch_callback = callback;
         },
     
         onPopulationChange: function(callback) {

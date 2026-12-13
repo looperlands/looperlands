@@ -8,18 +8,31 @@ window.LooperArcadeGuest = (() => {
     }
     function close() {
         if (embedded) send('close');
-        else window.location.href = '../../arcade-preview/';
+        else if (document.querySelector('.back-link')) window.location.href = '../../arcade-preview/';
     }
-    document.querySelector('.back-link').addEventListener('click', event => { event.preventDefault(); close(); });
+    document.querySelector('.back-link')?.addEventListener('click', event => { event.preventDefault(); close(); });
     function focusableControls() {
-        return [...document.querySelectorAll('button, a, input')].filter(node => node.getClientRects().length && !node.disabled);
+        return [...document.querySelectorAll('button, a, input, select')].filter(node => node.getClientRects().length && !node.disabled && node.tabIndex >= 0);
     }
+    let scoreStatusHandler;
+    let bowlingHandler, bowlingAvatarHandler;
+    let dartsHandler;
+    let chessHandler, chessPortraitHandler;
     window.addEventListener('message', event => {
-        if (!embedded || event.origin !== window.location.origin || event.source !== window.parent || event.data?.channel !== channel || event.data.type !== 'focus-entry') return;
+        if (!embedded || event.origin !== window.location.origin || event.source !== window.parent || event.data?.channel !== channel) return;
+        if (event.data.type === 'score-status') scoreStatusHandler?.(event.data);
+        if (event.data.type === 'chess') chessHandler?.(event.data.state);
+        if (event.data.type === 'chess-portrait') chessPortraitHandler?.(event.data);
+        if (event.data.type === 'bowling') bowlingHandler?.(event.data.state);
+        if (event.data.type === 'bowling-avatar') bowlingAvatarHandler?.(event.data);
+        if (event.data.type === 'darts') dartsHandler?.(event.data.state, event.data.avatar);
+        if (event.data.type !== 'focus-entry') return;
         const controls = focusableControls();
         (event.data.last ? controls.at(-1) : controls[0])?.focus();
     });
     window.addEventListener('keydown', event => {
+        if (event.target.closest?.('dialog[open]')) return;
+        if (event.key === 'Escape' && event.target.closest?.('.ll-table-chat')?.querySelector('section:not([hidden])')) return;
         if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); close(); }
         if (embedded && event.key === 'Tab') {
             const nodes = focusableControls();
@@ -28,8 +41,9 @@ window.LooperArcadeGuest = (() => {
             }
         }
     }, true);
-    async function connect() {
+    async function connect({standaloneAvatar = true} = {}) {
         if (!embedded) {
+            if (!standaloneAvatar) return {};
             const config = await fetch('../../sprites/clotharmor.json').then(response => response.json());
             return {name: 'Local Looper', avatar: {src: '../../img/1/clotharmor.png', config: {...config, offset_x: 0, offset_y: 0, scale: 1.75}}};
         }
@@ -43,5 +57,8 @@ window.LooperArcadeGuest = (() => {
             send('ready');
         });
     }
-    return {connect, send, close};
+    return {connect, send, close, onScoreStatus(handler) { scoreStatusHandler = handler; },
+        onBowling(handler) { bowlingHandler = handler; }, onBowlingAvatar(handler) { bowlingAvatarHandler = handler; },
+        onDarts(handler) { dartsHandler = handler; }, onChess(handler) { chessHandler = handler; },
+        onChessPortrait(handler) { chessPortraitHandler = handler; }};
 })();

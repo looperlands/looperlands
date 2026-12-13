@@ -68,7 +68,13 @@ function setup({safari = true, webAudio = true, howler = true, local = true, mp3
     vm.runInContext(fs.readFileSync(require.resolve('./ambientconfig'), 'utf8'), sandbox);
     sandbox.define = Object.assign((deps, factory) => {sandbox.Soundscape = factory(sandbox.AmbientConfig);}, {amd: true});
     vm.runInContext(fs.readFileSync(require.resolve('./soundscape'), 'utf8'), sandbox);
-    sandbox.define = (dependencies, factory) => {sandbox.AudioManager = factory(sandbox.Area, sandbox.MusicPlayer, sandbox.AmbientConfig, sandbox.Soundscape);};
+    sandbox.define = factory => {sandbox.FishingSounds = factory();};
+    vm.runInContext(fs.readFileSync(require.resolve('./fishingsounds'), 'utf8'), sandbox);
+    sandbox.define = Object.assign((_, factory) => {sandbox.BowlingClatter = factory(require('../apps/bowling/rules'));}, {amd: true});
+    vm.runInContext(fs.readFileSync(require.resolve('./bowling-clatter'), 'utf8'), sandbox);
+    sandbox.define = factory => {sandbox.thunderSound = factory();};
+    vm.runInContext(fs.readFileSync(require.resolve('./thunder-sound'), 'utf8'), sandbox);
+    sandbox.define = (dependencies, factory) => {sandbox.AudioManager = factory(sandbox.Area, sandbox.MusicPlayer, sandbox.AmbientConfig, sandbox.Soundscape, sandbox.FishingSounds, sandbox.BowlingClatter, require('../../shared/js/cabinet-cues'), sandbox.thunderSound);};
     vm.runInContext(fs.readFileSync(require.resolve('./audio'), 'utf8'), sandbox);
     const manager = new sandbox.AudioManager({renderer: {mobile}, player: {gridX: 1, gridY: 1}});
     const dispatch = event => documentListeners.get(event)?.forEach(callback => callback());
@@ -95,6 +101,84 @@ test('server sound indices select the same effects on the Safari path', () => {
     manager.playSound('10');
     expect(manager.soundEffects.kill1.play).toHaveBeenCalledTimes(1);
     expect(manager.soundEffects.kill2.play).toHaveBeenCalledTimes(1);
+});
+
+test('fishing cues use audible, cached one-shots within earshot and honor mute', () => {
+    const {manager} = setup();
+    manager.game.started = true;
+    const context = manager.soundscape.context = {state: 'running', createBuffer: jest.fn((channels, length) => {
+        const samples = new Float32Array(length);
+        return {getChannelData: () => samples};
+    })};
+    const connect = manager.soundscape.connect = jest.fn(() => ({}));
+    const shore = {gridX: 3, gridY: 1};
+    const cues = ['cast', 'land', 'sizzle', 'bite', 'reel'];
+    for (const cue of cues) {
+        manager.playFishingSound(cue, shore);
+        const [buffer, loop, gain, pan] = connect.mock.lastCall;
+        const peak = Math.max(...buffer.getChannelData(0).map(Math.abs));
+        expect(peak).toBeGreaterThan(.15); expect(peak).toBeLessThanOrEqual(1);
+        expect(loop).toBe(false); expect(gain).toBeGreaterThan(0); expect(pan).toBeGreaterThan(0);
+    }
+    for (const cue of cues) manager.playFishingSound(cue, shore);
+    expect(context.createBuffer).toHaveBeenCalledTimes(cues.length);
+    manager.playFishingSound('land', {gridX: 20, gridY: 20});
+    manager.enabled = false;
+    manager.playFishingSound('bite', shore);
+    expect(connect).toHaveBeenCalledTimes(2 * cues.length);
+});
+
+test('thunder varies by strike, runs once on the ambience bus and stops with the game', () => {
+    const {manager, sandbox, dispatch} = setup();
+    Object.assign(manager.game, {started: true, map: {isLoaded: true}});
+    const node = () => ({gain: {}, pan: {}, connect: jest.fn(), disconnect: jest.fn()});
+    const context = {
+        state: 'running', createGain: node, createStereoPanner: node,
+        createBufferSource: jest.fn(() => ({...node(), start: jest.fn(), stop: jest.fn()})),
+        createBuffer: jest.fn((channels, length) => {
+            const samples = new Float32Array(length);
+            return {getChannelData: () => samples};
+        })
+    };
+    sandbox.window.AudioContext = jest.fn(() => context);
+    const strike = {intensity: .5, seed: 87};
+    manager.playThunder(strike);
+    dispatch('pointerdown');
+    manager.setVolumes({ambient: 0});
+    manager.playThunder(strike);
+    manager.setVolumes({ambient: .7, sound: 0});
+    sandbox.document.hidden = true;
+    manager.playThunder(strike);
+    sandbox.document.hidden = false;
+    manager.game.minigameLoaded = true;
+    manager.playThunder(strike);
+    manager.game.minigameLoaded = false;
+    manager.playThunder({...strike, intensity: NaN});
+    expect(context.createBuffer).not.toHaveBeenCalled();
+
+    manager.playThunder(strike);
+    manager.playThunder(strike);
+    expect(context.createBuffer).toHaveBeenCalledTimes(1);
+    const [first] = manager.soundscape.cues;
+    expect(first.source.loop).toBe(false);
+    expect(first.pan.connect).toHaveBeenCalledWith(manager.soundscape.ambientBus);
+    const samples = first.source.buffer.getChannelData(0);
+    const peak = values => values.reduce((max, v) => Math.max(max, Math.abs(v)), 0);
+    expect(peak(samples)).toBeLessThan(1);
+    expect(peak(samples.subarray(0, samples.length / 2))).toBeGreaterThan(.4);
+    expect(peak(samples.subarray(-1000))).toBeLessThan(.01);
+    first.source.onended();
+    manager.playThunder({intensity: 1, seed: 88});
+    const [next] = manager.soundscape.cues;
+    expect(next.source.buffer.getChannelData(0)[1000]).not.toBe(samples[1000]);
+    expect(next.gain.gain.value).toBeGreaterThan(first.gain.gain.value);
+    manager.setVolumes({ambient: 0});
+    expect(manager.soundscape.ambientBus.gain.value).toBe(0);
+    manager.disable();
+    expect(next.source.stop).toHaveBeenCalled();
+    manager.setVolumes({ambient: 1});
+    manager.playThunder(strike);
+    expect(context.createBuffer).toHaveBeenCalledTimes(2);
 });
 
 test('confirmed combo audio caps pitch and respects the existing audio switch', () => {
@@ -179,9 +263,20 @@ test('a failed Web Audio load releases its resources and falls back to the same 
     expect(effect.unload).toHaveBeenCalledTimes(1);
     expect(manager.soundEffects.kill1).toBeUndefined();
     expect(manager.sounds.kill1[0].src).toBe(effect.options.src[0]);
-    expect(manager.sounds.kill1[0].src).toBe('https://cdn.jsdelivr.net/gh/balkshamster/looperlands@main/client/audio/sounds/kill1.ogg');
+    expect(manager.sounds.kill1[0].src).toBe('audio/sounds/kill1.ogg');
     manager.playSound('kill1');
     expect(manager.sounds.kill1[0].play).toHaveBeenCalledTimes(1);
+});
+
+test('the Nexus Arcade soundtrack and UFO effects resolve inside the active client release', () => {
+    const {manager} = setup({local: false});
+    const base = 'https://game.looperlands.io/_client/revision/';
+    const map = require('../maps/world_client_duckville.json');
+    for (const area of map.musicAreas) manager.addArea(area.x, area.y, area.w, area.h, area.id);
+    manager.game.player = {gridX: 97, gridY: 138};
+    manager.updateMusic();
+    expect(new URL(manager.musicPlayer.source, base).href).toBe(base + 'audio/music/pixelparty.mp3');
+    expect(new URL(manager.soundEffects['ufo-coin'].options.src[0], base).href).toBe(base + 'audio/sounds/ufo-coin.mp3');
 });
 
 test('music ducking uses Web Audio duration and restores volume at the existing time', () => {
@@ -367,7 +462,7 @@ test('ambience uses interpolated player tiles, clears map changes, and respects 
     manager.game.started = true; manager.game.player = {x: 168, y: 320};
     manager.game.map = {tilesize: 16, isLoaded: true, ambientSounds: [{id: 'fire'}]};
     manager.updateAmbience();
-    expect(update).toHaveBeenLastCalledWith([{id: 'fire'}], {x: 10.5, y: 20}, true);
+    expect(update).toHaveBeenLastCalledWith([{id: 'fire'}], {x: 10.5, y: 20}, true, undefined);
     expect(clear).toHaveBeenCalledTimes(1);
     manager.updateAmbience(); expect(clear).toHaveBeenCalledTimes(1);
     manager.game.map = {isLoaded: true}; manager.updateAmbience(); expect(clear).toHaveBeenCalledTimes(2);
@@ -384,14 +479,14 @@ test('scene sound sources join the map mix and expire without resetting existing
     manager.game.map = {tilesize: 16, isLoaded: true, ambientSounds: [mapSound]};
     manager.game.worldAmbience = {config: {ambientSounds: [seasonal]}};
     manager.setVolumes({ambient: .5}); manager.updateAmbience();
-    expect(update).toHaveBeenLastCalledWith([mapSound, seasonal], {x: 10, y: 20}, true);
+    expect(update).toHaveBeenLastCalledWith([mapSound, seasonal], {x: 10, y: 20}, true, undefined);
     expect(clear).toHaveBeenCalledTimes(1);
     manager.game.worldAmbience.config = {ambientSounds: []}; manager.updateAmbience();
-    expect(update).toHaveBeenLastCalledWith([mapSound], {x: 10, y: 20}, true);
+    expect(update).toHaveBeenLastCalledWith([mapSound], {x: 10, y: 20}, true, undefined);
     expect(clear).toHaveBeenCalledTimes(1);
     expect(manager.soundscape.ambientVolume).toBe(.44);
     manager.game.worldAmbience.config = null; manager.game.map = {isLoaded: true}; manager.updateAmbience();
-    expect(update).toHaveBeenLastCalledWith([], {x: 10, y: 20}, true);
+    expect(update).toHaveBeenLastCalledWith([], {x: 10, y: 20}, true, undefined);
     expect(clear).toHaveBeenCalledTimes(2);
 });
 
@@ -444,7 +539,7 @@ test('confirmed impact bass follows the effects slider and mute even on a shared
 });
 test('full sliders reproduce the reference mix across native and Web Audio channels', () => {
     const {manager} = setup({safari: false});
-    expect(manager.volumes).toEqual({music: 1, sound: 1, ambient: 1});
+    expect(manager.volumes).toEqual({music: 1, sound: 1, ambient: 1, piano: 1});
     manager.playMusicByName('village');
     manager.playStreamMusic('https://example.com/music.mp3');
     expect(manager.musicPlayer.sound.volume).toBe(.13);
@@ -462,4 +557,123 @@ test('full sliders reproduce the reference mix across native and Web Audio chann
     expect(manager.musicPlayer.sound.volume).toBe(.13);
     expect(manager.sounds.hit1[0].volume).toBe(0);
     expect(manager.soundscape.ambientVolume).toBe(.44);
+});
+
+test('bowling spectator impacts attenuate in the world, respecting mute, map and radius', () => {
+    const {manager} = setup();
+    const g = manager.game;
+    Object.assign(g, {started:true, map:{mapId:'duckville'}, minigameLoaded:false});
+    const context = manager.soundscape.context = {state:'running',createBuffer:(channels,length) => {
+        const data = new Float32Array(length);
+        return {getChannelData:() => data};
+    }};
+    const connect = manager.soundscape.connect = jest.fn(() => ({}));
+    const event = {source:{x:1,y:1,radius:16,volume:1},count:8};
+    manager.playBowlingImpact(event);
+    const [buffer,,close] = connect.mock.lastCall;
+    expect(buffer.getChannelData(0).some(v => Math.abs(v) > .2)).toBe(true);
+    g.player.gridX = 9; g.minigameLoaded = false;
+    manager.playBowlingImpact(event);
+    expect(connect.mock.lastCall[2]).toBeLessThan(close);
+    expect(connect.mock.lastCall[2]).toBeGreaterThan(0);
+    g.player.gridX = 17; manager.playBowlingImpact(event);
+    g.player.gridX = 1; g.map.mapId = 'm88n2'; manager.playBowlingImpact(event);
+    g.map.mapId = 'duckville'; manager.enabled = false; manager.playBowlingImpact(event);
+    expect(connect).toHaveBeenCalledTimes(2);
+    expect(context.state).toBe('running');
+});
+
+test('bowling keeps its roll during arcade ambience suppression and cancels it on leave', () => {
+    const {manager} = setup();
+    const map = {mapId:'duckville', isLoaded:true};
+    Object.assign(manager.game, {started:true, minigameLoaded:true, map});
+    manager.ambientMap = map;
+    const gain = {setTargetAtTime: jest.fn()};
+    const source = {stop:jest.fn(), disconnect:jest.fn()};
+    const voice = {source, gain:{gain, disconnect:jest.fn()}};
+    const other = {source:{stop:jest.fn(), disconnect:jest.fn()}, gain:{disconnect:jest.fn()}};
+    manager.soundscape.context = {state:'running',currentTime:1};
+    const connect = manager.soundscape.connect = jest.fn(() => voice);
+    const event = {mask:1023,release:{position:-40,angle:20,power:80}};
+    manager.soundscape.context.createBuffer = (channels,length) => {
+        const data = new Float32Array(length);
+        return {getChannelData:() => data};
+    };
+    manager.soundscape.cues.add(other);
+    manager.playBowlingRoll(event);
+    manager.updateAmbience();
+    expect(connect).toHaveBeenCalledTimes(1);
+    expect(manager.soundscape.cues.has(voice)).toBe(true);
+    expect(source.stop).not.toHaveBeenCalled();
+    expect(other.source.stop).toHaveBeenCalledTimes(1);
+    manager.stopBowlingRoll();
+    expect(source.stop).toHaveBeenCalledWith(1.055);
+    expect(gain.setTargetAtTime).toHaveBeenCalledWith(0, 1, .012);
+    manager.setVolumes({sound:0});
+    manager.playBowlingRoll(event);
+    expect(connect).toHaveBeenCalledTimes(1);
+});
+
+test('spectator bowling roll uses the FX bus, attenuates and stops on a scene change', () => {
+    const {manager} = setup();
+    const scene = {id: 1339}, west = {id: 1184}, outside = {id: 42};
+    const map = {mapId:'duckville',isLoaded:true,getCurrentScene:point => point.gridX < 0 ? outside : point.gridX === 0 ? west : scene};
+    Object.assign(manager.game, {started:true,map});
+    manager.ambientMap = map;
+    const voice = {source:{stop:jest.fn(),disconnect:jest.fn()}, gain:{gain:{setTargetAtTime:jest.fn()},disconnect:jest.fn()}};
+    manager.soundscape.context = {state:'running',currentTime:1,
+        createBuffer:(channels,length) => {
+            const data = new Float32Array(length);
+            return {getChannelData:() => data};
+        }};
+    const connect = manager.soundscape.connect = jest.fn(() => voice);
+    const event = {mask:1023,release:{position:0,angle:11,power:80},source:{x:1,y:1,radius:36,volume:.85}};
+    manager.setVolumes({music:0,sound:.5});
+    manager.playBowlingSpectator(event);
+    expect(connect).toHaveBeenCalledTimes(1);
+    expect(connect.mock.lastCall[1]).toBe(false);
+    expect(connect.mock.lastCall[0].getChannelData(0).some(sample => Math.abs(sample) > .05)).toBe(true);
+    manager.game.player.gridX = 25;
+    manager.updateAmbience();
+    expect(voice.gain.gain.setTargetAtTime.mock.lastCall[0]).toBeGreaterThan(0);
+    expect(voice.gain.gain.setTargetAtTime.mock.lastCall[0]).toBeLessThan(connect.mock.lastCall[2]);
+    manager.game.player.gridX = 0;
+    manager.updateAmbience();
+    expect(voice.source.stop).not.toHaveBeenCalled();
+    manager.game.player.gridX = -1;
+    manager.updateAmbience();
+    expect(voice.source.stop).toHaveBeenCalledWith(1.055);
+    manager.playBowlingImpact({...event,count:9});
+    manager.game.player.gridX = 1;
+    manager.setVolumes({sound:0});
+    manager.playBowlingSpectator(event);
+    manager.playBowlingImpact({...event,count:9});
+    expect(connect).toHaveBeenCalledTimes(1);
+});
+
+test('both chess effects use Sound Effects volume on decoded Safari audio and HTML media', () => {
+    const decoded = setup();
+    const media = setup({safari: false, mp3: false});
+    for (const {manager} of [decoded, media]) {
+        manager.setVolumes({sound: .4, music: 0});
+        expect(manager.outputVolumes.sound).toBeCloseTo(.036);
+        for (const name of ['chess-tap', 'chess-capture']) {
+            manager.playSound(name, false);
+            if (manager.soundEffects[name]) {
+                expect(manager.soundEffects[name].volume).toHaveBeenLastCalledWith(manager.outputVolumes.sound);
+                expect(manager.soundEffects[name].play).toHaveBeenCalledTimes(1);
+            } else {
+                const channel = manager.sounds[name][0];
+                expect(channel.src).toBe('audio/sounds/' + name + '.ogg');
+                expect(channel.volume).toBe(manager.outputVolumes.sound);
+                expect(channel.play).toHaveBeenCalledTimes(1);
+            }
+        }
+        manager.setVolumes({music: 1, sound: 0});
+        expect(manager.outputVolumes.sound).toBe(0);
+        for (const name of ['chess-tap', 'chess-capture']) {
+            if (manager.soundEffects[name]) expect(manager.soundEffects[name].volume).toHaveBeenLastCalledWith(0);
+            else expect(manager.sounds[name][0].volume).toBe(0);
+        }
+    }
 });

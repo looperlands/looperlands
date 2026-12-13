@@ -102,7 +102,7 @@ define(['sprites'], function (metadata) {
                     if (current.get(element) !== request) return false;
                     const backgroundImage = 'url("' + new URL(image.url, document.baseURI).href + '")';
                     if (options.slot) {
-                        // A square virtual crop centers the full weapon in the
+                        // A square virtual crop centers the full sprite in the
                         // responsive HUD slot without changing its click target.
                         const side = Math.max(image.width, image.height);
                         const x = image.x - (side - image.width) / 2, y = image.y - (side - image.height) / 2;
@@ -132,5 +132,11 @@ define(['sprites'], function (metadata) {
         })();
         return request.promise;
     }
-    return {sources, render, cancel: element => current.delete(element)};
+    async function renderSpriteSlot(element, game, name, url) {
+        const source = spriteSource(game.sprites?.[name] || metadata[name], url);
+        if (!source) return false;
+        return render(element, [source], null, {slot: true});
+    }
+
+    return {sources, render, renderSpriteSlot, cancel: element => current.delete(element)};
 });

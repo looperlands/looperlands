@@ -10,6 +10,7 @@ define(['cardartwork', '../../shared/js/dialogueformat'], function (CardArtwork,
         constructor(app) {
             this.app = app;
             this.queue = [];
+            this.paused = !!app.game.scriptedSequence?.cameraActive;
             this.root = node('section', 'quest-celebration');
             this.root.hidden = true;
             this.root.setAttribute('aria-label', 'Quest rewards');
@@ -29,7 +30,17 @@ define(['cardartwork', '../../shared/js/dialogueformat'], function (CardArtwork,
                 this.session = session;
             }
             this.queue.push(notice);
-            if (this.root.hidden) this.next();
+            if (this.root.hidden && !this.paused) this.next();
+        }
+        setPaused(paused) {
+            if (this.paused === paused) return;
+            this.paused = paused;
+            if (paused) {
+                clearTimeout(this.timer);
+                if (!this.root.hidden && !this.leaving) this.queue.unshift(this.current);
+                this.current = null;
+                this.root.hidden = true;
+            } else if (this.queue.length) this.next();
         }
         next() {
             clearTimeout(this.timer);
@@ -37,6 +48,7 @@ define(['cardartwork', '../../shared/js/dialogueformat'], function (CardArtwork,
             this.root.classList.toggle('quest-leaving', false);
             this.root.replaceChildren();
             const notice = this.queue.shift();
+            this.current = notice;
             this.root.hidden = !notice;
             if (!notice) return;
             const quiet = this.app.settings.getReducedMotion() || !this.app.settings.getCombatEffectsEnabled() ||
@@ -57,7 +69,7 @@ define(['cardartwork', '../../shared/js/dialogueformat'], function (CardArtwork,
                 const spark = node('i', 'quest-spark');
                 spark.style.setProperty('--angle', (i * 30) + 'deg'); sparks.append(spark);
             }
-            content.append(seal, sparks, node('h2', 'quest-title', 'Quest complete!'), node('h3', 'quest-name', notice.questName));
+            content.append(seal, sparks, node('h2', 'quest-title', notice.title || 'Quest complete!'), node('h3', 'quest-name', notice.questName));
             if (notice.endText) {
                 const story = node('p', 'quest-story');
                 DialogueFormat.append(story, Array.isArray(notice.endText) ? notice.endText.join(' ') : notice.endText);
@@ -79,11 +91,21 @@ define(['cardartwork', '../../shared/js/dialogueformat'], function (CardArtwork,
                         animations: metadata?.animationData}], null, {slot: true});
                 }
                 card.append(art, node('span', 'quest-quantity', '\u00d7' + Number(reward.amount).toLocaleString('en-US')),
-                    node('h4', 'quest-item-name', reward.name || kind || 'Item'), node('p', 'quest-received', 'Added to inventory'));
+                    node('h4', 'quest-item-name', reward.name || kind || 'Item'), node('p', 'quest-received', reward.preview ? 'Preview reward' : 'Added to inventory'));
                 content.append(card);
             }
             this.root.append(close, content);
-            this.timer = setTimeout(() => this.close(), 5000);
+            if (notice.action) {
+                const action = node('button', 'quest-action', notice.actionLabel);
+                action.type = 'button';
+                action.addEventListener('click', () => {
+                    if (this.leaving || this.session !== this.app.game.sessionId) return;
+                    this.close();
+                    notice.action();
+                });
+                this.root.append(action);
+            }
+            this.timer = setTimeout(() => this.close(), notice.action ? 12000 : 5000);
         }
         close() {
             if (this.leaving || this.root.hidden) return;

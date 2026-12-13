@@ -14,27 +14,31 @@ function setup() {
         ctx.measureText = jest.fn(text => ({width: text.length * 8, actualBoundingBoxAscent: 12, actualBoundingBoxDescent: 3}));
         ctx.createRadialGradient = ctx.createConicGradient = jest.fn(() => ({addColorStop: jest.fn()}));
         ctx.getImageData = jest.fn(() => ({data: new Uint8ClampedArray([254,173,2,255, 100,70,40,255, 72,196,248,255])}));
+        ctx.createImageData = (width, height) => ({width, height, data: new Uint8ClampedArray(width * height * 4)});
         ctx.putImageData = jest.fn();
+        ctx.getTransform = () => ({a: 1, d: 1, e: 0, f: 0});
         return ctx;
     }
     class Canvas {
         constructor(width, height, id = 'scratch') {
-            this.width = width; this.height = height; this.ctx = context(id); allocations.push(this);
+            this.width = width; this.height = height; this.ctx = context(id); this.ctx.canvas = this; allocations.push(this);
         }
         getContext() { return this.ctx; }
+        transferToImageBitmap() { return {photo: this}; }
     }
     const sandbox = {
-        self: {WorldTime: require('./worldtime-worker'), WorldParticles: require('./worldparticles-worker')},
+        self: {WorldTime: require('./worldtime-worker'), WorldParticles: require('./worldparticles-worker'), postMessage: jest.fn()},
         OffscreenCanvas: Canvas, console, performance: {now: () => now},
         requestAnimationFrame: callback => pendingFrames.push(callback),
         postMessage: message => {if (message.type === 'rendered') acknowledgements.push(now);}
     };
     vm.createContext(sandbox);
+    sandbox.importScripts = name => vm.runInContext(fs.readFileSync(path.join(__dirname, name), 'utf8'), sandbox);
     vm.runInContext(source, sandbox);
     const api = vm.runInContext(`({render, drawText, cachedLabel, drawLightSource, renderLightOverlay, updateAnimatedLightSource, scheduleNextFrame,
         addToImageCache, clearImageCache, clearTextCache, drawScaledImage, sceneDaylight, drawSceneWeather,
         state: () => ({cacheBytes, cacheKeys: cacheKeys.slice(), labels: labelCache.size, labelBytes,
-            terrain: terrainCache.size, lightScratch, shadowScratch, gradientScratch}),
+            terrain: terrainCache.size, definitions: terrainDefinitions.size, lightScratch, shadowScratch, gradientScratch}),
         options: (shadows, player, dynamic = true) => {OPTION_SHADOWS = shadows; OPTION_PLAYER_SHADOW = player; OPTION_DYNAMIC_LIGHTS = dynamic;},
         setTileset: value => {tileset = value;},
         loadSprite: () => {sprites.avatar = {image: {avatar: true}};},
@@ -67,6 +71,15 @@ function frame(cameraX = 0, cameraY = 0, revision = 1, text = []) {
             {id: 'text', type: 'text', cameraX, cameraY, scale, textData: text},
             {id: 'lights', type: 'render', tiles: [], cameraX, cameraY, scale, options: {shadows: false, playerShadow: false}}
         ]};
+}
+
+function retainTerrain(worker, packet) {
+    return {...packet, renderData: packet.renderData.map(command => {
+        if (!command.clear) return command;
+        const {tiles, ...reference} = command;
+        worker.send({type: 'setTerrain', id: command.id, tiles, revision: command.revision});
+        return reference;
+    })};
 }
 
 test.each([30,60,120,144])('paces at most 60 rendered frames per second on a %i Hz display', hz => {
@@ -103,7 +116,37 @@ test('duplicate frame requests and a resumed tab do not create additional render
     expect(worker.acknowledgements).toHaveLength(3);
 });
 
-test('world buffers use native resolution, names stay sharp, and output needs four layer copies', () => {
+test('playtest FPS counts completed draws over elapsed time, excluding skipped frames and hidden tabs', () => {
+    const worker = setup(), rates = [];
+    worker.sandbox.postMessage = message => {
+        if (message.fps !== undefined) rates.push(message.fps);
+    };
+    worker.send(frame());
+    worker.advance(1000);
+    expect(rates).toEqual([]);
+    worker.send({type: 'measureFrameRate', enabled: true});
+    for (let i = 1; i <= 25; i++) {
+        worker.setTileset(i % 5 === 0 ? null : {tiles: true});
+        worker.send(frame());
+        worker.advance(1000 + i * 50);
+    }
+    // Four out of five ticks in the first second produced a frame.
+    expect(rates).toEqual([16]);
+    worker.send({type: 'measureFrameRate', enabled: false});
+    worker.scheduleNextFrame();
+    worker.advance(12000);
+    worker.send({type: 'measureFrameRate', enabled: true});
+    worker.setTileset({tiles: true});
+    for (let i = 1; i <= 4; i++) {
+        worker.send(frame());
+        worker.advance(12000 + i * 100);
+    }
+    worker.send(frame());
+    worker.advance(13250);
+    expect(rates).toEqual([16, 4]);
+});
+
+test('world buffers use native resolution and world text is composed before lighting in four copies', () => {
     const worker = setup(); worker.send(frame());
     for (const id of ['background','high','entities','highEntities','lighting']) {
         expect(worker.canvases[id]).toMatchObject({width:480,height:224});
@@ -113,6 +156,159 @@ test('world buffers use native resolution, names stay sharp, and output needs fo
     expect(worker.canvases.combined.ctx.drawImage.mock.calls.map(call => call[0])).toEqual([
         worker.canvases.entities, worker.canvases.text, worker.canvases.highEntities, worker.canvases.lighting
     ]);
+});
+
+test('panel shadow updates follow the sun and nearby indoor fire at the player', async () => {
+    const worker = setup(), api = worker.sandbox, messages = [];
+    api.postMessage = message => { if (message.type === 'rendered') messages.push(message); };
+    api.fetch = async () => ({blob: () => ({})});
+    api.createImageBitmap = async image => image;
+    api.self.SceneEnvironment = require('./sceneenvironment');
+    api.self.HeightShadows = {...require('./height-shadows-worker'), Pass: class {
+        constructor() { this.pointFrame = {}; }
+        draw() {}
+        prepare() {}
+        pointMask() { return null; }
+    }};
+    vm.runInContext('worldClock = self.WorldTime', api);
+    await worker.send({type: 'setObstacles', obstacles: [], bodyMap: {
+        mapId: 'main', profile: {height: 'main.png'}, width: 1, data: [1]
+    }});
+    const packet = frame();
+    packet.mapId = 'main';
+    packet.scene.dn_cycle = true;
+    packet.renderData.find(layer => layer.id === 'lights').options.shadows = true;
+    const sample = time => {
+        worker.advance(time);
+        worker.send(packet);
+        worker.advance(time + 17);
+        return messages.at(-1).panelShadow;
+    };
+    packet.worldTime = 7 * 150000;
+    const morning = sample(1000);
+    expect(morning.x).toBeLessThan(0);
+    expect([morning.x, morning.y].every(Number.isInteger)).toBe(true);
+    expect(sample(1250)).toBeUndefined();
+    packet.worldTime = 16 * 150000;
+    expect(sample(1500).x).toBeGreaterThan(0);
+
+    packet.scene = {...packet.scene, dn_cycle: false, weatherExposure: 'indoor', darkness: .9};
+    worker.send({type: 'setLights', lights: [{x: 80, y: 40, radius: 6, intensity: 1, animation: 'fire'}]});
+    packet.player = {x: 104, y: 32};
+    expect(sample(1750).x).toBeGreaterThan(0);
+    packet.player.x = 40;
+    expect(sample(2000).x).toBeLessThan(0);
+    worker.send({type: 'setLights', lights: []});
+    expect(sample(2250)).toEqual({x: 3, y: 6});
+});
+
+test('the main-map atlas powers outdoor shadows and the live proxy view', async () => {
+    const worker = setup(), draw = jest.fn();
+    worker.setTileset({width: 320, height: 3000});
+    const atlas = {}, mask = {width: 320, height: 3000}, castSurface = {}, proxyView = {}, construct = jest.fn();
+    const urls = ['../img/common/height-proxies/main.png', '../img/common/height-proxies/main-baked-shadows.png'];
+    worker.sandbox.fetch = jest.fn(async url => ({blob: () => url === urls[1] ? mask : atlas}));
+    worker.sandbox.createImageBitmap = async blob => blob;
+    worker.sandbox.self.postMessage = jest.fn();
+    worker.sandbox.self.SceneEnvironment = require('./sceneenvironment');
+    worker.sandbox.self.HeightShadows = {...require('./height-shadows-worker'), Pass: class {
+        constructor(...args) { construct(...args); }
+        draw(...args) { draw(...args); return args[8] ? proxyView : castSurface; }
+    }, skyLight: () => ({strength: .4})};
+    vm.runInContext('worldClock = self.WorldTime', worker.sandbox);
+    const bodyMap = {mapId: 'main', profile: {height: 'main.png', paint: 'main-baked-shadows.png'}, width: 1, data: [1]};
+    const configure = () => worker.send({type: 'setObstacles', obstacles: [], bodyMap});
+    const firstLoad = configure();
+    await worker.send({type: 'setObstacles', obstacles: [], bodyMap: null});
+    await firstLoad;
+    expect(construct).not.toHaveBeenCalled();
+    await configure();
+    expect(worker.sandbox.fetch.mock.calls.map(([url]) => url)).toEqual(urls);
+    expect(construct).toHaveBeenCalledWith(bodyMap, atlas);
+    expect(worker.sandbox.self.postMessage).toHaveBeenCalledWith({type: 'shadowProxyAtlas', ready: true});
+    const data = frame();
+    data.mapId = 'main';
+    data.scene.dn_cycle = 'true';
+    data.scene.width = 2;
+    const actor = data.renderData.find(layer => layer.type === 'entities').entityData[0];
+    actor.translateX = 16 * 3; // The player stands inside the two-tile-wide test scene.
+    actor.drawData[0].shadowBody = 'player';
+    actor.drawData.unshift({...actor.drawData[0], shadowBody: undefined, spriteName: 'shadow16'});
+    vm.runInContext("sprites.shadow16 = {image: 'contact-shadow'}", worker.sandbox);
+    const actorContext = worker.canvases.entities.ctx;
+    function drewBlob() {
+        const drawn = actorContext.drawImage.mock.calls.some(([image]) => image === 'contact-shadow');
+        actorContext.drawImage.mockClear();
+        return drawn;
+    }
+    function tileSource(x) {
+        const terrain = worker.canvases.background.ctx.drawImage.mock.lastCall[0];
+        const tile = terrain.ctx.drawImage.mock.calls.find(call => call[1] === x * 16)[0];
+        return tile;
+    }
+    const options = data.renderData.find(layer => layer.id === 'lights').options;
+    options.shadows = true;
+    worker.send(data);
+    const cleaned = tileSource(0), original = tileSource(3);
+    expect(cleaned.ctx.drawImage.mock.calls.map(([image]) => image)).toEqual([original.ctx.drawImage.mock.calls[0][0], mask]);
+    expect(cleaned.ctx.drawImage.mock.calls[1].slice(1)).toEqual([0, 0, 16, 16, 0, 0, 16, 16]);
+    expect(cleaned).toMatchObject({width: 16, height: 16});
+    expect(worker.allocations.some(canvas => canvas.width === 320 && canvas.height === 3000)).toBe(false);
+    const painted = actorContext.drawImage.mock.calls.map(([image]) => image);
+    expect(painted).toEqual([worker.canvases.background, castSurface, 'contact-shadow', {avatar: true}]);
+    expect(worker.canvases.highEntities.ctx.drawImage.mock.calls.map(([image]) => image)).toEqual([worker.canvases.high, castSurface]);
+    expect(worker.canvases.lighting.ctx.drawImage.mock.calls.some(([image]) => image === castSurface)).toBe(false);
+    expect(drewBlob()).toBe(true);
+    expect(draw).toHaveBeenCalledTimes(1);
+    expect(draw.mock.calls[0][6]).toEqual({shadows: true, playerShadow: false});
+    options.shadows = false;
+    options.playerShadow = true;
+    worker.send(data);
+    expect(tileSource(0)).toBe(original);
+    expect(drewBlob()).toBe(false);
+    expect(draw.mock.calls[1][6]).toEqual({shadows: false, playerShadow: true});
+    options.playerShadow = false;
+    worker.send(data);
+    expect(drewBlob()).toBe(true);
+    expect(draw).toHaveBeenCalledTimes(2);
+    options.inspectShadowProxies = true;
+    worker.send(data);
+    expect(worker.canvases.combined.ctx.drawImage.mock.lastCall[0]).toBe(proxyView);
+    expect(drewBlob()).toBe(true);
+    options.inspectShadowProxies = false;
+    options.shadows = true;
+    options.playerShadow = true;
+    data.scene.weatherExposure = 'indoor';
+    worker.send(data);
+    expect(tileSource(0)).toBe(original);
+    expect(drewBlob()).toBe(true);
+    data.scene.weatherExposure = 'outdoor';
+    data.mapId = 'duckville';
+    worker.send(data);
+    expect(drewBlob()).toBe(true);
+    expect(draw).toHaveBeenCalledTimes(3);
+    expect(worker.canvases.combined.ctx.drawImage.mock.lastCall[0]).toBe(worker.canvases.lighting);
+    data.mapId = 'main';
+    actor.drawData[1].spriteName = 'still-loading';
+    worker.send(data);
+    expect(drewBlob()).toBe(true);
+});
+
+test('a failed proxy image can be retried without restarting the game', async () => {
+    const worker = setup(), api = worker.sandbox;
+    api.self.postMessage = jest.fn();
+    api.self.SceneEnvironment = require('./sceneenvironment');
+    api.self.HeightShadows = {Pass: jest.fn()};
+    api.fetch = jest.fn(async () => ({blob: () => 'atlas'}));
+    api.createImageBitmap = jest.fn().mockRejectedValueOnce(new Error('Image unavailable')).mockResolvedValue('atlas');
+    api.console = {log: jest.fn()};
+    const map = {mapId: 'main', profile: {height: 'main.png', paint: 'main-baked-shadows.png'}, width: 1, data: [1]};
+    await worker.send({type: 'setObstacles', obstacles: [], bodyMap: map});
+    expect(api.self.postMessage).toHaveBeenCalledWith({type: 'shadowProxyAtlas', ready: false});
+    expect(api.self.HeightShadows.Pass).not.toHaveBeenCalled();
+    await worker.send({type: 'retryShadowProxyAtlas'});
+    expect(api.self.HeightShadows.Pass).toHaveBeenCalledWith(map, 'atlas');
+    expect(api.self.postMessage).toHaveBeenLastCalledWith({type: 'shadowProxyAtlas', ready: true});
 });
 
 test('effect lights use the current overhead mask inside the native scene lighting pass',()=>{
@@ -139,22 +335,41 @@ test('palette cutouts preserve ledge pixels, reuse masked tiles and keep normal 
     expect(worker.allocations.at(-1).ctx.putImageData).not.toHaveBeenCalled();
 });
 
+test('paint masks sample native coordinates on scaled tilesheets and share original tiles below their cropped edge', () => {
+    const worker = setup(), target = worker.canvases.background.ctx;
+    const artwork = {width: 1536, height: 3200}, maskA = {width: 768, height: 32}, maskB = {...maskA};
+    const tile = (y, paint) => {
+        worker.drawScaledImage(target, artwork, 64, y, 16, 16, 4, 7, 2, null, [], paint);
+        return target.drawImage.mock.lastCall[0];
+    };
+    const normal = tile(32, null), masked = tile(32, maskA);
+    expect(masked.ctx.drawImage.mock.calls[1]).toEqual([maskA, 32, 16, 8, 8, 0, 0, 32, 32]);
+    expect(tile(32, maskA)).toBe(masked);
+    expect(tile(32, maskB)).not.toBe(masked);
+    expect(tile(32, null)).toBe(normal);
+    const below = tile(64, maskA);
+    expect(below.ctx.drawImage).toHaveBeenCalledTimes(1);
+    expect(tile(64, null)).toBe(below);
+    expect(worker.allocations.some(canvas => canvas.width === artwork.width)).toBe(false);
+});
+
 test('recessed layers sit behind terrain and cutout changes invalidate static buffers once', () => {
     const worker = setup(); let cutouts = [];
     worker.sandbox.depthRegistry = {terrainCutouts: () => cutouts, draw: (plane, ctx) => {
         if (plane === 'background') ctx.drawImage('deep-surface', 0, 0);
     }};
     vm.runInContext('rendererExtensions = depthRegistry', worker.sandbox);
-    worker.send(frame());
+    const packet = retainTerrain(worker, frame());
+    worker.send(packet);
     expect(worker.canvases.entities.ctx.drawImage.mock.calls.slice(0, 2).map(call => call[0])).toEqual(['deep-surface', worker.canvases.background]);
     const previous = worker.canvases.background.ctx.drawImage.mock.calls.at(-1)[0];
     cutouts = [{x: 0, y: 0, w: 480, h: 224, colors: [[254,173,2]]}];
-    worker.send(frame());
+    worker.send(packet);
     const prepared = worker.canvases.background.ctx.drawImage.mock.calls.at(-1)[0];
     expect(prepared).not.toBe(previous);
-    worker.send(frame());
+    worker.send(packet);
     expect(worker.canvases.background.ctx.drawImage.mock.calls.at(-1)[0]).toBe(prepared);
-    cutouts = []; worker.send(frame());
+    cutouts = []; worker.send(packet);
     expect(worker.canvases.background.ctx.drawImage.mock.calls.at(-1)[0]).not.toBe(prepared);
 });
 
@@ -174,11 +389,111 @@ test('terrain bitmaps survive fractional camera scrolling and rebuild on tile ch
     expect(worker.state().terrain).toBe(2);
 });
 
+test('retained terrain rebuilds after camera, viewport and scale changes without resending tile arrays', () => {
+    const worker = setup(), packet = retainTerrain(worker, frame());
+    worker.send(packet);
+    const original = worker.canvases.background.ctx.drawImage.mock.lastCall[0], warm = worker.allocations.length;
+    for (const command of packet.renderData) {command.cameraX = 12.5; command.cameraY = 8.5;}
+    worker.send(packet);
+    expect(worker.allocations).toHaveLength(warm);
+    expect(worker.canvases.background.ctx.drawImage.mock.lastCall[0]).toBe(original);
+    for (const command of packet.renderData) command.cameraX = 80;
+    worker.send(packet);
+    expect(worker.canvases.background.ctx.drawImage.mock.lastCall[0]).not.toBe(original);
+    worker.send({type: 'setCanvasSize', width: 960, height: 448});
+    worker.send(packet);
+    expect(worker.canvases.background).toMatchObject({width: 320, height: 150});
+    for (const command of packet.renderData) command.scale = 2;
+    worker.send(packet);
+    expect(worker.canvases.background).toMatchObject({width: 480, height: 224});
+    const rebuilt = worker.canvases.background.ctx.drawImage.mock.lastCall[0];
+    expect(rebuilt.ctx.drawImage).toHaveBeenCalled();
+    expect(worker.state()).toMatchObject({terrain: 2, definitions: 2});
+});
+
+test.each(['background', 'high'])('an empty retained %s layer replaces its old pixels', id => {
+    const worker = setup(), initial = frame();
+    initial.renderData.find(command => command.id === 'high').tiles = initial.renderData[1].tiles;
+    const packet = retainTerrain(worker, initial), target = worker.canvases[id].ctx;
+    worker.send(packet);
+    expect(target.drawImage.mock.lastCall[0].ctx.drawImage).toHaveBeenCalled();
+    worker.send({type: 'setTerrain', id, revision: 2, tiles: []});
+    packet.renderData.find(command => command.id === id).revision = 2;
+    worker.send(packet);
+    expect(target.drawImage.mock.lastCall[0].ctx.drawImage).not.toHaveBeenCalled();
+    expect(worker.state().definitions).toBe(2);
+});
+
+test('missing and obsolete terrain references clear their layer without drawing the previous definition', () => {
+    const worker = setup(), packet = retainTerrain(worker, frame()), target = worker.canvases.background.ctx;
+    worker.send(packet);
+    target.clearRect.mockClear(); target.drawImage.mockClear();
+    worker.send({type: 'setTerrain', id: 'background', revision: 2, tiles: []});
+    worker.send(packet);
+    expect(target.clearRect).toHaveBeenCalledWith(0, 0, 480, 224);
+    expect(target.drawImage).not.toHaveBeenCalled();
+    expect(worker.state().terrain).toBe(1);
+    packet.renderData.find(command => command.id === 'background').revision = 3;
+    worker.send(packet);
+    expect(target.drawImage).not.toHaveBeenCalled();
+    worker.send({type: 'setTerrain', id: 'background', revision: 3, tiles: []});
+    worker.send(packet);
+    expect(target.drawImage).toHaveBeenCalledTimes(1);
+    worker.send({type: 'setTerrain', id: 'unexpected-layer', revision: 4, tiles: []});
+    expect(worker.state().definitions).toBe(2);
+});
+
+test('terrain sent during tileset loading survives skipped frames and is cleared on the next tileset', async () => {
+    const worker = setup(); let release;
+    worker.sandbox.fetch = jest.fn(() => new Promise(resolve => {release = () => resolve({blob: async () => ({tiles: true})});}));
+    worker.sandbox.createImageBitmap = async image => image;
+    worker.send({type: 'setTileset', src: 'first.png', requestId: 1});
+    const packet = retainTerrain(worker, frame()), target = worker.canvases.background.ctx;
+    worker.send(packet);
+    expect(target.drawImage).not.toHaveBeenCalled();
+    release(); await new Promise(resolve => setImmediate(resolve));
+    worker.send(packet);
+    expect(target.drawImage).toHaveBeenCalledTimes(1);
+    worker.send({type: 'setTileset', src: 'second.png', requestId: 2});
+    expect(worker.state().definitions).toBe(0);
+    release(); await new Promise(resolve => setImmediate(resolve));
+    target.drawImage.mockClear();
+    worker.send(packet);
+    expect(target.drawImage).not.toHaveBeenCalled();
+    worker.send(retainTerrain(worker, frame(0, 0, 2)));
+    expect(target.drawImage).toHaveBeenCalledTimes(1);
+});
+
+test('extension readiness cannot discard retained terrain and animated layers still repaint on every frame', () => {
+    const worker = setup(); let ready = false;
+    worker.sandbox.pendingExtension = {ready: () => ready, draw() {}};
+    vm.runInContext('rendererExtensions = pendingExtension', worker.sandbox);
+    const packet = retainTerrain(worker, frame());
+    for (const id of ['background', 'high']) packet.renderData.splice(2, 0, {
+        type: 'render', id, tiles: [{tileid: 2, setW: 16, setH: 16, gridW: 30, cellid: 2}],
+        cameraX: 0, cameraY: 0, scale: 3, clear: false
+    });
+    worker.send(packet);
+    expect(worker.canvases.background.ctx.drawImage).not.toHaveBeenCalled();
+    ready = true; worker.send(packet);
+    for (const id of ['background', 'high']) {
+        const target = worker.canvases[id].ctx, tile = target.drawImage.mock.lastCall[0];
+        expect(tile.ctx.drawImage.mock.calls[0][1]).toBe(32);
+        packet.renderData.find(command => command.id === id && command.clear === false).tiles[0].tileid = 3;
+    }
+    worker.send(packet);
+    for (const id of ['background', 'high']) {
+        const tile = worker.canvases[id].ctx.drawImage.mock.lastCall[0];
+        expect(tile.ctx.drawImage.mock.calls[0][1]).toBe(48);
+    }
+    expect(worker.state().definitions).toBe(2);
+});
+
 test('temporary tile replacements guard the current cell and restore cached baseline terrain on expiry', () => {
     const worker = setup(); let appearances = [];
     worker.sandbox.appearanceRegistry = {tileAppearance: () => appearances, draw() {}};
     vm.runInContext('rendererExtensions = appearanceRegistry', worker.sandbox);
-    const packet = frame(), original = JSON.stringify(packet);
+    const packet = retainTerrain(worker, frame()), original = JSON.stringify(packet);
     const terrain = () => worker.canvases.background.ctx.drawImage.mock.calls.at(-1)[0];
     const tileAt = (buffer, x) => buffer.ctx.drawImage.mock.calls.find(call => call[1] === x * 16)[0];
     worker.send(packet);
@@ -277,18 +592,103 @@ test('avatar names and titles share the body screen position on the art grid', (
     }
 });
 
-test('fire flicker never changes the map light or compounds radius, intensity and position over time', () => {
+test('static and animated tile lights stay centered on the artwork as the fire animates', () => {
+    const worker = setup();
+    worker.send({type: 'setLightEmittingTiles', lightEmittingTiles: {241: {radius: 2}}});
+    const packet = frame();
+    const floor = packet.renderData.find(layer => layer.id === 'background');
+    const fire = {...floor.tiles[0], tileid: 240, cellid: 33};
+    floor.tiles = [fire];
+    const animated = {...floor, clear: false, tiles: [{...fire, cellid: 34, slideOffsetX: 16}]};
+    packet.renderData.splice(2, 0, animated);
+    const ctx = worker.canvases.lighting.ctx;
+    for (const offset of [16, 32]) {
+        animated.tiles[0].slideOffsetX = offset;
+        ctx.drawImage.mockClear();
+        worker.send(packet);
+        const centers = ctx.drawImage.mock.calls.slice(0, 2).map(call => [call[5] + 32, call[6] + 32]);
+        expect(centers).toEqual([[56, 24], [72, 24]]);
+    }
+});
+
+test('tile emission follows animated terrain and gives an authored glow precedence at the same anchor', () => {
+    const worker = setup(), draw = jest.fn();
+    worker.sandbox.self.EmissiveGlow = {Pass: class {draw(...args) {return draw(...args);}}};
+    const glow = {glowTexture: 'wall-torch', glowRadius: 23, glowIntensity: .8, offsetX: 1, offsetY: 2};
+    worker.send({type: 'setLightEmittingTiles', lightEmittingTiles: {241: {radius: 3, spread: 145, glow}}});
+    const authored = {x: 57, y: 26, glowTexture: 'campsite', glowRadius: 34, glowIntensity: .9, intensity: 0};
+    worker.send({type: 'setLights', lights: [authored]});
+    const packet = frame(), floor = packet.renderData.find(layer => layer.id === 'background');
+    const tile = {...floor.tiles[0], tileid: 240, cellid: 33};
+    floor.tiles = [tile];
+    packet.renderData.splice(2, 0, {...floor, clear: false, tiles: [tile, {...tile, cellid: 34, slideOffsetX: 16}]});
+    worker.send(packet);
+    expect(draw.mock.lastCall[1].map(s => [s.x, s.y, s.glowTexture])).toEqual([[57, 26, 'campsite'], [73, 26, 'wall-torch']]);
+    worker.send({type: 'setLights', lights: []});
+    worker.send(packet);
+    expect(draw.mock.lastCall[1].map(s => s.glowTexture)).toEqual(['wall-torch', 'wall-torch']);
+    packet.renderData.at(-1).options.emissiveGlow = false;
+    worker.send(packet);
+    expect(draw).toHaveBeenCalledTimes(2);
+});
+
+test('an offscreen window only enters the lighting pass when its cone can reach the camera', () => {
+    const worker = setup(), ctx = worker.canvases.lighting.ctx;
+    worker.setPlayer({x: -1000, y: -1000});
+    const lamp = {x: 64, y: 105, radius: 8, spread: 145, intensity: .5};
+    const canvas = worker.canvases.lighting;
+    canvas.width = canvas.height = 96;
+    const run = sources => {
+        ctx.drawImage.mockClear();
+        worker.renderLightOverlay(sources, 0, 0, 1, 0, {darkness: .8}, [], {shadows: false, playerShadow: false}, 'fixture', 0);
+        return ctx.drawImage.mock.calls.length;
+    };
+    expect(run([{...lamp, angle: 0}])).toBe(0);
+    expect(run([{...lamp, angle: 180}])).toBe(1);
+    expect(run([{...lamp, spread: 0}])).toBe(1);
+    expect(run([{...lamp, angle: 0, spread: 270}])).toBe(1);
+    expect(run([{...lamp, x: -9, y: 64, angle: 90}])).toBe(0);
+    expect(run([{...lamp, x: -9, y: 64, angle: 270}])).toBe(1);
+});
+
+test('fire pulses smoothly around authored settings, stays local to each source and pauses with dynamic lights', () => {
     const worker = setup();
     const base = {x:100,y:200,radius:4,intensity:0.8,animation:'fire'};
-    for (let time = 0; time < 2000; time++) {
+    const pulses = [];
+    let previous = worker.updateAnimatedLightSource(base, 0);
+    for (let time = 0; time < 2000; time += 16) {
         const animated = worker.updateAnimatedLightSource(base, time);
-        expect(animated).not.toBe(base);
-        expect(animated.radius).toBeGreaterThanOrEqual(3.97);
-        expect(animated.radius).toBeLessThan(4.07);
-        expect(Math.abs(animated.x - base.x)).toBeLessThanOrEqual(0.4);
-        expect(Math.abs(animated.y - base.y)).toBeLessThanOrEqual(0.4);
+        pulses.push(animated.flamePulse);
+        expect(animated).toEqual(worker.updateAnimatedLightSource(base, time));
+        expect(Math.abs(animated.radius - base.radius)).toBeLessThanOrEqual(.18);
+        expect(Math.abs(animated.intensity - base.intensity)).toBeLessThanOrEqual(.072);
+        expect(Math.abs(animated.x - base.x)).toBeLessThanOrEqual(.55);
+        expect(Math.abs(animated.y - base.y)).toBeLessThanOrEqual(.45);
+        expect(Math.abs(animated.flamePulse - previous.flamePulse)).toBeLessThan(.14);
+        previous = animated;
     }
+    expect(Math.max(...pulses) - Math.min(...pulses)).toBeGreaterThan(1);
+    expect(worker.updateAnimatedLightSource({...base, x: 150}, 0).flamePulse).not.toEqual(pulses[0]);
+    worker.options(true, true, false);
+    expect(worker.updateAnimatedLightSource(base, 0)).toBe(base);
     expect(base).toEqual({x:100,y:200,radius:4,intensity:0.8,animation:'fire'});
+});
+
+test('daylight sets a white floor for colored point lights and fire keeps a white-hot center at night', () => {
+    const worker = setup(), target = worker.canvases.lighting.ctx;
+    worker.setPlayer({x: 99999, y: 99999});
+    const light = {x: 100, y: 100, radius: 4, intensity: 1, color: {r: 255, g: 116, b: 42}};
+    const stops = (source, darkness) => {
+        worker.renderLightOverlay([], 0, 0, 1, 0, {darkness}, [], {shadows: false, playerShadow: false});
+        worker.drawLightSource(target, source, 0, 0);
+        const gradient = worker.allocations.at(-1).ctx.createRadialGradient.mock.results.at(-1).value;
+        return gradient.addColorStop.mock.calls;
+    };
+    expect(stops(light, 0)[0]).toEqual([0, 'rgba(255,255,255,1)']);
+    expect(stops(light, 1)[0]).toEqual([0, 'rgba(255,116,42,1)']);
+    const flame = stops({...light, animation: 'fire'}, 1);
+    expect(flame[0]).toEqual([0, 'rgba(255,255,255,1)']);
+    expect(flame[1]).toEqual([.25, 'rgba(255,116,42,0.75)']);
 });
 
 test('moving a static light does not create camera-specific gradients or canvases', () => {
@@ -341,30 +741,130 @@ test('image caches are bounded by bytes and replacing a key does not duplicate e
     expect(worker.state().cacheKeys).toHaveLength(8);
 });
 
-test('staged terrain does not grow its visible array, and farming changes invalidate the cached command', () => {
+function mainRenderer() {
     const sandbox = {console, _: {forEach: (values,fn) => values.forEach(fn)},
+        $: () => ({hasClass: () => false}),
         define: (dependencies,factory) => {sandbox.Renderer = factory();}};
     vm.createContext(sandbox);
     vm.runInContext(fs.readFileSync(path.join(__dirname,'lib/class.js'),'utf8'),sandbox);
     vm.runInContext(fs.readFileSync(path.join(__dirname,'renderer.js'),'utf8'),sandbox);
-    const visible = [{tileid:0,cellid:0,gridW:30,setW:16}];
-    const renderer = Object.assign(Object.create(sandbox.Renderer.prototype), {
+    return Object.assign(Object.create(sandbox.Renderer.prototype), {
+        worker: {postMessage: jest.fn()},
         camera: {x:0,y:0}, scale:3, tileset: {width:256,height:256},
-        game: {currentTime:0, visibleTerrainTiles: visible,
+        game: {currentTime:0, visibleTerrainTiles: [{tileid:0,cellid:0,gridW:30,setW:16}], visibleHighTiles: [],
             tileStages: {'1.1': {x:1,y:1,tile:2,stage:0}},
             map: {width:30,tilesize:16,isHighTile:()=>false,isAnimatedTile:()=>false,GridPositionToTileIndex:()=>30}}
     });
+}
+
+test('the retained ground mask skips blocked tiles, mapped water and absent terrain', () => {
+    const renderer = mainRenderer();
+    const map = renderer.game.map;
+    map.grid = [[0, 1, 0, 0, 0, 0]];
+    renderer.game.visibleAnimatedTiles = [{index: 4, frames: 3}, {index: 4, frames: 1}];
+    const {Field} = require('./watersurfaces');
+    map.waterSurfaces = new Field([{kind: 'pond', shape: 'rect', depth: 'wade', x: 2, y: 0, width: 1, height: 1}]);
+    renderer.game.visibleTerrainTiles = [0, 1, 2, 3, 3, 4].map(cellid => ({cellid, gridW: map.width, tileid: 1}));
+    renderer.drawTerrain();
+    const {columns, cells, banks} = renderer.worker.postMessage.mock.lastCall[0].walkable;
+    expect(columns).toBe(map.width);
+    expect([...cells]).toEqual([0, 3]);
+    expect([...banks]).toEqual([1, 4]); // Dry obstacle and animated prop, excluding the pond.
+    renderer.drawTerrain();
+    expect(renderer.worker.postMessage).toHaveBeenCalledTimes(1);
+});
+
+test('a beach made only of one-frame animation tiles accepts weather on dry sand', () => {
+    const renderer = mainRenderer();
+    const map = renderer.game.map;
+    map.grid = [[0, 0, 1, 0]];
+    const {Field} = require('./watersurfaces');
+    map.waterSurfaces = new Field([{kind: 'pond', shape: 'rect', depth: 'wade', x: 1, y: 0, width: 1, height: 1}]);
+    renderer.game.visibleTerrainTiles = [];
+    renderer.game.visibleAnimatedTiles = [0, 1, 2, 3].map(index => ({index, frames: 1}));
+    renderer.drawTerrain();
+    const {columns, cells} = renderer.worker.postMessage.mock.lastCall[0].walkable;
+    expect(columns).toBe(map.width);
+    expect([...cells]).toEqual([0, 3]);
+});
+
+test('staged terrain is sent once per revision without growing its visible array', () => {
+    const renderer = mainRenderer(), visible = renderer.game.visibleTerrainTiles;
     const initial = renderer.drawTerrain();
-    for (let frame=0;frame<1000;frame++) expect(renderer.drawTerrain().tiles).toHaveLength(2);
+    for (let frame=0;frame<1000;frame++) expect(renderer.drawTerrain()).toEqual(initial);
+    expect(initial).not.toHaveProperty('tiles');
     expect(visible).toHaveLength(1);
-    expect(renderer.drawTerrain().tiles).toBe(initial.tiles);
+    expect(renderer.worker.postMessage).toHaveBeenCalledTimes(1);
+    expect(renderer.worker.postMessage.mock.lastCall[0]).toMatchObject({type: 'setTerrain', revision: initial.revision});
+    expect(renderer.worker.postMessage.mock.lastCall[0].tiles).toHaveLength(2);
     renderer.game.tileStages['1.1'].stage = 1;
     renderer.game.terrainRevision = 1;
     const changed = renderer.drawTerrain();
     expect(changed.revision).not.toBe(initial.revision);
-    expect(changed.tiles[1].tileid).toBe(3);
+    expect(renderer.worker.postMessage.mock.lastCall[0].tiles[1].tileid).toBe(3);
     renderer.game.tileStages = {}; renderer.game.terrainRevision++;
-    expect(renderer.drawTerrain().tiles).toHaveLength(1);
+    renderer.drawTerrain();
+    expect(renderer.worker.postMessage.mock.lastCall[0].tiles).toHaveLength(1);
+    expect(renderer.worker.postMessage).toHaveBeenCalledTimes(3);
+});
+
+test.each(['visible tiles', 'map', 'tileset', 'same tileset object', 'explicit redraw'])('%s changes resend terrain before its new reference', change => {
+    const renderer = mainRenderer(), first = renderer.drawTerrain();
+    renderer.drawHighTiles(); renderer.worker.postMessage.mockClear();
+    if (change === 'visible tiles') renderer.game.visibleTerrainTiles = [...renderer.game.visibleTerrainTiles];
+    else if (change === 'map') renderer.game.map = {...renderer.game.map};
+    else if (change === 'tileset') renderer.setTileset({...renderer.tileset});
+    else if (change === 'same tileset object') renderer.setTileset(renderer.tileset);
+    else renderer.renderStaticCanvases();
+    const next = renderer.drawTerrain(), high = renderer.drawHighTiles();
+    expect(next.revision).not.toBe(first.revision);
+    expect(next).not.toHaveProperty('tiles');
+    const messages = renderer.worker.postMessage.mock.calls.map(([message]) => message);
+    const terrain = messages.filter(message => message.type === 'setTerrain');
+    expect(terrain[0]).toMatchObject({id: 'background', revision: next.revision});
+    if (change.includes('tileset')) expect(messages[0].type).toBe('setTileset');
+    if (change !== 'visible tiles') expect(terrain[1]).toMatchObject({id: 'high', revision: high.revision, tiles: []});
+    renderer.drawTerrain(); renderer.drawHighTiles();
+    expect(renderer.worker.postMessage).toHaveBeenCalledTimes(messages.length);
+});
+
+test('frame packets keep animated commands and toggled layers but omit static arrays and build lighting once', () => {
+    const renderer = mainRenderer(), game = renderer.game;
+    let offset = 0;
+    const animated = id => ({id, index: 0, getCurrentOffset: () => ({x: offset, y: 0}), getColorShiftForFrame: () => null});
+    game.tileStages = {};
+    game.visibleAnimatedTiles = [animated(1)]; game.visibleAnimatedHighTiles = [animated(2)];
+    const settings = game.app = {settings: {
+        getRenderText: () => true, getReducedMotion: () => false,
+        getRenderShadows: jest.fn(() => false), getRenderPlayerShadow: () => false, getEnableDynamicLights: () => false
+    }};
+    game.combatFeedback = {getFrame: () => ({impacts: []})};
+    game.worldAmbience = {getRenderState: () => ({})};
+    game.getViewScene = () => ({darkness: 0}); game.getWorldTime = () => 0;
+    Object.assign(renderer, {
+        syncedLights: true, extensionData: {}, canvas: {width: 1440, height: 672},
+        context: {clearRect() {}, save() {}, restore() {}, translate() {}},
+        drawToggledLayers: jest.fn(), drawPathingCells() {}, drawEntities: () => [[], []],
+        drawFloats() {}, drawCombatInfo: () => [], drawDebugInfo() {}, cursorController: {update: () => false}
+    });
+    renderer.renderFrame(); offset = 1; renderer.renderFrame();
+    const messages = renderer.worker.postMessage.mock.calls.map(([message]) => message);
+    expect(messages.map(message => message.type)).toEqual(['setTerrain', 'setTerrain', 'render', 'render']);
+    const frames = messages.filter(message => message.type === 'render');
+    for (const [index, packet] of frames.entries()) {
+        const staticLayers = packet.renderData.filter(command => command?.clear === true);
+        expect(staticLayers).toHaveLength(2);
+        for (const command of staticLayers) expect(command).not.toHaveProperty('tiles');
+        for (const id of ['background', 'high']) {
+            expect(packet.renderData.find(command => command.id === id && command.clear === false).tiles[0].slideOffsetX).toBe(index);
+        }
+        expect(packet.renderData.filter(command => command.id === 'lights')).toHaveLength(1);
+    }
+    expect(settings.settings.getRenderShadows).toHaveBeenCalledTimes(2);
+    expect(renderer.drawToggledLayers.mock.calls.map(call => call.slice(1))).toEqual([
+        [false, false], [false, true], [true, false], [true, true],
+        [false, false], [false, true], [true, false], [true, true]
+    ]);
 });
 
 test('combat number scaling and rotation reuse one bitmap and isolate transforms from normal labels', () => {
@@ -421,17 +921,858 @@ test('trunks interleave with actor feet while ground effects remain beneath them
     expect(draws.map(op => op.method === 'fillRect' ? op.args[0] : 'actor')).toEqual(['actor', 'actor', 25, 'actor', 45, 'actor']);
 });
 
+test('paints every fallback contact below overlapping actors, equipment and depth-sorted scenery', () => {
+    const worker = setup(), message = frame();
+    vm.runInContext(`for (const name of ['shadow16', 'player', 'weapon', 'mob']) sprites[name] = {image: name};
+        rendererExtensions = {draw(){}, sorted(){return [{y: 32, draw(ctx){ctx.drawImage('trunk', 0, 0);}}];}};`, worker.sandbox);
+    const actors = message.renderData.find(row => row.type === 'entities');
+    const base = actors.entityData[0];
+    function actor(depthY, globalAlpha, parts) {
+        return {...base, depthY, globalAlpha, drawData: parts.map(spriteName => ({...base.drawData[0], spriteName}))};
+    }
+    actors.entityData = [actor(31, 1, ['shadow16', 'player', 'weapon']), actor(33, .4, ['shadow16', 'mob']),
+        {...actor(34, 1, ['shadow16', 'mob']), dissolve: {visible: 0, pixelSize: 3}}];
+    const calls = [], ctx = worker.canvases.entities.ctx;
+    ctx.drawImage.mockImplementation(image => { if (typeof image === 'string') calls.push([image, ctx.globalAlpha]); });
+    worker.send(message);
+    expect(calls.map(([image]) => image)).toEqual(['shadow16', 'shadow16', 'player', 'weapon', 'trunk', 'mob']);
+    expect(calls.slice(0, 2)).toEqual([['shadow16', 1], ['shadow16', .4]]);
+});
+
 test('night particles use the authored daylight window and shared map weather takes precedence', () => {
     const worker=setup(), E=require('./sceneenvironment');
-    worker.sandbox.importScripts=jest.fn();
     const scene={x:0,y:0,width:10,height:10,authoringAtmosphere:{cycle:true,dayDarkness:0,nightDarkness:.8,color:'#142438',dayNight:E.defaults.dayNight,weather:{...E.defaults.weather,type:'sunrays'}}};
     expect(worker.sceneDaylight(scene,2/24*3600000)).toBe(0);
     expect(worker.sceneDaylight(scene,12/24*3600000)).toBe(1);
     const draw=jest.fn();worker.sandbox.self.SceneWeather={...require('./weather-worker'),draw};
     scene.weather={...E.defaults.weather,type:'rain',intensity:.6};
-    worker.drawSceneWeather({},scene,{cameraX:0,cameraY:0,scale:1},12/24*3600000);
+    const clock = 12/24*3600000;
+    worker.drawSceneWeather({},scene,{cameraX:0,cameraY:0,scale:1},clock,1000);
     expect(draw.mock.calls[0][1]).toMatchObject({rain:.6,sunrays:0});
+    worker.drawSceneWeather({},scene,{cameraX:0,cameraY:0,scale:1},clock,1016);
+    expect(draw.mock.calls[1][1]).toEqual(draw.mock.calls[0][1]);
+    expect(draw.mock.calls.map(call=>call[3])).toEqual([1000,1016]);
     draw.mockClear();scene.weather=null;
     worker.drawSceneWeather({},scene,{cameraX:0,cameraY:0,scale:1},12/24*3600000);
     expect(draw).not.toHaveBeenCalled();
+});
+
+test.each(['main', 'duckville', 'unprofiled'])('indoor finite lights in %s use the configured terrain or actor-only field', async mapId => {
+    const worker = setup();
+    const authored = {x: 24, y: 32, radius: 4, intensity: .6, shadow: .8};
+    const fallback = {x: 44, y: 32, radius: 4, intensity: .4, shadow: 0};
+    worker.send({type: 'setLights', lights: [authored, fallback]});
+    const pass = {pointFrame: {}, prepare: jest.fn(), pointMask: jest.fn(), draw: jest.fn()};
+    const construct = jest.fn(() => pass);
+    worker.sandbox.self.HeightShadows = {Pass: construct, casterClip: () => ({})};
+    worker.sandbox.self.SceneEnvironment = {outdoors: () => false};
+    const profile = require('../img/common/height-proxies/catalog.json')[mapId];
+    worker.sandbox.fetch = jest.fn(async () => ({blob: async () => ({})}));
+    worker.sandbox.createImageBitmap = jest.fn(async blob => blob);
+    const bodyMap = profile ? {mapId, profile, width: 1, data: [1]} : null;
+    await worker.send({type: 'setObstacles', obstacles: [], bodyMap});
+    if (profile) expect(construct).toHaveBeenCalledWith(bodyMap, expect.any(Object));
+    construct.mockClear();
+    const packet = frame();
+    packet.mapId = mapId;
+    packet.renderData.find(data => data.id === 'lights').options.shadows = true;
+    worker.send(packet);
+    expect(construct).toHaveBeenCalledTimes(profile ? 0 : 1);
+    expect(pass.prepare).toHaveBeenCalledTimes(1);
+    expect(pass.prepare.mock.calls[0][3]).toBe(packet.renderData.find(data => data.type === 'entities').entityData);
+    expect(pass.pointMask.mock.calls.map(([source]) => source)).toContain(authored);
+    expect(pass.pointMask.mock.calls.map(([source]) => source)).not.toContain(fallback);
+    expect(pass.draw).not.toHaveBeenCalled();
+});
+
+test('the foreground stencil keeps depth-sorted trunks and equipment lit but cuts out opaque overhead terrain', () => {
+    const worker = setup(); worker.loadSprite();
+    const view = frame().renderData.find(d => d.type === 'entities');
+    view.entityData[0].drawData.push({...view.entityData[0].drawData[0], spriteName: 'held-item', renderAbove: true});
+    vm.runInContext("sprites['held-item'] = {image: 'item'}", worker.sandbox);
+    const mask = worker.sandbox.pointForeground(view, [{draw: ctx => ctx.drawImage('trunk', 0, 0)}]);
+    const passes = mask.canvas.ctx.drawImage.mock.calls.map(call => call[0]);
+    expect(passes).toEqual(['trunk', {avatar: true}, worker.canvases.high, 'item']);
+});
+
+test('an indoor foot-contact sprite gives way inside an external torch beam and returns outside it', () => {
+    const worker = setup(), packet = frame();
+    packet.mapId = 'duckville';
+    const settings = packet.renderData.find(layer => layer.id === 'lights').options;
+    settings.shadows = true; settings.playerShadow = true;
+    const view = packet.renderData.find(layer => layer.type === 'entities'), actor = view.entityData[0];
+    actor.drawData[0].shadowBody = 'player';
+    actor.drawData.unshift({...actor.drawData[0], spriteName: 'shadow16', shadowBody: undefined});
+    const pass = {pointFrame: {}, prepare: jest.fn(), pointMask: jest.fn()};
+    worker.sandbox.self.HeightShadows = {...require('./height-shadows-worker'), Pass: jest.fn(() => pass)};
+    vm.runInContext("sprites.shadow16 = {image: 'contact'}", worker.sandbox);
+    function contact(lights) {
+        worker.send({type: 'setLights', lights});
+        worker.canvases.entities.ctx.drawImage.mockClear();
+        worker.send(packet);
+        return worker.canvases.entities.ctx.drawImage.mock.calls.some(([image]) => image === 'contact');
+    }
+    const torch = {x: 40, y: 30, radius: 3, shadow: .8, spread: 70, angle: 0};
+    expect(contact([])).toBe(true); // The carried lantern cannot replace its carrier's contact.
+    expect(contact([torch])).toBe(false);
+    expect(contact([{...torch, angle: 180}])).toBe(true);
+    expect(contact([{...torch, x: 300}])).toBe(true);
+    expect(contact([{...torch, shadow: 0}])).toBe(true);
+});
+
+test('point lights restrict their scratch work to the viewport and clip only foreground that intersects a cast', () => {
+    const worker = setup(), target = worker.canvases.lighting;
+    target.width = 100; target.height = 80;
+    const foreground = new worker.Canvas(100, 80), mask = new worker.Canvas(64, 64);
+    const getForeground = jest.fn(() => ({canvas: foreground, regions: [{left: 4, top: 20, right: 10, bottom: 26}]}));
+    const frame = {foreground: getForeground};
+    const shadow = {canvas: mask, x: -22, y: 3};
+    const pass = {pointFrame: frame, pointMask: () => shadow};
+    const lamp = {x: 10, y: 35, radius: 2, shadow: .7};
+
+    worker.drawLightSource(target.ctx, lamp, 0, 0, pass);
+    const light = target.ctx.drawImage.mock.calls.at(-1)[0];
+    expect(light.ctx.clearRect).toHaveBeenLastCalledWith(0, 0, 42, 64);
+    const clipped = light.ctx.drawImage.mock.calls.at(-1)[0];
+    expect(clipped.ctx.drawImage).toHaveBeenCalledWith(foreground, 0, 3, 42, 64, 0, 0, 42, 64);
+
+    shadow.x = 58; shadow.y = 0;
+    worker.drawLightSource(target.ctx, {...lamp, x: 90, y: 32}, 0, 0, pass);
+    expect(light.ctx.drawImage.mock.calls.at(-1)[0]).toBe(mask);
+    expect(getForeground).toHaveBeenCalledTimes(1);
+
+    shadow.x = 95; shadow.y = 76;
+    worker.drawLightSource(target.ctx, {...lamp, x: 127, y: 108}, 0, 0, pass);
+    expect(light.ctx.clearRect).toHaveBeenLastCalledWith(0, 0, 5, 4);
+    expect(target.ctx.drawImage.mock.calls.at(-1).slice(1)).toEqual([0, 0, 5, 4, 95, 76, 5, 4]);
+});
+
+test('a half-pixel Desert lamp blits only its active scratch pixels at the viewport edge', () => {
+    const worker = setup(), target = worker.canvases.lighting;
+    target.width = 480; target.height = 224;
+    const mask = {canvas: new worker.Canvas(128, 128), x: 494, y: 1410};
+    const pass = {pointFrame: {}, pointMask: () => mask};
+    const lamp = {x: 494, y: 1244.5, radius: 15, intensity: .25, shadow: .5};
+    // First populate the shared surface past the last row needed at the cactus.
+    worker.drawLightSource(target.ctx, lamp, 448, 1300, pass);
+    worker.drawLightSource(target.ctx, lamp, 448, 1408, pass);
+    const [scratch, ...blit] = target.ctx.drawImage.mock.calls.at(-1);
+    expect(scratch.height).toBeGreaterThan(77);
+    expect(blit).toEqual([0, 0, 286, 77, 0, 0, 286, 77]);
+});
+
+test('the campfire pulses while its receiver mask stays registered to native terrain pixels', () => {
+    const worker = setup(), target = worker.canvases.lighting;
+    const mask = {canvas: new worker.Canvas(96, 96), x: 1184, y: 3484};
+    const pass = {pointFrame: {}, pointMask: () => mask};
+    const source = {x: 1256, y: 3576, radius: 10, intensity: .75, shadow: .5, animation: 'fire'};
+    const cameraX = 992.35, cameraY = 3472.65;
+    for (const time of [0, 150, 400, 900]) {
+        const flame = worker.updateAnimatedLightSource(source, time);
+        worker.drawLightSource(target.ctx, flame, cameraX, cameraY, pass, source);
+        const [scratch, , , , , screenX, screenY] = target.ctx.drawImage.mock.calls.at(-1);
+        const [image, srcX, srcY, width, height, x, y, destWidth, destHeight] = scratch.ctx.drawImage.mock.calls.at(-1);
+        expect(image).toBe(mask.canvas);
+        expect([destWidth, destHeight]).toEqual([width, height]);
+        expect([screenX + x - srcX, screenY + y - srcY]).toEqual([192, 11]);
+    }
+});
+
+test('foreground coverage keeps flipped gear in screen coordinates and treats custom painting conservatively', () => {
+    const worker = setup(), view = frame().renderData.find(layer => layer.type === 'entities');
+    const realCanvas = worker.sandbox.OffscreenCanvas;
+    worker.sandbox.OffscreenCanvas = class extends realCanvas {
+        constructor(...args) {
+            super(...args);
+            this.ctx.getTransform = () => ({a: -1 / 3, d: 1 / 3, e: 20, f: 32});
+        }
+    };
+    const actor = view.entityData[0];
+    actor.drawData[0] = {...actor.drawData[0], dx: -6, dy: -9, dW: 24, dH: 30};
+    expect(worker.sandbox.pointForeground(view, []).regions).toEqual([{left:14, right:22, top:29, bottom:39}]);
+    actor.drawData[0].a = .2;
+    expect(worker.sandbox.pointForeground(view, []).regions).toBeNull();
+    expect(worker.sandbox.pointForeground(view, [{draw(){}}]).regions).toBeNull();
+});
+
+test('a tileset with a height atlas and no paint mask casts and inspects without altering its tile artwork', async () => {
+    const worker = setup(), api = worker.sandbox;
+    const original = {width: 320, height: 320}, atlas = {}, cast = {}, diagnostic = {};
+    const draw = jest.fn((...args) => args[8] ? diagnostic : cast);
+    const pass = {draw, pointFrame: {}, pointMask: jest.fn()};
+    const construct = jest.fn(() => pass);
+    worker.setTileset(original);
+    api.self.HeightShadows = {...require('./height-shadows-worker'), Pass: construct, skyLight: () => ({strength: .5})};
+    api.self.SceneEnvironment = {outdoors: () => true};
+    api.fetch = jest.fn(async () => ({blob: async () => atlas}));
+    api.createImageBitmap = jest.fn(async blob => blob);
+    vm.runInContext('worldClock = self.WorldTime', api);
+    const profile = require('../img/common/height-proxies/catalog.json').duckville;
+    const bodyMap = {mapId: 'duckville', width: 1, data: [1], profile};
+    await worker.send({type: 'setObstacles', obstacles: [], bodyMap});
+    expect(api.fetch.mock.calls.map(([url]) => url)).toEqual(['../img/common/height-proxies/duckville.png']);
+    expect(construct).toHaveBeenCalledWith(bodyMap, atlas);
+    const packet = frame(); packet.mapId = 'duckville';
+    const lights = packet.renderData.find(layer => layer.id === 'lights');
+    lights.options.shadows = true;
+    worker.send(packet);
+    expect(draw).toHaveBeenCalledTimes(1);
+    const background = worker.canvases.background.ctx.drawImage.mock.lastCall[0];
+    const firstTile = background.ctx.drawImage.mock.calls.find(call => call[1] === 0)[0];
+    expect(firstTile.ctx.drawImage.mock.calls[0][0]).toBe(original);
+    expect(worker.canvases.entities.ctx.drawImage.mock.calls.some(([image]) => image === cast)).toBe(true);
+    lights.options.inspectShadowProxies = true;
+    worker.send(packet);
+    expect(worker.canvases.combined.ctx.drawImage.mock.lastCall[0]).toBe(diagnostic);
+    // An in-flight client frame for a different map must not use this atlas.
+    packet.mapId = 'main'; lights.options.shadows = false;
+    worker.send(packet);
+    expect(draw).toHaveBeenCalledTimes(2);
+});
+
+test('a slower tileset load cannot replace the active profile after changing maps', async () => {
+    const worker = setup(), api = worker.sandbox;
+    const oldAtlas = {close: jest.fn()}, oldPaint = {close: jest.fn()}, currentAtlas = {close: jest.fn()};
+    const catalog = require('../img/common/height-proxies/catalog.json');
+    const oldMap = {mapId: 'main', width: 1, data: [1], profile: catalog.main};
+    const currentMap = {mapId: 'duckville', width: 1, data: [2], profile: catalog.duckville};
+    let release;
+    const delayed = new Promise(resolve => { release = () => resolve(oldAtlas); });
+    api.fetch = jest.fn(async url => ({blob: () => url.endsWith('/main.png') ? delayed :
+        Promise.resolve(url.endsWith('/duckville.png') ? currentAtlas : oldPaint)}));
+    api.createImageBitmap = jest.fn(async blob => blob);
+    api.self.HeightShadows = {Pass: jest.fn()};
+    api.self.SceneEnvironment = require('./sceneenvironment');
+    const obsolete = worker.send({type: 'setObstacles', obstacles: [], bodyMap: oldMap});
+    await worker.send({type: 'setObstacles', obstacles: [], bodyMap: currentMap});
+    release(); await obsolete;
+    expect(api.self.HeightShadows.Pass).toHaveBeenCalledTimes(1);
+    expect(api.self.HeightShadows.Pass).toHaveBeenCalledWith(currentMap, currentAtlas);
+    expect(oldAtlas.close).toHaveBeenCalledTimes(1);
+    expect(oldPaint.close).toHaveBeenCalledTimes(1);
+    expect(currentAtlas.close).not.toHaveBeenCalled();
+    const ready = api.self.postMessage.mock.calls.map(([m]) => m).filter(m => m.ready);
+    expect(ready).toHaveLength(1);
+    // Reuse image data, rebuilding the height field for this map's own tiles.
+    const otherMap = {...currentMap, mapId: 'other', data: [3]};
+    await worker.send({type: 'setObstacles', obstacles: [], bodyMap: otherMap});
+    expect(api.self.HeightShadows.Pass).toHaveBeenLastCalledWith(otherMap, currentAtlas);
+    expect(api.fetch).toHaveBeenCalledTimes(3);
+    await worker.send({type: 'setObstacles', obstacles: [], bodyMap: null});
+    expect(api.self.postMessage).toHaveBeenLastCalledWith({type: 'shadowProxyAtlas', available: false, ready: false});
+});
+
+test('terrain lighting and projected sun shadows use the same outdoor cloud field before local lights', async () => {
+    const worker = setup(), api = worker.sandbox;
+    const sky = [], lamps = [], weather = {...require('./sceneenvironment').defaults.weather, type:'cloudy', intensity:1};
+    api.fetch = async () => ({blob: () => ({})});
+    api.createImageBitmap = async image => image;
+    api.self.SceneEnvironment = require('./sceneenvironment');
+    const drawCloudLight = jest.fn();
+    api.self.SceneWeather = {...require('./weather-worker'), draw() {}, drawCloudLight};
+    api.self.HeightShadows = {...require('./height-shadows-worker'), Pass: class {
+        constructor() { this.pointFrame = {}; }
+        draw(canvas, view, scene, light) { sky.push(light); }
+        prepare() {}
+        pointMask(light) { lamps.push([light.x,light.y,light.radius,light.shadow]); }
+    }};
+    vm.runInContext('worldClock = self.WorldTime', api);
+    await worker.send({type:'setObstacles',obstacles:[],bodyMap:{mapId:'main',profile:{height:'main.png'},width:1,data:[1]}});
+    worker.send({type:'setLights',lights:[{x:60,y:40,radius:5,shadow:.8}]});
+    const packet = frame(), options = packet.renderData.find(l=>l.id === 'lights').options;
+    packet.mapId = 'main'; packet.worldTime = 9 * 150000;
+    packet.scene = {...packet.scene,dn_cycle:true,weather};
+    Object.assign(options,{shadows:true,ambience:true,playerShadow:true});
+    const renderFrame = () => worker.send(packet);
+    renderFrame();
+    const cloudy = sky.at(-1), originalLamps = [...lamps];
+    expect(drawCloudLight).toHaveBeenCalledWith(worker.canvases.lighting.ctx, cloudy.cloudField, expect.any(Number), expect.any(Number), 'source-over');
+    const min = Math.min(...cloudy.cloudField.values), max = Math.max(...cloudy.cloudField.values);
+    expect(max - min).toBeGreaterThan(100);
+    // The base sun strength stays available to receivers in gaps between banks.
+    packet.previewWeather = 'clear';
+    lamps.length = 0;
+    renderFrame();
+    expect(sky.at(-1).strength).toBe(cloudy.strength);
+    expect(sky.at(-1).cloudField).toBeUndefined();
+    expect(lamps).toEqual(originalLamps);
+    expect(drawCloudLight).toHaveBeenCalledTimes(1);
+    expect(packet.scene.weather).toBe(weather);
+    packet.previewWeather = '';
+    renderFrame();
+    expect(drawCloudLight).toHaveBeenCalledTimes(2);
+    options.ambience = false; renderFrame();
+    expect(sky.at(-1).cloudField).toBeUndefined();
+    options.ambience = true; packet.worldTime = 20 * 150000; renderFrame();
+    expect(sky.at(-1).sun).toBe(false);
+    expect(sky.at(-1).cloudField).toBeUndefined();
+    const count = sky.length;
+    packet.scene.weatherExposure = 'indoor'; packet.worldTime = 9 * 150000; renderFrame();
+    expect(sky).toHaveLength(count);
+    expect(drawCloudLight).toHaveBeenCalledTimes(2);
+    // Clouds also shade an outdoor map that has no registered scenery height atlas.
+    await worker.send({type:'setObstacles',obstacles:[],bodyMap:null});
+    packet.scene.weatherExposure = 'outdoor';
+    renderFrame();
+    expect(drawCloudLight).toHaveBeenCalledTimes(3);
+    expect(sky).toHaveLength(count);
+});
+
+test('outdoor rectangles enable preview weather and sun only on the selected map and outside authored rooms', async () => {
+    const worker = setup(), api = worker.sandbox, sky = jest.fn();
+    api.fetch = async () => ({blob: () => ({})});
+    api.createImageBitmap = async image => image;
+    api.self.SceneEnvironment = require('./sceneenvironment');
+    api.self.SceneWeather = {...require('./weather-worker'), draw() {}, drawCloudLight: jest.fn()};
+    api.self.HeightShadows = {...require('./height-shadows-worker'), Pass: class {
+        constructor() { this.pointFrame = {}; }
+        prepare() {}
+        pointMask() {}
+        draw(...args) { sky(args[2], args[3]); }
+    }};
+    const area = {x: 1, y: 1, width: 4, height: 4};
+    const bodyMap = {mapId: 'cobsfarm', width: 8, data: [1], profile: {height: 'cobsfarm.png', outdoors: {cobsfarm: [area]}}};
+    await worker.send({type: 'setObstacles', obstacles: [], bodyMap});
+    const packet = frame();
+    Object.assign(packet, {mapId: 'cobsfarm', worldTime: 9 * 150000, scene: {darkness: 0}, previewWeather: 'cloudy'});
+    packet.renderData.find(layer => layer.id === 'lights').options.shadows = true;
+    vm.runInContext('worldClock = self.WorldTime', api);
+    worker.send(packet);
+    expect(sky).toHaveBeenCalledWith(expect.objectContaining(area), expect.objectContaining({sun: true, cloudField: expect.objectContaining({values: expect.any(Uint8Array)})}));
+    packet.scene = {...area, weatherExposure: 'indoor', darkness: .8};
+    worker.send(packet);
+    expect(vm.runInContext('frameWeather', api)).toBeUndefined();
+    packet.scene = {darkness: 0};
+    packet.player.x = (area.x + area.width) * 16;
+    worker.send(packet);
+    expect(vm.runInContext('frameWeather', api)).toBeUndefined();
+    expect(sky).toHaveBeenCalledTimes(1);
+});
+
+test('legacy maps and the comparison toggle do not load or allocate the emissive pass', () => {
+    const worker = setup();
+    worker.send(frame());
+    expect(worker.sandbox.self.EmissiveGlow).toBeUndefined();
+    worker.send({type: 'setLights', lights: [{x: 40, y: 40, intensity: 0, shadow: 0, glowIntensity: .3}]});
+    const packet = frame();
+    packet.renderData.find(layer => layer.id === 'lights').options.emissiveGlow = false;
+    const allocations = worker.allocations.length;
+    worker.canvases.combined.ctx.drawImage.mockClear();
+    worker.send(packet);
+    expect(worker.sandbox.self.EmissiveGlow).toBeUndefined();
+    expect(worker.allocations).toHaveLength(allocations);
+    // Names are once again composed before the overhead layer and lighting.
+    expect(worker.canvases.combined.ctx.drawImage).toHaveBeenCalledTimes(4);
+});
+
+test('glow-only companions preserve the ordinary-light budget', () => {
+    const worker = setup(), ctx = worker.canvases.lighting.ctx;
+    worker.setPlayer({x: 32, y: 32});
+    const companions = Array.from({length: 100}, () => ({x: 40, y: 40, radius: 2, intensity: 0, glowIntensity: .3}));
+    const lamp = {x: 80, y: 40, radius: 3, intensity: .8, shadow: 0};
+    worker.renderLightOverlay([...companions, lamp], 0, 0, 1, 0, {darkness: .6}, [],
+        {shadows: false, playerShadow: false}, 'test', 0);
+    expect(ctx.drawImage).toHaveBeenCalledTimes(2); // The real lamp and the player's lantern.
+});
+
+test('emission follows multiply, precedes foreground, and leaves legacy name labels below lighting', () => {
+    const worker = setup(), packet = frame(0, 0, 1, [{text: 'Lamp', x: 120, y: 120}]), events = [];
+    const ctx = worker.canvases.combined.ctx;
+    ctx.drawImage.mockImplementation(image => events.push({image, operation: ctx.globalCompositeOperation}));
+    ctx.fillRect.mockImplementation(() => events.push({foreground: true}));
+    vm.runInContext("rendererExtensions = {draw(layer,ctx){if(layer==='foreground')ctx.fillRect(1,2,3,4);}}", worker.sandbox);
+    worker.send({type: 'setLights', lights: [{x: 40, y: 40, intensity: 0, shadow: 0,
+        glowIntensity: .3, glowRadius: 18, animation: 'fire'}]});
+    worker.send(packet);
+    expect(events[0].image).toBe(worker.canvases.entities);
+    expect(events[1].image).toBe(worker.canvases.text);
+    expect(events[2].image).toBe(worker.canvases.highEntities);
+    expect(events[3]).toEqual({image: worker.canvases.lighting, operation: 'multiply'});
+    const glow = events[4], scratch = glow.image;
+    expect(glow.operation).toBe('screen');
+    expect(events[5]).toEqual({foreground: true});
+    expect(vm.runInContext('worldUiScratch.canvas', worker.sandbox)).toBeUndefined();
+    const exclusions = scratch.ctx.drawImage.mock.calls.map(([image]) => image);
+    expect(exclusions).toContain(worker.canvases.highEntities);
+    const foreground = vm.runInContext('pointForegroundScratch.canvas', worker.sandbox);
+    expect(exclusions).toContain(foreground);
+    expect(scratch).toMatchObject({width: 36, height: 36});
+    expect(exclusions).not.toContain(worker.canvases.text);
+    expect(ctx.scale).toHaveBeenCalledWith(3, 3);
+    const allocations = worker.allocations.length;
+    for (let i = 0; i < 60; i++) {worker.advance(i * 17); worker.send(packet);}
+    expect(worker.allocations).toHaveLength(allocations);
+    expect(vm.runInContext('emissiveGlowPass.sprites.size', worker.sandbox)).toBe(1);
+    expect(vm.runInContext('framePointShadows', worker.sandbox)).toBeNull();
+});
+
+test('emission clips to the selected scene and scales authored pixels in the map preview', () => {
+    const worker = setup(), output = new worker.Canvas(160, 100);
+    vm.runInContext('tilesize = 4', worker.sandbox);
+    const scene = {x: 1, y: 1, width: 4, height: 4};
+    const light = {x: 10, y: 12, intensity: 0, shadow: 0, glowIntensity: .3};
+    const drawn = worker.sandbox.drawEmissiveGlow(output.ctx, [light, {...light, x: 20}], 0, 0,
+        {scene, dynamicLights: false});
+    expect(drawn).toBe(1);
+    expect(output.ctx.rect).toHaveBeenCalledWith(4, 4, 16, 16);
+    expect(output.ctx.clip).toHaveBeenCalledTimes(1);
+    expect(output.ctx.drawImage.mock.lastCall.slice(1)).toEqual([0, 0, 32, 32, 6, 8, 8, 8]);
+});
+
+test('glow-only fire animates opacity independently and motion preferences freeze it without disabling emission', () => {
+    const worker = setup(), output = new worker.Canvas(160, 100), alpha = [];
+    output.ctx.drawImage.mockImplementation(() => alpha.push(output.ctx.globalAlpha));
+    const source = {x: 40, y: 40, intensity: 0, shadow: 0, glowIntensity: .3, animation: 'fire'};
+    for (const time of [0, 500]) {
+        output.ctx.globalAlpha = 1;
+        worker.sandbox.drawEmissiveGlow(output.ctx, [source], 0, 0, {time});
+    }
+    expect(alpha[0]).not.toBe(alpha[1]);
+    // Mock save/restore is inert, so reset opacity as a real restored context would.
+    for (const options of [{reducedMotion: true}, {dynamicLights: false}]) {
+        for (const time of [0, 500]) {
+            output.ctx.globalAlpha = 1;
+            worker.sandbox.drawEmissiveGlow(output.ctx, [source], 0, 0, {...options, time});
+            expect(alpha.at(-1)).toBe(.3);
+        }
+    }
+    expect(source).not.toHaveProperty('flamePulse');
+    expect(source.intensity).toBe(0);
+    expect(vm.runInContext('emissiveGlowPass.sprites.size', worker.sandbox)).toBe(1);
+});
+
+test('emission reuses current point-shadow masks and extends their radius only when needed', () => {
+    const worker = setup(), output = new worker.Canvas(160, 100), shadow = new worker.Canvas(64, 64);
+    const pointMask = jest.fn(() => ({canvas: shadow, x: 24, y: 24}));
+    worker.sandbox.testPointPass = {pointFrame: {}, pointMask};
+    vm.runInContext('framePointShadows = {pass: testPointPass}', worker.sandbox);
+    const source = {x: 40, y: 40, radius: 1, shadow: .8, glowIntensity: .3, glowRadius: 32};
+    worker.sandbox.drawEmissiveGlow(output.ctx, [source], 0, 0, {shadows: false, playerShadow: true});
+    expect(pointMask).toHaveBeenCalledWith(expect.objectContaining({radius: 2}), null);
+    const scratch = output.ctx.drawImage.mock.lastCall[0];
+    expect(scratch.ctx.drawImage).toHaveBeenCalledWith(shadow, 16, 16);
+    expect(source.radius).toBe(1);
+    pointMask.mockClear();
+    worker.sandbox.drawEmissiveGlow(output.ctx, [source], 0, 0, {shadows: false, playerShadow: false});
+    expect(pointMask).not.toHaveBeenCalled();
+});
+
+test('background emission composites after darkness and masks terrain, overhead, and actors', () => {
+    const worker = setup();
+    worker.sandbox.emissionRegistry = {
+        draw() {},
+        backgroundEmission() {return [ctx => ctx.drawImage('deep-lava', 0, 0)];}
+    };
+    vm.runInContext('rendererExtensions = emissionRegistry', worker.sandbox);
+    const packet = frame();
+    packet.renderData.find(command => command.type === 'entities').entityData = [];
+    worker.send(packet);
+    const combined = worker.canvases.combined.ctx;
+    const mask = worker.allocations.find(canvas => canvas.ctx.drawImage.mock.calls.some(call => call[0] === 'deep-lava'));
+    expect(mask).toBeDefined();
+    const masked = mask.ctx.drawImage.mock.calls.map(call => call[0]);
+    expect(masked).toContain(worker.canvases.background);
+    expect(masked).toContain(worker.canvases.highEntities);
+    const draw = combined.drawImage.mock.calls.find(call => call[0] === mask);
+    expect(draw).toBeDefined();
+    expect(draw.slice(1)).toEqual([0, 0, 480, 224, 0, 0, 1440, 672]);
+    const operations = worker.operations.filter(op => op.id === 'combined');
+    const light = operations.findIndex(op => op.method === 'drawImage' && op.args[0] === worker.canvases.lighting);
+    const overlay = operations.findIndex(op => op.method === 'drawImage' && op.args[0] === mask);
+    expect(overlay).toBeGreaterThan(light);
+});
+
+test('puddle highlights retain the lit ground but exclude the player, gear and roofs', () => {
+    const worker = setup(), packet = retainTerrain(worker, frame(920, 3450));
+    worker.send({type: 'setTerrain', id: 'background', revision: 1, walkable: {columns: 172, cells: new Set([38763])},
+        tiles: [{cellid: 38763, tileid: 0, gridW: 172, setW: 16}]});
+    worker.sandbox.self.SceneWeather = {...require('./weather-worker'), draw() {}};
+    worker.send({type: 'registerExtension', module: 'living-world-worker.js'});
+    packet.mapId = 'main';
+    packet.scene = {id: 624, x: 0, y: 193, width: 93, height: 61, darkness: .85,
+        weather: {...require('./sceneenvironment').defaults.weather, type: 'rain'}};
+    const entities = packet.renderData.find(data => data.type === 'entities');
+    entities.sceneId = '624';
+    const actor = entities.entityData[0];
+    actor.translateX = 1000 * entities.scale;
+    actor.translateY = 3584 * entities.scale;
+    actor.drawData.push({...actor.drawData[0], spriteName: 'gear', renderAbove: true});
+    vm.runInContext("sprites.gear = {image: 'gear'}", worker.sandbox);
+    const state = {mapId: 'main', sceneId: 624, windows: true, puddles: true, cottage: true};
+    packet.extensions = {'living-ground': state, 'living-air': state};
+    worker.send(packet);
+    const mask = vm.runInContext('worldEmissionScratch.canvas', worker.sandbox);
+    const actors = vm.runInContext('pointForegroundScratch.canvas', worker.sandbox);
+    expect(actors.ctx.drawImage.mock.calls.map(call => call[0])).toEqual([{avatar: true}, worker.canvases.high, 'gear']);
+    expect(mask.ctx.drawImage.mock.calls.map(call => call[0])).toEqual([worker.canvases.highEntities, actors]);
+    expect(mask.ctx.clip).toHaveBeenCalled();
+    expect(mask.ctx.fill).toHaveBeenCalled(); // Moonlight traces the same shore as the reflection.
+    expect(mask.ctx.fillRect.mock.invocationCallOrder.at(-1)).toBeLessThan(mask.ctx.drawImage.mock.invocationCallOrder[0]);
+    expect(worker.canvases.combined.ctx.fillRect.mock.calls.some(([, y]) => y >= 3594 && y < 3610)).toBe(false);
+    mask.ctx.fillRect.mockClear();
+    state.windows = false;
+    worker.send(packet);
+    expect(mask.ctx.fillRect).not.toHaveBeenCalled();
+    packet.extensions.footsteps = [{x: 1008, y: 3598, progress: .35}];
+    worker.send(packet);
+    expect(mask.ctx.fillRect).toHaveBeenCalled();
+});
+
+test('lava spill reuses a bounded cutout field and lights the native world before compositing', () => {
+    const worker = setup(), OriginalCanvas = worker.sandbox.OffscreenCanvas;
+    worker.sandbox.OffscreenCanvas = class extends OriginalCanvas {
+        constructor(...args) {
+            super(...args);
+            this.ctx.getImageData = jest.fn((x, y, w, h) => ({data: new Uint8ClampedArray(w * h * 4)}));
+            this.ctx.putImageData = jest.fn();
+        }
+    };
+    worker.sandbox.lavaExtension = {
+        terrainCutouts: () => [{x: 0, y: 0, w: 1600, h: 1600, colors: [[254, 173, 2]]}],
+        terrainIllumination: () => [{x: 0, y: 0, w: 1600, h: 1600, radius: 40, intensity: .7}],
+        draw() {}
+    };
+    vm.runInContext('rendererExtensions = lavaExtension', worker.sandbox);
+    worker.sandbox.self.AreaEmission = require('./area-emission-worker');
+    const packet = frame();
+    packet.scene.id = 631;
+    packet.scene.darkness = .8;
+    worker.send(packet);
+    const lowResolution = worker.allocations.find(canvas => canvas.width > 16 &&
+        canvas.width < worker.canvases.background.width && canvas.ctx.putImageData.mock.calls.length);
+    expect(lowResolution).toBeDefined();
+    expect(lowResolution.width).toBeLessThan(worker.canvases.background.width);
+    expect(lowResolution.ctx.getImageData).toHaveBeenCalledTimes(1);
+    expect(worker.canvases.lighting.ctx.drawImage.mock.calls.some(([image]) => image === lowResolution)).toBe(true);
+    worker.send(packet);
+    expect(lowResolution.ctx.getImageData).toHaveBeenCalledTimes(1);
+    const drawn = worker.canvases.lighting.ctx.drawImage.mock.calls.filter(([image]) => image === lowResolution);
+    expect(drawn).toHaveLength(2);
+    // The source follows cached world pixels; camera changes within its padded
+    // region only adjust the draw offset and do not regenerate source pixels.
+    for (const command of packet.renderData) {command.cameraX = 8; command.cameraY = 6;}
+    worker.send(packet);
+    expect(lowResolution.ctx.getImageData).toHaveBeenCalledTimes(1);
+    expect(worker.canvases.lighting.ctx.drawImage.mock.calls.filter(([image]) => image === lowResolution)).toHaveLength(3);
+});
+
+
+test('a world photo uses a clean composite and leaves the display and subsequent frames intact', () => {
+    const worker = setup(), port = {postMessage: jest.fn(), close: jest.fn()};
+    const packet = {...frame(7, 11), mapId: 'main'};
+    worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'main', expiresAt: Date.now() + 4000}, ports: [port]});
+    worker.setTileset(undefined);
+    worker.send(packet);
+    expect(port.postMessage).not.toHaveBeenCalled();
+
+    worker.setTileset({tiles: true});
+    worker.send(packet);
+    const [{bitmap, focus}, transfer] = port.postMessage.mock.lastCall;
+    expect(focus).toEqual({x: 99, y: 75});
+    expect(transfer).toEqual([bitmap]);
+    expect(bitmap.photo.ctx.drawImage.mock.calls.map(([layer]) => layer)).toEqual([
+        worker.canvases.entities, worker.canvases.highEntities, worker.canvases.lighting
+    ]);
+    expect(worker.canvases.combined.ctx.drawImage.mock.calls.map(([layer]) => layer)).toEqual([
+        worker.canvases.entities, worker.canvases.text, worker.canvases.highEntities, worker.canvases.lighting
+    ]);
+    expect(port.close).toHaveBeenCalledTimes(1);
+    worker.send(packet);
+    expect(port.postMessage).toHaveBeenCalledTimes(1);
+});
+
+test('a long exposure blends sampled clean world frames and resolves only after its shutter window', () => {
+    const worker = setup(), port = {postMessage: jest.fn(), close: jest.fn()};
+    let now = 1000;
+    worker.sandbox.performance = {now: () => now};
+    worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'main', longExposure: true, expiresAt: Date.now() + 4000}, ports: [port]});
+    for (const time of [1000, 1010, 1050, 1100, 1150]) {
+        now = time;
+        worker.send({...frame(), mapId: 'main'});
+    }
+    expect(port.postMessage).not.toHaveBeenCalled();
+    now = 1200;
+    worker.send({...frame(), mapId: 'main'});
+    const [{bitmap}, transfer] = port.postMessage.mock.lastCall;
+    expect(transfer).toEqual([bitmap]);
+    const samples = bitmap.photo.ctx.drawImage.mock.calls;
+    expect(samples).toHaveLength(5);
+    expect(new Set(samples.map(([canvas]) => canvas)).size).toBe(1);
+    expect(samples[0][0].ctx.drawImage.mock.calls).not.toContainEqual([worker.canvases.text, 0, 0]);
+    expect(port.close).toHaveBeenCalledTimes(1);
+});
+
+test('a photo request cannot return a frame from another map', () => {
+    const worker = setup(), port = {postMessage: jest.fn(), close: jest.fn()};
+    worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'main', expiresAt: Date.now() + 4000}, ports: [port]});
+    worker.send({...frame(), mapId: 'duckville'});
+    expect(port.postMessage).toHaveBeenCalledWith(null);
+    expect(port.close).toHaveBeenCalledTimes(1);
+});
+
+
+test('footprints follow the camera, clip at the snow edge and disappear when cover is disabled', () => {
+    const worker = setup(), packet = retainTerrain(worker, frame());
+    worker.sandbox.self.SceneWeather = {...require('./weather-worker'), draw() {}};
+    worker.send({type: 'registerExtension', module: 'living-world-worker.js'});
+    worker.send({type: 'registerExtension', module: 'footstep-renderer-worker.js'});
+    // The last column of walkable snow ends halfway across the sole.
+    const land = new Set(Array.from({length: 12}, (_, row) => row * 30 + 9));
+    worker.send({type: 'setTerrain', id: 'background', revision: 1, tiles: [], walkable: {columns: 30, cells: land}});
+    packet.mapId = 'main';
+    packet.scene = {...packet.scene, id: 'town', weatherExposure: 'outdoor'};
+    packet.previewWeather = 'snow';
+    const actors = packet.renderData.find(data => data.type === 'entities');
+    actors.sceneId = 'town';
+    const state = {mapId: 'main', sceneId: 'town', snowCover: true};
+    packet.extensions = {'living-ground': state, footsteps: [{surface: 'snow', x: 159, y: 100, dx: 1, dy: 0, progress: 0}]};
+    const pixels = worker.canvases.entities.ctx.fillRect;
+    function draw(cameraX) {
+        pixels.mockClear();
+        for (const command of packet.renderData) command.cameraX = cameraX;
+        worker.send(packet);
+        return pixels.mock.calls.map(([x, y]) => [x + cameraX, y]);
+    }
+    const first = draw(0);
+    expect(first.length).toBeGreaterThan(0);
+    expect(first.every(([x, y]) => x >= 144 && x < 160 && Math.abs(y - 100) <= 3)).toBe(true);
+    expect(draw(17)).toEqual(first);
+    state.snowCover = false;
+    expect(draw(17)).toEqual([]);
+});
+
+test('settled snow paints exposed scenery on both terrain layers and reports walkable cover only when changed', async () => {
+    const worker = setup(), api = worker.sandbox;
+    api.fetch = async () => ({blob: () => ({})});
+    api.createImageBitmap = async image => image;
+    api.self.SceneEnvironment = require('./sceneenvironment');
+    api.self.SceneWeather = {...require('./weather-worker'), draw() {}};
+    // A flat board with a narrow cap next to a pitched roof crossing a tile seam.
+    const field = {width: 600, height: 300, x: 0, y: -8, face: new Uint8Array(600 * 300)};
+    for (let y = 8; y < 44; y++) {
+        const row = (y - field.y) * field.width;
+        field.face.fill(44 - y, row + 8, row + 30);
+        field.face.fill(40 - Math.floor(y / 2), row + 36, row + 72);
+    }
+    api.self.HeightShadows = {...require('./height-shadows-worker'), Pass: class {
+        terrain() { return field; }
+    }};
+    await worker.send({type: 'setObstacles', obstacles: [], bodyMap: {mapId: 'main', profile: {height: 'main.png'}}});
+    worker.send({type: 'registerExtension', module: 'living-world-worker.js'});
+    const packet = retainTerrain(worker, frame());
+    const land = new Set(Array.from({length: 300}, (_, i) => i + 120));
+    worker.send({type: 'setTerrain', id: 'background', revision: 1, tiles: [], walkable: {columns: 30, cells: land}});
+    packet.mapId = 'main';
+    packet.scene = {...packet.scene, id: 'town', weatherExposure: 'outdoor'};
+    packet.previewWeather = 'snow';
+    packet.renderData.find(data => data.type === 'entities').sceneId = 'town';
+    packet.extensions = {'living-ground': {mapId: 'main', sceneId: 'town', snowCover: true}};
+    const reports = () => api.self.postMessage.mock.calls.map(([m]) => m).filter(m => m.type === 'snowCover');
+    worker.send(packet);
+    const cover = reports()[0].cover;
+    expect(cover).toMatchObject({mapId: 'main', sceneId: 'town'});
+    expect(cover.cells.size).toBeGreaterThan(50);
+    expect([...cover.cells].every(id => land.has(id))).toBe(true);
+    const high = worker.canvases.highEntities.ctx;
+    const [mask, left, top] = high.drawImage.mock.calls.find(([source]) => source.ctx?.putImageData.mock.calls.length);
+    const [image] = mask.ctx.putImageData.mock.calls[0];
+    const alpha = (x, y) => image.data[4 * ((y - top) * image.width + x - left) + 3];
+    expect(alpha(12, 8)).toBeGreaterThan(0);
+    expect(alpha(12, 15)).toBe(0);
+    expect(alpha(12, 16)).toBe(0);
+    expect(alpha(12, 32)).toBe(0);
+    expect(alpha(32, 16)).toBe(0);
+    expect(alpha(45, 15)).toBeGreaterThan(0);
+    expect(alpha(45, 16)).toBeGreaterThan(0);
+    expect(worker.canvases.entities.ctx.drawImage).toHaveBeenCalledWith(mask, left, top);
+    worker.send(packet);
+    expect(mask.ctx.putImageData).toHaveBeenCalledTimes(1);
+    expect(reports()).toHaveLength(1);
+    high.drawImage.mockClear();
+    packet.scene.weatherExposure = 'indoor';
+    worker.send(packet);
+    expect(high.drawImage.mock.calls.some(([source]) => source === mask)).toBe(false);
+    expect(reports()[1].cover).toBeUndefined();
+    packet.scene.weatherExposure = 'outdoor';
+    worker.send(packet);
+    expect(reports()[2].cover.cells.size).toBe(cover.cells.size);
+});
+
+test.each(['m88n', 'm88n2'])('%s keeps its fair skies through old forecasts, seasons and preview overrides', mapId => {
+    const worker = setup(), api = worker.sandbox;
+    api.self.SceneWeather = {...require('./weather-worker'), draw() {}, drawCloudLight() {}};
+    const packet = frame();
+    const weather = require('../../tools/worlds/' + mapId + '.json').weather;
+    const scene = {...packet.scene, weatherExposure: 'outdoor', weather};
+    const render = overrides => {
+        worker.send({...packet, mapId, scene, worldTime: 240000, ...overrides});
+        return vm.runInContext('frameWeather', api);
+    };
+    const snow = {type: 'snow', wind: .3, intensity: .7};
+    const storm = {...snow, type: 'storm'};
+    expect(render({worldTime: 60000}).sunrays).toBeGreaterThan(0);
+    expect(render({worldTime: 150000}).cloudy).toBeGreaterThan(0);
+    const clear = render({});
+    expect(clear).toMatchObject({clearSky: 1, rain: 0, snow: 0, fog: 0});
+    expect(render({christmasWeather: snow})).toEqual(clear);
+    expect(render({extensions: {'seasonal-foreground': {weather: [storm]}}})).toEqual(clear);
+    expect(render({previewWeather: 'blizzard'})).toEqual(clear);
+    expect(render({previewWeather: 'cloudy', christmasWeather: snow}).cloudy).toBeGreaterThan(0);
+    expect(render({scene: {...scene, weatherExposure: 'indoor'}, previewWeather: 'sunrays'})).toBeUndefined();
+});
+
+test('Looporia stays dry after snowy arrivals, stale weather overrides and past phases in older exports', () => {
+    const worker = setup(), draw = jest.fn();
+    worker.sandbox.importScripts('weather-worker.js');
+    worker.sandbox.self.SceneWeather.draw = draw;
+    const packet = frame(), scene = {...packet.scene, weatherExposure: 'outdoor'};
+    const snow = {...require('./sceneenvironment').defaults.weather, type: 'snow'};
+    const render = overrides => {
+        draw.mockClear();
+        worker.send({...packet, mapId: 'oa', scene, ...overrides});
+        return draw.mock.calls[0];
+    };
+    expect(render({mapId: 'main', previewWeather: 'snow'})[2].groundWeather.snow).toBe(1);
+    expect(render({previewWeather: 'rain', christmasWeather: snow,
+        extensions: {'seasonal-foreground': {weather: [{...snow, type: 'storm'}]}}})).toBeUndefined();
+    const [, sky, view] = render({scene: {...scene, weather: snow}});
+    expect(sky).toMatchObject({clearSky: 1, snow: 0, rain: 0});
+    expect(view.groundWeather).toEqual({wet: 0, snow: 0});
+
+    const cycle = {...snow, mode: 'cycle', sequence: ['blizzard', 'storm', 'fog'].map(type =>
+        ({type, duration: 30, intensity: .7}))};
+    const legacy = {...scene, authoringAtmosphere: {weather: cycle}};
+    expect(render({scene: legacy, worldTime: 45000})[1]).toMatchObject({clearSky: 1, storm: 0});
+    const [, fog, ground] = render({scene: legacy, worldTime: 70000});
+    expect(fog.fog).toBe(.7);
+    expect(ground.groundWeather).toEqual({wet: 0, snow: 0});
+    expect(render({mapId: 'main', scene: legacy, worldTime: 45000})[1].rain).toBe(.7);
+});
+
+test('Christmas snow follows authored exposure and legacy outdoor bounds while shops stay sheltered', () => {
+    const worker = setup(), api = worker.sandbox;
+    api.self.SceneEnvironment = require('./sceneenvironment');
+    const draw = jest.fn();
+    api.self.SceneWeather = {...require('./weather-worker'), draw};
+    const packet = frame();
+    const area = {x: 1, y: 1, width: 4, height: 4};
+    const forecast = {type: 'snow', intensity: .68, wind: .28, areas: [area],
+        outdoorSceneIds: ['742'], indoorSceneIds: ['637']};
+    const render = (scene, christmasWeather = forecast) => {
+        worker.send({...packet, scene, christmasWeather});
+        return vm.runInContext('frameWeather', api);
+    };
+
+    expect(render({...area, weatherExposure: 'outdoor'}).snow).toBe(.68);
+    expect(render({...area, id: 742}).snow).toBe(.68);
+    expect(render({...area, weatherExposure: 'indoor'})).toBeUndefined();
+    expect(render({...area, dn_cycle: 'true', id: 637})).toBeUndefined();
+    expect(render({...area, dn_cycle: true, id: 1184}, {...forecast, areas: undefined})).toBeUndefined();
+    expect(render({darkness: 0}).snow).toBe(.68);
+    expect(draw).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({snow: .68}),
+        expect.objectContaining({bounds: {x: 16, y: 16, w: 64, h: 64}}), expect.any(Number));
+    packet.player.x = (area.x + area.width) * 16;
+    expect(render({darkness: 0})).toBeUndefined();
+    expect(render({...area, weatherExposure: 'outdoor'}, null)).toBeUndefined();
+});
+
+test('animation snapshots only cross the worker boundary when the pose, stage or terrain changes', () => {
+    const renderer = mainRenderer(), game = renderer.game;
+    const colorDifference = {r: 12, g: 8, b: -5};
+    let progress = 0;
+    const tile = {id: 4, index: 33, getCurrentOffset: () => ({x: 4, y: 0}),
+        getColorShiftForFrame: () => ({progress, colorDifference})};
+    game.map.isAnimatedTile = () => true;
+    const command = () => {
+        renderer.drawTerrain();
+        return renderer.animatedTileCommand('background', [tile], false);
+    };
+    const first = command();
+    expect(first.tiles).toHaveLength(2);
+    renderer.camera.x = 2;
+    expect(command()).toMatchObject({cameraX: 2, terrainRevision: first.terrainRevision});
+    expect(command()).not.toHaveProperty('tiles');
+    progress = .5;
+    expect(command().tiles[0].colorShift.progress).toBe(.5);
+    expect(first.tiles[0].colorShift.progress).toBe(0);
+    game.tileStages['1.1'].stage++;
+    expect(command().tiles[1].tileid).toBe(3);
+    renderer.renderStaticCanvases();
+    const refreshed = command();
+    expect(refreshed.terrainRevision).not.toBe(first.terrainRevision);
+    expect(refreshed.tiles).toHaveLength(2);
+});
+
+test.each(['high', 'background'])('retained %s animation survives skipped frames, emits light, scrolls and clears', id => {
+    const worker = setup(), packet = retainTerrain(worker, frame());
+    const draw = jest.fn(), target = worker.canvases[id].ctx;
+    worker.sandbox.self.EmissiveGlow = {Pass: class {draw(...args) {draw(...args);}}};
+    worker.send({type: 'setLightEmittingTiles', lightEmittingTiles: {5: {glow: {glowIntensity: .8}}}});
+    const animation = {type: 'render', id, terrainRevision: 1, clear: false, cameraX: 0, cameraY: 0,
+        tiles: [{tileid: 4, cellid: 33, gridW: 30, setW: 16, setH: 16}]};
+    packet.renderData.splice(2, 0, animation);
+    worker.sandbox.extension = {ready: () => false, draw() {}};
+    vm.runInContext('rendererExtensions = extension', worker.sandbox);
+    worker.send(packet);
+    delete animation.tiles;
+    expect(target.drawImage).not.toHaveBeenCalled();
+    worker.sandbox.extension.ready = () => true;
+    worker.send(packet);
+    expect(target.drawImage).toHaveBeenCalledTimes(2);
+    expect(draw.mock.lastCall[1][0]).toMatchObject({x: 56, y: 24});
+    target.drawImage.mockClear();
+    draw.mockClear();
+    worker.send(packet);
+    expect(target.drawImage).not.toHaveBeenCalled();
+    expect(draw.mock.lastCall[1][0]).toMatchObject({x: 56, y: 24});
+    for (const command of packet.renderData) command.cameraX = 1;
+    worker.send(packet);
+    expect(target.drawImage).toHaveBeenCalledTimes(2);
+    expect(target.translate).toHaveBeenLastCalledWith(-1, -0);
+    target.drawImage.mockClear();
+    draw.mockClear();
+    animation.tiles = [];
+    worker.send(packet);
+    expect(target.drawImage).toHaveBeenCalledTimes(1);
+    expect(draw).not.toHaveBeenCalled();
+});
+
+test('missing WebGL support and a lost device present through Canvas without stranding a frame waiter', () => {
+    const worker = setup(), packet = frame();
+    const port = {postMessage: jest.fn(), close: jest.fn()};
+    packet.enhancedLighting = true;
+    worker.send(packet);
+    const report = worker.sandbox.self.postMessage;
+    expect(report).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'canvas', unavailable: true});
+    worker.sandbox.WebGL2RenderingContext = class {};
+    const device = {begin: jest.fn(() => true), draw: jest.fn(() => true), backend: 'webgl2'};
+    worker.sandbox.device = device;
+    vm.runInContext('compositor = device', worker.sandbox);
+    const ctx = worker.canvases.combined.ctx;
+    ctx.drawImage.mockClear();
+    worker.send(packet);
+    expect(report).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'webgl2', unavailable: false});
+    expect(device.draw).toHaveBeenCalledTimes(1);
+    expect(ctx.drawImage).not.toHaveBeenCalled();
+    device.begin.mockReturnValue(false);
+    worker.sandbox.onmessage({data: {type: 'notifyOnDraw'}, ports: [port]});
+    worker.send(packet);
+    expect(report).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'canvas', unavailable: true});
+    expect(ctx.drawImage).toHaveBeenCalledTimes(4);
+    expect(port.postMessage).toHaveBeenCalledWith(true);
+    device.begin.mockReturnValue(true);
+    packet.enhancedLighting = false;
+    worker.send(packet);
+    expect(device.begin).toHaveBeenCalledTimes(2);
+    expect(report).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'canvas', unavailable: false});
+});
+
+test('the real init packet needs only the transferred output and sizes the local layers for the view', () => {
+    const worker = setup(), output = new worker.Canvas(1, 1, 'output');
+    worker.send({type: 'initRenderer', canvas: output});
+    worker.send({type: 'setCanvasSize', width: 1440, height: 672});
+    worker.send(frame());
+    const inputs = output.ctx.drawImage.mock.calls.map(([surface]) => [surface.width, surface.height]);
+    expect(inputs).toEqual([[480,224],[1440,672],[480,224],[480,224]]);
+    expect(output.ctx.imageSmoothingEnabled).toBe(false);
 });

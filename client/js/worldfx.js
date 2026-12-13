@@ -1,9 +1,10 @@
-define(['worldfxconfig'], function (Config) {
+define(['worldfxconfig', 'lunarmotion', 'living-world-effects'], function (Config, lunarMotion, LivingWorldEffects) {
     const PARTICLE_LIMIT = 256;
     const trailColors = {"trail:golden-sparks": ["#ffe7af", "#f1cd85", "#b78b57"], "trail:blue-sparks": ["#c4efff", "#69c9ff", "#3986cf"], "trail:green-sparks": ["#d1ffd5", "#7fe89a", "#3aab70"], "trail:pink-sparks": ["#ffe0ef", "#ff9bcf", "#cd5b9b"], "trail:purple-sparks": ["#ecddff", "#c09aff", "#8658cd"]};
     class WorldFx {
         constructor(game, random = Math.random) {
             this.game = game;
+            this.livingWorld = new LivingWorldEffects();
             this.random = random;
             this.flags = {...Config.defaults};
             this.sceneFlags = {};
@@ -11,6 +12,7 @@ define(['worldfxconfig'], function (Config) {
             this.rings = [];
             this.drops = new Map();
             this.trailActors = new Map();
+            this.motion = new Map();
             this.mapId = game.mapId;
             this.sessionId = game.sessionId;
         }
@@ -31,6 +33,7 @@ define(['worldfxconfig'], function (Config) {
             this.rings = [];
             this.drops.clear();
             this.trailActors.clear();
+            this.motion.clear();
             this.lastActor = null;
             this.actor = null;
             this.mapId = this.game.mapId;
@@ -62,6 +65,7 @@ define(['worldfxconfig'], function (Config) {
                 try { this.scenery = Config.scenery(value ?? {}); }
                 catch (error) { this.scenery = Config.scenery(); console.warn('Invalid scene FX:', error.message); }
                 this.sceneFlags = this.scenery.enabled;
+                this.effectiveFlags = {...this.flags, ...this.sceneFlags};
             }
             return scene;
         }
@@ -88,7 +92,7 @@ define(['worldfxconfig'], function (Config) {
             // Down-facing equipment is drawn on the left side of the avatar.
             const left = entity.orientation === 2 || entity.orientation === 3;
             const x = entity.x + (held ? (left ? 0 : 16) : 8);
-            const y = entity.y + (held ? 5 : 2);
+            const y = entity.y + (held ? 5 : 2) + (entity.sprite?.groundOffsetY || 0) - this.lift(entity);
             const startedAt = this.game.currentTime || Date.now();
             const colors = ['#fff9d6', '#ffe078', '#f5af45', '#9cefe6'];
             for (let i = 0; i < 44; i++) {
@@ -113,16 +117,17 @@ define(['worldfxconfig'], function (Config) {
             if (!entity || entity.isDead || !this.enabled('evolution') ||
                 !Number.isFinite(entity.x) || !Number.isFinite(entity.y)) return 0;
             const startedAt = this.game.currentTime || Date.now(), revealDelayMs = 1800;
+            const offsetY = (entity.sprite?.groundOffsetY || 0) - this.lift(entity);
             const colors = ['#fff2d4', '#f1cd85', '#d7ab97', '#b97b50'];
             // Superseding a form replaces its ceremony instead of stacking effects.
             this.cancelEvolution(entity);
             this.rings.push({owner: 'evolution', actor: entity, x: entity.x + 8, y: entity.y + 12,
-                coreX: entity.x + 8, coreY: entity.y - 3, startedAt, revealDelayMs, radius: 54, lifetimeMs: 7200});
+                coreX: entity.x + 8, coreY: entity.y - 3 + offsetY, startedAt, revealDelayMs, radius: 54, lifetimeMs: 7200});
             // Warm star showers begin at the reveal, followed by a lingering aura.
             for (let i = 0; i < 84; i++) {
                 const wave = Math.floor(i / 28), angle = i / 28 * Math.PI * 2;
                 const speed = 14 + this.random() * 26;
-                this.particles.push({x: entity.x + 8, y: entity.y - 4,
+                this.particles.push({x: entity.x + 8, y: entity.y - 4 + offsetY,
                     vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed * 0.5 - 20,
                     gravity: 9, startedAt: startedAt + revealDelayMs + wave * 600, lifetimeMs: 2600,
                     color: colors[i % colors.length], size: i % 5 === 0 ? 2 : 1,
@@ -188,9 +193,16 @@ define(['worldfxconfig'], function (Config) {
                 fx: {actor: this.actor, flags: {fireflies: this.enabled('fireflies'), leaves: this.enabled('leaves')}}};
         }
 
-        avatarTrails(time) {
+        lift(actor) {
+            return this.motion.get(actor)?.height || 0;
+        }
+
+        updateActors(time) {
             const seen = new Set();
             const visit = entity => {
+                const projected = entity === this.game.player && this.game.renderer?.playerRenderPose;
+                const pose = !projected && lunarMotion(this.game.map, entity, time, this.motion.get(entity));
+                if (pose) this.motion.set(entity, pose);
                 const colors = trailColors[entity.selectedTrail];
                 if (seen.has(entity.id) || !Array.isArray(colors) || entity.isDead || entity.isDying || entity.isVisible?.() === false) return;
                 seen.add(entity.id);
@@ -210,7 +222,10 @@ define(['worldfxconfig'], function (Config) {
                 }
             };
             visit(this.game.player);
-            this.game.forEachVisibleEntityByDepth?.(visit);
+            this.game.forEachVisibleEntityByDepth?.(entity => {
+                if (entity !== this.game.player) visit(entity);
+            });
+            for (const [actor, pose] of this.motion) if (pose.time !== time) this.motion.delete(actor);
             for (const id of this.trailActors.keys()) if (!seen.has(id)) this.trailActors.delete(id);
             this.particles = this.particles.filter(p => p.owner !== 'trail' || seen.has(p.actorId));
             if (this.particles.length > PARTICLE_LIMIT) this.particles.splice(0, this.particles.length - PARTICLE_LIMIT);
@@ -218,12 +233,17 @@ define(['worldfxconfig'], function (Config) {
 
         render(renderer, time) {
             this.sync();
-            if (!this.game.started || this.game.isStopped || !this.game.player || this.game.player.isDead || this.game.app?.settings?.getReducedMotion?.()) {
+            if (!this.game.started || this.game.isStopped || !this.game.player || this.game.player.isDead) {
                 this.clear();
                 return;
             }
-            this.scene();
-            this.avatarTrails(time);
+            const scene = this.scene();
+            this.livingWorld.select(renderer, this.mapId, scene?.id, this.effectiveFlags);
+            if (this.game.app?.settings?.getReducedMotion?.()) {
+                this.clear();
+                return;
+            }
+            this.updateActors(time);
             const player = this.game.player;
             const elapsed = this.lastActor ? Math.max(1, time - this.lastActor.time) / 1000 : 1;
             this.actor = {x: player.x + 8, y: player.y + 12,
@@ -242,7 +262,7 @@ define(['worldfxconfig'], function (Config) {
             const particles = this.particles.filter(p => p.startedAt <= time).map(p => {
                 const age = Math.max(0, time - p.startedAt), seconds = age / 1000;
                 const actor = p.owner === 'evolution' && this.evolutionActor(p);
-                const x = actor ? actor.x + 8 : p.x, y = actor ? actor.y - 4 : p.y;
+                const x = actor ? actor.x + 8 : p.x, y = actor ? actor.y - 4 + (actor.sprite?.groundOffsetY || 0) - this.lift(actor) : p.y;
                 return {x: x + p.vx * seconds, y: y + p.vy * seconds + 0.5 * p.gravity * seconds * seconds,
                     color: p.color, size: p.size, shape: p.shape, layer: p.owner === 'trail' ? 'ground' : 'foreground', trailX: p.vx * 0.055,
                     trailY: (p.vy + p.gravity * seconds) * 0.055, alpha: 1 - age / p.lifetimeMs,
@@ -254,7 +274,8 @@ define(['worldfxconfig'], function (Config) {
                     if (!actor) return ring;
                     const effect = {...ring};
                     delete effect.actor;
-                    return {...effect, x: actor.x + 8, y: actor.y + 12, coreX: actor.x + 8, coreY: actor.y - 3};
+                    return {...effect, x: actor.x + 8, y: actor.y + 12, coreX: actor.x + 8,
+                        coreY: actor.y - 3 + (actor.sprite?.groundOffsetY || 0) - this.lift(actor)};
                 })};
             renderer.setExtensionData('world-fx', data);
             renderer.setExtensionData('world-fx-ground', data);

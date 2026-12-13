@@ -44,6 +44,7 @@ by = youLikeIt ? "bitcorn" : "anonymous";
 */
 
 // CONSTANTS
+const PINBALL_BOARDS = new Set(['pinball.dragonforge', 'pinball.lunaria-orbit', 'pinball.nexus-undertow']);
 const FADE_DURATION = 0.5; // in seconds for GSAP
 const KEYDOWN_REGISTER_DELAY = 1000;
 const LOOPERLANDS_MUSIC_FADE_STEP = 0.05;
@@ -59,12 +60,42 @@ const MINIGAME_MENU =
  MINIGAME LOADER
 ****************/
 async function loadMinigame(minigame, app, options = {}) {
-    // Space Owls owns an iframe lifecycle, so its input/audio never leak into LL.
-    // Tiled trigger property: minigame = spaceowls (free play).
-    if (minigame === 'spaceowls') {
+    if (minigame === 'band') {
+        if (!app.band) throw new Error('The band stage is unavailable.');
+        $("#minigameprompt").removeClass("active").off();
+        return app.band.open(options);
+    }
+    if (minigame === 'piano') {
+        if (!app.piano) throw new Error('The grand piano is unavailable.');
+        $("#minigameprompt").removeClass("active").off();
+        return app.piano.open(options);
+    }
+    if (minigame === 'turtlesurfer') {
+        if (!app.turtleSurfer) throw new Error('The turtle is unavailable.');
+        $("#minigameprompt").removeClass("active").off();
+        return app.turtleSurfer.mount(options.onClose);
+    }
+    if (minigame === 'penguinglide') {
+        $("#minigameprompt").removeClass("active").off();
+        if (!app.penguinCrossing) throw new Error('The Penguin Glide rink is unavailable.');
+        return app.penguinCrossing.open(options);
+    }
+    if (app.midway?.name(minigame)) {
+        $("#minigameprompt").removeClass("active").off();
+        return app.midway.open(minigame, options);
+    }
+    if (PINBALL_BOARDS.has(minigame)) {
+        $("#minigameprompt").removeClass("active").off();
+        return app.openPinball(minigame, options);
+    }
+    if (minigame === 'ufochase') {
+        $("#minigameprompt").removeClass("active").off();
+        return app.openUfoChase(options);
+    }
+    if (minigame === 'spaceowls' || minigame === 'pocketpool' || minigame === 'darts' || minigame === 'bowling' || minigame === 'chess') {
         await import('./arcade.js');
         $("#minigameprompt").removeClass("active").off();
-        return window.LooperArcade.open(app, options);
+        return window.LooperArcade.open(app, options, minigame);
     }
     if (app.audioManager) { app.audioManager.fadeOutCurrentMusic(LOOPERLANDS_MUSIC_FADE_STEP); }
     $("#minigameprompt").removeClass("active").css('transform', 'none').off();

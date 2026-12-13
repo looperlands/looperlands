@@ -847,6 +847,24 @@ define(['mobs', 'items', 'npcs', 'warrior', 'chest','fieldeffects', 'mob', 'npc'
     EntityFactory.builders[Types.Entities.M88NSKORCH] = function(id) {
         return new Mobs.m88nskorch(id);
     };
+    EntityFactory.builders[Types.Entities.M88NBABYBEARBROWN] = function(id) {
+        return new Mobs.m88nbabybearbrown(id);
+    };
+    EntityFactory.builders[Types.Entities.M88NBABYDEER] = function(id) {
+        return new Mobs.m88nbabydeer(id);
+    };
+    EntityFactory.builders[Types.Entities.M88NMOMMYDEER] = function(id) {
+        return new Mobs.m88nmommydeer(id);
+    };
+    EntityFactory.builders[Types.Entities.M88NDADDYDEER] = function(id) {
+        return new Mobs.m88ndaddydeer(id);
+    };
+    EntityFactory.builders[Types.Entities.M88NBROWNCHICKEN] = function(id) {
+        return new Mobs.m88nbrownchicken(id);
+    };
+    EntityFactory.builders[Types.Entities.M88NGRAYCHICKEN] = function(id) {
+        return new Mobs.m88ngraychicken(id);
+    };
 
     //m88n Mob Nexans
     EntityFactory.builders[Types.Entities.NEXAN1] = function(id) {
@@ -1799,6 +1817,7 @@ define(['mobs', 'items', 'npcs', 'warrior', 'chest','fieldeffects', 'mob', 'npc'
     EntityFactory.builders[Types.Entities.NEXANZOMBIE4]=function(id){return new NPCs.nexanzombie4(id);};
     EntityFactory.builders[Types.Entities.NEXANZOMBIE5]=function(id){return new NPCs.nexanzombie5(id);};
     EntityFactory.builders[Types.Entities.NEXANHAZMAT2]=function(id){return new NPCs.nexanhazmat2(id);};
+    EntityFactory.builders[Types.Entities.M88NGARDENFAIRY]=function(id){return new NPCs.m88ngardenfairy(id);};
 
     //MRMlabs NPCs
     EntityFactory.builders[Types.Entities.TYLERDURDEN]=function(id){return new NPCs.tylerdurden(id);};

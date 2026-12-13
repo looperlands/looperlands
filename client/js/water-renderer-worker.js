@@ -1,0 +1,447 @@
+// Water is drawn on the native world canvas. Positions, wake spacing and reflection bands are art pixels.
+(function (root) {
+    'use strict';
+    const {tile, actorMirror, currents, bankRow, shore, immerse} = root.WaterSurfaces;
+    const bounds = a => ({x: a.x * tile, y: a.y * tile, w: a.width * tile, h: a.height * tile});
+    const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    const grain = (x, y) => (Math.imul(x + 31, 73856093) ^ Math.imul(y + 17, 19349663)) >>> 0;
+    const wrap = (value, span) => ((value % span) + span) % span;
+    const actorOpacity = actor => Number.isFinite(actor.globalAlpha) ? actor.globalAlpha : 1;
+
+    // One half of the splash, bottom aligned. Bake both wings once at native resolution.
+    const foam = [
+        ['.....ww', '...wwwwa', '.waaabbb', '..bbb'],
+        ['........w', '.....w..wa', '.....aw.ww', '.....wawwaa', '...wwaaabb', '....bbbb'],
+        ['..........w', '..........a', '.......w', '.......ww...w', '.......bwa.wa', '.........www', '......wwwaaaa', '.....waaabbb', '......bbb'],
+        ['.............w', '.............a', '.........w', '..........a....w', '...............a', '...........w', '...........aa.w', '........wwwwwa', '.......aaabbb', '........bb'],
+        ['...............w', '...............a', '...........w', '.................w', '.............a', '..........ww..ww', '........aaaaabb', '.........bbb'],
+        ['................w', '.............a', '..................w', '............ww..aa', '.........aaa..bb'],
+        ['...............ww', '...........aa....a'],
+    ];
+    const frameWidth = 38, frameHeight = 10, frameMs = 60;
+    let splashSheet;
+    function bakeSplash() {
+        const sheet = new OffscreenCanvas(frameWidth * foam.length, frameHeight);
+        const ink = sheet.getContext('2d');
+        const colors = {w:'#f0fff2', a:'#88e5eb', b:'#347da6'};
+        foam.forEach((rows, frame) => {
+            const middle = frameWidth * frame + frameWidth / 2;
+            rows.forEach((row, i) => {
+                const y = frameHeight - rows.length + i;
+                for (let x = 0; x < row.length; x++) {
+                    if (row[x] === '.') continue;
+                    ink.fillStyle = colors[row[x]];
+                    ink.fillRect(middle + x, y, 1, 1);
+                    ink.fillRect(middle - x - 1, y, 1, 1);
+                }
+            });
+        });
+        return sheet;
+    }
+
+    function oceanPath(area, left, top, right, bottom) {
+        const path = new Path2D();
+        let wet = false;
+        for (let y = Math.max(0, top - area.y); y < Math.min(area.height, bottom - area.y); y++) {
+            const row = area.rows[y];
+            for (let i = 0; i < row.length; i += 2) {
+                const start = Math.max(left, area.x + row[i]), end = Math.min(right, area.x + row[i + 1]);
+                if (end <= start) continue;
+                path.rect(start * tile, (area.y + y) * tile, (end - start) * tile, tile);
+                wet = true;
+            }
+        }
+        return wet ? path : null;
+    }
+
+    function visiblePath(surface, screen) {
+        if (!surface.area.rows) return surface.path;
+        // A map-wide ocean can have dry screens. Only include neighbouring
+        // tiles when sand and cliffs extend the artwork past the waterline.
+        const margin = surface.area.edges?.length ? 1 : 0;
+        const left = Math.floor(screen.x / tile) - margin, top = Math.floor(screen.y / tile) - margin;
+        const right = Math.ceil((screen.x + screen.w) / tile) + margin, bottom = Math.ceil((screen.y + screen.h) / tile) + margin;
+        const cached = surface.clip;
+        if (cached && cached.left === left && cached.top === top && cached.right === right && cached.bottom === bottom) return cached.path;
+        const path = oceanPath(surface.area, left, top, right, bottom);
+        surface.clip = {left, top, right, bottom, path};
+        return path;
+    }
+
+    function footprint(area, inset = 0) {
+        if (area.rows) return oceanPath(area, area.x, area.y, area.x + area.width, area.y + area.height) || new Path2D();
+        const p = new Path2D(), box = bounds(area);
+        const x = box.x + inset, y = box.y + inset, w = box.w - 2 * inset, h = box.h - 2 * inset;
+        if (w <= 0 || h <= 0) return p;
+        if (!['oval', 'natural'].includes(area.shape)) p.rect(x, y, w, h);
+        else {
+            // Whole-pixel scan lines keep the shore and its clip crisp at every zoom.
+            for (let row = 0; row < h; row++) {
+                const span = bankRow(area, y + row + .5, inset);
+                const left = Math.ceil(span.left - .5), right = Math.ceil(span.right - .5);
+                p.rect(left, y + row, right - left, 1);
+            }
+        }
+        return p;
+    }
+
+    function reflectionBitmap(source, sheet, columns) {
+        const {area, cells} = source, w = area.width * tile, h = area.height * tile;
+        const image = new OffscreenCanvas(w, h), ctx = image.getContext('2d');
+        const size = columns ? sheet.width / columns : tile;
+        const stride = columns || Math.floor(sheet.width / size);
+        ctx.imageSmoothingEnabled = false;
+        for (const cell of cells) for (const gid of cell.layers) {
+            const index = gid - 1;
+            ctx.drawImage(sheet, index % stride * size, Math.floor(index / stride) * size, size, size,
+                cell.x * tile, cell.y * tile, tile, tile);
+        }
+        ctx.globalCompositeOperation = 'source-atop';
+        ctx.fillStyle = 'rgba(38,103,124,.51)';
+        ctx.fillRect(0, 0, w, h);
+        const mirror = new OffscreenCanvas(w, h / 2), out = mirror.getContext('2d');
+        out.imageSmoothingEnabled = false;
+        out.translate(0, h / 2);
+        out.scale(1, -.5);
+        out.drawImage(image, 0, 0);
+        // Scale on the original backend to preserve which pixel rows survive
+        // the flip. Copy once so software rendering can sample every band locally.
+        const bands = new OffscreenCanvas(w, h / 2);
+        bands.getContext('2d', {willReadFrequently: true}).drawImage(mirror, 0, 0);
+        return bands;
+    }
+
+    class Painter {
+        constructor({wet, dry, sources, columns}) {
+            this.columns = columns;
+            const areas = wet.concat(dry);
+            const width = Math.max(0, ...areas.map(a => (a.x + a.width) * tile));
+            const height = Math.max(0, ...areas.map(a => (a.y + a.height) * tile));
+            const paths = new Map(areas.map(a => [a, footprint(a)])), exclusions = new Map();
+            function outside(area) {
+                if (!exclusions.has(area)) {
+                    const inverse = new Path2D(paths.get(area));
+                    inverse.rect(0, 0, width, height);
+                    exclusions.set(area, inverse);
+                }
+                return exclusions.get(area);
+            }
+            this.surfaces = wet.map((area, i) => {
+                const box = bounds(area);
+                const excluded = dry.concat(wet.slice(i + 1)).filter(other => overlaps(box, bounds(other)));
+                return {area, box, path: paths.get(area), holes: excluded.map(outside),
+                    shelves: area.paint ? [1, 3, 7].map(n => footprint(area, n)) : []};
+            });
+            this.sources = sources.map(s => ({...s, box: {x: s.area.x * tile, y: (s.area.y + s.area.height) * tile,
+                w: s.area.width * tile, h: s.area.height * tile / 2}}));
+            this.byId = new Map(this.surfaces.map(s => [s.area.id, s]));
+            this.waists = new WeakMap();
+            this.actors = new Map();
+            this.stoneImpacts = new Map();
+            this.marks = [];
+        }
+        standingWaist(sprite, groundOffset) {
+            if (!sprite?.image || !sprite.animationData?.idle_down) return 10;
+            if (this.waists.has(sprite)) return this.waists.get(sprite);
+            let drop = 10;
+            try {
+                const canvas = this.measureCanvas ||= new OffscreenCanvas(1,1);
+                drop = root.WaterSurfaces.standingWaist(canvas, sprite, groundOffset);
+            } catch (_) { /* A cross-origin sheet can still render with the standard Looper waist. */ }
+            this.waists.set(sprite, drop);
+            return drop;
+        }
+        prepare(view, sprites) {
+            const bob = !view.reducedMotion && Math.sin(view.healthTime / 290) > .4 ? 1 : 0;
+            for (const actor of view.entityData) if (actor.immersion !== undefined) {
+                const waist = this.standingWaist(sprites[actor.waterBody], actor.groundOffsetY || 0);
+                if (view.waterEffects?.refraction !== false) actor.submerged = [];
+                immerse(actor, actor.immersion, view.scale, actor.immersion > .75 ? bob : 0, waist, actor.submerged);
+            }
+        }
+        mark(type, x, y, now, dx = 0, dy = 0) {
+            this.marks.push({type, x, y, now, dx, dy});
+            if (this.marks.length > 96) this.marks.shift();
+        }
+        track(actors, now, reduced) {
+            if (reduced) { this.marks.length = 0; this.actors.clear(); return; }
+            const seen = new Set();
+            this.marks = this.marks.filter(m => now >= m.now && now - m.now < 950);
+            for (const actor of actors) {
+                if (actor.waterActor == null) continue;
+                // A sprite with its own painted waterline still leaves a wake.
+                const id = actor.waterActor, x = actor.waterX, y = actor.waterY, wet = actor.waterArea != null;
+                seen.add(id);
+                const last = this.actors.get(id), dx = x - (last?.x ?? x), dy = y - (last?.y ?? y);
+                const distance = Math.hypot(dx, dy);
+                const next = {x, y, wet, now, travel: 0, lastMark: now};
+                if (last && now >= last.now && now - last.now < 250 && distance <= 24) {
+                    next.lastMark = last.lastMark;
+                    if (wet !== last.wet) {
+                        // Point the crest into the water on entry and exit, leaving the ring at contact.
+                        const direction = distance ? (wet ? 1 : -1) / distance : 0;
+                        this.mark('splash', wet ? x : last.x, wet ? y : last.y, now, dx * direction, dy * direction);
+                        next.lastMark = now;
+                    } else if (wet && distance > 0) {
+                        next.travel = last.travel + distance;
+                        if (next.travel >= 7) {
+                            this.mark('wake', x, y, now, dx / distance, dy / distance);
+                            next.travel %= 7;
+                            next.lastMark = now;
+                        }
+                    } else if (wet && now - last.lastMark > 1550) {
+                        this.mark('idle', x, y, now);
+                        next.lastMark = now;
+                    } else next.travel = last.travel;
+                }
+                this.actors.set(id, next);
+            }
+            for (const id of this.actors.keys()) if (!seen.has(id)) this.actors.delete(id);
+        }
+        stone(arcs, now, reduced, id = 'local') {
+            if (!arcs?.length) return;
+            let progress = this.stoneImpacts.get(id);
+            if (progress?.start !== arcs[0].start) {
+                progress = {start: arcs[0].start, impacts: 0};
+                this.stoneImpacts.set(id, progress);
+            }
+            // Advance by timestamps so even a skipped render frame emits each impact just once.
+            while (progress.impacts < arcs.length && arcs[progress.impacts].end <= now) {
+                const {endX, endY, end} = arcs[progress.impacts++];
+                if (!reduced && now - end < 950) this.mark('splash', endX, endY, end);
+            }
+            const arc = arcs[progress.impacts];
+            if (!arc || now < arc.start) return;
+            const p = (now - arc.start) / (arc.end - arc.start);
+            return {x: Math.round(arc.x + (arc.endX - arc.x) * p), y: Math.round(arc.y + (arc.endY - arc.y) * p),
+                height: reduced ? 0 : Math.round(arc.height * 4 * p * (1 - p))};
+        }
+        ground(ctx, view, sheet, drawPart) {
+            const screen = {x: Math.round(view.cameraX), y: Math.round(view.cameraY), w: ctx.canvas.width, h: ctx.canvas.height};
+            const visible = this.surfaces.filter(surface => overlaps(screen, surface.box));
+            if (!visible.length) { this.actors.clear(); this.marks.length = 0; return; }
+            const now = view.healthTime, tick = view.reducedMotion ? 0 : Math.floor(now / 125);
+            const options = view.waterEffects || {};
+            this.track(options.wakes === false ? [] : view.entityData, now, view.reducedMotion);
+            const stones = view.stones || [];
+            const activeStones = new Set(stones.map(([id]) => id));
+            for (const id of this.stoneImpacts.keys()) if (!activeStones.has(id)) this.stoneImpacts.delete(id);
+            const flyingStones = stones.map(([id, arcs]) => this.stone(arcs, now, view.reducedMotion, id));
+
+            ctx.save();
+            ctx.translate(-screen.x, -screen.y);
+            for (const surface of visible) {
+                const {area, box, holes, shelves} = surface;
+                const path = visiblePath(surface, screen);
+                if (!path) continue;
+                const ocean = area.kind === 'ocean' && (this.ocean ||= new root.Ocean());
+                // Atlases without matching shore art keep their original animated
+                // ocean beneath the fish, caustics and reflections.
+                const coast = ocean && options.tide !== false && area.edges?.length > 0;
+                ctx.save();
+                ctx.clip(coast ? ocean.withEdges(surface, path) : path);
+                for (const hole of holes) ctx.clip(hole, 'evenodd');
+                if (area.paint) {
+                    ctx.fillStyle = '#4e7869'; ctx.fill(path);
+                    ctx.fillStyle = '#78af9d'; ctx.fill(shelves[0]);
+                    ctx.fillStyle = '#67a8ac'; ctx.fill(shelves[1]);
+                    ctx.fillStyle = '#4f94ab'; ctx.fill(shelves[2]);
+                    // Broken sky bands give the pool depth, with the darkest water under the far bank.
+                    ctx.save(); ctx.clip(shelves[1]);
+                    const bandLeft = Math.max(box.x, Math.floor(screen.x / 4) * 4), bandRight = Math.min(box.x + box.w, screen.x + screen.w);
+                    for (let x = bandLeft; x < bandRight; x += 4) {
+                        const d = Math.round(2 * Math.sin(x / 13) + Math.sin(x / 6));
+                        ctx.fillStyle = '#43869e'; ctx.fillRect(x, box.y, 4, Math.round(box.h * .51) + d);
+                        ctx.fillStyle = '#3d7d95'; ctx.fillRect(x, box.y, 4, Math.round(box.h * .23) + d);
+                    }
+                    ctx.restore();
+                }
+                if (ocean) ocean.draw(ctx, surface, screen, view, this.marks, coast);
+                if (options.reflections !== false) this.drawScenery(ctx, box, screen, sheet, tick, area.kind === 'stream');
+                for (const actor of view.entityData) {
+                    if (!(actor.waterMirror && options.reflections !== false) && !actor.submerged?.length) continue;
+                    const silhouette = {x: actor.waterX - actorMirror.width/2, y: actor.waterY, w: actorMirror.width, h: actorMirror.height};
+                    if (overlaps(silhouette, box)) this.drawMirror(ctx, actor, view.scale, tick, drawPart, options.reflections !== false);
+                }
+                this.surfaceDetails(ctx, area, box, screen, tick);
+                if (options.refraction !== false) this.ripples(ctx, screen, area, now);
+                for (const mark of this.marks) {
+                    if (options.wakes !== false || mark.type === 'splash') this.drawMark(ctx, mark, area, now);
+                }
+                if (coast) ocean.drawEdges(ctx, area.edges, screen, sheet, this.columns, view);
+                ctx.restore();
+            }
+            for (const stone of flyingStones) {
+                if (!stone) continue;
+                const {x, y, height} = stone;
+                ctx.fillStyle = '#15396999'; ctx.fillRect(x - 2, y, 5, 1);
+                ctx.fillStyle = '#283248'; ctx.fillRect(x - 2, y - height - 2, 5, 3);
+                ctx.fillStyle = '#f9f4d0'; ctx.fillRect(x - 1, y - height - 2, 3, 1);
+            }
+            ctx.restore();
+        }
+        // Refract the scene under the moving front, including other ripples. Take
+        // a small, bounded copy per impact, never a full viewport or CPU readback.
+        ripples(ctx, screen, area, now) {
+            let count = 0;
+            for (let i = this.marks.length - 1; i >= 0 && count < 6; i--) {
+                const m = this.marks[i];
+                if (m.type !== 'splash' || shore(area, m.x, m.y) < -1) continue;
+                const p = (now - m.now) / 950;
+                const r = Math.round(4 + 30 * p), cx = Math.round(m.x), cy = Math.round(m.y);
+                if (cx + r < screen.x || cy + r < screen.y || cx - r >= screen.x + screen.w || cy - r >= screen.y + screen.h) continue;
+                count++;
+                const patch = this.patch ||= new OffscreenCanvas(80, 48);
+                const ink = patch.getContext('2d');
+                ink.clearRect(0, 0, 80, 48);
+                ink.drawImage(ctx.canvas, cx - screen.x - 40, cy - screen.y - 24, 80, 48, 0, 0, 80, 48);
+                // Keep the distortion beside its source. Cross the world canvas
+                // boundary once per ring, even if the two canvases use different backends.
+                const ring = this.ring ||= new OffscreenCanvas(80, 48);
+                const ripple = ring.getContext('2d');
+                ripple.clearRect(0, 0, 80, 48);
+                ripple.globalAlpha = 1 - p;
+                for (let y = -Math.floor(r / 2); y <= r / 2; y++) {
+                    const edge = Math.round(Math.sqrt(r * r - 4 * y * y));
+                    const w = Math.min(r, 4 + Math.round(10 / (edge + 1)));
+                    for (const side of [-1, 1]) {
+                        const x = side * edge - Math.floor(w / 2);
+                        ripple.drawImage(patch, 40 + x - side * 2, 24 + y - Math.sign(y), w, 1, 40 + x, 24 + y, w, 1);
+                        ripple.fillStyle = y < 0 ? '#99fffb99' : '#13589080';
+                        ripple.fillRect(40 + edge * side, 24 + y, 2, 1);
+                    }
+                }
+                ctx.drawImage(ring, cx - 40, cy - 24);
+            }
+        }
+        drawScenery(ctx, box, screen, sheet, tick, flowing) {
+            if (this.sheet !== sheet) {
+                for (const s of this.sources) s.image = null;
+                this.sheet = sheet;
+            }
+            for (const source of this.sources) {
+                if (!overlaps(screen, source.box) || !overlaps(box, source.box)) continue;
+                const {x, y, w, h} = source.box;
+                const image = source.image ||= reflectionBitmap(source, sheet, this.columns);
+                for (let row = 0; row < h; row += 2) {
+                    const disturbed = this.marks.some(m => m.type !== 'idle' && Math.abs(m.y - y - row) < 6 && m.x >= x - 5 && m.x < x + w + 5);
+                    const offset = row < 3 ? 0 : Math.round(Math.sin(row * .31 + tick * .24) * (disturbed || flowing ? 2 : 1));
+                    ctx.globalAlpha = .78 - .40 * row / h;
+                    const band = row > 6 && (row / 2 + (flowing ? 1 : 0)) % 5 === 0 ? 1 : 2;
+                    ctx.drawImage(image, 0, row, w, band, x + offset, y + row, w, band);
+                }
+            }
+            ctx.globalAlpha = 1;
+        }
+        drawMirror(ctx, actor, scale, tick, drawPart, reflect = true) {
+            const depth = actor.immersion ?? 0;
+            const opacity = actorOpacity(actor) * (.34 - .18 * depth);
+            if (opacity === 0) return;
+            const canvas = this.actorMirror ||= new OffscreenCanvas(64, 84), ink = canvas.getContext('2d', {willReadFrequently: true});
+            ink.clearRect(0, 0, 64, 84);
+            ink.save();
+            ink.imageSmoothingEnabled = false;
+            ink.translate(32 + actor.translateX / scale - actor.waterX, 60 + actor.translateY / scale - actor.waterY);
+            ink.scale((actor.scaleX || 1) / scale, (actor.scaleY || 1) / scale);
+            for (const part of actor.submerged || actor.drawData) {
+                if (!part.renderAbove && part.spriteName !== 'shadow16') drawPart(ink, actor, part, scale);
+            }
+            ink.restore();
+            ink.globalCompositeOperation = 'source-atop';
+            ink.fillStyle = 'rgba(53,99,122,.55)';
+            ink.fillRect(0, 0, 64, 84);
+            ink.globalCompositeOperation = 'source-over';
+            const x = Math.round(actor.waterX) - 32, y = Math.round(actor.waterY);
+            // Close to the surface, only the nearest few pixels show through the swimmer's ripples.
+            const length = reflect ? Math.round(actorMirror.height * (1 - .65 * depth)) : 0;
+            for (let row = 0; row < length; row++) {
+                if (row > 5 && row % 4 === 1) continue;
+                ctx.globalAlpha = opacity * (1 - row / length);
+                const shift = row < 2 ? 0 : Math.round(Math.sin(row * .55 + tick * .28));
+                ctx.drawImage(canvas, 0, 58 - row * 2, 64, 2, x + shift, y + row, 64, 1);
+            }
+            if (actor.submerged?.length) for (let row = 0; row < 12; row++) {
+                ctx.globalAlpha = actorOpacity(actor) * (.58 - row * .045);
+                const drift = Math.round(Math.sin(row * .72 + tick * .6) * (1 + row * .12));
+                ctx.drawImage(canvas, 0, 60 + row, 64, 1, x + drift, y + row, 64, 1);
+            }
+            ctx.globalAlpha = 1;
+        }
+        surfaceDetails(ctx, area, box, screen, tick) {
+            const flow = currents[area.flow] || [0, 0], stream = area.kind === 'stream';
+            const cell = 26, phase = stream ? tick % cell : 0;
+            const left = Math.max(box.x, screen.x), top = Math.max(box.y, screen.y);
+            const right = Math.min(box.x + box.w, screen.x + screen.w), bottom = Math.min(box.y + box.h, screen.y + screen.h);
+            for (let gy = Math.floor(top / cell) - 1; gy <= bottom / cell + 1; gy++) {
+                for (let gx = Math.floor(left / cell) - 1; gx <= right / cell + 1; gx++) {
+                    // Advect a stable world-space lattice in the current, including across cell boundaries.
+                    const cycle = stream ? Math.floor(tick / cell) : 0;
+                    const seed = grain(gx - cycle * flow[0], gy - cycle * flow[1]);
+                    const x = gx * cell + seed % 23 + flow[0] * phase, y = gy * cell + (seed >>> 8) % 23 + flow[1] * phase;
+                    if (x < left - 5 || x > right || y < top - 3 || y > bottom) continue;
+                    if (area.paint && !stream) {
+                        const edge = shore(area, x + .5, y + .5);
+                        if (edge > 1 && edge < 8) {
+                            ctx.fillStyle = '#4e8c90'; ctx.fillRect(x, y, 4, 2);
+                            ctx.fillStyle = '#83b4aa'; ctx.fillRect(x + 1, y, 2, 1);
+                            ctx.fillStyle = '#76aaa2'; ctx.fillRect(x + 5, y - 2, 2, 1);
+                        }
+                    }
+                    const light = wrap(tick + seed % 57, 24);
+                    if (stream && seed % 7 === 0) {
+                        ctx.fillStyle = '#bfc277'; ctx.fillRect(x, y, 3, 1);
+                        ctx.fillStyle = '#819653'; ctx.fillRect(x + 1, y - 1, 2, 1);
+                    } else if (light < 8 || stream) {
+                        ctx.fillStyle = stream ? 'rgba(187,229,216,.61)' : 'rgba(190,230,210,.58)';
+                        ctx.fillRect(x, y, flow[1] ? 1 : 3 + (light < 4 ? 2 : 0), flow[1] ? 3 : 1);
+                        if (light < 3) ctx.fillRect(x + 2, y + 1, 1, 1);
+                    }
+                }
+            }
+        }
+        drawMark(ctx, mark, area, now) {
+            if (shore(area, mark.x, mark.y) < -1) return;
+            const p = (now - mark.now) / 950, flow = currents[area.flow] || [0, 0];
+            const x = Math.round(mark.x + flow[0] * p * 5), y = Math.round(mark.y + flow[1] * p * 5);
+            if (mark.type === 'splash' && now - mark.now < frameMs * foam.length) {
+                const frame = Math.floor((now - mark.now) / frameMs);
+                const reach = Math.min(7, 2 + frame * 2);
+                ctx.drawImage(splashSheet ||= bakeSplash(), frame * frameWidth, 0, frameWidth, frameHeight,
+                    x + Math.round(mark.dx * reach) - frameWidth / 2, y + Math.round(mark.dy * reach) - frameHeight + 2,
+                    frameWidth, frameHeight);
+            }
+            ctx.fillStyle = 'rgba(211,240,222,' + ((1 - p) * .8) + ')';
+            if (mark.type === 'wake') {
+                for (const side of [-1, 1]) for (let i = 1; i < 5; i++) {
+                    const back = i + p * 3, spread = side * (i + 2 + 4 * p);
+                    ctx.fillRect(x + Math.round(-mark.dx * back - mark.dy * spread),
+                        y + Math.round(-mark.dy * back + mark.dx * spread * .65), 2, 1);
+                }
+            } else {
+                const radius = (mark.type === 'splash' ? 4 : 2) + Math.round(p * (mark.type === 'splash' ? 11 : 7));
+                for (let i = 0; i < 24; i++) {
+                    if ((i + radius) % 7 < 2) continue;
+                    const angle = i * Math.PI / 12;
+                    ctx.fillRect(x + Math.round(Math.cos(angle) * radius), y + Math.round(Math.sin(angle) * radius * .47), 2, 1);
+                }
+            }
+        }
+        contact(ctx, actor, view) {
+            const x = Math.round(actor.waterX), y = Math.round(actor.waterY);
+            ctx.save();
+            ctx.scale(view.scale, view.scale);
+            ctx.translate(-Math.round(view.cameraX), -Math.round(view.cameraY));
+            const surface = this.byId.get(actor.waterArea);
+            if (surface && actor.immersion < .55) {
+                ctx.clip(surface.clip?.path || surface.path);
+                for (const hole of surface.holes) ctx.clip(hole, 'evenodd');
+            }
+            ctx.globalAlpha = actorOpacity(actor) * Math.min(1, actor.immersion * 3);
+            ctx.fillStyle = '#427f8d'; ctx.fillRect(x - 5, y, 10, 1);
+            ctx.fillStyle = '#c0e4d6'; ctx.fillRect(x - 4, y, 3, 1); ctx.fillRect(x + 2, y, 3, 1);
+            ctx.fillRect(x - 6, y - 1, 2, 1); ctx.fillRect(x + 5, y - 1, 2, 1);
+            ctx.restore();
+        }
+    }
+    root.WaterPainter = Painter;
+}(self));

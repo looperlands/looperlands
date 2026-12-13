@@ -21,12 +21,33 @@ define([], function () {
     class DailyPlayCelebration {
         constructor(app) {
             this.app = app;
+            this.pendingRecords = [];
             this.root = node('aside', 'daily-play-reward');
             this.root.hidden = true;
             this.root.setAttribute('role', 'status');
             this.root.setAttribute('aria-live', 'polite');
             this.root.setAttribute('aria-atomic', 'true');
             document.body.append(this.root);
+        }
+        announcePinballRecord(table, points, target) {
+            const content = node('div', 'dr-content');
+            content.append(node('h3', 'dr-title', 'New world record!'), node('strong', 'dr-points', '+' + points + ' daily points'),
+                node('p', 'dr-detail', table));
+            if (target) {
+                target.replaceChildren(content);
+                return;
+            }
+            // Restarting or leaving the cabinet can overtake the settlement request.
+            this.pendingRecords.push({session: this.app.game.sessionId, wallet: this.app.storage.walletId, content});
+        }
+        considerPinballRecord(boardOpen) {
+            if (!this.pendingRecords.length) return;
+            this.pendingRecords = this.pendingRecords.filter(record => record.session === this.app.game.sessionId &&
+                record.wallet === this.app.storage.walletId);
+            if (!this.pendingRecords.length || this.app.game.minigameLoaded || document.querySelector('dialog[open]') || !this.ready(boardOpen)) return;
+            this.root.replaceChildren(this.pendingRecords.shift().content);
+            this.root.hidden = false;
+            this.timer = setTimeout(() => this.hide(), 5000);
         }
         ready(boardOpen) {
             const wallet = this.app.storage?.walletId?.toLowerCase().split(':')[0];
@@ -101,7 +122,7 @@ define([], function () {
             this.timer = setTimeout(() => this.hide(), objective ? 5000 : 4200);
         }
         hide() {clearTimeout(this.timer); this.root.hidden = true;}
-        destroy() {this.hide(); this.root.remove();}
+        destroy() {this.pendingRecords = []; this.hide(); this.root.remove();}
     }
     return DailyPlayCelebration;
 });

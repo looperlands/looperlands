@@ -1,7 +1,7 @@
 (() => {
     'use strict';
     const guides = ['mapmaker-toolbox', 'mapmaker-sessions', 'mapmaker-building', 'mapmaker-quest-builder', 'mapmaker-mobs', 'mapmaker-npcs', 'mapmaker-live-assets', 'mapmaker-tile-actions', 'mapmaker-routes', 'mapmaker-connections', 'mapmaker-events', 'mapmaker-dialogues', 'mapmaker-atmosphere', 'mapmaker-sequences', 'mapmaker-lighting', 'mapmaker-audio', 'mapmaker-encounters', 'mapmaker-fishing', 'mapmaker-zones', 'mapmaker-validator', 'mapmaker-inspector', 'mapmaker-area-editor', 'mapmaker-items', 'mapmaker-doors', 'mapmaker-production'];
-    guides.push('mapmaker-temporary-content', 'mapmaker-fx');
+    guides.push('mapmaker-temporary-content', 'mapmaker-fx', 'mapmaker-visuals');
     const content = document.getElementById('guide-content');
     let active, loadingSlug, sequence = 0;
     function inline(parent, text) {
@@ -24,6 +24,28 @@
         }
         parent.append(document.createTextNode(text.slice(position)));
     }
+    function guideMedia(line) {
+        const match = /^(!?)\[([^\]]+)\]\((?:images\/)?([a-z0-9-]+\.(?:png|mp4))\)$/.exec(line.trim());
+        if (!match) return;
+        const [, image, label, file] = match;
+        if (image ? !file.endsWith('.png') : !file.endsWith('.mp4')) return;
+        const figure = document.createElement('figure');
+        figure.className = 'guide-media';
+        const media = document.createElement(image ? 'img' : 'video');
+        media.src = './guide-media/' + file;
+        if (image) {media.alt = label; media.loading = 'lazy'; media.decoding = 'async';}
+        else {
+            media.controls = true; media.preload = 'none'; media.playsInline = true;
+            media.setAttribute('aria-label', label);
+            const fallback = document.createElement('a');
+            fallback.href = media.src; fallback.textContent = 'Open video';
+            media.append(fallback);
+        }
+        const caption = document.createElement('figcaption');
+        caption.textContent = label;
+        figure.append(media, caption);
+        return figure;
+    }
     function markdown(source) {
         const fragment = document.createDocumentFragment(), lines = source.replace(/\r/g, '').split('\n');
         let paragraph = [], list, fence, code = [];
@@ -36,6 +58,8 @@
                 continue;
             }
             if (fence) {code.push(line); continue;}
+            const media = guideMedia(line);
+            if (media) {flush(); fragment.append(media); continue;}
             const heading = /^(#{1,3})\s+(.+)$/.exec(line), item = /^\s*(?:([-*])|\d+\.)\s+(.+)$/.exec(line);
             if (heading) {flush(); const element = document.createElement('h' + Math.min(4, heading[1].length + 1)); inline(element, heading[2]); fragment.append(element);}
             else if (item) {

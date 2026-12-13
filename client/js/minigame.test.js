@@ -82,6 +82,17 @@ function fixture() {
     return {context, $: select, window, event: () => lastEvent};
 }
 
+test.each(['pinball.dragonforge', 'pinball.lunaria-orbit', 'pinball.nexus-undertow'])('%s opens its own arcade overlay', async boardId => {
+    const f = fixture();
+    const app = {openPinball: jest.fn()};
+    const options = {onClose: jest.fn()};
+    f.$('#body').append('<div id="minigameprompt" class="active"></div>');
+    await f.context.loadMinigame(boardId, app, options);
+    expect(app.openPinball).toHaveBeenCalledWith(boardId, options);
+    expect(f.$('#minigameprompt').hasClass('active')).toBe(false);
+    expect(f.$('#minigame').length).toBe(0);
+});
+
 test.each(['native', 'synthetic'])('%s casino close preserves the session and runs existing callbacks', async mode => {
     const f = fixture();
     await f.context.setupMinigamePlatform();

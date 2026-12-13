@@ -1,11 +1,19 @@
 define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animation', 'sprite', 'tile',
         'warrior', 'gameclient', 'audio', 'updater', 'transition', 'combatfeedback', 'toolimpactfeedback',
         'item', 'mob', 'npc', 'player', 'character', 'chest', 'mobs', 'exceptions', 'fieldeffect', 'config', 'float', 'projectile', 'tileactions',
-        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', '../../shared/js/gametypes', '../../shared/js/altnames'],
+        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'taiko-band', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', 'cabinet-audio', 'bowling-spectator', '../../shared/js/tilevisibility', 'skipping-stone', 'midway', '../../shared/js/gametypes', '../../shared/js/altnames'],
 
     function (FootstepFeedback, InfoManager, BubbleManager, Renderer, Mapx, Animation, Sprite, AnimatedTile,
               Warrior, GameClient, AudioManager, Updater, Transition, CombatFeedback, ToolImpactFeedback,
-              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer) {
+              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, TaikoBand, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, BowlingSpectator, TileVisibility, SkippingStone, Midway) {
+        const mainFish = [
+            'pennyfin', 'lilyperch', 'millpondkoi', 'bottlefin',
+            'brookdarter', 'copperbarbel', 'glasspike',
+            'sunskipjack', 'coralbream', 'stormray', 'lanterneel', 'tidecrown',
+            'emberguppy', 'obsidiankoi', 'cinderpuffer', 'magmamanta', 'calderawyrm'
+        ];
+        const vendingMachineLakes = new Set(['m88nDreamPond3', 'mrmchipmachine', 'mrmsodamachine']);
+
         var Game = Class.extend({
             init: function (app) {
                 this.app = app;
@@ -17,10 +25,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.playerPositionReady = false;
                 this.worldAmbience = new WorldAmbience();
                 this.worldFx = new WorldFx(this);
+                this.stoneSkipping = new SkippingStone.StoneSkipping(this);
                 this.pixelFx = new PixelFx(this);
                 this.combatPrototype = new CombatPrototype(this);
                 this.footstepFeedback = new FootstepFeedback(this);
-                this.scriptedSequence = new SequencePlayer(this);
+                this.scriptedSequence = new SequencePlayer(this, active => app.questCelebration?.setPaused(active));
 
                 this.renderer = null;
                 this.updater = null;
@@ -160,11 +169,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     "oafish21", "oafish22", "oafish23", "oafish24", "oafish25", "oafish26", "oafish27", "oafish28", "oafish29", "oafish30",
                     "oafish31", "oafish32", "oafish33", "oafish34", "oafish35", "oafish36",
                     //m88n Fishing
-                    "m88ndreamduckyy", "m88ndreamduckyg", "m88ndreamduckyb", "m88ndreamduckyp", "m88ndreamduckyr", "m88ndreamcandyy", "m88ndreamcandyg", "m88ndreamcandyb", "m88ndreamcandyp", "m88ndreamcandyr", "m88ndreamgumbally", "m88ndreamgumballg", "m88ndreamgumballb", "m88ndreamgumballp", "m88ndreamgumballa", "m88ndreamgumballr", "m88ngmeshare", "m88nfreewhiskey", "m88ndiamondhand", "m88ngoldenbanana", "m88nshorts",
+                    "m88ndreamduckyy", "m88ndreamduckyg", "m88ndreamduckyb", "m88ndreamduckyp", "m88ndreamduckyr", "m88ndreamcandya","m88ndreamcandyy", "m88ndreamcandyg", "m88ndreamcandyb", "m88ndreamcandyp", "m88ndreamcandyr", "m88ndreamgumbally", "m88ndreamgumballg", "m88ndreamgumballb", "m88ndreamgumballp", "m88ndreamgumballa", "m88ndreamgumballr", "m88ngmeshare", "m88nfreewhiskey", "m88ndiamondhand", "m88ngoldenbanana", "m88nshorts",
                     "m88nseafrog", "m88nseahorse", "m88nseaurchin", "m88nstarfish", "m88nseaweed", "m88nspirula", "m88nshrimp", "m88nsilvereel", "m88npinkfantasia", "m88npiranha", "m88nscallop", "m88nsaltwatersnail", "m88nseaspider", "m88noctopus", "m88npufferfish", "m88nseacucumber", "m88ntigerfish", "m88nguppy", "m88nkoifish", "m88nturtle", "m88nsanddollar", "m88njellyfish", "m88nlionfish",
                     "m88nsundial", "m88ntuna", "m88ncharfish", "m88ncrab", "m88ncowfish", "m88nlampreyeel", "m88nbluelobster", "m88nparrotfish", "m88nconch", "m88ndumbooctopus", "m88nbettafish", "m88nsquid", "m88nnautilus", "m88nwolffish", "m88nblobfish", "m88nclownfish", "m88noyster", "m88npearl", "m88naxolotl", "m88nbutterflyfish", "m88ncoral", "m88nseaangel", "m88nanglerfish", "m88nbluetang",
-                    "m88nclam", "m88npompano", "m88nmackerel", "m88noceanbass", "m88nnightmareduckyb", "m88nnightmareduckyv", "m88nnightmareduckyg", "m88nnightmareduckyr", "m88n24kancientscroll", "m88n24kapestatuette", "m88n24kcigarcutter", "m88n24kcrown", "m88n24knecklace", "m88n24kwarriorhelmet",
-                    "m88nalien1", "m88nalien2", "m88nalien3", "m88nalien4", "m88nalien5", "m88nalien6", "m88nalien7", "m88nalien8", "m88nalien9", "m88nalien10", "m88nmoon1", "m88nmoon2", "m88nmoon3", "m88nmoon4", "m88nmoon5", "m88nmoon6", "m88nmoon7", "m88nmoon8", "m88nmoon9", "m88nzombiefoot", "m88nzombiehand", "m88nzombieeye", "m88nweirdglass",
+                    "m88nclam", "m88npompano", "m88nmackerel", "m88noceanbass", "m88nnightmareduckyb", "m88nnightmareduckyv", "m88nnightmareduckyg", "m88nnightmareduckyr", "m88nnightmareduckyred", "m88n24kancientscroll", "m88n24kapestatuette", "m88n24kcigarcutter", "m88n24kcrown", "m88n24knecklace", "m88n24kwarriorhelmet",
+                    "m88nalien1", "m88nalien2", "m88nalien3", "m88nalien4", "m88nalien5", "m88nalien6", "m88nalien7", "m88nalien8", "m88nalien9", "m88nalien10", "m88nmoon1", "m88nmoon2", "m88nmoon3", "m88nmoon4", "m88nmoon5", "m88nmoon6", "m88nmoon7", "m88nmoon8", "m88nmoon9", "m88nzombiefoot", "m88nzombiehand", "m88nzombieeye", "m88nweirdglass", "m88ndigitalwatch", "m88ninhaler", "m88nprostheticleg", "m88nreddodgeball", "m88nsock",
                     //m88n NPCs
                     "wenmoon",
                     "kingfroggy",
@@ -236,6 +245,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     "nexanzombie4",
                     "nexanzombie5",
                     "nexanhazmat2",
+                    "m88ngardenfairy",
                     //m88n Mobs
                     "balloondogb",
                     "balloondogy",
@@ -353,6 +363,12 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     "m88npyromoebit",
                     "m88nxemoebit",
                     "m88nskorch",
+                    "m88nbabybearbrown",
+                    "m88nbabydeer",
+                    "m88nmommydeer",
+                    "m88ndaddydeer",
+                    "m88nbrownchicken",
+                    "m88ngraychicken",
                     //m88n's Mob Nexans
                     "nexan1",
                     "nexan2",
@@ -6318,7 +6334,25 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             loadMap: function (mapId, preparedMap) {
                 var self = this;
+                this.penguinCrossing?.close({rearm: false});
                 this.arcadeSession?.close({resumeMusic: false, rearm: false});
+                if (this.turtleSurfer) window.LooperHighscores.close('turtlesurfer.precision');
+                this.piano?.destroy();
+                this.piano = null;
+                this.band?.destroy();
+                this.band = null;
+                this.pinballRoomAudio?.close();
+                this.pinballRoomAudio = null;
+                this.midway?.destroy();
+                this.midway = null;
+                this.turtleSurfer = null;
+                this.beachWaves?.close();
+                this.beachWaves = null;
+                this.renderer.setExtensionData?.('turtle-surfer', null);
+                this.bowlingSpectator = null;
+                this.renderer.setExtensionData?.('bowling-spectator', null);
+                this.renderer.setExtensionData?.('darts', null);
+                this.dartsBoard = null;
                 this.mapId = mapId;
                 this.tileStageRevisions = {};
                 this.combatFeedback.clear();
@@ -6339,6 +6373,26 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                 map.ready(function () {
                     if (self.map !== map) return;
+                    const lane = Object.values(map.triggers || {}).find(t => t.minigame === 'bowling');
+                    if (lane?.promptAnchor) {
+                        self.bowlingSpectator = {anchor: lane.promptAnchor, scene: map.getCurrentScene({gridX: lane.x, gridY: lane.y})};
+                        self.renderer.registerExtension('bowling-spectator-worker.js');
+                    }
+                    const piano = Object.values(map.triggers || {}).find(t => t.minigame === 'piano');
+                    if (piano) self.piano = new NexusPiano(self, piano);
+                    if (mapId === TaikoBand.mapId) self.band = new TaikoBand(self);
+                    if (mapId === 'duckville') {
+                        self.pinballRoomAudio = new PinballRoomAudio(self);
+                        self.midway = new Midway(self);
+                    }
+                    const berth = Object.values(map.triggers || {}).find(t => t.minigame === 'turtlesurfer');
+                    if (berth) self.turtleSurfer = new TurtleSurfer(self, berth);
+                    const board = Object.values(map.triggers || {}).find(t => t.minigame === 'darts');
+                    if (board) {
+                        self.dartsBoard = {anchor: board.promptAnchor, line: board.y + board.height - 1, marks: []};
+                        self.renderer.registerExtension('darts-worker.js');
+                        self.renderer.setExtensionData('darts', self.dartsBoard);
+                    }
                     console.log("Map loaded.");
                     var tilesetIndex = self.renderer.upscaledRendering ? 0 : self.renderer.scale - 1;
                     self.renderer.setTileset(map.tilesets[tilesetIndex]);
@@ -6355,8 +6409,61 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 return this.mapTransition.start(destination);
             },
 
+            async travelThroughLocalDoor(dest) {
+                const player = this.player, map = this.map;
+                const {gridX, gridY} = player;
+                this.keyboardHandler?.handleBlur();
+                this.touchListener?.reset();
+                player.cancelPath();
+                await this.app.setMapTransition(true, '');
+                try {
+                    // The source socket stays live. A death or server correction
+                    // during the cover takes precedence over the pending door.
+                    if (this.disconnected || player.isDead || this.player !== player || this.map !== map ||
+                        player.gridX !== gridX || player.gridY !== gridY) return;
+
+                    this.unregisterEntityPosition(player);
+                    player.setGridPosition(dest.x, dest.y);
+                    player.nextGridX = dest.x;
+                    player.nextGridY = dest.y;
+                    this.registerEntityPosition(player);
+                    this.handleScene(player);
+                    player.turnTo(dest.orientation);
+                    this.client.sendTeleport(dest.x, dest.y);
+
+                    if (this.renderer.mobile && dest.cameraX && dest.cameraY) {
+                        this.camera.setGridPosition(dest.cameraX, dest.cameraY);
+                        this.resetZone();
+                    } else if (dest.portal) {
+                        this.assignBubbleTo(player);
+                    } else {
+                        if (this.canUseCenteredCamera()) this.focusPlayer();
+                        else this.camera.focusEntity(player);
+                        this.resetZone();
+                    }
+                    player.forEachAttacker(attacker => {
+                        attacker.disengage();
+                        attacker.idle();
+                    });
+                    this.updatePlateauMode();
+                    if (this.renderer.mobile || this.renderer.tablet) this.renderer.clearScreen(this.renderer.context);
+                    if (dest.portal) this.audioManager.playSound('teleport');
+                    this.audioManager.updateMusic();
+                    player.checkAreaExit();
+                    const trigger = map.getCurrentTrigger(player);
+                    if (trigger) this.handleTrigger(trigger, player);
+                    await this.renderer.whenNextFrameDrawn();
+                } catch (error) {
+                    console.error('[map] Local door transition failed', error);
+                } finally {
+                    await this.app.setMapTransition(false);
+                }
+            },
+
             pauseForMapTransition: function () {
+                this.penguinCrossing?.close({rearm: false});
                 this.cancelAvatarAppearance?.(this.player);
+                if (this.player.isFishing) this.stopFishing();
                 this.app.hideChat();
                 this.started = false;
                 this.isStopped = true;
@@ -6365,6 +6472,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.client.isReloading = true;
                 this.playerPositionReady = false;
                 this.keyboardHandler?.handleBlur();
+                this.movementSpeedLimitSync = null;
                 this.touchListener?.reset();
                 this.player.cancelPath();
                 this.player.movement?.stop();
@@ -6382,6 +6490,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 clearTimeout(this.uniFishTimeout);
                 clearInterval(this.slidingFish);
                 this.app.hideFishing();
+                this.app.fishingCatch?.clear();
+                clearTimeout(this.fishingBarTimeout);
             },
 
             resetForMapTransition: function (map, storage) {
@@ -6432,6 +6542,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.username = storage.data.player.name;
                 this.worldAmbience.clear();
                 this.previewTimeMode = undefined;
+                this.holidayPreviewClock = undefined;
+                this.christmasWeather = undefined;
+                this.snowCover = undefined;
+                this.app.christmasPostcards?.setAvailable(false);
                 this.localWorldTimeOverride = false;
                 WorldScenery.update(this.renderer, null, this);
                 this.audioManager.areas = [];
@@ -6537,6 +6651,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.fish = {};
 
                 const fishGroups = [
+                    mainFish,
                     /* COBS FARM FISH*/
                     ["cobneon", "cobguppy", "cobgoldfish", "coblobster", "cobcatfish", "cobtrout", "cobangelfish", "cobsardine", "cobstingray", "cobwhiting", "cobrosette", "cobparadisefish", "cobfatheadminnow", "cobgrasscarp", "cobgreensunfish", "cobcruciancarp", "cobbluegill", "cobkoi", "cobcan", "cobtrashbag"],
 
@@ -6550,8 +6665,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     ["m88ndreamduckyy", "m88ndreamduckyg", "m88ndreamduckyb", "m88ndreamduckyp", "m88ndreamduckyr", "m88ndreamcandyy", "m88ndreamcandyo", "m88ndreamcandya", "m88ndreamcandyg", "m88ndreamcandyb", "m88ndreamcandyp", "m88ndreamcandyr", "m88ndreamgumbally", "m88ndreamgumballo", "m88ndreamgumballa", "m88ndreamgumballg", "m88ndreamgumballb", "m88ndreamgumballp", "m88ndreamgumballr", "m88ngmeshare", "m88nfreewhiskey",
                         "m88ndiamondhand", "m88ngoldenbanana", "m88nshorts", "m88nseafrog", "m88nseahorse", "m88nseaurchin", "m88nstarfish", "m88nseaweed", "m88nspirula", "m88nshrimp", "m88nsilvereel", "m88npinkfantasia", "m88npiranha", "m88nscallop", "m88nsaltwatersnail", "m88nseaspider", "m88noctopus", "m88npufferfish", "m88nseacucumber", "m88ntigerfish", "m88nguppy", "m88nkoifish", "m88nturtle", "m88nsanddollar", "m88njellyfish", "m88nlionfish",
                         "m88nsundial", "m88ntuna", "m88ncharfish", "m88ncrab", "m88ncowfish", "m88nlampreyeel", "m88nbluelobster", "m88nparrotfish", "m88nconch", "m88ndumbooctopus", "m88nbettafish", "m88nsquid", "m88nnautilus", "m88nwolffish", "m88nblobfish", "m88nclownfish", "m88noyster", "m88npearl", "m88naxolotl", "m88nbutterflyfish", "m88ncoral", "m88nseaangel", "m88nanglerfish", "m88nbluetang", "m88nclam", "m88npompano", "m88nmackerel", "m88noceanbass",
-                        "m88nnightmareduckyb", "m88nnightmareduckyv", "m88nnightmareduckyg", "m88nnightmareduckyr", "m88n24kancientscroll", "m88n24kapestatuette", "m88n24kcigarcutter", "m88n24kcrown", "m88n24knecklace", "m88n24kwarriorhelmet",
-                        "m88nalien1", "m88nalien2", "m88nalien3", "m88nalien4", "m88nalien5", "m88nalien6", "m88nalien7", "m88nalien8", "m88nalien9", "m88nalien10", "m88nmoon1", "m88nmoon2", "m88nmoon3", "m88nmoon4", "m88nmoon5", "m88nmoon6", "m88nmoon7", "m88nmoon8", "m88nmoon9", "m88nzombiefoot", "m88nzombiehand", "m88nzombieeye", "m88nweirdglass"],
+                        "m88nnightmareduckyb", "m88nnightmareduckyv", "m88nnightmareduckyg", "m88nnightmareduckyr", "m88nnightmareduckyred", "m88n24kancientscroll", "m88n24kapestatuette", "m88n24kcigarcutter", "m88n24kcrown", "m88n24knecklace", "m88n24kwarriorhelmet",
+                        "m88nalien1", "m88nalien2", "m88nalien3", "m88nalien4", "m88nalien5", "m88nalien6", "m88nalien7", "m88nalien8", "m88nalien9", "m88nalien10", "m88nmoon1", "m88nmoon2", "m88nmoon3", "m88nmoon4", "m88nmoon5", "m88nmoon6", "m88nmoon7", "m88nmoon8", "m88nmoon9", "m88nzombiefoot", "m88nzombiehand", "m88nzombieeye", "m88nweirdglass", "m88ndigitalwatch", "m88ninhaler", "m88nprostheticleg", "m88nreddodgeball", "m88nsock"],
 
                     /* MRMlabs FISH*/
                     ["bbqchips", "blackpepperchips", "dillpicklechips", "saltnvinegarchips", "berryblast", "cherrycola", "gingerale", "rootbeer", "valleydew"],
@@ -6580,9 +6695,6 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                 this.indicatorAnimation = new Animation("idle_down", 7, 0, 16, 16);
                 this.indicatorAnimation.setSpeed(120);
-
-                this.floatAnimation = new Animation("idle", 6, 0, 16, 16);
-                this.floatAnimation.setSpeed(240);
             },
 
             initHurtSprites: function () {
@@ -6606,7 +6718,16 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             },
 
             getWorldTime: function () {
-                return WorldTime.previewTime(this.localWorldTimeOverride ? 'cycle' : this.previewTimeMode, (this.serverTime || 0) + performance.now());
+                const preview = this.holidayPreviewClock;
+                if (preview) return WorldTime.previewTime('cycle', 0, preview.hour) + Math.max(0, Date.now() - preview.startedAt);
+                return this.getLiveWorldTime();
+            },
+
+            getLiveWorldTime: function () {
+                const time = (this.serverTime || 0) + performance.now();
+                return this.localWorldTimeOverride
+                    ? WorldTime.previewTime('cycle', time, this.localPreviewHour)
+                    : WorldTime.previewTime(this.previewTimeMode, time);
             },
 
             syncLocalWorldTime: function (time) {
@@ -6617,7 +6738,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             canEnterDoorByTime: function (dest) {
                 if (this.storage?.data?.localAllowAllDoors === true) return true;
-                if (WorldTime.isInRange(this.getWorldTime(), dest.timeRange)) return true;
+                if (WorldTime.isInRange(this.getLiveWorldTime(), dest.timeRange)) return true;
                 this.showNotification(dest.time_message || dest.message || "This entrance is closed at this time of day.");
                 return false;
             },
@@ -6709,7 +6830,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.spritesets[1] = {};
                 this.spritesets[2] = {};
                 for (const entry of Types.mapmakerEntities) if (!this.spriteNames.includes(entry.sprite.id)) this.spriteNames.push(entry.sprite.id);
-                _.map(this.spriteNames, (name) => {
+                _.map(this.spriteNames.concat(mainFish), (name) => {
                     this.loadSprite(name);
                 }, this);
             },
@@ -6765,7 +6886,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     this.hoveringMinigamePrompt = true;
                     this.hoveringTarget = false;
                     this.targetCellVisible = false;
-                } else if ($(`#minigame`).length && $(`#minigame`).hasClass("clickable active")) {
+                } else if (this.arcadeSession || ($(`#minigame`).length && $(`#minigame`).hasClass("clickable active"))) {
                     this.minigameLoaded = true;
                     this.hoveringTarget = false;
                     this.targetCellVisible = false;
@@ -6829,6 +6950,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             removeEntity: function (entity) {
                 if (this.entities[entity.id] === entity) {
+                    if (this.floats?.[entity.id]) this.removeFloat(entity.id);
                     this.cancelAvatarAppearance?.(entity);
                     this.forgetEntityAttacks(entity.id);
                     this.unregisterEntityPosition(entity);
@@ -6888,48 +7010,40 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
             },
 
-            addFloat: function (float) {
-                let self = this;
-                float.despawnTimeout = setTimeout(function () {
-                    self.removeFloat(float.id);
-                }, float.despawnDuration);
-
-                if (this.floats[float.id] === undefined) {
-                    this.floats[float.id] = float;
-                } else {
-                    console.error("This float already exists : " + float.id);
-                }
+            scheduleFloatRemoval: function (float, duration) {
+                clearTimeout(float.despawnTimeout);
+                float.despawnTimeout = setTimeout(() => this.removeFloat(float.id), duration);
             },
 
             castFloat: function (float) {
-                let self = this;
-                let player = this.getEntityById(float.id);
-                if (player) {
-                    let orientationToLake = player.getOrientationTo(float);
-                    if (orientationToLake !== player.orientation) {
-                        player.turnTo(orientationToLake);
-                    }
-                    ;
+                this.removeFloat(float.id);
+                float.isLava = this.map.getBaseLakeName(float.gridX, float.gridY) === 'mainLava';
+                this.floats[float.id] = float;
+                this.scheduleFloatRemoval(float, float.despawnDuration);
 
-                    if (this.camera.isVisible(player)) {
-                        player.animate("atk", 75, 1, function () {
-                            self.audioManager.playSound("watersplash");
-                            player.idle();
-                            self.addFloat(float);
-                        });
+                const caster = this.getEntityById(float.id);
+                if (caster) {
+                    const facing = caster.getOrientationTo(float);
+                    if (facing !== caster.orientation) caster.turnTo(facing);
+                    if (this.camera.isVisible(caster) && !this.app.settings?.getReducedMotion()) {
+                        caster.animate("atk", 75, 1);
                     }
-                } else {
-                    self.addFloat(float);
+                    this.audioManager.playFishingSound('cast', caster);
                 }
+                float.landingTimeout = setTimeout(() => {
+                    // A background tab may resume well after the bobber has landed.
+                    if (Date.now() - float.landAt < 250) {
+                        this.audioManager.playFishingSound(float.isLava ? 'sizzle' : 'land', float);
+                    }
+                }, float.landAt - float.castAt);
             },
 
             removeFloat: function (floatId) {
-                if (floatId in this.floats) {
-                    clearTimeout(this.floats[floatId].despawnTimeout);
-                    delete this.floats[floatId];
-                } else {
-                    console.error("Cannot remove float. Unknown ID : " + floatId);
-                }
+                const float = this.floats[floatId];
+                if (!float) return;
+                clearTimeout(float.landingTimeout);
+                clearTimeout(float.despawnTimeout);
+                delete this.floats[floatId];
             },
 
             initPathingGrid: function () {
@@ -7022,25 +7136,31 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             },
 
             removeFromRenderingGrid: function (entity, x, y) {
-                if (entity && this.renderingGrid[y][x]?.[entity.id] === entity) {
-                    delete this.renderingGrid[y][x][entity.id];
+                const cell = this.renderingGrid[y]?.[x];
+                if (entity && cell?.[entity.id] === entity) {
+                    delete cell[entity.id];
                 }
             },
 
             removeFromEntityGrid: function (entity, x, y) {
-                if (this.entityGrid[y][x][entity.id] === entity) {
-                    delete this.entityGrid[y][x][entity.id];
+                const cell = this.entityGrid[y]?.[x];
+                if (cell?.[entity.id] === entity) {
+                    delete cell[entity.id];
                 }
             },
 
             removeFromItemGrid: function (item, x, y) {
-                if (item && this.itemGrid[y][x][item.id] === item) {
-                    delete this.itemGrid[y][x][item.id];
+                const cell = this.itemGrid[y]?.[x];
+                if (item && cell?.[item.id] === item) {
+                    delete cell[item.id];
                 }
             },
 
             removeFromPathingGrid: function (x, y) {
-                this.pathingGrid[y][x] = 0;
+                const row = this.pathingGrid[y];
+                if (row?.[x] !== undefined) {
+                    row[x] = 0;
+                }
             },
 
             /**
@@ -7203,10 +7323,14 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     // A second FPS gate skips alternate frames on 60 Hz displays.
                     this.updateCursorLogic();
                     this.updater.update();
-                    this.footstepFeedback?.render(this.renderer, this.currentTime);
+                    if (this.movementSpeedLimitSync) this.flushMovementSpeedLimit();
                     this.scriptedSequence?.tick(this.currentTime);
-                    if (this.canUseCenteredCamera() && !this.scriptedSequence?.cameraActive) {
-                        this.renderer.camera.follow(this.player);
+                    this.turtleSurfer?.render();
+                    if (this.arcadeSession?.updateView) this.arcadeSession.updateView(this.currentTime);
+                    else if (this.penguinCrossing?.active) this.penguinCrossing.updateView();
+                    else if (!this.scriptedSequence?.cameraActive) {
+                        const focus = this.band?.stageFocus();
+                        if (focus || this.canUseCenteredCamera()) this.renderer.camera.follow(focus || this.player);
                     }
                     // Cutscenes and camera snaps can reveal tiles while the player is stationary.
                     // Refresh after all camera movement, before any frame is rendered.
@@ -7217,9 +7341,26 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         this.findVisibleTiles();
                     }
                     this.toolImpactFeedback.render(this.renderer, this.currentTime);
+                    const hadMotion = this.worldFx?.motion?.size;
                     this.worldFx?.render?.(this.renderer, this.currentTime);
+                    this.footstepFeedback?.render(this.renderer, this.currentTime);
+                    // A landing or hover can move a bubble after the final movement callback.
+                    if (hadMotion || this.worldFx?.motion?.size) {
+                        this.bubbleManager.forEachBubble(({assignedTo}) => {
+                            if (assignedTo && assignedTo.lift !== this.worldFx.lift(assignedTo.character)) {
+                                this.assignBubbleTo(assignedTo.character, assignedTo.extraYOffset);
+                            }
+                        });
+                    }
+                    this.stoneSkipping?.update(this.currentTime);
                     this.pixelFx?.render(this.renderer);
                     this.pickupFeedback?.render(this.renderer, this.currentTime);
+                    const trigger = this.player?.triggerArea;
+                    if (trigger?.promptAnchor && trigger.id === this.lastMinigameTrigger) {
+                        const prompt = $("#minigameprompt");
+                        if (prompt.hasClass('active')) this.positionMinigamePrompt(prompt, trigger.promptAnchor);
+                    }
+                    this.midway?.update();
                     this.renderer.renderFrame();
                     if (!this.growthWorldReported) {
                         this.growthWorldReported = true;
@@ -7248,6 +7389,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.scriptedSequence?.reset();
                 console.log("Game stopped.");
                 this.isStopped = true;
+                this.movementSpeedLimitSync = null;
                 this.audioManager?.soundscape?.clear();
                 this.combatFeedback.clear();
                 this.toolImpactFeedback.clear();
@@ -7276,7 +7418,16 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
             },
 
+            isSnowCovered: function (x, y) {
+                const {map, snowCover} = this;
+                if (!snowCover || !map?.isLoaded || snowCover.mapId !== map.mapId || map.isOutOfBounds(x, y)) return false;
+                const scene = this.getViewScene();
+                return scene?.weatherExposure !== 'indoor' && scene?.id === snowCover.sceneId &&
+                    snowCover.cells.has(y * map.width + x) && !map.waterSurfaces?.sample(x * 16 + 8, y * 16 + 8);
+            },
+
             getViewScene: function () {
+                if (this.arcadeSession?.scene) return this.arcadeSession.scene;
                 const camera = this.renderer.camera;
                 const target = this.scriptedSequence?.cameraActive ? {
                     gridX: camera.x / this.renderer.tilesize + camera.gridW / 2,
@@ -7286,7 +7437,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             },
 
             findVisibleAnimatedTiles: function (animatedTiles) {
-                let scene = this.scriptedSequence?.cameraActive ? null : this.map.getCurrentScene(this.player);
+                let scene = this.scriptedSequence?.cameraActive ? null : (this.arcadeSession?.scene || this.map.getCurrentScene(this.player));
                 let visibleAnimatedTiles = [];
                 const animatedTilesLength = animatedTiles.length;
                 for (let i = 0; i < animatedTilesLength; i++) {
@@ -7349,6 +7500,46 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     connecting = false; // always in dispatcher mode in the build version
 
                 this.client = new GameClient(this.host, this.port, this.protocol, this.sessionId, this.mapId);
+                this.client.beachState = state => {
+                    self.beachWaves ||= new BeachWaves(self);
+                    self.beachWaves.receive(state);
+                };
+                this.client.cabinetCue = (id, type, level) => CabinetAudio.play(this, id, type, level);
+                this.client.surfState = (id, state) => self.turtleSurfer?.receive(id, state);
+                this.client.minigameRecord = receipt => {
+                    if (!receipt || self.disconnected) return;
+                    const session = self.arcadeSession;
+                    if (receipt.boardId === 'turtlesurfer.precision') {
+                        if (!session || session === self.turtleSurfer) {
+                            window.LooperRecords?.show(receipt, {...receipt,
+                                scope:self.turtleSurfer?.dialog?.open ? self.turtleSurfer.dialog : undefined,
+                                reduced:self.app.settings.getReducedMotion()});
+                        }
+                    } else session?.receiveRecord?.(receipt);
+                };
+                this.client.chessState = state => self.handleChess(state);
+                this.client.bowlingEvent = event => {
+                    if (event.type === 'spectator-roll') {
+                        self.audioManager?.playBowlingSpectator(event);
+                        self.showBowlingSpectator(event);
+                    } else if (event.type === 'spectator-stop') {
+                        self.audioManager?.stopBowlingSpectator();
+                        self.renderer.setExtensionData('bowling-spectator', null);
+                    }
+                    else if (event.type === 'impact') self.audioManager?.playBowlingImpact(event);
+                    else self.arcadeSession?.receiveBowling?.(event);
+                };
+                this.client.dartsState = state => {
+                    if (state.roomSound) return playDartsRoomSound(self, state.roomSound);
+                    if (!state.floor) return self.arcadeSession?.receiveDarts?.(state);
+                    if (!self.dartsBoard) return;
+                    const {impact, ...floor} = state.floor;
+                    if (impact) {
+                        const {x, y} = self.dartsBoard.anchor;
+                        DartsFeedback.show(self.infoManager, DartsFeedback.impact(impact), x * 16 - 8, y * 16 - 12);
+                    }
+                    self.renderer.setExtensionData('darts', {...self.dartsBoard, ...floor, lastThrow: impact?.lastThrow, at: self.currentTime});
+                };
                 this.client.sequencePlayer = this.scriptedSequence;
                 this.client.isRecovering = this.app.clientUpdates?.recovering;
                 if (this.client.isRecovering) this.app.clientUpdates.recoveryStatus('Reconnecting to the game server…');
@@ -7435,7 +7626,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                     // Refresh known entities too: activity may have changed while away.
                     // WHO/SPAWN replies share the existing per-player outgoing batch.
-                    const nearby = list.filter(id => !self.scriptedSequence?.ownsActor(id));
+                    const nearby = list.filter(id => !self.scriptedSequence?.ownsActor(id) && !self.client.holidayPreviewActors?.has(id));
                     if (nearby.length > 0) {
                         self.client.sendWho(nearby);
                     }
@@ -7460,6 +7651,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     self.combatPrototype?.connect(self.client.connection);
                     self.client.pixelFx_callback = packet => self.pixelFx.receive(packet);
                     self.playerPositionReady = true;
+                    self.app.christmasPostcards?.setAvailable(true, self.app.christmasPostcards.seasonal);
+                    if (self.app.settings?.getMovementSpeedLimit) {
+                        self.setMovementSpeedLimit(self.app.settings.getMovementSpeedLimit());
+                    }
                     self.map.preloadNearDoors(x, y);
                     self.player.setMaxHitPoints(hp);
                     self.player.title = title;
@@ -7487,6 +7682,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         self.player.pixelDissolve = {startedAt: self.currentTime, duration: self.app.settings.getReducedMotion() ? 120 : 1000, incoming: true};
                         self.app.hideDeath();
                         self.audioManager.playSound("revive");
+                        if (self.turtleSurfer?.berth.contains(self.player)) {
+                            self.turtleSurfer.backAtDock();
+                            self.handleTrigger(self.turtleSurfer.berth,self.player);
+                        }
                         self.app.initEquipmentIcons();
                         self.renderStatistics();
                         return;
@@ -7535,12 +7734,16 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.player.onCheckAggro(function () {
+                        if (self.player.surfPose || self.piano?.own || self.band?.state.own >= 0) return;
                         self.forEachMob(function (mob) {
+                            if (self.beachWaves?.scenery.has(mob.id)) return;
                             let aggroRange = Math.floor(mob.aggroRange / self.player.stealth);
                             if (mob.isAggressive
                                 && (!mob.isFriendly || mob.breakFriendly(self.player))
                                 && !mob.inCombat
-                                && self.player.isNear(mob, aggroRange)) {
+                                && self.player.isNear(mob, aggroRange)
+                                && TileVisibility.clearTileLine(mob.gridX, mob.gridY, self.player.gridX, self.player.gridY,
+                                    (x, y) => !self.map.isOutOfBounds(x, y) && !self.map.isColliding(x, y))) {
                                 self.player.aggro(mob);
                             }
                         });
@@ -7567,6 +7770,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.player.onStep(function () {
+                        self.beachWaves?.step();
                         self.combatPrototype?.reportPosition();
                         self.map.preloadNearDoors(self.player.gridX, self.player.gridY);
                         if (self.keyboardMovement) self.lootItemAt(self.player.gridX, self.player.gridY);
@@ -7575,7 +7779,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         self.findVisibleTiles();
 
                         if (this.isFishing) {
-                            self.stopFishing(false, false, false);
+                            self.stopFishing();
                         }
 
                         // A click reroute may still be awaiting its path after the last tile.
@@ -7611,13 +7815,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         const standingOnInteraction = self.map.authoringActions?.[self.player.gridX + '.' + self.player.gridY];
 
                         if (nearestEntity && !standingOnInteraction) {
-                            let msg = "Talk";
-                            let entityName = AltNames.getAltNameFromKind(Types.getKindAsString(nearestEntity.kind));
-                            if (entityName) {
-                                msg += " to " + entityName;
-                            }
-
-                            msg = self.getInteractionPrompt(msg);
+                            const entityName = AltNames.getAltNameFromKind(Types.getKindAsString(nearestEntity.kind));
+                            const label = nearestEntity.interactionLabel || (entityName ? "Talk to " + entityName : "Talk");
+                            const msg = self.getInteractionPrompt(label);
 
                             // Destroy the previous 'to talk' bubble if it exists
                             if (self.lastActionBubbleId) self.destroyBubble(self.lastActionBubbleId);
@@ -7651,11 +7851,14 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                                         self.lastActionBubbleId = null;
                                     }
                                 });
+                            } else {
+                                self.showFishingPrompt();
                             }
                         }
                     });
 
                     self.player.onStopPathing(function (x, y) {
+                        self.beachWaves?.step();
                         self.combatPrototype?.reportPosition();
                         if (self.player.hasTarget()) {
                             self.player.lookAtTarget();
@@ -7670,56 +7873,17 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         if (!self.player.hasTarget() && self.map.isDoor(x, y)) {
                             var dest = self.map.getDoorDestination(x, y);
                             var _self = self;
+                            const doorMap = self.map, player = self.player;
 
                             function goInside() {
                                 // Ownership/trigger requests may finish after the opening window ends.
+                                if (self.app.isMapTransitionVisible() || self.map !== doorMap || self.player !== player ||
+                                    player.isDead || self.disconnected || player.gridX !== x || player.gridY !== y) return;
                                 if (!_self.canEnterDoorByTime(dest)) return;
                                 if (dest.map !== undefined) {
                                     _self.travelToMap(dest);
                                 } else {
-                                    _self.player.setGridPosition(dest.x, dest.y);
-                                    _self.player.nextGridX = dest.x;
-                                    _self.player.nextGridY = dest.y;
-                                    _self.handleScene(_self.player);
-
-                                    _self.player.turnTo(dest.orientation);
-                                    _self.client.sendTeleport(dest.x, dest.y);
-
-                                    if (_self.renderer.mobile && dest.cameraX && dest.cameraY) {
-                                        _self.camera.setGridPosition(dest.cameraX, dest.cameraY);
-                                        _self.resetZone();
-                                    } else {
-                                        if (dest.portal) {
-                                            _self.assignBubbleTo(_self.player);
-                                        } else {
-                                            if (_self.canUseCenteredCamera()) {
-                                                _self.focusPlayer();
-                                            } else {
-                                                _self.camera.focusEntity(_self.player);
-                                            }
-                                            _self.resetZone();
-                                        }
-                                    }
-
-                                    _self.player.forEachAttacker(function (attacker) {
-                                        attacker.disengage();
-                                        attacker.idle();
-                                    });
-
-                                    _self.updatePlateauMode();
-
-                                    if (_self.renderer.mobile || _self.renderer.tablet) {
-                                        // When rendering with dirty rects, clear the whole screen when entering a door.
-                                        _self.renderer.clearScreen(_self.renderer.context);
-                                    }
-
-                                    if (dest.portal) {
-                                        _self.audioManager.playSound("teleport");
-                                    }
-
-                                    if (!_self.player.isDead) {
-                                        _self.audioManager.updateMusic();
-                                    }
+                                    _self.travelThroughLocalDoor(dest);
                                 }
                             }
 
@@ -7737,7 +7901,6 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                                     axios.get(trUrl).then(function (response) {
                                         if ((response.data === true && !inverted) || (response.data === false && inverted)) {
                                             goInside();
-                                            _self.updatePos(self.player);
                                         } else {
                                             _self.showNotification(dest.trigger_message ? dest.trigger_message : (dest.message ? dest.message : "This entrance is currently inactive."));
                                         }
@@ -7748,13 +7911,12 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                                     });
                                 } else {
                                     goInside();
-                                    _self.updatePos(self.player);
                                 }
                             }
 
                             if (self.storage?.data?.localAllowAllDoors === true) {
                                 if (dest.http_redirect !== undefined) window.open(dest.http_redirect, '_blank');
-                                else {goInside(); _self.updatePos(self.player);}
+                                else goInside();
                             } else if (!_self.canEnterDoorByTime(dest)) {
                                 _self.doorCheck = false;
                             } else if (dest.nft !== undefined) {
@@ -7854,13 +8016,13 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                         self.updatePos(self.player);
 
-                        if (self.map.getCurrentTrigger(self.player)) {
-                            self.handleTrigger(self.map.getCurrentTrigger(self.player), self.player);
-                        }
+                        const trigger = self.map.getCurrentTrigger(self.player);
+                        if (trigger && !self.app.isMapTransitionVisible()) self.handleTrigger(trigger, self.player);
 
                     });
 
                     self.player.onRequestPath(function (x, y) {
+                        if (self.movementSpeedLimitSync) return Promise.resolve([]);
                         return new Promise((resolve, reject) => {
                             try {
                                 var ignored = [self.player]; // Always ignore self
@@ -7879,8 +8041,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.player.onDeath(function () {
+                        const surfDeath = !!self.turtleSurfer && self.arcadeSession === self.turtleSurfer;
+                        self.penguinCrossing?.close({rearm: false});
+                        self.app.fishingCatch?.clear();
                         self.arcadeSession?.close({resumeMusic: false, rearm: false});
-                        self.beginPlayerDeath();
+                        self.beginPlayerDeath(surfDeath);
                     });
 
                     self.player.onHasMoved(function (player) {
@@ -7908,7 +8073,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         }
 
                         if (this.isFishing) {
-                            self.stopFishing(false, false, false);
+                            self.stopFishing();
                         }
 
                         if (self.equipment_callback) {
@@ -7952,7 +8117,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     self.client.onSpawnCharacter(function (entity, x, y, orientation, targetId) {
                         if (self.refreshEntityState({id: entity.id, kind: entity.kind, x, y, orientation,
                             target: targetId, name: entity.name, title: entity.title, level: entity.level,
-                            armor: entity.networkArmor, weapon: entity.networkWeapon, avatarAppearance: entity.avatarAppearance, appearance: entity})) return;
+                            armor: entity.networkArmor, weapon: entity.networkWeapon, avatarAppearance: entity.avatarAppearance, invincible: entity.invincible, appearance: entity})) return;
 
                         if (!self.entityIdExists(entity.id)) {
                             try {
@@ -8147,6 +8312,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                                         });
 
                                         entity.onHasMoved(function (entity) {
+                                            if (entity instanceof Player) self.footstepFeedback?.onRemoteMove(entity);
                                             self.assignBubbleTo(entity); // Make chat bubbles follow moving entities
                                         });
 
@@ -8286,8 +8452,12 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         }
                     });
 
+                    self.client.onFishingCatch(function (receipt) {
+                        self.renderStatistics();
+                        self.app.showFishingCatch(receipt, () => self.audioManager.playSound("fishingsuccess"));
+                    });
+
                     self.client.onPlayerKillMob(function (kind, xp) {
-                        // Fishing sends this XP message with its string item ID.
                         self.renderStatistics();
                         if (!Types.isMob(kind)) return;
                         let kindString = Types.getKindAsString(kind);
@@ -8315,7 +8485,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                     });
 
-                    self.client.onPlayerChangeHealth(function (points, isRegen) {
+                    self.client.onPlayerChangeHealth(function (points, isRegen, attackerId, deflected) {
                         var player = self.player,
                             diff,
                             isHurt;
@@ -8328,8 +8498,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             if (player.hitPoints <= 0) {
                                 player.die();
                             }
+                            if (points > 0 && !isRegen && (isHurt || (diff === 0 && deflected))) {
+                                const attacker = attackerId == null ? null : self.getEntityById(attackerId);
+                                self.combatFeedback.addPlayerImpact(Math.max(0, -diff), self.currentTime, attacker);
+                            }
                             if (isHurt) {
-                                player.hurt();
                                 self.infoManager.addDamageInfo(diff, player.x, player.y - 15, "received", player.id);
                                 self.audioManager.playSound("hurt");
                                 self.storage.addDamage(-diff);
@@ -8410,6 +8583,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
                     self.client.onWorldAmbience(config => {
                         self.previewTimeMode = config?.previewTimeMode;
+                        self.holidayPreviewClock = config?.holidayPreviewClock;
+                        self.christmasWeather = config?.christmasWeather;
+                        self.app.christmasPostcards?.setAvailable(true, config?.christmasPostcards === true);
                         self.worldAmbience.setConfig(config);
                         self.worldFx?.configure?.(config);
                         self.combatPrototype?.configure(config);
@@ -8430,7 +8606,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     self.client.onEmotion(function (entityId, emotion) {
                         var entity = self.getEntityById(entityId);
 
-                        if (!Types.emotions[emotion]) {
+                        if (!entity || !Types.emotions[emotion]) {
+                            return;
+                        }
+                        if (emotion === 'midnightfirework') {
+                            self.pixelFx?.launchMidnightFirework(entity);
                             return;
                         }
 
@@ -8448,6 +8628,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         }
                     });
 
+                    self.client.pianoEvent = event => self.piano?.receive(event);
+                    self.client.bandEvent = event => self.band?.receive(event);
+                    self.client.skippingStone = (...packet) => self.stoneSkipping?.receive(...packet);
+                    self.client.midway = (...packet) => self.midway?.receive(...packet);
+                    self.client.pinballCue = (id, type, note) => self.pinballRoomAudio?.receive(id, type, note);
                     self.client.onSound(self.handleSound);
                     self.client.onMusic(self.handleMusic);
                     self.client.onLayer(self.handleLayer);
@@ -8460,6 +8645,13 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.client.onDisconnected(function (message) {
+                        self.piano?.quiet();
+                        self.band?.quiet();
+                        self.pinballRoomAudio?.close();
+                        self.midway?.clear();
+                        self.beachWaves?.close();
+                        self.penguinCrossing?.close({rearm: false});
+                        self.app.fishingCatch?.clear();
                         if (self.mapTransition?.active) {
                             self.mapTransition.connectionLost();
                             return;
@@ -8632,7 +8824,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         self.showNotification('I\'m Out of ammo!');
                     });
 
-                    self.client.onNotify(function (text) {
+                    self.client.onNotify(function (text, details) {
+                        if (details?.fieldGuide) self.app.fieldGuide?.recordMonsters(details.fieldGuide);
                         if (text) {
                             self.showNotification(text);
                         }
@@ -8659,6 +8852,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     })
 
                     self.gamestart_callback();
+                    self.showFishingPrompt();
+
+                    // A reconnect can put the Looper back at a game without a movement event.
+                    const arrival = self.map.getCurrentTrigger(self.player);
+                    if (arrival?.minigame === 'darts' || arrival?.minigame === 'band') self.handleTrigger(arrival, self.player);
 
                     if (self.mapTransition?.active) {
                         self.mapTransition.complete();
@@ -8695,6 +8893,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 if (!entity) return false;
                 if (entity.id === this.playerId) return true;
                 if (state.avatarAppearance) this.applyAvatarAppearance(entity, state.avatarAppearance);
+                if (entity instanceof Player && state.invincible !== undefined) {
+                    if (state.invincible) entity.startInvincibility();
+                    else entity.stopInvincibility();
+                }
                 const appearanceChanged = entity instanceof Player &&
                     (entity.networkArmor !== state.armor || entity.networkWeapon !== state.weapon);
                 if (entity.kind !== state.kind || entity.isDead || entity.isDying) {
@@ -8766,7 +8968,6 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     entity.networkArmor = appearance.networkArmor;
                     entity.networkWeapon = appearance.networkWeapon;
                     if (appearance.networkArmor === Types.Entities.FIREFOX) entity.startInvincibility();
-                    else if (entity.invincible) entity.stopInvincibility();
                     this.applyAvatarAppearance(entity, appearance.avatarAppearance);
                 }
             },
@@ -8774,7 +8975,6 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             applyEquipmentAppearance: function (entity, itemName, itemKind, metadata) {
                 if (Types.isArmor(itemKind) || ['looper', 'armor'].includes(metadata?.assetType)) {
                     if (itemKind === Types.Entities.FIREFOX) {
-                        entity.setSprite(this.sprites[itemName]);
                         entity.startInvincibility();
                         return;
                     }
@@ -8782,8 +8982,13 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     if (entity.avatarAppearance?.nftId?.replace('0x', 'NFT_') === itemName) {
                         this.applyAvatarAppearance(entity, entity.avatarAppearance);
                     } else entity.setSprite(this.sprites[itemName]);
-                } else if (metadata || Types.isWeapon(itemKind)) {
+                } else if (metadata || Types.isWeapon(itemKind) || Types.isFishingRod(itemKind)) {
                     entity.setWeaponName(itemName);
+                    entity.dynamicWeaponNFTData = metadata;
+                    if (entity === this.player) {
+                        if (entity.isFishing && !Types.isFishingRod(itemKind)) this.stopFishing();
+                        this.renderStatistics();
+                    }
                 }
             },
 
@@ -8842,9 +9047,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             if (entity.avatarAppearanceRequest === request) this.cancelAvatarAppearance(entity);
                             return;
                         }
-                        if (entity.invincible || entity.isDead || entity.isDying) {
+                        if (entity.isDead || entity.isDying) {
                             this.cancelAvatarAppearance(entity);
-                            if (unlocked && entity.invincible && !entity.isDead && !entity.isDying) entity.pendingAvatarEvolution = appearance.evolutionLevel;
                             return;
                         }
                         entity.avatarAppearanceRequest = null;
@@ -8876,7 +9080,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             }
                         }
                     };
-                    if (entity.invincible || entity.isDead || entity.isDying) {reveal(); return;}
+                    if (entity.isDead || entity.isDying) {reveal(); return;}
                     const anticipation = unlocked ? this.worldFx?.evolve?.(entity) || 0 : 0;
                     if (anticipation > 0) {
                         if (entity === this.player) this.app.showEvolutionNotification?.(appearance, true);
@@ -8956,6 +9160,16 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     x = Math.floor((this.mouse.x / s + c.x) / ts),
                     y = Math.floor((this.mouse.y / s + c.y) / ts);
 
+                // A hovering saucer can be a full tile above its targetable ground position.
+                for (const [actor, pose] of this.worldFx?.motion || []) {
+                    if (!pose.hover || actor.isDead) continue;
+                    const rect = this.renderer.getEntityBoundingRect(actor);
+                    if (this.mouse.x >= rect.left && this.mouse.x < rect.right &&
+                        this.mouse.y >= rect.top && this.mouse.y < rect.bottom &&
+                        this.getEntityAt(actor.gridX, actor.gridY) === actor) {
+                        return {x: actor.gridX, y: actor.gridY};
+                    }
+                }
                 return {x: x, y: y};
             },
 
@@ -9073,7 +9287,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
              *
              */
             makePlayerAttack: function (mob) {
-                if (this.scriptedSequence?.locked) return;
+                if (this.player?.surfPose || this.scriptedSequence?.locked || this.movementSpeedLimitSync) return;
+                if (this.beachWaves?.scenery.has(mob.id)) {
+                    this.showNotification('Step outside the corners to fight ordinary mobs.');
+                    return;
+                }
                 if (this.combatPrototype?.select(mob)) return;
                 this.player.previousTarget = null;
                 this.player.disengage();
@@ -9085,6 +9303,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
              *
              */
             makeNpcTalk: function (npc) {
+                if (npc && this.beachWaves?.talk(npc)) return;
                 const dialogueText = npc && this.bubbleManager?.getBubbleById(npc.id)?.dialogueText;
                 if (dialogueText?.isTyping) { dialogueText.finish(); return; }
 
@@ -9207,6 +9426,14 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 axios.get(url).then(function (response) {
                     if (!isCurrent()) return;
                     if (response.data !== "") {
+                        if (response.data?.holidayPreviewQuestChanged) self.initAchievements();
+                        const reward = response.data?.holidayPreviewReward;
+                        if (reward) self.showQuestCompleteNotification(reward.name, null, 0, null, reward.item);
+                        if (response.data?.activity === 'penguin-ice' && self.penguinCrossing) {
+                            self.conversationHold.stop();
+                            self.penguinCrossing.open();
+                            return;
+                        }
                         if (response.data?.pointsStore === true) {
                             self.conversationHold.stop();
                             self.app.pointsStore.open();
@@ -9351,7 +9578,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                 var self = this;
                 var m = this.map;
-                var scene = this.scriptedSequence?.cameraActive ? null : this.player.getScene();
+                var scene = this.scriptedSequence?.cameraActive ? null : (this.arcadeSession?.scene || this.player.getScene());
 
                 this.camera.forEachVisiblePosition(function (x, y) {
                     if (m.isOutOfBounds(x, y)) {
@@ -9748,6 +9975,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
              * Processes game logic when the user triggers a click/touch event during the game.
              */
             click: function (pos) {
+                if (this.app?.christmasPostcards?.isOpen() || this.movementSpeedLimitSync) return;
                 if (this.scriptedSequence?.locked) return;
                 if (this.combatPrototype?.locked()) return;
 
@@ -9764,6 +9992,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     pos = this.getMouseGridPosition();
                 }
 
+                if (this.beachWaves?.active && !this.beachWaves.hp) return;
                 let clickThrottle;
                 if (pos.keyboard) {
                     this.keyboardMovement = true;
@@ -9790,9 +10019,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 } else {
                     this.previousClickPosition = pos;
                 }
-                let hoveringPanel = !!$('.panel').filter(function () {
-                    return $(this).is(":hover");
-                }).length;
+                // A closed inventory can still match :hover after equipping gear.
+                const hoveringPanel = $('.panel:hover').filter(function () {
+                    return this.getClientRects().length > 0;
+                }).length > 0;
 
                 var entity;
                 let fishablePos;
@@ -9816,7 +10046,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         this.makePlayerAttack(entity);
                     } else if (entity instanceof Player && entity.id !== this.player.id) {
                         var inPvpZone = this.map.isInsidePvpZone(entity.gridX, entity.gridY);
-                        var playerInPvpZone = this.map.isInsidePvpZone(self.player.gridX, self.player.gridY);
+                        var playerInPvpZone = this.map.isInsidePvpZone(this.player.gridX, this.player.gridY);
                         if (inPvpZone && playerInPvpZone) {
                             this.makePlayerAttack(entity);
                         } else {
@@ -9826,6 +10056,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     } else if (entity instanceof Item) {
                         this.makePlayerGoToItem(entity);
                     } else if (entity instanceof Npc && !pos.keyboard) {
+                        if (this.beachWaves?.near() && this.beachWaves.talk(entity)) return;
                         if (this.player.isAdjacentNonDiagonal(entity) === false) {
                             this.makePlayerTalkTo(entity);
                         } else {
@@ -9834,6 +10065,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     } else if (entity instanceof Chest) {
                         this.makePlayerOpenChest(entity);
                     } else if (fishablePos = this.canFish(pos.x, pos.y, pos.keyboard)) { // this assignment inside a condition is intentional
+                        // A bite or a new cast often targets the same tile as the previous cast.
+                        this.previousClickPosition = {};
                         if (this.player.isFishing
                             && $('#fishingbar').hasClass('active')
                             && this.floats[this.player.id] !== undefined
@@ -9844,8 +10077,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             this.startFishing(fishablePos.gridX, fishablePos.gridY);
                         }
                     } else {
-                        if (this.isZoningTile(pos.x, pos.y) && !pos.keyboard) {
-                            let z = this.getZoningOrientation(pos.x, pos.y);
+                        const z = !pos.keyboard && (this.getZoningOrientation(pos.x, pos.y)
+                            || this.getClickSceneExitOrientation(pos.x, pos.y));
+                        if (z) {
                             switch (z) {
                                 case Types.Orientations.LEFT:
                                     if (!this.map.isColliding(pos.x - 1, pos.y)) {
@@ -9992,6 +10226,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     } else {
                         this.camera.removeBoundingBox(this.player);
                     }
+                    if (currentScene !== this.bowlingSpectator?.scene) this.renderer.setExtensionData?.('bowling-spectator', null);
                     entity.setScene(currentScene)
 
                     if (currentScene && currentScene.bg) {
@@ -10020,6 +10255,39 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
             },
 
+            emitCabinetCue(cabinet, type, level = 2) {
+                const trigger = this.player?.triggerArea;
+                if (trigger?.minigame !== cabinet || !Number.isSafeInteger(trigger.id)) return;
+                if (type === 'button') {
+                    if (!this.arcadeSession || !this.minigameLoaded) return;
+                    const now = performance.now();
+                    if (now < (this.nextCabinetButtonAt ?? 0)) return;
+                    this.nextCabinetButtonAt = now + CabinetAudio.buttonInterval;
+                }
+                this.client?.sendMessage([Types.Messages.CABINET_CUE, trigger.id, type, level]);
+            },
+
+            openUfoChase(options) {
+                if (this.arcadeSession || this.player?.isDead || this.disconnected) return;
+                if (this.map.mapId !== 'duckville') throw new Error('UFO Chase requires the Duckville arena.');
+                new UfoChase(this, options).open();
+            },
+
+            openPinball(boardId, options) {
+                if (this.arcadeSession || this.player?.isDead || this.disconnected) return;
+                if (this.map.mapId !== 'duckville') throw new Error('Pinball requires the Nexus Arcade.');
+                new Pinball(this, boardId, options).open();
+            },
+
+            positionMinigamePrompt(prompt, anchor) {
+                const {canvas, tilesize} = this.renderer;
+                const position = this.renderer.getCanvasPosition(anchor.x * tilesize, anchor.y * tilesize);
+                // The canvases sit inside #canvas. The prompt is positioned beside that frame.
+                const frame = canvas.parentElement;
+                prompt.css({left: frame.offsetLeft + canvas.offsetLeft + position.x,
+                    top: frame.offsetTop + canvas.offsetTop + position.y});
+            },
+
             handleTrigger(trigger, entity) {
                 const self = this;
                 if (entity instanceof Npc && entity.behaviorControlled) return;
@@ -10028,7 +10296,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     if (!self.client) {
                         return;
                     }
-                    self.client.sendTrigger(trigger.id, true);
+                    if (!trigger.localOnly) self.client.sendTrigger(trigger.id, true);
                     if (entity.id === self.player.id && trigger.player_message) {
                         self.showNotification(trigger.player_message);
                     } else if (trigger.message) {
@@ -10036,23 +10304,30 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     }
 
                     if (entity.id === self.player.id && trigger.minigame && !this.minigameLoaded) {
-                        if ($("#minigameprompt").hasClass(`active`)) {
-                            $("#minigameprompt").removeAttr('style').off();
-                        } // if walking from one trigger to the next, clear data.
-                        let containerScale = Math.min(($(window).width() / $("#container").width() * 0.95), ($(window).height() / $("#container").height() * 0.95));
-                        let [offsetX, offsetY] = (trigger.offset || "0,0").split(',').map(Number);
+                        const prompt = $("#minigameprompt").removeAttr('style').off().attr('data-minigame', trigger.minigame);
+                        if (trigger.promptAnchor) {
+                            this.positionMinigamePrompt(prompt, trigger.promptAnchor);
+                            prompt.css('translate', '-50% calc(-100% - 4px)');
+                        } else {
+                            const containerScale = Math.min(($(window).width() / $("#container").width() * 0.95), ($(window).height() / $("#container").height() * 0.95));
+                            const [offsetX, offsetY] = (trigger.offset || "0,0").split(',').map(Number);
 
-                        const toPercent = (value, offset, dimension) => {
-                            if (value.includes("px")) {
-                                value = `${(parseFloat(value) / dimension) * 100}%`;
-                            }
-                            return (parseFloat(value) + ((offset * this.renderer.tilesize * this.renderer.scale) / (dimension * containerScale)) * 100) + '%';
-                        };
+                            const toPercent = (value, offset, dimension) => {
+                                if (value.includes("px")) {
+                                    value = `${(parseFloat(value) / dimension) * 100}%`;
+                                }
+                                return (parseFloat(value) + ((offset * this.renderer.tilesize * this.renderer.scale) / (dimension * containerScale)) * 100) + '%';
+                            };
+                            prompt.css({
+                                left: toPercent(prompt.css('left'), offsetX, $("#container").width()),
+                                top: toPercent(prompt.css('top'), offsetY, $("#container").height())
+                            });
+                        }
 
                         self.lastMinigameTrigger = trigger.id;
                         const rearm = () => {
                             if (entity.triggerArea?.id === trigger.id && !entity.isDead && !self.disconnected) {
-                                $("#minigameprompt").addClass('active').off('click').one('click', launch);
+                                prompt.addClass('active').off('click').one('click', launch);
                             }
                         };
                         const launch = () => loadMinigame(trigger.minigame, self, {onClose: rearm}).then(() => {
@@ -10062,11 +10337,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             self.showNotification(error.message || 'The arcade could not load. Please try again.');
                             rearm();
                         });
-                        $("#minigameprompt").css({
-                            'left': toPercent($("#minigameprompt").css('left'), offsetX, $("#container").width()),
-                            'top': toPercent($("#minigameprompt").css('top'), offsetY, $("#container").height())
-                        }).attr('title', trigger.minigame === 'spaceowls' ? 'Play Space Owls' : 'Play minigame')
-                            .addClass('active').off('click').one('click', launch);
+                        const titles = {luckyfunkz: 'Lucky Funkz', turtlesurfer: 'Turtle Surfer', spaceowls: 'Space Owls', ufochase: 'Duckville UFO Chase', penguinglide: 'Penguin Glide', pocketpool: 'Pocket Pool', piano: 'Nexus Grand', band: 'Taiko Live', bowling: 'Nexus Bowling', chess: 'Nexus Chess', darts: 'Nexus Darts',
+                            'pinball.dragonforge': 'Dragonforge', 'pinball.lunaria-orbit': 'Lunaria Orbit', 'pinball.nexus-undertow': 'Nexus Undertow'};
+                        prompt.attr('title', 'Play ' + (titles[trigger.minigame] || self.midway?.name(trigger.minigame) || 'minigame'))
+                            .addClass('active').one('click', launch);
                     }
 
                     entity.onLeave(trigger, function () {
@@ -10075,7 +10349,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             $("#minigameprompt").removeClass('active').removeAttr('style').off();
                             return;
                         }
-                        self.client.sendTrigger(trigger.id, false);
+                        if (!trigger.localOnly) self.client.sendTrigger(trigger.id, false);
                         if (entity.id === self.player.id && trigger.minigame && self.lastMinigameTrigger === trigger.id) {
                             $("#minigameprompt").removeClass('active').removeAttr('style').off();
                         }
@@ -10085,6 +10359,19 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             handleNotify(message) {
                 self.showNotification(message);
+            },
+
+            handleChess(state) {
+                if (state?.type !== 'spectator-cue') return this.arcadeSession?.receiveChess?.(state);
+                if (typeof state.captured !== 'boolean') return;
+                this.audioManager?.playSound(state.captured ? 'chess-capture' : 'chess-tap', false);
+            },
+
+            showBowlingSpectator(event) {
+                const lane = this.bowlingSpectator;
+                if (this.minigameLoaded || !lane?.scene || this.map.getCurrentScene(this.player) !== lane.scene) return;
+                const shot = BowlingSpectator.fromRoll(event);
+                if (shot) this.renderer.setExtensionData('bowling-spectator', {...shot, anchor: lane.anchor, at: this.currentTime});
             },
 
             handleSound(sound) {
@@ -10333,6 +10620,30 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 return orientation;
             },
 
+            // Camera zoning stops at scene bounds. A mouse click on the last visible
+            // tile must still be able to walk into an adjacent scene, even when the
+            // camera cannot scroll any farther in the current one.
+            getClickSceneExitOrientation: function (x, y) {
+                const c = this.camera;
+                if (!c?.bounds || c.boundsOverride || !this.map.getCurrentScene || this.map.isDoor(x, y)) return "";
+
+                const scene = this.map.getCurrentScene({gridX: x, gridY: y});
+                if (!scene) return "";
+
+                for (const [atEdge, dx, dy, orientation] of [
+                    [x === c.gridX, -1, 0, Types.Orientations.LEFT],
+                    [y === c.gridY, 0, -1, Types.Orientations.UP],
+                    [x === c.gridX + c.gridW - 1, 1, 0, Types.Orientations.RIGHT],
+                    [y === c.gridY + c.gridH - 1, 0, 1, Types.Orientations.DOWN],
+                ]) {
+                    if (!atEdge) continue;
+                    const nextX = x + dx, nextY = y + dy;
+                    if (this.map.isColliding(nextX, nextY)) continue;
+                    if (this.map.getCurrentScene({gridX: nextX, gridY: nextY}) !== scene) return orientation;
+                }
+                return "";
+            },
+
             startZoningFrom: function (x, y) {
                 this.zoningOrientation = this.getZoningOrientation(x, y);
                 // A queued scroll may have reached the scene bounds by now.
@@ -10400,6 +10711,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             resetZone: function () {
                 this.bubbleManager.clean();
+                // Scene redraws clear bubbles even when the player is still at the water.
+                if (this.playerPositionReady && this.gamepadListener) this.showFishingPrompt();
                 this.initAnimatedTiles();
                 this.renderer.renderStaticCanvases();
             },
@@ -10433,13 +10746,12 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 var bubble = this.bubbleManager.getBubbleById(character.id);
 
                 if (bubble) {
-                    bubble.assignedTo = {character, extraYOffset};
+                    const lift = this.worldFx?.lift?.(character) || 0;
+                    bubble.assignedTo = {character, extraYOffset, lift};
                     var s = this.renderer.scale,
                         t = 16 * s, // tile size
                         x = ((character.x - this.camera.x) * s),
-                        y = ((character.y - this.camera.y) * s) - (t * 2),
-                        w = bubble.element.outerWidth(true), // true includes margins
-                        offsetX = (w / 2) - (t / 2),
+                        y = ((character.y + (character.sprite?.groundOffsetY || 0) - lift - this.camera.y) * s) - (t * 2),
                         offsetY = 0;
 
                     var lineHeight = this.renderer.mobile ? 24 : 35;
@@ -10457,38 +10769,39 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         }
                     }
 
-                    var bubbleHeight = bubble.element.outerHeight(true); // true includes margins
-
-                    var xTotalOffset = offsetX + charOffsetX;
-                    var yTotalOffset
-                    if (extraYOffset) {
-                        yTotalOffset = offsetY + charOffsetY - lineHeight + bubbleHeight + (extraYOffset * s);
-                    } else {
-                        yTotalOffset = offsetY + charOffsetY - lineHeight + bubbleHeight;
-                    }
-
-                    bubble.element.css('left', x - xTotalOffset + 'px');
-                    bubble.element.css('top', Math.max(y - yTotalOffset, 0) + 'px');
-
-                    if (w != bubble.element.outerWidth(true) || bubbleHeight != bubble.element.outerHeight(true)) { //readjust x offset if things changed on move (typically if a line wrap change happened)
-                        w = bubble.element.outerWidth(true);
-                        offsetX = (w / 2) - (t / 2);
-                        xTotalOffset = offsetX + charOffsetX;
-
-                        bubbleHeight = bubble.element.outerHeight(true)
-                        yTotalOffset = offsetY + charOffsetY - lineHeight + bubbleHeight
-
-                        bubble.element.css('left', x - xTotalOffset + 'px');
-                        bubble.element.css('top', Math.max(y - yTotalOffset, 0) + 'px');
-
-                    }
+                    const layout = bubble.dialogueText ? this.bubbleManager.container?.[0] : null;
+                    const position = (width, height) => {
+                        const speakerX = x + t / 2 - charOffsetX;
+                        const centered = speakerX - width / 2;
+                        const top = y - offsetY - charOffsetY + lineHeight - height - (extraYOffset || 0) * s;
+                        if (!layout?.clientWidth) {
+                            bubble.element.css('left', centered + 'px');
+                            bubble.element.css('top', Math.max(top, 0) + 'px');
+                            return;
+                        }
+                        const left = Math.max(8, Math.min(layout.clientWidth - width - 8, centered));
+                        // Keep the text away from the NPC even when there is no room above their sprite.
+                        const belowTop = y + 3 * t + 8;
+                        const below = top < 8 && belowTop + height <= layout.clientHeight - 8;
+                        bubble.element.css('left', left + 'px');
+                        bubble.element.css('top', (below ? belowTop : Math.max(top, 8)) + 'px');
+                        // Only the card is clamped. Keep its tail near the actual speaker.
+                        const tail = Math.max(9, Math.min(width - 9, speakerX - left));
+                        bubble.element[0].style.setProperty('--dialogue-tail-x', Math.round(tail) + 'px');
+                        bubble.element.toggleClass('dialogue-below', below);
+                    };
+                    const width = bubble.element.outerWidth(true), height = bubble.element.outerHeight(true);
+                    position(width, height);
+                    const updatedWidth = bubble.element.outerWidth(true), updatedHeight = bubble.element.outerHeight(true);
+                    if (updatedWidth !== width || updatedHeight !== height) position(updatedWidth, updatedHeight);
                 }
             },
 
-            beginPlayerDeath: function () {
+            beginPlayerDeath: function (autoRevive = false) {
                 this.cancelAvatarAppearance?.(this.player);
                 this.audioManager?.soundscape?.clear();
                 const player = this.player;
+                if (player.isFishing) this.stopFishing();
                 const duration = this.app.settings.getReducedMotion() ? 120 : 1000;
                 clearTimeout(this.playerDeathTimer);
                 clearTimeout(this.reviveTimer);
@@ -10526,7 +10839,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.playerDeathTimer = setTimeout(() => {
                     this.removeEntity(player);
                     this.deathReady = true;
-                    if (!this.disconnected) this.playerdeath_callback();
+                    if (this.disconnected) return;
+                    if (!autoRevive || !this.restart()) this.playerdeath_callback();
                 }, duration);
             },
 
@@ -10636,7 +10950,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             updateBars: function () {
                 if (this.player && this.playerhp_callback) {
-                    this.playerhp_callback(this.player.hitPoints, this.player.maxHitPoints);
+                    if (this.beachWaves?.active && !this.beachWaves.away) this.playerhp_callback(this.beachWaves.hp, this.beachWaves.maxHp);
+                    else this.playerhp_callback(this.player.hitPoints, this.player.maxHitPoints);
                 }
             },
 
@@ -10691,7 +11006,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             showQuestCompleteNotification: function (questName, endText, xpReward, medal, reward) {
                 if (this.unlock_callback) {
                     this.unlock_callback(questName, endText, xpReward, medal, reward);
-                    this.audioManager.playSound("achievement");
+                    const isToast = reward && Types.getKindAsString(reward.item) === 'pips_toast_badge';
+                    this.audioManager.playSound(isToast ? 'toast-clink' : 'achievement');
                 }
             },
 
@@ -10947,8 +11263,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                                         } else {
                                             url = `img/1/${projectile}.png`;
                                         }
-                                        let projectileHtml = "<div class='item panelBorder pixel-corners-xs " + selected + "'><img id='" + projectile + "' style='width: 32px; height: 32px; object-fit: none; object-position: 100% 0;' src='" + url + "' /></div>";
-                                        let projectileElement = $(projectileHtml);
+                                        const projectileElement = $('<button type="button" class="item panelBorder pixel-corners-xs">')
+                                            .addClass(selected)
+                                            .attr({'aria-label': projectileType, 'aria-pressed': !!selected})
+                                            .append($('<img alt="">').attr({id: projectile, src: url}));
                                         projectileElement.click(function (event) {
                                             self.player.currentProjectileType = projectileType;
                                             self.client.sendSelectProjectile(projectileType);
@@ -10968,8 +11286,78 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 });
             },
 
+            setMovementSpeedLimit: function (limit) {
+                if (!Number.isInteger(limit) || limit < 50 || limit > 100 || !this.playerPositionReady
+                    || !this.client?.connection?.connected || this.disconnected) return;
+                const player = this.player, client = this.client, sessionId = this.sessionId, mapId = this.mapId;
+                this.requestedMovementSpeedLimit = limit;
+                const sameContext = state => state?.player === player && state.client === client
+                    && state.sessionId === sessionId && state.mapId === mapId;
+                if (sameContext(this.movementSpeedLimitSync)) return;
+                if (sameContext(this.appliedMovementSpeedLimit) && this.appliedMovementSpeedLimit.limit === limit) return;
+                this.movementSpeedLimitSync = {player, client, sessionId, mapId, limit};
+                this.movementSpeedLimitRevision = (this.movementSpeedLimitRevision || 0) + 1;
+                // Finish the active tile, but invalidate pending click routes and held-input continuations.
+                player.pathRequestId = (player.pathRequestId || 0) + 1;
+                player.pendingPathRequestId = null;
+                player.newDestination = null;
+                player.stop();
+                const next = player.path?.[player.step];
+                if (next && !player.movement.inProgress && player.x === next[0] * 16 && player.y === next[1] * 16) {
+                    // A completed path can still be waiting for a reroute worker reply that we just invalidated.
+                    player.finishPath();
+                }
+                return this.flushMovementSpeedLimit();
+            },
+
+            flushMovementSpeedLimit: function () {
+                const sync = this.movementSpeedLimitSync;
+                if (!sync) return;
+                const isCurrent = () => this.movementSpeedLimitSync === sync && this.player === sync.player
+                    && this.client === sync.client && this.sessionId === sync.sessionId && this.mapId === sync.mapId
+                    && this.playerPositionReady && sync.client.connection?.connected && !this.disconnected;
+                if (!isCurrent()) {this.movementSpeedLimitSync = null; return;}
+                if (sync.sending || sync.player.isMoving() || Date.now() < (sync.retryAt || 0)) return;
+                sync.sending = true;
+                sync.retryAt = null;
+                sync.limit = this.requestedMovementSpeedLimit;
+                sync.deadline ??= Date.now() + 3000;
+                const body = {movementSpeedLimit: sync.limit};
+                // HTTP can overtake the final socket step. Wait for its authoritative position before changing speed.
+                if (this.combatPrototype?.state?.live && !sync.player.surfPose) {
+                    body.position = {x: sync.player.gridX, y: sync.player.gridY};
+                }
+                return axios.put('/session/' + encodeURIComponent(sync.sessionId) + '/movement-speed-limit', body, {timeout: 3000})
+                    .then(({data}) => {
+                        if (!isCurrent()) return;
+                        if (data.movementSpeedLimit !== sync.limit || !Number.isFinite(data.moveSpeed) || data.moveSpeed <= 0) {
+                            throw new Error('Invalid movement speed response');
+                        }
+                        sync.player.moveSpeed = data.moveSpeed;
+                        this.appliedMovementSpeedLimit = {...sync};
+                    }).catch(error => {
+                        if (!isCurrent()) return;
+                        if (error.response?.status === 409 && Date.now() < sync.deadline) {
+                            sync.retryAt = Date.now() + 100;
+                            return;
+                        }
+                        this.showNotification('Could not apply your movement speed limit. Please save it again.');
+                    }).finally(() => {
+                        sync.sending = false;
+                        if (this.movementSpeedLimitSync !== sync || sync.retryAt) return;
+                        const current = isCurrent();
+                        this.movementSpeedLimitSync = null;
+                        // Polls started before or during this change cannot restore the previous local speed.
+                        this.movementSpeedLimitRevision++;
+                        if (current && this.requestedMovementSpeedLimit !== sync.limit) {
+                            this.setMovementSpeedLimit(this.requestedMovementSpeedLimit);
+                        }
+                    });
+            },
+
             getServerInfo: function () {
                 const self = this, player = this.player, sessionId = this.sessionId, mapId = this.mapId;
+                const movementSpeedLimitRevision = this.movementSpeedLimitRevision || 0;
                 const now = new Date().getTime();
 
                 if (self.lastHPCall !== undefined) {
@@ -10999,7 +11387,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                                 self.entities[id].hitPoints = toUpdateEntity.hitPoints;
                                 self.entities[id].maxHitPoints = toUpdateEntity.maxHitPoints;
                                 if (toUpdateEntity.moveSpeed !== undefined && toUpdateEntity.attackRate !== undefined && toUpdateEntity.stealth !== undefined) {
-                                    self.entities[id].moveSpeed = toUpdateEntity.moveSpeed;
+                                    if (self.entities[id] !== player || !self.movementSpeedLimitSync
+                                        && movementSpeedLimitRevision === (self.movementSpeedLimitRevision || 0)) {
+                                        self.entities[id].moveSpeed = toUpdateEntity.moveSpeed;
+                                    }
                                     self.entities[id].setAttackRate(toUpdateEntity.attackRate);
                                     self.entities[id].stealth = toUpdateEntity.stealth;
                                 }
@@ -11026,20 +11417,76 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 });
             },
 
-            canFish: function (gX, gY, keyboard) {
-                if (Types.isFishingRod(Types.getKindFromString(this.player.weaponName))) {
-                    if (this.player.isOnSameAxis(gX, gY)
-                        && this.player.isNear({gridX: gX, gridY: gY}, 2)
-                        && this.map.getLakeName(gX, gY)) {
-                        return {gridX: gX, gridY: gY};
-                    } else if (keyboard) { // let keyboard seek one tile further
-                        let tryPos = this.player.getOneStepFurther(gX, gY);
-                        if (this.map.getLakeName(tryPos.gridX, tryPos.gridY) && this.player.isNear(tryPos, 2)) {
-                            return tryPos;
-                        }
+            isFishingAtMainCoast: function () {
+                const cast = this.fishingRequest || this.floats[this.player.id];
+                return this.map.mapId === 'main' && !!cast
+                    && this.map.getBaseLakeName(cast.gridX, cast.gridY) === 'mainCoast';
+            },
+
+            mainFishingSpot: function () {
+                if (this.map.mapId !== 'main' || this.mapTransition?.active) return;
+                const {gridX, gridY} = this.player;
+                if (this.map.isDoor(gridX, gridY)) return;
+
+                // Base markers survive catch table overrides. A closed spot has no active lake.
+                for (const distance of [1, 2]) {
+                    for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
+                        const x = gridX + dx * distance, y = gridY + dy * distance;
+                        if (this.map.isOutOfBounds(x, y)) continue;
+                        const baseLake = this.map.getBaseLakeName(x, y);
+                        // Cast out to sea from the south-facing shore, or across any lava bank.
+                        const offshore = baseLake === 'mainCoast' && dy === 1;
+                        if (!offshore && baseLake !== 'mainLava') continue;
+                        if (this.map.isDoor(x, y) || !this.map.getLakeName(x, y)) continue;
+                        return {gridX: x, gridY: y, baseLake};
                     }
                 }
+            },
 
+            showFishingPrompt: function () {
+                const player = this.player;
+                if (player.isDead || player.isFishing) return;
+                const spot = this.mainFishingSpot();
+                if (!spot) return;
+
+                const label = spot.baseLake === 'mainLava' ? 'Fish in lava' : 'Fish';
+                const {gridX, gridY} = player;
+                const id = 'fish-' + gridX + '-' + gridY;
+                this.createBubble(id, this.getInteractionPrompt(label), () =>
+                    this.player === player && !player.isDead && (!player.isFishing || !!this.fishingRequest)
+                    && player.gridX === gridX && player.gridY === gridY, {duration: Infinity});
+                this.assignBubbleTo({id, x: gridX * 16, y: gridY * 16});
+            },
+
+            canFish: function (gX, gY, keyboard) {
+                const {gridX, gridY} = this.player;
+                if (gX === gridX && gY === gridY) return false;
+                // Door traversal takes priority over overlapping or nearby fishing targets.
+                if (this.map.isDoor(gX, gY) || this.map.isDoor(gridX, gridY)) return false;
+                const lake = this.map.getLakeName(gX, gY);
+                // Snap a slightly off-centre click to a legal cast directly ahead. A single
+                // step into open surf still swims, even when the player owns a rod.
+                if (!keyboard && gY === gridY + 2 && Math.abs(gX - gridX) <= 1) {
+                    const spot = this.mainFishingSpot();
+                    if (spot?.baseLake === 'mainCoast' && (gX === gridX || (lake && this.map.getBaseLakeName(gX, gY) === 'mainCoast'))) {
+                        return {gridX: spot.gridX, gridY: spot.gridY};
+                    }
+                }
+                if (!vendingMachineLakes.has(lake) && !this.map.isColliding(gX, gY)) {
+                    const stepX = gridX + Math.sign(gX - gridX);
+                    const stepY = gridY + Math.sign(gY - gridY);
+                    if (!this.map.isColliding(stepX, stepY)) return false;
+                }
+                if (lake && this.player.isOnSameAxis(gX, gY)
+                    && this.player.isNear({gridX: gX, gridY: gY}, 2)) {
+                    return {gridX: gX, gridY: gY};
+                } else if (keyboard) { // let keyboard seek one tile further
+                    let tryPos = this.player.getOneStepFurther(gX, gY);
+                    if (!this.map.isDoor(tryPos.gridX, tryPos.gridY)
+                        && this.map.getLakeName(tryPos.gridX, tryPos.gridY) && this.player.isNear(tryPos, 2)) {
+                        return tryPos;
+                    }
+                }
                 return false;
             },
 
@@ -11060,18 +11507,28 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 const self = this, player = this.player, map = this.map, sessionId = this.sessionId;
                 const isCurrent = () => self.player === player && self.map === map && self.sessionId === sessionId && !self.mapTransition?.active;
                 if (!isCurrent()) return;
-                if (!this.player.isFishing) {
+                if (!this.player.isFishing && !this.fishingRequest) {
+                    this.removeFloat(player.id);
+                    clearTimeout(this.fishingBarTimeout);
+                    this.app.hideFishing();
+                    this.app.fishingCatch?.clear();
+                    const request = this.fishingRequest = {gridX: gX, gridY: gY};
                     self.player.isFishing = true;
 
                     let url = '/session/' + self.sessionId + '/requestFish/' + self.map.getLakeName(gX, gY) + '/' + gX + '/' + gY;
                     axios.get(url).then(function (response) {
+                        if (self.fishingRequest === request) self.fishingRequest = null;
                         if (!isCurrent()) return;
+                        if (!player.isFishing) {
+                            if (response.data.allowed) self.client.sendFishingResult(false, false);
+                            return;
+                        }
                         if (!response.data.allowed) {
                             self.player.isFishing = false;
                             self.showNotification(response.data.error || "You need level " + response.data.reqLevel + " fishing to fish here.");
                             return;
                         }
-                        let float = new Float(gX, gY, self.player.id, self.player.getWeaponName());
+                        let float = new Float(gX, gY, self.player.id, response.data.rod || self.player.getWeaponName());
                         self.castFloat(float);
                         let traitText = self.getFishingTraitProcText(response.data.trait);
 
@@ -11087,7 +11544,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             }
                         }, waitDuration);
                     }).catch(function (error) {
-                        if (!isCurrent()) return;
+                        if (self.fishingRequest === request) self.fishingRequest = null;
+                        if (!isCurrent() || !player.isFishing) return;
+                        // A lost response may still have equipped a rod on the server.
+                        self.client.sendFishingResult(false, false);
                         console.error("Error while requesting a fish.");
                         self.player.isFishing = false;
                         self.showNotification("Could not cast. Please try again.");
@@ -11107,6 +11567,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                 this.fishingData.fishName = fishName;
                 this.fishingData.fishTime = new Date().getTime();
+                const float = this.floats[this.player.id];
+                if (float) {
+                    float.biteAt = this.fishingData.fishTime;
+                    this.audioManager.playFishingSound('bite', float);
+                }
                 this.app.setFish(fishSpriteUrl);
                 this.generateFishingTarget(difficulty, bullseyeSize);
                 clearInterval(this.slidingFish);
@@ -11115,29 +11580,34 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 clearTimeout(self.uniFishTimeout);
                 this.uniFishTimeout = setTimeout(function () {
                     self.showNotification(self.fishingData.fishName + " escaped!");
-                    self.stopFishing(false, false, false);
+                    self.stopFishing();
                 }, fishEscapeDuration);
             },
 
-            stopFishing: function (success, barHoldDuration, bullseye) {
+            stopFishing: function () {
+                this.removeFloat(this.player.id);
+                this.finishFishing(false, false, false);
+            },
+
+            finishFishing: function (success, barHoldDuration, bullseye) {
                 let self = this;
 
                 self.player.isFishing = false;
                 clearTimeout(this.uniFishTimeout);
                 clearInterval(this.slidingFish);
 
+                clearTimeout(this.fishingBarTimeout);
                 if (barHoldDuration) {
                     this.app.holdFishing(bullseye);
-                    setTimeout(self.app.hideFishing, barHoldDuration);
+                    this.fishingBarTimeout = setTimeout(() => self.app.hideFishing(), barHoldDuration);
                 } else {
                     this.app.hideFishing();
                 }
 
-                this.removeFloat(this.player.id);
-
                 this.client.sendFishingResult(success, bullseye);
                 this.fishingData.fishPos = 0;
                 this.fishingData.fishName = null;
+                this.showFishingPrompt();
             },
 
             generateFishingTarget: function (difficulty, bullseyeSize) {
@@ -11170,7 +11640,13 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             },
 
             clickFishingBar: function () {
-                let self = this;
+                if (!this.player.isFishing || !this.fishingData.fishName) return;
+                const float = this.floats[this.player.id];
+                if (float) {
+                    float.reelAt = Date.now();
+                    this.scheduleFloatRemoval(float, float.reelDuration);
+                    this.audioManager.playFishingSound('reel', this.player);
+                }
                 const markerOffset = 12; // 8 from the marker + 4 from the bar border
                 let clickPos = this.fishingData.fishPos + markerOffset;
                 let minTargetPos = this.fishingData.targetPos;
@@ -11178,20 +11654,12 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 let minBullseyePos = minTargetPos + this.fishingData.bullseyeRelPos;
                 let maxBullseyePos = minBullseyePos + this.fishingData.bullseyeHeight;
 
-                clearInterval(this.slidingFish);
                 if (clickPos >= minTargetPos && clickPos < maxTargetPos) {
-                    let bullseye = false;
-                    if (clickPos >= minBullseyePos && clickPos < maxBullseyePos) {
-                        bullseye = true;
-                    }
-                    self.audioManager.playSound("fishingsuccess");
-                    self.showNotification("You caught " + this.fishingData.fishName);
-                    self.stopFishing(true, 2000, bullseye);
-                    self.renderStatistics();
+                    this.finishFishing(true, false, clickPos >= minBullseyePos && clickPos < maxBullseyePos);
                 } else {
-                    self.audioManager.playSound("fishingfail");
-                    self.showNotification("Failed to catch " + this.fishingData.fishName);
-                    self.stopFishing(false, 2000, false);
+                    this.audioManager.playSound("fishingfail");
+                    this.showNotification("Failed to catch " + this.fishingData.fishName);
+                    this.finishFishing(false, 2000, false);
                 }
             },
 
@@ -11296,6 +11764,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 const nearestAction = self.map.findNearestActionTileAround(self.player.gridX, self.player.gridY, 1);
                 if (nearestAction) {
                     self.runTileAction(nearestAction);
+                    return;
+                }
+                const spot = this.mainFishingSpot();
+                if (spot && !this.player.isDead && !this.player.isFishing) {
+                    this.startFishing(spot.gridX, spot.gridY);
                 }
             }
 

@@ -1,20 +1,25 @@
 const createParallax = require('./parallax-renderer-worker');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const source = '/img/parallax/clouds.png';
+function mockContext(canvas) {
+    const ctx = {canvas, globalAlpha: 1, filter: 'none'};
+    for (const method of ['beginPath', 'rect', 'clip', 'drawImage', 'translate', 'rotate', 'setTransform', 'scale', 'fillRect', 'clearRect']) ctx[method] = jest.fn();
+    const stack = [];
+    ctx.save = jest.fn(() => stack.push({globalAlpha:ctx.globalAlpha, filter:ctx.filter}));
+    ctx.restore = jest.fn(() => Object.assign(ctx, stack.pop()));
+    return ctx;
+}
 function setup(options = {}) {
     let time = 0;
     const image = {close: jest.fn()}, loadImage = jest.fn().mockResolvedValue(image);
     const canvases = [];
     const createCanvas = (width, height) => {
-        const ctx = {drawImage: jest.fn(), fillRect: jest.fn()}, canvas = {width, height, getContext: () => ctx};
+        const canvas = {width, height}, ctx = mockContext(canvas);
+        canvas.getContext = () => ctx;
         canvases.push(canvas); return canvas;
     };
     const renderer = createParallax({loadImage, createCanvas, now: () => time, fadeDuration: 0, ...options});
-    const ctx = {canvas: {width: 320, height: 240}, globalAlpha: 1, filter: 'none'};
-    for (const name of ['save', 'restore', 'beginPath', 'rect', 'clip', 'drawImage', 'translate', 'rotate', 'scale', 'fillRect']) ctx[name] = jest.fn();
-    const stack=[];
-    ctx.save=jest.fn(()=>stack.push({globalAlpha:ctx.globalAlpha,filter:ctx.filter}));
-    ctx.restore=jest.fn(()=>Object.assign(ctx,stack.pop()));
+    const ctx = mockContext({width: 320, height: 240});
     const view = {cameraX: 100, cameraY: 200, scale: 1};
     const layer = {image: source, width: 400, height: 400, factorX: 0.5, factorY: 1.5};
     const state = {scenes: [{x: 0, y: 0, w: 100, h: 100, layers: [layer]}]};
@@ -118,6 +123,42 @@ test('fractional camera motion moves opaque canopy and roots continuously on bot
         expect(after[2] - before[2]).toBeCloseTo(-0.2 * 1.13, 8);
         expect(s.ctx.globalAlpha).toBe(1);
     }
+});
+
+test('cloud light shades adjacent overhead crowns once and keeps distant effects in their original order', async () => {
+    const s = setup(), scene = s.state.scenes[0];
+    const crown = {...s.layer, placed:true, factorX:1, factorY:1, swayX:.75, width:52, height:40};
+    const sky = {...s.layer, width:68, repeatX:false, repeatY:false};
+    scene.placements = [{x:245, y:300}];
+    scene.layers = [crown, {...crown, width:53}, sky, {...crown, width:64}];
+    s.view.scale = 2;
+    Object.assign(s.ctx.canvas, {width:640, height:480});
+    await ready(s);
+    s.time(360);
+    const view = {...s.view, cameraX:100.25};
+    s.renderer.foreground(s.ctx, s.state, view);
+    const baseline = s.ctx.drawImage.mock.calls.slice();
+    expect(baseline).toHaveLength(4);
+    expect(Number.isInteger(baseline[0][1])).toBe(false);
+    const batches = [];
+    const shadePlacedForeground = jest.fn(group => {
+        batches.push(group.drawImage.mock.calls.slice());
+        group.drawImage.mockClear();
+    });
+    s.ctx.drawImage.mockClear();
+    s.renderer.foreground(s.ctx, s.state, {...view, shadePlacedForeground});
+    expect(batches).toEqual([baseline.slice(0,2),baseline.slice(3)]);
+    const [group] = shadePlacedForeground.mock.calls[0];
+    expect(group.canvas).toMatchObject({width:640, height:480});
+    expect(group.clearRect).toHaveBeenCalledTimes(2);
+    expect(s.ctx.drawImage.mock.calls).toEqual([[group.canvas,0,0],baseline[2],[group.canvas,0,0]]);
+    const count = s.canvases.length;
+    s.renderer.foreground(s.ctx, s.state, {...view, shadePlacedForeground});
+    expect(s.canvases).toHaveLength(count);
+    scene.placements[0].x = 9999;
+    shadePlacedForeground.mockClear();
+    s.renderer.foreground(s.ctx, s.state, {...view, shadePlacedForeground});
+    expect(shadePlacedForeground).not.toHaveBeenCalled();
 });
 
 test('fractional repeated images meet at identical edges at non-integer zoom', async () => {
@@ -232,6 +273,115 @@ test('placed trunks expose world depth and use display scale for actor interleav
     expect(entries).toHaveLength(1); expect(entries[0].y).toBe(350);
     entries[0].draw(s.ctx);
     expect(s.ctx.drawImage.mock.calls[0].slice(1)).toEqual([330, 300, 240, 300]);
+});
+
+test.each([false, true])('forest roots, trunk and all crowns share their drawn pose (flipped %s)', async flipX => {
+    const s = setup(), {bodyHeight, casterClip} = require('./height-shadows-worker');
+    const forest = require('../../tools/worlds/main.json').atmosphere.find(scene => scene.sceneId === '628').parallax;
+    const tree = forest.placements.find(p => p.y > 200 && p.flipX === flipX);
+    const layers = forest.layers.filter(layer => layer.placed);
+    const scene = {id: '628', x: 0, y: 0, w: 120, h: 120, placements: [tree], layers};
+    s.state.scenes = [scene];
+    const view = {viewportWidth: 320, viewportHeight: 240, scale: 2, sceneId: '628', casterClip: casterClip(320, 240)};
+    Object.assign(s.ctx.canvas, {width: 640, height: 480});
+    const frame = (offset, time) => {
+        Object.assign(view, {cameraX: tree.x - 150 + offset, cameraY: tree.y - 150 + offset, parallaxTime: time});
+        s.ctx.drawImage.mockClear(); s.ctx.translate.mockClear();
+        const bodies = s.renderer.shadowBodies(s.state, view);
+        s.renderer.ground(s.ctx, s.state, view);
+        s.renderer.entries(s.state, view).forEach(entry => entry.draw(s.ctx));
+        s.renderer.foreground(s.ctx, s.state, view);
+        expect(bodies.map(body => body.receivesOnGround)).toEqual([true, false, false, false, false]);
+        expect(s.ctx.drawImage).toHaveBeenCalledTimes(5);
+        bodies.forEach((sprite, i) => {
+            const [, drawX, drawY, drawW, drawH] = s.ctx.drawImage.mock.calls[i];
+            const [x, y] = flipX ? s.ctx.translate.mock.calls[i] : [drawX, drawY];
+            expect(sprite.flipX).toBe(flipX);
+            expect(sprite.width).toBe(drawW / view.scale);
+            expect(sprite.height).toBe(drawH / view.scale);
+            expect(sprite.x).toBe(Math.round(view.cameraX + (x - (flipX ? drawW : 0)) / view.scale));
+            expect(sprite.y).toBe(Math.round(view.cameraY + y / view.scale));
+        });
+        return bodies;
+    };
+    Object.assign(view, {cameraX: tree.x - 150, cameraY: tree.y - 150});
+    s.renderer.shadowBodies(s.state, view); await flush();
+    const [roots, trunk, ...crowns] = frame(0, 0);
+    expect(trunk).toMatchObject({rootX: tree.x, rootY: tree.y});
+    expect([roots, ...crowns].every(sprite => sprite.rootX === undefined)).toBe(true);
+    expect(roots.body.raised).toBeUndefined();
+    expect(roots.body.front).toBeLessThan(5);
+    const trunkFoot = trunk.y + trunk.body.base;
+    expect(trunkFoot - trunk.body.depth).toBeLessThanOrEqual(tree.y);
+    expect(trunkFoot).toBeGreaterThanOrEqual(tree.y);
+    for (const crown of crowns) {
+        const {base, front, slope, depth, raised} = crown.body;
+        expect(raised).toBe(true);
+        const middle = crown.height / 2;
+        const midFoot = crown.y + middle + bodyHeight(base - middle, front, slope);
+        expect(Math.abs(midFoot - depth / 2 - tree.y)).toBeLessThanOrEqual(1);
+    }
+    const moved = frame(61.5, 1800);
+    expect([moved[0].x, moved[0].y]).toEqual([roots.x, roots.y]);
+    expect(moved.at(-1).x).not.toBe(crowns.at(-1).x);
+    expect(s.renderer.shadowBodies(s.state, {...view, sceneId: 'other'})).toEqual([]);
+});
+
+test.each(['upper', 'lower'])('snow accumulates on exposed %s foliage and moves with mirrored crowns', async part => {
+    const width = 16, height = 16;
+    const leaves = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y++) for (let x = 1; x < width; x++) {
+        leaves.set([40, y < 4 ? 190 : y < 10 ? 140 : 45, 54, 255], (y * width + x) * 4);
+    }
+    const read = jest.fn(() => ({data: leaves.slice()})), write = jest.fn();
+    const s = setup({createCanvas(w, h) {
+        const canvas = {width: w, height: h}, ctx = mockContext(canvas);
+        canvas.getContext = () => ctx;
+        ctx.getImageData = read;
+        ctx.putImageData = write;
+        return canvas;
+    }});
+    Object.assign(s.layer, {image: '/img/parallax/forest-canopy-' + part + '.png',
+        placed: true, width, height, swayX: 2, swayY: .5});
+    s.state.scenes[0].placements = [{x: 250, y: 350}, {x: 310, y: 350, flipX: true}];
+    await ready(s);
+    const frame = options => {
+        s.ctx.drawImage.mockClear();
+        s.renderer.foreground(s.ctx, s.state, {...s.view, ...options});
+        return s.ctx.drawImage.mock.calls[0];
+    };
+    const [dry] = frame();
+    expect(read).not.toHaveBeenCalled();
+    const [dusting, x] = frame({snowDepth: .25});
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(s.ctx.drawImage.mock.calls[1][0]).toBe(dusting);
+    expect(s.ctx.scale).toHaveBeenCalledWith(-1, 1);
+    const moved = frame({snowDepth: .251, parallaxTime: 1500});
+    expect(moved[1]).not.toBe(x);
+    expect(moved[0]).toBe(dusting);
+    expect(read).toHaveBeenCalledTimes(1);
+
+    const [deep] = frame({snowDepth: 1, reducedMotion: true});
+    expect(deep).not.toBe(dusting);
+    const [light, full] = write.mock.calls.map(([image]) => image.data);
+    const snowPixels = data => data.filter((blue, i) => i % 4 === 2 && blue > 180).length;
+    expect(snowPixels(light)).toBeGreaterThan(0);
+    expect(snowPixels(full)).toBeGreaterThan(snowPixels(light));
+    expect(full.every((value, i) => i % 4 !== 3 || value === leaves[i])).toBe(true);
+    expect(full.slice(-width * 4)).toEqual(leaves.slice(-width * 4)); // Shaded underside.
+    expect(frame({snowDepth: 0})[0]).toBe(dry);
+    const [night] = frame({snowDepth: 1, lightIntensity: 0});
+    expect(night.getContext().fillRect.mock.invocationCallOrder[0]).toBeGreaterThan(write.mock.invocationCallOrder.at(-1));
+});
+
+test.each(['forest-trunk', 'forest-roots', 'mist'])('snow does not alter placed %s artwork', async image => {
+    const s = setup();
+    Object.assign(s.layer, {image: '/img/parallax/' + image + '.png', placed: true});
+    s.state.scenes[0].placements = [{x: 250, y: 350}];
+    await ready(s);
+    s.renderer.foreground(s.ctx, s.state, s.view);
+    s.renderer.foreground(s.ctx, s.state, {...s.view, snowDepth: 1});
+    expect(s.ctx.drawImage.mock.calls[1][0]).toBe(s.ctx.drawImage.mock.calls[0][0]);
 });
 
 test('overhead trees follow ambient darkness and exclude higher-priority regions', async () => {
@@ -389,6 +539,40 @@ test('repeated curved sprites have different headings rather than rotating as on
     expect(new Set(s.ctx.rotate.mock.calls.map(([angle]) => angle)).size).toBeGreaterThan(1);
 });
 
+test.each(['bird', 'dragon'])('%s strokes preserve the spine and glide on a stable camera-independent phase', async kind => {
+    const s = setup();
+    Object.assign(s.layer, {image: '/img/parallax/' + kind + '-shadow.png', width: 48, height: 48,
+        repeatX: false, repeatY: false, factorX: 1, factorY: 1, offsetX: 200, offsetY: 260,
+        orbitRadius: 16, orbitPeriod: 7, rotateToPath: true, activeSceneOnly: true});
+    s.state.scenes[0].id = s.view.sceneId = 'outdoor';
+    await ready(s);
+    const frame = (time, view = s.view) => {
+        s.ctx.drawImage.mockClear();
+        s.renderer.foreground(s.ctx, s.state, {...view, parallaxTime: time});
+        return s.ctx.drawImage.mock.calls[0];
+    };
+    const glide = frame(0, {...s.view, reducedMotion: true});
+    expect(glide).toEqual([s.canvases[0], -24, -24, 48, 48]);
+    expect(s.canvases).toHaveLength(1);
+    let beats = 0;
+    for (let ms = 0; ms < 5200; ms += 50) {
+        const pose = frame(ms);
+        if (pose[0] === glide[0]) continue;
+        beats++;
+        const ctx = pose[0].getContext('2d');
+        const [left, right] = ctx.setTransform.mock.calls.slice(-2);
+        expect(left[1]).toBe(-right[1]);
+        expect(ctx.drawImage.mock.calls.at(-3)).toEqual([glide[0], 19, 0, 10, 48, 19, 0, 10, 48]);
+        expect(frame(ms, {...s.view, cameraX: 102.5})).toEqual(pose);
+        expect(ctx.setTransform.mock.calls.at(-1)).toEqual(right);
+        expect(frame(ms, {...s.view, reducedMotion: true})).toEqual(glide);
+    }
+    expect(beats).toBeGreaterThan(0);
+    expect(beats).toBeLessThan(52);
+    expect(s.canvases).toHaveLength(2);
+    expect(frame(300, {...s.view, sceneId: 'cave'})).toBeUndefined();
+});
+
 test('individual flight varies speed, turn direction and scale smoothly without changing identities on camera motion', async () => {
     const s = setup(); Object.assign(s.ctx.canvas, {width: 1200, height: 1200});
     Object.assign(s.view, {cameraX: 0, cameraY: 0});
@@ -431,4 +615,42 @@ test('individual flight varies speed, turn direction and scale smoothly without 
     const buffers = s.canvases.length;
     for (let time = 0; time < 1000; time += 16) frame(time);
     expect(s.canvases).toHaveLength(buffers); // Height changes reuse the original raster.
+});
+
+test('recessed lava emission follows its original drift and only activates at night', async () => {
+    const s = setup();
+    Object.assign(s.layer, {plane: 'background', factorX: .62, factorY: .62, emissionIntensity: .65});
+    const view = {...s.view, viewportWidth: 320, viewportHeight: 240, lightIntensity: .2};
+    expect(typeof s.renderer.backgroundEmission(s.state, view)).toBe('function');
+    s.renderer.background(s.ctx, s.state, view); await flush();
+    const paint = s.renderer.backgroundEmission(s.state, view);
+    s.ctx.drawImage.mockClear();
+    paint(s.ctx);
+    const first = s.ctx.drawImage.mock.calls.at(-1);
+    expect(first).toBeDefined();
+    s.renderer.backgroundEmission(s.state, {...view, cameraX: view.cameraX + 10})(s.ctx);
+    const next = s.ctx.drawImage.mock.calls.at(-1);
+    expect(next[1] - first[1]).toBeCloseTo(-6.2);
+    expect(s.renderer.backgroundEmission(s.state, {...view, lightIntensity: 1})).toBeNull();
+    expect(s.renderer.backgroundEmission(s.state, {...view, cameraX: 9000})).toBeNull();
+    delete s.layer.emissionIntensity;
+    expect(s.renderer.backgroundEmission(s.state, view)).toBeNull();
+});
+
+test('lava light spill is opt-in, tied to the exposed shoreline and bounded by scene', async () => {
+    const s = setup();
+    Object.assign(s.state.scenes[0], {id: 631, cutoutColors: [[254, 173, 2]]});
+    Object.assign(s.layer, {plane: 'background', emissionIntensity: .65,
+        illuminationIntensity: .7, illuminationRadius: 40});
+    const view = {...s.view, viewportWidth: 320, viewportHeight: 240, sceneId: 631};
+    expect(s.renderer.terrainIllumination(s.state, view)).toEqual([
+        {x: 0, y: 0, w: 1600, h: 1600, intensity: .7, radius: 40}
+    ]);
+    expect(s.renderer.terrainIllumination(s.state, {...view, cameraX: 9000})).toEqual([]);
+    expect(s.renderer.terrainIllumination(s.state, {...view, sceneId: 628})).toEqual([]);
+    s.layer.illuminationIntensity = 0;
+    expect(s.renderer.terrainIllumination(s.state, view)).toEqual([]);
+    s.layer.illuminationIntensity = .7;
+    s.state.scenes[0].cutoutColors = [];
+    expect(s.renderer.terrainIllumination(s.state, view)).toEqual([]);
 });

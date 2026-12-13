@@ -57,7 +57,8 @@ class NpcBehavior {
         const routine = {definition, npc, waypoint: 0, path: [], nextStep: this.now() + 2000,
             pauseUntil: 0, speechUntil: 0, lastReaction: 0, lineIndexes: {}, blockedSince: 0, listeners: new Map()};
         npc.behaviorState = {key: definition.key, label: definition.label, preset: definition.preset,
-            activity: 'resting', orientation: Types.Orientations.DOWN, moveSpeed: definition.stepMs - 100};
+            activity: 'resting', orientation: Types.Orientations.DOWN, moveSpeed: definition.stepMs - 100,
+            ...(npc.behaviorState?.interactionLabel ? {interactionLabel: npc.behaviorState.interactionLabel} : {})};
         if (definition.schedule) {
             try { routine.schedule = new NpcSchedule(this, routine); }
             catch (error) { console.warn(error.message); return false; }

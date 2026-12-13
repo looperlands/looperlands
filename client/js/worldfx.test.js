@@ -1,9 +1,18 @@
 const fs = require('fs'), vm = require('vm');
 const Config = require('./worldfxconfig');
+global.Types = {};
+const Types = require('../../shared/js/gametypes');
+let lunarMotion, LivingWorldEffects;
+vm.runInNewContext(fs.readFileSync(require.resolve('./living-world-effects'), 'utf8'), {
+    define: (_, factory) => { LivingWorldEffects = factory(require('./living-world-presets')); },
+});
+vm.runInNewContext(fs.readFileSync(require.resolve('./lunarmotion'), 'utf8'), {
+    Types, define: (_, factory) => { lunarMotion = factory(); },
+});
 function setup() {
     let WorldFx;
     vm.runInNewContext(fs.readFileSync(require.resolve('./worldfx'), 'utf8'), {
-        define: (_, factory) => { WorldFx = factory(Config); }, console,
+        define: (_, factory) => { WorldFx = factory(Config, lunarMotion, LivingWorldEffects); }, console,
     });
     const settings = {getReducedMotion: () => false};
     const player = {id: 1, x: 160, y: 320}, item = {id: 2};
@@ -18,6 +27,75 @@ test('only the six approved effects are enabled by default', () => {
     expect(Object.keys(setup().fx.flags)).toEqual(['stage', 'loot', 'fireflies', 'leaves', 'heat', 'ambience']);
     expect(Object.values(setup().fx.flags).every(Boolean)).toBe(true);
 });
+
+test('the preview selects the new scene on the first world draw even with the clock paused', () => {
+    const {fx, game, renderer} = setup();
+    fx.livingWorld.preview(renderer, {mapId: 'main', sceneId: '624', snowCover: true});
+    game.getViewScene = () => ({id: '628'});
+    fx.livingWorld.refreshPreview = jest.fn(() => fx.livingWorld.preview(renderer,
+        {mapId: game.mapId, sceneId: game.getViewScene().id, snowCover: true}));
+    fx.render(renderer, 1000);
+    expect(renderer.setExtensionData).toHaveBeenCalledWith('living-ground',
+        expect.objectContaining({sceneId: '628', snowCover: true}));
+    fx.render(renderer, 1001);
+    expect(fx.livingWorld.refreshPreview).toHaveBeenCalledTimes(1);
+});
+
+test('ordinary play carries weather across atlases and keeps the cottage and other scenery local', () => {
+    const {fx, game, renderer} = setup();
+    const layers = {};
+    renderer.setExtensionData.mockImplementation((id, data) => {layers[id] = data;});
+    const visit = (id, mapId = 'main') => {
+        game.mapId = mapId;
+        game.getViewScene = () => ({id});
+        fx.render(renderer, game.currentTime);
+        const town = mapId === 'main' && id === 624;
+        expect(layers['living-ground']).toMatchObject({mapId, sceneId: id, puddles: true, snowCover: true, cottage: town});
+        expect(layers['living-air']).toMatchObject({mapId, sceneId: id, lightning: true, splashes: true, cottage: town});
+        expect(layers['living-air']).not.toHaveProperty('rain');
+    };
+    visit('628');
+    expect(layers['living-ground']).toMatchObject({foliage: true});
+    expect(layers['living-air']).toMatchObject({rays: true, fireflies: true});
+    visit(631);
+    expect(layers['living-ground']).not.toHaveProperty('foliage');
+    expect(layers['living-magma']).toMatchObject({heat: true, currents: true});
+    expect(layers['living-air']).toMatchObject({embers: true});
+    visit(627);
+    expect(layers['living-magma']).toBeNull();
+    expect(layers['living-air']).not.toHaveProperty('embers');
+    expect(layers['living-air']).not.toHaveProperty('fireflies');
+    expect(renderer.waterEffects).toBeUndefined(); // Use the surface defaults.
+    visit(624);
+    expect(layers['living-air']).toMatchObject({windows: true});
+    visit(624, 'other');
+    expect(layers['living-air']).not.toHaveProperty('windows');
+    expect(layers['living-ground']).not.toHaveProperty('foliage');
+    visit(625, 'other');
+    expect(renderer.registerExtension.mock.calls.filter(([name]) => name === 'living-world-worker.js')).toHaveLength(1);
+});
+
+test('world settings take effect within a scene and playtest overrides survive subsequent frames', () => {
+    const {fx, game, renderer} = setup();
+    game.getViewScene = () => ({id: 631});
+    fx.render(renderer, game.currentTime);
+    fx.configure({worldFx: {enabled: {heat: false}}});
+    renderer.setExtensionData.mockClear();
+    fx.render(renderer, game.currentTime);
+    const [, material] = renderer.setExtensionData.mock.calls.find(([key]) => key === 'living-magma');
+    expect(material.currents).toBe(true);
+    expect(material.heat).toBeFalsy();
+    fx.livingWorld.preview(renderer, {mapId: 'main', sceneId: 631, currents: false,
+        puddles: false, snowCover: false, lightning: false, splashes: false});
+    expect(renderer.setExtensionData).toHaveBeenCalledWith('living-magma', null);
+    expect(renderer.setExtensionData).toHaveBeenCalledWith('living-ground', null);
+    expect(renderer.setExtensionData).toHaveBeenCalledWith('living-air', null);
+    renderer.setExtensionData.mockClear();
+    fx.configure({});
+    fx.render(renderer, game.currentTime);
+    expect(renderer.setExtensionData.mock.calls.some(([key]) => key.startsWith('living-'))).toBe(false);
+});
+
 test('stage effects require a transient event and leave tile state alone', () => {
     const {fx, game, renderer} = setup();
     fx.tileChanged({x: 10, y: 20, tile: 123}); expect(fx.particles).toHaveLength(0);
@@ -128,6 +206,15 @@ test.each([2, 3])('level-up bursts respect reduced motion and originate at the h
     fx.levelUp(game.player, 'Avatar'); fx.levelUp(null, 'Companion');
     expect(fx.particles).toHaveLength(0); expect(fx.rings).toHaveLength(0);
 });
+test.each(['Avatar', 'Weapon', 'Tool'])('anchored %s level-up art moves while its ground ring stays planted', asset => {
+    const {fx, game} = setup();
+    game.player.sprite = {groundOffsetY: -4};
+    fx.levelUp(game.player, asset);
+    const y = asset === 'Avatar' ? 318 : 321;
+    expect(fx.particles[0].y).toBe(y);
+    expect(fx.rings[0]).toMatchObject({y: 332, coreY: y});
+    expect(game.player).toMatchObject({x: 160, y: 320});
+});
 
 test('static weather can respect ambience toggles independently of reduced motion', () => {
     const {fx, settings} = setup();settings.getReducedMotion = () => true;
@@ -207,6 +294,25 @@ test('the full ceremony follows its moving actor and never follows a replacement
     fx.render(renderer, 2900);
     expect(fx.rings).toHaveLength(0); expect(fx.particles).toHaveLength(0);
 });
+test('evolution body effects follow the current form anchor while the ground halo and trails stay planted', () => {
+    const {fx, game, renderer} = setup();
+    game.player.sprite = {groundOffsetY: -4};
+    game.player.selectedTrail = 'trail:golden-sparks';
+    fx.evolve(game.player);
+    expect(fx.rings[0]).toMatchObject({y: 332, coreY: 313});
+    expect(fx.particles[0].y).toBe(312);
+    fx.render(renderer, 1000);
+    game.player.x += 4;
+    fx.render(renderer, 1100);
+    expect(fx.particles.find(particle => particle.owner === 'trail').y).toBe(333);
+    game.player.sprite = {groundOffsetY: -2};
+    game.player.y += 40;
+    fx.render(renderer, 2800);
+    const state = renderer.setExtensionData.mock.calls.at(-1)[1];
+    expect(state.rings[0]).toMatchObject({x: 172, y: 372, coreX: 172, coreY: 355});
+    expect(state.particles[0]).toMatchObject({x: 172, y: 354});
+    expect(game.player).toMatchObject({x: 164, y: 360});
+});
 
 test('canceling or superseding a ceremony removes only that actor’s evolution effects', () => {
     const {fx, game, item} = setup();
@@ -217,3 +323,75 @@ test('canceling or superseding a ceremony removes only that actor’s evolution 
     expect(fx.rings).toHaveLength(1); expect(fx.rings[0].actor).toBe(item);
     expect(fx.particles).toHaveLength(84);
 });
+
+function visitMap(game, mapId) {
+    const {scenes} = require('../maps/world_client_' + mapId + '.json');
+    game.mapId = mapId;
+    game.map = {mapId, getCurrentScene: ({gridX, gridY}) => scenes.find(s =>
+        gridX >= s.x && gridX < s.x + s.w && gridY >= s.y && gridY < s.y + s.h)};
+    Object.assign(game.player, {kind: Types.Entities.WARRIOR, isMoving: () => true});
+}
+
+test.each([
+    ['m88n2', 54, 35, true], ['m88n', 57, 11, true], ['m88n', 46, 30, true],
+    ['m88n', 148, 15, true], ['m88n', 45, 40, true], ['m88n', 80, 40, true],
+    ['m88n2', 59, 266, false], ['m88n2', 60, 55, false], ['m88n', 55, 105, false],
+    ['m88n', 10, 5, false], ['main', 54, 35, false],
+])('gravity follows the scene at %s (%i, %i)', (mapId, gridX, gridY, lunar) => {
+    const {fx, game, renderer} = setup();
+    visitMap(game, mapId);
+    Object.assign(game.player, {gridX, gridY});
+    for (const time of [1000, 1200, 1430]) fx.render(renderer, time);
+    expect(fx.lift(game.player)).toBe(lunar ? 14 : 0);
+});
+
+test('nearby players and hovering UFOs use independent poses, while scenery and stationary astronauts stay grounded', () => {
+    const {fx, game, renderer, settings} = setup();
+    visitMap(game, 'm88n2');
+    Object.assign(game.player, {gridX: 55, gridY: 35, isMoving: () => false});
+    // The local Mapmaker preview sends scene ids as strings.
+    const scene = game.map.getCurrentScene(game.player);
+    const previewScene = {...scene, id: String(scene.id)};
+    game.map.getCurrentScene = actor => actor.gridY < 47 ? previewScene : undefined;
+    const friend = {...game.player, id: 2, isMoving: () => true};
+    const [green, blue, astronaut, mine] = ['M88NUFO1', 'M88NUFO2', 'M88NASTRONAUT2', 'M88NMINE']
+        .map((kind, i) => ({...game.player, id: i + 3, kind: Types.Entities[kind]}));
+    game.forEachVisibleEntityByDepth = visit => [game.player, friend, green, blue, astronaut, mine].forEach(visit);
+    fx.render(renderer, 1000);
+    expect(fx.lift(green)).not.toBe(fx.lift(blue));
+    const height = fx.lift(green);
+    fx.render(renderer, 1200);
+    expect(fx.lift(green)).not.toBe(height);
+    expect(fx.lift(friend)).toBeGreaterThan(0);
+    for (const actor of [game.player, astronaut, mine]) expect(fx.lift(actor)).toBe(0);
+    friend.gridY = 60;
+    green.isDead = true;
+    game.forEachVisibleEntityByDepth = visit => [friend, green].forEach(visit);
+    fx.render(renderer, 1250);
+    expect(fx.motion.size).toBe(0);
+    game.player.isMoving = () => true;
+    fx.render(renderer, 1300);
+    fx.render(renderer, 1400);
+    expect(fx.lift(game.player)).toBeGreaterThan(0);
+    settings.getReducedMotion = () => true;
+    fx.render(renderer, 1500);
+    expect(fx.motion.size).toBe(0);
+});
+
+test.each(['warp', 'tab suspension', 'new session', 'dissolve', 'surf', 'projection', 'death'])(
+    'a %s cancels flight without landing on another tile', reason => {
+        const {fx, game, renderer} = setup();
+        visitMap(game, 'm88n2');
+        Object.assign(game.player, {gridX: 55, gridY: 35});
+        fx.render(renderer, 1000); fx.render(renderer, 1100);
+        expect(fx.lift(game.player)).toBeGreaterThan(0);
+        if (reason === 'warp') game.player.x += 128;
+        if (reason === 'new session') game.sessionId = 'two';
+        if (reason === 'dissolve') game.player.pixelDissolve = {};
+        if (reason === 'surf') game.player.surfPose = {};
+        if (reason === 'projection') renderer.playerRenderPose = {};
+        if (reason === 'death') game.player.isDead = true;
+        fx.render(renderer, reason === 'tab suspension' ? 5100 : 1200);
+        expect(fx.lift(game.player)).toBe(0);
+        expect(fx.motion.get(game.player)?.landed).toBeFalsy();
+    });

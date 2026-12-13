@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "quests": [
+    {
+      "id": "WINTER_SILENT_LANDING",
+      "name": "The Silent Landing",
+      "npc": 1800000009,
+      "level": 1,
+      "requiredLevel": 1,
+      "availabilityEvent": "christmas",
+      "ordered": false,
+      "returnToNpc": 1800000009,
+      "startText": "Find out why the practice sleigh landed in silence. Start with Nib by the red chair and the bell near the parked sleigh. If you find a repair mark, bring it to the rigging workshop through the door behind Pip.",
+      "inProgressText": "Compare the witness account and the bell with the workshop records across the igloo door. Reproduce the quiet setting on the original bell, then report to Pip.",
+      "endText": "Pip files a corrected flight report and gives you the Quiet Landing Present.",
+      "requiredChoices": [
+        "silent-landing:work-order",
+        "silent-landing:test-rig",
+        "silent-landing:demonstrated",
+        "silent-landing:solved"
+      ],
+      "reward": {
+        "item": 1800000012,
+        "amount": 1
+      },
+      "objectives": [
+        {
+          "id": "interview",
+          "label": "Ask Nib by the red chair what rattles do to the calf.",
+          "eventType": "NPC_TALKED",
+          "target": 1800000010,
+          "npcKey": "christmas:nib",
+          "requiredChoices": [
+            "silent-landing:calf"
+          ]
+        },
+        {
+          "id": "inspect",
+          "label": "Inspect inside the bell east of the parked sleigh.",
+          "eventType": "NPC_TALKED",
+          "target": 1800000011,
+          "npcKey": "christmas:bell",
+          "requiredChoices": [
+            "silent-landing:wool"
+          ]
+        },
+        {
+          "id": "replicate",
+          "label": "Recreate the safe approach setting on the original bell.",
+          "eventType": "NPC_TALKED",
+          "target": 1800000011,
+          "npcKey": "christmas:bell",
+          "requiredChoices": [
+            "silent-landing:demonstrated"
+          ]
+        }
+      ]
+    }
+  ]
+}

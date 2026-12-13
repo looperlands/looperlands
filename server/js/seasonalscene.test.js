@@ -34,6 +34,7 @@ const createNpc = (id, kind, x, y) => ({id, kind, x, y, type: 'npc', despawn: ()
 
 test('two independent events compose, close and return without replacing each other or permanent world content', () => {
     const first = event('autumn'), second = event('lanterns', '10-02', '10-04', 6);
+    first.weather = {type: 'snow', intensity: .6, wind: .2};
     const {world, ordinary} = worldFixture(), mapBefore = structuredClone(world.map.scenes);
     let now = Date.parse('2026-09-30T23:59:59Z'), nextId = 100;
     const scene = new SeasonalScene(world, [first, second], {createNpc, allocateId: () => nextId++, isAvailable: schedule => Availability.isAvailable(schedule, now)});
@@ -47,11 +48,13 @@ test('two independent events compose, close and return without replacing each ot
     expect(new Set(packet.rendererExtensions.map(extension => extension.id)).size).toBe(3);
     expect(packet.rendererExtensions[0].data).toEqual({decorations: [...first.decorations, ...second.decorations], tiles: [...first.tiles, ...second.tiles]});
     expect(packet.rendererExtensions[1].data.scenes).toHaveLength(1);
+    expect(packet.rendererExtensions.find(extension => extension.id === 'seasonal-foreground').data.weather).toEqual([first.weather]);
     expect(packet.rendererExtensions[1].data.scenes[0].layers).toHaveLength(2);
     expect(packet.ambientSounds.map(sound => sound.id)).toEqual(['autumn:fire', 'lanterns:fire']);
     now = Date.parse('2026-10-03T00:00:00Z'); scene.tick();
     expect(scene.actors.has('autumn:host')).toBe(false); expect(scene.actors.get('lanterns:host')).toBe(secondNpc);
     expect(scene.packet().rendererExtensions[0].data.tiles).toEqual(second.tiles);
+    expect(scene.packet().rendererExtensions.find(extension => extension.id === 'seasonal-foreground').data.weather).toBeUndefined();
     expect(world.entities[100]).toBe(ordinary);
     now = Date.parse('2026-10-04T00:00:00Z'); scene.tick();
     expect(world.npcs).toEqual({100: ordinary}); expect(scene.packet()).toEqual({rendererExtensions: [], ambientSounds: []});
@@ -101,4 +104,23 @@ test('the registry loads custom events from its source root and starts patrols o
         expect(fresh.create(worldFixture().world).get('seasonal-content').actors.size).toBe(0);
         expect(Availability.isAvailable(fresh.dialogues('one')[0].availability)).toBe(false);
     } finally {jest.useRealTimers(); fs.rmSync(root, {recursive: true, force: true});}
+});
+
+
+test('a preview projects seasonal actors and scenery for one player while the shared world stays on its own calendar', () => {
+    const {world, ordinary} = worldFixture();
+    const configured = event('christmas', '12-18', '12-29');
+    const live = Date.UTC(2026, 10, 29), preview = Date.UTC(2026, 11, 24);
+    const scene = new SeasonalScene(world, [configured], {createNpc,
+        isAvailable: (schedule, now = live) => Availability.isAvailable(schedule, now)});
+    const player = {holidayPreview: {pack: 'christmas', date: preview}};
+    const packet = scene.packet(player);
+    expect(packet.rendererExtensions).toHaveLength(3);
+    expect(packet.holidayPreviewActors).toHaveLength(1);
+    const [[id]] = packet.holidayPreviewActors;
+    expect(scene.previewNpc(player, id)).toMatchObject({x: 3, y: 3});
+    expect(scene.previewNpc({}, id)).toBeUndefined();
+    expect(scene.packet({})).toEqual({rendererExtensions: [], ambientSounds: []});
+    expect(world.npcs).toEqual({100: ordinary});
+    expect(scene.packet(player).holidayPreviewActors[0][0]).toBe(id);
 });

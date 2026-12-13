@@ -32,3 +32,6 @@
 @keyframes quest-dismiss-quiet { to { opacity: 0; } }
 .quest-celebration.quest-quiet.quest-leaving { animation: quest-dismiss-quiet 100ms linear forwards; }
 @media (prefers-reduced-motion: reduce) { .quest-celebration.quest-leaving { animation: quest-dismiss-quiet 100ms linear forwards; } }
+
+.quest-action { margin-top: 6px; padding: 8px 14px; min-height: 40px; border: 1px solid #c6a56a; color: #ffe4ac; background: #514037; font: inherit; cursor: pointer; }
+.quest-action:hover, .quest-action:focus-visible { outline: 2px solid #fce045; }

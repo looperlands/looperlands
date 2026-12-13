@@ -1,5 +1,8 @@
 
-define(function() {
+(function (factory) {
+    if (typeof define === 'function') define(factory);
+    else window.InfoManager = factory();
+})(function() {
     const COMBAT_TEXT_DURATION = 650;
     const STACK_WINDOW = 200;
     const POP_DURATION = 160;
@@ -19,6 +22,7 @@ define(function() {
             if (this.game.app?.settings?.isCombatInfoVisible?.(type) === false) return;
             const time = this.game.currentTime;
             const combat = ['inflicted', 'received', 'healed'].includes(type);
+            const counter = presentation.motion === 'counter';
             const amount = combat ? Number(value) : NaN;
             const targetKey = entityId === undefined ? x + ':' + y : entityId;
             // Keep critical and ordinary hits separate, and anchor the window to the first hit.
@@ -35,17 +39,18 @@ define(function() {
             }
 
             const id = ++this.nextId;
-            const info = new DamageInfo(id, value, x, y, COMBAT_TEXT_DURATION, type);
-            if (combat || type === 'xp' || type === 'combo' || type === 'comboPraise') {
+            const duration = presentation.duration ?? (type === 'waveClock' ? 950 : COMBAT_TEXT_DURATION);
+            const info = new DamageInfo(id, value, x, y, duration, type);
+            if (combat || type === 'waveClock' || type === 'xp' || type === 'combo' || type === 'comboPraise') {
                 // Animated combat and XP labels share lanes to keep bursts readable.
                 const previous = this.damageLanes[targetKey];
                 const lane = previous && time - previous.time < COMBAT_TEXT_DURATION ? previous.lane + 1 : 0;
+                if (type === 'combo' && presentation.color) info.fillColor = presentation.color;
                 if (type === 'combo' && presentation.praise) {
                     if (this.game.app?.settings?.isCombatInfoVisible?.('comboPraise') !== false) info.praise = presentation.praise;
-                    info.fillColor = presentation.color || info.fillColor;
                     info.strokeColor = '#352137';
                 }
-                if (type !== 'comboPraise' && presentation.motion !== 'counter') this.damageLanes[targetKey] = {lane: lane + (info.praise ? 1 : 0), time: time};
+                if (type !== 'comboPraise' && !counter) this.damageLanes[targetKey] = {lane: lane + (info.praise ? 1 : 0), time: time};
                 if (combat) this.damageStacks[key] = {id: id, time: time};
                 info.x += [-4, 4, -8, 8][lane % 4];
                 info.combat = true;
@@ -70,16 +75,18 @@ define(function() {
                 info.critical = combat && critical === true;
                 info.reducedMotion = this.game.app.settings.getReducedMotion();
                 if (Number.isFinite(amount)) info.setAmount(amount);
-                if (type === 'inflicted' && info.critical) {
-                    info.initialX = x - 10; info.drift = -4; info.lift = 12;
+                // Reserve opposite sides of the target regardless of event order or stacking.
+                if (type === 'inflicted') {
+                    info.initialX -= 24;
+                    info.drift -= 16;
+                    if (info.critical) info.lift = 12;
                 }
-                if (presentation.motion === 'counter') {
-                    // Socket events and queued damage can arrive in either order.
-                    const criticalStack = this.damageStacks['inflicted:' + targetKey + ':true'];
-                    const criticalInfo = criticalStack && this.infos[criticalStack.id];
-                    info.initialX = x + 10;
-                    info.initialY = (criticalInfo?.initialY ?? y - (lane % 4) * 16) - 24;
-                    info.drift = 4; info.lift = 14; info.tilt = 0.04;
+                if (counter) {
+                    info.initialX = x + 36;
+                    info.initialY = y - 22;
+                    info.drift = 20;
+                    info.lift = 24;
+                    info.tilt = 0.04;
                 }
                 info.update(time);
             }
@@ -88,16 +95,12 @@ define(function() {
                 this.destroyQueue.push(id);
             });
             this.infos[id] = info;
-            if (info.praise) this.addDamageInfo(info.praise,x,y,'comboPraise',entityId,false,{anchor:info});
+            if (info.praise) this.addDamageInfo(info.praise,x,y,'comboPraise',entityId,false,{anchor:info, duration});
             return info;
         },
     
         forEachInfo: function(callback) {
-            var self = this;
-        
-            _.each(this.infos, function(info, id) {
-                callback(info);
-            });
+            for (const info of Object.values(this.infos)) callback(info);
         },
     
         clear: function() {
@@ -108,7 +111,6 @@ define(function() {
         },
 
         update: function(time) {
-            var self = this;
             Object.keys(this.damageLanes).forEach(key => {
                 if (time - this.damageLanes[key].time >= COMBAT_TEXT_DURATION) delete this.damageLanes[key];
             });
@@ -120,15 +122,14 @@ define(function() {
                 info.update(time);
             });
 
-            _.each(this.destroyQueue, function(id) {
-                delete self.infos[id];
-            });
+            for (const id of this.destroyQueue) delete this.infos[id];
             this.destroyQueue = [];
         }
     });
 
 
     var damageInfoColors = {
+        "waveClock": {fill:"#ffe195",stroke:"#422d24"},
         "received": {
             fill: "rgb(255, 50, 50)",
             stroke: "#481c24"

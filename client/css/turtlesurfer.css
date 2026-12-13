@@ -1,0 +1,41 @@
+#turtle-surf {
+    position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+    margin: 0; padding: 0; border: 0; background: transparent; color: #fff3cc;
+    font: 16px/1.2 GraphicPixel, monospace; touch-action: none;
+}
+#turtle-surf::backdrop { background: transparent }
+#turtle-surf section { text-align: center }
+#turtle-surf header {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    width: fit-content; max-width: 95vw; margin: max(8px,env(safe-area-inset-top)) auto 0;
+    padding: 3px 4px 3px 10px; background: #10373ce8; border: 1px solid #70bba5;
+}
+#turtle-surf header span { color: #b7e0b4 }
+#turtle-surf button { background: #20494b; color: #fff0c8; border: 1px solid #8cc4b4; padding: 5px 9px; font: inherit; cursor: pointer; touch-action: none }
+#turtle-surf button:active { background: #40675c }
+#turtle-surf output {
+    display: inline-block; max-width: 90vw; margin-top: 4px; padding: 2px 6px;
+    background: #10373cd9; pointer-events: none;
+}
+#turtle-surf .surf-launch {
+    position: absolute; top: 30%; left: 50%; transform: translate(-50%,-50%);
+    width: max-content; max-width: 90%; padding: 6px 12px; box-sizing: border-box;
+    background: #10373cf0; border: 1px solid #70bba5; pointer-events: none;
+}
+#turtle-surf .surf-launch small { display: block; margin: 3px 0; font: inherit }
+#turtle-surf .surf-launch strong { display: block; color: #ffda7a; font-size: 32px }
+@media (max-width: 520px) {
+    #turtle-surf header { flex-wrap: wrap; gap: 4px 8px; font-size: 14px }
+}
+#turtle-surf nav {
+    position: absolute; inset: auto max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+    display: flex; justify-content: space-between; pointer-events: none;
+}
+#turtle-surf nav button { min-width: 96px; min-height: 44px; pointer-events: auto }
+
+#turtle-surf-scores {
+    display: none; position: absolute; bottom: 12%; left: 50%; transform: translateX(-50%);
+    padding: 6px 12px; background: #10373c; border: 1px solid #8cc4b4; color: #fff3cc;
+    font: 16px/1.2 GraphicPixel, monospace; cursor: pointer;
+}
+#minigameprompt.active[data-minigame="turtlesurfer"] + #turtle-surf-scores { display: block }

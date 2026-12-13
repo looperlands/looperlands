@@ -2,8 +2,39 @@
     if (typeof module === 'object' && module.exports) module.exports = factory();
     else root.RendererExtensions.register('footsteps', factory());
 })(typeof self !== 'undefined' ? self : null, function () {
+    // Separate heel and toe, with a bright lip on the lower edge of packed snow.
+    const across = ['...###.', '##.#ooo', 'oo.oooo', '++.+++.'];
+    const down = ['.##.', '.oo.', '.++.', '.##.', '#ooo', 'oooo', '.++.'];
+    const up = ['.##.', '#ooo', 'ooo.', '.++.', '.##.', '.oo.', '.++.'];
+    const rising = ['...##.', '..#ooo', '..ooo+', '.#.++.', 'oo....', '.+....'];
+    const falling = ['.#....', 'oo.##.', '.+#ooo', '..ooo+', '...++.'];
+    const shades = {'#': '#516f94', o: '#87a5c4', '+': '#ffffff'};
+
+    function snowPrint(ctx, step, view) {
+        const snowAt = view.groundWeather?.snowAt;
+        if (!snowAt || view.reducedMotion || !snowAt(step.x, step.y)) return;
+        const {x, y, dx, dy, progress} = step;
+        const shape = !dy ? across : !dx ? (dy > 0 ? down : up) : (dy > 0 ? falling : rising);
+        const opacity = .83 * (1 - progress * progress);
+        for (let row = 0; row < shape.length; row++) for (let col = 0; col < shape[row].length; col++) {
+            const shade = shades[shape[row][col]];
+            if (!shade) continue;
+            const px = x + (col - (shape[row].length >> 1)) * (dx || 1);
+            const py = y + row - (shape.length >> 1);
+            const cover = snowAt(px, py);
+            if (!cover) continue;
+            ctx.globalAlpha = opacity * cover;
+            ctx.fillStyle = shade;
+            ctx.fillRect((px - view.cameraX) * view.scale, (py - view.cameraY) * view.scale, view.scale, view.scale);
+        }
+    }
+
     return {layer: 'ground', draw(context, steps, view) {
         for (const step of steps) {
+            if (step.surface === 'snow') {
+                snowPrint(context, step, view);
+                continue;
+            }
             const sand = step.surface === 'sand';
             context.globalAlpha = (1 - step.progress) * (sand ? 0.45 : 0.625);
             const x = Math.round((step.x - view.cameraX) * view.scale);

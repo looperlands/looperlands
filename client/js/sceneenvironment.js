@@ -1,12 +1,31 @@
 // Shared authoring contract. Renderers accept only bounded, local scene effects.
 (function (root, factory) {
     if (typeof module === 'object' && module.exports) module.exports = factory();
+    else if (typeof define === 'function' && define.amd) define(factory);
     else root.SceneEnvironment = factory();
 })(typeof self !== 'undefined' ? self : null, function () {
     const assets = ['clouds', 'mist', 'canopy', 'forest-roots', 'forest-trunk', 'forest-canopy-lower',
         'forest-canopy-upper', 'desert-dust', 'volcanic-smoke', 'embers', 'meadow-seeds', 'lava-depth', 'dragon-shadow', 'bird-shadow'];
     const validImage = image => typeof image === 'string' && /^\/img\/parallax\/[a-z0-9][a-z0-9-]{0,79}\.png$/.test(image);
-    const types = ['clear', 'rain', 'sunrays', 'cloudy'];
+    const types = ['clear', 'rain', 'storm', 'snow', 'blizzard', 'fog', 'sunrays', 'cloudy'];
+    const fairWeather = ['clear', 'sunrays', 'cloudy'];
+    const dryWeather = [...fairWeather, 'fog'];
+    const looporia = new Set(['oa', 'oaoverworld', 'oadungeon', 'oacity', 'oainteriors', 'oatenkai']);
+    function typesForMap(mapId) {
+        if (mapId === 'm88n' || mapId === 'm88n2') return fairWeather;
+        return looporia.has(mapId) ? dryWeather : types;
+    }
+    // Older scene exports can bypass authoring validation. Preserve the clock
+    // and phase lengths so the sky and accumulated ground use the same timeline.
+    function forecastForMap(config, mapId) {
+        const allowed = typesForMap(mapId);
+        if (!config || allowed === types) return config;
+        const permitted = phase => allowed.includes(phase.type);
+        const dry = phase => permitted(phase) ? phase : {...phase, type: 'clear', intensity: 0};
+        if (!['cycle', 'weighted'].includes(config.mode) || !config.sequence?.length) return dry(config);
+        if (config.sequence.every(permitted)) return config;
+        return {...config, sequence: config.sequence.map(dry)};
+    }
     const planes = ['background', 'ground', 'entities', 'foreground'];
     function fail(message) {throw Object.assign(new Error(message), {status: 400});}
     function fields(value, keys, label) {
@@ -27,17 +46,18 @@
         for (const key of ['dayColor', 'nightColor', 'dawnColor', 'duskColor']) color(value[key]);
         return value;
     }
-    function weather(value) {
+    function weather(value, mapId) {
+        const allowed = typesForMap(mapId);
         fields(value, ['mode', 'type', 'intensity', 'wind', 'transition', 'sequence', 'nightOpacity'], 'Weather');
-        if (!['fixed', 'cycle'].includes(value.mode) || !types.includes(value.type)) fail('Choose fixed or cycling weather and a supported effect.');
+        if (!['fixed', 'cycle', 'weighted'].includes(value.mode) || !allowed.includes(value.type)) fail('Choose fixed, cycling or weighted weather and a supported effect.');
         number(value.intensity, 0, 1, 'Weather intensity'); number(value.wind, -1, 1, 'Wind'); number(value.transition, 1, 30, 'Weather transition seconds');
         optionalNumbers(value, [['nightOpacity', 0, 1]]);
-        if (!Array.isArray(value.sequence) || value.sequence.length < 1 || value.sequence.length > 8) fail('Use one to eight weather phases.');
+        if (!Array.isArray(value.sequence) || value.sequence.length < 1 || value.sequence.length > 16) fail('Use one to sixteen weather phases.');
         for (const phase of value.sequence) {
             fields(phase, ['type', 'intensity', 'duration'], 'Weather phase');
-            if (!types.includes(phase.type)) fail('Choose a supported weather phase.');
+            if (!allowed.includes(phase.type)) fail('Choose a supported weather phase.');
             number(phase.intensity, 0, 1, 'Phase intensity'); number(phase.duration, 10, 1800, 'Phase seconds');
-            if (value.transition > phase.duration / 2) fail('Transitions must fit within half of each phase.');
+            if (value.mode !== 'weighted' && value.transition > phase.duration / 2) fail('Transitions must fit within half of each phase.');
         }
         return value;
     }
@@ -45,15 +65,18 @@
         fields(value, ['layers', 'placements', 'cutoutColors', 'backgroundColor'], 'Parallax');
         if (!Array.isArray(value.layers) || value.layers.length > 8) fail('Use at most eight parallax layers.');
         for (const layer of value.layers) {
-            fields(layer, ['image', 'plane', 'width', 'height', 'factorX', 'factorY', 'opacity', 'nightOpacity', 'nightBrightness', 'swayX', 'swayY', 'swayPeriod', 'driftX', 'driftY', 'offsetX', 'offsetY', 'placed', 'anchorX', 'anchorY', 'repeatX', 'repeatY', 'spacingX', 'spacingY', 'orbitRadius', 'orbitPeriod', 'orbitVariation', 'scaleVariation', 'rotateToPath', 'activeSceneOnly'], 'Parallax layer');
+            fields(layer, ['image', 'plane', 'width', 'height', 'factorX', 'factorY', 'opacity', 'nightOpacity', 'nightBrightness', 'swayX', 'swayY', 'swayPeriod', 'driftX', 'driftY', 'offsetX', 'offsetY', 'placed', 'anchorX', 'anchorY', 'repeatX', 'repeatY', 'spacingX', 'spacingY', 'orbitRadius', 'orbitPeriod', 'orbitVariation', 'scaleVariation', 'rotateToPath', 'activeSceneOnly', 'emissionIntensity', 'illuminationIntensity', 'illuminationRadius'], 'Parallax layer');
             if (!validImage(layer.image)) fail('Choose a registered local parallax PNG image.');
             if (!planes.includes(layer.plane)) fail('Choose a parallax plane.');
             if (layer.plane === 'entities' && !layer.placed) fail('Depth-sorted layers need sprite placements.');
+            if (['emissionIntensity', 'illuminationIntensity', 'illuminationRadius'].some(key => layer[key] !== undefined) &&
+                (layer.plane !== 'background' || layer.placed)) fail('Emission requires an unplaced background layer.');
+            if (layer.illuminationIntensity > 0 && !(layer.emissionIntensity > 0)) fail('Light spill needs a luminous background layer.');
             for (const key of ['placed', 'repeatX', 'repeatY', 'rotateToPath', 'activeSceneOnly']) if (layer[key] !== undefined && typeof layer[key] !== 'boolean') fail(key + ' must be enabled or disabled.');
             number(layer.width, layer.placed ? 8 : 32, layer.placed ? 512 : 4096, 'Layer width');
             number(layer.height, layer.placed ? 8 : 32, layer.placed ? 512 : 4096, 'Layer height');
             optionalNumbers(layer, [['factorX', layer.placed ? .5 : 0, 2], ['factorY', layer.placed ? .5 : 0, 2], ['opacity', 0, 1],
-                ['nightOpacity', 0, 1], ['nightBrightness', 0, 1], ['swayX', 0, 12], ['swayY', 0, 12], ['swayPeriod', 1, 30], ['driftX', -32, 32], ['driftY', -32, 32], ['offsetX', layer.placed ? -512 : -4096, layer.placed ? 512 : 4096],
+                ['nightOpacity', 0, 1], ['nightBrightness', 0, 1], ['emissionIntensity', 0, 1], ['illuminationIntensity', 0, 1], ['illuminationRadius', 8, 64], ['swayX', 0, 12], ['swayY', 0, 12], ['swayPeriod', 1, 30], ['driftX', -32, 32], ['driftY', -32, 32], ['offsetX', layer.placed ? -512 : -4096, layer.placed ? 512 : 4096],
                 ['offsetY', layer.placed ? -512 : -4096, layer.placed ? 512 : 4096], ['anchorX', 0, 1], ['anchorY', 0, 1], ['spacingX', layer.width, 4096], ['spacingY', layer.height, 4096], ['orbitRadius', 0, 256], ['orbitPeriod', 2, 60], ['orbitVariation', 0, 1], ['scaleVariation', 0, .75]]);
         }
         if (value.placements !== undefined) {
@@ -65,6 +88,7 @@
                 if (point.flipX !== undefined && typeof point.flipX !== 'boolean') fail('Mirror must be enabled or disabled.');
             }
         }
+        if (value.layers.some(layer => layer.illuminationIntensity > 0) && !value.cutoutColors?.length) fail('Light spill needs terrain cutout colors.');
         if (value.cutoutColors !== undefined) {
             if (!Array.isArray(value.cutoutColors) || value.cutoutColors.length > 8) fail('Use at most eight terrain replacement colors.');
             for (const rgb of value.cutoutColors) {
@@ -85,5 +109,13 @@
         if (scene?.weatherExposure && scene.weatherExposure !== 'auto') return scene.weatherExposure === 'outdoor';
         return scene?.dn_cycle === true || scene?.dn_cycle === 'true';
     }
-    return {assets, types, planes, dayNight, weather, parallax, defaults, outdoors, validImage};
+    function seasonalWeather(scene, defaults, mapId) {
+        if (!scene || scene.weatherExposure === 'indoor') return;
+        // Last active event wins. Old maps can explicitly opt their outdoor scenes in.
+        const allowed = typesForMap(mapId);
+        return defaults.findLast(config => allowed.includes(config.type) && (outdoors(scene) ||
+            ((!scene.weatherExposure || scene.weatherExposure === 'auto') && scene.dn_cycle == null &&
+                config.outdoorSceneIds?.includes(String(scene.id)))));
+    }
+    return {assets, types, typesForMap, forecastForMap, planes, dayNight, weather, parallax, defaults, outdoors, seasonalWeather, validImage};
 });

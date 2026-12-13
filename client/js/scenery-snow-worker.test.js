@@ -1,0 +1,138 @@
+const fs = require('fs');
+const vm = require('vm');
+
+function landscape(mapId = 'main') {
+    // Use the native sheet layout with just the pixels used in the test.
+    const tileset = {width: 320, height: 2608};
+    const rgba = new Uint8ClampedArray(tileset.width * tileset.height * 4);
+    const read = jest.fn(() => ({data: rgba}));
+    const paint = jest.fn();
+    class OffscreenCanvas {
+        constructor(width, height) {Object.assign(this, {width, height});}
+        getContext() {
+            return {drawImage() {}, getImageData: read, putImageData: paint,
+                createImageData: (width, height) => ({width, height, data: new Uint8ClampedArray(4 * width * height)})};
+        }
+    }
+    const self = {};
+    vm.runInNewContext(fs.readFileSync(require.resolve('./scenery-snow-worker'), 'utf8'), {self, OffscreenCanvas});
+    const snow = self.createScenerySnow();
+    const map = {mapId, width: 16, data: []};
+    const field = {x: 0, y: -64, width: 256, face: new Uint8Array(256 * 256)};
+    function stamp(col, row, id, red = 120, green = 75, draw = () => true) {
+        const cell = row * map.width + col;
+        (map.data[cell] ||= []).push(id);
+        const left = (id - 1) % 20 * 16;
+        const top = Math.floor((id - 1) / 20) * 16;
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+            if (draw(x, y)) rgba.set([red, green, 55, 255], ((top + y) * tileset.width + left + x) * 4);
+        }
+    }
+    function slope(x, y, width, height) {
+        for (let line = 0; line < height; line++) {
+            const start = (y + line - field.y) * field.width + x;
+            field.face.fill(40 - Math.floor(line / 2), start, start + width);
+        }
+    }
+    function draw(cameraY = 0, depth = 1) {
+        const layer = snow(field, 0, cameraY, 128, 96, depth, map, tileset);
+        const {left, top, image, groundAt} = layer;
+        return {groundAt, alpha: (x, y) => image.data[4 * ((y - top) * image.width + x - left) + 3]};
+    }
+    return {read, paint, stamp, slope, draw};
+}
+
+test('the windmill catches snow on its upper rail without filling the lattice or hub', () => {
+    const {draw, slope, stamp, read, paint} = landscape();
+    stamp(0, 0, 3161);
+    stamp(1, 0, 3163);
+    slope(0, 0, 32, 16);
+    const {alpha} = draw();
+    expect(alpha(8, 1)).toBeGreaterThan(0);
+    expect(alpha(8, 7)).toBe(0);
+    expect(alpha(12, 14)).toBe(0);
+    expect(alpha(30, 3)).toBe(0);
+    draw(1);
+    expect(paint).toHaveBeenCalledTimes(1);
+    draw(1, .2);
+    expect(paint).toHaveBeenCalledTimes(2);
+    expect(read).toHaveBeenCalledTimes(1);
+});
+
+test('exposed sand fills the blocked parts of a tent tile but the seam and flap stay legible', () => {
+    const {draw, slope, stamp} = landscape();
+    stamp(0, 0, 359);
+    stamp(0, 0, 181, 203, 201, x => x >= 2 && x < 15);
+    slope(2, 0, 13, 16);
+    const {alpha, groundAt} = draw();
+    expect(groundAt(1, 1, false)).toBe(true);
+    expect(groundAt(8, 1, true)).toBe(false);
+    expect(alpha(8, 1)).toBeGreaterThan(0);
+    expect(alpha(14, 11)).toBe(0);
+    expect(alpha(15, 11)).toBe(0);
+});
+
+test.each([257, 259])('snow reaches all four grass-backed corners of stone %i without covering its base', first => {
+    const {draw, slope, stamp} = landscape();
+    // The stone and its grass occupy the same four blocked tiles. Some placements
+    // also have a ground tile underneath the fully opaque artwork.
+    for (let row = 0; row < 2; row++) for (let col = 0; col < 2; col++) {
+        if (row === 0) stamp(col, row, 179);
+        stamp(col, row, first + row * 20 + col, 48, 180);
+    }
+    slope(5, 4, 22, 24);
+    const {groundAt, alpha} = draw();
+    for (const x of [1, 31]) for (const y of [1, 31]) {
+        expect(groundAt(x, y, false)).toBe(true);
+    }
+    expect(groundAt(16, 25, false)).toBe(false);
+    expect(alpha(16, 4)).toBeGreaterThan(0);
+    expect(groundAt(35, 1, false)).toBe(false);
+});
+
+test.each(['fhf', 'wk', 'crimsonspace', 'kbb'])('%s shares the rock backing but keeps its own later artwork', mapId => {
+    const {draw, stamp} = landscape(mapId);
+    stamp(0, 0, 257);
+    stamp(1, 0, 2118);
+    const {groundAt} = draw();
+    expect(groundAt(1, 1, false)).toBe(true);
+    expect(groundAt(17, 1, false)).toBe(false);
+});
+
+test.each(['main', 'fhf', 'wk', 'crimsonspace', 'kbb'])('%s clips snow to the rock outline across Lavaland cliff tiles', mapId => {
+    const {draw, stamp} = landscape(mapId);
+    // Gravel is transparent at the outside corner, exposing the dirt below.
+    // The diagonal wall continues from a blocked tile into an open one.
+    stamp(0, 0, 419);
+    stamp(0, 0, 1652, 145, 118, x => x >= 4);
+    stamp(0, 0, 1344, 82, 79, (x, y) => y >= 4 + (x >> 1));
+    stamp(1, 0, 1715);
+    stamp(1, 0, 1345, 82, 79, (x, y) => y >= 12 - (x >> 1));
+    stamp(2, 0, 1847);
+    stamp(2, 0, 1765, 22, 22, (x, y) => x > 2 && y < 10);
+    const {groundAt, alpha} = draw();
+    for (let x = 0; x < 32; x++) {
+        const edge = x < 16 ? 4 + (x >> 1) : 12 - ((x - 16) >> 1);
+        expect(groundAt(x, edge - 1, x >= 16)).toBe(true);
+        expect(groundAt(x, edge, x >= 16)).toBe(false);
+        expect(alpha(x, edge)).toBeGreaterThan(0);
+        expect(alpha(x, edge + 2)).toBe(0);
+    }
+    expect(groundAt(33, 5, false)).toBe(true);
+    expect(groundAt(40, 5, true)).toBe(false);
+    expect(groundAt(40, 12, false)).toBe(true);
+});
+
+test('cliff rims stay anchored across camera cache boundaries and the wall stays bare', () => {
+    const {draw, stamp} = landscape();
+    stamp(0, 2, 155);
+    stamp(0, 3, 155);
+    stamp(0, 3, 934, 80, 72, x => x < 8);
+    const before = draw(47), rim = before.alpha(1, 48);
+    const after = draw(48);
+    expect(rim).toBeGreaterThan(0);
+    expect(after.alpha(1, 48)).toBe(rim);
+    expect(after.alpha(1, 54)).toBe(0);
+    expect(after.groundAt(1, 54, true)).toBe(false);
+    expect(after.groundAt(9, 54, false)).toBe(true);
+});

@@ -36,6 +36,19 @@ api.get('/api/game/asset/modifiers/:server/:nft', (req, res) => res.json(Object.
 ].map(key => [key, 1]))));
 api.get('/api/game/asset/:nft/stats', (req, res) => res.json({}));
 api.post('/api/game/activity', (req, res) => res.json({accepted: req.body.map(row => row.id)}));
+// The preview's platform fixture keeps global score reads and writes consistent for this process.
+const previewScores = require('../server/js/localminigamescores');
+const previewState = {};
+api.get('/api/game/minigame-highscores/:board', (req, res) => {
+    res.json(previewScores.standings(previewState, req.params.board, req.query.nftId));
+});
+api.put('/api/game/minigame-highscores/:board/runs/:run', (req, res) => {
+    try {
+        res.json(previewScores.record(previewState, req.params.board, req.params.run, req.body.nftId, req.body.value));
+    } catch (error) {
+        res.status(error.response?.status || 400).json({error: error.message});
+    }
+});
 api.get(/.*/, (req, res) => res.json([]));
 api.post(/.*/, (req, res) => res.json({success: true, xp: 100}));
 api.put(/.*/, (req, res) => res.json({success: true}));

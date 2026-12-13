@@ -5,17 +5,17 @@
 }(typeof self !== 'undefined' ? self : this, function (Config) {
     'use strict';
     // Synthesized fallback textures keep presets available if a recording cannot load.
-    function texture(context, preset) {
+    function texture(context, preset, random = Math.random) {
         const rate = 22050, seconds = 12;
         const buffer = context.createBuffer(1, rate * seconds, rate), out = buffer.getChannelData(0);
-        let low = 0, crackle = 0, phase = 0;
+        let low = 0, crackle = 0, phase = 0, peak = 0;
         const crackleDecay = Math.exp(-1 / (rate * .012));
         for (let i = 0; i < out.length; i++) {
-            const t = i / rate, noise = Math.random() * 2 - 1;
+            const t = i / rate, noise = random() * 2 - 1;
             low += .025 * (noise - low);
             let value;
             if (preset === 'campfire') {
-                if (Math.random() < 7 / rate) crackle = .25 + Math.random() * .65;
+                if (random() < 7 / rate) crackle = .25 + random() * .65;
                 crackle *= crackleDecay;
                 value = low * .7 + noise * (.012 + crackle);
             } else if (preset === 'birds') {
@@ -32,6 +32,12 @@
             }
             // Taper the join to avoid discontinuities in the repeating noise buffer.
             out[i] = value * Math.min(1, t / .04, (seconds - t) / .04);
+            peak = Math.max(peak, Math.abs(out[i]));
+        }
+        // Keep the waveform intact when overlapping noise and crackle exceed full scale.
+        if (peak >= 1) {
+            const gain = .99 / peak;
+            for (let i = 0; i < out.length; i++) out[i] *= gain;
         }
         return buffer;
     }
@@ -101,10 +107,9 @@
             }
             return null;
         }
-        connect(buffer, loop, gainValue, panValue) {
+        connect(buffer, loop, gainValue, panValue, bus) {
             const c = this.context, source = c.createBufferSource(), gain = c.createGain();
             const pan = c.createStereoPanner ? c.createStereoPanner() : null;
-            const bus = loop ? this.ambientBus : this.effectsBus;
             source.buffer = buffer; source.loop = loop; source.connect(gain);
             gain.gain.value = gainValue;
             if (pan) {pan.pan.value = panValue; gain.connect(pan); pan.connect(bus);}
@@ -114,8 +119,11 @@
             source.start(0, loop ? Math.random() * buffer.duration : 0);
             return voice;
         }
-        update(entries, listener, active = true) {
-            if (!active || !this.enabled || this.doc.hidden) {this.clear(); return;}
+        update(entries, listener, active = true, keepCue) {
+            if (!active || !this.enabled || this.doc.hidden) {
+                this.clear(this.enabled && !this.doc.hidden ? keepCue : undefined);
+                return;
+            }
             if (!this.context || this.context.state !== 'running') return;
             const audible = entries.map(row => ({row, ...Config.spatial(row, listener)}))
                 .filter(v => v.gain > .001).sort((a, b) => b.gain - a.gain).slice(0, 8);
@@ -131,16 +139,31 @@
                     // Include releasing voices in the budget when crossing overlapping edges.
                     if (this.voices.size + this.cues.size >= 24) continue;
                     const buffer = this.bufferFor(row.preset); if (!buffer) continue;
-                    voice = this.connect(buffer, true, 0, pan);
+                    voice = this.connect(buffer, true, 0, pan, this.ambientBus);
                     voice.preset = row.preset; this.voices.set(row.id, voice);
                 }
                 voice.gain.gain.setTargetAtTime(gain / Math.sqrt(Math.max(1, audible.length)), now, .12);
                 voice.pan?.pan.setTargetAtTime(pan, now, .08);
             }
         }
-        cue(material, position = {gain: 1, pan: 0}, footstep = false) {
+        playCue(makeBuffer, position, {level = 1, channel = 'effects'} = {}) {
             if (!this.enabled || this.doc.hidden || this.context?.state !== 'running' || this.cues.size >= 16 || position.gain <= .001) return;
-            const c = this.context, duration = footstep ? .075 : .16;
+            const bus = channel === 'ambient' ? this.ambientBus : this.effectsBus;
+            const voice = this.connect(makeBuffer(this.context), false, position.gain * level, position.pan, bus);
+            this.cues.add(voice);
+            return voice;
+        }
+        stopCue(voice) {
+            if (!this.cues.has(voice)) return;
+            const now = this.context.currentTime;
+            voice.gain.gain.setTargetAtTime(0, now, .012);
+            voice.source.stop(now + .055);
+        }
+        cue(material, position = {gain: 1, pan: 0}, footstep = false) {
+            this.playCue(c => this.materialBuffer(c, material, footstep), position, {level: footstep ? .22 : .65});
+        }
+        materialBuffer(c, material, footstep) {
+            const duration = footstep ? .075 : .16;
             const buffer = c.createBuffer(1, Math.ceil(c.sampleRate * duration), c.sampleRate), out = buffer.getChannelData(0);
             const frequency = (material === 'stone' ? 1250 : material === 'wood' ? 340 : 160) * (.9 + Math.random() * .2);
             let low = 0;
@@ -155,14 +178,17 @@
                                 : low * .5 + Math.sin(t * 2 * Math.PI * 95) * .12;
                 out[i] = value * Math.min(1, t / .003) * Math.exp(-t / (duration / 5));
             }
-            const voice = this.connect(buffer, false, position.gain * (footstep ? .22 : .65), position.pan);
-            this.cues.add(voice);
+            return buffer;
         }
-        clear() {
+        clear(keepCue) {
             for (const controller of this.pending.values()) controller.abort();
             this.pending.clear();
-            for (const voice of [...this.voices.values(), ...this.cues]) {voice.source.stop(); voice.source.disconnect(); voice.gain.disconnect(); voice.pan?.disconnect();}
-            this.voices.clear(); this.cues.clear();
+            for (const voice of [...this.voices.values(), ...this.cues]) {
+                if (voice === keepCue) continue;
+                voice.source.stop(); voice.source.disconnect(); voice.gain.disconnect(); voice.pan?.disconnect();
+                this.cues.delete(voice);
+            }
+            this.voices.clear();
         }
         destroy() {
             this.clear(); this.destroyed = true;

@@ -5,14 +5,14 @@
     if (!pane || !G) return;
     const el = (tag, text = '', attrs = {}) => Object.assign(document.createElement(tag), {textContent: text, ...attrs});
     const clone = value => JSON.parse(JSON.stringify(value));
-    const labels = {chest: 'Chest', encounter: 'Mob encounter', reward: 'Clear-area reward'};
-    const colors = {chest: '#9b5b14', encounter: '#a52828', reward: '#145f52'};
+    const labels = {chest: 'Chest', encounter: 'Mob encounter', reward: 'Clear-area reward', survival: 'Survival arena'};
+    const colors = {chest: '#9b5b14', encounter: '#a52828', reward: '#145f52', survival: '#986719'};
     pane.innerHTML = `<header class="pane-heading"><h2>Chests &amp; encounters</h2><p>Place treasure, populate an area and reward players for clearing it. <a href="#documentation/mapmaker-encounters">Read the guide</a></p></header>
       <div class="world-toolbar encounter-toolbar"><div class="field"><label for="encounter-map">Map</label><select id="encounter-map"></select></div><button type="button" class="encounter-save primary" disabled>Save changes</button><button type="button" class="encounter-reload">Reload</button><a class="encounter-build" href="#build">Build this map</a><a class="encounter-validate" href="#validator">Validate map</a></div>
       <p class="encounter-status" role="status" aria-live="polite">Choose a map.</p>
       <div class="asset-discard encounter-discard" hidden><p>Discard your unsaved changes to continue?</p><button type="button" class="encounter-discard-yes">Discard changes</button><button type="button" class="encounter-discard-no">Keep editing</button></div>
-      <div class="encounter-workspace" hidden><div class="encounter-map-column"><div class="world-inline-actions encounter-tools" role="group" aria-label="Chest and encounter map tools"></div><p class="encounter-mode field-hint" role="status"></p><div class="encounter-map-host"></div><p class="field-hint">Chest · brown, mob encounter · red, clear-area reward · green. Chest markers use the game artwork. Saves update the Tiled source; build to update the game.</p></div>
-      <aside class="encounter-inspector"><div class="encounter-editor"></div><details class="encounter-browser" open><summary>Map objects <span class="encounter-count"></span></summary><div class="field"><label for="encounter-search">Search objects</label><input id="encounter-search" type="search" placeholder="Name, type, ID or coordinates"></div><div class="field"><label for="encounter-filter">Object type</label><select id="encounter-filter"><option value="">All types</option><option value="chest">Chests</option><option value="encounter">Mob encounters</option><option value="reward">Clear-area rewards</option></select></div><div class="world-list encounter-list"></div><div class="world-inline-actions encounter-pages"></div></details></aside></div>`;
+      <div class="encounter-workspace" hidden><div class="encounter-map-column"><div class="world-inline-actions encounter-tools" role="group" aria-label="Chest and encounter map tools"></div><p class="encounter-mode field-hint" role="status"></p><div class="encounter-map-host"></div><p class="field-hint">Chest · brown, mob encounter · red, clear-area reward · green, survival arena · gold. Chest markers use the game artwork. Saves update the Tiled source; build to update the game.</p></div>
+      <aside class="encounter-inspector"><div class="encounter-editor"></div><details class="encounter-browser" open><summary>Map objects <span class="encounter-count"></span></summary><div class="field"><label for="encounter-search">Search objects</label><input id="encounter-search" type="search" placeholder="Name, type, ID or coordinates"></div><div class="field"><label for="encounter-filter">Object type</label><select id="encounter-filter"><option value="">All types</option><option value="chest">Chests</option><option value="encounter">Mob encounters</option><option value="reward">Clear-area rewards</option><option value="survival">Survival arenas</option></select></div><div class="world-list encounter-list"></div><div class="world-inline-actions encounter-pages"></div></details></aside></div>`;
     const $ = selector => pane.querySelector(selector);
     let data, catalog, draft, selected = null, loaded = false, booting, busy = false, pending, mode = 'select', gesture, mapView, map, page = 0, fieldId = 0;
     let syncFields = [];
@@ -43,6 +43,7 @@
     }
     function newObject(kind, p) {
         return {id: null, kind, name: '', x: p.x, y: p.y, width: kind === 'chest' ? 0 : 1, height: kind === 'chest' ? 0 : 1,
+            ...(kind==='survival' ? {waveSeconds:30,commonMob:'goblin'} : {}),
             mob: catalog.mobs.find(m => m.id === 'rat')?.id || catalog.mobs[0]?.id, count: 3, editable: true,
             loot: [{item: catalog.items.find(i => i.id === 'GOLD')?.id || catalog.items[0]?.id, weight: 1}], lootMode: 'weighted', respawnSeconds: 30, rewardX: p.x, rewardY: p.y};
     }
@@ -129,7 +130,11 @@
         if (!draft.editable) form.append(el('p', 'This shape or rotation is supported for viewing. Edit it in Tiled.', {className: 'error'}));
         field(form, 'Name (optional)', 'name');const bounds = grid(form);field(bounds, 'Tile X', 'x', {numeric: true, min: draft.kind === 'chest' ? 1 : 0, max: data.dimensions.width - 1});field(bounds, 'Tile Y', 'y', {numeric: true, min: draft.kind === 'chest' ? 1 : 0, max: data.dimensions.height - 1});
         if (draft.kind !== 'chest') {field(bounds, 'Width in tiles', 'width', {numeric: true, max: data.dimensions.width});field(bounds, 'Height in tiles', 'height', {numeric: true, max: data.dimensions.height});}
-        if (draft.kind === 'encounter') {
+        if (draft.kind === 'survival') {
+            field(form,'Seconds per wave','waveSeconds',{numeric:true,min:5,max:300});
+            field(form,'Common enemy','commonMob',{choices:[['goblin','Goblin'],['crab','Crab']]});
+            form.append(el('p','Draw at least 5 × 5 open tiles. The sign appears one tile north of the top edge, at its midpoint. The crew starts in the middle and ten waves enter from the edges.',{className:'field-hint'}));
+        } else if (draft.kind === 'encounter') {
             field(form, 'Mob type', 'mob', {choices: catalog.mobs.map(m => [m.id, m.name + ' · ' + m.id])});field(form, 'Mob population', 'count', {numeric: true, max: 1000});
             form.append(el('p', 'Mobs spawn on walkable tiles inside this area. Their respawn timing comes from the mob definition.', {className: 'field-hint'}));
             button(form, 'Add clear-area reward', () => {const row = newObject('reward', draft);Object.assign(row, region(draft), {name: (draft.name || 'Encounter') + ' reward'});select(row);touch();}, {className: 'encounter-link-reward', disabled: busy});
@@ -149,7 +154,7 @@
     function hit(context) {
         return rows().slice().reverse().sort((a, b) => (a.kind === 'chest' ? -1 : 0) - (b.kind === 'chest' ? -1 : 0)).find(row => {
             const p = point(row), screen = context.project({x: p.x + .5, y: p.y + .5});
-            return (row.kind !== 'encounter' && Math.hypot(screen.x - context.screen.x, screen.y - context.screen.y) < 13) || (row.kind !== 'chest' && context.tile.x >= row.x && context.tile.y >= row.y && context.tile.x < row.x + row.width && context.tile.y < row.y + row.height);
+            return (['chest','reward'].includes(row.kind) && Math.hypot(screen.x - context.screen.x, screen.y - context.screen.y) < 13) || (row.kind !== 'chest' && context.tile.x >= row.x && context.tile.y >= row.y && context.tile.x < row.x + row.width && context.tile.y < row.y + row.height);
         });
     }
     function mountMap(id) {
@@ -190,7 +195,12 @@
                 for (const row of rows()) {
                     const chosen = row === draft, color = colors[row.kind], p = context.project(row), q = context.project({x: row.x + row.width, y: row.y + row.height});ctx.strokeStyle = color;ctx.fillStyle = color;ctx.lineWidth = chosen ? 3 : 1.5;
                     if (row.kind !== 'chest') {ctx.globalAlpha = chosen ? .2 : .08;ctx.fillRect(p.x, p.y, q.x - p.x, q.y - p.y);ctx.globalAlpha = 1;ctx.strokeRect(p.x, p.y, q.x - p.x, q.y - p.y);}
-                    if (row.kind !== 'encounter') {
+                    if (row.kind === 'survival') {
+                        const sign=context.project({x:row.x+Math.floor((row.width-1)/2)+.5,y:row.y-.5});
+                        ctx.fillRect(sign.x-5,sign.y-4,10,5);
+                        ctx.fillRect(sign.x-1,sign.y+1,2,4);
+                    }
+                    if (['chest','reward'].includes(row.kind)) {
                         const location = point(row), a = context.project(location), b = context.project({x: location.x + 1, y: location.y + 1}), size = Math.max(18, b.x - a.x);
                         if (chestImage.complete && chestImage.naturalWidth) {ctx.imageSmoothingEnabled = false;ctx.drawImage(chestImage, 0, 0, 16, 16, a.x, a.y, size, size);}else ctx.fillRect(a.x, a.y, size, size);
                         if (chosen) ctx.strokeRect(a.x - 2, a.y - 2, size + 4, size + 4);
@@ -201,7 +211,7 @@
         };
         mapView = window.MapmakerCanvas.attach($('.encounter-map-host'), id, {label: 'Chests and encounter map. Use placement buttons, drag objects to move and corners to resize. Arrow keys move selected objects; Shift and arrows resize areas.', interaction, onLoad(value) {map = value;mapView.set({collisions: true});}});
     }
-    for (const [id, label] of [['select', 'Select / move'], ['chest', 'Place chest'], ['encounter', 'Draw encounter'], ['reward', 'Draw reward area']]) modeButtons.set(id, button($('.encounter-tools'), label, () => setMode(id), {ariaPressed: String(id === 'select')}));
+    for (const [id, label] of [['select', 'Select / move'], ['chest', 'Place chest'], ['encounter', 'Draw encounter'], ['reward', 'Draw reward area'], ['survival', 'Draw survival arena']]) modeButtons.set(id, button($('.encounter-tools'), label, () => setMode(id), {ariaPressed: String(id === 'select')}));
     button($('.encounter-tools'), 'Focus selected', () => {if (draft) mapView?.fit(draft.kind === 'chest' ? {x: draft.x - 5, y: draft.y - 5, width: 11, height: 11} : region(draft));});
     $('.encounter-save').onclick = () => save();$('.encounter-reload').onclick = () => guard(() => {if (!data) return boot(window.ToolboxNavigation.params());window.MapmakerCanvas.invalidate(data.mapId);return load(data.mapId);});
     $('#encounter-map').onchange = event => {const id = event.target.value;event.target.value = data?.mapId || id;guard(() => load(id));};

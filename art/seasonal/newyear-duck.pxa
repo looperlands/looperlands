@@ -1,0 +1,32 @@
+PXA 2
+SIZE 24 20
+NAME "Duckville — the last spark"
+PAL #b85a44 #e88547 #f5ac59 #fad375 #fff3ae #ffffe3 #83dacc
+LAYER comet "Gold and amber sparks" 1 0
+ANIM finale "Duck" 1
+FRAME starry 1000 CLEAR
+CEL comet RASTER
+SPAN 13 1 2334
+SPAN 11 2 34...23
+SPAN 11 3 3.....32
+SPAN 10 4 3....5..3
+SPAN 10 5 4.......4
+SPAN 11 6 2......32110
+SPAN 11 7 3.....3.121
+SPAN 1 8 3.........4....34
+SPAN 1 9 34......23.....4
+SPAN 2 10 32...234.......4
+SPAN 2 11 23432..........4
+SPAN 2 12 3....2....2...43
+SPAN 3 13 4....3...34..43
+SPAN 4 14 3.....323...32
+SPAN 5 15 43........43
+SPAN 7 16 2344..432
+SPAN 9 17 23432
+SPAN 2 5 2
+SPAN 1 6 252
+SPAN 2 7 2
+SPAN 19 12 3
+SPAN 18 13 353
+SPAN 19 14 3
+END

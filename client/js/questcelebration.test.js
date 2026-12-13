@@ -1,7 +1,7 @@
 const fs = require('fs'), vm = require('vm');
 function setup() {
     const node = () => ({children: [], style: {setProperty() {}}, classList: {toggle: jest.fn()},
-        setAttribute() {}, addEventListener() {}, append(...children) {this.children.push(...children);},
+        setAttribute() {}, listeners: {}, addEventListener(event, callback) {this.listeners[event] = callback;}, append(...children) {this.children.push(...children);},
         replaceChildren() {this.children = [];}, remove: jest.fn(), matches: () => false});
     let Celebration;
     const format = {append: jest.fn((el, source) => {el.textContent = source;})};
@@ -30,6 +30,24 @@ test('consecutive quests queue rather than replacing unread rewards', () => {
     expect(text(ui.root)).not.toContain('Added to inventory');
     jest.runAllTimers(); expect(ui.root.hidden).toBe(true);
 });
+test('camera shots defer incoming rewards and return time to read an interrupted card', () => {
+    const {ui} = setup();
+    ui.show(notice);
+    jest.advanceTimersByTime(4500);
+    ui.setPaused(true);
+    ui.show({...notice, questName: 'Next quest'});
+    jest.advanceTimersByTime(8000);
+    expect(ui.root.hidden).toBe(true);
+    ui.setPaused(false);
+    expect(text(ui.root)).toContain('Help the village');
+    jest.advanceTimersByTime(4999);
+    expect(ui.leaving).toBe(false);
+    jest.advanceTimersByTime(221);
+    expect(text(ui.root)).toContain('Next quest');
+    ui.close();
+    ui.setPaused(true); ui.setPaused(false);
+    expect(ui.root.hidden).toBe(true);
+});
 test('a new session discards queued celebrations and reduced motion preserves rewards', () => {
     const {ui, app} = setup(); ui.show(notice); ui.show(notice);
     app.game.sessionId = 'two'; app.settings.getReducedMotion = () => true;
@@ -56,4 +74,20 @@ test('automatically dismisses after five seconds even while hovered, then advanc
     ui.close(); // Repeated dismissal must not delay the next notification.
     jest.advanceTimersByTime(220); expect(text(ui.root)).toContain('Next quest');
     jest.runAllTimers(); expect(ui.root.hidden).toBe(true);
+});
+
+test('queued seasonal celebration launches the first rocket once before dismissing', () => {
+    const {ui} = setup(), launch = jest.fn();
+    ui.show(notice);
+    ui.show({title:'Seasonal rewards unlocked!', questName:'First Snow & Midnight Firework', actionLabel:'Launch your first rocket', action:launch});
+    jest.advanceTimersByTime(5220);
+    expect(text(ui.root)).toContain('Seasonal rewards unlocked!');
+    jest.advanceTimersByTime(6000);
+    const action = ui.root.children.find(child => child.className === 'quest-action');
+    expect(action.textContent).toBe('Launch your first rocket');
+    action.listeners.click();
+    action.listeners.click();
+    expect(launch).toHaveBeenCalledTimes(1);
+    jest.runAllTimers();
+    expect(ui.root.hidden).toBe(true);
 });

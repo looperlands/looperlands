@@ -11,14 +11,23 @@ var cls = require("./lib/class"),
     dao = require('./dao.js'),
     AltNames = require("../../shared/js/altnames");
 
+const TurtleSurfer = require('./turtlesurfer');
+const relayPinballCue = require('./pinball-sound');
+const relayMidway = require('./midway-relay');
+const relaySkippingStone = require('./skipping-stone');
+const relayCabinetCue = require('./cabinet-sound');
 const discord = require('./discord.js');
+const gameLog = require('./gameloglore');
 const chat = require("./chat.js");
+const {isHolidayCommand} = require('./holidaypreview');
+const {effects} = require('../../shared/js/pixelfxcatalog');
 const { gameplayNameFromSession } = require('./socialchat');
 const NFTWeapon = require("./nftweapon.js");
 const NFTSpecialItem = require("./nftspecialitem.js");
 const PlayerEventBroker = require("./quests/playereventbroker.js");
 const Lakes = require("./lakes.js");
 const {completeFishingCatch} = require("./fishingresult");
+const {rememberFishingWeapon, cancelFishing} = require("./fishingequipment");
 const Collectables = require("./collectables.js");
 const platform = require('./looperlandsplatformclient.js');
 const PlayerClassModifiers = require('./playerclassmodifiers.js').PlayerClassModifiers;
@@ -29,6 +38,8 @@ const LOOPERLANDS_PLATFORM_BASE_URL = process.env.LOOPERLANDS_PLATFORM_BASE_URL;
 const LOOPERLANDS_PLATFORM_API_KEY = process.env.LOOPERLANDS_PLATFORM_API_KEY;
 
 const BASE_SPEED = 120;
+// Movement is measured in milliseconds per tile: a larger floor means a lower top speed.
+const MIN_PLAYER_TILE_DURATION = 48;
 const BASE_ATTACK_RATE = 800;
 const XP_BATCH_SIZE = 500;
 
@@ -51,10 +62,12 @@ module.exports = Player = Character.extend({
         this.formatChecker = new FormatChecker();
         this.disconnectTimeout = null;
         this.pendingFish = null;
+        this.fishingSpot = null;
         this.consumableBuff = {};
         this.invincible = false;
 
         this.moveSpeed = BASE_SPEED;
+        this.movementSpeedLimit = 100;
         this.attackRate = BASE_ATTACK_RATE;
         this.accumulatedExperience = 0;
 
@@ -77,6 +90,10 @@ module.exports = Player = Character.extend({
         if (self.clientReloadPending || self.disconnected) return;
 
         var action = parseInt(message[0]);
+        // Reserve preview commands before a legacy chat packet reaches history or Discord.
+        if ((action === Types.Messages.CHAT && isHolidayCommand(message[1])) ||
+            (action === Types.Messages.CHAT_SEND && isHolidayCommand(message[3])) ||
+            (action === Types.Messages.CHAT_GIFT && isHolidayCommand(message[2]))) return;
 
         // console.debug("Received: " + message, "from " + self.connection.id);
         if (!check(message)) {
@@ -100,6 +117,12 @@ module.exports = Player = Character.extend({
         }
 
         self.resetTimeout();
+        if (action === Types.Messages.BEACH_WAVES) return self.server.beachWaves?.command(self, message[1], message[2], message[3]);
+        if (self.beachRun) {
+            if (action === Types.Messages.HIT) self.beachRun.hit(self, message[1]);
+            if (action === Types.Messages.SHOOT && Types.isRangedWeapon(self.weapon)) self.beachRun.hit(self, message[1], true);
+            return;
+        }
         if (self.sequenceLock && ![Types.Messages.CHAT,Types.Messages.WHO,Types.Messages.ZONE,Types.Messages.HURT].includes(action)) return;
 
         // A dead player keeps its authenticated socket and equipment. Revive does
@@ -108,6 +131,30 @@ module.exports = Player = Character.extend({
             if (action === Types.Messages.HELLO && message[4] === self.sessionId) self.revive();
             return;
         }
+
+        if (self.isPerforming() &&
+            [Types.Messages.AGGRO, Types.Messages.ATTACK, Types.Messages.HIT, Types.Messages.SHOOT, Types.Messages.HURT].includes(action)) return;
+        if (action === Types.Messages.TABLE_CHAT) {
+            if (message[1] === 'chess') self.server.chess?.talk(self, message[2], message[3]);
+            else if (message[1] === 'bowling') self.server.bowling?.talk(self, message[2], message[3]);
+            return;
+        }
+        if (action === Types.Messages.BOWLING) return self.server.bowling?.command(self, message[1], message[2], message[3], message[4], message[5], platformClient);
+        if (action === Types.Messages.PIANO) return self.server.pianoRoom?.command(self, message[1], message[2], platformClient);
+        if (action === Types.Messages.BAND) return self.server.band?.command(self, message[1], message[2], message[3]);
+        if (action === Types.Messages.CABINET_CUE) return relayCabinetCue(self, message[1], message[2], message[3]);
+        if (action === Types.Messages.SKIPPING_STONE) return relaySkippingStone(self, message[1], message[2]);
+        if (action === Types.Messages.MIDWAY) return relayMidway(self, message[1], message[2], message[3], message[4]);
+        if (action === Types.Messages.PINBALL_CUE) return relayPinballCue(self, message[1], message[2], message[3]);
+        if (action === Types.Messages.TURTLE_SURF) return TurtleSurfer.command(self, message[1], platformClient);
+        if (action === Types.Messages.CHESS) return self.server.chess?.command(self, message[1], message[2]);
+        if (action === Types.Messages.DARTS) {
+            if (message[1] === 'open') self.server.darts?.open(self, platformClient);
+            if (message[1] === 'leave') self.server.darts?.leave(self);
+            return;
+        }
+        if (self.turtleRide && ![Types.Messages.WHO, Types.Messages.ZONE, Types.Messages.HURT,
+            Types.Messages.CHAT, Types.Messages.CHAT_SEND, Types.Messages.CHAT_SYNC].includes(action)) return;
 
         if (action === Types.Messages.HELLO) {
             if (self.entering || self.server.server.clientReloads?.rebooting) return;
@@ -118,7 +165,8 @@ module.exports = Player = Character.extend({
                 connection.close("Invalid session id: " + self.sessionId);
                 return;
             }
-            const activePlayer = self.server.server.worldsMap?.[playerCache.mapId]?.getPlayerById(playerCache.entityId);
+            const sessionWorld = self.server.server.worldsMap?.[playerCache.mapId];
+            const activePlayer = sessionWorld?.getPlayerById(playerCache.entityId) || sessionWorld?.beachWaves?.detached.get(playerCache.entityId);
             if (activePlayer && activePlayer !== self && activePlayer.hasEnteredGame) {
                 connection.close('This session already has an active player');
                 return;
@@ -144,6 +192,9 @@ module.exports = Player = Character.extend({
             self.avatarAppearance = self.avatarDefinition ? resolveAvatarAppearance(self.avatarDefinition, self.level) : null;
             self.playerClassModifiers = new PlayerClassModifiers(platformClient, self.nftId, playerCache.trait);
             self.mapId = playerCache.mapId;
+            self.setMovementSpeedLimit(playerCache.movementSpeedLimit);
+            self.holidayPreview = playerCache.holidayPreview;
+            delete playerCache.holidayPreview;
             try { await self.server.server.eventEquipment?.register(self); }
             catch (error) { self.connection.close('Event equipment service unavailable. Please reconnect.'); return; }
             if (self.disconnected) {
@@ -190,6 +241,7 @@ module.exports = Player = Character.extend({
             }
             self.send([Types.Messages.WELCOME, self.id, self.name, self.x, self.y, resumeState?.dead ? self.maxHitPoints : self.hitPoints, self.title, performance.now()]);
             self.hasEnteredGame = true;
+            self.server.beachWaves?.introduce(self);
             require('./worldclock').syncPlayer(self);
             self.isDead = !!resumeState?.dead;
             if (self.isDead) {
@@ -198,7 +250,7 @@ module.exports = Player = Character.extend({
             }
             self.server.server.fieldGuide?.reconcile(self).catch(error => console.error('[field-guide]', error.message));
             if (!self.isBot() && !resumeState) {
-                discord.sendMessage(`👋 **${self.name}** joined the game.`);
+                discord.sendMessage(...gameLog.join(self, playerCache.mapId));
             }
             dao.saveAvatarMapAndCheckpoint(playerCache.nftId, playerCache.mapId, playerCache.checkpointId);
             self.mapId = playerCache.mapId;
@@ -260,6 +312,11 @@ module.exports = Player = Character.extend({
             var emotion = Utils.sanitize(message[1]);
             if (!await self.server.server.pointsStore?.canEmote(self,emotion) && Object.hasOwn(Types.unlockableEmotions,emotion)) return;
             if (!Object.hasOwn(Types.emotions,emotion)) return;
+            if (emotion === 'midnightfirework') {
+                const now = Date.now();
+                if (now < self.nextFireworkAt) return;
+                self.nextFireworkAt = now + effects['explosions/firework-rocket'].duration;
+            }
             self.broadcastToZone(new Messages.Emote(self, emotion), false);
             let emoticon = Types.emotions[emotion];
             discord.sendMessage(`**${self.name}** ${emoticon}`);
@@ -320,12 +377,9 @@ module.exports = Player = Character.extend({
             if (self.move_callback) {
                 const baseHateAggroHate = 5;
                 const hate = self.playerClassModifiers.hate * baseHateAggroHate;
-                self.server.handleMobHate(message[1], self.id, hate);
-
-                // Handle special attack timeouts on encounter start
-                let mob = self.server.getEntityById(message[1]);
-                if (mob) {
-                    self.server.handleMobSpecial(mob);
+                if (self.server.handleMobHate(message[1], self.id, hate)) {
+                    // Start encounter specials only after server-authorized aggro.
+                    self.server.handleMobSpecial(self.server.getEntityById(message[1]));
                 }
             }
         }
@@ -646,12 +700,14 @@ module.exports = Player = Character.extend({
                 }
             }
         } else if (action === Types.Messages.FISHINGRESULT) {
+            const active = self.fishingRequest || self.pendingFish;
+            self.fishingRequest = null;
+            const completion = completeFishingCatch(self, message[1], message[2], {lakes: Lakes, messages: Messages, discord, names: AltNames});
+            if (active) self.server.announceDespawnFloat(self);
             try {
-                await completeFishingCatch(self, message[1], message[2], {lakes: Lakes, messages: Messages, discord, names: AltNames});
+                await completion;
             } catch (error) {
                 console.error('[fishing] catch award failed:', error.message);
-            } finally {
-                self.server.announceDespawnFloat(self);
             }
         }
         else {
@@ -665,6 +721,9 @@ module.exports = Player = Character.extend({
         const self = this;
         if (self.disconnected) return;
         self.disconnected = true;
+        self.server.beachWaves?.forgetPlayer(self);
+        self.server.darts?.leave(self, true);
+        cancelFishing(self);
         delete self.pendingCompanionFollow;
         self.server.server.clientReloads?.disconnected(self);
         self.server.server.activity?.stop(self.sessionId);
@@ -720,14 +779,18 @@ module.exports = Player = Character.extend({
         }
     },
 
-    incrementNFTSpecialItemExperience: function (experience) {
-        let nftWeapon = this.getNFTWeapon();
+    incrementNFTSpecialItemExperience: function (experience, nftWeapon = this.getNFTWeapon()) {
         if (nftWeapon !== undefined && (nftWeapon instanceof NFTSpecialItem.NFTSpecialItem)) {
             nftWeapon.incrementExperience(experience);
         }
     },
 
+    isPerforming: function () {
+        return this.server?.pianoRoom?.isSeated(this) || this.server?.band?.isPlaying(this);
+    },
+
     handleHurt: function (mob, damage) {
+        if (this.isPerforming() || (this.turtleRide && TurtleSurfer.sheltered(this, mob)) || mob?.turtleRide) return;
         if (mob && this.hitPoints > 0 && !this.invincible && !this.clientReloadPending) {
             if (damage === undefined) {
                 let level = this.getLevel();
@@ -752,29 +815,34 @@ module.exports = Player = Character.extend({
                 damage = damage * this.playerClassModifiers.meleeDamageTaken * damageDealtModifier;
                 damage = Math.round(damage);
             }
-            this.hitPoints -= damage;
-            this.server.handleHurtEntity(this, mob, damage);
-            //console.log(this.name, "Level " + level, "Armor level", this.armorLevel, "Total level", totalLevel, "Hitpoints", this.hitPoints);
+            this.applyDamage(mob, damage);
+        }
+    },
+
+    applyDamage: function (mob, damage) {
+        this.hitPoints -= damage;
+        if (this.hitPoints <= 0 && this.turtleRide) this.revivePosition = this.turtleRide.dock;
+        this.server.handleHurtEntity(this, mob, damage);
+
+        if (mob instanceof Player) {
+            mob.incrementNFTWeaponExperience(damage);
+        }
+
+        if (this.hitPoints <= 0) {
+            let kindString = Types.getKindAsString(mob.kind);
+            let killer = mob.type === 'hazard' ? (mob.name || 'a map hazard') : AltNames.getName(kindString);
 
             if (mob instanceof Player) {
-                mob.incrementNFTWeaponExperience(damage);
+                discord.sendMessage(...gameLog.death(this, {type: 'pvp', name: mob.name}));
+                this.updatePVPStats(mob);
+            } else {
+                discord.sendMessage(...gameLog.death(this, {type: mob.type, kind: kindString, name: killer}));
             }
 
-            if (this.hitPoints <= 0) {
-                let kindString = Types.getKindAsString(mob.kind);
-                let killer = mob.type === 'hazard' ? (mob.name || 'a map hazard') : AltNames.getName(kindString);
-
-                if (mob instanceof Player) {
-                    discord.sendMessage(`💀 **${this.name}** ganked by **${mob.name}**.`);
-                    this.updatePVPStats(mob);
-                } else {
-                    discord.sendMessage(`💀 **${this.name}** killed by *${killer}*.`);
-                }
-
-                this.isDead = true;
-                if (this.loopringTimeout) {
-                    clearTimeout(this.loopringTimeout);
-                }
+            this.isDead = true;
+            cancelFishing(this);
+            if (this.loopringTimeout) {
+                clearTimeout(this.loopringTimeout);
             }
         }
     },
@@ -782,7 +850,11 @@ module.exports = Player = Character.extend({
     revive: function () {
         if (!this.hasEnteredGame || !this.isDead) return false;
         this.clearTarget();
-        this.updatePosition(); // The server chooses the last checkpoint or map start.
+        const checkpointId = this.revivePosition ? undefined : this.lastCheckpoint?.id;
+        if (this.revivePosition) {
+            this.setPosition(this.revivePosition.x, this.revivePosition.y);
+            this.revivePosition = null;
+        } else this.updatePosition();
         this.isDead = false;
         this.updateHitPoints();
         this.server.addEntity(this);
@@ -792,7 +864,7 @@ module.exports = Player = Character.extend({
         this.server.pushToggledLayersTo(this);
         this.server.pushTileStagesTo(this);
         this.startFlowPolling().then(() => {
-            if (!this.isDead) this.playerEventBroker.spawnEvent(this, this.lastCheckpoint?.id);
+            if (!this.isDead) this.playerEventBroker.spawnEvent(this, checkpointId);
         });
         return true;
     },
@@ -825,7 +897,7 @@ module.exports = Player = Character.extend({
         const level = Formulas.level(xp);
         if (level <= Formulas.MAX_LEVEL && this.level < level) {
             this.level = level;
-            discord.sendMessage(`💪 **${this.name}** advanced to level ${level}`);
+            discord.sendMessage(...gameLog.level(this, level));
             this.updateHitPoints();
             this.updateAvatarAppearance();
         }
@@ -880,6 +952,7 @@ module.exports = Player = Character.extend({
     },
 
     destroy: function () {
+        this.turtleRide = null;
         var self = this;
 
         this.forEachAttacker(function (mob) {
@@ -914,6 +987,7 @@ module.exports = Player = Character.extend({
         }
         state.push(this.selectedTrail || null);
         state.push(this.avatarAppearance || null);
+        state.push(!!this.invincible);
 
         return basestate.concat(state);
     },
@@ -923,7 +997,9 @@ module.exports = Player = Character.extend({
             const release = require('./hotreload').current?.()?.manifest;
             const builtAt = release?.builtAt || process.env.GAME_BUILD_DATE;
             // Optional trailing metadata keeps existing clients compatible.
-            if (builtAt) message = [...message, {builtAt, revision: release?.revision}];
+            const meta = builtAt ? {builtAt, revision: release?.revision} : {};
+            if (this.server?.map?.waterSurfaces) meta.skippingStone = true;
+            if (Object.keys(meta).length) message = [...message, meta];
             if (this.avatarAppearance) message = [...message.slice(0, 8), message[8] || null, this.avatarAppearance];
         }
         this.connection.send(message);
@@ -1005,6 +1081,8 @@ module.exports = Player = Character.extend({
 
     equipWeapon: function (kind) {
         if (Types.isFishingRod(kind)) {this.equipSpecialItem(kind);return;}
+        this.fishingWeapon = null;
+        this.fishingSpot = null;
         this.weapon = kind;
         const kindString = Types.getKindAsString(kind);
         if (kindString.startsWith("NFT")) {
@@ -1052,14 +1130,18 @@ module.exports = Player = Character.extend({
 
 
     equipSpecialItem: function (kind) {
+        rememberFishingWeapon(this);
+        this.lastFishingRod = kind;
         this.weapon = kind;
         const kindString = Types.getKindAsString(kind);
         this.nftWeapon = new NFTSpecialItem.NFTSpecialItem(this.walletId, kindString);
-        this.nftWeapon.loadItemData();
+        this.fishingRodReady = this.nftWeapon.loadItemData();
+        this.fishingRodReady?.catch(error => console.error('[fishing] rod load failed:', error.message));
     },
 
     equipItem: function (item) {
         if (item) {
+            if (this.fishingRequest || this.pendingFish) cancelFishing(this);
             //console.debug(this.name + " equips " + Types.getKindAsString(item.kind));
             if (this.getNFTWeapon() !== undefined) {
                 this.getNFTWeapon().syncExperience();
@@ -1165,9 +1247,13 @@ module.exports = Player = Character.extend({
 
     getMoveSpeed: function () {
         const adjustedLevel = this.getLevel() * this.playerClassModifiers.moveSpeed;
-        const MIN_SPEED = 24;
+        const minimumDuration = Math.ceil(MIN_PLAYER_TILE_DURATION * 100 / (this.movementSpeedLimit || 100));
 
-        return Math.max(MIN_SPEED, Math.round(BASE_SPEED - (adjustedLevel - 1) * 0.33));
+        return Math.max(minimumDuration, Math.round(BASE_SPEED - (adjustedLevel - 1) * 0.33));
+    },
+
+    setMovementSpeedLimit: function (limit) {
+        this.movementSpeedLimit = Number.isInteger(limit) && limit >= 50 && limit <= 100 ? limit : 100;
     },
 
     getStealth: function () {
@@ -1406,6 +1492,9 @@ module.exports = Player = Character.extend({
     },
 
     setPosition: function (x, y) {
+        if ((this.x !== x || this.y !== y) && (this.fishingSpot || this.fishingRequest || this.pendingFish)) {
+            cancelFishing(this);
+        }
         this._super(x, y);
         this.server?.server?.socialChat?.updateLocation(this);
     },

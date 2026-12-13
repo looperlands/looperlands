@@ -90,3 +90,14 @@ test.each(['windup','lunge','impact','recovery','round'])('ordinary enemies have
         {cameraX:80,cameraY:160,scale:1});
     expect(ctx.strokeText).not.toHaveBeenCalled();expect(ctx.fillText).not.toHaveBeenCalled();
 });
+
+test.each([1,2,3])('ordinary charge clears the name and health bar at scale %i',scale=>{
+    const ctx=context();
+    renderer.draw(ctx,{mobX:160,mobY:320,mob:{id:2},ordinary:true,labelY:293,phase:'windup',
+        now:1500,until:2000,windup:1000,reducedMotion:true},{cameraX:80.25,cameraY:160.25,scale});
+    const [track,,fill]=ctx.rects;
+    const baseline=133*scale;
+    expect(track[1]+track[3]).toBeLessThan(baseline-[0,10,13,20][scale]-2);
+    expect(fill).toEqual([71*scale,track[1]+scale,17*scale,2*scale]);
+    expect(ctx.fillText).not.toHaveBeenCalled();
+});

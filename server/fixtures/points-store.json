@@ -277,6 +277,34 @@
       "label": "Purple Spark Trail",
       "source": "store",
       "image": "img/points-store/purple-trail.svg"
+    },
+    {
+      "id": "hit:first-snow",
+      "type": "hit",
+      "label": "First Snow",
+      "source": "event",
+      "symbol": "\u2744"
+    },
+    {
+      "id": "emote:midnightfirework",
+      "type": "emote",
+      "label": "Midnight Firework",
+      "source": "event",
+      "symbol": "\ud83d\ude80"
+    },
+    {
+      "id": "badge:quiet-landing",
+      "type": "badge",
+      "label": "Quiet Landing Present",
+      "source": "event",
+      "image": "img/1/item-quiet_landing_present.png"
+    },
+    {
+      "id": "badge:pips-toast",
+      "type": "badge",
+      "label": "Pip\u2019s Toast",
+      "source": "event",
+      "image": "img/1/item-pips_toast_badge.png"
     }
   ]
 }

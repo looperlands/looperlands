@@ -1,6 +1,6 @@
 global.Types = {};
 const fs=require('fs'),os=require('os'),path=require('path'),zlib=require('zlib'),vm=require('vm');
-const {catalog,readAsset,saveAsset,validatePng,baseTypes}=require('./localassetbuilder');
+const {catalog,readAsset,saveAsset,saveWaterPose,validateSprite,validatePng,baseTypes}=require('./localassetbuilder');
 let root;
 const source=path.resolve(__dirname,'../..');
 function write(relative,data){const file=path.join(root,relative);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,data);}
@@ -15,9 +15,48 @@ afterEach(()=>fs.rmSync(root,{recursive:true,force:true}));
 test('new items receive stable unique kinds, sprite files and matching prepared scales',()=>{
     const first=saveAsset(root,fixture());expect(first).toMatchObject({id:'moon_shard',kind:1800000000,type:'item',builtin:false,requiresBuild:true,sprite:{id:'item-moon_shard'},gameplay:{collectable:true,collectAmount:2,transferable:false}});
     const next=saveAsset(root,fixture('mob','beetle'));expect(next.kind).not.toBe(first.kind);expect(next.gameplay.drops).toEqual({wood:20});
+    expect(next.sprite).not.toHaveProperty('waterPose');
     for(const scale of [1,2,3])expect(fs.readFileSync(path.join(root,'client/img/'+scale+'/item-moon_shard.png')).readUInt32BE(16)).toBe(16*scale);
     expect(JSON.parse(fs.readFileSync(path.join(root,'client/sprites/item-moon_shard.json'))).animations.idle).toEqual({row:0,length:1});
     expect(()=>saveAsset(root,{...fixture(),revision:catalog(root).revision})).toThrow('already exists');
+});
+test.each(['wade', 'surface', 'airborne'])('mob water pose %s survives save and reopen', waterPose => {
+    const input = fixture('mob', 'river_bird');
+    input.sprite.waterPose = waterPose;
+    saveAsset(root, input);
+    expect(readAsset(root, input.id).sprite.waterPose).toBe(waterPose);
+    const sprite = JSON.parse(fs.readFileSync(path.join(root, 'client/sprites/river_bird.json'), 'utf8'));
+    expect(sprite.waterPose).toBe(waterPose);
+});
+test('changing only a built-in mob water pose leaves the original combat and loot definitions intact', () => {
+    const manifest = path.join(root,'shared/js/mapmakerentities.json');
+    const before = fs.readFileSync(manifest,'utf8');
+    const original = readAsset(root, 'rat');
+    const updated = saveWaterPose(root, 'rat', {waterPose:'airborne', revision:original.revision});
+    expect(updated).toMatchObject({sprite:{waterPose:'airborne'}, gameplay:original.gameplay, client:original.client});
+    expect(fs.readFileSync(manifest,'utf8')).toBe(before);
+    expect(() => saveWaterPose(root,'rat',{waterPose:'surface', revision:original.revision})).toThrow('another tab');
+    expect(() => saveWaterPose(root,'rat',{waterPose:'bad', revision:updated.revision})).toThrow('valid water pose');
+    expect(readAsset(root,'rat').sprite.waterPose).toBe('airborne');
+});
+test('changing a custom mob pose updates the sprite and bundled override together', () => {
+    const mob = saveAsset(root,fixture('mob','river_dweller'));
+    const updated = saveWaterPose(root,mob.id,{waterPose:'surface', revision:mob.revision});
+    expect(updated.sprite.waterPose).toBe('surface');
+    expect(updated.gameplay).toEqual(mob.gameplay);
+    const json = relative => JSON.parse(fs.readFileSync(path.join(root,relative),'utf8'));
+    const entry = json('shared/js/mapmakerentities.json').find(row => row.id === mob.id);
+    expect(entry.sprite).toEqual(json('client/sprites/river_dweller.json'));
+    expect(entry.sprite.waterPose).toBe('surface');
+});
+test('water poses reject malformed values and cannot be assigned to items or NPCs', () => {
+    const {sprite} = fixture('mob', 'river_bird');
+    for (const waterPose of ['swimming', '', null, false, ['surface']]) {
+        expect(() => validateSprite({...sprite, waterPose}, 'river_bird', 'mob')).toThrow('valid water pose');
+    }
+    for (const type of ['item', 'npc']) {
+        expect(() => validateSprite({...sprite, waterPose: 'wade'}, 'river_bird', type)).toThrow('Only mobs');
+    }
 });
 test('metadata edits preserve all existing images, sparse gameplay and extra sprite metadata',()=>{
     const original=readAsset(root,'rat'),sprite={...original.sprite,bubbleOffsetX:3};const images=[1,2,3].map(scale=>fs.readFileSync(path.join(root,'client/img/'+scale+'/rat.png')));

@@ -19,52 +19,251 @@ test('tool tags retain inventory-object behavior and include fishing rods', () =
     expect(Types.getToolAnimationSprite(Types.Entities.M88NWATERCAN)).toBe('tool-watering-can');
 });
 
-test('inventory groups tagged items beside fishing rods without duplicate or equip/consume behavior', async () => {
-    let app, html;
-    const nodes = new Map();
-    const $ = selector => {
-        if (!nodes.has(selector)) {
-            let proxy;
-            proxy = new Proxy({length: 0}, {get: (target, key) => key === 'length' ? 0
-                : key === 'hasClass' ? () => false : (...args) => {
-                if (selector === '#inventorycontent' && key === 'html') html = args[0];
-                return proxy;
-            }});
-            nodes.set(selector, proxy);
-        }
-        return nodes.get(selector);
-    };
-    const items = {};
-    for (const [name, qty] of [['M88NSHOVEL', 1], ['M88NWATERCAN', 2], ['M88NSEEDS', 5]]) {
-        items[Types.Entities[name]] = {qty, consumable: false, image: 'item-' + name.toLowerCase(), description: name};
-    }
-    items[Types.Entities.GOLD]={qty:3,consumable:true,image:'item-GOLD',description:'Consumable resource',effect:'Restores 50 HP'};
-    const data = {inventory: [], special: [{nftId: 'fishingrod', name: 'Fishing rod', level: 1}], items, bots: []};
-    const document = {getElementById: jest.fn(() => ({addEventListener: jest.fn(), querySelector: jest.fn()}))};
+function setup() {
+    const document = {createElement: tag => {
+        const events = {};
+        return {
+            tag, children: [], dataset: {}, classList: {add: jest.fn(), remove: jest.fn()},
+            style: {setProperty: jest.fn(), removeProperty: jest.fn()},
+            setAttribute(key, value) { this[key] = value; },
+            addEventListener(name, callback) { events[name] = callback; },
+            emit(name, event = {}) { events[name]?.(event); },
+            querySelector(selector) {
+                return flatten(this).find(child => (child.className || '').split(' ').includes(selector.slice(1)));
+            },
+            focus() { document.activeElement = this; this.emit('focus'); },
+            click() { this.emit('click'); },
+            append(...children) { this.children.push(...children); },
+            replaceChildren(...children) { this.children = children; },
+            replaceWith: jest.fn(), remove: jest.fn()
+        };
+    }};
+    const content = document.createElement('div');
+    const flatten = node => [node, ...node.children.flatMap(flatten)];
+    const all = () => flatten(content);
+    const find = id => all().find(node => node.id === id);
+    document.getElementById = id => id === 'inventorycontent' ? content : find(id);
+    const $ = () => ({addClass: jest.fn(), removeClass: jest.fn()});
+    const axios = {get: jest.fn(), post: jest.fn().mockResolvedValue({})};
+    let InventoryView, app, slots;
+    const renderSpriteSlot = jest.fn().mockResolvedValue(true);
+    const context = {document, Types, axios, console: {error: jest.fn()}, Date, setInterval, clearInterval};
+    vm.runInNewContext(fs.readFileSync(require.resolve('./inventoryview'), 'utf8'), {
+        ...context,
+        loadAssetSprites: data => data.nftId.replace('0x', 'NFT_'),
+        setDynamicNFTIconURL: data => '/assets/' + data.assetType + '/3/' + data.tokenHash + '.png',
+        define: (deps, factory) => { InventoryView = factory({renderSpriteSlot}); }
+    });
     vm.runInNewContext(fs.readFileSync(require.resolve('./app'), 'utf8'), {
-        document, window: {}, $, Types, _: require('underscore'), console,
-        axios: {get: async () => ({data})}, setTimeout, clearTimeout, setInterval, clearInterval,
-        Class: {extend: methods => methods}, define: (_, factory) => {app = factory($);},
+        ...context, Class: {extend: methods => methods},
+        define: (deps, factory) => { app = factory(...deps.map(id => ({jquery: $, inventoryview: InventoryView})[id])); }
     });
     app.storage = {sessionId: 'test'};
-    app.game = {client: {sendEquipInventory: jest.fn()}, player: {switchWeapon: jest.fn()}};
-    app.settings = {getInventorySlots: () => null};
+    app.game = {client: {sendEquipInventory: jest.fn()}, player: {switchWeapon: jest.fn()}, msToTime: () => '0:01'};
+    app.settings = {getInventorySlots: () => slots, setInventorySlots: value => { slots = value; }};
+    app.hideWindows = () => { if (app.isInventoryVisible) app.hideInventory(); };
     app.cooldownMap = {};
     app.dynamicNFTData = {};
-    app.showInventory();
-    await new Promise(resolve => setImmediate(resolve));
-    const tools = html.slice(html.indexOf("id='inventory-tools'"), html.indexOf("id='inventory-items'"));
-    expect(tools).toContain("id='fishingrod'");
-    for (const id of [Types.Entities.M88NSHOVEL, Types.Entities.M88NWATERCAN]) {
-        expect(tools).toContain("id='" + id + "'");
-        expect(html.split("id='item_" + id + "'")).toHaveLength(2);
-        expect(tools).toContain("id='count_" + id + "'");
-        expect(app.inventoryToolTips[id].header).toBeDefined();
-    }
-    expect(tools).not.toContain("id='" + Types.Entities.M88NSEEDS + "'");
-    expect(html).toContain("id='" + Types.Entities.M88NSEEDS + "'");
-    expect(html).toContain("id='item_" + Types.Entities.GOLD + "'");
-    expect(app.inventoryToolTips[Types.Entities.GOLD].footer).toBe('Restores 50 HP');
+    app.consumeItem = jest.fn();
+    app.markCooldownReady = jest.fn();
+    app.consumableHud = {sync: jest.fn(), syncEffects: jest.fn(), tick: jest.fn()};
+    const open = data => {
+        axios.get.mockResolvedValueOnce({data});
+        return app.showInventory();
+    };
+    return {app, axios, document, open, find, all, renderSpriteSlot};
+}
+
+const gold = String(Types.Entities.GOLD);
+const items = {
+    [gold]: {qty: 3, consumable: true, image: 'item-GOLD', description: 'Consumable resource', effect: 'Restores 50 HP'},
+    [Types.Entities.M88NSHOVEL]: {qty: 1, image: 'item-m88nshovel', description: 'Shovel'},
+    [Types.Entities.M88NWATERCAN]: {qty: 2, image: 'item-m88nwatercan', description: 'Watering can'},
+    [Types.Entities.M88NSEEDS]: {qty: 5, image: 'item-m88nseeds', description: 'Seeds'}
+};
+
+test('tagged tools and rods share a section beside items without filtering, duplicating or activating anything', async () => {
+    const {app, open, all, find} = setup();
+    await open({items, special: [{nftId: 'fishingrod', name: 'Fishing rod', level: 1}]});
+    const tools = find('inventory-tools').children;
+    expect(tools.map(node => node.id).sort()).toEqual(['item_fishingrod', 'item_' + Types.Entities.M88NSHOVEL,
+        'item_' + Types.Entities.M88NWATERCAN].sort());
+    expect(find('inventory-items').children).toContain(find('item_' + Types.Entities.M88NSEEDS));
+    expect(all().filter(node => node.dataset.item && !node.hidden)).toHaveLength(5);
+    find('item_' + Types.Entities.M88NSHOVEL).click();
+    expect(find('count_' + Types.Entities.M88NWATERCAN).textContent).toBe(2);
+    find('item_' + gold).focus();
+    expect(all().find(node => node.className === 'bag-details').textContent).toContain('Restores 50 HP');
+    expect(app.consumeItem).not.toHaveBeenCalled();
     expect(app.game.client.sendEquipInventory).not.toHaveBeenCalled();
     expect(app.game.player.switchWeapon).not.toHaveBeenCalled();
+});
+
+test('one click reaches a companion even with more gear than fits in a section', async () => {
+    const {open, all, find, axios, document} = setup();
+    const inventory = Array.from({length: 32}, (_, n) => ({nftId: 'gear' + n, name: 'Gear ' + n}));
+    await open({inventory, items, bots: [{nftId: 'NFT_123', name: 'Bud'}]});
+    expect(document.activeElement).toBe(find('item_gear0'));
+    expect(find('inventory-weapons').children).toHaveLength(32);
+    expect(all().some(node => node.dataset.bagFilter)).toBe(false);
+    const companion = find('inventory-companions').children[0];
+    expect(companion.hidden).toBeFalsy();
+    companion.click();
+    expect(axios.post).toHaveBeenCalledWith('/session/test/newBot', {botNftId: '0x123'});
+});
+
+test('direct, two-step, mouse and drag assignments persist slots and never consume an item', async () => {
+    const {app, open, find, document} = setup();
+    await open({items});
+    const consumable = find('item_' + gold);
+    consumable.emit('bag-assign', {detail: 2});
+    consumable.emit('bag-assign', {detail: 0});
+    expect(document.activeElement.id).toBe('consumableSlot1');
+    find('consumableSlot3').click();
+    find('consumableSlot1').click();
+    consumable.click();
+    const drop = value => find('consumableSlot4').emit('drop', {preventDefault: jest.fn(), dataTransfer: {getData: () => value}});
+    drop('not an item');
+    drop(String(Types.Entities.M88NSHOVEL));
+    expect(app.settings.getInventorySlots()).toEqual(Array(3).fill(Number(gold)));
+    drop(gold);
+    expect(app.settings.getInventorySlots()).toEqual(Array(4).fill(Number(gold)));
+    expect(app.consumableHud.tick).toHaveBeenCalledTimes(4);
+    expect(app.consumeItem).not.toHaveBeenCalled();
+    expect(app.isInventoryVisible).toBe(true);
+});
+
+test('back cancels a quick-slot choice and restores focus without using the item', async () => {
+    const {app, open, find, document} = setup();
+    await open({items});
+    const consumable = find('item_' + gold);
+    consumable.emit('bag-assign', {detail: 0});
+    expect(app.inventoryView.cancelAssignment()).toBe(true);
+    expect(document.activeElement).toBe(consumable);
+    expect(app.inventoryView.cancelAssignment()).toBe(false);
+    expect(app.settings.getInventorySlots()).toBeUndefined();
+    expect(app.consumeItem).not.toHaveBeenCalled();
+});
+
+test('a cooling consumable can be assigned, but only activated once its cooldown expires', async () => {
+    jest.useFakeTimers();
+    try {
+        const {app, open, find} = setup();
+        app.cooldownMap[gold] = Date.now() + 1000;
+        await open({items});
+        const item = find('item_' + gold);
+        item.click();
+        item.emit('bag-assign', {detail: 1});
+        expect(app.consumeItem).not.toHaveBeenCalled();
+        expect(app.settings.getInventorySlots()).toEqual([Number(gold)]);
+        jest.advanceTimersByTime(1100);
+        expect(app.markCooldownReady).toHaveBeenCalledWith(gold);
+        item.click();
+        expect(app.consumeItem).toHaveBeenCalledWith(gold);
+        expect(app.isInventoryVisible).toBe(false);
+        expect(jest.getTimerCount()).toBe(0);
+    } finally { jest.useRealTimers(); }
+});
+
+test('only activation equips a weapon or summons a companion', async () => {
+    const {app, axios, open, find} = setup();
+    const weapon = {nftId: 'sword1', level: 1, weaponName: 'Sword'};
+    const bot = {nftId: 'NFT_123', name: 'Bud', level: 3};
+    await open({inventory: [weapon], bots: [bot]});
+    expect(app.game.client.sendEquipInventory).not.toHaveBeenCalled();
+    find('item_sword1').click();
+    expect(app.game.client.sendEquipInventory).toHaveBeenCalledWith(Types.getKindFromString('sword1'), 'sword1');
+    expect(app.game.player.switchWeapon).toHaveBeenCalledWith('sword1');
+    expect(app.isInventoryVisible).toBe(false);
+    await open({bots: [bot]});
+    find('item_NFT_123').click();
+    expect(axios.post).toHaveBeenCalledWith('/session/test/newBot', {botNftId: '0x123'});
+    expect(app.isInventoryVisible).toBe(false);
+});
+
+test('closing a loading bag invalidates its response, including after a retry', async () => {
+    const {app, axios, open, all} = setup();
+    let finish;
+    axios.get.mockReturnValueOnce(new Promise(resolve => {finish = resolve;}));
+    const old = app.showInventory();
+    app.hideInventory();
+    axios.get.mockRejectedValueOnce(new Error('offline'));
+    await app.showInventory();
+    expect(all().some(node => node.textContent === 'Retry')).toBe(true);
+    await open({items: {}});
+    finish({data: {items}});
+    await old;
+    expect(all().some(node => node.textContent === 'Your bag is empty.')).toBe(true);
+    expect(app.consumableHud.sync).toHaveBeenCalledTimes(1);
+});
+
+test('empty sections keep their position and never take initial focus', async () => {
+    const {open, all, find, document} = setup();
+    await open({items});
+    const sections = all().filter(node => node.className === 'bag-grid');
+    expect(sections.map(node => node.id)).toEqual(['inventory-weapons', 'inventory-tools', 'inventory-items', 'inventory-companions']);
+    expect(sections[0].children[0].textContent).toBe('Empty');
+    expect(sections[3].children[0].textContent).toBe('Empty');
+    expect(document.activeElement).toBe(find('inventory-tools').children[0]);
+});
+
+test('gear shows equipped state, level adjustments, trait, class and XP without changing equipment', async () => {
+    const {app, open, all, find} = setup();
+    app.game.player.getWeaponName = () => 'sword1';
+    app.game.player.canHoldWeapon = false;
+    await open({inventory: [{nftId: 'sword1', weaponName: 'Sword', level: 8, normalLevel: 12, xp: 12600, trait: 'speed', class: 'Rare'}],
+        special: [{nftId: 'fishingrod', name: 'Willow rod', level: 2, trait: 'Lucky'}]});
+    const text = name => all().find(node => node.className === name).textContent;
+    expect(text('bag-name')).toBe('Sword');
+    expect(text('bag-action')).toBe('Equipped');
+    expect(text('bag-details')).toBe('Level 8 (base 12) · Rare · speed · 12,600 XP');
+    expect(find('weapon-appearance-notice').hidden).toBe(false);
+    find('item_fishingrod').focus();
+    expect(text('bag-action')).toBe('Equip');
+    expect(text('bag-details')).toBe('Level 2 · Lucky');
+    expect(app.game.client.sendEquipInventory).not.toHaveBeenCalled();
+    app.game.player.canHoldWeapon = true;
+    app.updateWeaponAppearanceNotice();
+    expect(find('weapon-appearance-notice').hidden).toBe(true);
+});
+
+test('unlevelled starter gear omits placeholder stats but keeps its trait', async () => {
+    const {open, find} = setup();
+    await open({inventory: [{nftId: 'axe', weaponName: 'Axe', level: -1, normalLevel: -1, xp: -1, trait: 'regular'}]});
+    const axe = find('item_axe');
+    expect(axe['aria-label']).toBe('Equip Axe regular');
+    expect(axe.children.some(child => child.className === 'bag-level')).toBe(false);
+});
+
+test('inspecting legacy consumables keeps the effect and full quantity together', async () => {
+    const {app, open, all} = setup();
+    await open({items: {[gold]: {...items[gold], description: 'Dessert - Restores 75 HP', effect: '', qty: 123}}});
+    expect(all().find(node => node.className === 'bag-name').textContent).toBe('Dessert');
+    expect(all().find(node => node.className === 'bag-details').textContent).toBe('Restores 75 HP · 123 in your bag');
+    expect(app.consumeItem).not.toHaveBeenCalled();
+});
+
+test('a missing inventory icon uses the full sprite without replacing the clickable button', async () => {
+    const {app, open, find, renderSpriteSlot} = setup();
+    await open({inventory: [{nftId: 'snow', level: 37}]});
+    const button = find('item_snow'), image = button.children[0];
+    expect(renderSpriteSlot).not.toHaveBeenCalled();
+    await image.onerror();
+    expect(renderSpriteSlot).toHaveBeenCalledWith(expect.objectContaining({className: 'bag-art'}),
+        app.game, 'snow', 'img/1/snow.png');
+    expect(image.replaceWith).toHaveBeenCalledWith(renderSpriteSlot.mock.calls[0][0]);
+    button.click();
+    expect(app.game.client.sendEquipInventory).toHaveBeenCalledTimes(1);
+});
+
+test('dynamic sheets keep a plain image fallback when the artwork cannot be read', async () => {
+    const {app, open, find, renderSpriteSlot} = setup();
+    renderSpriteSlot.mockResolvedValue(false);
+    const dynamicNFTData = {nftId: '0x123', tokenHash: 'snow', assetType: 'ranged_weapon'};
+    await open({inventory: [{nftId: 'NFT_123', dynamicNFTData}]});
+    const image = find('item_NFT_123').children[0];
+    expect(renderSpriteSlot).toHaveBeenCalledWith(expect.anything(), app.game, 'NFT_123', '/assets/ranged_weapon/1/snow.png');
+    await renderSpriteSlot.mock.results[0].value;
+    expect(image.src).toBe('/assets/ranged_weapon/1/snow.png');
+    expect(image.className).toBe('bag-frame');
 });

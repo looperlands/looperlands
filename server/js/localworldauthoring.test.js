@@ -158,6 +158,13 @@ test('scene environments survive save/reload and both local client transports, w
     } finally {await new Promise(resolve=>server.close(resolve));}
 });
 
+test('Looporia scene overrides respect the same weather restrictions as the map forecast', () => {
+    const weather = {...require('../../client/js/sceneenvironment').defaults.weather, type: 'rain'};
+    const entry = {...atmosphere(), music: null, weather};
+    expect(() => W.validateAtmosphere([entry], {mapId: 'oa'})).toThrow('weather');
+    expect(W.validateAtmosphere([entry], {mapId: 'main'})).toEqual([entry]);
+});
+
 test('shared outdoor weather saves separately from lighting and survives both map transports', async () => {
     const base=await W.readTool(root,'one','scenes'), E=require('../../client/js/sceneenvironment');
     base.entries[1].weatherExposure='outdoor';
@@ -239,4 +246,54 @@ test('fresh local games serve newly uploaded audio without requiring a client bu
         const map = await (await fetch('http://127.0.0.1:' + server.address().port + '/maps/world_client_one.json')).json();
         expect(map.ambientSounds[0].preset).toBe(asset.id);
     } finally {await new Promise(resolve => server.close(resolve));}
+});
+
+test('saving atmosphere captures a Tiled baseline so reload adopts later Tiled scene edits', async () => {
+    const base = await W.readTool(root, 'one', 'scenes');
+    base.entries[1].atmosphere = atmosphere('1');
+    const saved = await W.saveTool(root, {mapId: 'one', tool: 'scenes', revision: base.revision, entries: base.entries});
+    const file = 'client/maps/world_client_one.json', built = JSON.parse(fs.readFileSync(path.join(root, file)));
+    built.scenes[0].name = 'New winner'; built.scenes[0].w = 12; write(file, built);
+    const reloaded = await W.readTool(root, 'one', 'scenes');
+    expect(reloaded.entries[1]).toMatchObject({name: 'New winner', w: 12, atmosphere: atmosphere('1')});
+    await expect(W.saveTool(root, {mapId: 'one', tool: 'scenes', revision: saved.revision, entries: saved.entries})).rejects.toHaveProperty('status', 409);
+    expect(require('./mapmakercontent').applyMap(root, 'one', built).scenes[0]).toMatchObject({name: 'New winner', w: 12});
+});
+
+test('deleting a Tiled scene with atmosphere still lets Toolbox reload and save the remaining layout', async () => {
+    const base = await W.readTool(root, 'one', 'scenes'); base.entries[1].atmosphere = atmosphere('1');
+    await W.saveTool(root, {mapId: 'one', tool: 'scenes', revision: base.revision, entries: base.entries});
+    const file = 'client/maps/world_client_one.json', built = JSON.parse(fs.readFileSync(path.join(root, file)));
+    built.scenes = []; write(file, built);
+    const reloaded = await W.readTool(root, 'one', 'scenes');
+    expect(reloaded.entries).toEqual([{sceneId: '*', atmosphere: null}]);
+    await W.saveTool(root, {mapId: 'one', tool: 'scenes', revision: reloaded.revision, entries: reloaded.entries});
+    expect(W.readDocument(root, 'one').atmosphere).toEqual([]);
+});
+
+test('water drafts are optional per map, revision-checked, and validated before writing', async () => {
+    const base = await W.readTool(root, 'one', 'water');
+    expect(base.entries).toEqual([]);
+    const pond = {id:'pond',name:'Pond',kind:'pond',x:2,y:2,width:3,height:2,depth:'swim',paint:false,shape:'oval'};
+    const save = (revision, entries) => W.saveTool(root, {mapId:'one',tool:'water',revision,entries});
+    const saved = await save(base.revision,[pond]);
+    expect((await W.readTool(root,'one','water')).entries).toEqual([pond]);
+    await expect(save(base.revision,[])).rejects.toMatchObject({status:409});
+    await expect(save(saved.revision,[{...pond,x:-1}])).rejects.toMatchObject({status:400});
+    expect((await W.readTool(root,'one','water')).entries).toEqual([pond]);
+    expect((await save(saved.revision,[])).entries).toEqual([]);
+});
+
+test('Duckville authoring loads chess chair coordinates without dropping cabinet config', () => {
+    write('server/config.json', {maps: ['duckville', 'other']});
+    const chessChairs = [{id: 1402, x: 144, y: 140}, {id: 1403, x: 147, y: 140}];
+    const midwayStations = [{id: 1358, x: 142, y: 137, minigame: 'skeeball.nexus'}];
+    write('tools/worlds/duckville.json', {version: 1, chessChairs, midwayStations});
+    expect(W.readDocument(root, 'duckville')).toMatchObject({chessChairs, midwayStations});
+    write('tools/worlds/other.json', {version: 1, midwayStations});
+    expect(() => W.readDocument(root, 'other')).toThrow('Midway stations require Duckville');
+    write('tools/worlds/other.json', {version: 1, chessChairs});
+    expect(() => W.readDocument(root, 'other')).toThrow('Chess chairs require Duckville');
+    write('tools/worlds/duckville.json', {version: 1, chessChairs: chessChairs.slice(1)});
+    expect(() => W.readDocument(root, 'duckville')).toThrow('exactly two chairs');
 });

@@ -1,4 +1,4 @@
-define(['jquery', 'mapnames'], function ($, mapNames) {
+define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, holidayPreview) {
     const key = wallet => String(wallet || '').toLowerCase();
     const element = (tag, className, text) => {
         const node = document.createElement(tag);
@@ -32,7 +32,12 @@ define(['jquery', 'mapnames'], function ($, mapNames) {
             this.pending = new Map();
             this.avatarSources = new Map();
             this.connected = false;
-            this.showPeople = window.innerWidth > 780;
+            this.compact = window.matchMedia('(max-width: 1000px), (max-height: 540px)');
+            this.showPeople = !this.compact.matches;
+            this.compact.addEventListener('change', () => {
+                this.showPeople = !this.compact.matches;
+                this.renderPeopleVisibility();
+            });
             this.hudMode = 'hidden';
             this.overlayMessages = [];
             try {
@@ -46,7 +51,8 @@ define(['jquery', 'mapnames'], function ($, mapNames) {
         node(id) { return document.getElementById(id); }
         channelKey() { return this.tab === 'direct' ? 'direct:' + this.target : this.tab; }
         isOpen() { return this.panel.classList.contains('active'); }
-        isReading(channel) { return this.isOpen() && !document.hidden && channel === this.channelKey(); }
+        rosterCoversChat() { return this.showPeople && this.compact.matches; }
+        isReading(channel) { return this.isOpen() && !this.rosterCoversChat() && !document.hidden && channel === this.channelKey(); }
 
         bind() {
             this.panel.querySelectorAll('[data-chat-tab]').forEach(button => button.addEventListener('click', () => {
@@ -56,8 +62,8 @@ define(['jquery', 'mapnames'], function ($, mapNames) {
                 this.scope = button.dataset.chatScope; this.renderRoster();
             }));
             this.node('chat-player-search').addEventListener('input', () => this.renderRoster());
-            this.node('chat-players-toggle').addEventListener('click', () => { this.showPeople = !this.showPeople; this.renderPeopleVisibility(); });
-            this.node('chat-players-close').addEventListener('click', () => { this.showPeople = false; this.renderPeopleVisibility(); this.node('chat-players-toggle').focus(); });
+            this.node('chat-players-toggle').addEventListener('click', () => this.showPeople ? this.closeRoster() : this.openRoster());
+            this.node('chat-players-close').addEventListener('click', () => this.closeRoster());
             this.node('chat-minimize').addEventListener('click', () => { this.setHudMode('hidden'); this.app.hideChat(); });
             this.node('chat-overlay').addEventListener('click', () => { this.setHudMode('compact'); this.app.hideChat(); });
             // Keep overlay controls from reaching the map's click-to-move handler.
@@ -76,8 +82,33 @@ define(['jquery', 'mapnames'], function ($, mapNames) {
         }
 
         saveDraft() { this.drafts.set(this.channelKey(), this.node('chatinput').value); }
-        open() { this.renderHud(); this.markRead(); this.renderBadges(); if (this.connected) this.app.game.client.syncChat(); }
-        close() { this.saveDraft(); this.closeProfile(); this.renderHud(); }
+        openRoster() {
+            this.showPeople = true;
+            this.renderPeopleVisibility();
+            this.node('chat-player-search').focus();
+        }
+
+        closeRoster() {
+            this.showPeople = false;
+            this.renderPeopleVisibility();
+            this.renderBadges();
+            this.node('chat-players-toggle').focus();
+        }
+
+        open() {
+            this.renderBadges();
+            if (this.connected) this.app.game.client.syncChat();
+        }
+
+        close() {
+            this.saveDraft();
+            this.closeProfile();
+            if (this.rosterCoversChat()) {
+                this.showPeople = false;
+                this.renderPeopleVisibility();
+            }
+            this.renderHud();
+        }
 
         openFromOverlay(event) {
             event.preventDefault();
@@ -215,6 +246,11 @@ define(['jquery', 'mapnames'], function ($, mapNames) {
             const channel = this.channelKey(); const text = this.drafts.get(channel) || '';
             const attachment = this.tab === 'direct' && this.attachments.get(channel);
             if (!this.canSend() || (!text.trim() && !attachment)) return;
+            const pack = holidayPreview.pack(text);
+            if (pack !== undefined) {
+                this.openHolidayPreview(pack);
+                return;
+            }
             const requestId = this.giftRetries.get(channel)?.requestId || Date.now().toString(36) + Math.random().toString(36).slice(2);
             const timer = setTimeout(() => {
                 this.pending.delete(requestId);
@@ -228,15 +264,39 @@ define(['jquery', 'mapnames'], function ($, mapNames) {
             this.clearError(); this.renderComposerState();
         }
 
+        async openHolidayPreview(pack) {
+            if (!pack) {
+                this.error('Use /holiday christmas, /holiday new-year or /holiday off.');
+                return;
+            }
+            this.openingHolidayPreview = true;
+            this.clearError();
+            this.renderComposerState();
+            try {
+                const message = await holidayPreview.open(this.app.game.client.sessionId, pack);
+                this.node('chatinput').value = '';
+                this.saveDraft();
+                this.app.hideChat();
+                this.app.game.showNotification(message);
+                this.app.game.initAchievements();
+            } catch (error) {
+                this.error(error.message);
+            } finally {
+                this.openingHolidayPreview = false;
+                this.renderComposerState();
+            }
+        }
+
         canSend() {
-            return this.connected && this.app.game.client?.connection?.connected &&
+            return !this.openingHolidayPreview && this.connected && this.app.game.client?.connection?.connected &&
                 (this.tab !== 'direct' || (this.target && (this.players.some(p => key(p.id) === this.target) || this.giftRetries.has(this.channelKey())))) &&
                 ![...this.pending.values()].some(p => p.channel === this.channelKey());
         }
 
         startDirect(player) {
             this.saveDraft(); this.tab = 'direct'; this.target = key(player.id);
-            this.closeProfile(); if (window.innerWidth <= 780) this.showPeople = false;
+            this.closeProfile();
+            if (this.compact.matches) this.showPeople = false;
             this.clearError(); this.markRead(); this.render(); this.node('chatinput').focus();
         }
 
@@ -372,14 +432,23 @@ define(['jquery', 'mapnames'], function ($, mapNames) {
             this.node('chat-delivery').textContent = this.tab === 'direct' ? (this.players.some(p => key(p.id) === this.target) ? 'Direct message' : 'Player offline') : draft.length + '/' + Types.MAX_CHAT_LENGTH;
         }
 
+        setArcadeBadge(button) {
+            this.arcadeBadge = button;
+            if (button) this.renderBadges();
+        }
+
         renderBadges() {
             this.renderHud();
             this.markRead();
             const directCount = [...this.unread.values()].reduce((a, b) => a + b, 0);
             const badge = this.node('chat-unread'); badge.hidden = !directCount; badge.textContent = directCount;
             const count = directCount + this.publicUnread.size;
-            const button = this.node('chatbutton');
-            const label = count ? 'Chat · ' + count + ' unread message' + (count === 1 ? '' : 's') : 'Chat';
+            this.renderUnreadButton(this.node('chatbutton'), 'Chat', count);
+            if (this.arcadeBadge) this.renderUnreadButton(this.arcadeBadge, 'World chat', count);
+        }
+
+        renderUnreadButton(button, name, count) {
+            const label = count ? name + ' · ' + count + ' unread message' + (count === 1 ? '' : 's') : name;
             button.classList.toggle('sc-unread', count > 0);
             button.setAttribute('data-unread-count', count > 99 ? '99+' : String(count));
             button.setAttribute('title', label);

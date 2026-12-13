@@ -283,5 +283,328 @@
     "dialogue": [
       "There is something strange here. Click to investigate."
     ]
+  },
+  {
+    "id": "winter_pip",
+    "kind": 1800000009,
+    "type": "npc",
+    "name": "Pip the watchkeeper",
+    "builtin": false,
+    "sprite": {
+      "id": "winter_pip",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "Pip holds a pencil behind one ear."
+    ]
+  },
+  {
+    "id": "winter_nib",
+    "kind": 1800000010,
+    "type": "npc",
+    "name": "Nib the tack mender",
+    "builtin": false,
+    "sprite": {
+      "id": "winter_nib",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "A little steel thimble rattles in Nib’s pocket."
+    ]
+  },
+  {
+    "id": "winter_bellclue",
+    "kind": 1800000011,
+    "type": "npc",
+    "name": "Blue-ribbon bell",
+    "builtin": false,
+    "sprite": {
+      "id": "winter_bellclue",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle_down": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "A strip of blue wool peeks out from under the rim."
+    ]
+  },
+  {
+    "id": "quiet_landing_present",
+    "kind": 1800000012,
+    "type": "item",
+    "name": "Quiet Landing Present",
+    "builtin": false,
+    "sprite": {
+      "id": "item-quiet_landing_present",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "A blue-ribbon gift from Pip’s flight crew, awarded for solving The Silent Landing.",
+      "consumable": false
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "winter_brin",
+    "kind": 1800000013,
+    "type": "npc",
+    "name": "Brin the rigging clerk",
+    "builtin": false,
+    "sprite": {
+      "id": "winter_brin",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "Brin checks the dispatch slip against the stamp."
+    ]
+  },
+  {
+    "id": "winter_snowman",
+    "kind": 1800000014,
+    "type": "npc",
+    "name": "Flurry McFlake",
+    "builtin": false,
+    "sprite": {
+      "id": "winter_snowman",
+      "width": 32,
+      "height": 36,
+      "animations": {
+        "idle_down": {
+          "length": 32,
+          "row": 0,
+          "speed": [
+            2300,
+            320,
+            320,
+            580,
+            420,
+            130,
+            300,
+            430,
+            450,
+            250,
+            700,
+            450,
+            1300,
+            620,
+            620,
+            670,
+            1250,
+            660,
+            520,
+            700,
+            1050,
+            1300,
+            590,
+            260,
+            320,
+            320,
+            320,
+            260,
+            260,
+            720,
+            1030,
+            1400
+          ]
+        },
+        "idle_morning": {
+          "length": 32,
+          "row": 1,
+          "speed": [
+            2300,
+            320,
+            320,
+            580,
+            420,
+            130,
+            300,
+            430,
+            450,
+            250,
+            700,
+            450,
+            1300,
+            620,
+            620,
+            670,
+            1250,
+            660,
+            520,
+            700,
+            1050,
+            1300,
+            590,
+            260,
+            320,
+            320,
+            320,
+            260,
+            260,
+            720,
+            1030,
+            1400
+          ]
+        },
+        "idle_party": {
+          "length": 32,
+          "row": 2,
+          "speed": [
+            2300,
+            320,
+            320,
+            580,
+            420,
+            130,
+            300,
+            430,
+            450,
+            250,
+            700,
+            450,
+            1300,
+            620,
+            620,
+            670,
+            1250,
+            660,
+            520,
+            700,
+            1050,
+            1300,
+            590,
+            260,
+            320,
+            320,
+            320,
+            260,
+            260,
+            720,
+            1030,
+            1400
+          ]
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -18,
+      "bubble_offset_y": -4
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "I'd shake your hand, but mine is a stick and looks committed to the bit."
+    ]
+  },
+  {
+    "id": "pips_toast_badge",
+    "kind": 1800000015,
+    "type": "item",
+    "name": "Pip’s Toast Badge",
+    "builtin": false,
+    "sprite": {
+      "id": "item-pips_toast_badge",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Pip’s Toast Badge, pinned on after you raised the chipped cup at the Champagne Lounge.",
+      "consumable": false
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "pips_chalice",
+    "kind": 1800000016,
+    "type": "npc",
+    "name": "Pip’s chipped chalice",
+    "builtin": false,
+    "sprite": {
+      "id": "pips_chalice",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle_down": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": -6
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "The rim catches the light. There is a tiny chip where Pip rests a thumb."
+    ]
   }
 ]

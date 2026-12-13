@@ -3,7 +3,7 @@ const vm = require('vm');
 const path = require('path');
 let Board;
 function element(tag) {
-    return {tag, children: [], dataset: {}, classList:{toggle() {}}, addEventListener() {}, contains() {return false;}, querySelector() {return null;}, replaceChildren(...children) {this.children = children;}, setAttribute() {}, append(...children) {this.children.push(...children);},
+    return {tag, children: [], dataset: {}, classList:{toggle() {}, add() {}}, addEventListener() {}, contains() {return false;}, querySelector() {return null;}, replaceChildren(...children) {this.children = children;}, setAttribute() {}, append(...children) {this.children.push(...children);},
         set textContent(value) {this.value = value;},
         get textContent() {return (this.value || '')+this.children.map(child => child.textContent).join(' ');}};
 }
@@ -42,9 +42,30 @@ test('event links are HTTP(S) links to validated event paths', () => {
 });
 test('scoring descriptions reflect active seconds, quantities, actions and fishing lakes', () => {
     expect(Board.ruleLabel({type: 'playtime', points: 2, measurement: 'activeSeconds'})).toBe('Active playtime — 2 points per active second');
-    expect(Board.ruleLabel({type: 'fishing', points: 3, target: 'guppy', targetLabel: 'Guppy', lake: 'townLake', measurement: 'quantity'})).toBe('Catch fish · Guppy · townLake — 3 points per item');
+    expect(Board.ruleLabel({type: 'fishing', points: 3, target: 'guppy', targetLabel: 'Guppy', lake: 'townLake', measurement: 'quantity'})).toBe('Guppy · townLake — 3 points per fish');
     expect(Board.ruleLabel({type: 'tile', points: 1, target: '*', stage: 'plant', action: 'farm', measurement: 'count'})).toContain('plant · All targets · farm — 1 point per action');
     expect(Board.ruleLabel({type: 'activeDays', points: 5})).toContain('per active day');
+});
+
+test('the live scoring list shows one line per rule and summarizes long species selections', () => {
+    const rules = [
+        {type: 'fishing', target: '*', points: 1, measurement: 'quantity'},
+        {type: 'fishing', target: 'rarity:legendary', targetLabel: 'Legendary fish', points: 3, measurement: 'quantity'},
+        {type: 'fishing', target: ['a', 'b', 'c', 'd'], targetLabel: 'Guppy, Carp, Koi, Trout', points: 2, measurement: 'count'}
+    ];
+    const board = {
+        app: {game: {mapId: 'duckville'}}, now: () => start, panel: element('aside'),
+        live: [{...event, rules, teams: [], prizes: [], leaderboard: []}],
+        standings: Board.prototype.standings, updatePanelTimer: jest.fn(), detailsLink: jest.fn()
+    };
+    Board.prototype.renderPanel.call(board);
+    const list = board.panel.children[1].children.find(child => child.tag === 'ul');
+    expect(list.children.map(child => child.textContent)).toEqual([
+        'All fish +1 per fish',
+        'Legendary fish +3 per fish',
+        '4 selected fish species +2 per catch'
+    ]);
+    expect(Board.ruleLabel(rules[2])).toBe('Guppy, Carp, Koi, Trout — 2 points per catch');
 });
 
 test('multiple targets, actions and stages have readable scoring descriptions', () => {

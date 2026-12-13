@@ -4,6 +4,8 @@ Open **Map & world → Temporary content** and choose a map to create an event o
 
 Event definitions are saved in `tools/seasons/<map>.json`. Local playtests and production use this same source. Saving changes your checkout; commit and deploy the definition to publish it.
 
+See the [holiday playtest](holiday-playtest.md) for Christmas on Santa’s Island and New Year at Party Beach and the Champagne Lounge.
+
 ## Create a seasonal event
 
 1. Choose its map and click **New event**. Give it a recognizable name.
@@ -18,9 +20,9 @@ Custom events and their unlinked actors can be removed. Remove a quest's event r
 
 ## Edit the event
 
-- **Schedule:** enable or disable the event and choose an annual window or a one-off UTC range. The start is included and the end is excluded. October 15 through November 8 is entered as October 15 to November 9. These dates control the actors, greetings, effects and linked custom quests together. Halloween also applies them to its mysteries and cauldron.
+- **Schedule:** enable or disable the event and choose an annual window or a one-off UTC range. The start is included and the end is excluded. October 15 through November 8 is entered as October 15 to November 9. These dates control the actors, greetings, effects and linked custom quests together. Set **Default weather** to give outdoor scenes rain, snow or another weather type while the event runs. Halloween also applies them to its mysteries and cauldron.
 - **Story text:** edit quest directions, objective labels, NPC dialogue and choice labels. Restore an original text to remove its override. Actions, conditions and saved progress identities stay fixed.
-- **Actors:** add an NPC, edit its label, greeting and position, or move it on the map. Moving actors have editable route stops, pauses and movement areas. Linked Halloween actor identities stay fixed because quests refer to them.
+- **Actors:** add an NPC, edit its label, interaction prompt, greeting and position, or move it on the map. Moving actors have editable route stops, pauses and movement areas. Linked Halloween actor identities stay fixed because quests refer to them.
 - **Decorations:** place, move or remove decorative sprites such as pumpkins and the cauldron. Decorations do not change collision.
 - **Tile appearance:** inspect and edit guarded replacements or color shifts on existing map tiles. The original tile ID is a guard: if the base map changes, an unrelated tile is not recolored. Removing an override restores the base map.
 - **Layers:** edit the temporary parallax layers for each scene using the same layer controls as Scene manager. Scene boundaries belong to the map; the event stores its layers separately.

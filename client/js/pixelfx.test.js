@@ -1,7 +1,8 @@
 const fs=require('fs'),vm=require('vm'),Config=require('../../shared/js/placedfxconfig');
+const ShowTime = require('./new-year-showtime-worker');
 let PixelFx,localNow=1000;
 beforeEach(()=>{localNow=1000;});
-vm.runInNewContext(fs.readFileSync(require.resolve('./pixelfx'),'utf8'),{define:(_deps,factory)=>{PixelFx=factory(Config);},performance:{now:()=>localNow},Set,console});
+vm.runInNewContext(fs.readFileSync(require.resolve('./pixelfx'),'utf8'),{define:(_deps,factory)=>{PixelFx=factory(Config, ShowTime);},performance:{now:()=>localNow},Set,console});
 const row={id:'camp',name:'Camp',effect:'fire/campfire',x:2,y:3,width:2,height:2,scale:.5,hazard:{warningMs:1500,activeMs:500,cooldownMs:2500,damage:10,tickMs:500,impactMs:0}};
 const setup=reduced=>{const renderer={registerExtension:jest.fn(),setExtensionData:jest.fn()},game={mapId:'main',started:true,renderer,app:{settings:{getReducedMotion:()=>reduced}}};return{fx:new PixelFx(game),game,renderer};};
 test('late packets from other maps are discarded, authoritative hit events deduplicate',()=>{const{fx}=setup(false);fx.receive({type:'hit',mapId:'world_oa',id:1,effect:'impacts/crit-hit'});expect(fx.hits).toHaveLength(0);for(let i=0;i<2;i++)fx.receive({type:'hit',mapId:'world_main',id:1,effect:'impacts/crit-hit',x:2,y:3});expect(fx.hits).toHaveLength(1);});
@@ -11,6 +12,19 @@ test('disabling combat effects suppresses cosmetic hits while preserving map war
 test('saved palettes reach the game worker without changing hazard geometry or timing',()=>{const{fx,renderer}=setup(false);fx.receive({type:'map',mapId:'world_main',rows:[{...row,palette:'leaf'}],epoch:0,now:1600});fx.render(renderer);expect(renderer.setExtensionData.mock.calls.findLast(c=>c[0]==='pixel-fx')[1][0]).toMatchObject({palette:'leaf',time:100,x:48,y:64});expect(renderer.setExtensionData.mock.calls.findLast(c=>c[0]==='pixel-fx-tiles')[1][0]).toMatchObject({x:2,y:3,width:2,height:2,phase:{kind:'active'}});});
 
 const rendered=(observer,key)=>observer.renderer.setExtensionData.mock.calls.findLast(call=>call[0]===key)[1];
+test.each([
+    ['impacts/hit-spark', .4, 'electric', 240, 450],
+    ['impacts/crit-hit', .3, undefined, 340, 600],
+    ['ice/snowflake-burst', .35, undefined, 400, 1000],
+    ['shadow/dark-explosion', .25, undefined, 450, 1300],
+])('hit %s uses preview playback and expires on time', (effect,scale,palette,duration,end)=>{
+    const observer=setup(false);
+    observer.fx.receive({type:'hit',mapId:'world_main',id:1,effect,x:2,y:3});
+    localNow+=duration/2;observer.fx.render(observer.renderer);
+    expect(rendered(observer,'pixel-fx')[0]).toMatchObject({effect,scale,palette,time:end/2});
+    localNow+=duration/2;observer.fx.render(observer.renderer);
+    expect(rendered(observer,'pixel-fx')).toEqual([]);
+});
 test.each([false,true])('inactive boss effects hide artwork and warnings with reduced motion %s',reduced=>{
     const observer=setup(reduced),packet={type:'map',mapId:'world_main',rows:[{...row,attackingMob:13}],epoch:0,now:5000};
     for(const activations of [undefined,{camp:null}]){observer.fx.receive({...packet,activations});observer.fx.render(observer.renderer);expect(rendered(observer,'pixel-fx')).toEqual([]);expect(rendered(observer,'pixel-fx-tiles')).toEqual([]);}
@@ -52,4 +66,68 @@ test('late clients retain custom sheet frames, warning timing and random footpri
         localNow=1000+elapsed;late.fx.receive({type:'map',mapId:'world_main',rows:[custom],epoch:100,seed:123,now:1600+elapsed});
         first.fx.render(first.renderer);late.fx.render(late.renderer);expect(rendered(first,'pixel-fx')).toEqual(rendered(late,'pixel-fx'));expect(rendered(first,'pixel-fx-tiles')).toEqual(rendered(late,'pixel-fx-tiles'));
     }
+});
+
+test.each([false,true])('invincibility follows active players and freezes with reduced motion %s',reduced=>{
+    const observer=setup(reduced),player={x:32,y:48,invincible:true};
+    observer.game.player=player;observer.game.entities={self:player,dead:{...player,isDead:true}};
+    observer.fx.render(observer.renderer);
+    expect(rendered(observer,'invincibility-aura')).toEqual([{x:40,y:64,time:reduced?600:1000}]);
+    player.invincible=false;observer.fx.render(observer.renderer);
+    expect(rendered(observer,'invincibility-aura')).toEqual([]);
+    observer.fx.pause();
+    expect(rendered(observer,'invincibility-aura')).toBeNull();
+});
+
+test('nearby observers render First Snow at the impact and expire it after the gold sparks', () => {
+    const observer = setup(false);
+    const packet = {type:'hit', mapId:'world_main', id:1, effect:'seasonal/first-snow', seed:777, x:3, y:5};
+    observer.fx.receive(packet);
+    localNow += 550;
+    observer.fx.render(observer.renderer);
+    expect(rendered(observer,'pixel-fx')).toEqual([expect.objectContaining({effect:packet.effect,x:56,y:88,seed:777,time:550})]);
+    localNow += 200;
+    observer.fx.render(observer.renderer);
+    expect(rendered(observer,'pixel-fx')).toEqual([]);
+});
+
+test('Midnight Firework replays the complete Party Beach opening palm from the sender’s launch point', () => {
+    const observer = setup(false);
+    const sender = {x: 32, y: 48, sprite: {groundOffsetY: -2}};
+    observer.game.app.settings.getCombatEffectsEnabled = () => false;
+    observer.fx.launchMidnightFirework(sender);
+    sender.x += 16;
+    localNow += 3799;
+    observer.fx.render(observer.renderer);
+    expect(rendered(observer,'pixel-fx')).toEqual([expect.objectContaining({
+        effect:'explosions/firework-rocket', x:40, y:50, palette:'gold', scale:.34, seed:27, time:3799,
+    })]);
+    localNow++;
+    observer.fx.render(observer.renderer);
+    expect(rendered(observer,'pixel-fx')).toEqual([]);
+});
+
+test.each(['map', 'pause', 'reduced motion'])('a firework clears on %s', reason => {
+    const observer = setup(false);
+    observer.fx.launchMidnightFirework({x:32, y:48});
+    if (reason === 'map') observer.game.mapId = 'oa';
+    if (reason === 'pause') observer.fx.pause();
+    if (reason === 'reduced motion') observer.game.app.settings.getReducedMotion = () => true;
+    observer.fx.render(observer.renderer);
+    expect(rendered(observer,'pixel-fx')).toEqual([]);
+});
+
+test('local pickup bursts follow map coordinates and respect reduced motion and combat effect settings', () => {
+    const normal = setup(false), reduced = setup(true), muted = setup(false);
+    muted.game.app.settings.getCombatEffectsEnabled = () => false;
+    for (const observer of [normal,reduced,muted]) {
+        observer.fx.playHit('pickups/collect-burst',4,7,3);
+        observer.fx.render(observer.renderer);
+    }
+    expect(rendered(normal,'pixel-fx')).toEqual([expect.objectContaining({effect:'pickups/collect-burst',x:72,y:120,seed:3})]);
+    expect(rendered(reduced,'pixel-fx')).toEqual([]);
+    expect(rendered(muted,'pixel-fx')).toEqual([]);
+    localNow += 500;
+    normal.fx.render(normal.renderer);
+    expect(rendered(normal,'pixel-fx')).toEqual([]);
 });

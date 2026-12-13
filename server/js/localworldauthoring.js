@@ -6,7 +6,7 @@ const {validateScenes, applyScenes} = require('./localworldscenes');
 const {validateDialogue} = require('./localquestdialogue');
 const DialogueFormat = require('../../shared/js/dialogueformat');
 const fail = (message, status = 400) => {throw Object.assign(new Error(message), {status});};
-const tools = {events: 'rules', dialogues: 'dialogues', atmosphere: 'atmosphere', scenes: 'scenes', sequences: 'sequences', ambient: 'ambientSounds', fx: 'placedFx'};
+const tools = {events: 'rules', dialogues: 'dialogues', atmosphere: 'atmosphere', scenes: 'scenes', sequences: 'sequences', ambient: 'ambientSounds', fx: 'placedFx', water: 'waterSurfaces'};
 const empty = () => ({version: 1, rules: [], dialogues: [], atmosphere: [], sequences: [], ambientSounds: [], placedFx: []});
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
 const hash = value => crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -31,8 +31,23 @@ function readDocument(root, mapId) {
     if (!fs.existsSync(file)) return empty();
     const raw = fs.readFileSync(file, 'utf8');if (Buffer.byteLength(raw) > 262144) fail('World authoring source exceeds 256 KB.');
     let value;try {value = JSON.parse(raw);} catch (_) {fail('Repair tools/worlds/' + mapId + '.json: invalid JSON.', 422);}
-    fields(value, ['version','rules','dialogues','atmosphere','scenes','sequences','weather','ambientSounds','placedFx'], 'World authoring source');
-    if (value.weather != null) require('../../client/js/sceneenvironment').weather(value.weather);
+    fields(value, ['version','rules','dialogues','atmosphere','scenes','sceneBaseline','sequences','weather','ambientSounds','placedFx','waterSurfaces','midwayStations','chessChairs'], 'World authoring source');
+    if (value.midwayStations !== undefined) {
+        if (mapId !== 'duckville') fail('Midway stations require Duckville.');
+        list(value.midwayStations, 100, 'Midway stations');
+    }
+    if (value.chessChairs !== undefined) {
+        if (mapId !== 'duckville') fail('Chess chairs require Duckville.');
+        list(value.chessChairs, 2, 'Chess chairs');
+        if (value.chessChairs.length !== 2) fail('Nexus Chess needs exactly two chairs.');
+        for (const chair of value.chessChairs) {
+            fields(chair, ['id','x','y'], 'Chess chair');
+            number(chair.id, 1, Number.MAX_SAFE_INTEGER, 'Chess chair ID', true);
+            for (const coordinate of ['x','y']) number(chair[coordinate], 0, Number.MAX_SAFE_INTEGER, 'Chess chair coordinate', true);
+        }
+    }
+    if (value.weather != null) require('../../client/js/sceneenvironment').weather(value.weather, mapId);
+    if (value.sceneBaseline !== undefined) validateScenes(value.sceneBaseline, {width: Number.MAX_SAFE_INTEGER, height: Number.MAX_SAFE_INTEGER});
     if (value.version !== 1) fail('World authoring source requires version: 1.');
     for (const key of Object.values(tools)) list(value[key] == null && key === 'scenes' ? [] : value[key] === undefined ? [] : value[key], 100, key);
     return {...empty(), ...value};
@@ -118,18 +133,29 @@ function validateAtmosphere(entries, catalog) {
         if (row.music !== null && row.music !== '') reference(row.music, {source:'music',label:'Music'}, catalog);
         require('../../client/js/worldfxconfig').ambient(row.particles);
         const environment = require('../../client/js/sceneenvironment');
-        for (const key of ['dayNight', 'weather', 'parallax']) if (row[key] !== undefined) environment[key](row[key]);
+        if (row.weather !== undefined) environment.weather(row.weather, catalog?.mapId);
+        for (const key of ['dayNight', 'parallax']) if (row[key] !== undefined) environment[key](row[key]);
     }
     return entries;
 }
-const validate = {fx:require('../../shared/js/placedfxconfig').validate,ambient:require('../../client/js/ambientconfig').validate,events:validateRules,dialogues:validateDialogues,atmosphere:validateAtmosphere,sequences:require('./scriptedsequenceconfig').validate};
+const validate = {water:require('../../client/js/watersurfaces').validate,fx:require('../../shared/js/placedfxconfig').validate,ambient:require('../../client/js/ambientconfig').validate,events:validateRules,dialogues:validateDialogues,atmosphere:validateAtmosphere,sequences:require('./scriptedsequenceconfig').validate};
 let baseline;
 function bundled() {return baseline ||= require('../world-definitions').register(new (require('./worlddefinitions').WorldDefinitions)(), {local:false});}
+// A placed seasonal actor has a stable interaction key even when it stands still.
+function seasonalActors(root, mapId) {
+    const Types = require('../../shared/js/gametypes');
+    const {events} = require('./seasonalcontent').readDocument(root, mapId);
+    return events.flatMap(event => event.actors.map(actor => ({
+        id: actor.key, name: actor.label, npc: Types.getKindFromString(actor.kind), x: actor.x, y: actor.y,
+        availability: {...event.availability, enabled: event.enabled}
+    })));
+}
 async function catalog(root, mapId) {
     source(root, mapId);const assets = require('./localquestbuilder').buildCatalog(root, mapId);
     const server = require('./localmapfiles').readJson(safe(root, 'server/maps/world_server_' + mapId + '.json'));
     const builtClient = require('./localmapfiles').readJson(safe(root, 'client/maps/world_client_' + mapId + '.json'));
-    const client = applyScenes(builtClient, readDocument(root, mapId).scenes);
+    const doc = readDocument(root, mapId);
+    const client = applyScenes(builtClient, doc.scenes, doc.sceneBaseline);
     const doors = await require('./localdoorbuilder').readDoors(root, mapId);
     const routines = require('./localnpcbuilder').readBehavior(root, mapId).config.npcs;
     const Types = require('../../shared/js/gametypes');
@@ -142,23 +168,24 @@ async function catalog(root, mapId) {
         const names=new Set((match?.[1].replace(/\/\/[^\n]*/g,'').match(/["'][^"']+["']/g)||[]).map(s=>s.slice(1,-1)));
         return [...groups.values()].filter(row=>names.has(row.id)).sort((a,b)=>a.name.localeCompare(b.name));
     }
-    return {...assets,customSounds:require('./localambientassets').catalog(root),quests:[...new Map(quests.map(q=>[q.id,q])).values()],routines:routines.map(r=>({id:r.key,name:r.label,npc:Types.getKindFromString(r.kind),x:r.origin.x,y:r.origin.y})),
+    return {...assets,mapId,customSounds:require('./localambientassets').catalog(root),quests:[...new Map(quests.map(q=>[q.id,q])).values()],routines:routines.map(r=>({id:r.key,name:r.label,npc:Types.getKindFromString(r.kind),x:r.origin.x,y:r.origin.y})).concat(seasonalActors(root, mapId)),
         triggers:[...new Set([...(server.triggers||[]).map(t=>String(t.trigger)),...doors.doors.map(d=>String(d.properties.tid||'').replace(/^!/,''))].filter(Boolean))].map(id=>({id,name:id})),
         doors:doors.doors.map(d=>({id:d.id,name:(d.type==='portal'?'Portal #':'Door #')+d.id,trigger:String(d.properties.tid||'').replace(/^!/,''),inverted:String(d.properties.tid||'').startsWith('!'),x:d.tileX,y:d.tileY})),
         scenes:client.scenes||[],builtScenes:builtClient.scenes||[],width:client.width,height:client.height,collisions:server.collisions||[],music:audio('music'),sounds:audio('sounds'),bundledDialogues:bundled().dialogues(mapId).map(d=>({npc:d.npc,name:d.name||String(d.npc),start:d.start,nodeCount:Object.keys(d.nodes).length}))};
 }
 function sectionValue(doc, tool, catalog) {
-    return tool === 'scenes' ? {scenes:doc.scenes ?? null, atmosphere:doc.atmosphere, weather:doc.weather ?? null, builtScenes:catalog.builtScenes,width:catalog.width,height:catalog.height} : doc[tools[tool]];
+    return tool === 'scenes' ? {scenes:doc.scenes ?? null, sceneBaseline:doc.sceneBaseline ?? null, atmosphere:doc.atmosphere, weather:doc.weather ?? null, builtScenes:catalog.builtScenes,width:catalog.width,height:catalog.height} : doc[tools[tool]] ?? [];
 }
 function sceneEntries(doc, catalog) {
-    const orphan = doc.atmosphere.find(row => row.sceneId !== '*' && !catalog.scenes.some(scene => String(scene.id) === row.sceneId));
+    const orphan = doc.atmosphere.find(row => row.sceneId !== '*' && !catalog.scenes.some(scene => String(scene.id) === row.sceneId) &&
+        !(doc.sceneBaseline || []).some(scene => String(scene.id) === row.sceneId && !catalog.builtScenes.some(built => String(built.id) === row.sceneId)));
     if (orphan) fail('Atmosphere refers to missing scene ' + orphan.sceneId + '. Remove its override through the atmosphere API or repair the source before editing scenes.', 422);
     return [{sceneId:'*'}, ...catalog.scenes.map(({id,name,x,y,w,h,weatherExposure}) => ({sceneId:String(id),name:name||'',x,y,w,h,...(weatherExposure === undefined ? {} : {weatherExposure})}))]
         .map(scene => ({...scene, atmosphere:doc.atmosphere.find(row => row.sceneId === scene.sceneId) || null}));
 }
 async function readTool(root, mapId, tool, options) {
     if (!Object.hasOwn(tools,tool)) fail('Choose a world authoring tool.');const doc=readDocument(root,mapId);options ||= await catalog(root,mapId);
-    const entries=tool==='scenes'?sceneEntries(doc,options):doc[tools[tool]];
+    const entries=tool==='scenes'?sceneEntries(doc,options):doc[tools[tool]] ?? [];
     return {mapId,tool,entries,...(tool==='scenes'?{weather:doc.weather ?? null}:{}),revision:hash(sectionValue(doc,tool,options)),source:'tools/worlds/'+mapId+'.json',catalog:options};
 }
 async function saveTool(root, input, beforeWrite = () => {}) {
@@ -176,9 +203,9 @@ async function saveTool(root, input, beforeWrite = () => {}) {
             if(!object(row.atmosphere)||row.atmosphere.sceneId!==row.sceneId)fail('Atmosphere must belong to its scene.');
             return row.atmosphere;
         });
-        validateAtmosphere(atmosphere,{...options,scenes});require('./localparallaxassets').validateLayers(root,atmosphere);changes={scenes,atmosphere};
+        validateAtmosphere(atmosphere,{...options,scenes});require('./localparallaxassets').validateLayers(root,atmosphere);changes={scenes,atmosphere,sceneBaseline:require('./localworldscenes').sceneBaseline(options.builtScenes)};
         if (Object.hasOwn(input,'weather')) {
-            if (input.weather !== null) require('../../client/js/sceneenvironment').weather(input.weather);
+            if (input.weather !== null) require('../../client/js/sceneenvironment').weather(input.weather, input.mapId);
             changes.weather=input.weather;
         }
     } else {validate[input.tool](input.entries,options);if(input.tool==='atmosphere')require('./localparallaxassets').validateLayers(root,input.entries);if(input.tool==='fx')require('./localfxassets').validateSprites(root,input.entries);changes={[section]:input.entries};}
@@ -195,8 +222,23 @@ async function saveTool(root, input, beforeWrite = () => {}) {
     return readTool(root,input.mapId,input.tool);
 }
 function loadFlows(root,mapId) {mapId=mapId.replace(/^world_/,'');const rows=readDocument(root,mapId).rules;validateRules(rows);return Contract.compile(rows);}
-function registerDialogues(root,target) {
-    for(const mapId of maps(root)){try{const entries=readDocument(root,mapId).dialogues;validateDialogues(entries);if(entries.length)target.register(mapId,{id:'local-dialogue-builder',dialogues:entries.map(d=>({...d,npc:Number(d.npc),localBuilder:true}))});}catch(error){console.error('Could not load local conversations for '+mapId+': '+error.message);}}
+function registerDialogues(root, target) {
+    for (const mapId of maps(root)) {
+        try {
+            const entries = readDocument(root, mapId).dialogues;
+            if (!entries.length) continue;
+            validateDialogues(entries);
+            const actors = seasonalActors(root, mapId);
+            const dialogues = entries.map(entry => {
+                const npc = Number(entry.npc);
+                const actor = actors.find(actor => actor.id === entry.key && actor.npc === npc);
+                return {...entry, npc, localBuilder: true, ...(actor && {availability: actor.availability})};
+            });
+            target.register(mapId, {id: 'local-dialogue-builder', dialogues});
+        } catch (error) {
+            console.error('Could not load local conversations for ' + mapId + ': ' + error.message);
+        }
+    }
 }
 function applyAtmosphere(map,entries,weather) {
     if(!entries.length&&weather===undefined)return map;validateAtmosphere(entries);
@@ -219,6 +261,9 @@ function applyAtmosphere(map,entries,weather) {
 }
 
 function installRuntime(app,root,getWorlds=()=>({})) {
+    // Scenery profiles can be changed and inspected on the next local playtest load.
+    app.use('/img/common/height-proxies', require('express').static(path.join(root, 'client/img/common/height-proxies'),
+        {setHeaders: res => res.setHeader('Cache-Control', 'no-store')}));
     app.use('/img/parallax',require('express').static(path.join(root,'client/img/parallax')));
     // Authoring uploads must be playable immediately, before the next client build.
     app.use('/audio/ambient', require('express').static(path.join(root, 'client/audio/ambient')));
@@ -233,7 +278,7 @@ function installRuntime(app,root,getWorlds=()=>({})) {
             // area lookup, including when the local layout was removed or restored.
             const worlds=getWorlds()||{},world=worlds[mapId]||worlds['world_'+mapId];
             if(world?.map){world.map.scenes=value.scenes||[];world.map.placedFx=value.placedFx||[];world.placedFx?.configure(world.map.placedFx);}
-            if(doc.scenes==null&&!doc.atmosphere.length&&!doc.weather&&!doc.ambientSounds.length&&!doc.placedFx.length&&!map.placedFx?.length&&!tileDoc.placements.length)return next();
+            if(doc.scenes==null&&!doc.atmosphere.length&&!doc.weather&&!doc.ambientSounds.length&&!doc.placedFx.length&&!map.placedFx?.length&&!doc.waterSurfaces?.length&&!map.waterSurfaces?.length&&!tileDoc.placements.length)return next();
             res.setHeader('Cache-Control','no-store');
             if(match[2]==='js')return res.type('application/javascript').send('var mapData = '+JSON.stringify(value)+';');
             res.json(value);

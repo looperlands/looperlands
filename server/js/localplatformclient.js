@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const Types = require('../../shared/js/gametypes');
+const {badges} = require('./seasonalbadges');
 const DailyPlay = require('./dailyplay');
 
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -94,6 +95,14 @@ class LocalPlatformClient {
         });
     }
 
+    async recordMinigameScore(boardId, runId, nftId, value, playerWallet, metadata) {
+        return this.change(state => require('./localminigamescores').record(this, state, boardId, runId, nftId, value, playerWallet, metadata));
+    }
+
+    async getMinigameScores(boardId, nftId) {
+        return require('./localminigamescores').standings(this.state, boardId, nftId);
+    }
+
     async createOrUpdateGameServer() {}
     async takeGameServerOffline() {}
     async checkOwnership(nft, wallet, session) {return require('./localdooraccess').checkOwnership('nft', nft, wallet, session);}
@@ -182,9 +191,20 @@ class LocalPlatformClient {
         }
         return inventory;
     }
-    async setQuestsStatus(nftId, questKey, status) {
+    async setQuestsStatus(nftId, questKey, status, wallet) {
         return this.change(state => {
             const asset = this.asset(state, nftId);
+            if (badges.has(questKey)) {
+                const previous = asset.quests.find(quest => quest.questKey === questKey);
+                if (['COMPLETED', 'FINISHED'].includes(previous?.status)) {
+                    if (status === 'FINISHED') previous.status = status;
+                    return {success: true};
+                }
+                if (wallet && status === 'COMPLETED') {
+                    if (asset.wallet !== wallet.toLowerCase()) throw failure('wallet_does_not_hold_avatar');
+                    require('./localpointsstore').awardBadge(this, state, wallet, badges.get(questKey));
+                }
+            }
             asset.quests = asset.quests.filter(quest => quest.questKey !== questKey);
             asset.quests.push({questKey, status});
             return {success: true};
@@ -373,6 +393,7 @@ class LocalPlatformClient {
     }
     async getEventEquipment() {return {grants: []};}
     async registerEvent() {throw failure('local_events_unavailable');}
+    async claimChristmasSnowball() {return {status: 'unavailable'};}
     async getFreeRental() {return {success: false, error: 'local_rentals_unavailable'};}
     async getShopInventory() {return [];}
     async getCompanions() {return [];}

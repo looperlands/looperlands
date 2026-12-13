@@ -1,7 +1,441 @@
 {
   "version": 1,
+  "chessChairs": [
+    {"id": 1402, "x": 144, "y": 140},
+    {"id": 1403, "x": 147, "y": 140}
+  ],
+  "midwayStations": [
+    {"id": 1358, "x": 142, "y": 137, "minigame": "skeeball.nexus"},
+    {"id": 1359, "x": 144, "y": 137, "minigame": "crossing.nexus"},
+    {"id": 1361, "x": 146, "y": 137, "minigame": "duckshot.nexus"},
+    {"id": 910078, "x": 26, "y": 192, "minigame": "duckshot.nexus"}
+  ],
   "rules": [],
-  "dialogues": [],
+  "dialogues": [
+    {
+      "id": "silent_landing_pip",
+      "name": "Pip’s flight log",
+      "npc": 1800000009,
+      "key": "christmas:pip",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Pip taps a pencil on a page headed FIRST SOLO LANDING. The little box marked “bell heard” is still empty.",
+          "options": [
+            {
+              "text": "What happened to the sleigh?",
+              "goto": "accept",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "WINTER_SILENT_LANDING"
+                }
+              ]
+            },
+            {
+              "text": "Where should I look?",
+              "goto": "directions",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "WINTER_SILENT_LANDING"
+                }
+              ]
+            },
+            {
+              "text": "I have an explanation.",
+              "goto": "theories",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "silent-landing:calf"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "silent-landing:wool"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "silent-landing:work-order"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "silent-landing:test-rig"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "silent-landing:demonstrated"
+                }
+              ]
+            },
+            {
+              "text": "How is the new flier doing?",
+              "goto": "epilogue",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "WINTER_SILENT_LANDING"
+                }
+              ]
+            }
+          ]
+        },
+        "accept": {
+          "text": "“One landing, zero bells. I was going to write ‘probably wizardry,’ but there’s a box for the mechanic’s name and I don’t know how to spell Probably.” Pip closes the log. “Can you tell me who changed the bell and why?”",
+          "options": [
+            {
+              "text": "I’ll take a look.",
+              "goto": "start"
+            },
+            {
+              "text": "Save me a page.",
+              "goto": "later"
+            }
+          ]
+        },
+        "later": {
+          "text": "Pip puts the pencil back behind one ear. The box can wait."
+        },
+        "start": {
+          "text": "Find out why the practice sleigh landed in silence. Start with Nib by the red chair and the bell near the parked sleigh. If you find a repair mark, bring it to the rigging workshop through the door behind Pip.",
+          "actions": [
+            {
+              "type": "handout_quest",
+              "quest": "WINTER_SILENT_LANDING"
+            }
+          ]
+        },
+        "directions": {
+          "text": "Pip rules a narrow column on the left. “Start with what you can show me. The paperwork can lie. So can people who are holding paperwork.”",
+          "options": [
+            {
+              "text": "Help me get started.",
+              "goto": "hint-island"
+            },
+            {
+              "text": "I found the repair mark. Where is the workshop?",
+              "goto": "hint-workshop",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "silent-landing:wool"
+                }
+              ]
+            },
+            {
+              "text": "Brin’s rig worked. What’s left?",
+              "goto": "hint-demo",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "silent-landing:test-rig"
+                }
+              ]
+            },
+            {
+              "text": "I’ll keep looking.",
+              "goto": "later"
+            }
+          ]
+        },
+        "theories": {
+          "text": "Pip turns the blank report toward you. “First line. Whose initials go in the box marked ‘changes made by’?”",
+          "options": [
+            {
+              "text": "Pip. Your initials are on the right-hand stamp.",
+              "goto": "wrong"
+            },
+            {
+              "text": "Nib. The issue copy puts the blue wrap in Nib’s hands before takeoff.",
+              "goto": "purpose"
+            },
+            {
+              "text": "Brin. They keep the drawer key.",
+              "goto": "wrong-clerk"
+            },
+            {
+              "text": "I want another look first.",
+              "goto": "directions"
+            }
+          ]
+        },
+        "wrong": {
+          "text": "Pip taps the time. “I signed for the bell at eight-ten. The calf was already on her third celebratory biscuit.”",
+          "options": [
+            {
+              "text": "Try the report again.",
+              "goto": "theories"
+            }
+          ]
+        },
+        "solve": {
+          "text": "Pip writes “Quiet on purpose. Supervised by Nib.” The calf leans in and eats the corner of the report. “Some pilots prefer a verbal debrief,” says Pip, handing over a blue-ribbon present from the crew. “Keep that. And come find us at the Champagne Lounge for the New Year’s toast.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "silent-landing:solved"
+            },
+            {
+              "type": "complete_quest",
+              "quest": "WINTER_SILENT_LANDING"
+            }
+          ]
+        },
+        "epilogue": {
+          "text": "There’s a second line in the log. It says PERFECT in shaky capitals. Pip admits the calf helped with the P. “Nib and I will be at the Champagne Lounge for New Year. Save me a seat!”"
+        },
+        "hint-island": {
+          "text": "“Nib was by the red chair southwest of the igloo. The bell is still in the runner groove near the parked sleigh. Do ask it what happened. Bells hate to be left out.”"
+        },
+        "hint-workshop": {
+          "text": "“Use the igloo door just behind me. It opens onto the rigging workshop at Paradise Point West. Brin has the dispatch board on one side and the test rig on the other. The same doorway brings you back.”"
+        },
+        "hint-demo": {
+          "text": "“The jig tells you what the cord does. Now try to set up the actual practice bell the way the crew did. It’s still by the sleigh.”"
+        },
+        "wrong-clerk": {
+          "text": "“Keeping the key makes Brin a suspect in every missing pencil. It doesn’t put Brin on the sleigh.”",
+          "options": [
+            {
+              "text": "Try the report again.",
+              "goto": "theories"
+            }
+          ]
+        },
+        "purpose": {
+          "text": "“Nib. Good. Second line. Why would a tack mender leave the bell quiet all the way through a landing?”",
+          "options": [
+            {
+              "text": "To hide a bad landing from the ground crew.",
+              "goto": "wrong-purpose"
+            },
+            {
+              "text": "To help the calf finish her first solo landing without a sudden rattle. The crew could release the wrap by hand once she stood still.",
+              "goto": "solve"
+            },
+            {
+              "text": "To stop the bell ringing on takeoff only.",
+              "goto": "wrong-purpose"
+            }
+          ]
+        },
+        "wrong-purpose": {
+          "text": "“Your test showed what it sounded like under load. And Nib heard a snort after the runners touched down. Put those two things on the same line.”",
+          "options": [
+            {
+              "text": "Try the report again.",
+              "goto": "theories"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "silent_landing_nib",
+      "name": "Nib’s testimony",
+      "npc": 1800000010,
+      "key": "christmas:nib",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Nib is rubbing a buckle with a thumb. “Polish all you like. Leather always remembers the shape of an elbow.”",
+          "options": [
+            {
+              "text": "How does the calf react to a rattle?",
+              "goto": "calf",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "WINTER_SILENT_LANDING"
+                }
+              ]
+            },
+            {
+              "text": "Who keeps the flight log?",
+              "goto": "directions"
+            },
+            {
+              "text": "Did the calf fly again?",
+              "goto": "again",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "WINTER_SILENT_LANDING"
+                }
+              ]
+            }
+          ]
+        },
+        "calf": {
+          "text": "“At breakfast a spoon hit the floor. She went backwards into my lap, all four hooves. On her first solo run I heard the runners touch, then one pleased snort. As long as nothing rattled while she was moving, she kept her feet.” Nib goes back to polishing the same buckle.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "silent-landing:calf"
+            }
+          ]
+        },
+        "directions": {
+          "text": "“Pip, at the igloo northeast of my chair. Pencil in the hat, spare pencil behind the ear. Rather fond of pencils.”"
+        },
+        "again": {
+          "text": "“Three circuits. I have a lapful of scarf and precisely zero reindeer.”"
+        }
+      }
+    },
+    {
+      "id": "silent_landing_bell",
+      "name": "The bell beside the sleigh",
+      "npc": 1800000011,
+      "key": "christmas:bell",
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "The bell sits upright in a runner groove beside the parked sleigh. A blue tail sticks out under the brass rim.",
+          "options": [
+            {
+              "text": "Lift it and look inside.",
+              "goto": "wool",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "WINTER_SILENT_LANDING"
+                }
+              ]
+            },
+            {
+              "text": "Recreate the approach setting on the bell.",
+              "goto": "rig-demo",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "silent-landing:calf"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "silent-landing:test-rig"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "silent-landing:demonstrated"
+                }
+              ]
+            },
+            {
+              "text": "Check the bell setup again.",
+              "goto": "demonstrated",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "WINTER_SILENT_LANDING"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "silent-landing:demonstrated"
+                }
+              ]
+            },
+            {
+              "text": "Read the tag.",
+              "goto": "tag"
+            }
+          ]
+        },
+        "wool": {
+          "text": "The clapper is wrapped in soft blue wool. There’s a two-loop knot with one loose tail, and a tiny III stamped underneath the yoke. The wrap is dry. The tag on the outside reads GULL, in much bigger letters than the stamp.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "silent-landing:wool"
+            }
+          ]
+        },
+        "tag": {
+          "text": "GULL · PRACTICE RUN · 08:00. A tag can be retied in seconds. The III stamp underneath the yoke is punched into the brass."
+        },
+        "rig-demo": {
+          "text": "With Nib’s account in mind, you rock the bell the way it would rock on approach. There’s only time to keep the calf steady and leave the crew a quick way to ring it after she stops.",
+          "options": [
+            {
+              "text": "Pull the free tail before rocking the bell.",
+              "goto": "ring-early"
+            },
+            {
+              "text": "Leave the blue wrap and the free tail loose. Rock the bell, then pull after it comes to rest.",
+              "goto": "demonstrated"
+            },
+            {
+              "text": "Tie both ends down so the wrap can never move.",
+              "goto": "jammed"
+            }
+          ]
+        },
+        "ring-early": {
+          "text": "CLANG. Nib’s head pops up behind the red chair. “I think I just felt my breakfast climb back onto the plate.”",
+          "options": [
+            {
+              "text": "Reset the bell and try again.",
+              "goto": "rig-demo"
+            }
+          ]
+        },
+        "jammed": {
+          "text": "No rattle. Also no way to release the clapper with one hand. Your other hand was supposed to be on the reins.",
+          "options": [
+            {
+              "text": "Reset the bell and try again.",
+              "goto": "rig-demo"
+            }
+          ]
+        },
+        "demonstrated": {
+          "text": "The bell rocks without a rattle. Once it’s still, one pull frees the brass. The bell rings. Behind you, four hooves stay exactly where they are.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "silent-landing:demonstrated"
+            }
+          ]
+        }
+      }
+    }
+  ],
   "atmosphere": [
     {
       "sceneId": "740",
@@ -30,7 +464,7 @@
           }
         ]
       },
-      "cycle": false,
+      "cycle": true,
       "dayDarkness": 0,
       "nightDarkness": 0,
       "color": "#000000",
@@ -83,7 +517,93 @@
       }
     },
     {
+      "sceneId": "970",
+      "music": null,
+      "cycle": false,
+      "dayDarkness": 0,
+      "nightDarkness": 0,
+      "color": "#000000",
+      "particles": [],
+      "parallax": {
+        "layers": [
+          {
+            "image": "/img/parallax/bird-shadow.png",
+            "plane": "foreground",
+            "width": 128,
+            "height": 128,
+            "factorX": 1,
+            "factorY": 1,
+            "opacity": 0.19,
+            "driftX": -4,
+            "driftY": -3,
+            "offsetX": 363,
+            "offsetY": 545,
+            "spacingX": 512,
+            "spacingY": 560,
+            "orbitRadius": 112,
+            "orbitPeriod": 9,
+            "orbitVariation": 1,
+            "scaleVariation": 0.5,
+            "activeSceneOnly": true,
+            "rotateToPath": true
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "978",
+      "music": null,
+      "cycle": false,
+      "dayDarkness": 0,
+      "nightDarkness": 0,
+      "color": "#000000",
+      "particles": [],
+      "parallax": {
+        "layers": [
+          {
+            "image": "/img/parallax/bird-shadow.png",
+            "plane": "ground",
+            "width": 128,
+            "height": 128,
+            "factorX": 1,
+            "factorY": 1,
+            "opacity": 0.19,
+            "driftX": -4,
+            "driftY": -3,
+            "rotateToPath": true,
+            "activeSceneOnly": true,
+            "offsetX": 363,
+            "offsetY": 545,
+            "spacingX": 512,
+            "spacingY": 560,
+            "orbitRadius": 112,
+            "orbitPeriod": 9,
+            "orbitVariation": 1,
+            "scaleVariation": 0.5
+          }
+        ]
+      }
+    },
+    {
       "sceneId": "1002",
+      "music": null,
+      "cycle": true,
+      "dayDarkness": 0.8,
+      "nightDarkness": 0.8,
+      "color": "#000000",
+      "particles": []
+    },
+    {
+      "sceneId": "1003",
+      "music": null,
+      "cycle": true,
+      "dayDarkness": 0.8,
+      "nightDarkness": 0.8,
+      "color": "#000000",
+      "particles": []
+    },
+    {
+      "sceneId": "1004",
       "music": null,
       "cycle": true,
       "dayDarkness": 0.8,
@@ -160,6 +680,99 @@
           "count": 7
         }
       ]
+    },
+    {
+      "sceneId": "1184",
+      "music": null,
+      "cycle": true,
+      "dayDarkness": 0.5,
+      "nightDarkness": 0.5,
+      "color": "#000000",
+      "particles": [],
+      "parallax": {
+        "layers": []
+      }
+    },
+    {
+      "sceneId": "1242",
+      "music": null,
+      "cycle": true,
+      "dayDarkness": 0.8,
+      "nightDarkness": 0.8,
+      "color": "#000000",
+      "particles": []
+    },
+    {
+      "sceneId": "1243",
+      "music": null,
+      "cycle": false,
+      "dayDarkness": 0.8,
+      "nightDarkness": 0.8,
+      "color": "#000000",
+      "particles": []
+    },
+    {
+      "sceneId": "1244",
+      "music": null,
+      "cycle": false,
+      "dayDarkness": 0.8,
+      "nightDarkness": 0.8,
+      "color": "#000000",
+      "particles": []
+    },
+    {
+      "sceneId": "1245",
+      "music": null,
+      "cycle": false,
+      "dayDarkness": 0.8,
+      "nightDarkness": 0.8,
+      "color": "#000000",
+      "particles": []
+    },
+    {
+      "sceneId": "1246",
+      "music": null,
+      "cycle": false,
+      "dayDarkness": 0.8,
+      "nightDarkness": 0.8,
+      "color": "#000000",
+      "particles": []
+    },
+    {
+      "sceneId": "1247",
+      "music": null,
+      "cycle": false,
+      "dayDarkness": 0.8,
+      "nightDarkness": 0.8,
+      "color": "#000000",
+      "particles": []
+    },
+    {
+      "sceneId": "1248",
+      "music": null,
+      "cycle": false,
+      "dayDarkness": 0.8,
+      "nightDarkness": 0.8,
+      "color": "#000000",
+      "particles": []
+    },
+    {
+      "sceneId": "1249",
+      "music": null,
+      "cycle": false,
+      "dayDarkness": 0.8,
+      "nightDarkness": 0.8,
+      "color": "#000000",
+      "particles": []
+    },
+    {
+      "sceneId": "1339",
+      "music": null,
+      "cycle": true,
+      "dayDarkness": 0.5,
+      "nightDarkness": 0.5,
+      "color": "#000000",
+      "particles": []
     }
   ],
   "sequences": [],
@@ -315,10 +928,10 @@
     {
       "id": "788",
       "name": "Laser Tag",
-      "x": 148,
+      "x": 151,
       "y": 133,
-      "w": 24,
-      "h": 15
+      "w": 21,
+      "h": 18
     },
     {
       "id": "795",
@@ -365,7 +978,7 @@
       "name": "The Tree Tops",
       "x": 0,
       "y": 202,
-      "w": 89,
+      "w": 90,
       "h": 19
     },
     {
@@ -378,7 +991,7 @@
     },
     {
       "id": "1002",
-      "name": "Welcome home m88nwalker!",
+      "name": "Welcome home gardener!",
       "x": 70,
       "y": 221,
       "w": 10,
@@ -386,7 +999,7 @@
     },
     {
       "id": "1003",
-      "name": "Welcome home m88nwalker!",
+      "name": "Welcome home Crono!",
       "x": 80,
       "y": 221,
       "w": 10,
@@ -394,7 +1007,7 @@
     },
     {
       "id": "1004",
-      "name": "Welcome home m88nwalker!",
+      "name": "Welcome home Stollenbread!",
       "x": 90,
       "y": 221,
       "w": 10,
@@ -402,7 +1015,7 @@
     },
     {
       "id": "1005",
-      "name": "Welcome home m88nwalker!",
+      "name": "Welcome home gardener!",
       "x": 70,
       "y": 230,
       "w": 10,
@@ -410,7 +1023,7 @@
     },
     {
       "id": "1006",
-      "name": "Welcome home m88nwalker!",
+      "name": "Welcome home gardener!",
       "x": 80,
       "y": 230,
       "w": 10,
@@ -418,7 +1031,7 @@
     },
     {
       "id": "1007",
-      "name": "Welcome home m88nwalker!",
+      "name": "Welcome home gardener!",
       "x": 90,
       "y": 230,
       "w": 10,
@@ -426,7 +1039,7 @@
     },
     {
       "id": "1008",
-      "name": "Welcome home m88nwalker!",
+      "name": "Welcome home gardener!",
       "x": 70,
       "y": 239,
       "w": 10,
@@ -434,7 +1047,7 @@
     },
     {
       "id": "1009",
-      "name": "Welcome home m88nwalker!",
+      "name": "Welcome home gardener!",
       "x": 80,
       "y": 239,
       "w": 10,
@@ -442,7 +1055,7 @@
     },
     {
       "id": "1010",
-      "name": "Welcome home m88nwalker!",
+      "name": "Welcome home gardener!",
       "x": 90,
       "y": 239,
       "w": 10,
@@ -503,7 +1116,441 @@
       "y": 419,
       "w": 6,
       "h": 42
+    },
+    {
+      "id": "1184",
+      "name": "Nexus Arcade",
+      "x": 90,
+      "y": 133,
+      "w": 35,
+      "h": 15
+    },
+    {
+      "id": "1205",
+      "name": "Welcome home gardener!",
+      "x": 90,
+      "y": 212,
+      "w": 10,
+      "h": 9
+    },
+    {
+      "id": "1206",
+      "name": "Welcome home gardener!",
+      "x": 90,
+      "y": 203,
+      "w": 10,
+      "h": 9
+    },
+    {
+      "id": "1242",
+      "name": "33 Wings Way - Loft",
+      "x": 100,
+      "y": 202,
+      "w": 20,
+      "h": 12
+    },
+    {
+      "id": "1243",
+      "name": "44 Wings Way - Loft",
+      "x": 120,
+      "y": 202,
+      "w": 20,
+      "h": 12
+    },
+    {
+      "id": "1244",
+      "name": "11 Wings Way - Loft",
+      "x": 100,
+      "y": 225,
+      "w": 20,
+      "h": 12
+    },
+    {
+      "id": "1245",
+      "name": "22 Wings Way - Loft",
+      "x": 120,
+      "y": 225,
+      "w": 20,
+      "h": 12
+    },
+    {
+      "id": "1246",
+      "name": "11 Wings Way - Garden",
+      "x": 100,
+      "y": 237,
+      "w": 20,
+      "h": 11
+    },
+    {
+      "id": "1247",
+      "name": "22 Wings Way - Garden",
+      "x": 120,
+      "y": 237,
+      "w": 20,
+      "h": 11
+    },
+    {
+      "id": "1248",
+      "name": "33 Wings Way - Garden",
+      "x": 100,
+      "y": 214,
+      "w": 20,
+      "h": 11
+    },
+    {
+      "id": "1249",
+      "name": "44 Wings Way - Garden",
+      "x": 120,
+      "y": 214,
+      "w": 20,
+      "h": 11
+    },
+    {
+      "id": "1339",
+      "name": "Nexus Arcade",
+      "x": 125,
+      "y": 133,
+      "w": 26,
+      "h": 18
     }
   ],
-  "weather": null
+  "weather": null,
+  "sceneBaseline": [
+    {
+      "name": "Duckville",
+      "id": 740,
+      "x": 18,
+      "y": 411,
+      "w": 85,
+      "h": 70
+    },
+    {
+      "name": "Nexus Merch Shop",
+      "id": 741,
+      "x": 85,
+      "y": 484,
+      "w": 18,
+      "h": 16
+    },
+    {
+      "name": "Santa's Island",
+      "id": 742,
+      "x": 90,
+      "y": 0,
+      "w": 82,
+      "h": 79
+    },
+    {
+      "name": "Butterfly Grove Garden",
+      "id": 743,
+      "x": 0,
+      "y": 37,
+      "w": 89,
+      "h": 165
+    },
+    {
+      "name": "The Greenhouse",
+      "id": 744,
+      "x": 41,
+      "y": 221,
+      "w": 29,
+      "h": 29
+    },
+    {
+      "name": "Laser Tag",
+      "id": 748,
+      "x": 90,
+      "y": 80,
+      "w": 82,
+      "h": 53
+    },
+    {
+      "name": "Laser Tag",
+      "id": 788,
+      "x": 151,
+      "y": 133,
+      "w": 21,
+      "h": 18
+    },
+    {
+      "name": "The Deep Blue",
+      "id": 795,
+      "x": 0,
+      "y": 0,
+      "w": 67,
+      "h": 37
+    },
+    {
+      "name": "Zombie Town",
+      "id": 876,
+      "x": 89,
+      "y": 152,
+      "w": 83,
+      "h": 50
+    },
+    {
+      "name": "Welcome Home Nex!",
+      "id": 915,
+      "x": 0,
+      "y": 481,
+      "w": 33,
+      "h": 19
+    },
+    {
+      "name": "Welcome Home Zombie!",
+      "id": 916,
+      "x": 33,
+      "y": 481,
+      "w": 17,
+      "h": 13
+    },
+    {
+      "name": "Downstairs",
+      "id": 917,
+      "x": 50,
+      "y": 481,
+      "w": 17,
+      "h": 13
+    },
+    {
+      "name": "The Tree Tops",
+      "id": 970,
+      "x": 0,
+      "y": 202,
+      "w": 90,
+      "h": 19
+    },
+    {
+      "name": "The Tree House",
+      "id": 978,
+      "x": 0,
+      "y": 221,
+      "w": 41,
+      "h": 29
+    },
+    {
+      "name": "Welcome home gardener!",
+      "id": 1002,
+      "x": 70,
+      "y": 221,
+      "w": 10,
+      "h": 9
+    },
+    {
+      "name": "Welcome home Crono!",
+      "id": 1003,
+      "x": 80,
+      "y": 221,
+      "w": 10,
+      "h": 9
+    },
+    {
+      "name": "Welcome home Stollenbread!",
+      "id": 1004,
+      "x": 90,
+      "y": 221,
+      "w": 10,
+      "h": 9
+    },
+    {
+      "name": "Welcome home gardener!",
+      "id": 1005,
+      "x": 70,
+      "y": 230,
+      "w": 10,
+      "h": 9
+    },
+    {
+      "name": "Welcome home gardener!",
+      "id": 1006,
+      "x": 80,
+      "y": 230,
+      "w": 10,
+      "h": 9
+    },
+    {
+      "name": "Welcome home gardener!",
+      "id": 1007,
+      "x": 90,
+      "y": 230,
+      "w": 10,
+      "h": 9
+    },
+    {
+      "name": "Welcome home gardener!",
+      "id": 1008,
+      "x": 70,
+      "y": 239,
+      "w": 10,
+      "h": 9
+    },
+    {
+      "name": "Welcome home gardener!",
+      "id": 1009,
+      "x": 80,
+      "y": 239,
+      "w": 10,
+      "h": 9
+    },
+    {
+      "name": "Welcome home gardener!",
+      "id": 1010,
+      "x": 90,
+      "y": 239,
+      "w": 10,
+      "h": 9
+    },
+    {
+      "name": "Portal Room",
+      "id": 1092,
+      "x": 131,
+      "y": 471,
+      "w": 28,
+      "h": 18
+    },
+    {
+      "name": "Thunderdome",
+      "id": 1093,
+      "x": 125,
+      "y": 419,
+      "w": 41,
+      "h": 42
+    },
+    {
+      "name": "Lava Falls Caverns",
+      "id": 1094,
+      "x": 103,
+      "y": 471,
+      "w": 28,
+      "h": 10
+    },
+    {
+      "name": "Lava Falls Caverns",
+      "id": 1095,
+      "x": 103,
+      "y": 419,
+      "w": 22,
+      "h": 20
+    },
+    {
+      "name": "Lava Falls Caverns",
+      "id": 1096,
+      "x": 103,
+      "y": 461,
+      "w": 69,
+      "h": 10
+    },
+    {
+      "name": "Lava Falls Caverns",
+      "id": 1112,
+      "x": 166,
+      "y": 419,
+      "w": 6,
+      "h": 42
+    },
+    {
+      "name": "Lava Falls Caverns",
+      "id": 1139,
+      "x": 103,
+      "y": 439,
+      "w": 22,
+      "h": 22
+    },
+    {
+      "name": "Nexus Arcade",
+      "id": 1184,
+      "x": 90,
+      "y": 133,
+      "w": 35,
+      "h": 15
+    },
+    {
+      "name": "Welcome home gardener!",
+      "id": 1205,
+      "x": 90,
+      "y": 212,
+      "w": 10,
+      "h": 9
+    },
+    {
+      "name": "Welcome home gardener!",
+      "id": 1206,
+      "x": 90,
+      "y": 203,
+      "w": 10,
+      "h": 9
+    },
+    {
+      "name": "33 Wings Way - Loft",
+      "id": 1242,
+      "x": 100,
+      "y": 202,
+      "w": 20,
+      "h": 12
+    },
+    {
+      "name": "44 Wings Way - Loft",
+      "id": 1243,
+      "x": 120,
+      "y": 202,
+      "w": 20,
+      "h": 12
+    },
+    {
+      "name": "11 Wings Way - Loft",
+      "id": 1244,
+      "x": 100,
+      "y": 225,
+      "w": 20,
+      "h": 12
+    },
+    {
+      "name": "22 Wings Way - Loft",
+      "id": 1245,
+      "x": 120,
+      "y": 225,
+      "w": 20,
+      "h": 12
+    },
+    {
+      "name": "11 Wings Way - Garden",
+      "id": 1246,
+      "x": 100,
+      "y": 237,
+      "w": 20,
+      "h": 11
+    },
+    {
+      "name": "22 Wings Way - Garden",
+      "id": 1247,
+      "x": 120,
+      "y": 237,
+      "w": 20,
+      "h": 11
+    },
+    {
+      "name": "33 Wings Way - Garden",
+      "id": 1248,
+      "x": 100,
+      "y": 214,
+      "w": 20,
+      "h": 11
+    },
+    {
+      "name": "44 Wings Way - Garden",
+      "id": 1249,
+      "x": 120,
+      "y": 214,
+      "w": 20,
+      "h": 11
+    },
+    {
+      "name": "Nexus Arcade",
+      "id": 1339,
+      "x": 125,
+      "y": 133,
+      "w": 26,
+      "h": 18
+    }
+  ]
 }

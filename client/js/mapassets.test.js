@@ -1,89 +1,94 @@
 const fs = require('fs');
 const vm = require('vm');
 
-function fixture(renderer = {}, connection = {}) {
+function fixture(connection = {}, catalog = require('../img/common/height-proxies/catalog.json')) {
     let MapAssets;
     vm.runInNewContext(fs.readFileSync(require.resolve('./mapassets'), 'utf8'), {
-        define: factory => {MapAssets = factory();}, URL, AbortSignal,
+        define: (_, factory) => {MapAssets = factory(JSON.stringify(catalog));},
     });
-    const fetch = jest.fn(async () => ({ok: true, arrayBuffer: async () => new ArrayBuffer(0)}));
-    const document = {baseURI: 'https://game.test/_client/' + 'a'.repeat(40) + '/'};
-    return {MapAssets, preloader: new MapAssets(renderer, {fetch, document, navigator: {connection}}), fetch, document};
+    const loadMap = jest.fn(mapId => ({mapId, isLoaded: false}));
+    const document = {baseURI: 'https://game.test/_client/old/'};
+    const renderer = {};
+    const preloader = new MapAssets(renderer, loadMap, {document, navigator: {connection}});
+    return {MapAssets, preloader, loadMap, document, renderer};
 }
 
-const settle = async () => {for (let i = 0; i < 40; i++) await Promise.resolve();};
 const map = doors => ({mapId: 'main', width: 100, doors});
 
-test.each([
-    [{upscaledRendering: true}, ['maps/world_client_oadungeon.js', 'img/1/tilesheet_oa.png']],
-    [{upscaledRendering: true, mobile: true}, ['maps/world_client_oadungeon.json', 'img/1/tilesheet_oa.png']],
-    [{tablet: true}, ['maps/world_client_oadungeon.json', 'img/2/tilesheet_oa.png']],
-    [{}, ['maps/world_client_oadungeon.js', 'img/2/tilesheet_oa.png', 'img/3/tilesheet_oa.png']],
-])('prefetch uses the same map format and shared tilesheets as renderer %j', async (renderer, paths) => {
-    const f = fixture(renderer);
-    f.preloader.near(map({2011: {map: 'oadungeon'}}), 10, 20);
-    await settle();
-    expect(f.fetch.mock.calls.map(([url]) => url)).toEqual(paths.map(path => f.document.baseURI + path));
-    for (const [, options] of f.fetch.mock.calls) {
-        expect(options).toMatchObject({cache: 'force-cache', credentials: 'same-origin', priority: 'low'});
+test('the Main beach paints through cliff gaps and covers the old animated sand lip without changing walkable land', () => {
+    const {MapAssets} = fixture();
+    const world = require('../maps/world_client_main.json');
+    const {Field} = require('./watersurfaces');
+    const field = new Field(require('../../tools/worlds/main.json').waterSurfaces, world);
+    const ocean = field.wet.find(a => a.kind === 'ocean' && a.y === 298);
+    const edges = MapAssets.oceanEdges('main', world, ocean);
+    expect(edges).toEqual(expect.arrayContaining([
+        {x: 49, y: 298, gid: 1781, sand: true}, {x: 1, y: 302, gid: 1060, sand: false}, {x: 0, y: 303, gid: 1079, sand: false}
+    ]));
+    for (const {x, y} of edges) expect(field.sample(x * 16 + 8, y * 16 + 15)).toBeNull();
+    const partyBeach = field.wet.find(a => a.id === 'party_beach_ocean');
+    expect(MapAssets.oceanEdges('main', world, partyBeach)).toEqual(expect.arrayContaining([
+        {x: 91, y: 466, gid: 1781, sand: true}, {x: 92, y: 467, gid: 1051, sand: false}, {x: 93, y: 467, gid: 1094, sand: false}
+    ]));
+    expect(MapAssets.oceanEdges('m88n', world, ocean)).toEqual([]);
+});
+
+test('prepares the nearest valid cross-map door and hands off the same in-flight map once', () => {
+    const {preloader, loadMap, MapAssets} = fixture();
+    const source = map({2011: {map: 'main'}, 2012: {map: '../private'}, 2013: {map: 'external', http_redirect: 'https://example.com'},
+        2014: {map: 'oadungeon', nft: 'locked'}, 2015: {map: 'other'}, 2091: {map: 'faraway'}});
+    preloader.near(source, 10, 20);
+    preloader.near(source, 14, 20);
+    expect(loadMap.mock.calls).toEqual([['oadungeon']]);
+    expect(MapAssets.tilesetId('oadungeon')).toBe('oa');
+    expect(preloader.take('oadungeon')).toBe(loadMap.mock.results[0].value);
+    expect(preloader.take('oadungeon')).toBeUndefined();
+});
+
+test('retains one map and bounds background loads across movement', () => {
+    const {preloader, loadMap} = fixture();
+    for (const mapId of ['one', 'two', 'three', 'four']) {
+        preloader.near(map({2011: {map: mapId}}), 10, 20);
+        loadMap.mock.results.at(-1).value.isLoaded = true;
     }
+    expect(loadMap.mock.calls).toEqual([['one'], ['two'], ['three']]);
+    expect(preloader.take('one')).toBeUndefined();
 });
 
-test('only nearby cross-map doors are warmed, without evaluating or bypassing their gates', async () => {
-    const f = fixture({upscaledRendering: true});
-    const doors = map({2011: {map: 'main'}, 2012: {x: 90, y: 90}, 2013: {map: '../private'},
-        2014: {map: 'duckville', nft: 'locked', triggerId: 'inactive'}, 2091: {map: 'faraway'}});
-    f.preloader.near(doors, 10, 20);
-    f.preloader.near(doors, 10, 20);
-    await settle();
-    expect(f.fetch.mock.calls.map(([url]) => url)).toEqual([
-        f.document.baseURI + 'maps/world_client_duckville.js', f.document.baseURI + 'img/1/tilesheet_duckville.png',
-    ]);
+test.each([{saveData: true}, {effectiveType: '2g'}, {effectiveType: 'slow-2g'}])('skips constrained connections: %j', connection => {
+    const {preloader, loadMap} = fixture(connection);
+    preloader.near(map({2011: {map: 'duckville'}}), 10, 20);
+    expect(loadMap).not.toHaveBeenCalled();
 });
 
-test('three nearest destinations and two active fetches bound speculative work', async () => {
-    const f = fixture({upscaledRendering: true});
-    const pending = [];
-    f.fetch.mockImplementation(() => new Promise(resolve => pending.push(resolve)));
-    f.preloader.near(map({2015: {map: 'fourth'}, 2014: {map: 'third'}, 2013: {map: 'second'}, 2012: {map: 'first'}}), 10, 20);
-    await settle();
-    expect(f.fetch).toHaveBeenCalledTimes(2);
-    expect(f.preloader.queue).toHaveLength(4);
-    const urls = [...f.preloader.maps];
-    expect(urls.map(url => url.split('/').pop())).toEqual(['world_client_first.js', 'world_client_second.js', 'world_client_third.js']);
-    pending.shift()({ok: true, arrayBuffer: async () => new ArrayBuffer(0)});
-    await settle();
-    expect(f.fetch).toHaveBeenCalledTimes(3);
+test.each(['revision', 'renderer', 'failure'])('discards a prepared map after a %s change', change => {
+    const {preloader, loadMap, document, renderer} = fixture();
+    preloader.near(map({2011: {map: 'duckville'}}), 10, 20);
+    if (change === 'revision') document.baseURI = 'https://game.test/_client/new/';
+    if (change === 'renderer') renderer.mobile = true;
+    if (change === 'failure') loadMap.mock.results[0].value.loadError = new Error('offline');
+    expect(preloader.take('duckville')).toBeUndefined();
 });
 
-test('shared tilesheets are fetched once, and failed speculative requests stay nonfatal', async () => {
-    const f = fixture({upscaledRendering: true});
-    f.fetch.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ok: false});
-    const doors = map({2011: {map: 'oa'}, 2012: {map: 'oadungeon'}});
-    f.preloader.near(doors, 10, 20);
-    await settle();
-    expect(f.fetch).toHaveBeenCalledTimes(3);
-    expect(f.preloader.active).toBe(0);
-    f.preloader.near(doors, 10, 20);
-    await settle();
-    expect(f.fetch).toHaveBeenCalledTimes(3);
+test('legacy weather areas can render scenery heights on their own map, including the shared OA sheet', () => {
+    const {MapAssets} = fixture();
+    const legacy = require('../../server/world-definitions/legacy-outdoor-areas');
+    for (const [mapId, {areas}] of Object.entries(legacy)) {
+        const profile = MapAssets.shadowProfile(mapId);
+        expect(profile?.height).toBe(MapAssets.tilesetId(mapId) + '.png');
+        if (areas) expect(profile.outdoors[mapId]).toEqual(areas);
+    }
+    expect(MapAssets.shadowProfile('oaoverworld')).toBe(MapAssets.shadowProfile('oa'));
+    expect(MapAssets.shadowProfile('m88n2').height).toBe('m88n2.png');
 });
 
-test.each([{saveData: true}, {effectiveType: '2g'}, {effectiveType: 'slow-2g'}])('constrained connections skip preloading: %j', async connection => {
-    const f = fixture({}, connection);
-    f.preloader.near(map({2011: {map: 'duckville'}}), 10, 20);
-    await settle();
-    expect(f.fetch).not.toHaveBeenCalled();
-});
-
-test('preloads follow the current asset base after a client release is adopted', async () => {
-    const f = fixture({upscaledRendering: true});
-    const doors = map({2011: {map: 'duckville'}});
-    f.preloader.near(doors, 10, 20);
-    await settle();
-    f.document.baseURI = 'https://game.test/_client/' + 'b'.repeat(40) + '/';
-    f.preloader.near(doors, 10, 20);
-    await settle();
-    expect(f.fetch).toHaveBeenCalledTimes(4);
-    expect(f.fetch.mock.calls[2][0]).toBe(f.document.baseURI + 'maps/world_client_duckville.js');
+test('map scenery uses the registered tilesheet profile and its optional paint mask', () => {
+    const {MapAssets} = fixture();
+    expect(MapAssets.shadowProfile('main')).toEqual({height: 'main.png', paint: 'main-baked-shadows.png'});
+    expect(MapAssets.shadowProfile('duckville')).toEqual({height: 'duckville.png'});
+    expect(MapAssets.shadowProfile('m88n')).toEqual({height: 'm88n.png'});
+    expect(MapAssets.shadowProfile('unprofiled')).toBeNull();
+    const shared = fixture({}, {oa: {height: 'oa.png'}});
+    expect(shared.MapAssets.shadowProfile('oadungeon')).toBe(shared.MapAssets.shadowProfile('oaoverworld'));
+    expect(shared.MapAssets.shadowProfile('toString')).toBeNull();
 });

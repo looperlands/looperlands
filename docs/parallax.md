@@ -74,6 +74,23 @@ Each atmosphere override has a `sceneId` and a `parallax` object with an ordered
   follows terrain, below 1 appears farther away, above 1 appears closer. Zero
   stays fixed relative to the viewport. Defaults to 1.
 - `opacity`: 0–1, default 1.
+- `emissionIntensity`: optional 0–1 for an **unplaced background** image. Bright parts
+  remain luminous as global darkness increases. The same source bitmap and parallax
+  transform are reused and the second pass is masked by terrain, overhead scenery,
+  actors, and depth-sorted objects before compositing. Does not create a light halo
+  or alter collision; existing layers are unchanged when omitted. Lavaland uses 0.65.
+- `illuminationIntensity`: optional 0–1 **world illumination**, independent of
+  `emissionIntensity`. For unplaced luminous backgrounds that use `cutoutColors`,
+  a cached field is generated from the *visible transparent shoreline* in the
+  static terrain bitmap. This lights nearby rock, bridges and characters through
+  the ordinary multiply-lighting pass rather than adding another white halo.
+  The effect is strongest in darkness and does not create per-tile point lights.
+- `illuminationRadius`: optional 8–64 native pixels (default 36). The source
+  field is sampled at quarter resolution and rebuilt only when the padded
+  terrain cache or authored cutout changes; camera movement within the cache
+  reuses the same pixels. The radius is not a physically occluded 3D light:
+  thick walls beyond the falloff remain dark, but thin rock does not yet
+  cast proper *area-light* shadows. Omit the property to preserve legacy maps.
 - `offsetX`, `offsetY`: native pixel offsets relative to the scene origin.
 - `driftX`, `driftY`: ambient movement in pixels per second, default 0,
   limited to -32–32. Camera scrolling and ambient movement are independent.
@@ -116,7 +133,7 @@ updated scene geometry, and existing renderer/map-transition behavior.
 Forest uses 45 shared `placements` in scene-local native pixels, each with `x`,
 `y`, optional `scale` and `flipX`. Layers marked `placed: true` draw at those
 anchors instead of repeating across the scene. A root is fixed at factor 1;
-three canopy heights use 1.03, 1.09 and 1.17. Placed-image factors project the
+three canopy heights use 1.025, 1.055 and 1.085. Placed-image factors project the
 anchor around the viewport center, so crown/trunk separation is bounded by the
 viewport size and never accumulates over a long walk. `offsetX/Y` and
 `anchorX/Y` (fractions of image dimensions) align the sprite components.
@@ -185,6 +202,11 @@ The main map's outdoor Town, Beach, Forest, Graveyard, Desert, Lavaland and Part
 beach regions have individual bird shadows with varied headings. Shadows render
 on the ground before characters and lighting; they remain attached to the terrain
 when the camera moves. Reduced motion pauses their flight like other drift layers.
+The two winged silhouettes alternate glides with a single slow dragon stroke or
+two quicker bird beats. Wings fold and sweep back around fixed shoulders before
+rotation. Other path-following art stays rigid. Reduced motion keeps the original
+open wings. One scratch canvas, capped at 864 × 864 (3× the authored dragon),
+is reused during strokes; glides draw straight from the existing raster cache.
 Both assets have a subtle feathered penumbra baked into their alpha by imagegen,
 so no blur filter runs every frame.
 

@@ -10,6 +10,11 @@ function setup() {
             const element = {classes: new Set(), focused: false};
             for (const name of ['removeAttr', 'off', 'hide', 'attr', 'prop']) element[name] = () => element;
             element.removeClass = name => {element.classes.delete(name); return element;};
+            element.toggleClass = (name, enabled) => {
+                if (enabled) element.classes.add(name);
+                else element.classes.delete(name);
+                return element;
+            };
             element.hasClass = name => element.classes.has(name);
             element.blur = () => {element.focused = false; return element;};
             elements.set(selector, element);
@@ -66,14 +71,14 @@ function setup() {
         app, storage, sessionId: storage.sessionId, mapId: 'source', username: 'Looper',
         started: true, isStopped: false, playerPositionReady: true, currentTime: 100,
         renderer, audioManager: audio, sprites, spritesets: [sprites], cursors: {hand: {}},
-        camera: {isVisible: () => false}, entities: {}, floats: {}, deathpositions: {},
+        camera: {isVisible: () => false}, entities: {}, floats: {}, deathpositions: {}, fishingData: {fishPos: 0, fishName: null},
         pendingEntityTargets: new Map(), pendingEntityAttackers: new Map(),
         zoningQueue: [], currentZoning: null, toggledLayers: {}, tileStages: {}, tileStageRevisions: {},
         tileActionStageRequestId: 0, worldAmbience: new modules.worldambience(),
         combatFeedback: effect(), toolImpactFeedback: effect(), worldFx: effect(), combatPrototype: effect(),
         infoManager: effect(), footstepFeedback: effect(), pickupFeedback: effect(),
         conversationHold: {start: jest.fn(), stop: jest.fn()}, arcadeSession: {close: jest.fn()},
-        client: {disable: jest.fn(), dispose: jest.fn()}, bubbleManager: new modules.bubble('#bubbles'),
+        client: {disable: jest.fn(), dispose: jest.fn(), sendFishingResult: jest.fn()}, bubbleManager: new modules.bubble('#bubbles'),
     });
     app.game = game;
     sandbox.self = game;
@@ -82,7 +87,7 @@ function setup() {
         tilesets: [{src: mapId + '.png'}], musicAreas: [],
         isOutOfBounds: (x, y) => x < 0 || y < 0 || x >= width || y >= height,
         isDoor: () => false, isColliding(x, y) {return this.isOutOfBounds(x, y) || this.grid[y][x] === 1;},
-        getLakeName: () => 'pond', getCurrentTrigger: () => null,
+        getLakeName: () => null, getCurrentTrigger: () => null,
         stopStreamCheck: jest.fn(), _initStreamCheck: jest.fn(), ready: callback => callback(),
     });
     game.map = map('source', 4, 4);
@@ -126,6 +131,7 @@ test('pausing portal travel stops movement, held input and map timers before clo
     game.player.movement.start(0, jest.fn(), jest.fn(), 16, 32, 120);
     $('#chatbox').classes.add('active');
     $('#chatinput').focused = true;
+    app.setEmotesOpen(true);
 
     game.pauseForMapTransition();
     jest.advanceTimersByTime(1000);
@@ -143,6 +149,7 @@ test('pausing portal travel stops movement, held input and map timers before clo
     expect(keyboard).not.toHaveBeenCalled();
     expect($('#chatbox').classes.has('active')).toBe(false);
     expect($('#chatinput').focused).toBe(false);
+    expect($('#emoteMenu').hasClass('active')).toBe(false);
     expect(app.socialChat.close).toHaveBeenCalledTimes(1);
 });
 
@@ -550,4 +557,14 @@ test('only a successful choice in the current conversation records history', asy
     leaveSource(state);
     await flush();
     expect(record).toHaveBeenCalledTimes(1);
+});
+
+test('world clicks stop at the input boundary while a postcard is open', () => {
+    const {game} = setup();
+    game.app.christmasPostcards = {isOpen: () => true};
+    game.getMouseGridPosition = jest.fn();
+    game.app.hideChat = jest.fn();
+    game.click();
+    expect(game.getMouseGridPosition).not.toHaveBeenCalled();
+    expect(game.app.hideChat).not.toHaveBeenCalled();
 });

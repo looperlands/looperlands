@@ -4,7 +4,12 @@ const COMBAT_VISUAL_SETTINGS = Object.freeze([
     'finisherShatterEnabled', 'intenseCombatEffectsEnabled'
 ]);
 
-const AUDIO_VOLUME_DEFAULTS = Object.freeze({music: 100, sound: 100, ambient: 100});
+const AUDIO_VOLUME_DEFAULTS = Object.freeze({music: 100, sound: 100, ambient: 100, piano: 100});
+
+function normalizeMovementSpeedLimit(value) {
+    if (typeof value === 'string') value = value.trim() === '' ? undefined : Number(value);
+    return Number.isFinite(value) ? Math.max(50, Math.min(100, Math.round(value / 5) * 5)) : 100;
+}
 
 class GameSettings {
     constructor(app) {
@@ -80,6 +85,7 @@ class GameSettings {
 
         // Initialize checkbox states based on localStorage
         document.getElementById('combatEffectsEnabled').checked = this.getCombatEffectsEnabled();
+        document.getElementById('fishCatchCardsEnabled').checked = this.getFishCatchCardsEnabled();
         document.getElementById('musicEnabled').checked = this.getMusicEnabled();
         document.getElementById('streamMusicEnabled').checked = this.getStreamMusicEnabled();
         document.getElementById('centeredCamera').checked = this.getCenteredCamera();
@@ -92,6 +98,16 @@ class GameSettings {
         document.getElementById('renderShadows').checked = this.getRenderShadows();
         document.getElementById('renderPlayerShadow').checked = this.getRenderPlayerShadow();
         document.getElementById('enableDynamicLights').checked = this.getEnableDynamicLights();
+        document.getElementById('emissiveGlowEnabled').checked = this.getEmissiveGlowEnabled();
+        document.getElementById('enhancedLighting').checked = this.getEnhancedLighting();
+
+        const movementSpeedLimit = document.getElementById('movementSpeedLimit');
+        movementSpeedLimit.value = this.getMovementSpeedLimit();
+        const updateMovementSpeedLabel = () => {
+            document.getElementById('movementSpeedLimitValue').textContent = normalizeMovementSpeedLimit(movementSpeedLimit.value) + '%';
+        };
+        movementSpeedLimit.addEventListener('input', updateMovementSpeedLabel);
+        updateMovementSpeedLabel();
 
         for (const key of Object.keys(AUDIO_VOLUME_DEFAULTS)) {
             const input = document.getElementById(key + 'Volume');
@@ -111,7 +127,7 @@ class GameSettings {
         const form = document.getElementById('settingsForm');
         form.addEventListener('submit', (event) => {
             event.preventDefault();
-            this.setSettings();
+            this.setSettings({savePreview: true});
             app.toggleSettings();
         });
     }
@@ -162,6 +178,16 @@ class GameSettings {
             const stored = localStorage.getItem(key + 'Volume'), value = Number(stored);
             return [key, (stored !== null && stored !== '' && Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : fallback) / 100];
         }));
+    }
+
+    getMovementSpeedLimit() {
+        return normalizeMovementSpeedLimit(localStorage.getItem('movementSpeedLimit'));
+    }
+
+    setMovementSpeedLimit(value) {
+        const limit = normalizeMovementSpeedLimit(value);
+        localStorage.setItem('movementSpeedLimit', String(limit));
+        this.app.game?.setMovementSpeedLimit?.(limit);
     }
 
     // Methods to get and set each setting
@@ -277,8 +303,36 @@ class GameSettings {
         localStorage.setItem('enableDynamicLights', enabled ? 'true' : 'false');
     }
 
+    getEnhancedLighting() {
+        return localStorage.getItem('enhancedLighting') !== 'false';
+    }
+
+    getEmissiveGlowEnabled() {
+        return this.previewEmissiveGlow ?? localStorage.getItem('emissiveGlowEnabled') !== 'false';
+    }
+
+    setEmissiveGlowEnabled(enabled) {
+        this.previewEmissiveGlow = undefined;
+        localStorage.setItem('emissiveGlowEnabled', enabled ? 'true' : 'false');
+    }
+
+    setEmissiveGlowPreview(enabled) {
+        // Local comparison links must not replace the player's saved preference.
+        this.previewEmissiveGlow = enabled;
+        document.getElementById('emissiveGlowEnabled').checked = enabled;
+    }
+
     getCombatEffectsEnabled() {
         return localStorage.getItem('combatEffectsEnabled') === 'true';
+    }
+
+    getFishCatchCardsEnabled() {
+        return localStorage.getItem('fishCatchCardsEnabled') !== 'false';
+    }
+
+    setFishCatchCardsEnabled(enabled) {
+        localStorage.setItem('fishCatchCardsEnabled', enabled ? 'true' : 'false');
+        if (!enabled) this.app.fishingCatch?.clear();
     }
 
     setCombatEffectsEnabled(enabled) {
@@ -322,12 +376,16 @@ class GameSettings {
         return !!(this.reducedMotionQuery && this.reducedMotionQuery.matches);
     }
 
-    setSettings() {
+    setSettings({savePreview = false} = {}) {
         for (const key of COMBAT_VISUAL_SETTINGS) {
             localStorage.setItem(key, document.getElementById(key).checked ? 'true' : 'false');
         }
         this.refreshHitFeelOptions();
         this.setCombatEffectsEnabled(document.getElementById('combatEffectsEnabled').checked);
+        this.setFishCatchCardsEnabled(document.getElementById('fishCatchCardsEnabled').checked);
+        // Audio startup reapplies settings too; only Save commits a pending slider choice.
+        this.setMovementSpeedLimit(savePreview
+            ? document.getElementById('movementSpeedLimit').value : this.getMovementSpeedLimit());
         if (this.getCombatEffectsEnabled()) this.app.game?.combatFeedback?.clear();
         this.app.game?.audioManager?.setVolumes?.(this.getAudioVolumes());
         this.setMusicEnabled(document.getElementById('musicEnabled').checked);
@@ -342,6 +400,15 @@ class GameSettings {
         this.setRenderShadows(document.getElementById('renderShadows').checked);
         this.setRenderPlayerShadow(document.getElementById('renderPlayerShadow').checked);
         this.setEnableDynamicLights(document.getElementById('enableDynamicLights').checked);
+        // Audio initialization also applies settings; only a form submission
+        // should turn a temporary comparison override into a saved preference.
+        if (savePreview) {
+            localStorage.setItem('enhancedLighting', String(document.getElementById('enhancedLighting').checked));
+            if (this.app.game?.renderer) this.app.game.renderer.previewEnhancedLighting = undefined;
+        }
+        if (this.previewEmissiveGlow === undefined || savePreview) {
+            this.setEmissiveGlowEnabled(document.getElementById('emissiveGlowEnabled').checked);
+        }
         this.app.consumableHud?.tick(Date.now());
     }
 }

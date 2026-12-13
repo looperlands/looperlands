@@ -2,6 +2,7 @@ const path = require('path');
 
 // Both local entry points serve the same editor shell and its shared scripts.
 function install(app, root) {
+    app.use('/img/lighting', require('express').static(path.join(root, 'client/img/lighting')));
     app.use('/local/vendor/lib/pixelfx', require('express').static(path.join(root, 'client/js/lib/pixelfx')));
     const assets = {
         '/local/vendor/attackwarning-worker.js': 'client/js/attackwarning-worker.js',
@@ -9,6 +10,7 @@ function install(app, root) {
         '/local/vendor/pixelfxpainter.mjs': 'client/js/pixelfxpainter.mjs',
         '/local/vendor/pixelfxcatalog.js': 'shared/js/pixelfxcatalog.js',
         '/local/vendor/placedfxconfig.js': 'shared/js/placedfxconfig.js',
+        '/local/vendor/watersurfaces.js': 'client/js/watersurfaces.js',
         '/local/vendor/ambientconfig.js': 'client/js/ambientconfig.js',
         '/local/vendor/soundscape.js': 'client/js/soundscape.js',
         '/local/dialogue-format.js': 'shared/js/dialogueformat.js',
@@ -20,7 +22,9 @@ function install(app, root) {
         '/local/zones-contract.js': 'shared/js/gameplayzones.js',
         '/local/fishing-contract.js': 'shared/js/fishingauthoring.js',
         '/local/lighting-contract.js': 'shared/js/mapmakerlighting.js',
+        '/local/vendor/height-shadows-worker.js': 'client/js/height-shadows-worker.js',
         '/local/vendor/lighting-renderer.js': 'client/js/renderer-webworker.js',
+        '/local/vendor/emissive-glow-worker.js': 'client/js/emissive-glow-worker.js',
         '/local/item-effects.js': 'shared/js/itemeffects.js',
         '/local/interaction-templates.js': 'shared/js/interactiontemplates.js',
         '/local/vendor/worldtime.js': 'client/js/worldtime-worker.js',
