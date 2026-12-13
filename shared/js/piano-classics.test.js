@@ -42,12 +42,19 @@ test('Piano Man appends a full waltz without replacing a catalog slot', () => {
     }
 });
 
-test.each(['beginner', 'normal', 'expert'])('Piano Man sustains the closing harmony on %s', difficulty => {
+test.each(['beginner', 'normal', 'expert'])('Piano Man keeps the piano and vocal lines without harmonica fills on %s', difficulty => {
     const chart = Difficulty.chartFor(songs[27], difficulty);
     const melody = [...chart.notes, ...(chart.automatic ?? [])].sort((a,b) => a.at - b.at);
-    const [high, low] = melody.slice(-2);
-    expect((high.hold ?? high.duration) / chart.beat).toBeCloseTo(6);
-    expect((low.hold ?? low.duration) / chart.beat).toBeCloseTo(3);
+    const beats = new Set(melody.map(note => Math.round(note.at / chart.beat * 2) / 2));
+    for (const chorus of [180, 372, 564, 756]) {
+        expect(beats.has(chorus)).toBe(true);
+        for (const offset of [-9, -6, -3, 9, 51]) expect(beats.has(chorus + offset)).toBe(false);
+        expect(chart.backing.some(note => Math.abs(note.at / chart.beat - (chorus - 9)) < .001)).toBe(true);
+    }
+    expect([...beats].filter(beat => beat >= 807)).toEqual([813]);
+    const final = melody.at(-1);
+    expect(final.pitch).toBe(60);
+    expect((final.hold ?? final.duration) / chart.beat).toBeCloseTo(3);
     const ends = new Map();
     for (const note of melody) {
         expect(ends.get(note.pitch) ?? 0).toBeLessThanOrEqual(note.at + .001);

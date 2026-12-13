@@ -165,3 +165,31 @@ test('the performer keeps their existing Room piano level independent of Music a
     sync(true);
     expect(gain()).toBeCloseTo(.68 * .75);
 });
+
+test.each([true, false])('overlapping Piano Man keys keep middle C sounding until the last release (ranked=%s)', ranked => {
+    const {piano} = arcadePiano();
+    let View;
+    vm.runInNewContext(fs.readFileSync(require.resolve('./piano-view'), 'utf8'), {
+        define: (_, factory) => { View = factory({songs}, null, Difficulty); }
+    });
+    piano.command = jest.fn();
+    piano.receive({type: 'sync', own: true, mode: 'song', song: 27, elapsed: 0, notes: [], ranked});
+    piano.command.mockClear();
+    const view = Object.create(View.prototype);
+    const key = {classList: {remove: jest.fn()}};
+    Object.assign(view, {piano, inputs: new Map(), columns: [key, key, key, key]});
+
+    for (const lane of [1, 2]) {
+        view.inputs.set(lane, {key, lane, pitch: 60});
+        piano.played('down', 60, lane);
+    }
+    const second = piano.audio.leads.get(60);
+    view.lift(1);
+    expect(piano.audio.leads.get(60)).toBe(second);
+    expect(piano.keys.notes.has(60)).toBe(true);
+    view.lift(2);
+    expect(piano.audio.leads.has(60)).toBe(false);
+    expect(piano.command.mock.calls).toEqual(ranked
+        ? [['lane-down', 1], ['lane-down', 2], ['lane-up', 1], ['lane-up', 2]]
+        : [['down', 60], ['down', 60], ['up', 60]]);
+});
