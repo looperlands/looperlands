@@ -132,6 +132,7 @@
             this.byId = new Map(this.surfaces.map(s => [s.area.id, s]));
             this.waists = new WeakMap();
             this.actors = new Map();
+            this.stoneImpacts = new Map();
             this.marks = [];
         }
         standingWaist(sprite, groundOffset) {
@@ -192,18 +193,19 @@
             }
             for (const id of this.actors.keys()) if (!seen.has(id)) this.actors.delete(id);
         }
-        stone(arcs, now, reduced) {
+        stone(arcs, now, reduced, id = 'local') {
             if (!arcs?.length) return;
-            if (this.throwTime !== arcs[0].start) {
-                this.throwTime = arcs[0].start;
-                this.impacts = 0;
+            let progress = this.stoneImpacts.get(id);
+            if (progress?.start !== arcs[0].start) {
+                progress = {start: arcs[0].start, impacts: 0};
+                this.stoneImpacts.set(id, progress);
             }
             // Advance by timestamps so even a skipped render frame emits each impact just once.
-            while (this.impacts < arcs.length && arcs[this.impacts].end <= now) {
-                const {endX, endY, end} = arcs[this.impacts++];
+            while (progress.impacts < arcs.length && arcs[progress.impacts].end <= now) {
+                const {endX, endY, end} = arcs[progress.impacts++];
                 if (!reduced && now - end < 950) this.mark('splash', endX, endY, end);
             }
-            const arc = arcs[this.impacts];
+            const arc = arcs[progress.impacts];
             if (!arc || now < arc.start) return;
             const p = (now - arc.start) / (arc.end - arc.start);
             return {x: Math.round(arc.x + (arc.endX - arc.x) * p), y: Math.round(arc.y + (arc.endY - arc.y) * p),
@@ -216,7 +218,11 @@
             const now = view.healthTime, tick = view.reducedMotion ? 0 : Math.floor(now / 125);
             const options = view.waterEffects || {};
             this.track(options.wakes === false ? [] : view.entityData, now, view.reducedMotion);
-            const stone = this.stone(view.stone, now, view.reducedMotion);
+            const stones = view.stones || [];
+            const activeStones = new Set(stones.map(([id]) => id));
+            for (const id of this.stoneImpacts.keys()) if (!activeStones.has(id)) this.stoneImpacts.delete(id);
+            const flyingStones = stones.map(([id, arcs]) => this.stone(arcs, now, view.reducedMotion, id));
+
             ctx.save();
             ctx.translate(-screen.x, -screen.y);
             for (const surface of visible) {
@@ -260,7 +266,8 @@
                 if (coast) ocean.drawEdges(ctx, area.edges, screen, sheet, this.columns, view);
                 ctx.restore();
             }
-            if (stone) {
+            for (const stone of flyingStones) {
+                if (!stone) continue;
                 const {x, y, height} = stone;
                 ctx.fillStyle = '#15396999'; ctx.fillRect(x - 2, y, 5, 1);
                 ctx.fillStyle = '#283248'; ctx.fillRect(x - 2, y - height - 2, 5, 3);

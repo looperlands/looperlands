@@ -14,6 +14,7 @@ var cls = require("./lib/class"),
 const TurtleSurfer = require('./turtlesurfer');
 const relayPinballCue = require('./pinball-sound');
 const relayMidway = require('./midway-relay');
+const relaySkippingStone = require('./skipping-stone');
 const relayCabinetCue = require('./cabinet-sound');
 const discord = require('./discord.js');
 const gameLog = require('./gameloglore');
@@ -142,6 +143,7 @@ module.exports = Player = Character.extend({
         if (action === Types.Messages.PIANO) return self.server.pianoRoom?.command(self, message[1], message[2], platformClient);
         if (action === Types.Messages.BAND) return self.server.band?.command(self, message[1], message[2], message[3]);
         if (action === Types.Messages.CABINET_CUE) return relayCabinetCue(self, message[1], message[2], message[3]);
+        if (action === Types.Messages.SKIPPING_STONE) return relaySkippingStone(self, message[1], message[2]);
         if (action === Types.Messages.MIDWAY) return relayMidway(self, message[1], message[2], message[3], message[4]);
         if (action === Types.Messages.PINBALL_CUE) return relayPinballCue(self, message[1], message[2], message[3]);
         if (action === Types.Messages.TURTLE_SURF) return TurtleSurfer.command(self, message[1], platformClient);
@@ -995,7 +997,9 @@ module.exports = Player = Character.extend({
             const release = require('./hotreload').current?.()?.manifest;
             const builtAt = release?.builtAt || process.env.GAME_BUILD_DATE;
             // Optional trailing metadata keeps existing clients compatible.
-            if (builtAt) message = [...message, {builtAt, revision: release?.revision}];
+            const meta = builtAt ? {builtAt, revision: release?.revision} : {};
+            if (this.server?.map?.waterSurfaces) meta.skippingStone = true;
+            if (Object.keys(meta).length) message = [...message, meta];
             if (this.avatarAppearance) message = [...message.slice(0, 8), message[8] || null, this.avatarAppearance];
         }
         this.connection.send(message);

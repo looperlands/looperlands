@@ -4,7 +4,7 @@ function fixture() {
     const sockets=[];
     const addError=jest.fn();
     vm.runInNewContext(fs.readFileSync(require.resolve('./gameclient'),'utf8'), {
-        Class:{extend:value => value}, Types:{Messages:{}}, console,
+        Class:{extend:value => value}, Types:{Messages:{SKIPPING_STONE:86}}, console,
         $:() => ({addClass:addError}),
         define:(_dependencies,factory) => {methods=factory();},
         io:() => {
@@ -103,4 +103,15 @@ test('replacing an existing connection ignores its queued handshake and disconne
     expect(client.receiveMessage).not.toHaveBeenCalled();
     expect(client.disconnected_callback).not.toHaveBeenCalled();
     expect(addError).not.toHaveBeenCalled();
+});
+
+test('stone throws are shared only after a compatible server advertises support', () => {
+    const {client} = fixture();
+    client.sendMessage = jest.fn();
+    client.receiveWelcome([1, 42, 'Player', 16, 210, 41, '', 1000]);
+    client.sendSkippingStone(50, 60);
+    expect(client.sendMessage).not.toHaveBeenCalled();
+    client.receiveWelcome([1, 42, 'Player', 16, 210, 41, '', 1000, {skippingStone: true}]);
+    client.sendSkippingStone(50, 60);
+    expect(client.sendMessage).toHaveBeenCalledWith([86, 50, 60]);
 });

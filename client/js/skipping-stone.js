@@ -52,6 +52,7 @@
         constructor(game) {
             this.game = game;
             this.direction = 1;
+            this.remote = new Map();
         }
 
         cancel() {
@@ -67,8 +68,30 @@
             if (!arcs?.length) return false;
             this.direction = this.direction === 1 ? 5 : 1;
             this.arcs = arcs;
+            this.game.client?.sendSkippingStone?.(arcs[0].endX, arcs[0].endY);
             this.nextThrow = currentTime + 12000;
             return true;
+        }
+
+        receive(id, scene, x, y, targetX, targetY) {
+            const {map, player} = this.game;
+            if (id === player?.id || !player || this.game.scriptedSequence?.cameraActive ||
+                String(map?.getCurrentScene?.(player)?.id) !== String(scene)) return;
+            const arcs = skip(map.waterSurfaces, x, y, targetX, targetY, Date.now());
+            if (!arcs?.length) return;
+            if (!this.remote.has(id) && this.remote.size >= 24) this.remote.delete(this.remote.keys().next().value);
+            this.remote.set(id, {map, session: this.game.sessionId, scene: String(scene), arcs});
+        }
+
+        forScene(scene) {
+            const {map, sessionId, currentTime} = this.game;
+            const throws = this.arcs ? [['local', this.arcs]] : [];
+            for (const [id, entry] of this.remote) {
+                if (entry.map !== map || entry.session !== sessionId || entry.scene !== String(scene) ||
+                    currentTime >= entry.arcs.at(-1).end + 950) this.remote.delete(id);
+                else throws.push([id, entry.arcs]);
+            }
+            return throws;
         }
 
         update(now) {
