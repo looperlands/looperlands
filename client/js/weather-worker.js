@@ -21,13 +21,14 @@
         }
         return sequence[sequence.length - 1];
     }
+    const weightedPeriodSeconds = 5 * 60;
     function sample(config, milliseconds, daylight = 1) {
         const result = {...effects, clearSky: 0, wind: config?.wind || 0, darkness: 0};
         if (!config) return result;
         let phases = [{type: config.type, intensity: config.intensity, weight: 1}];
         if (config.mode === 'weighted' && config.sequence?.length) {
-            const seconds = milliseconds / 1000, slot = Math.floor(seconds / 60);
-            const blend = smooth(mod(seconds, 60) / config.transition);
+            const seconds = milliseconds / 1000, slot = Math.floor(seconds / weightedPeriodSeconds);
+            const blend = smooth(mod(seconds, weightedPeriodSeconds) / config.transition);
             const total = config.sequence.reduce((sum, phase) => sum + phase.duration, 0);
             const strength = .45 + .55 * noise(seconds / 12, 0, 781);
             phases = [slot - 1, slot].map((index, i) => {
