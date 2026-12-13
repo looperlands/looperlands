@@ -1,4 +1,8 @@
 define(function () {
+    const printLifetime = 4500;
+    // Bound the frame sent to the worker even in a crowded scene.
+    const maxSteps = 96;
+
     function surfaceFor(name) {
         if (/beach|desert/i.test(name || '')) return 'sand';
         if (/forest/i.test(name || '')) return 'grass';
@@ -9,12 +13,52 @@ define(function () {
         constructor(game) { this.game = game; this.clear(); }
         clear() {
             this.steps = [];
-            this.previous = null;
-            this.distance = 0;
-            this.lastStep = 0;
+            this.strides = new WeakMap();
+            this.movedPlayers = new Set();
             this.mapId = this.game.mapId;
             this.sessionId = this.game.sessionId;
             this.game.renderer?.setExtensionData('footsteps', null);
+        }
+        onRemoteMove(player) {
+            // A transition may report more than one position in a single tick.
+            if (this.game.snowCover?.cells.size && player.isVisible() && this.game.camera.isVisible(player)) {
+                this.movedPlayers.add(player);
+            }
+        }
+        observe(actor, time, marks) {
+            const stride = this.strides.get(actor);
+            const dx = stride ? actor.x - stride.x : 0, dy = stride ? actor.y - stride.y : 0;
+            const delta = Math.hypot(dx, dy);
+            if (!stride || time - stride.time > 250 || delta > 24) {
+                this.strides.set(actor, {x: actor.x, y: actor.y, time, distance: 0, lastStep: 0, side: 1});
+                return;
+            }
+            stride.x = actor.x;
+            stride.y = actor.y;
+            stride.time = time;
+            const motion = this.game.worldFx?.motion?.get(actor);
+            stride.distance = !motion && actor.isMoving() ? stride.distance + delta : 0;
+            if ((!motion?.landed && stride.distance < 12) || time - stride.lastStep < 90) return;
+            stride.distance %= 12;
+            stride.lastStep = time;
+            stride.side *= -1;
+
+            const x = actor.x + 8, y = actor.y + 14;
+            const local = actor === this.game.player;
+            const water = this.game.map?.waterSurfaces?.sample(x, y + 1);
+            const surface = water ? 'water' : surfaceFor(actor.getScene()?.name);
+            if (local) this.game.audioManager?.playFootstep(surface);
+            if (!marks || water || actor.surfPose || actor.isVisible?.() === false) return;
+            if (this.game.isSnowCovered?.(Math.floor(x / 16), Math.floor(y / 16))) {
+                // A glide carries the last planted stance without another footfall.
+                if (!delta || (actor.path && actor.path === actor.glidePath)) return;
+                const side = stride.side * 2 / delta;
+                this.steps.push({startedAt: time, lifetime: printLifetime, sceneId: this.game.snowCover.sceneId,
+                    mark: {x: Math.round(x - dy * side), y: Math.round(y - 1 + dx * side),
+                        dx: Math.sign(dx), dy: Math.sign(dy), surface: 'snow'}});
+            } else if (local && surface !== 'stone') {
+                this.steps.push({startedAt: time, lifetime: surface === 'sand' ? 650 : 380, mark: {x, y, surface}});
+            }
         }
         getFrame(time) {
             if (this.mapId !== this.game.mapId || this.sessionId !== this.game.sessionId) this.clear();
@@ -24,29 +68,19 @@ define(function () {
                 this.clear();
                 return [];
             }
-            const reduced = this.game.app.settings.getReducedMotion();
-            const effects = this.game.app.settings.getCombatEffectsEnabled();
-            if (reduced || !effects) this.steps = [];
-            const previous = this.previous;
-            this.previous = {x: player.x, y: player.y, time};
-            const delta = previous ? Math.hypot(player.x - previous.x, player.y - previous.y) : 0;
-            const motion = this.game.worldFx?.motion?.get(player);
-            const continuous = previous && delta <= 24 && time - previous.time <= 250;
-            this.distance = continuous && !motion && player.isMoving() ? this.distance + delta : 0;
-            if (continuous && (motion?.landed || this.distance >= 12) && time - this.lastStep >= 90) {
-                this.distance %= 12;
-                this.lastStep = time;
-                const surface = this.game.map?.waterSurfaces?.sample(player.x + 8, player.y + 15) ? 'water' : surfaceFor(player.getScene()?.name);
-                this.game.audioManager?.playFootstep(surface);
-                if (!reduced && effects && surface !== 'stone' && surface !== 'water') {
-                    this.steps.push({x: player.x + 8, y: player.y + 14, startedAt: time,
-                        surface, lifetime: surface === 'sand' ? 650 : 380});
-                    if (this.steps.length > 24) this.steps.shift();
-                }
+            const settings = this.game.app.settings;
+            const marks = !settings.getReducedMotion() && settings.getCombatEffectsEnabled();
+            if (!marks) this.steps = [];
+            this.observe(player, time, marks);
+            if (marks) for (const actor of this.movedPlayers) {
+                if (!actor.isDead && !actor.isDying) this.observe(actor, time, true);
             }
-            this.steps = this.steps.filter(step => time - step.startedAt < step.lifetime);
-            return this.steps.map(step => ({x: step.x, y: step.y, surface: step.surface,
-                progress: Math.max(0, (time - step.startedAt) / step.lifetime)}));
+            this.movedPlayers.clear();
+            this.steps = this.steps.filter(step => time - step.startedAt < step.lifetime &&
+                (step.mark.surface !== 'snow' || step.sceneId === this.game.snowCover?.sceneId));
+            if (this.steps.length > maxSteps) this.steps.splice(0, this.steps.length - maxSteps);
+            return this.steps.map(({startedAt, lifetime, mark}) =>
+                Object.assign({progress: Math.max(0, (time - startedAt) / lifetime)}, mark));
         }
         render(renderer, time) {
             if (this.renderer !== renderer) {

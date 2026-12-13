@@ -8312,6 +8312,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                                         });
 
                                         entity.onHasMoved(function (entity) {
+                                            if (entity instanceof Player) self.footstepFeedback?.onRemoteMove(entity);
                                             self.assignBubbleTo(entity); // Make chat bubbles follow moving entities
                                         });
 
