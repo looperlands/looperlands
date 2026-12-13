@@ -3,6 +3,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
     var App = Class.extend({
         init: function () {
             this.growth = GrowthAnalytics;
+            this.takenDialogueChoices = new Set();
 
             const urlParams = new URLSearchParams(window.location.search);
             const sessionId = urlParams.get('sessionId');
@@ -465,6 +466,10 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             newQuestPopup.removeClass("hidden");
         },
 
+        dialogueChoiceKey(npcId, dialogue, option) {
+            return JSON.stringify([this.game.mapId, npcId, dialogue.text, option.goto, option.text]);
+        },
+
         showChoicesPopup(npcId, dialogue) {
             let self = this;
             let playerChoicePopup = $('#dialogue-popup');
@@ -527,9 +532,15 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
 
                 let choice = $('<button type="button" class="choice" disabled></button>').html(option.text);
                 DialogueText.presentInstant(choice[0]);
+                const key = this.dialogueChoiceKey(npcId, dialogue, option);
+                if (dialogue.options.length > 1 && this.takenDialogueChoices.has(key)) {
+                    choice.prepend('<span class="choice-taken" role="img" aria-label="Previously chosen" title="Previously chosen"></span>');
+                }
                 choice.click((e) => {
                     this.closeChoicesPopup();
-                    this.game.makeChoice(npcId, option.goto);
+                    this.game.makeChoice(npcId, option.goto, () => {
+                        if (dialogue.options.length > 1) this.takenDialogueChoices.add(key);
+                    });
 
                     setTimeout(self.initResourcesDisplay.bind(self), 1000);
                     setTimeout(self.initResourcesDisplay.bind(self), 10000);
