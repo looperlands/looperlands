@@ -28,3 +28,16 @@ test('holding Enter after reveal does not confirm a choice', () => {
     methods.handleChoiceKeyboardInput.call(app, event);
     expect(event.preventDefault).toHaveBeenCalledTimes(1);
 });
+
+test('reordered replies retain their history only for the same map, NPC and question', () => {
+    const app = {game: {mapId: 'main'}};
+    const reply = {text: 'Tell me more', goto: 'story'};
+    const key = (npc, text, option = reply) => methods.dialogueChoiceKey.call(app, npc, {text}, option);
+    const taken = key(7, ['Hello', 'What now?']);
+    expect(key(7, ['Hello', 'What now?'], {...reply})).toBe(taken);
+    expect(key(8, ['Hello', 'What now?'])).not.toBe(taken);
+    expect(key(7, 'Another question')).not.toBe(taken);
+    expect(key(7, ['Hello', 'What now?'], {...reply, goto: 'other'})).not.toBe(taken);
+    app.game.mapId = 'forest';
+    expect(key(7, ['Hello', 'What now?'])).not.toBe(taken);
+});

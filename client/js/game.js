@@ -10978,7 +10978,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.player_choice_callback = callback;
             },
 
-            makeChoice: function (npcId, choice) {
+            makeChoice: function (npcId, choice, onAccepted) {
                 const self = this, player = this.player, map = this.map, sessionId = this.sessionId;
                 let npc = self.getEntityById(npcId);
                 if (!npc) return;
@@ -10989,6 +10989,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 let url = '/session/' + self.sessionId + '/npc/' + npc.kind + '/dialogue/' + choice + '?entityId=' + npc.id;
                 axios.get(url).then(function (response) {
                     if (!isCurrent()) return;
+                    onAccepted?.();
                     setTimeout(() => {
                         if (!isCurrent()) return;
                         self.makeNpcTalk(npc);

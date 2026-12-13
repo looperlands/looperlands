@@ -543,6 +543,21 @@ test.each(['ownership', 'trigger'])('a remote player gate response cannot move a
     expect(sandbox.console.error).not.toHaveBeenCalled();
 });
 
+test('only a successful choice in the current conversation records history', async () => {
+    const state = setup(), {game, http} = state, npc = npcFixture(state);
+    const record = jest.fn();
+    http.get.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({});
+    game.makeChoice(npc.id, 'yes', record);
+    await flush();
+    expect(record).not.toHaveBeenCalled();
+    game.makeChoice(npc.id, 'yes', record);
+    await flush();
+    expect(record).toHaveBeenCalledTimes(1);
+    game.makeChoice(npc.id, 'yes', record);
+    leaveSource(state);
+    await flush();
+    expect(record).toHaveBeenCalledTimes(1);
+});
 
 test('world clicks stop at the input boundary while a postcard is open', () => {
     const {game} = setup();
