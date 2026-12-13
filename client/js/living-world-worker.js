@@ -388,7 +388,7 @@
             ctx.rect(x * 16, y * 16, width * 16, height * 16);
             ctx.clip();
         }
-        if (state.splashes && view.rain && !view.reducedMotion) {
+        if (state.splashes && view.rain && !view.rainSurface && !view.reducedMotion) {
             scatter(view, ctx, 25, (x, y, s) => {
                 const age = (t * 1.65 + s % 73 / 73) % 1;
                 if (age > .24 || s % 101 > view.rain * 100) return;

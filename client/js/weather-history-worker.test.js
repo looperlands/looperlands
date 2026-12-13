@@ -89,3 +89,11 @@ test('rain washes away snow faster, and freezing conditions cover pools', () => 
     expect(ground(45000, fixed('rain'))).toEqual({snow: 0, wet: 1});
     expect(ground(55000, fixed('snow')).wet).toBe(0);
 });
+
+test('weighted rain restores wet ground on arrival and respects the shared clock', () => {
+    const forecast = {...cycle, mode: 'weighted', sequence: [cycle.sequence[0]]};
+    const ground = conditions();
+    ground(0, forecast);
+    expect(ground(60000, forecast).wet).toBe(1);
+    expect(conditions()(60000, forecast)).toEqual(ground(60000, forecast));
+});

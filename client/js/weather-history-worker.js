@@ -17,7 +17,7 @@
             lastTime = lastSecond = undefined;
             lastMap = mapId;
         }
-        if (config.mode === 'cycle') {
+        if (config.mode === 'cycle' || config.mode === 'weighted') {
             // Recover recent weather on first arrival or a clock scrub. During
             // normal play only new seconds are integrated, even across rooms.
             const second = Math.floor(clock / 1000);

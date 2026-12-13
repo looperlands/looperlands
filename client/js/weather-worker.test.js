@@ -243,3 +243,100 @@ test('snow falls as flakes, follows scene clipping and respects reduced motion',
     Weather.draw(ctx, state, {...view, reducedMotion: true}, 1200);
     expect(ctx.fillRect).not.toHaveBeenCalled();
 });
+
+test('weighted forecasts use relative durations, independent of sample order and map restrictions', () => {
+    const forecast = E.weather({...config, mode: 'weighted', sequence: [
+        {type: 'rain', intensity: 1, duration: 30}, {type: 'clear', intensity: 0, duration: 90}
+    ]});
+    const epoch = 1794960000000;
+    const at = i => Weather.sample(forecast, epoch + 60000 * i + 10000);
+    const first = at(0);
+    let rain = 0;
+    for (let i = 0; i < 5000; i++) if (at(i).rain) rain++;
+    expect(rain / 5000).toBeGreaterThan(.23);
+    expect(rain / 5000).toBeLessThan(.27);
+    expect(at(0)).toEqual(first);
+    expect(E.forecastForMap(forecast, 'oa').sequence.every(p => p.type === 'clear')).toBe(true);
+    for (let i = 0; i < 30; i++) {
+        const boundary = epoch + i * 60000;
+        expect(Weather.sample(forecast, boundary - 1).rain).toBeCloseTo(Weather.sample(forecast, boundary).rain, 3);
+    }
+});
+
+test('gusts reverse smoothly and integrated drift follows wind at server timestamps', () => {
+    const forecast = {...config, mode: 'weighted', sequence: [config.sequence[0]]};
+    const states = Array.from({length: 150}, (_, i) => Weather.sample(forecast, 1794960000000 + i * 1000));
+    expect(states.some(s => s.wind < 0)).toBe(true);
+    expect(states.some(s => s.wind > 0)).toBe(true);
+    expect(states.every(s => Math.abs(s.wind) <= 1 && s.rain >= .45 && s.rain <= 1)).toBe(true);
+    expect(new Set(states.map(s => s.rain)).size).toBeGreaterThan(100);
+    const next = Weather.sample(forecast, 1794960000010);
+    expect((next.windTravel - states[0].windTravel) * 100).toBeCloseTo(states[0].wind, 2);
+});
+
+test.each(E.types)('weighted %s follows shared gusts and its authored intensity ceiling', type => {
+    const forecast = E.weather({...config, mode: 'weighted', wind: 0,
+        sequence: [{type, intensity: .8, duration: 60}]});
+    const right = Weather.sample(forecast, 0), left = Weather.sample(forecast, 60000);
+    expect(right.wind).toBeGreaterThan(0);
+    expect(left.wind).toBeLessThan(0);
+    if (type === 'clear') {
+        expect(right.clearSky).toBe(1);
+        expect(left.clearSky).toBe(1);
+    } else {
+        expect(right[type]).not.toBe(left[type]);
+        for (const state of [right, left]) {
+            expect(state[type]).toBeGreaterThanOrEqual(.36);
+            expect(state[type]).toBeLessThanOrEqual(.8);
+        }
+    }
+});
+
+test('weighted wind carries cloud and mist banks and shifts snow without resetting it', () => {
+    const foreground = jest.fn();
+    jest.isolateModules(() => {
+        jest.doMock('./parallax-renderer-worker', () => () => ({foreground}));
+        const weather = require('./weather-worker');
+        const view = {cameraX: 0, cameraY: 0, scale: 1};
+        for (const type of ['cloudy', 'fog', 'snow', 'blizzard']) {
+            const forecast = {...config, mode: 'weighted', sequence: [{type, intensity: 1, duration: 60}]};
+            const state = weather.sample(forecast, 1794960000000);
+            const draw = windTravel => {
+                foreground.mockClear();
+                const ctx = context();
+                weather.draw(ctx, {...state, windTravel}, view, 1794960000000);
+                return {layers: foreground.mock.calls[0]?.[1].scenes[0].layers,
+                    flakes: ctx.fillRect.mock.calls.filter(call => call[2] === 1)};
+            };
+            const start = draw(.1), shifted = draw(.2);
+            if (type !== 'snow') expect(shifted.layers[0].offsetX).toBeGreaterThan(start.layers[0].offsetX);
+            if (type === 'snow' || type === 'blizzard') {
+                expect(shifted.flakes[0][0]).toBe(start.flakes[0][0] + 1);
+                expect(shifted.flakes[0][1]).toBe(start.flakes[0][1]);
+            }
+        }
+    });
+    jest.dontMock('./parallax-renderer-worker');
+});
+
+test('rain lands on exposed tops, skips vertical faces and respects reduced motion', () => {
+    const field = {x: 0, y: 0, width: 720, face: new Uint8Array(720 * 500)};
+    const view = {scale: 1, cameraX: 120, cameraY: 100, rainSurface: field};
+    const draw = (options = {}) => {
+        const ctx = context();
+        ctx.canvas = {width: 320, height: 180};
+        Weather.draw(ctx, {rain: 1, wind: 0}, {...view, ...options}, 1794960000000);
+        return ctx;
+    };
+    field.face.fill(60);
+    const roof = draw();
+    expect(roof.fillRect).toHaveBeenCalled();
+    expect(roof.lineTo).toHaveBeenCalled();
+    expect(draw({reducedMotion: true}).fillRect).not.toHaveBeenCalled();
+    for (let y = 0; y < 500; y++) field.face.fill(160 - (y % 150), y * 720, (y + 1) * 720);
+    const wall = draw();
+    for (const [, y, width] of wall.fillRect.mock.calls) {
+        if (width === 3) expect((y + view.cameraY) % 150).toBeLessThan(3);
+    }
+    expect(wall.fillRect.mock.calls.length).toBeLessThan(roof.fillRect.mock.calls.length);
+});

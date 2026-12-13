@@ -1362,7 +1362,7 @@
   ],
   "sequences": [],
   "weather": {
-    "mode": "cycle",
+    "mode": "weighted",
     "type": "sunrays",
     "intensity": 0.4,
     "wind": 0.15,

@@ -11,11 +11,35 @@
     const mod = (value, divisor) => ((value % divisor) + divisor) % divisor;
     const clamp = value => Math.max(0, Math.min(1, value));
     const smooth = value => {value = clamp(value); return value * value * (3 - 2 * value);};
+    // Random access keeps late arrivals, clock scrubbing and ground history in sync.
+    // Reuse cycle durations as weights to preserve the long-run mix when switching modes.
+    function pick(sequence, slot, total) {
+        let ticket = hash(slot, 0, 713) * total;
+        for (const phase of sequence) {
+            ticket -= phase.duration;
+            if (ticket < 0) return phase;
+        }
+        return sequence[sequence.length - 1];
+    }
     function sample(config, milliseconds, daylight = 1) {
         const result = {...effects, clearSky: 0, wind: config?.wind || 0, darkness: 0};
         if (!config) return result;
         let phases = [{type: config.type, intensity: config.intensity, weight: 1}];
-        if (config.mode === 'cycle' && config.sequence?.length) {
+        if (config.mode === 'weighted' && config.sequence?.length) {
+            const seconds = milliseconds / 1000, slot = Math.floor(seconds / 60);
+            const blend = smooth(mod(seconds, 60) / config.transition);
+            const total = config.sequence.reduce((sum, phase) => sum + phase.duration, 0);
+            const strength = .45 + .55 * noise(seconds / 12, 0, 781);
+            phases = [slot - 1, slot].map((index, i) => {
+                const phase = pick(config.sequence, index, total);
+                return {type: phase.type, intensity: phase.intensity * strength, weight: i ? blend : 1 - blend};
+            });
+            // Integrate the two gust waves analytically. Multiplying instantaneous
+            // wind by epoch time would teleport every particle on each frame.
+            const bias = result.wind, range = 1 - Math.abs(bias);
+            result.wind += range * (.75 * Math.cos(seconds / 19) + .25 * Math.cos(seconds / 3));
+            result.windTravel = bias * seconds + range * (.75 * 19 * Math.sin(seconds / 19) + .25 * 3 * Math.sin(seconds / 3));
+        } else if (config.mode === 'cycle' && config.sequence?.length) {
             const sequence = config.sequence, total = sequence.reduce((sum, phase) => sum + phase.duration, 0);
             let seconds = mod(milliseconds / 1000, total), index = 0;
             while (index < sequence.length - 1 && seconds >= sequence[index].duration) seconds -= sequence[index++].duration;
@@ -65,7 +89,7 @@
         const strength = Math.round(255 * clamp(daylight) * density);
         if (!strength || !viewport.width || !viewport.height) return null;
         const seconds = reducedMotion ? 0 : milliseconds / 1000;
-        const driftX = seconds * (6 + 9 * (weather.wind || 0)), driftY = seconds * 1.8;
+        const driftX = reducedMotion ? 0 : seconds * 6 + 9 * (weather.windTravel ?? seconds * (weather.wind || 0)), driftY = seconds * 1.8;
         // The samples travel with the clouds. Between cell crossings the exact
         // same small bitmap slides; cameras sampling a shared world point agree.
         const col = Math.floor((viewport.x - driftX) / cloudStep) - 1;
@@ -162,7 +186,13 @@
         }
         ctx.restore();
     }
-    function drawLayers(ctx, view, layers) {
+    function drawLayers(ctx, view, layers, travel) {
+        if (travel !== undefined && !view.reducedMotion) {
+            for (const layer of layers) {
+                layer.offsetX = (layer.offsetX || 0) + mod(travel * layer.windScale, layer.width);
+                layer.driftX = layer.baseDrift || 0;
+            }
+        }
         parallax ||= createParallax();
         // A shared world origin keeps banks aligned across outdoor scene boundaries.
         // The enclosing weather pass already clips to the active scene.
@@ -188,8 +218,8 @@
                 {width:512,height:384,factorX:.82,factorY:.88,opacity:.12,driftX:.55,driftY:.12},
                 {width:384,height:320,factorX:1.28,factorY:1.2,opacity:.38,driftX:1.1,driftY:.22,offsetX:96,offsetY:64}
             ].map(layer=>({...layer,image:'/img/parallax/clouds.png',plane:'foreground',nightOpacity:1,
-                opacity:layer.opacity*weather.cloudy*haze,driftX:layer.driftX+wind*2}));
-            drawLayers(ctx, view, layers);
+                opacity:layer.opacity*weather.cloudy*haze,baseDrift:layer.driftX,windScale:2,driftX:layer.driftX+wind*2}));
+            drawLayers(ctx, view, layers, weather.windTravel);
         }
         if (weather.fog > .001 || weather.blizzard > .001) {
             const mist = (weather.fog || 0) + (weather.blizzard || 0) * .75;
@@ -199,10 +229,10 @@
             const wind = weather.wind || 0;
             drawLayers(ctx, view, [
                 {...bank, width: 448, height: 304, factorX: .92, factorY: .92, opacity: mist * .6,
-                    driftX: wind * 12, driftY: .55},
+                    windScale: 12, driftX: wind * 12, driftY: .55},
                 {...bank, width: 352, height: 176, factorX: 1.12, factorY: 1.12, opacity: mist * .49,
-                    driftX: wind * 24, driftY: -.3, offsetX: 129, offsetY: 53}
-            ]);
+                    windScale: 24, driftX: wind * 24, driftY: -.3, offsetX: 129, offsetY: 53}
+            ], weather.windTravel);
         }
         if (weather.sunrays > .001) sunbeams(ctx, view, time, weather.sunrays);
         if (weather.storm > .001) {
@@ -212,8 +242,17 @@
         // Crossfade fixed-speed fields. Scaling velocity by a changing intensity
         // would jump particles across the map at server-epoch timestamps.
         if (weather.rain > .001 && !view.reducedMotion) {
-            drawRain(ctx, view, time, weather.rain, weather.wind * 65, 150);
-            if (weather.storm > .001) drawRain(ctx, view, time, weather.storm, drivingWind(weather.wind), 235);
+            if (view.rainSurface) {
+                surfaceRain(ctx, view, time, weather);
+            } else {
+                const travel = weather.windTravel ?? time * weather.wind;
+                drawRain(ctx, view, time, weather.rain, weather.wind * 42, 110, travel * 42, 3, 0);
+                drawRain(ctx, view, time, weather.rain, weather.wind * 65, 165, travel * 65, 3, 3);
+                if (weather.storm > .001) {
+                    const speed = weather.windTravel === undefined ? drivingWind(weather.wind) : weather.wind * 180;
+                    drawRain(ctx, view, time, weather.storm, speed, 235, weather.windTravel === undefined ? time * speed : travel * 180, 6, 6);
+                }
+            }
         }
         if (weather.snow > .001 && !view.reducedMotion) drawSnow(ctx, weather, view, time, scale, width, height);
         ctx.restore();
@@ -221,19 +260,69 @@
 
     const drivingWind = wind => (wind < 0 ? -1 : 1) * (90 + Math.abs(wind) * 90);
 
-    function drawRain(ctx, view, time, intensity, velocityX, velocityY) {
+    // Anchor a short flight to its landing pixel. The same world cell and
+    // impact time drive both the falling streak and its crown of droplets.
+    function surfaceRain(ctx, view, time, weather) {
+        const {face, width: stride, x: left, y: top} = view.rainSurface;
+        const {cameraX, cameraY, scale = 1} = view;
+        const width = ctx.canvas.width / scale, height = ctx.canvas.height / scale;
+        const reach = weather.storm > .001 ? 100 : 44;
+        const cell = Math.max(14, Math.ceil(Math.sqrt((width + 2 * reach) * (height + 120) / 550)));
+        const firstX = Math.floor((cameraX - reach) / cell), lastX = Math.floor((cameraX + width + reach) / cell);
+        const firstY = Math.floor((cameraY - 5) / cell), lastY = Math.floor((cameraY + height + 120) / cell);
+        const period = .78, flight = .55;
+        ctx.lineWidth = Math.max(1, scale * .5);
+        for (let layer = 0; layer < (weather.storm > .001 ? 2 : 1); layer++) {
+            const intensity = layer ? weather.storm : weather.rain;
+            const speed = layer ? 215 : 155, wind = weather.wind * (layer ? 160 : 65);
+            ctx.strokeStyle = layer ? 'rgba(204,230,255,.55)' : 'rgba(186,221,248,.42)';
+            ctx.beginPath();
+            for (let row = firstY; row <= lastY; row++) for (let col = firstX; col <= lastX; col++) {
+                const phase = time / period + hash(col, row, 413 + layer);
+                const seed = Math.floor(phase) * 8 + layer * 4;
+                if (hash(col, row, seed) > intensity) continue;
+                const x = col * cell + Math.floor(hash(col, row, seed + 1) * cell);
+                const y = row * cell + Math.floor(hash(col, row, seed + 2) * cell);
+                const at = (y - top) * stride + x - left, z = face[at] || 0;
+                // On vertical walls screen Y + elevation is constant. Only
+                // exposed rims, slopes, flat tops and open ground catch rain.
+                if (z && face[at - 3 * stride] >= z + 3) continue;
+                const age = (phase - Math.floor(phase)) * period - flight;
+                const px = x - cameraX, py = y - cameraY;
+                if (age < 0) {
+                    const vx = px + wind * age, vy = py + speed * age;
+                    const head = (Math.floor(y + speed * age) - top) * stride + Math.floor(x + wind * age) - left;
+                    if (face[head] > z - speed * age) continue;
+                    const length = Math.min(flight + age, .035 + hash(col, row, seed + 3) * .035);
+                    ctx.moveTo((vx - wind * length) * scale, (vy - speed * length) * scale);
+                    ctx.lineTo(vx * scale, vy * scale);
+                } else if (age < .18) {
+                    const t = age / .18, spread = Math.round(1 + t * 4);
+                    const lift = Math.round(4 * t * (1 - t) * (z ? 4 : 2));
+                    const cx = Math.round(px), cy = Math.round(py);
+                    ctx.fillStyle = 'rgba(208,239,255,' + ((z ? .94 : .62) * (1 - t)) + ')';
+                    if (t < .45) ctx.fillRect((cx - 1) * scale, cy * scale, 3 * scale, scale);
+                    ctx.fillRect((cx - spread) * scale, (cy - lift) * scale, scale, scale);
+                    ctx.fillRect((cx + spread) * scale, (cy - lift) * scale, scale, scale);
+                }
+            }
+            ctx.stroke();
+        }
+    }
+
+    function drawRain(ctx, view, time, intensity, velocityX, velocityY, shiftX, count, seed) {
         const scale = view.scale || 1;
         const width = ctx.canvas.width / scale + 40, height = ctx.canvas.height / scale + 40;
         // Spread the same drop budget over wide views instead of cutting off the bottom.
         const cell = Math.max(64, Math.ceil(Math.sqrt(width * height / 70)));
-        const shiftX = time * velocityX, shiftY = time * velocityY;
+        const shiftY = time * velocityY;
         const startX = Math.floor((view.cameraX - shiftX - 20) / cell), startY = Math.floor((view.cameraY - shiftY - 20) / cell);
         const columns = Math.ceil(width / cell), rows = Math.ceil(height / cell);
-        ctx.strokeStyle = 'rgba(183,211,232,' + (.16 + intensity * .28) + ')'; ctx.lineWidth = Math.max(1, scale * .5);
+        ctx.strokeStyle = 'rgba(183,211,232,' + ((seed ? .16 : .07) + intensity * (seed ? .28 : .16)) + ')'; ctx.lineWidth = Math.max(1, scale * .5);
         ctx.beginPath(); let drawn = 0;
         for (let row = startY; row <= startY + rows; row++) for (let col = startX; col <= startX + columns; col++) {
-            for (let n = 0; n < 6; n++) {
-                if (hash(col, row, n + 1) > intensity || drawn++ >= 600) continue;
+            for (let n = seed; n < seed + count; n++) {
+                if (hash(col, row, n + 1) > intensity || drawn++ >= count * 100) continue;
                 const x = col * cell + hash(col, row, n + 17) * cell + shiftX - view.cameraX;
                 const y = row * cell + hash(col, row, n + 37) * cell + shiftY - view.cameraY;
                 const streak = (5 + hash(col, row, n + 57) * 7) / 150;
@@ -251,7 +340,8 @@
             const columns = Math.ceil((width + 2 * margin) / cell);
             const rows = Math.ceil((height + 2 * margin) / cell);
             const seed = 91 + layer * 23;
-            const shiftX = time * (gust ? drivingWind(weather.wind) : weather.wind * (10 + layer * 8));
+            const shiftX = weather.windTravel !== undefined ? weather.windTravel * (gust ? 180 : 10 + layer * 8)
+                : time * (gust ? drivingWind(weather.wind) : weather.wind * (10 + layer * 8));
             const shiftY = time * (gust ? 56 : 12 + layer * 12);
             const startX = Math.floor((view.cameraX - shiftX - margin) / cell);
             const startY = Math.floor((view.cameraY - shiftY - margin) / cell);
