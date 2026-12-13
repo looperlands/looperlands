@@ -28,9 +28,11 @@
     }
 
     // One seamless, foreshortened Voronoi light net. Animate the sampling bands,
-    // never run the cell search or read pixels back during a frame.
+    // never run the cell search or read pixels back during a frame. Keep the
+    // pattern CPU-readable so a software destination doesn't pull it from the
+    // GPU again for every two-pixel strip.
     function lightNet(ctx) {
-        const canvas = new OffscreenCanvas(192, 96), ink = canvas.getContext('2d');
+        const canvas = new OffscreenCanvas(192, 96), ink = canvas.getContext('2d', {willReadFrequently: true});
         const image = ink.createImageData(192, 96);
         for (let y = 0; y < 96; y++) for (let x = 0; x < 192; x++) {
             const u = x / 24 + .12 * sin(y * Math.PI / 12), v = y / 12 + .13 * cos(x * Math.PI / 16);
@@ -155,6 +157,32 @@
     }
 
     class Ocean {
+        // The depth colours depend only on the coastline. Keep a little extra
+        // around the camera so running doesn't rebuild the gradients every frame.
+        depthFor(surface, left, top, right, bottom) {
+            const cached = this.depth;
+            if (cached?.surface === surface && left >= cached.x && top >= cached.y &&
+                right <= cached.x + cached.canvas.width && bottom <= cached.y + cached.canvas.height) return cached;
+
+            const {box, banks} = surface;
+            const padding = 8 * tile;
+            const x = Math.max(box.x, left - padding), y = Math.max(box.y, top - padding);
+            const endX = Math.min(box.x + box.w, right + padding), endY = Math.min(box.y + box.h, bottom + padding);
+            const canvas = new OffscreenCanvas(endX - x, endY - y);
+            const ink = canvas.getContext('2d', {willReadFrequently: true});
+            ink.translate(-x, -y);
+            ink.fillStyle = '#235e98';
+            ink.fillRect(x, y, canvas.width, canvas.height);
+            // Where the coast turns a corner the nearest bank wins, in either order.
+            ink.globalCompositeOperation = 'lighten';
+            for (const bank of banks) {
+                if (bank.y + shelfRadius < y || bank.y - shelfRadius > endY ||
+                    bank.right + shelfRadius <= x || bank.left - shelfRadius >= endX) continue;
+                shelf(ink, bank);
+            }
+            this.depth = {surface, canvas, x, y};
+            return this.depth;
+        }
         // Extend just the paint mask. Foot sampling, contacts, and deck exclusions
         // continue to use the original tile geometry.
         withEdges(surface, path) {
@@ -185,18 +213,8 @@
             const t = waterTime(view);
             const banks = tide && (surface.banks ||= beaches(area));
             if (tide) {
-                ctx.fillStyle = '#235e98';
-                ctx.fillRect(left, top, right - left, bottom - top);
-                // At a step in the coast, the closer bank wins on either side
-                // of the corner, independent of the order of the tile runs.
-                ctx.save();
-                ctx.globalCompositeOperation = 'lighten';
-                for (const bank of banks) {
-                    if (bank.y + shelfRadius < top || bank.y - shelfRadius > bottom ||
-                        bank.right + shelfRadius <= left || bank.left - shelfRadius >= right) continue;
-                    shelf(ctx, bank);
-                }
-                ctx.restore();
+                const depth = this.depthFor(surface, left, top, right, bottom);
+                ctx.drawImage(depth.canvas, depth.x, depth.y);
             }
             if (options.fish !== false) {
                 ctx.globalAlpha = .8;

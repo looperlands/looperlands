@@ -56,13 +56,14 @@
 
     function visiblePath(surface, screen) {
         if (!surface.area.rows) return surface.path;
-        // Cache a little beyond the viewport so camera movement reuses the same coastline clip.
-        const block = 16 * tile;
-        const left = Math.floor(screen.x / block), top = Math.floor(screen.y / block);
-        const right = Math.ceil((screen.x + screen.w) / block), bottom = Math.ceil((screen.y + screen.h) / block);
+        // A map-wide ocean can have dry screens. Only include neighbouring
+        // tiles when sand and cliffs extend the artwork past the waterline.
+        const margin = surface.area.edges?.length ? 1 : 0;
+        const left = Math.floor(screen.x / tile) - margin, top = Math.floor(screen.y / tile) - margin;
+        const right = Math.ceil((screen.x + screen.w) / tile) + margin, bottom = Math.ceil((screen.y + screen.h) / tile) + margin;
         const cached = surface.clip;
         if (cached && cached.left === left && cached.top === top && cached.right === right && cached.bottom === bottom) return cached.path;
-        const path = oceanPath(surface.area, left * 16, top * 16, right * 16, bottom * 16);
+        const path = oceanPath(surface.area, left, top, right, bottom);
         surface.clip = {left, top, right, bottom, path};
         return path;
     }
@@ -103,7 +104,11 @@
         out.translate(0, h / 2);
         out.scale(1, -.5);
         out.drawImage(image, 0, 0);
-        return mirror;
+        // Scale on the original backend to preserve which pixel rows survive
+        // the flip. Copy once so software rendering can sample every band locally.
+        const bands = new OffscreenCanvas(w, h / 2);
+        bands.getContext('2d', {willReadFrequently: true}).drawImage(mirror, 0, 0);
+        return bands;
     }
 
     class Painter {
@@ -290,18 +295,23 @@
                 const ink = patch.getContext('2d');
                 ink.clearRect(0, 0, 80, 48);
                 ink.drawImage(ctx.canvas, cx - screen.x - 40, cy - screen.y - 24, 80, 48, 0, 0, 80, 48);
-                ctx.globalAlpha = 1 - p;
+                // Keep the distortion beside its source. Cross the world canvas
+                // boundary once per ring, even if the two canvases use different backends.
+                const ring = this.ring ||= new OffscreenCanvas(80, 48);
+                const ripple = ring.getContext('2d');
+                ripple.clearRect(0, 0, 80, 48);
+                ripple.globalAlpha = 1 - p;
                 for (let y = -Math.floor(r / 2); y <= r / 2; y++) {
                     const edge = Math.round(Math.sqrt(r * r - 4 * y * y));
                     const w = Math.min(r, 4 + Math.round(10 / (edge + 1)));
                     for (const side of [-1, 1]) {
                         const x = side * edge - Math.floor(w / 2);
-                        ctx.drawImage(patch, 40 + x - side * 2, 24 + y - Math.sign(y), w, 1, cx + x, cy + y, w, 1);
-                        ctx.fillStyle = y < 0 ? '#99fffb99' : '#13589080';
-                        ctx.fillRect(cx + edge * side, cy + y, 2, 1);
+                        ripple.drawImage(patch, 40 + x - side * 2, 24 + y - Math.sign(y), w, 1, 40 + x, 24 + y, w, 1);
+                        ripple.fillStyle = y < 0 ? '#99fffb99' : '#13589080';
+                        ripple.fillRect(40 + edge * side, 24 + y, 2, 1);
                     }
                 }
-                ctx.globalAlpha = 1;
+                ctx.drawImage(ring, cx - 40, cy - 24);
             }
         }
         drawScenery(ctx, box, screen, sheet, tick, flowing) {
@@ -327,7 +337,7 @@
             const depth = actor.immersion ?? 0;
             const opacity = actorOpacity(actor) * (.34 - .18 * depth);
             if (opacity === 0) return;
-            const canvas = this.actorMirror ||= new OffscreenCanvas(64, 84), ink = canvas.getContext('2d');
+            const canvas = this.actorMirror ||= new OffscreenCanvas(64, 84), ink = canvas.getContext('2d', {willReadFrequently: true});
             ink.clearRect(0, 0, 64, 84);
             ink.save();
             ink.imageSmoothingEnabled = false;

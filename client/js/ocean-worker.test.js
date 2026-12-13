@@ -40,3 +40,33 @@ test('the tide is anchored to the map at different resolutions and freezes with 
     expect(shoreline(1720, {scale: 3, cameraX: 754})).toEqual(shoreline(1720));
     expect(shoreline(5000, {reducedMotion: true})).toEqual(shoreline(0));
 });
+
+test('moving along a beach reuses the depth colours until the camera or coast changes', () => {
+    class Canvas {
+        constructor(width, height) { this.width = width; this.height = height; }
+        getContext() { return {translate() {}, fillRect() {}}; }
+    }
+    const root = {WaterSurfaces};
+    vm.runInNewContext(fs.readFileSync(require.resolve('./ocean-worker'), 'utf8'), {self: root, OffscreenCanvas: Canvas});
+    const sea = new root.Ocean();
+    const coast = {box: {x: 0, y: 0, w: 8000, h: 8000}, banks: []};
+    const view = {waterEffects: {fish: false, refraction: false}, parallaxTime: 0};
+    function frame(surface, x, width = 400) {
+        const ctx = {drawImage: jest.fn()};
+        sea.draw(ctx, surface, {x, y: 200, w: width, h: 240}, view, [], true);
+        const [canvas, left, top] = ctx.drawImage.mock.calls[0];
+        expect(left).toBeLessThanOrEqual(x);
+        expect(top).toBeLessThanOrEqual(200);
+        expect(left + canvas.width).toBeGreaterThanOrEqual(x + width);
+        expect(top + canvas.height).toBeGreaterThanOrEqual(440);
+        expect(canvas.width).toBeLessThan(8000);
+        return canvas;
+    }
+    const first = frame(coast, 200);
+    expect(frame(coast, 216)).toBe(first);
+    const moved = frame(coast, 2000);
+    expect(moved).not.toBe(first);
+    const resized = frame(coast, 2000, 1000);
+    expect(resized).not.toBe(moved);
+    expect(frame({...coast}, 2000, 1000)).not.toBe(resized);
+});
