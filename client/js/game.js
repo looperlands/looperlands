@@ -11416,6 +11416,12 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 });
             },
 
+            isFishingAtMainCoast: function () {
+                const cast = this.fishingRequest || this.floats[this.player.id];
+                return this.map.mapId === 'main' && !!cast
+                    && this.map.getBaseLakeName(cast.gridX, cast.gridY) === 'mainCoast';
+            },
+
             mainFishingSpot: function () {
                 if (this.map.mapId !== 'main' || this.mapTransition?.active) return;
                 const {gridX, gridY} = this.player;
@@ -11505,7 +11511,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     clearTimeout(this.fishingBarTimeout);
                     this.app.hideFishing();
                     this.app.fishingCatch?.clear();
-                    const request = this.fishingRequest = {};
+                    const request = this.fishingRequest = {gridX: gX, gridY: gY};
                     self.player.isFishing = true;
 
                     let url = '/session/' + self.sessionId + '/requestFish/' + self.map.getLakeName(gX, gY) + '/' + gX + '/' + gY;

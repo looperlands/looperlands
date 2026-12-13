@@ -472,6 +472,32 @@ test('changing the surf catch table keeps shore casts available until the water 
     expect(game.mainFishingSpot()).toBeUndefined();
 });
 
+test.each([[298, 'ArrowDown'], [467, 's']])('Down reels at Main row %i and swims only on a fresh press', (y, key) => {
+    const {game} = mapFishingFixture('main', 46, y);
+    const source = fs.readFileSync(require.resolve('./keyboardhandler'), 'utf8');
+    const Keyboard = vm.runInNewContext(`${source}\nKeyBoardHandler;`, {
+        document: {addEventListener: jest.fn()}, window: {addEventListener: jest.fn()}, setInterval, clearInterval,
+    });
+    game.player.onPathContinuation = jest.fn();
+    const handler = new Keyboard(game, {settings: {getRenderText: () => true}});
+    handler.inputHasFocus = handler.movementIsBlocked = () => false;
+    game.showFishingPrompt = jest.fn();
+    game.player.isFishing = true;
+    game.floats[1] = game.mainFishingSpot();
+    handler.handleKeyDown({key});
+    handler.handleKeyUp({key});
+    expect(game.client.sendFishingResult).not.toHaveBeenCalled();
+    Object.assign(game.fishingData, {fishName: 'fish', targetPos: 10, targetHeight: 5});
+    handler.handleKeyDown({key});
+    handler.handleKeyDown({key, repeat: true});
+    jest.advanceTimersByTime(250);
+    expect(game.client.sendFishingResult).toHaveBeenCalledWith(true, false);
+    expect(game.makePlayerGoTo).not.toHaveBeenCalled();
+    handler.handleKeyUp({key});
+    handler.handleKeyDown({key});
+    expect(game.makePlayerGoTo).toHaveBeenCalledWith(46, y + 1);
+});
+
 test.each([298, 466])('the Main beach at row %i still allows swimming through the surf', y => {
     const {game} = mapFishingFixture('main', 46, y);
     for (const keyboard of [false, true]) {
