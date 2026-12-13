@@ -1511,6 +1511,36 @@ test('a photo request cannot return a frame from another map', () => {
 });
 
 
+test('footprints follow the camera, clip at the snow edge and disappear when cover is disabled', () => {
+    const worker = setup(), packet = retainTerrain(worker, frame());
+    worker.sandbox.self.SceneWeather = {...require('./weather-worker'), draw() {}};
+    worker.send({type: 'registerExtension', module: 'living-world-worker.js'});
+    worker.send({type: 'registerExtension', module: 'footstep-renderer-worker.js'});
+    // The last column of walkable snow ends halfway across the sole.
+    const land = new Set(Array.from({length: 12}, (_, row) => row * 30 + 9));
+    worker.send({type: 'setTerrain', id: 'background', revision: 1, tiles: [], walkable: {columns: 30, cells: land}});
+    packet.mapId = 'main';
+    packet.scene = {...packet.scene, id: 'town', weatherExposure: 'outdoor'};
+    packet.previewWeather = 'snow';
+    const actors = packet.renderData.find(data => data.type === 'entities');
+    actors.sceneId = 'town';
+    const state = {mapId: 'main', sceneId: 'town', snowCover: true};
+    packet.extensions = {'living-ground': state, footsteps: [{surface: 'snow', x: 159, y: 100, dx: 1, dy: 0, progress: 0}]};
+    const pixels = worker.canvases.entities.ctx.fillRect;
+    function draw(cameraX) {
+        pixels.mockClear();
+        for (const command of packet.renderData) command.cameraX = cameraX;
+        worker.send(packet);
+        return pixels.mock.calls.map(([x, y]) => [x + cameraX, y]);
+    }
+    const first = draw(0);
+    expect(first.length).toBeGreaterThan(0);
+    expect(first.every(([x, y]) => x >= 144 && x < 160 && Math.abs(y - 100) <= 3)).toBe(true);
+    expect(draw(17)).toEqual(first);
+    state.snowCover = false;
+    expect(draw(17)).toEqual([]);
+});
+
 test('settled snow paints exposed scenery on both terrain layers and reports walkable cover only when changed', async () => {
     const worker = setup(), api = worker.sandbox;
     api.fetch = async () => ({blob: () => ({})});

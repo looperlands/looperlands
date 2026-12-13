@@ -250,6 +250,7 @@ test('wet footsteps splash at the point of contact and fade as the player crosse
     const paint = (footsteps, changes) => emissions(frame, {footsteps, ...changes});
     const contact = {x: 1008, y: 3598, progress: .24};
     expect(paint([])).toHaveLength(0);
+    expect(paint([{...contact, surface: 'snow'}])).toHaveLength(0);
     expect(paint([{...contact, x: 955, y: 3589}])).toHaveLength(0); // Dry corner of the bounding rectangle.
     expect(paint([contact], {reducedMotion: true})).toHaveLength(0);
     expect(paint([contact], {sceneId: 627})).toHaveLength(0);
