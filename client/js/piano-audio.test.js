@@ -165,3 +165,25 @@ test('the performer keeps their existing Room piano level independent of Music a
     sync(true);
     expect(gain()).toBeCloseTo(.68 * .75);
 });
+
+test('song sustain preserves the attack and a key release still silences the rising sample', () => {
+    const {audio, context, sync} = listen(true);
+    sync('song', 27, 0);
+    delete audio.voice;
+    delete audio.damp;
+    audio.buffers.set(72, {duration: 15});
+    const source = {playbackRate: {}, connect: jest.fn(), start: jest.fn(), stop: jest.fn(), disconnect: jest.fn()};
+    context.createBufferSource = () => source;
+    context.createGain = () => ({
+        connect: jest.fn(), disconnect: jest.fn(),
+        gain: {setValueAtTime: jest.fn(), linearRampToValueAtTime: jest.fn(), setTargetAtTime: jest.fn()}
+    });
+    audio.on(72);
+    const sustain = source.connect.mock.calls[0][0];
+    expect(sustain.gain.setValueAtTime).toHaveBeenCalledWith(1, expect.any(Number));
+    expect(sustain.gain.linearRampToValueAtTime.mock.calls[0][0]).toBeGreaterThan(1);
+    audio.off(72, 300);
+    expect(source.stop.mock.calls[0][0]).toBeCloseTo(context.currentTime + .62);
+    source.onended();
+    expect(audio.voices.size).toBe(0);
+});
