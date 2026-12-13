@@ -891,7 +891,7 @@
 0,36,28,0 0,52,66,1 0,55,66,1 0,60,72,2
 `;
 
-    function arrangeScore({title, composer, source, level, description, bpm, meter, score, rowBeats = 4, maxHoldBeats = 1.45}) {
+    function arrangeScore({title, composer, source, level, description, bpm, meter, score, rowBeats = 4, maxHoldBeats = 1.45, sustainMelody = false}) {
         const beat = 60000 / bpm, step = beat / 24, notes = [], backing = [];
         const rows = score.trim().split('\n');
         const rowTicks = rowBeats * 24;
@@ -912,7 +912,7 @@
                 }
             }
         }
-        return {title, composer, source, level, description, bpm, meter, beat, duration, countIn: 2 * meter * beat,
+        return {title, composer, source, level, description, sustainMelody, bpm, meter, beat, duration, countIn: 2 * meter * beat,
             collection: 'classics', difficultyVariants: true, ...timing[level], notes, backing};
     }
 
@@ -991,7 +991,7 @@
             level: 'Advanced', bpm: 108, meter: 2, score: mapleLeafScore,
             description: 'Catch the offbeat melody in the first two strains against the steady ragtime left hand.'}),
         arrangeScore({title: 'Piano Man', composer: 'Billy Joel', source: 'Piano Man · 1973',
-            level: 'Intermediate', bpm: 147, meter: 3, score: pianoManScore, rowBeats: 3, maxHoldBeats: Infinity,
+            level: 'Intermediate', bpm: 147, meter: 3, score: pianoManScore, rowBeats: 3, maxHoldBeats: Infinity, sustainMelody: true,
             description: 'Take the melody over a three-beat piano accompaniment, including the harmonica answers and final turnaround.'})
     ];
     const pitchName = pitch => ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][pitch % 12] + (Math.floor(pitch / 12) - 1);
