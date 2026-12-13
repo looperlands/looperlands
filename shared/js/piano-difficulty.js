@@ -8,6 +8,8 @@
         expert: {label: 'Expert', lanes: 6, weight: 1.2}
     });
     const cached = new WeakMap();
+    const practiceRate = .75;
+    const rehearsals = new WeakMap();
     const allowsVariants = song => song?.difficultyVariants === true || ['originals', 'worlds'].includes(song?.collection);
 
     function beginnerChart(song) {
@@ -43,11 +45,28 @@
         return {...song, notes};
     }
 
-    function chartFor(song, difficulty = 'normal') {
+    function variantFor(song, difficulty) {
         if (!allowsVariants(song) || !Object.hasOwn(modes, difficulty) || difficulty === 'normal') return song;
         let variants = cached.get(song);
         if (!variants) { variants = {}; cached.set(song, variants); }
         return variants[difficulty] ??= difficulty === 'beginner' ? beginnerChart(song) : expertChart(song);
+    }
+
+    function chartFor(song, difficulty = 'normal', practice = false) {
+        const chart = variantFor(song, difficulty);
+        if (!practice) return chart;
+        if (!rehearsals.has(chart)) {
+            // Stretch the finished chart so practice teaches the exact same fingering.
+            const stretch = ms => ms / practiceRate;
+            const backing = note => ({...note, at: stretch(note.at), duration: stretch(note.duration)});
+            rehearsals.set(chart, {
+                ...chart, bpm: chart.bpm * practiceRate, beat: stretch(chart.beat),
+                duration: stretch(chart.duration), countIn: stretch(chart.countIn),
+                notes: chart.notes.map(note => ({...note, at: stretch(note.at), hold: stretch(note.hold)})),
+                backing: chart.backing.map(backing), automatic: chart.automatic?.map(backing)
+            });
+        }
+        return rehearsals.get(chart);
     }
 
     function perfectScore(song) {
@@ -68,9 +87,9 @@
         return allowsVariants(song) ? Math.max(legacyBound, Math.round(perfectScore(song) * modes.expert.weight)) : legacyBound;
     }
 
-    function backingFor(song, difficulty) {
-        const chart = chartFor(song, difficulty);
-        return chart.automatic?.length ? [...song.backing, ...chart.automatic].sort((a, b) => a.at - b.at) : song.backing;
+    function backingFor(song, difficulty, practice = false) {
+        const chart = chartFor(song, difficulty, practice);
+        return chart.automatic?.length ? [...chart.backing, ...chart.automatic].sort((a, b) => a.at - b.at) : chart.backing;
     }
 
     function bindingsFor(normal, difficulty) {
@@ -80,5 +99,5 @@
         return [...normal.slice(0, 2), ...extra, ...normal.slice(2)];
     }
 
-    return {modes, allowsVariants, chartFor, perfectScore, scoreScale, maxBoardScore, backingFor, bindingsFor};
+    return {modes, practiceRate, allowsVariants, chartFor, perfectScore, scoreScale, maxBoardScore, backingFor, bindingsFor};
 }));

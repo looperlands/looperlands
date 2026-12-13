@@ -106,6 +106,61 @@ test('a queued player gets the bench after free play, a cancelled wait removes t
     command(b,'sit'); advance(89900); expect(room.owner).toBe(a); advance(101); expect(room.owner).toBe(b);
 });
 
+test.each(['beginner','normal','expert'])('practice at %s difficulty shares tempo and held notes without ranking', async difficulty => {
+    const {a,b,listener,outside,room,command,advance} = fixture();
+    const platform = {recordMinigameScore: jest.fn()};
+    a.nftId = 'pianist';
+    const index = 6, song = songs[index], countIn = song.countIn / .75;
+    const action = difficulty === 'normal' ? 'practice' : 'practice-' + difficulty;
+    command(a, 'sit');
+    expect(a.events[0]).toMatchObject({type:'seat', practice:true, canRank:true});
+    command(b, action, index, platform);
+    expect(room.mode).toBe('idle');
+    command(a, action, index, platform);
+    const sync = {mode:'song', song:index, practice:true, elapsed:expect.closeTo(-countIn, 5)};
+    for (const player of [a,listener]) {
+        expect(player.events.at(-1)).toMatchObject(sync);
+        expect(player.events.at(-1).difficulty ?? 'normal').toBe(difficulty);
+    }
+    expect(room.ranked).toBeNull();
+    command(b, 'sit');
+    advance(countIn);
+    command(a, 'down', 60);
+    outside.x = 130;
+    advance(500);
+    expect(outside.events.at(-1)).toMatchObject({practice:true, elapsed:expect.closeTo(500,5),
+        notes: [{pitch:60, at:expect.closeTo(0,5)}]});
+    command(a, 'up', 60);
+    expect(notes(listener)).toEqual([['on',60],['off',60]]);
+    advance(song.duration);
+    expect(room.owner).toBe(a);
+    command(a,'ranked-song',index,platform);
+    advance(song.duration / .75 - song.duration);
+    expect(room.owner).toBe(b);
+    expect(b.events.at(-1)).toMatchObject({mode:'idle', own:true});
+    expect(b.events.at(-1)).not.toHaveProperty('practice');
+    expect(a.events.find(e => e.type === 'finished')).toEqual({type:'finished'});
+    await settleScore();
+    expect(platform.recordMinigameScore).not.toHaveBeenCalled();
+});
+
+test('practice rejects invalid charts and restores normal tempo on stop', () => {
+    const {a,room,command} = fixture();
+    const index = songs.findIndex(song => !Difficulty.allowsVariants(song));
+    command(a,'sit');
+    command(a,'practice',songs.length);
+    command(a,'practice',.4);
+    command(a,'practice-expert',index);
+    command(a,'practice-beginner',index);
+    expect(room.mode).toBe('idle');
+    command(a,'practice',index);
+    expect(a.events.at(-1)).toMatchObject({practice:true, song:index});
+    command(a,'stop');
+    command(a,'song',index);
+    expect(a.events.at(-1)).toMatchObject({song:index, elapsed:expect.closeTo(-songs[index].countIn,5)});
+    expect(a.events.at(-1)).not.toHaveProperty('practice');
+});
+
 test.each(['disconnect','death','walk','leave'])('%s silences held notes and allows a different player to play', reason => {
     const {a,b,room,listener,command,advance}=fixture();
     command(a,'sit'); command(a,'free'); command(a,'down',62); command(a,'pedal',1); command(a,'up',62);
@@ -159,6 +214,7 @@ test('equal hits produce different scores on the real per-song standings route',
         const tight = playRankedSong(f, a, platform, 0, 100);
         await settleScore();
         expect(tight).toMatchObject({board: scoreBoard(0), accuracy: 100, best: songs[0].notes.length});
+        expect(tight.grades).toEqual({perfect:songs[0].notes.length, good:0, missed:0});
         expect(loose.best).toBe(tight.best);
         expect(loose.accuracy).toBeLessThan(tight.accuracy);
         expect(loose.score).toBeLessThan(tight.score);

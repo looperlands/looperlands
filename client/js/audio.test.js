@@ -72,7 +72,9 @@ function setup({safari = true, webAudio = true, howler = true, local = true, mp3
     vm.runInContext(fs.readFileSync(require.resolve('./fishingsounds'), 'utf8'), sandbox);
     sandbox.define = Object.assign((_, factory) => {sandbox.BowlingClatter = factory(require('../apps/bowling/rules'));}, {amd: true});
     vm.runInContext(fs.readFileSync(require.resolve('./bowling-clatter'), 'utf8'), sandbox);
-    sandbox.define = (dependencies, factory) => {sandbox.AudioManager = factory(sandbox.Area, sandbox.MusicPlayer, sandbox.AmbientConfig, sandbox.Soundscape, sandbox.FishingSounds, sandbox.BowlingClatter, require('../../shared/js/cabinet-cues'));};
+    sandbox.define = factory => {sandbox.thunderSound = factory();};
+    vm.runInContext(fs.readFileSync(require.resolve('./thunder-sound'), 'utf8'), sandbox);
+    sandbox.define = (dependencies, factory) => {sandbox.AudioManager = factory(sandbox.Area, sandbox.MusicPlayer, sandbox.AmbientConfig, sandbox.Soundscape, sandbox.FishingSounds, sandbox.BowlingClatter, require('../../shared/js/cabinet-cues'), sandbox.thunderSound);};
     vm.runInContext(fs.readFileSync(require.resolve('./audio'), 'utf8'), sandbox);
     const manager = new sandbox.AudioManager({renderer: {mobile}, player: {gridX: 1, gridY: 1}});
     const dispatch = event => documentListeners.get(event)?.forEach(callback => callback());
@@ -110,19 +112,73 @@ test('fishing cues use audible, cached one-shots within earshot and honor mute',
     })};
     const connect = manager.soundscape.connect = jest.fn(() => ({}));
     const shore = {gridX: 3, gridY: 1};
-    for (const cue of ['cast', 'land', 'bite', 'reel']) {
+    const cues = ['cast', 'land', 'sizzle', 'bite', 'reel'];
+    for (const cue of cues) {
         manager.playFishingSound(cue, shore);
         const [buffer, loop, gain, pan] = connect.mock.lastCall;
         const peak = Math.max(...buffer.getChannelData(0).map(Math.abs));
         expect(peak).toBeGreaterThan(.15); expect(peak).toBeLessThanOrEqual(1);
         expect(loop).toBe(false); expect(gain).toBeGreaterThan(0); expect(pan).toBeGreaterThan(0);
     }
-    manager.playFishingSound('cast', shore);
-    expect(context.createBuffer).toHaveBeenCalledTimes(4);
+    for (const cue of cues) manager.playFishingSound(cue, shore);
+    expect(context.createBuffer).toHaveBeenCalledTimes(cues.length);
     manager.playFishingSound('land', {gridX: 20, gridY: 20});
     manager.enabled = false;
     manager.playFishingSound('bite', shore);
-    expect(connect).toHaveBeenCalledTimes(5);
+    expect(connect).toHaveBeenCalledTimes(2 * cues.length);
+});
+
+test('thunder varies by strike, runs once on the ambience bus and stops with the game', () => {
+    const {manager, sandbox, dispatch} = setup();
+    Object.assign(manager.game, {started: true, map: {isLoaded: true}});
+    const node = () => ({gain: {}, pan: {}, connect: jest.fn(), disconnect: jest.fn()});
+    const context = {
+        state: 'running', createGain: node, createStereoPanner: node,
+        createBufferSource: jest.fn(() => ({...node(), start: jest.fn(), stop: jest.fn()})),
+        createBuffer: jest.fn((channels, length) => {
+            const samples = new Float32Array(length);
+            return {getChannelData: () => samples};
+        })
+    };
+    sandbox.window.AudioContext = jest.fn(() => context);
+    const strike = {intensity: .5, seed: 87};
+    manager.playThunder(strike);
+    dispatch('pointerdown');
+    manager.setVolumes({ambient: 0});
+    manager.playThunder(strike);
+    manager.setVolumes({ambient: .7, sound: 0});
+    sandbox.document.hidden = true;
+    manager.playThunder(strike);
+    sandbox.document.hidden = false;
+    manager.game.minigameLoaded = true;
+    manager.playThunder(strike);
+    manager.game.minigameLoaded = false;
+    manager.playThunder({...strike, intensity: NaN});
+    expect(context.createBuffer).not.toHaveBeenCalled();
+
+    manager.playThunder(strike);
+    manager.playThunder(strike);
+    expect(context.createBuffer).toHaveBeenCalledTimes(1);
+    const [first] = manager.soundscape.cues;
+    expect(first.source.loop).toBe(false);
+    expect(first.pan.connect).toHaveBeenCalledWith(manager.soundscape.ambientBus);
+    const samples = first.source.buffer.getChannelData(0);
+    const peak = values => values.reduce((max, v) => Math.max(max, Math.abs(v)), 0);
+    expect(peak(samples)).toBeLessThan(1);
+    expect(peak(samples.subarray(0, samples.length / 2))).toBeGreaterThan(.4);
+    expect(peak(samples.subarray(-1000))).toBeLessThan(.01);
+    first.source.onended();
+    manager.playThunder({intensity: 1, seed: 88});
+    const [next] = manager.soundscape.cues;
+    expect(next.source.buffer.getChannelData(0)[1000]).not.toBe(samples[1000]);
+    expect(next.gain.gain.value).toBeGreaterThan(first.gain.gain.value);
+    manager.setVolumes({ambient: 0});
+    expect(manager.soundscape.ambientBus.gain.value).toBe(0);
+    manager.disable();
+    expect(next.source.stop).toHaveBeenCalled();
+    manager.setVolumes({ambient: 1});
+    manager.playThunder(strike);
+    expect(context.createBuffer).toHaveBeenCalledTimes(2);
 });
 
 test('confirmed combo audio caps pitch and respects the existing audio switch', () => {

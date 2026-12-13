@@ -59,14 +59,14 @@ define(function () {
             y: caster.y + y + (caster.sprite?.groundOffsetY || 0)};
     }
 
-    function ring(ctx, x, y, radius, alpha) {
+    function ring(ctx, x, y, radius, alpha, shade = '#275463', light = '#d8fff2') {
         ctx.globalAlpha = alpha;
         ctx.lineWidth = .8;
-        ctx.strokeStyle = '#275463';
+        ctx.strokeStyle = shade;
         ctx.beginPath();
         ctx.ellipse(x, y + .6, radius, radius * .38, 0, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.strokeStyle = '#d8fff2';
+        ctx.strokeStyle = light;
         ctx.beginPath();
         ctx.ellipse(x, y, radius, radius * .38, 0, .12, Math.PI * .94);
         ctx.stroke();
@@ -94,6 +94,31 @@ define(function () {
                 for (const dx of [-5, -2, 3, 6]) {
                     ctx.fillRect(Math.round(x + dx * t), Math.round(y + 1 - Math.abs(dx) * 4 * t * (1 - t)), 1, 1);
                 }
+            }
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    // Stagger the embers so even a stationary float leaves a small trail of sparks.
+    const embers = [[-6, 9, 0], [5, 7, 110], [-3, 12, 180], [7, 10, 250]];
+    function lava(ctx, x, y, float, now, quiet) {
+        const bite = float.biteAt != null;
+        const age = now - (float.reelAt ?? float.biteAt ?? float.landAt);
+        const phase = age % (bite ? 820 : 2300);
+        const pulse = quiet ? 0 : Math.sin(Math.PI * Math.min(1, phase / 560));
+        ring(ctx, x, y + 2, (bite ? 7 : 5) + pulse * 2, bite ? 1 : .85, '#42172b', '#fff4bd');
+        if (!quiet && float.reelAt == null) {
+            const count = bite || age < 820 ? embers.length : 2;
+            for (let i = 0; i < count; i++) {
+                const [dx, height, delay] = embers[i];
+                const t = (phase - delay) / 560;
+                if (t < 0 || t >= 1) continue;
+                const px = Math.round(x + dx * (.7 + .5 * t)), py = Math.round(y + 1 - height * t);
+                ctx.globalAlpha = 1 - t * t;
+                ctx.fillStyle = '#42172b';
+                ctx.fillRect(px, py, 2, 2);
+                ctx.fillStyle = '#fff4bd';
+                ctx.fillRect(px, py, 1, 1);
             }
         }
         ctx.globalAlpha = 1;
@@ -146,7 +171,10 @@ define(function () {
             y = from.y + 2 + (waterY - from.y - 2) * t - height * arc;
             slack = quiet ? 1 : 2 + 6 * arc;
         } else {
-            if (now >= float.landAt) water(ctx, waterX, waterY, float, now, quiet);
+            if (now >= float.landAt) {
+                const surface = float.isLava ? lava : water;
+                surface(ctx, waterX, waterY, float, now, quiet);
+            }
             if (bite) {
                 const biteAge = (float.reelAt ?? now) - float.biteAt;
                 const tug = quiet ? 1 : Math.max(0, Math.cos(biteAge * Math.PI * 2 / 820)) ** 2;

@@ -3,7 +3,7 @@ const path = require('path');
 const vm = require('vm');
 
 async function setup() {
-    let started;
+    let started, clickWorld;
     const game = {
         renderer: {tablet: false}, client: {connection: {map: 'first'}},
         setup: jest.fn(), setStorage: jest.fn(),
@@ -27,11 +27,14 @@ async function setup() {
     const resizeBindings = new Map();
     const $ = selector => selector === document ? {ready: callback => callback(),
         mousemove: () => chain, keydown: () => chain, bind: () => chain}
+        : selector === '#foreground' ? {click(callback) {clickWorld = callback;}}
         : selector === '#resize-check' ? {bind(type, callback) {resizeBindings.set(type, callback);}} : chain;
     const document = {getElementById: jest.fn(), addEventListener: jest.fn()};
     const window = {addEventListener: jest.fn(), location: {search: ''},
         visualViewport: {addEventListener: jest.fn()}};
     const startUpdates = jest.fn();
+    const FieldMenu = jest.fn();
+    const MenuNavigation = jest.fn();
     const KeyBoardHandler = jest.fn();
     const TouchListener = jest.fn();
     const GamePadListener = jest.fn();
@@ -42,16 +45,18 @@ async function setup() {
         require: (names, callback) => callback(function Game() {return game;}),
         define: (names, factory) => factory($, function App() {return app;}, function ClientUpdates() {
             return {loadSession: () => Promise.resolve(), start: startUpdates};
-        }),
+        }, FieldMenu, MenuNavigation),
     });
     await Promise.resolve();
-    return {started, game, app, window, resizeBindings, KeyBoardHandler, TouchListener, GamePadListener, startUpdates};
+    return {started, clickWorld, game, app, window, resizeBindings, KeyBoardHandler, TouchListener, GamePadListener, startUpdates};
 }
 
 test('another map welcome updates the socket and icons without duplicating input listeners', async () => {
     const {started, game, app, KeyBoardHandler, TouchListener, GamePadListener, startUpdates} = await setup();
     expect(typeof started).toBe('function');
     started();
+    const menu = app.fieldMenu;
+    const navigation = app.menuNavigation;
     const keyboard = game.keyboardHandler;
     const touch = game.touchListener;
     const gamepad = game.gamepadListener;
@@ -62,6 +67,8 @@ test('another map welcome updates the socket and icons without duplicating input
     expect(KeyBoardHandler).toHaveBeenCalledTimes(1);
     expect(TouchListener).toHaveBeenCalledTimes(1);
     expect(GamePadListener).toHaveBeenCalledTimes(1);
+    expect(app.fieldMenu).toBe(menu);
+    expect(app.menuNavigation).toBe(navigation);
     expect(game.keyboardHandler).toBe(keyboard);
     expect(game.touchListener).toBe(touch);
     expect(game.gamepadListener).toBe(gamepad);
@@ -93,4 +100,19 @@ test('startup, rotation, Safari viewport changes, and CSS breakpoints share the 
     app.scheduleResize.mockClear();
     started();
     expect(app.scheduleResize).toHaveBeenCalledTimes(1);
+});
+
+test('a map click dismisses the HUD without click-through and the next click reaches the game', async () => {
+    const {app, game, started, clickWorld} = await setup();
+    started();
+    app.menuNavigation.back = jest.fn().mockReturnValueOnce(true).mockReturnValue(false);
+    game.click = jest.fn();
+    const event = {stopPropagation: jest.fn()};
+    clickWorld(event);
+    expect(app.menuNavigation.back).toHaveBeenCalledWith({toWorld: true});
+    expect(game.click).not.toHaveBeenCalled();
+    clickWorld(event);
+    expect(app.setMouseCoordinates).toHaveBeenCalledWith(event);
+    expect(game.click).toHaveBeenCalledTimes(1);
+    expect(event.stopPropagation).toHaveBeenCalledTimes(2);
 });

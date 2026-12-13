@@ -9,6 +9,43 @@ const Lakes = {
     burrwoodBrook: {level: 1, fish: {alderdace: "common", foxfin: "uncommon"}},
     burrwoodReeds: {level: 2, fish: {reedloach: "common", plumgill: "rare"}},
     burrwoodSpring: {level: 3, fish: {rootskulker: "common", rainbowchar: "epic"}},
+    mainPonds: {
+        level: 1,
+        fish: {
+            pennyfin: "common",
+            lilyperch: "uncommon",
+            millpondkoi: "rare",
+            bottlefin: "epic"
+        }
+    },
+    mainRiver: {
+        level: 2,
+        fish: {
+            brookdarter: "common",
+            copperbarbel: "uncommon",
+            glasspike: "rare"
+        }
+    },
+    mainCoast: {
+        level: 3,
+        fish: {
+            sunskipjack: "common",
+            coralbream: "uncommon",
+            stormray: "rare",
+            lanterneel: "epic",
+            tidecrown: "legendary"
+        }
+    },
+    mainLava: {
+        level: 4,
+        fish: {
+            emberguppy: "common",
+            obsidiankoi: "uncommon",
+            cinderpuffer: "rare",
+            magmamanta: "epic",
+            calderawyrm: "legendary"
+        }
+    },
     cobBathTub: {
         level: 17,
         fish: {

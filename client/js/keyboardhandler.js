@@ -48,8 +48,18 @@ class KeyBoardHandler {
     }
 
     handleKeyDown(event) {
-        if (this.game.player?.isDead || this.app.christmasPostcards?.isOpen()) return;
+        if (this.game.player?.isDead || this.app.christmasPostcards?.isOpen() ||
+            this.app.menuNavigation?.isSuspended() || this.app.menuNavigation?.activePanel() ||
+            (this.app.menuNavigation && $('#dialogue-popup').hasClass('active'))) return;
         const key = event.key.toLowerCase();
+        if ((key === ' ' || key === 'enter') && event.target?.closest?.('button, a[href], [role=button]')) return;
+        if (key === 'enter' && this.game.started && !this.inputHasFocus() && !event.isComposing &&
+            !event.ctrlKey && !event.metaKey && !event.altKey && !event.defaultPrevented) {
+            // Prevent the opening keystroke from inserting a newline into the newly focused draft.
+            event.preventDefault();
+            if (!event.repeat) this.app.showChat();
+            return;
+        }
         if (!this.inputHasFocus() && this.keys.hasOwnProperty(key)) {
             this.keys[key] = 1;
             if (!this.interval) {
@@ -66,15 +76,15 @@ class KeyBoardHandler {
         const shortCuts = 'ezxcvbtmj1234';
 
         if (shortCuts.indexOf(key) > -1) {
-            if(!this.game.started || this.inputHasFocus()) {
+            if(!this.game.started || this.inputHasFocus() || event.repeat || event.metaKey || event.altKey || event.ctrlKey) {
                 return;
             }
             switch (key) {
                 case 'j':
-                    if (!event.repeat) this.app.fieldGuide?.open();
+                    this.app.fieldGuide?.open();
                     break;
                 case 'e': {
-                    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || this.hasOpenPanel()) break;
+                    if (this.hasOpenPanel()) break;
                     const prompt = $('#minigameprompt');
                     if (this.game.player.triggerArea?.minigame && prompt.hasClass('active')) {
                         prompt.triggerHandler('click');
@@ -172,40 +182,62 @@ class KeyBoardHandler {
             || this.inputHasFocus() || this.hasOpenPanel()
             || $('#dialogue-popup').hasClass('active')
             || this.game.minigameLoaded || this.game.hoveringMinigamePrompt || this.game.doorCheck
-            || !!$('.panel').filter(function () { return $(this).is(':hover'); }).length;
+            // Ignore stale :hover on panels that have left the layout.
+            || $('.panel:hover').filter(function () { return this.getClientRects().length > 0; }).length > 0;
     }
 
     getContinuationPath() {
         const player = this.game.player;
+        // Only a sustained, directly steered step carries momentum. Consume it
+        // once so a tap, replacement path or the slide itself cannot start a slide.
+        const heldPath = this.heldPath;
+        this.heldPath = null;
         if (!this.game.keyboardMovement || this.movementIsBlocked() || player.hasTarget()
             || this.game.map.isDoor(player.gridX, player.gridY)) {
             return null;
         }
 
-        const { dx, dy } = this.getMovementDirection();
-        if ((dx === 0 && dy === 0) || this.game.canFish(player.gridX + dx, player.gridY + dy, true)) {
-            return null;
+        let { dx, dy } = this.getMovementDirection();
+        const sliding = !dx && !dy;
+        if (sliding) {
+            if (!heldPath || heldPath !== player.path || Object.values(this.keys).some(Boolean)
+                || this.game.touchListener?.dragging || player.isFishing || player.surfPose
+                || document.hidden || this.game.isStopped || this.game.disconnected
+                || this.game.client?.connection?.connected === false || this.game.mapTransition?.active) return null;
+            const [[x, y], [toX, toY]] = heldPath;
+            if (player.gridX !== toX || player.gridY !== toY) return null;
+            dx = toX - x;
+            dy = toY - y;
         }
 
         const start = [player.gridX, player.gridY];
         const end = [player.gridX + dx, player.gridY + dy];
+        if (sliding && (!this.game.isSnowCovered?.(...start) || !this.game.isSnowCovered?.(...end))) return null;
+        if (this.game.canFish(end[0], end[1], true)) return null;
         const walkable = ([x, y]) => {
             const row = this.game.finalPathingGrid[y];
             const entity = this.game.getEntityAt(x, y);
             return row && (row[x] === 0 || row[x] === false) && !this.game.map.isColliding(x, y)
                 && (!entity || entity === this.game.getItemAt(x, y)) && !this.game.map.isDoor(x, y);
         };
-        if (dx && dy && [end, [end[0], start[1]], [start[0], end[1]]].every(walkable)) {
-            return [start, end];
+        if (!walkable(end)) return null;
+        if (dx && dy) {
+            const corners = [[end[0], start[1]], [start[0], end[1]]].filter(walkable);
+            // Held input can step around a blocked corner. A slide cannot turn.
+            if (corners.length < 2) return !sliding && corners.length ? [start, corners[0], end] : null;
         }
-        // Fall back to cardinal steps when a diagonal would cut a blocked corner.
-        const paths = dx && dy
-            ? [[start, [end[0], start[1]], end], [start, [start[0], end[1]], end]]
-            : [[start, end]];
-        return paths.find(path => path.slice(1).every(walkable)) || null;
+        const path = [start, end];
+        if (sliding) player.glidePath = path;
+        else this.heldPath = path;
+        return path;
+    }
+
+    cancelMomentum() {
+        this.heldPath = null;
     }
 
     handleBlur() {
+        this.cancelMomentum();
         for (let k in this.keys) {
             if(this.keys.hasOwnProperty(k)) {
                 this.keys[k] = 0;
@@ -249,11 +281,11 @@ class KeyBoardHandler {
 
     inputHasFocus() {
         const elem = document.activeElement;
-        return elem && (elem.tagName.toLowerCase() === "input" || elem.tagName.toLowerCase() === "textarea" || elem.isContentEditable || elem.closest('#global, #map-transition'));
+        return elem && (['INPUT', 'TEXTAREA', 'SELECT'].includes(elem.tagName.toUpperCase()) || elem.isContentEditable || elem.closest('#global, #map-transition'));
     }
 
     hasOpenPanel() {
-        return !!this.app.fieldGuide?.opened || this.app.christmasPostcards?.isOpen() || $('body').hasClass('settings') ||
+        return !!this.app.menuNavigation?.activePanel() || !!this.app.fieldGuide?.opened || this.app.christmasPostcards?.isOpen() || $('body').hasClass('settings') ||
             $('body').hasClass('inventory') ||
             $('body').hasClass('credits') ||
             $('#chatbox').hasClass("active") ||

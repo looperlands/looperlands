@@ -27,6 +27,7 @@ test.each([Player, Mob])('%p uses the water at its feet for immersion and wakes'
 });
 test.each([
     ['nexan25', true], ['nexan26', true], ['nexan27', true], ['m88nswan', true], ['m88nflamingo', true],
+    ['m88ndaddyturtle', true], ['m88nbabyturtle', true],
     ['sharkboss', true], ['m88njaws', true], ['m88nparrot', false], ['m88ntoucan', false], ['m88nvulture', false]
 ])('%s retains its authored frame over water and only surface swimmers leave wakes', (name, wakes) => {
     let Sprite;

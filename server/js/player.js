@@ -13,6 +13,8 @@ var cls = require("./lib/class"),
 
 const TurtleSurfer = require('./turtlesurfer');
 const relayPinballCue = require('./pinball-sound');
+const relayMidway = require('./midway-relay');
+const relaySkippingStone = require('./skipping-stone');
 const relayCabinetCue = require('./cabinet-sound');
 const discord = require('./discord.js');
 const gameLog = require('./gameloglore');
@@ -130,7 +132,7 @@ module.exports = Player = Character.extend({
             return;
         }
 
-        if (self.server?.pianoRoom?.isSeated(self) &&
+        if (self.isPerforming() &&
             [Types.Messages.AGGRO, Types.Messages.ATTACK, Types.Messages.HIT, Types.Messages.SHOOT, Types.Messages.HURT].includes(action)) return;
         if (action === Types.Messages.TABLE_CHAT) {
             if (message[1] === 'chess') self.server.chess?.talk(self, message[2], message[3]);
@@ -139,7 +141,10 @@ module.exports = Player = Character.extend({
         }
         if (action === Types.Messages.BOWLING) return self.server.bowling?.command(self, message[1], message[2], message[3], message[4], message[5], platformClient);
         if (action === Types.Messages.PIANO) return self.server.pianoRoom?.command(self, message[1], message[2], platformClient);
+        if (action === Types.Messages.BAND) return self.server.band?.command(self, message[1], message[2], message[3]);
         if (action === Types.Messages.CABINET_CUE) return relayCabinetCue(self, message[1], message[2], message[3]);
+        if (action === Types.Messages.SKIPPING_STONE) return relaySkippingStone(self, message[1], message[2]);
+        if (action === Types.Messages.MIDWAY) return relayMidway(self, message[1], message[2], message[3], message[4]);
         if (action === Types.Messages.PINBALL_CUE) return relayPinballCue(self, message[1], message[2], message[3]);
         if (action === Types.Messages.TURTLE_SURF) return TurtleSurfer.command(self, message[1], platformClient);
         if (action === Types.Messages.CHESS) return self.server.chess?.command(self, message[1], message[2]);
@@ -780,8 +785,12 @@ module.exports = Player = Character.extend({
         }
     },
 
+    isPerforming: function () {
+        return this.server?.pianoRoom?.isSeated(this) || this.server?.band?.isPlaying(this);
+    },
+
     handleHurt: function (mob, damage) {
-        if (this.server?.pianoRoom?.isSeated(this) || (this.turtleRide && TurtleSurfer.sheltered(this, mob)) || mob?.turtleRide) return;
+        if (this.isPerforming() || (this.turtleRide && TurtleSurfer.sheltered(this, mob)) || mob?.turtleRide) return;
         if (mob && this.hitPoints > 0 && !this.invincible && !this.clientReloadPending) {
             if (damage === undefined) {
                 let level = this.getLevel();
@@ -988,7 +997,9 @@ module.exports = Player = Character.extend({
             const release = require('./hotreload').current?.()?.manifest;
             const builtAt = release?.builtAt || process.env.GAME_BUILD_DATE;
             // Optional trailing metadata keeps existing clients compatible.
-            if (builtAt) message = [...message, {builtAt, revision: release?.revision}];
+            const meta = builtAt ? {builtAt, revision: release?.revision} : {};
+            if (this.server?.map?.waterSurfaces) meta.skippingStone = true;
+            if (Object.keys(meta).length) message = [...message, meta];
             if (this.avatarAppearance) message = [...message.slice(0, 8), message[8] || null, this.avatarAppearance];
         }
         this.connection.send(message);

@@ -113,3 +113,19 @@ test('health preserves legacy layouts and appends a distinct armor-deflection fl
     expect(new Messages.Health(73, false, actor.id).serialize()).toEqual([Types.Messages.HEALTH, 73, 0, actor.id]);
     expect(new Messages.Health(73, false, actor.id, true).serialize()).toEqual([Types.Messages.HEALTH, 73, 0, actor.id, true]);
 });
+
+test('Midway validates the client envelope and routes server inputs with the Looper identity', () => {
+    const sandbox = {Class: cls.Class, exports: {}, require};
+    vm.runInNewContext(fs.readFileSync(require.resolve('./format'), 'utf8'), sandbox);
+    const {check} = sandbox.exports;
+    const inputs = [[1, [0, 23, 45]]];
+    const request = [Types.Messages.MIDWAY, 1361, 0xffffffff, 6, inputs];
+    expect(check(request)).toBe(true);
+    expect(check([...request, 999])).toBe(false);
+    expect(check([...request.slice(0, 4), 'bad'])).toBe(false);
+    const game = client();
+    game.midway = jest.fn();
+    const packet = [Types.Messages.MIDWAY, 1361, actor.id, 0xffffffff, 6, inputs];
+    game.receiveAction(JSON.parse(JSON.stringify(packet)));
+    expect(game.midway).toHaveBeenCalledWith(1361, actor.id, 0xffffffff, 6, inputs);
+});

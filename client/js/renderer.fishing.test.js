@@ -83,11 +83,31 @@ test('an unseen caster has no tether and lazy float artwork replaces the fallbac
     expect(sprite.getImage).toHaveBeenCalledTimes(2);
 });
 
-test('reduced motion holds the bobber steady and preserves a visible bite', () => {
-    const {renderer, float, draw} = setup();
+test('a remote lava float gives off rising embers after landing even without a visible caster', () => {
+    const {renderer, context, float, draw} = setup();
+    renderer.game.getEntityById = () => undefined;
+    float.isLava = true;
+    draw(float.landAt - 1);
+    expect(context.fillRect).not.toHaveBeenCalled();
+    draw(float.landAt);
+    const [, initialY] = context.fillRect.mock.calls[0];
+    context.fillRect.mockClear();
+    draw(float.landAt + 320);
+    expect(context.fillRect.mock.calls.some(([, y]) => y < initialY)).toBe(true);
+    expect(context.globalAlpha).toBe(1);
+    expect(context.quadraticCurveTo).not.toHaveBeenCalled();
+    expect(context.drawImage).toHaveBeenCalled();
+});
+
+test.each([false, true])('reduced motion holds the bobber steady and preserves a visible bite (lava %s)', isLava => {
+    const {renderer, context, float, draw} = setup();
+    float.isLava = isLava;
     renderer.game.app.settings.getReducedMotion = () => true;
     expect(draw(float.landAt + 240)).toEqual(draw(float.landAt + 1680));
+    const idleRadius = context.ellipse.mock.lastCall[2];
     float.biteAt = float.landAt + 6000;
     expect(draw(float.biteAt)).toEqual([88, 76]);
     expect(draw(float.biteAt + 410)).toEqual([88, 76]);
+    expect(context.ellipse.mock.lastCall[2]).toBeGreaterThan(idleRadius);
+    expect(context.fillRect).not.toHaveBeenCalled();
 });

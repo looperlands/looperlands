@@ -63,6 +63,33 @@ test('other arrangements retain their exact charts, accompaniment and existing s
     }
 });
 
+test('rehearsal keeps each chart’s fingering and slows every layer to three-quarter tempo', () => {
+    const sameTime = (slow, original) => Math.abs(slow * .75 - original) < .000001;
+    for (const song of songs) {
+        const snapshot = JSON.stringify(song);
+        for (const mode of allowsVariants(song) ? Object.keys(modes) : ['normal']) {
+            const full = chartFor(song, mode), slow = chartFor(song, mode, true);
+            expect(slow.bpm).toBeCloseTo(full.bpm * .75);
+            for (const key of ['beat', 'duration', 'countIn']) expect(slow[key] * .75).toBeCloseTo(full[key]);
+            expect(slow.notes).toHaveLength(full.notes.length);
+            expect(slow.notes.every((n,i) => {
+                const original = full.notes[i];
+                return n.lane === original.lane && n.pitch === original.pitch &&
+                    sameTime(n.at, original.at) && sameTime(n.hold, original.hold);
+            })).toBe(true);
+            // Sub-nanosecond differences between a chord and a lead may disappear
+            // after scaling. Compare each voice in its own musical order.
+            const byVoice = events => [...events].sort((a,b) => a.voice.localeCompare(b.voice));
+            const backing = byVoice(backingFor(song, mode)), slowed = byVoice(backingFor(song, mode, true));
+            expect(slowed).toHaveLength(backing.length);
+            expect(slowed.every((n,i) => n.voice === backing[i].voice && n.pitch === backing[i].pitch &&
+                sameTime(n.at, backing[i].at) && sameTime(n.duration, backing[i].duration))).toBe(true);
+            expect(chartFor(song, mode)).toBe(full);
+        }
+        expect(JSON.stringify(song)).toBe(snapshot);
+    }
+});
+
 test('each key and tap lane has a unique binding even when a player remapped Normal keys', () => {
     const normal = ['KeyG','KeyH','KeyD','KeyI'];
     expect(bindingsFor(normal, 'normal')).toBe(normal);

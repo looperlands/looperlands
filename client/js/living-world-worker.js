@@ -102,30 +102,78 @@
         });
     }
 
-    // Use the same irregular shoreline for terrain, reflected light and foot contact.
+    // Build the shoreline only when a growth step or the visible terrain changes.
+    // The exact same rows clip reflections, rain and foot contact.
     function pool(x, y, rx, ry) {
         const rows = [];
         for (let line = -ry + 1; line < ry; line++) {
-            const half = round(rx * Math.sqrt(1 - (line / ry) ** 2) * (.89 + .09 * cos(line * 1.1)));
-            rows.push({left: x - half + round(3 * sin(line)), width: half * 2});
+            const v = line / ry;
+            const half = round(rx * Math.sqrt(1 - v * v) * (.78 + .13 * cos(v * 6 + x) + .08 * sin(line * 1.6)));
+            const offset = round(rx * (.19 * sin(v * 4 + y) + v * .16 * cos(x)));
+            rows.push({left: x + Math.max(-rx, offset - half), right: x + Math.min(rx, offset + half)});
         }
         return {x, y, rx, ry, rows};
     }
-    const cottage = pool(1009, 3600, 57, 13);
-    const pools = [cottage, pool(955, 3622, 32, 7), pool(1095, 3635, 39, 10), pool(903, 3574, 20, 6)];
+    const townPools = [[1009, 3600, 57, 13], [955, 3622, 32, 7], [1095, 3635, 39, 10], [903, 3574, 20, 6]];
     const panes = [[979, 3543, 3594], [1038, 3543, 3594], [1008, 3494, 3602]];
-    function clipPool(ctx, {y, ry, rows}) {
+
+    function groundField(view, cells = view.sources.walkable.cells) {
+        const {columns} = view.sources.walkable;
+        const {x, y, width, height} = view.weatherBounds;
+        return (i, j) => i >= x && j >= y && i < x + width && j < y + height && cells.has(i + j * columns);
+    }
+
+    function sameBounds(a, b) {
+        return a && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+    }
+
+    let poolCache;
+    function poolField(view, cottage, depth) {
+        const {walkable} = view.sources;
+        const level = Math.ceil(depth * 24);
+        const area = view.weatherBounds;
+        if (poolCache?.walkable === walkable && poolCache.level === level && poolCache.cottage === cottage &&
+            sameBounds(poolCache.area, area)) return poolCache.pools;
+
+        const open = groundField(view), pools = [], size = Math.sqrt(level / 24);
+        const add = (x, y, rx, ry) => pools.push(pool(x, y, round(rx * size), Math.max(2, round(ry * size))));
+        if (cottage) for (const dimensions of townPools) add(...dimensions);
+
+        // A jittered site in each five-by-three tile block. Neighbouring open
+        // tiles allow broader pools. The remaining small ones fit on one tile.
+        for (const cell of walkable.cells) {
+            const i = cell % walkable.columns, j = floor(cell / walkable.columns);
+            const s = seed(floor(i / 5), floor(j / 3));
+            if (i % 5 !== (s >>> 8) % 5 || j % 3 !== (s >>> 16) % 3 || !open(i, j) || s % 6 === 0) continue;
+            const broad = open(i - 1, j) && open(i + 1, j);
+            if (!broad && s % 3) continue;
+            const deep = broad && [-1, 0, 1].every(dx => open(i + dx, j - 1) && open(i + dx, j + 1));
+            const rx = broad ? 11 + s % 14 : 7, ry = deep ? 6 + (s >>> 11) % 7 : 4 + (s >>> 11) % 4;
+            const dx = Math.min(5, (broad ? 24 : 8) - rx), dy = deep ? 5 : 8 - ry;
+            const x = i * 16 + 8 + (s >>> 4) % (2 * dx + 1) - dx;
+            const y = j * 16 + 8 + (s >>> 21) % (2 * dy + 1) - dy;
+            if (cottage && townPools.some(([cx, cy, w, h]) => Math.abs(cx - x) < w + rx && Math.abs(cy - y) < h + ry)) continue;
+            add(x, y, rx, ry);
+        }
+        poolCache = {walkable, level, cottage, area, pools};
+        return pools;
+    }
+
+    function tracePool(ctx, {y, ry, rows}) {
         ctx.beginPath();
-        rows.forEach(({left, width}, i) => ctx.rect(left, y - ry + 1 + i, width, 1));
+        rows.forEach(({left, right}, i) => ctx.rect(left, y - ry + 1 + i, right - left, 1));
+    }
+    function clipPool(ctx, p) {
+        tracePool(ctx, p);
         ctx.clip();
     }
-    function wetStep({x, y}) {
+    function wetStep(pools, {x, y}) {
         return pools.find(p => {
             const row = p.rows[round(y) - p.y + p.ry - 1];
-            return row && round(x) >= row.left && round(x) < row.left + row.width;
+            return row && round(x) >= row.left && round(x) < row.right;
         });
     }
-    function puddles(ctx, view, t, rain) {
+    function puddles(ctx, view, t, pools, rain) {
         const art = view.sources.background;
         for (const p of pools) {
             const {x, y, rx, ry} = p;
@@ -133,20 +181,31 @@
                 x - rx >= view.cameraX + art.width || y - ry >= view.cameraY + art.height) continue;
             ctx.save();
             clipPool(ctx, p);
-            ctx.fillStyle = '#5889b9';
+            ctx.fillStyle = '#5e9cbd';
             ctx.fillRect(x - rx, y - ry, rx * 2, ry * 2);
-            ctx.globalAlpha = .63;
-            for (let line = -ry; line < ry; line++) {
+            ctx.globalAlpha = rx > 26 ? .58 : .35;
+            for (let line = -ry + 1; line < ry; line++) {
                 const sy = y - ry - 2 * (line + ry) - view.cameraY;
                 const wave = round(2 * sin(line * 1.3 + t * 3) + sin(line + t));
                 ctx.drawImage(art, x - rx - view.cameraX, sy, rx * 2, 2, x - rx + wave, y + line, rx * 2, 1);
             }
-            ctx.fillStyle = '#d5eeff';
-            ctx.globalAlpha = .75;
+            // Broken glints trace one bank, leaving room for the reflected scene.
+            ctx.fillStyle = '#293d57';
+            ctx.globalAlpha = .62;
             ctx.fillRect(x - rx, y - ry + 1, rx * 2, 1);
-            if (rain && !view.reducedMotion) for (let k = 0; k < 8; k++) {
-                const age = (t * 1.36 + k * .37) % 1, s = seed(k + floor(t * 1.36 + k * .37), y);
-                const px = x - rx + s % (rx * 2), py = y - ry + (s >> 8) % (ry * 2);
+            ctx.fillStyle = '#d5eeff';
+            ctx.globalAlpha = .8;
+            const side = x % 2 ? 1 : -1;
+            for (let i = ry; i < p.rows.length; i++) {
+                const edge = p.rows[i];
+                ctx.fillRect(side > 0 ? edge.right - 2 : edge.left, y - ry + 1 + i, 2, 1);
+            }
+            ctx.fillRect(x - side * floor(rx * .4) - 2, y - floor(ry * .4), 3 + x % 4, 1);
+            ctx.fillRect(x + side * floor(rx * .2), y + floor(ry * .4), 2 + y % 4, 1);
+            if (rain && !view.reducedMotion) for (let k = 0; k < Math.ceil(rx * ry / 90); k++) {
+                const phase = t * 1.36 + k * .37 + x * .71;
+                const age = phase % 1, s = seed(x + k + floor(phase), y);
+                const px = x - rx + s % (rx * 2), py = y - ry + (s >>> 8) % (ry * 2);
                 const radius = round(age * 7);
                 ctx.globalAlpha = 1 - age;
                 ctx.fillRect(px - radius, py, 2, 1);
@@ -157,7 +216,86 @@
         }
     }
 
-    function reflectedPanes(ctx, t) {
+    function snowDrifts(size) {
+        const field = new Float32Array(size * size);
+        // Interpolate each bank between four fixed points. The bank seeds
+        // use 2x2 grains, but the boundary follows individual artwork pixels.
+        for (const step of [32, 16, 8]) {
+            const amplitude = Math.sqrt(step / 2) / 4;
+            const bank = (x, y) => (seed((x % size + step) / 2, (y % size) / 2) % 997 / 997 - .5) * amplitude;
+            for (let row = 0; row < size; row += step) for (let col = 0; col < size; col += step) {
+                const nw = bank(col, row), ne = bank(col + step, row);
+                const sw = bank(col, row + step), se = bank(col + step, row + step);
+                for (let y = 0; y < step; y++) {
+                    const left = nw + (sw - nw) * y / step;
+                    const right = ne + (se - ne) * y / step;
+                    const start = (row + y) * size + col;
+                    for (let x = 0; x < step; x++) field[start + x] += left + (right - left) * x / step;
+                }
+            }
+        }
+        // Vary the fringe one pixel at a time without disturbing the 2x2 grain inside a drift.
+        for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+            const i = y * size + x;
+            const powder = seed(x, y) % 101 / 100;
+            field[i] = field[i] * .86 + powder * .14 - .83;
+        }
+        return field;
+    }
+
+    const textureSize = 384;
+    let snowLayer, drifts;
+    function settledSnow(ctx, view, depth) {
+        const {walkable, background, groundAt} = view.sources;
+        const level = Math.ceil(depth * 32);
+        const left = floor(view.cameraX / 16), top = floor(view.cameraY / 16);
+        const width = Math.ceil(background.width / 16) + 1, height = Math.ceil(background.height / 16) + 1;
+        const area = view.weatherBounds;
+        if (!snowLayer || snowLayer.width !== width || snowLayer.height !== height) {
+            const canvas = new OffscreenCanvas(width * 16, height * 16);
+            const ink = canvas.getContext('2d');
+            snowLayer = {width, height, canvas, ink, image: ink.createImageData(width * 16, height * 16)};
+        }
+        const {canvas, image, ink} = snowLayer;
+        if (snowLayer.walkable !== walkable || snowLayer.groundAt !== groundAt || snowLayer.level !== level || snowLayer.left !== left ||
+            snowLayer.top !== top || !sameBounds(snowLayer.area, area)) {
+            drifts ||= snowDrifts(textureSize);
+            const open = groundField(view);
+            const bank = groundAt && walkable.banks && groundField(view, walkable.banks);
+            const covered = new Set();
+            image.data.fill(0);
+            for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) {
+                const col = left + i, row = top + j;
+                const cell = row * walkable.columns + col, canWalk = open(col, row);
+                if (!canWalk && !bank?.(col, row)) continue;
+                let coveredSamples = 0;
+                for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+                    const worldX = col * 16 + x, worldY = row * 16 + y;
+                    if (groundAt && !groundAt(worldX, worldY, canWalk)) continue;
+                    const u = worldX % textureSize, v = worldY % textureSize;
+                    const grain = seed(u >> 1, v >> 1) % 101 / 100;
+                    const cover = level / 32 + drifts[v * textureSize + u] + grain * .09;
+                    if (cover <= -.12) continue;
+                    // The faint outer dusting alone should never trigger a slide.
+                    if (cover >= 0) coveredSamples++;
+                    const frost = Math.min(1, (cover + .12) / .24);
+                    const p = ((j * 16 + y) * width * 16 + i * 16 + x) * 4;
+                    image.data[p] = 160 + frost * (58 + grain * 35);
+                    image.data[p + 1] = 200 + frost * (35 + grain * 20);
+                    image.data[p + 2] = 224 + frost * 31;
+                    image.data[p + 3] = 212 * frost;
+                }
+                // A dusting is still walkable. Glide only on mostly covered ground.
+                if (canWalk && coveredSamples >= 128) covered.add(cell);
+            }
+            ink.putImageData(image, 0, 0);
+            Object.assign(snowLayer, {walkable, groundAt, level, left, top, area, covered});
+        }
+        view.groundWeather.covered = snowLayer.covered;
+        ctx.drawImage(canvas, left * 16, top * 16, width * 16, height * 16);
+    }
+
+    function reflectedPanes(ctx, t, cottage) {
         ctx.save();
         clipPool(ctx, cottage);
         for (const [x, , py] of panes) {
@@ -196,35 +334,85 @@
         }
     }
 
-    function wetGround(state, view) {
-        return state.puddles && (!state.followWeather || view.rain > 0);
-    }
-
     function windowsLit(state, view) {
         return state.windows && view.emissiveGlow !== false && view.lightIntensity < .8;
     }
 
     function puddleEmission(state, view) {
-        if (!wetGround(state, view) || !inScene(state, view)) return;
-        const reflected = windowsLit(state, view) &&
+        const pools = view.groundWeather?.pools;
+        if (!pools?.length || !state.puddles || !inScene(state, view)) return;
+        const cottage = pools[0];
+        const reflected = state.cottage && windowsLit(state, view) &&
             cottage.x + cottage.rx >= view.cameraX && cottage.x - cottage.rx < view.cameraX + view.viewportWidth &&
             cottage.y + cottage.ry >= view.cameraY && cottage.y - cottage.ry < view.cameraY + view.viewportHeight;
-        // Reuse the game's distance-based step events, including its movement and teleport checks.
-        const steps = !view.reducedMotion && view.footsteps?.filter(wetStep);
-        if (!reflected && !steps?.length) return;
+        const steps = [];
+        if (!view.reducedMotion && view.footsteps) for (const step of view.footsteps) {
+            const pool = wetStep(pools, step);
+            if (pool) steps.push({pool, step});
+        }
+        const moonlight = view.emissiveGlow && view.lightIntensity < .6;
+        if (!reflected && !steps.length && !moonlight) return;
         return ctx => {
             worldSpace(ctx, view);
-            if (reflected) reflectedPanes(ctx, seconds(view));
-            if (steps) for (const step of steps) splash(ctx, wetStep(step), step);
+            // The dark terrain pass can hide the water entirely. Add a faint
+            // sky reflection behind the same actor and roof mask as the panes.
+            if (moonlight) {
+                ctx.save();
+                ctx.fillStyle = '#709cd6';
+                ctx.globalAlpha = (.6 - view.lightIntensity) * .38;
+                for (const pool of pools) {
+                    tracePool(ctx, pool);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+            if (reflected) reflectedPanes(ctx, seconds(view), cottage);
+            for (const {pool, step} of steps) splash(ctx, pool, step);
         };
+    }
+
+    // One brief flash and one delayed rumble per strike. Avoid replaying an
+    // old clap on a second composite (photos), after shelter or a suspended tab.
+    let strike;
+    function lightning(ctx, state, view, t) {
+        const intensity = view.storm || (state.cottage ? view.rain * .55 : 0);
+        if (!state.lightning || !(intensity > .1) || view.reducedMotion) {
+            strike = null;
+            return;
+        }
+        if (!strike || strike.mapId !== view.mapId || t - strike.last > 1 || t >= strike.next) {
+            const id = seed(floor(t * 1000), 47);
+            const start = t + (view.storm ? 1.5 : 3);
+            strike = {mapId: view.mapId, id, start, next: start + (view.storm ? 8 : 19) + id % 7,
+                delay: .5 + (id % 13) / 10, sent: false};
+        }
+        strike.last = t;
+        const age = t - strike.start;
+        if (age < 0) return;
+        if (!strike.sent && age >= strike.delay) {
+            strike.sent = true;
+            root.postMessage({type: 'thunder', intensity, seed: strike.id});
+        }
+        if (age < 1.2) {
+            ctx.globalAlpha = Math.min(1, age * 10) * Math.exp(-age * 3.8) * intensity;
+            ctx.fillStyle = '#a0caff88';
+            ctx.fillRect(view.cameraX, view.cameraY, ctx.canvas.width / view.scale, ctx.canvas.height / view.scale);
+            glow(ctx, view.cameraX + (strike.id % 100) / 100 * ctx.canvas.width / view.scale, view.cameraY, 264, '#def7ff');
+        }
     }
 
     function storm(ctx, state, view, t) {
         ctx.globalCompositeOperation = 'screen';
-        if ((state.rain || (state.splashes && view.rain)) && !view.reducedMotion) {
+        if (view.weatherBounds) {
+            const {x, y, width, height} = view.weatherBounds;
+            ctx.beginPath();
+            ctx.rect(x * 16, y * 16, width * 16, height * 16);
+            ctx.clip();
+        }
+        if (state.splashes && view.rain && !view.rainSurface && !view.reducedMotion) {
             scatter(view, ctx, 25, (x, y, s) => {
                 const age = (t * 1.65 + s % 73 / 73) % 1;
-                if (age > .24) return;
+                if (age > .24 || s % 101 > view.rain * 100) return;
                 const r = round(age * 19);
                 ctx.fillStyle = '#ace6ff66';
                 ctx.fillRect(x - r, y - (r % 2), 1, 1);
@@ -236,16 +424,7 @@
         if (windowsLit(state, view)) {
             for (const [x, y] of panes) glow(ctx, x, y, 29, '#ff9a3399');
         }
-        if (state.lightning && (view.rain || state.rain !== undefined) && !view.reducedMotion) {
-            // One distant flash with a long decay, no repeated strobes.
-            const age = (t + 4) % 7;
-            if (age < 1.2) {
-                ctx.globalAlpha = Math.min(1, age * 10) * Math.exp(-age * 3.8);
-                ctx.fillStyle = '#a0caff88';
-                ctx.fillRect(view.cameraX, view.cameraY, ctx.canvas.width / view.scale, ctx.canvas.height / view.scale);
-                glow(ctx, view.cameraX + 80, view.cameraY, 264, '#def7ff');
-            }
-        }
+        lightning(ctx, state, view, t);
     }
 
     function worldSpace(ctx, view) {
@@ -268,10 +447,16 @@
         worldSpace(ctx, view);
         const t = seconds(view);
         if (state.foliage) foliage(ctx, view, t);
-        if (wetGround(state, view)) puddles(ctx, view, t, state.rain ?? (state.splashes && view.rain));
+        const ground = view.groundWeather;
+        if (!ground || !view.sources.walkable) return;
+        if (state.puddles && ground.wet > 0) {
+            ground.pools = poolField(view, state.cottage, ground.wet);
+            puddles(ctx, view, t, ground.pools, state.splashes && view.rain);
+        }
+        if (state.snowCover && ground.snow > 0) settledSnow(ctx, view, ground.snow);
     }});
     registry.register('living-air', {layer: 'foreground', draw(ctx, state, view) {
-        if (!inScene(state, view)) return;
+        if (!inScene(state, view)) {strike = null; return;}
         const t = seconds(view);
         if (state.rays && view.lightIntensity > .45 && view.clearSky > 0) {
             if (!root.SceneWeather) importScripts('weather-worker.js');
@@ -279,8 +464,12 @@
             root.SceneWeather.sunbeams(ctx, view, t, view.clearSky * daylight);
         }
         worldSpace(ctx, view);
-        if (state.fireflies || state.embers) sparks(ctx, view, t, state.embers);
-        if (state.lightning || state.windows || state.rain || state.splashes) storm(ctx, state, view, t);
+        if (state.fireflies || state.embers) {
+            ctx.save();
+            sparks(ctx, view, t, state.embers);
+            ctx.restore();
+        }
+        storm(ctx, state, view, t);
     }});
     registry.register('living-magma', {
         layer: 'material',

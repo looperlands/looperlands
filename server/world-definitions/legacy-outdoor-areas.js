@@ -20,9 +20,5 @@ module.exports = {
     shortdestroyers: {areas: areas([0, 0, 106, 142])},
     robits: {areas: areas([0, 230, 139, 161])},
     rl: {areas: areas([66, 402, 44, 49], [68, 452, 49, 35])},
-    duckville: {outdoorSceneIds: ['740', '742', '743', '876', '970', '1246', '1247', '1248', '1249']},
-    m88n2: {
-        outdoorSceneIds: ['1971', '1983', '2031', '2066'],
-        areas: areas([0, 237, 172, 263])
-    }
+    duckville: {outdoorSceneIds: ['740', '742', '743', '876', '970', '1246', '1247', '1248', '1249']}
 };

@@ -158,6 +158,13 @@ test('scene environments survive save/reload and both local client transports, w
     } finally {await new Promise(resolve=>server.close(resolve));}
 });
 
+test('Looporia scene overrides respect the same weather restrictions as the map forecast', () => {
+    const weather = {...require('../../client/js/sceneenvironment').defaults.weather, type: 'rain'};
+    const entry = {...atmosphere(), music: null, weather};
+    expect(() => W.validateAtmosphere([entry], {mapId: 'oa'})).toThrow('weather');
+    expect(W.validateAtmosphere([entry], {mapId: 'main'})).toEqual([entry]);
+});
+
 test('shared outdoor weather saves separately from lighting and survives both map transports', async () => {
     const base=await W.readTool(root,'one','scenes'), E=require('../../client/js/sceneenvironment');
     base.entries[1].weatherExposure='outdoor';
@@ -280,9 +287,11 @@ test('water drafts are optional per map, revision-checked, and validated before 
 test('Duckville authoring loads chess chair coordinates without dropping cabinet config', () => {
     write('server/config.json', {maps: ['duckville', 'other']});
     const chessChairs = [{id: 1402, x: 144, y: 140}, {id: 1403, x: 147, y: 140}];
-    const pinballCabinets = [{id: 1358, x: 142, y: 137, minigame: 'pinball.lunaria-orbit'}];
-    write('tools/worlds/duckville.json', {version: 1, chessChairs, pinballCabinets});
-    expect(W.readDocument(root, 'duckville')).toMatchObject({chessChairs, pinballCabinets});
+    const midwayStations = [{id: 1358, x: 142, y: 137, minigame: 'skeeball.nexus'}];
+    write('tools/worlds/duckville.json', {version: 1, chessChairs, midwayStations});
+    expect(W.readDocument(root, 'duckville')).toMatchObject({chessChairs, midwayStations});
+    write('tools/worlds/other.json', {version: 1, midwayStations});
+    expect(() => W.readDocument(root, 'other')).toThrow('Midway stations require Duckville');
     write('tools/worlds/other.json', {version: 1, chessChairs});
     expect(() => W.readDocument(root, 'other')).toThrow('Chess chairs require Duckville');
     write('tools/worlds/duckville.json', {version: 1, chessChairs: chessChairs.slice(1)});

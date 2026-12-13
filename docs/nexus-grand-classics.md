@@ -9,6 +9,6 @@ Song indices 25 and 26 are appended, not substituted for existing IDs. Beginner,
 
 ## Piano Man
 
-Billy Joel’s 1973 song is included as a full-length, roughly 5:33 game arrangement at 147 BPM in 3/4. The lead was checked against a [MIDI transcription](https://bitmidi.com/billy-joel-piano-man-mid); the game uses a new bass–chord–chord piano accompaniment and plays the vocal melody and harmonica answers as piano notes. Neither the MIDI file nor any commercial sound recording or lyrics are shipped. This is a separate arrangement, not the original performance. It appends song ID 27 and its own shared-difficulty board.
+Billy Joel’s 1973 song is included as a full-length, roughly 5:33 game arrangement at 147 BPM in 3/4. The lead was checked against a [MIDI transcription](https://bitmidi.com/billy-joel-piano-man-mid); the game uses a new bass–chord–chord piano accompaniment and keeps the piano fills and vocal melody while omitting the harmonica responses. Neither the MIDI file nor any commercial sound recording or lyrics are shipped. This is a separate arrangement, not the original performance. Song ID 27 retains its shared-difficulty board. Scores from the earlier chart include up to 23 additional lead notes.
 
 The project owner asked to proceed with adding the arrangement. This note does not document a third-party license or grant rights.

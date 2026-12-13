@@ -132,5 +132,11 @@ define(['sprites'], function (metadata) {
         })();
         return request.promise;
     }
-    return {sources, render, cancel: element => current.delete(element)};
+    async function renderSpriteSlot(element, game, name, url) {
+        const source = spriteSource(game.sprites?.[name] || metadata[name], url);
+        if (!source) return false;
+        return render(element, [source], null, {slot: true});
+    }
+
+    return {sources, render, renderSpriteSlot, cancel: element => current.delete(element)};
 });

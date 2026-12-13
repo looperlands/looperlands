@@ -1,13 +1,17 @@
 {
-  "main": {
-    "height": "main.png",
-    "paint": "main-baked-shadows.png"
-  },
-  "duckville": {
-    "height": "duckville.png"
-  },
-  "m88n": {
-    "height": "m88n.png"
+  "bitcorn": {
+    "height": "bitcorn.png",
+    "paint": "bitcorn-baked-shadows.png",
+    "outdoors": {
+      "bitcorn": [
+        {
+          "x": 64,
+          "y": 222,
+          "width": 51,
+          "height": 34
+        }
+      ]
+    }
   },
   "cobsfarm": {
     "height": "cobsfarm.png",
@@ -30,9 +34,219 @@
       "cobsfarmcity": [
         {
           "x": 0,
-          "y": 306,
-          "width": 126,
-          "height": 188
+          "y": 100,
+          "width": 172,
+          "height": 394
+        }
+      ]
+    }
+  },
+  "crimsonspace": {
+    "height": "crimsonspace.png",
+    "paint": "crimsonspace-baked-shadows.png",
+    "outdoors": {
+      "crimsonspace": [
+        {
+          "x": 0,
+          "y": 0,
+          "width": 114,
+          "height": 61
+        },
+        {
+          "x": 0,
+          "y": 61,
+          "width": 93,
+          "height": 251
+        }
+      ]
+    }
+  },
+  "duckville": {
+    "height": "duckville.png"
+  },
+  "fhf": {
+    "height": "fhf.png",
+    "paint": "fhf-baked-shadows.png",
+    "outdoors": {
+      "fhf": [
+        {
+          "x": 0,
+          "y": 0,
+          "width": 114,
+          "height": 61
+        },
+        {
+          "x": 0,
+          "y": 61,
+          "width": 93,
+          "height": 251
+        }
+      ]
+    }
+  },
+  "kbb": {
+    "height": "kbb.png",
+    "paint": "kbb-baked-shadows.png",
+    "outdoors": {
+      "kbb": [
+        {
+          "x": 0,
+          "y": 0,
+          "width": 114,
+          "height": 61
+        },
+        {
+          "x": 0,
+          "y": 61,
+          "width": 93,
+          "height": 251
+        },
+        {
+          "x": 5,
+          "y": 429,
+          "width": 94,
+          "height": 49
+        }
+      ]
+    }
+  },
+  "m88n": {
+    "height": "m88n.png"
+  },
+  "m88n2": {
+    "height": "m88n2.png"
+  },
+  "main": {
+    "height": "main.png",
+    "paint": "main-baked-shadows.png"
+  },
+  "oa": {
+    "height": "oa.png",
+    "paint": "oa-baked-shadows.png",
+    "outdoors": {
+      "oa": [
+        {
+          "x": 0,
+          "y": 69,
+          "width": 118,
+          "height": 65
+        },
+        {
+          "x": 10,
+          "y": 134,
+          "width": 102,
+          "height": 72
+        },
+        {
+          "x": 0,
+          "y": 209,
+          "width": 172,
+          "height": 81
+        },
+        {
+          "x": 0,
+          "y": 300,
+          "width": 172,
+          "height": 115
+        }
+      ],
+      "oadungeon": [
+        {
+          "x": 8,
+          "y": 41,
+          "width": 83,
+          "height": 30
+        },
+        {
+          "x": 92,
+          "y": 52,
+          "width": 80,
+          "height": 38
+        },
+        {
+          "x": 0,
+          "y": 246,
+          "width": 172,
+          "height": 114
+        }
+      ],
+      "oaoverworld": [
+        {
+          "x": 0,
+          "y": 64,
+          "width": 86,
+          "height": 124
+        },
+        {
+          "x": 0,
+          "y": 188,
+          "width": 172,
+          "height": 165
+        },
+        {
+          "x": 0,
+          "y": 384,
+          "width": 172,
+          "height": 116
+        }
+      ]
+    }
+  },
+  "oacity": {
+    "height": "oacity.png",
+    "paint": "oacity-baked-shadows.png",
+    "outdoors": {
+      "oacity": [
+        {
+          "x": 0,
+          "y": 0,
+          "width": 172,
+          "height": 288
+        }
+      ]
+    }
+  },
+  "rl": {
+    "height": "rl.png",
+    "outdoors": {
+      "rl": [
+        {
+          "x": 66,
+          "y": 402,
+          "width": 44,
+          "height": 49
+        },
+        {
+          "x": 68,
+          "y": 452,
+          "width": 49,
+          "height": 35
+        }
+      ]
+    }
+  },
+  "robits": {
+    "height": "robits.png",
+    "outdoors": {
+      "robits": [
+        {
+          "x": 0,
+          "y": 230,
+          "width": 139,
+          "height": 161
+        }
+      ]
+    }
+  },
+  "shortdestroyers": {
+    "height": "shortdestroyers.png",
+    "outdoors": {
+      "shortdestroyers": [
+        {
+          "x": 0,
+          "y": 0,
+          "width": 106,
+          "height": 142
         }
       ]
     }
@@ -53,5 +267,25 @@
   },
   "burrwood": {
     "height": "burrwood.png"
+  },
+  "wk": {
+    "height": "wk.png",
+    "paint": "wk-baked-shadows.png",
+    "outdoors": {
+      "wk": [
+        {
+          "x": 0,
+          "y": 0,
+          "width": 114,
+          "height": 61
+        },
+        {
+          "x": 0,
+          "y": 61,
+          "width": 93,
+          "height": 251
+        }
+      ]
+    }
   }
 }

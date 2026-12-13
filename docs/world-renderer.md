@@ -51,15 +51,32 @@ Open [Explore the maps](http://127.0.0.1:8141/tour/) on the local preview server
 
 ![Stormy Town showing the clock, renderer switch, FPS counter and individual effects](renderer-playtest.webp)
 
-The **Living World** button hides the controls without turning off the effects. Use **FX on** to compare without losing your mix. The bottom row follows the current map and scene. Choose **Rain** at the cottage for splashes, lightning and reflective puddles. Grass and lava use the Main atlas. The other maps offer light glow and optional fireflies, with water controls where water is mapped. The weather picker remains independent of the effects row.
+The **Living World** button hides the controls without turning off the effects. Use **FX on** to compare without losing your mix. The bottom row follows the current map and scene. Choose **Thunderstorm** for driving rain, reflective puddles, lightning and delayed thunder. The Ambience slider controls thunder volume. Grass and lava use the Main atlas. The other maps offer light glow and optional fireflies, with water controls where water is mapped. The weather picker remains independent of the effects row.
 
 Both playtests show **FPS** in the top bar. The worker counts completed world draws over the elapsed interval and reports about once per second. It excludes retries while loading tiles or effects. Switching tabs resets the sample. This measures rendering cadence, without measuring GPU completion or how many frames the display presents. Compare Canvas and WebGL2 at the same spot after the map has loaded.
 
 ## Living World
 
-All four locations are active during ordinary play on Main. The effects follow the scene in view and the world clock. Forest adds shafts in clear daylight and uses the weather system's own rays during sunny spells. Town puddles, footstep splashes and lightning follow rain. Cottage light follows the time of day and the glow setting. Lava Falls uses the WebGL2 material when available. Crystal Beach uses the shared water painter, which also handles water on other maps.
+All four locations are active during ordinary play on Main. The effects follow the scene in view and the world clock. Forest adds shafts in clear daylight and uses the weather system's own rays during sunny spells. Rain fills puddles across exposed terrain. The cottage has additional hand-placed pools and distant lightning during ordinary rain. Cottage light follows the time of day and the glow setting. Lava Falls uses the WebGL2 material when available. Crystal Beach uses the shared water painter, which also handles water on other maps.
 
-The scene picker, individual switches, time and weather overrides and FPS counter are local playtest controls. To check regular play on the local server, start a session and keep only the `sessionId` query parameter in the game URL. Visit the cottage at night in both rain and dry weather and check that puddles only appear in the rain.
+The scene picker, individual switches, time and weather overrides and FPS counter are local playtest controls. To check regular play on the local server, start a session and keep only the `sessionId` query parameter in the game URL. In Town, watch pools grow through rain and storms, then shrink during the following fog.
+
+### Checking the weather
+
+- In [Town](http://127.0.0.1:8141/parallax/play/town?time=11:03), keep **Default weather** and compare 11:03, 11:30 and 11:54 on the slider. During Main’s eight-minute cycle these show the start of rain, a thunderstorm and lingering puddles under fog. Seasonal weather can override this cycle.
+- In [DreamLand](http://127.0.0.1:8141/parallax/play/dreamland?time=10:24) or Paradise Point West on M88N2, set **Default weather**. Compare sunrays at 10:24, clouds at 11:00 and clear skies at 11:36. The Christmas event preserves this cycle.
+- Enter Looporia from snowy Town. Check that the snow cover and sliding stop on arrival. The weather picker offers clear skies, sunrays, clouds and fog. Enabling the Christmas preview should leave the weather unchanged.
+- In the [night storm](http://127.0.0.1:8141/parallax/play/glow?weather=storm), interact with the page to unlock audio. Listen for a rumble after each flash and walk west through the window reflections.
+- Enter [snowy Town](http://127.0.0.1:8141/parallax/play/town?weather=snow) or [the Forest in a blizzard](http://127.0.0.1:8141/parallax/play/forest?weather=blizzard). Snow is already settled when entering a snowy preset. Compare roof slopes, treetops and the event board's cap. To see it build from scratch, start with [clear weather](http://127.0.0.1:8141/parallax/play/town?weather=clear), select **Blizzard** and wait about 25 seconds.
+- Hold a direction across snow, then release to glide one more tile. Taps and click destinations stay precise. The glide needs snow on both tiles and stops at obstacles, doors or water.
+- Switch to **Clear** to see a full snow layer melt over about 150 seconds. Rain washes it away faster. Full pools dry in about 55 seconds.
+- Compare [the beach](http://127.0.0.1:8141/parallax/play/crystal-beach?explore=1&weather=storm) with [the blacksmith](http://127.0.0.1:8141/parallax/play/blacksmith?weather=storm). Pools should stay on land and indoor scenes should stay dry and quiet.
+
+These playtest captures compare the same locations. Town shows the start of rain on the left and a storm on the right. Lavaland shows the earlier snow mask on the left and the updated mask following the cliff and cave edges on the right.
+
+![Puddles forming on the path and grass around the Town market](images/weather-town-puddles.png)
+
+![Snow along the rock walls and cave entrance in Lavaland at (69, 44)](images/weather-snow-edges.png)
 
 ![Four gameplay views showing shafts of light in the forest, the beach surf, lava currents and the town at night](living-world.webp)
 

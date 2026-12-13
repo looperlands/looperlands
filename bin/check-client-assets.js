@@ -4,6 +4,24 @@ const acorn = require('acorn');
 
 const buildDir = path.resolve(process.argv[2] || path.join(__dirname, '../client-build'));
 const missing = new Set();
+const required = new Set();
+const prune = process.argv[3] === '--prune-js';
+const jsDir = path.join(buildDir, 'js');
+
+// Bundles and runtime lookups that cannot always be resolved from literal URLs.
+const runtimeNames = new Set([
+    'game.js', 'home.js', 'log.js', 'require-jquery.js', 'modernizr.js', 'css3-mediaqueries.js',
+    'sceneenvironment.js', 'sprite-ground-anchor.js', 'watersurfaces.js', 'detect.js', 'underscore.min.js',
+    'text.js', 'axios.min.js', 'keyboardhandler.js', 'settings.js', 'gamepad.js', 'touchlistener.js',
+    'minigame.js', 'minigame-highscores.js', 'minigame-record.js', 'arcade.js', 'infomanager.js',
+    'dartsfeedback.js', 'dynamicnft.js', 'pathfinder.js', 'playermodifierstable.js'
+]);
+
+function runtimeEntry(relative) {
+    const name = path.basename(relative).toLowerCase();
+    return runtimeNames.has(name) || name.endsWith('worker.js') || name.endsWith('.mjs') ||
+        relative === 'lib/class.js' || relative.startsWith('lib/pixelfx/');
+}
 
 function checkAsset(asset, baseDir = buildDir) {
     if (/^(?:[a-z]+:)?\/\//i.test(asset) || /^[a-z]+:/i.test(asset)) {
@@ -13,6 +31,7 @@ function checkAsset(asset, baseDir = buildDir) {
     const file = asset.startsWith('/')
         ? path.join(buildDir, asset.slice(1))
         : path.resolve(baseDir, asset);
+    required.add(file);
     if (!fs.existsSync(file)) {
         missing.add(path.relative(buildDir, file));
     }
@@ -24,27 +43,36 @@ function checkRuntimeDependencies(directory, documentDir = buildDir) {
         if (entry.isDirectory()) {
             checkRuntimeDependencies(file, documentDir);
         } else if (/\.m?js$/.test(entry.name)) {
-            const source = fs.readFileSync(file, 'utf8');
-            if (entry.name.endsWith('.mjs') && documentDir !== buildDir) {
-                for (const statement of acorn.parse(source, {ecmaVersion: 'latest', sourceType: 'module'}).body) {
-                    if (statement.source) checkAsset(statement.source.value, path.dirname(file));
-                }
-            } else if (entry.name.endsWith('.mjs')) {
-                for (const dependency of source.matchAll(/\bfrom\s*(["'])([^"']+)\1/g)) checkAsset(dependency[2], path.dirname(file));
-            }
-            // Worker URLs resolve from the document; importScripts resolves from the worker.
-            for (const worker of source.matchAll(/new\s+(?:Shared)?Worker\s*\(\s*(["'])([^"']+)\1\s*[,)]/g)) {
-                checkAsset(worker[2], documentDir);
-            }
-            for (const dependency of source.matchAll(/\b(?:importScripts|loadImg)\s*\(\s*(["'])([^"']+)\1\s*\)/g)) {
-                checkAsset(dependency[2], path.dirname(file));
-            }
-            // Literal import() URLs resolve from their script, not the document.
-            // Computed imports (for example map/game names) remain runtime checks.
-            for (const dependency of source.matchAll(/\bimport\s*\(\s*(["'])([^"']+)\1\s*\)/g)) {
-                checkAsset(dependency[2], path.dirname(file));
-            }
+            checkScript(file, documentDir);
         }
+    }
+}
+
+function checkScript(file, documentDir) {
+    const source = fs.readFileSync(file, 'utf8');
+    if (file.endsWith('.mjs') && documentDir !== buildDir) {
+        for (const statement of acorn.parse(source, {ecmaVersion: 'latest', sourceType: 'module'}).body) {
+            if (statement.source) checkAsset(statement.source.value, path.dirname(file));
+        }
+    } else if (file.endsWith('.mjs')) {
+        for (const dependency of source.matchAll(/\bfrom\s*(["'])([^"']+)\1/g)) checkAsset(dependency[2], path.dirname(file));
+    }
+    // Worker URLs resolve from the document; importScripts resolves from the worker.
+    for (const worker of source.matchAll(/new\s+(?:Shared)?Worker\s*\(\s*(["'])([^"']+)\1\s*[,)]/g)) {
+        checkAsset(worker[2], documentDir);
+    }
+    for (const call of source.matchAll(/\bimportScripts\s*\(([^)]*)\)/g)) {
+        for (const literal of call[1].matchAll(/(?:^|,)\s*(["'])([^"']+)\1\s*(?=,|$)/g)) {
+            checkAsset(literal[2], path.dirname(file));
+        }
+    }
+    for (const dependency of source.matchAll(/\bloadImg\s*\(\s*(["'])([^"']+)\1\s*\)/g)) {
+        checkAsset(dependency[2], path.dirname(file));
+    }
+    // Literal import() URLs resolve from their script, not the document.
+    // Computed imports (for example map/game names) remain runtime checks.
+    for (const dependency of source.matchAll(/\bimport\s*\(\s*(["'])([^"']+)\1\s*\)/g)) {
+        checkAsset(dependency[2], path.dirname(file));
     }
 }
 
@@ -158,10 +186,23 @@ if (fs.existsSync(appsDir)) {
         }
     }
 }
-checkRuntimeDependencies(path.join(buildDir, 'js'));
+const scripts = new Set();
+for (const entry of fs.readdirSync(jsDir, {recursive: true, withFileTypes: true})) {
+    if (!entry.isFile()) continue;
+    const file = path.join(entry.parentPath, entry.name);
+    scripts.add(file);
+    if (!prune || runtimeEntry(path.relative(jsDir, file))) required.add(file);
+}
+// Set iteration visits newly discovered dependencies once, including nested worker imports.
+for (const file of required) {
+    if (scripts.has(file) && /\.m?js$/.test(file)) checkScript(file, buildDir);
+}
 checkBundledAssets();
 
 if (missing.size) {
     throw new Error('Client build is missing runtime assets: ' + [...missing].join(', '));
+}
+if (prune) {
+    for (const file of scripts) if (!required.has(file)) fs.unlinkSync(file);
 }
 console.log('All local entry, worker, dynamic-import and registered image assets are present in the client build.');

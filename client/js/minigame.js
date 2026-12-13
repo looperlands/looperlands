@@ -60,6 +60,11 @@ const MINIGAME_MENU =
  MINIGAME LOADER
 ****************/
 async function loadMinigame(minigame, app, options = {}) {
+    if (minigame === 'band') {
+        if (!app.band) throw new Error('The band stage is unavailable.');
+        $("#minigameprompt").removeClass("active").off();
+        return app.band.open(options);
+    }
     if (minigame === 'piano') {
         if (!app.piano) throw new Error('The grand piano is unavailable.');
         $("#minigameprompt").removeClass("active").off();
@@ -74,6 +79,10 @@ async function loadMinigame(minigame, app, options = {}) {
         $("#minigameprompt").removeClass("active").off();
         if (!app.penguinCrossing) throw new Error('The Penguin Glide rink is unavailable.');
         return app.penguinCrossing.open(options);
+    }
+    if (app.midway?.name(minigame)) {
+        $("#minigameprompt").removeClass("active").off();
+        return app.midway.open(minigame, options);
     }
     if (PINBALL_BOARDS.has(minigame)) {
         $("#minigameprompt").removeClass("active").off();

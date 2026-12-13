@@ -1,4 +1,4 @@
-define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consumablehud', 'healthbarfeedback', 'dialoguetext', 'fieldguide', 'playername', 'questcelebration', 'progressioncards', 'equipmenticon', 'cardartwork', '../../shared/js/dialogueformat', 'growthanalytics', 'fishingcatch', 'worldtime-worker', 'diagonalwipe', 'christmaspostcards'], function ($, Storage, SocialChat, EventBoard, PointsStore, ConsumableHud, HealthBarFeedback, DialogueText, FieldGuide, PlayerName, QuestCelebration, ProgressionCards, EquipmentIcon, CardArtwork, DialogueFormat, GrowthAnalytics, FishingCatch, WorldTime, playDiagonalWipe, ChristmasPostcards) {
+define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consumablehud', 'healthbarfeedback', 'dialoguetext', 'fieldguide', 'playername', 'questcelebration', 'progressioncards', 'equipmenticon', 'cardartwork', '../../shared/js/dialogueformat', 'growthanalytics', 'fishingcatch', 'worldtime-worker', 'diagonalwipe', 'christmaspostcards', 'inventoryview'], function ($, Storage, SocialChat, EventBoard, PointsStore, ConsumableHud, HealthBarFeedback, DialogueText, FieldGuide, PlayerName, QuestCelebration, ProgressionCards, EquipmentIcon, CardArtwork, DialogueFormat, GrowthAnalytics, FishingCatch, WorldTime, playDiagonalWipe, ChristmasPostcards, InventoryView) {
 
     var App = Class.extend({
         init: function () {
@@ -20,12 +20,10 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             this.$playButton = $('.play');
             this.$playDiv = $('.play div');
             this.settings = new GameSettings(this);
-            this.cooldownIntervals = [];
             this.cooldownMap = {};
             this.dynamicNFTIconURL = {};
             this.dynamicNFTData = {};
             this.timeOffset = 1000 * 60 * 15;
-            this.inventoryToolTips = {};
             this.hideWindows();
             this.calculateTime();
         },
@@ -197,11 +195,13 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             this.healthBarFeedback?.dispose();
             this.healthBarFeedback = new HealthBarFeedback(document.getElementById('hitpoints'),
                 document.getElementById('hitpoints-trail'));
-            var scale = this.game.renderer.getScaleFactor(),
-                healthMaxWidth = $("#healthbar").width() - (12 * scale);
+            const healthMaxWidth = document.getElementById('healthbar').clientWidth;
+            const amount = document.getElementById('health-amount');
 
             this.game.onPlayerHealthChange((hp, maxHp) => {
                 const barWidth = maxHp > 0 ? Math.round(healthMaxWidth * Math.max(0, Math.min(1, hp / maxHp))) : 0;
+                const health = Math.max(0, Math.ceil(hp)) + ' / ' + Math.ceil(maxHp);
+                if (amount.textContent !== health) amount.textContent = health;
                 this.healthBarFeedback.update(barWidth, maxHp, this.settings.getReducedMotion());
             });
 
@@ -354,11 +354,14 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             }
         },
 
-        showChat: function () {
+        showChat: function (view = 'messages') {
             if (this.game.started) {
                 $('#chatbox').addClass('active');
-                $('#chatinput').show().focus();
-                this.resizeChatInput();
+                if (view === 'players') this.socialChat.openRoster();
+                else {
+                    $('#chatinput').show().focus();
+                    this.resizeChatInput();
+                }
                 $('#chatbutton').addClass('active');
                 this.socialChat?.open();
             }
@@ -372,9 +375,13 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 this.socialChat?.close();
                 this.game.destroyBubble("global");
 
-                $('#emoteMenu').removeClass('active');
-                $('#emoteMenuToggle').removeClass('active').attr('aria-expanded', 'false');
+                this.setEmotesOpen(false);
             }
+        },
+
+        setEmotesOpen: function (open) {
+            $('#emoteMenu').toggleClass('active', open);
+            $('#emoteMenuToggle, #chat-emotes').toggleClass('active', open).attr('aria-expanded', String(open));
         },
 
         sendChatMessage: function () {
@@ -401,7 +408,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             }
             if (event.which === 13 && !event.shiftKey) {
                 event.preventDefault();
-                this.sendChatMessage();
+                if (!event.repeat && !event.originalEvent?.repeat) this.sendChatMessage();
             } else if (event.which === 27) {
                 event.preventDefault();
                 this.hideChat();
@@ -487,7 +494,17 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             let self = this;
             let playerChoicePopup = $('#dialogue-popup');
             this.dialogueText?.cancel();
-            if (!playerChoicePopup.hasClass('active')) this.previousDialogueFocus = document.activeElement;
+            if (!playerChoicePopup.hasClass('active')) {
+                // A reply may arrive after the player opened a different panel.
+                if (this.menuNavigation?.activePanel()) {
+                    this.hideWindows();
+                    this.hideChat();
+                    this.closeSelectionPopup();
+                    this.eventBoard.close();
+                    this.progressionCards.closeAll();
+                }
+                this.previousDialogueFocus = document.activeElement;
+            }
             const npc = this.game.getEntityById?.(npcId);
             playerChoicePopup.find('#dialogue-speaker').text(npc?.name || 'Conversation');
             playerChoicePopup.attr({'aria-hidden': 'false', 'aria-label': npc?.name ? 'Conversation with ' + npc.name : 'Conversation'});
@@ -625,7 +642,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                     choiceHtml += `<div class="footer">${option.footer}</div>`;
                 }
 
-                let choice = $('<div class="option"></div>').html(choiceHtml);
+                let choice = $('<div class="option" role="button" tabindex="0"></div>').html(choiceHtml);
                 if (option.description) {
                     $('<div class="description"></div>').text(option.description).insertAfter(choice.find('.body'));
                 }
@@ -659,7 +676,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                         e.preventDefault();
                     });
                 } else {
-                    choice.addClass('disabled');
+                    choice.addClass('disabled').attr('aria-disabled', 'true').attr('tabindex', '-1');
                 }
 
                 selectionPopup.find('#selection-choices').append(choice);
@@ -867,6 +884,10 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
         },
 
         hideWindows: function () {
+            this.fieldMenu?.close();
+            if ($('#emoteMenu').hasClass('active')) this.setEmotesOpen(false);
+            $('#population').prop('hidden', true);
+            $('#playercount').attr('aria-expanded', 'false');
             this.pointsStore?.close();
             this.fieldGuide?.close();
             if ($('#achievements').hasClass('active')) {
@@ -880,7 +901,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             if ($('body').hasClass('credits')) {
                 this.closeInGameCredits();
             }
-            if ($('body').hasClass('inventory')) {
+            if (this.isInventoryVisible || $('body').hasClass('inventory')) {
                 this.hideInventory();
             }
             if ($('body').hasClass('settings')) {
@@ -889,9 +910,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
 
             $('#new-achievement-popup').addClass('hidden')
             $('#shop-popup').addClass('hidden')
-            $('#shop-confirmation').removeClass('visible').addClass('hidden');
-            $("#keyboardCommands").hide();
-            $("#gamepadCommands").hide();
+            $('#shop-confirmation').addClass('hidden');
             $("#announcement").hide();
             $("#playerClassSelection").hide();
             $("#avatarStats").hide();
@@ -1207,355 +1226,45 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
         },
 
         showInventory: function () {
-            _this = this;
-
-            let inventoryQuery = "/session/" + _this.storage.sessionId + "/inventory";
-            let weaponInventory = [],
-                specialInventory = [],
-                consumablesInventory = {},
-                botsInventory = [];
-
-            axios.get(inventoryQuery).then(function(response) {
-                _this.hideWindows();
-                _this.isInventoryVisible = true;
-                _this.inventoryToolTips = {};
-                if (response.data){
-                    weaponInventory = response.data.inventory;
-                    specialInventory = response.data.special;
-                    consumablesInventory = response.data.items;
-                    botsInventory = response.data.bots;
-                }
-
-                const getItemURL = (item) => {
-                    let url;
-                    if (item.dynamicNFTData !== undefined) {
-                        const spriteName = loadAssetSprites(item.dynamicNFTData, _this.game);
-
-                        url = setDynamicNFTIconURL(item.dynamicNFTData, _this, spriteName);
-                        _this.dynamicNFTData[spriteName] = item.dynamicNFTData;
-                    } else {
-                        url = "img/3/item-" + item.nftId + ".png";
-                    }
-                    item.imageURL = url;
-                    return url;
-                }
-
-                let hasConsumable = false;
-                const getInventoryItemHTML = (item) => {
-                    let html = "";
-                    if (consumablesInventory[item].cooldown) {
-                        _this.cooldownMap[item] = consumablesInventory[item].cooldown;
-                    }
-
-                    let description = consumablesInventory[item].description;
-                    let effectDescription = consumablesInventory[item].effect;
-                    if (description || effectDescription) {
-                        _this.inventoryToolTips[item] = {
-                            header: description,
-                            footer: effectDescription,
-                        }
-                    }
-
-                    if (consumablesInventory[item].consumable) hasConsumable = true;
-                    let cursor = consumablesInventory[item].consumable ? "pointer"
-                        : Types.isTool(Number(item)) ? "default" : "not-allowed";
-                    let draggable = consumablesInventory[item].consumable ? "true" : "false";
-                    html += "<div id='item_" + item + "' class='item panelBorder " + (consumablesInventory[item].consumable ? 'consumable' : '') + "' draggable='" + draggable + "' data-item='" + item + "'>";
-                    html += "<img id='" + item + "' draggable='false' style='width: 32px; height: 32px; object-fit: cover; object-position: 100% 0; cursor: " + cursor + ";' src='img/3/" + consumablesInventory[item].image + ".png' />";
-                    html += "<div class='timer' id='timer_" + item + "'></div>";
-                    html += "<p class='itemCount' id='count_" + item + "'>" + consumablesInventory[item].qty + "</p>"
-                    html += "</div>";
-                    return html;
-                };
-
-                let inventoryHtml = "";
-                let columns = 0;
-
-                inventoryHtml += "<div class='inventorySection' id='inventory-weapons'><div class='inventoryTitle'>Weapons</div>";
-                inventoryHtml += "<div class='inventorySectionItems'>";
-                inventoryHtml += "<p id='weapon-appearance-notice' class='weapon-appearance-notice' role='note'" +
-                    (_this.game.player.canHoldWeapon === false ? "" : " hidden") + ">This form has built-in attacks and cannot display a held weapon. Keep a weapon selected: it still determines damage and traits, and earns XP.</p>";
-                columns++;
-                weaponInventory.forEach(function(item) {
-                    let url = getItemURL(item);
-                    let normalURL = url.replace("/3/", "/2/");
-                    // error url is used to display ranged weapons
-                    let errorURL = url.replace("/3/", "/1/").replace("item-", "");
-                    if (item.dynamicNFTData?.assetType === "ranged_weapon") {
-                        normalURL = "-1"; //cause error;
-                    }
-                    _this.inventoryToolTips[item.nftId] = {
-                        header: 'Level ' + item.level,
-                        body: item.name,
-                        footer: item.trait,
-                    };
-                    imgTag = "<div class='item panelBorder' id='item_" + item.nftId + "'>" +
-                        "<img id='" + item.nftId + "' style='width: 32px; height: 32px; object-fit: none; object-position: 0 4px; cursor: pointer;' src='"+ normalURL +"' onerror='this.onerror=null;this.src=\""+ errorURL + "\"; $(this).css({objectPosition: \"0 -400px\"});' />" +
-                        "</div>";
-                    inventoryHtml += imgTag;
-                });
-                inventoryHtml += "</div></div>";
-
-                columns++;
-                inventoryHtml += "<div class='inventorySection' id='inventory-tools'><div class='inventoryTitle'>Tools</div>";
-                inventoryHtml += "<div class='inventorySectionItems'>"
-
-                specialInventory.forEach(function(item) {
-                    const itemURL = getItemURL(item);
-
-                    _this.inventoryToolTips[item.nftId] = {
-                        header: 'Level ' + item.level,
-                        body: item.name,
-                        footer: item.trait,
-                    };
-
-                    inventoryHtml += "<div class='item panelBorder' id='item_" + item.nftId + "'>" +
-                    "<img id='" + item.nftId + "' style='width: 32px; height: 32px; object-fit: cover; cursor: pointer; object-position: 100% 0;' src='"+itemURL+"' /></div>";
-                });
-                Object.keys(consumablesInventory).forEach(item => {
-                    if (Types.isTool(Number(item)) && consumablesInventory[item].qty > 0) {
-                        inventoryHtml += getInventoryItemHTML(item);
-                    }
-                });
-                inventoryHtml += "</div></div>";
-
-
-                let itemHtml = "<div class='inventorySection' id='inventory-items'><div class='inventoryTitle'>Items</div>";
-                itemHtml += "<div class='inventorySectionItems'>"
-                let hasItem = false;
-
-                Object.keys(consumablesInventory).forEach(item => {
-                    if ((Types.isResource(Number(item)) && !consumablesInventory[item].consumable) || Types.isTool(Number(item))) {
-                        return;
-                    }
-                    hasItem = true;
-
-                    itemHtml += getInventoryItemHTML(item);
-                });
-
-                itemHtml += "</div></div>";
-
-                if (hasItem) {
-                    columns++;
-                    inventoryHtml += itemHtml;
-                }
-
-                columns++;
-                inventoryHtml += "<div class='inventorySection' id='inventory-companions'><div class='inventoryTitle'>Companions</div>";
-                inventoryHtml += "<div class='inventorySectionItems'>"
-
-                botsInventory.forEach(function(bot) {
-                    if (bot) {
-                        let url;
-                        if (bot.dynamicNFTData !== undefined) {
-                            url = `https://looperlands.sfo3.digitaloceanspaces.com/assets/companion/1/${bot.dynamicNFTData.tokenHash}.png`;
-                        } else {
-                            url = `img/1/${bot.nftId}.png`;
-                        }
-
-                        _this.inventoryToolTips[bot.nftId] = {
-                            header: 'Level ' + bot.level,
-                            body: bot.name,
-                        }
-
-                        imgTag = `<div class='item panelBorder' id="item_${bot.nftId}" data-nftId="${bot.nftId}"><img id=${bot.nftId} style='width: 32px; height: 32px; object-fit: none; cursor: pointer; object-position: 100% 0;' src='` + url + "'/></div>";
-                        inventoryHtml += imgTag;
-                    }
-                });
-                inventoryHtml += "</div></div>";
-                let sidebar = '';
-                if(hasConsumable) {
-                    sidebar = '<div class="inventorySidebar panelBorder"><div class="header">Quick access slots</div><div class="slots">' +
-                        '<div id="consumableSlot1" class="slot"><div class="itemContainer panelBorder"></div><div class="shortcut">1</div></div>' +
-                        '<div id="consumableSlot2" class="slot"><div class="itemContainer panelBorder"></div><div class="shortcut">2</div></div>' +
-                        '<div id="consumableSlot3" class="slot"><div class="itemContainer panelBorder"></div><div class="shortcut">3</div></div>' +
-                        '<div id="consumableSlot4" class="slot"><div class="itemContainer panelBorder"></div><div class="shortcut">4</div></div>' +
-                        '</div></div>';
-                }
-
-                $("#inventorycontent").html(inventoryHtml);
-                _this.consumableHud?.sync(consumablesInventory);
-                let inventorySlots = _this.settings.getInventorySlots();
-
-                if (inventorySlots) {
-                    Object.keys(_.first(inventorySlots, 4)).forEach(slot => {
-                        let item = inventorySlots[slot];
-
-                        if (item && consumablesInventory[item]) {
-                            if (!consumablesInventory[item].consumable) {
-                                return;
-                            }
-
-                            let url = "img/3/" + consumablesInventory[item].image + ".png";
-                            let slotID = "consumableSlot" + (parseInt(slot) + 1);
-
-                            setTimeout(() => $('#' + slotID + ' .itemContainer').append('<img src="' + url + '" />'), 50);
-                        }
-                    });
-                }
-
-
-
-                if (!$('.inventorySidebar').length) {
-                   $('#inventory').before($(sidebar));
-                } else {
-                    $('.inventorySidebar').html($(sidebar).html());
-                }
-
-                if(hasConsumable) {
-                    $(".inventorySectionItems .consumable").on('dragstart', (e) => {
-                        e.originalEvent.dataTransfer.setData("text/plain", $(e.target).data('item'));
-                    });
-
-                    for(let i = 0; i < 4; i++) {
-                        let slotEl = document.getElementById("consumableSlot" + (i + 1));
-                        slotEl.addEventListener('dragover', (e) => {e.preventDefault();});
-                        slotEl.addEventListener('dragenter', (e) => {e.preventDefault(); $(e.target).addClass('dragover');});
-                        slotEl.addEventListener('dragleave', (e) => {e.preventDefault(); $(e.target).removeClass('dragover');});
-                        slotEl.addEventListener('drop', (e) => {
-                            $(e.target).removeClass('dragover');
-                            let inventorySlots = _this.settings.getInventorySlots();
-                            let dropItem = parseInt(e.dataTransfer.getData("text/plain"));
-                            inventorySlots[i] = dropItem;
-                            _this.settings.setInventorySlots(inventorySlots);
-                            _this.consumableHud?.tick(Date.now());
-                            let url = "img/3/" + consumablesInventory[dropItem].image + ".png";
-                            $('#' + slotEl.id + ' .itemContainer').html('<img style="width: 32px; height: 32px; object-fit: cover; object-position: 100% 0; cursor: pointer;" src="' + url + '" />');
-                        });
-                    }
-                }
-
-                $('#inventorybutton').addClass('active');
-                $("#inventorycontent").addClass("columns" + columns);
-
-                let equipFunc = function (item) {
-                    if (document.getElementById(item) !== null) {
-                        let equip = function (e) {
-                            let itemId = Types.getKindFromString(item);
-                            let nftId = item.replace("NFT_", "0x");
-                            _this.game.client.sendEquipInventory(itemId, nftId);
-                            _this.game.player.switchWeapon(item);
-                            _this.hideInventory();
-                            const nftData = _this.dynamicNFTData[item];
-                            if (nftData !== undefined) {
-                                _this.game.player.dynamicWeaponNFTData = nftData;
-                            }
-                            e.preventDefault();
-                            e.stopImmediatePropagation();
-                        }
-                        document.getElementById(item).addEventListener("click", equip);
-                    }
-                }
-
-                let consumeFunc = function (item) {
-                    if (document.getElementById(item) !== null) {
-                        let consume = function (e) {
-                            let count = parseInt(document.getElementById("count_" + item).innerHTML);
-                            if (count > 0){
-                                _this.consumeItem(item);
-                            }
-                            _this.hideInventory();
-                            e.preventDefault();
-                            e.stopImmediatePropagation();
-                        }
-                        document.getElementById(item).addEventListener("click", consume);
-                    }
-                }
-
-                let updateCdDisplay = function (item) {
-                    //inverted %, hence the 100 -
-                    let remainingTime = Math.max(0, _this.cooldownMap[item] - new Date().getTime());
-                    let cdPercent = 100 - Math.round(100*remainingTime/consumablesInventory[item].maxCooldown);
-
-                    document.getElementById("timer_" + item).innerHTML = _this.game.msToTime(remainingTime);
-                    $('#'+item).parent().attr('style', 'background: linear-gradient(#341e28 ' + cdPercent + '%, #5b0000 ' + cdPercent + '%) !important');
-                }
-
-                let cooldownTick = function (item) {
-                    updateCdDisplay(item);
-                    $('#'+item).css({'cursor':"not-allowed"});
-
-                    let tickInterval = setInterval(function (){
-                        if (new Date().getTime() >= _this.cooldownMap[item]) {
-                            clearInterval(tickInterval);
-                            document.getElementById("timer_" + item).innerHTML = "";
-                            $('#'+item).css({'cursor':"pointer"});
-                            $('#'+item).parent().attr('style', 'background:');
-
-                            if (consumablesInventory[item].consumable) {
-                                consumeFunc(item);
-                                _this.markCooldownReady(item);
-                            }
-                        } else {
-                            updateCdDisplay(item);
-                        }
-                    }, 1000);
-                    _this.cooldownIntervals.push(tickInterval);
-                }
-
-                let newBot = function (item) {
-                    if (item.nftId && document.getElementById(item.nftId) !== null) {
-                        let spawnBot = function (e) {
-                            const botNftId = item.nftId.replace("NFT_", "0x");
-                            const postData = {
-                                botNftId: botNftId,
-                                dynamicNFTData : item.dynamicNFTData
-                            };
-                            axios.post("/session/" + _this.storage.sessionId + "/newBot", postData).then(function(response) {
-                                console.log("new bot", response);
-                            }).catch(function(error) {
-                                console.log(error);
-                                let errorMsg = error?.response?.data?.error;
-                                _this.showMessage(errorMsg);
-                            });
-                            _this.hideInventory();
-                            e.preventDefault();
-                            e.stopImmediatePropagation();
-                        }
-                        document.getElementById(item.nftId).addEventListener("click", spawnBot);
-                    }
-                }
-
-                weaponInventory.forEach(function (item) {
-                    equipFunc(item.nftId);
-                });
-
-                specialInventory.forEach(function (item) {
-                    equipFunc(item.nftId);
-                });
-
-                botsInventory.forEach(function (item) {
-                    newBot(item);
-                });
-
-                Object.keys(consumablesInventory).forEach(item => {
-                    if (new Date().getTime() < _this.cooldownMap[item]) {
-                        cooldownTick(item);
-                    } else if (consumablesInventory[item].consumable) {
-                        consumeFunc(item);
-                    }
-                });
-
-                // apply tooltip event listeners
-                _.forEach(_this.inventoryToolTips, (tooltip, itemId) => {
-                    const item = document.getElementById('item_' + itemId);
-                    if (item) {
-                        item.addEventListener('mouseover', () => {
-                            _this.showTooltip(tooltip, item);
-                        });
-                        item.addEventListener('mouseout', () => {
-                            _this.hideTooltip();
-                        });
-                    }
-                })
-
-
-                $('body').addClass('inventory');
-            }).catch(function(error) {
-                console.error(error);
-            });
-
+            this.hideWindows();
             this.isInventoryVisible = true;
+            $('body').addClass('inventory');
+            $('#inventorybutton').addClass('active');
+
+            const session = this.storage.sessionId;
+            const view = new InventoryView(this);
+            this.inventoryView = view;
+            const current = () => this.inventoryView === view && this.storage.sessionId === session;
+            return axios.get('/session/' + session + '/inventory').then(({data}) => {
+                if (!current()) return;
+                this.consumableHud?.sync(data.items || {});
+                this.consumableHud?.syncEffects(data.effects, data.effectsUpdatedAt);
+                view.render(data);
+            }).catch(error => {
+                if (!current()) return;
+                console.error('Unable to load inventory', error);
+                view.showError();
+            });
+        },
+
+        equipInventoryItem: function (item) {
+            const id = item.nftId;
+            this.game.client.sendEquipInventory(Types.getKindFromString(id), id.replace('NFT_', '0x'));
+            this.game.player.switchWeapon(id);
+            if (this.dynamicNFTData[id]) this.game.player.dynamicWeaponNFTData = this.dynamicNFTData[id];
+            this.hideInventory();
+        },
+
+        summonInventoryCompanion: function (item) {
+            const session = this.storage.sessionId;
+            axios.post('/session/' + session + '/newBot', {
+                botNftId: item.nftId.replace('NFT_', '0x'), dynamicNFTData: item.dynamicNFTData
+            }).catch(error => {
+                if (this.storage.sessionId === session) {
+                    this.showMessage(error?.response?.data?.error || 'Could not call your companion.');
+                }
+            });
+            this.hideInventory();
         },
 
         consumeSlot: function(slot) {
@@ -1607,40 +1316,8 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             $('#inventorybutton').removeClass('active');
             this.isInventoryVisible = false;
 
-            this.cooldownIntervals.forEach((interval) => {
-                clearInterval(interval);
-            });
-            this.cooldownIntervals = [];
-        },
-
-        showTooltip: function(tooltip, item) {
-            console.log('showTooltip');
-            let tooltipDiv = document.getElementById('tooltip');
-            if (!tooltipDiv) {
-                tooltipDiv = document.createElement('div');
-                tooltipDiv.id = 'tooltip';
-                tooltipDiv.className = 'tooltip';
-                document.body.appendChild(tooltipDiv);
-            }
-
-            let html = '';
-            if(tooltip.header) {
-                html += `<div class="header">${tooltip.header}</div>`;
-            }
-            if(tooltip.body) {
-                html += `<div class="body">${tooltip.body}</div>`;
-            }
-            if(tooltip.footer) {
-                html += `<div class="footer">${tooltip.footer}</div>`;
-            }
-
-            // Global screen position of item
-            let itemScreenTop = item.getBoundingClientRect().top;
-            let itemScreenLeft = item.getBoundingClientRect().left;
-            tooltipDiv.innerHTML = html;
-            tooltipDiv.style.display = 'block';
-            tooltipDiv.style.left = (itemScreenLeft + (item.offsetWidth/2) - 100) + 'px';
-            tooltipDiv.style.top = (itemScreenTop + item.offsetHeight + 10) + 'px';
+            this.inventoryView?.destroy();
+            this.inventoryView = null;
         },
 
         highlightInventoryChange: function (item) {
@@ -1664,12 +1341,6 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             if (!item) return;
             this.highlightInventoryChange(item.kind);
             this.refreshConsumableHud?.(250);
-        },
-
-        hideTooltip: function() {
-            console.log('hide tooltip');
-            const tooltipDiv = document.getElementById('tooltip');
-            tooltipDiv.style.display = 'none';
         },
 
         toggleSettings: function () {
@@ -1696,6 +1367,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
         
             // Function to apply coordinates
             const applyCoordinates = () => {
+                if (!mapImage.naturalWidth || !mapImage.naturalHeight) return;
                 const playerX = this.game.player.x;
                 const playerY = this.game.player.y;
                 const naturalWidth = mapImage.naturalWidth;
@@ -1724,14 +1396,13 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 return;
             }
         
-            // Function to handle image loading error
-            function handleImageError() {
-                panelContent.innerHTML = "";
-            }
-        
-            // Set the error handler for the image
-            mapImage.onerror = handleImageError;
-        
+            const showUnavailable = unavailable => {
+                panelContent.classList.toggle('map-unavailable', unavailable);
+                panelContent.querySelector('p').hidden = !unavailable;
+            };
+            showUnavailable(false);
+            mapImage.onerror = () => showUnavailable(true);
+
             // Set the image source and load the coordinates
             mapImage.src = `img/common/miniMap_${this.game.mapId}.png`;
         
@@ -1805,15 +1476,6 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             if (!this.game.player) {
                 $('body').addClass('death');
             }
-            $('#mutebutton').removeClass('active');
-        },
-
-        togglePopulationInfo: function () {
-            $('#population').toggleClass('visible');
-            if ($('#population').hasClass('visible')) {
-                $('#weaponStats').removeClass('visible');
-                $('#avatarStats').removeClass('visible');
-            }
         },
 
         toggleAvatarInfo: function (event) {
@@ -1872,7 +1534,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 shopPopup.scrollTop(0);
                 items.forEach(function (item) {
 
-                    let itemHtml = "<div class='item'>";
+                    let itemHtml = "<div class='item' role='button' tabindex='0'>";
                     itemHtml += "<div id='" + item.item + "' class='item-image' style='background: url(img/2/item-" + Types.getKindAsString(item.item) + ".png); background-size:cover;' />";
 
                     let levelInfo = "";
@@ -1963,12 +1625,12 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
 
                             $('#shop-confirmation-text').show();
                             $('#confirm-shop-purchase').show();
-                            $('#cancel-shop-purchase').show();
+                            $('#cancel-shop-purchase').text('Cancel');
                             $('#confirm-shop-purchase').removeClass('disabled');
                         } else {
                             $('#shop-confirmation-text').hide();
                             $('#confirm-shop-purchase').hide();
-                            $('#cancel-shop-purchase').hide();
+                            $('#cancel-shop-purchase').text('Back');
                             $('#confirm-shop-purchase').addClass('disabled');
                         }
                         updateTotal();
@@ -1977,18 +1639,15 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                     shopPopup.find('#shop-popup-items').append(itemEl);
                 });
 
-                $('#close-shop').click(function(e) {
+                $('#close-shop').off('click.shop').on('click.shop', function(e) {
                     $('#shop-popup').addClass('hidden');
                     $('#shop-confirmation-longtext').html('');
-                    $('#shop-confirmation').removeClass('visible').addClass('hidden');
+                    $('#shop-confirmation').addClass('hidden');
                     e.preventDefault();
                     e.stopImmediatePropagation();
                 });
 
                 shopPopup.removeClass("hidden");
-                setTimeout(() => {
-                    $('#shop-confirmation').addClass('visible');
-                }, 1000);
             }).catch(function(error) {
                 console.error('Unable to load shop inventory', error);
                 self.game.showNotification('Unable to load the shop. Please try again.');
@@ -2042,40 +1701,21 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             }
         },
 
-        animateMessages: function () {
-            var $messages = $('#notifications div');
-
-            $messages.addClass('top');
-        },
-
-        resetMessagesPosition: function () {
-            $('#notifications div').removeClass('top');
-            const previous = $('#message2')[0];
-            const current = $('#message1')[0];
-            current.replaceChildren(...Array.from(previous.childNodes));
-            for (const name of ['dialogue-text', 'dialogue-instant']) current.classList.toggle(name, previous.classList.contains(name));
-            previous.classList.remove('dialogue-text', 'dialogue-instant');
-        },
-
         showMessage: function (message) {
-            var $wrapper = $('#notifications div'),
-                $message = $('#notifications #message2');
-
-            this.animateMessages();
-            const node = $message[0];
+            const node = document.getElementById('notifications');
             node.classList.remove('dialogue-text', 'dialogue-instant');
             // Notifications can include player names and server errors. Keep arbitrary text literal.
             if (/<span\b/i.test(message) && DialogueFormat.isValid(message, 10000)) {
                 node.replaceChildren();
                 DialogueFormat.append(node, message);
                 DialogueText.presentInstant(node);
-            } else $message.text(message);
-            if (this.messageTimer) {
-                this.resetMessageTimer();
-            }
-
-            this.messageTimer = setTimeout(function () {
-                $wrapper.addClass('top');
+            } else node.textContent = message;
+            node.title = node.textContent;
+            node.classList.add('showing');
+            clearTimeout(this.messageTimer);
+            this.messageTimer = setTimeout(() => {
+                node.classList.remove('showing');
+                node.removeAttribute('title');
             }, 5000);
         },
 
@@ -2122,7 +1762,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                     axios.post(url, postData).then((response) => {
                         console.log("Player class set response", response);
                         this.hideWindows();
-                        $('#armor').click();
+                        this.toggleAvatarInfo();
                     }).catch(error => {
                         console.error("Player class set error", error);
                         alert("Error while setting player class. Please reload game and try again");
@@ -2151,10 +1791,6 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 .catch((error) => {
                     console.error('Error fetching player classes:', error);
                 });
-        },
-
-        resetMessageTimer: function () {
-            clearTimeout(this.messageTimer);
         },
 
         scheduleResize: function () {

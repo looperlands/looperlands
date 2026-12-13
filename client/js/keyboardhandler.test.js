@@ -23,7 +23,7 @@ test.each(['#global', '#map-transition'])('arrow keys in %s do not start player 
 });
 
 // Use the real character, transition and animation code to exercise tile boundaries.
-function createMovementGame() {
+function createMovementGame(hoveredPanels = []) {
     const document = { activeElement: null, addEventListener: jest.fn() };
     const panels = new Set();
     const context = vm.createContext({
@@ -37,7 +37,11 @@ function createMovementGame() {
             Orientations: { UP: 1, DOWN: 2, LEFT: 3, RIGHT: 4 },
             getOrientationAsString: orientation => ['up', 'down', 'left', 'right'][orientation - 1],
         },
-        $: selector => ({ hasClass: () => panels.has(selector), filter: () => ({ length: 0 }) }),
+        $: selector => ({
+            hasClass: () => panels.has(selector),
+            is: query => query === ':hover' && hoveredPanels.includes(selector),
+            filter: predicate => hoveredPanels.filter(panel => predicate.call(panel)),
+        }),
     });
     vm.runInContext(fs.readFileSync(path.join(__dirname, 'lib/class.js'), 'utf8'), context);
     const modules = {};
@@ -259,6 +263,91 @@ test('touch drag continues across tiles without restarting the path and stops af
 });
 
 
+async function runOnSnow({touch = false, dy = 0} = {}) {
+    const state = createMovementGame();
+    const {game, handler, frame, sendMove} = state;
+    game.isSnowCovered = jest.fn(() => true);
+    if (touch) game.touchListener = {direction: {dx: 1, dy}, dragging: true};
+    else {
+        handler.keys.d = 1;
+        handler.keys.s = dy;
+    }
+    handler.handleMovement();
+    await Promise.resolve();
+    for (let i = 0; i < 40 && sendMove.mock.calls.length < 2; i++) frame();
+    expect(sendMove).toHaveBeenLastCalledWith([[3, 2 + dy], [4, 2 + 2 * dy]]);
+    if (touch) game.touchListener = {direction: {dx: 0, dy: 0}, dragging: false};
+    else {
+        handler.handleKeyUp({key: 'd'});
+        handler.handleKeyUp({key: 's'});
+    }
+    return state;
+}
+
+test('the glide coasts to a stop with planted feet and never accelerates above walking speed', async () => {
+    const {player, frame, sendMove} = await runOnSnow();
+    for (let i = 0; i < 30 && sendMove.mock.calls.length < 3; i++) frame();
+    frame();
+    expect(player.currentAnimation.name).toBe('idle_right');
+    const xs = [player.x];
+    while (player.isMoving() && xs.length < 60) {
+        frame();
+        xs.push(player.x);
+    }
+    const deltas = xs.slice(1).map((x, i) => x - xs[i]);
+    expect(deltas.length).toBeGreaterThan(3);
+    expect(deltas[0]).toBeLessThanOrEqual(16 * 16 / player.moveSpeed);
+    expect(deltas.every((dx, i) => dx >= 0 && (!i || dx < deltas[i - 1]))).toBe(true);
+    expect(xs.at(-1)).toBe(5 * 16);
+});
+
+test.each([{touch: true, dy: 0}, {touch: false, dy: 1}])('snow adds exactly one ordinary step on release %j', async options => {
+    const {game, player, requestPath, sendMove, stopped, frame} = await runOnSnow(options);
+    const from = [4, 2 + 2 * options.dy], to = [5, 2 + 3 * options.dy];
+    for (let i = 0; i < 60; i++) frame();
+    expect(game.isSnowCovered.mock.calls).toEqual([from, to]);
+    expect(requestPath).toHaveBeenCalledTimes(1);
+    expect(sendMove).toHaveBeenCalledTimes(3);
+    expect(sendMove).toHaveBeenLastCalledWith([from, to]);
+    expect(stopped).toHaveBeenCalledTimes(1);
+    expect([player.gridX, player.gridY]).toEqual(to);
+    expect(player.isMoving()).toBe(false);
+});
+
+test.each([
+    ['bare ground underfoot', ({game}) => { game.isSnowCovered = x => x !== 4; }],
+    ['snow ending at the bank', ({game}) => { game.isSnowCovered = x => x !== 5; }],
+    ['diagonal with one blocked corner', ({game}) => { game.finalPathingGrid[4][5] = 1; }],
+    ['blocked destination', ({game}) => { game.finalPathingGrid[5][5] = 1; }],
+    ['occupied destination', ({game}) => game.getEntityAt.mockReturnValue({id: 42})],
+    ['door', ({game}) => game.map.isDoor.mockImplementation(x => x === 5)],
+    ['fishing target', ({game}) => game.canFish.mockReturnValue({gridX: 5, gridY: 5})],
+    ['target selected', ({player}) => { player.target = {}; }],
+    ['blur', ({handler}) => handler.handleBlur()],
+    ['opposing input', ({handler}) => { handler.keys.a = handler.keys.d = 1; }],
+    ['mouse reroute', ({game}) => { game.keyboardMovement = false; }],
+    ['connection lost', ({game}) => { game.client = {connection: {connected: false}}; }],
+    ['map change', ({game}) => { game.mapTransition = {active: true}; }],
+])('snow cannot carry the player onward after %s', async (_, change) => {
+    const state = await runOnSnow({dy: 1});
+    change(state);
+    for (let i = 0; i < 40; i++) state.frame();
+    expect(state.sendMove).toHaveBeenCalledTimes(2);
+    expect(state.stopped).toHaveBeenCalledWith(4, 4);
+});
+
+test('a corrected path and single taps cannot inherit a previous snowy run', async () => {
+    const {handler, player, frame, sendMove, stopped} = await runOnSnow();
+    player.cancelPath();
+    player.setGridPosition(3, 2);
+    handler.handleKeyDown({key: 'd', code: 'KeyD'});
+    await Promise.resolve();
+    handler.handleKeyUp({key: 'd'});
+    for (let i = 0; i < 40; i++) frame();
+    expect(sendMove).toHaveBeenCalledTimes(3);
+    expect(stopped).toHaveBeenCalledWith(4, 2);
+});
+
 test('held diagonal movement keeps its walk animation across tile boundaries', () => {
     const {game, player, handler, frame} = createMovementGame();
     game.keyboardMovement = true;
@@ -407,4 +496,50 @@ test.each(['d', 'ArrowRight'])('holding %s walks to the water edge without fishi
     expect(player.isMoving()).toBe(false);
     expect(stopped).toHaveBeenCalledTimes(1);
     expect(game.canFish(5, 2, true)).toEqual({gridX: 5, gridY: 2});
+});
+
+test('menu ownership blocks held movement, combat and quick slots together', () => {
+    const {handler, game} = createMovementGame();
+    handler.app.consumeSlot = jest.fn();
+    handler.app.menuNavigation = {activePanel: () => ({id: 'emoteMenu'}), isSuspended: () => false};
+    game.makePlayerAttack = jest.fn();
+    game.highlightedTarget = {id: 20};
+    handler.handleKeyDown({key: 'd', code: 'KeyD'});
+    handler.handleKeyDown({key: ' ', code: 'Space'});
+    handler.handleKeyDown({key: '1', code: 'Digit1'});
+    expect(handler.keys.d).toBe(0);
+    expect(game.makePlayerAttack).not.toHaveBeenCalled();
+    expect(handler.app.consumeSlot).not.toHaveBeenCalled();
+    expect(handler.movementIsBlocked()).toBe(true);
+});
+
+test('a repeated bag shortcut cannot dismiss or reopen the bag', () => {
+    const {handler} = createMovementGame();
+    handler.app.toggleInventory = jest.fn();
+    handler.handleKeyDown({key: 'z', code: 'KeyZ'});
+    handler.handleKeyDown({key: 'z', code: 'KeyZ', repeat: true});
+    expect(handler.app.toggleInventory).toHaveBeenCalledTimes(1);
+});
+
+test('Enter opens chat once, consumes the newline and leaves focused controls alone', () => {
+    const {handler, document} = createMovementGame();
+    handler.app.showChat = jest.fn();
+    const key = {key: 'Enter', code: 'Enter', preventDefault: jest.fn()};
+    handler.handleKeyDown(key);
+    expect(key.preventDefault).toHaveBeenCalledTimes(1);
+    handler.handleKeyDown({...key, repeat: true});
+    handler.handleKeyDown({...key, target: {closest: () => ({tagName: 'BUTTON'})}});
+    document.activeElement = {tagName: 'TEXTAREA'};
+    handler.handleKeyDown(key);
+    expect(handler.app.showChat).toHaveBeenCalledTimes(1);
+});
+
+test('equipping gear releases movement even when the browser keeps the closed inventory hovered', () => {
+    const inventory = {getClientRects: () => [{}]};
+    const {handler, game} = createMovementGame([inventory]);
+    expect(handler.movementIsBlocked()).toBe(true);
+
+    inventory.getClientRects = () => [];
+    handler.handleKeyDown({key: 'd', code: 'KeyD'});
+    expect(game.click).toHaveBeenCalledWith({x: 3, y: 2, keyboard: true});
 });

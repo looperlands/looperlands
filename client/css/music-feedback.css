@@ -1,0 +1,29 @@
+/* Lane-local feedback shared by the Taiko stage and the Nexus Grand. */
+.music-hit {
+    position:absolute; pointer-events:none; z-index:3; bottom:45%; left:0; width:100%;
+    height:clamp(54px,12dvh,100px); transform-origin:bottom;
+    background:linear-gradient(to top,currentColor,transparent 95%);
+    animation:music-glow 440ms ease-out forwards;
+}
+.music-hit::before,.music-hit::after {
+    content:''; position:absolute; bottom:0; left:50%; width:4px; height:4px;
+    background:#fff9dd; box-shadow:-16px -13px currentColor,12px -8px currentColor,
+        22px 4px #fff9dd,-25px 3px #fff9dd,1px -27px currentColor;
+    animation:music-sparks 380ms ease-out forwards;
+}
+.music-perfect::after {
+    width:6px; height:6px; left:48%; bottom:5px;
+    box-shadow:-6px 0 #fff9dd,6px 0 #fff9dd,0 -6px #fff9dd,0 6px #fff9dd,
+        30px -15px currentColor,-28px -24px currentColor;
+    animation-duration:440ms;
+}
+.music-hit:not(.music-perfect)::after {display:none}
+@keyframes music-glow {
+    0% {transform:scaleY(.5);opacity:.95}
+    26% {transform:scaleY(1);opacity:.74}
+    100% {transform:scaleY(1.14);opacity:0}
+}
+@keyframes music-sparks {
+    from {transform:translateY(4px) scale(.5)}
+    to {transform:translateY(-42px) scale(1.5)}
+}

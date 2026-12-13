@@ -270,3 +270,49 @@ test('WELCOME restores the saved preference only after the new spawn position is
     await settle();
     expect(player.moveSpeed).toBe(64);
 });
+
+describe('snow cover for sliding', () => {
+    function snowyTown() {
+        const {game} = setup();
+        const scene = {id: '624', weatherExposure: 'outdoor'};
+        game.map = {
+            mapId: 'main', isLoaded: true, width: 10,
+            getCurrentScene: () => scene,
+            isOutOfBounds: (x, y) => x < 0 || x >= 10 || y < 0 || y >= 6,
+        };
+        game.snowCover = {mapId: 'main', sceneId: '624', cells: new Set([23, 24])};
+        return {game, scene};
+    }
+
+    test('only covered land tiles count, even when an out-of-bounds coordinate aliases a covered cell', () => {
+        const {game} = snowyTown();
+        expect(game.isSnowCovered(3, 2)).toBe(true);
+        expect(game.isSnowCovered(2, 3)).toBe(false);
+        expect(game.isSnowCovered(13, 1)).toBe(false);
+
+        game.map.waterSurfaces = {sample: (x, y) => x === 56 && y === 40 ? {depth: .3} : null};
+        expect(game.isSnowCovered(3, 2)).toBe(false);
+        expect(game.isSnowCovered(4, 2)).toBe(true);
+    });
+
+    test('a previous frame cannot enable sliding indoors or after changing scenes or maps', () => {
+        const {game, scene} = snowyTown();
+        scene.weatherExposure = 'indoor';
+        expect(game.isSnowCovered(3, 2)).toBe(false);
+        scene.weatherExposure = 'outdoor';
+        scene.id = '628';
+        expect(game.isSnowCovered(3, 2)).toBe(false);
+        scene.id = '624';
+        game.map.mapId = 'm88n';
+        expect(game.isSnowCovered(3, 2)).toBe(false);
+    });
+
+    test('sliding stays off while the map loads and after the renderer clears the snow', () => {
+        const {game} = snowyTown();
+        game.map.isLoaded = false;
+        expect(game.isSnowCovered(3, 2)).toBe(false);
+        game.map.isLoaded = true;
+        game.snowCover = undefined;
+        expect(game.isSnowCovered(3, 2)).toBe(false);
+    });
+});

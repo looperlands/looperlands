@@ -836,7 +836,8 @@
       "x": 53,
       "y": 47,
       "w": 51,
-      "h": 20
+      "h": 20,
+      "weatherExposure": "indoor"
     },
     {
       "id": "1970",
@@ -844,7 +845,8 @@
       "x": 53,
       "y": 73,
       "w": 51,
-      "h": 20
+      "h": 20,
+      "weatherExposure": "indoor"
     },
     {
       "id": "1971",
@@ -852,7 +854,8 @@
       "x": 39,
       "y": 0,
       "w": 133,
-      "h": 47
+      "h": 47,
+      "weatherExposure": "outdoor"
     },
     {
       "id": "1972",
@@ -860,7 +863,8 @@
       "x": 0,
       "y": 102,
       "w": 34,
-      "h": 13
+      "h": 13,
+      "weatherExposure": "indoor"
     },
     {
       "id": "1982",
@@ -868,7 +872,8 @@
       "x": 72,
       "y": 100,
       "w": 35,
-      "h": 16
+      "h": 16,
+      "weatherExposure": "indoor"
     },
     {
       "id": "1983",
@@ -876,7 +881,8 @@
       "x": 0,
       "y": 120,
       "w": 121,
-      "h": 60
+      "h": 60,
+      "weatherExposure": "outdoor"
     },
     {
       "id": "1987",
@@ -884,7 +890,8 @@
       "x": 117,
       "y": 47,
       "w": 55,
-      "h": 26
+      "h": 26,
+      "weatherExposure": "indoor"
     },
     {
       "id": "1988",
@@ -892,7 +899,8 @@
       "x": 117,
       "y": 73,
       "w": 55,
-      "h": 25
+      "h": 25,
+      "weatherExposure": "indoor"
     },
     {
       "id": "2031",
@@ -900,7 +908,8 @@
       "x": 0,
       "y": 180,
       "w": 172,
-      "h": 38
+      "h": 38,
+      "weatherExposure": "outdoor"
     },
     {
       "id": "2065",
@@ -908,7 +917,8 @@
       "x": 0,
       "y": 218,
       "w": 172,
-      "h": 70
+      "h": 70,
+      "weatherExposure": "outdoor"
     },
     {
       "id": "2066",
@@ -916,10 +926,35 @@
       "x": 43,
       "y": 334,
       "w": 109,
-      "h": 55
+      "h": 55,
+      "weatherExposure": "outdoor"
     }
   ],
-  "weather": null,
+  "weather": {
+    "mode": "cycle",
+    "type": "sunrays",
+    "intensity": 0.4,
+    "wind": 0.15,
+    "transition": 8,
+    "sequence": [
+      {
+        "type": "sunrays",
+        "intensity": 0.5,
+        "duration": 120
+      },
+      {
+        "type": "cloudy",
+        "intensity": 0.4,
+        "duration": 90
+      },
+      {
+        "type": "clear",
+        "intensity": 0,
+        "duration": 90
+      }
+    ],
+    "nightOpacity": 0.4
+  },
   "sceneBaseline": [
     {
       "id": 1969,

@@ -194,6 +194,7 @@ define(['jquery', 'area', 'mapassets', 'watersurfaces', 'waterreflections'], fun
             this.placedFx = map.placedFx || [];
             this.pvpZones = map.pvpZones || [];
             this.fishingTiles = map.fishingTiles || {};
+            this.baseFishingTiles = map.baseFishingTiles || {};
             this.collisions = map.collisions;
             this.high = map.high;
             this.animated = map.animated;
@@ -649,6 +650,10 @@ define(['jquery', 'area', 'mapassets', 'watersurfaces', 'waterreflections'], fun
             }
 
             return nearestAction;
+        },
+
+        getBaseLakeName: function (x, y) {
+            return this.baseFishingTiles[this.GridPositionToTileIndex(x, y) - 1];
         },
 
         getLakeName: function (x, y) {

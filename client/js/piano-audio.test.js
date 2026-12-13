@@ -63,6 +63,29 @@ test('a removed Beginner note is played automatically for the pianist and a list
     expect(expert.voices.every(voice => voice.kind !== 'lead')).toBe(true);
 });
 
+test('practice keeps the private count-in and the shared backing on the slower clock for late arrivals', () => {
+    const song = songs[6], omitted = Difficulty.chartFor(song, 'beginner').automatic[0];
+    const start = -song.countIn / .75;
+    const local = listen(true), listener = listen(false);
+    const rehearsal = {mode: 'song', song: 6, difficulty: 'beginner', practice: true, notes: []};
+    local.audio.sync({...rehearsal, own: true, elapsed: start});
+    expect(local.voices.map(v => v.kind)).toEqual(['click']);
+    local.advance(song.beat);
+    expect(local.voices).toHaveLength(1);
+    local.advance(song.beat / .75 - song.beat);
+    expect(local.voices.map(v => v.kind)).toEqual(['click','click']);
+    const at = omitted.at / .75;
+    local.advance(at - local.audio.elapsed);
+    listener.audio.sync({...rehearsal, own: false, elapsed: at});
+    for (const piano of [local, listener]) {
+        expect(piano.voices).toContainEqual(expect.objectContaining({
+            kind: 'lead', pitch: omitted.pitch, at, duration: omitted.duration / .75
+        }));
+    }
+    expect(listener.voices.some(v => v.kind === 'click')).toBe(false);
+    expect(listener.audio.song.duration).toBeCloseTo(song.duration / .75);
+});
+
 function arcadePiano() {
     const Piano = require('../../shared/js/piano');
     let Audio, NexusPiano;
@@ -141,4 +164,32 @@ test('the performer keeps their existing Room piano level independent of Music a
     audioManager.volumes.music = 0;
     sync(true);
     expect(gain()).toBeCloseTo(.68 * .75);
+});
+
+test.each([true, false])('overlapping Piano Man keys keep middle C sounding until the last release (ranked=%s)', ranked => {
+    const {piano} = arcadePiano();
+    let View;
+    vm.runInNewContext(fs.readFileSync(require.resolve('./piano-view'), 'utf8'), {
+        define: (_, factory) => { View = factory({songs}, null, Difficulty); }
+    });
+    piano.command = jest.fn();
+    piano.receive({type: 'sync', own: true, mode: 'song', song: 27, elapsed: 0, notes: [], ranked});
+    piano.command.mockClear();
+    const view = Object.create(View.prototype);
+    const key = {classList: {remove: jest.fn()}};
+    Object.assign(view, {piano, inputs: new Map(), columns: [key, key, key, key]});
+
+    for (const lane of [1, 2]) {
+        view.inputs.set(lane, {key, lane, pitch: 60});
+        piano.played('down', 60, lane);
+    }
+    const second = piano.audio.leads.get(60);
+    view.lift(1);
+    expect(piano.audio.leads.get(60)).toBe(second);
+    expect(piano.keys.notes.has(60)).toBe(true);
+    view.lift(2);
+    expect(piano.audio.leads.has(60)).toBe(false);
+    expect(piano.command.mock.calls).toEqual(ranked
+        ? [['lane-down', 1], ['lane-down', 2], ['lane-up', 1], ['lane-up', 2]]
+        : [['down', 60], ['down', 60], ['up', 60]]);
 });

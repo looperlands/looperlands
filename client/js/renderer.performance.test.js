@@ -14,6 +14,7 @@ function setup() {
         ctx.measureText = jest.fn(text => ({width: text.length * 8, actualBoundingBoxAscent: 12, actualBoundingBoxDescent: 3}));
         ctx.createRadialGradient = ctx.createConicGradient = jest.fn(() => ({addColorStop: jest.fn()}));
         ctx.getImageData = jest.fn(() => ({data: new Uint8ClampedArray([254,173,2,255, 100,70,40,255, 72,196,248,255])}));
+        ctx.createImageData = (width, height) => ({width, height, data: new Uint8ClampedArray(width * height * 4)});
         ctx.putImageData = jest.fn();
         ctx.getTransform = () => ({a: 1, d: 1, e: 0, f: 0});
         return ctx;
@@ -765,6 +766,37 @@ function mainRenderer() {
     });
 }
 
+test('the retained ground mask skips blocked tiles, mapped water and absent terrain', () => {
+    const renderer = mainRenderer();
+    const map = renderer.game.map;
+    map.grid = [[0, 1, 0, 0, 0, 0]];
+    renderer.game.visibleAnimatedTiles = [{index: 4, frames: 3}, {index: 4, frames: 1}];
+    const {Field} = require('./watersurfaces');
+    map.waterSurfaces = new Field([{kind: 'pond', shape: 'rect', depth: 'wade', x: 2, y: 0, width: 1, height: 1}]);
+    renderer.game.visibleTerrainTiles = [0, 1, 2, 3, 3, 4].map(cellid => ({cellid, gridW: map.width, tileid: 1}));
+    renderer.drawTerrain();
+    const {columns, cells, banks} = renderer.worker.postMessage.mock.lastCall[0].walkable;
+    expect(columns).toBe(map.width);
+    expect([...cells]).toEqual([0, 3]);
+    expect([...banks]).toEqual([1, 4]); // Dry obstacle and animated prop, excluding the pond.
+    renderer.drawTerrain();
+    expect(renderer.worker.postMessage).toHaveBeenCalledTimes(1);
+});
+
+test('a beach made only of one-frame animation tiles accepts weather on dry sand', () => {
+    const renderer = mainRenderer();
+    const map = renderer.game.map;
+    map.grid = [[0, 0, 1, 0]];
+    const {Field} = require('./watersurfaces');
+    map.waterSurfaces = new Field([{kind: 'pond', shape: 'rect', depth: 'wade', x: 1, y: 0, width: 1, height: 1}]);
+    renderer.game.visibleTerrainTiles = [];
+    renderer.game.visibleAnimatedTiles = [0, 1, 2, 3].map(index => ({index, frames: 1}));
+    renderer.drawTerrain();
+    const {columns, cells} = renderer.worker.postMessage.mock.lastCall[0].walkable;
+    expect(columns).toBe(map.width);
+    expect([...cells]).toEqual([0, 3]);
+});
+
 test('staged terrain is sent once per revision without growing its visible array', () => {
     const renderer = mainRenderer(), visible = renderer.game.visibleTerrainTiles;
     const initial = renderer.drawTerrain();
@@ -918,7 +950,6 @@ test('paints every fallback contact below overlapping actors, equipment and dept
 
 test('night particles use the authored daylight window and shared map weather takes precedence', () => {
     const worker=setup(), E=require('./sceneenvironment');
-    worker.sandbox.importScripts=jest.fn();
     const scene={x:0,y:0,width:10,height:10,authoringAtmosphere:{cycle:true,dayDarkness:0,nightDarkness:.8,color:'#142438',dayNight:E.defaults.dayNight,weather:{...E.defaults.weather,type:'sunrays'}}};
     expect(worker.sceneDaylight(scene,2/24*3600000)).toBe(0);
     expect(worker.sceneDaylight(scene,12/24*3600000)).toBe(1);
@@ -1408,10 +1439,14 @@ test('background emission composites after darkness and masks terrain, overhead,
 });
 
 test('puddle highlights retain the lit ground but exclude the player, gear and roofs', () => {
-    const worker = setup(), packet = frame(920, 3450);
+    const worker = setup(), packet = retainTerrain(worker, frame(920, 3450));
+    worker.send({type: 'setTerrain', id: 'background', revision: 1, walkable: {columns: 172, cells: new Set([38763])},
+        tiles: [{cellid: 38763, tileid: 0, gridW: 172, setW: 16}]});
+    worker.sandbox.self.SceneWeather = {...require('./weather-worker'), draw() {}};
     worker.send({type: 'registerExtension', module: 'living-world-worker.js'});
     packet.mapId = 'main';
-    packet.scene = {id: 624, x: 0, y: 193, width: 93, height: 61, darkness: .85};
+    packet.scene = {id: 624, x: 0, y: 193, width: 93, height: 61, darkness: .85,
+        weather: {...require('./sceneenvironment').defaults.weather, type: 'rain'}};
     const entities = packet.renderData.find(data => data.type === 'entities');
     entities.sceneId = '624';
     const actor = entities.entityData[0];
@@ -1419,7 +1454,7 @@ test('puddle highlights retain the lit ground but exclude the player, gear and r
     actor.translateY = 3584 * entities.scale;
     actor.drawData.push({...actor.drawData[0], spriteName: 'gear', renderAbove: true});
     vm.runInContext("sprites.gear = {image: 'gear'}", worker.sandbox);
-    const state = {mapId: 'main', sceneId: 624, windows: true, puddles: true};
+    const state = {mapId: 'main', sceneId: 624, windows: true, puddles: true, cottage: true};
     packet.extensions = {'living-ground': state, 'living-air': state};
     worker.send(packet);
     const mask = vm.runInContext('worldEmissionScratch.canvas', worker.sandbox);
@@ -1427,6 +1462,7 @@ test('puddle highlights retain the lit ground but exclude the player, gear and r
     expect(actors.ctx.drawImage.mock.calls.map(call => call[0])).toEqual([{avatar: true}, worker.canvases.high, 'gear']);
     expect(mask.ctx.drawImage.mock.calls.map(call => call[0])).toEqual([worker.canvases.highEntities, actors]);
     expect(mask.ctx.clip).toHaveBeenCalled();
+    expect(mask.ctx.fill).toHaveBeenCalled(); // Moonlight traces the same shore as the reflection.
     expect(mask.ctx.fillRect.mock.invocationCallOrder.at(-1)).toBeLessThan(mask.ctx.drawImage.mock.invocationCallOrder[0]);
     expect(worker.canvases.combined.ctx.fillRect.mock.calls.some(([, y]) => y >= 3594 && y < 3610)).toBe(false);
     mask.ctx.fillRect.mockClear();
@@ -1530,6 +1566,114 @@ test('a photo request cannot return a frame from another map', () => {
     expect(port.close).toHaveBeenCalledTimes(1);
 });
 
+
+test('settled snow paints exposed scenery on both terrain layers and reports walkable cover only when changed', async () => {
+    const worker = setup(), api = worker.sandbox;
+    api.fetch = async () => ({blob: () => ({})});
+    api.createImageBitmap = async image => image;
+    api.self.SceneEnvironment = require('./sceneenvironment');
+    api.self.SceneWeather = {...require('./weather-worker'), draw() {}};
+    // A flat board with a narrow cap next to a pitched roof crossing a tile seam.
+    const field = {width: 600, height: 300, x: 0, y: -8, face: new Uint8Array(600 * 300)};
+    for (let y = 8; y < 44; y++) {
+        const row = (y - field.y) * field.width;
+        field.face.fill(44 - y, row + 8, row + 30);
+        field.face.fill(40 - Math.floor(y / 2), row + 36, row + 72);
+    }
+    api.self.HeightShadows = {...require('./height-shadows-worker'), Pass: class {
+        terrain() { return field; }
+    }};
+    await worker.send({type: 'setObstacles', obstacles: [], bodyMap: {mapId: 'main', profile: {height: 'main.png'}}});
+    worker.send({type: 'registerExtension', module: 'living-world-worker.js'});
+    const packet = retainTerrain(worker, frame());
+    const land = new Set(Array.from({length: 300}, (_, i) => i + 120));
+    worker.send({type: 'setTerrain', id: 'background', revision: 1, tiles: [], walkable: {columns: 30, cells: land}});
+    packet.mapId = 'main';
+    packet.scene = {...packet.scene, id: 'town', weatherExposure: 'outdoor'};
+    packet.previewWeather = 'snow';
+    packet.renderData.find(data => data.type === 'entities').sceneId = 'town';
+    packet.extensions = {'living-ground': {mapId: 'main', sceneId: 'town', snowCover: true}};
+    const reports = () => api.self.postMessage.mock.calls.map(([m]) => m).filter(m => m.type === 'snowCover');
+    worker.send(packet);
+    const cover = reports()[0].cover;
+    expect(cover).toMatchObject({mapId: 'main', sceneId: 'town'});
+    expect(cover.cells.size).toBeGreaterThan(50);
+    expect([...cover.cells].every(id => land.has(id))).toBe(true);
+    const high = worker.canvases.highEntities.ctx;
+    const [mask, left, top] = high.drawImage.mock.calls.find(([source]) => source.ctx?.putImageData.mock.calls.length);
+    const [image] = mask.ctx.putImageData.mock.calls[0];
+    const alpha = (x, y) => image.data[4 * ((y - top) * image.width + x - left) + 3];
+    expect(alpha(12, 8)).toBeGreaterThan(0);
+    expect(alpha(12, 15)).toBe(0);
+    expect(alpha(12, 16)).toBe(0);
+    expect(alpha(12, 32)).toBe(0);
+    expect(alpha(32, 16)).toBe(0);
+    expect(alpha(45, 15)).toBeGreaterThan(0);
+    expect(alpha(45, 16)).toBeGreaterThan(0);
+    expect(worker.canvases.entities.ctx.drawImage).toHaveBeenCalledWith(mask, left, top);
+    worker.send(packet);
+    expect(mask.ctx.putImageData).toHaveBeenCalledTimes(1);
+    expect(reports()).toHaveLength(1);
+    high.drawImage.mockClear();
+    packet.scene.weatherExposure = 'indoor';
+    worker.send(packet);
+    expect(high.drawImage.mock.calls.some(([source]) => source === mask)).toBe(false);
+    expect(reports()[1].cover).toBeUndefined();
+    packet.scene.weatherExposure = 'outdoor';
+    worker.send(packet);
+    expect(reports()[2].cover.cells.size).toBe(cover.cells.size);
+});
+
+test.each(['m88n', 'm88n2'])('%s keeps its fair skies through old forecasts, seasons and preview overrides', mapId => {
+    const worker = setup(), api = worker.sandbox;
+    api.self.SceneWeather = {...require('./weather-worker'), draw() {}, drawCloudLight() {}};
+    const packet = frame();
+    const weather = require('../../tools/worlds/' + mapId + '.json').weather;
+    const scene = {...packet.scene, weatherExposure: 'outdoor', weather};
+    const render = overrides => {
+        worker.send({...packet, mapId, scene, worldTime: 240000, ...overrides});
+        return vm.runInContext('frameWeather', api);
+    };
+    const snow = {type: 'snow', wind: .3, intensity: .7};
+    const storm = {...snow, type: 'storm'};
+    expect(render({worldTime: 60000}).sunrays).toBeGreaterThan(0);
+    expect(render({worldTime: 150000}).cloudy).toBeGreaterThan(0);
+    const clear = render({});
+    expect(clear).toMatchObject({clearSky: 1, rain: 0, snow: 0, fog: 0});
+    expect(render({christmasWeather: snow})).toEqual(clear);
+    expect(render({extensions: {'seasonal-foreground': {weather: [storm]}}})).toEqual(clear);
+    expect(render({previewWeather: 'blizzard'})).toEqual(clear);
+    expect(render({previewWeather: 'cloudy', christmasWeather: snow}).cloudy).toBeGreaterThan(0);
+    expect(render({scene: {...scene, weatherExposure: 'indoor'}, previewWeather: 'sunrays'})).toBeUndefined();
+});
+
+test('Looporia stays dry after snowy arrivals, stale weather overrides and past phases in older exports', () => {
+    const worker = setup(), draw = jest.fn();
+    worker.sandbox.importScripts('weather-worker.js');
+    worker.sandbox.self.SceneWeather.draw = draw;
+    const packet = frame(), scene = {...packet.scene, weatherExposure: 'outdoor'};
+    const snow = {...require('./sceneenvironment').defaults.weather, type: 'snow'};
+    const render = overrides => {
+        draw.mockClear();
+        worker.send({...packet, mapId: 'oa', scene, ...overrides});
+        return draw.mock.calls[0];
+    };
+    expect(render({mapId: 'main', previewWeather: 'snow'})[2].groundWeather.snow).toBe(1);
+    expect(render({previewWeather: 'rain', christmasWeather: snow,
+        extensions: {'seasonal-foreground': {weather: [{...snow, type: 'storm'}]}}})).toBeUndefined();
+    const [, sky, view] = render({scene: {...scene, weather: snow}});
+    expect(sky).toMatchObject({clearSky: 1, snow: 0, rain: 0});
+    expect(view.groundWeather).toEqual({wet: 0, snow: 0});
+
+    const cycle = {...snow, mode: 'cycle', sequence: ['blizzard', 'storm', 'fog'].map(type =>
+        ({type, duration: 30, intensity: .7}))};
+    const legacy = {...scene, authoringAtmosphere: {weather: cycle}};
+    expect(render({scene: legacy, worldTime: 45000})[1]).toMatchObject({clearSky: 1, storm: 0});
+    const [, fog, ground] = render({scene: legacy, worldTime: 70000});
+    expect(fog.fog).toBe(.7);
+    expect(ground.groundWeather).toEqual({wet: 0, snow: 0});
+    expect(render({mapId: 'main', scene: legacy, worldTime: 45000})[1].rain).toBe(.7);
+});
 
 test('Christmas snow follows authored exposure and legacy outdoor bounds while shops stay sheltered', () => {
     const worker = setup(), api = worker.sandbox;

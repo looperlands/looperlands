@@ -28,12 +28,12 @@ define(['../../shared/js/piano', '../../shared/js/piano-difficulty'], function (
             return ctx;
         }
         get elapsed() { return this.clock() - this.origin; }
-        sync({mode, song, elapsed, notes, own, difficulty}) {
+        sync({mode, song, elapsed, notes, own, difficulty, practice}) {
             this.quiet();
             if (mode === 'idle') { if (own) this.prepare(); return; }
             this.origin = this.clock() - elapsed + (own ? 0 : listenerBuffer);
-            this.song = mode === 'song' ? songs[song] : null;
-            this.backing = this.song && Difficulty.backingFor(this.song, difficulty);
+            this.song = mode === 'song' ? Difficulty.chartFor(songs[song], difficulty, practice) : null;
+            this.backing = this.song && Difficulty.backingFor(songs[song], difficulty, practice);
             this.own = own;
             this.index = 0;
             this.nextCount = this.song && own ? -this.song.meter * 2 : 0;

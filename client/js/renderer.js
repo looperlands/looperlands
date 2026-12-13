@@ -62,6 +62,10 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         self.game.tick();
                     } else if (e.data.type === 'tilesetReady') {
                         self.handleTilesetReady(e.data);
+                    } else if (e.data.type === 'snowCover') {
+                        self.game.snowCover = e.data.cover;
+                    } else if (e.data.type === 'thunder') {
+                        self.game.audioManager?.playThunder(e.data);
                     }
                 });
             },
@@ -185,8 +189,17 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 return scale;
             },
     
+            // A wide shot fits the desktop grid into the existing mobile canvas
+            // at native pixel size. Keep HUD layout and pointer coordinates intact.
+            setWideView: function(enabled) {
+                if (!!this.wideView === enabled) return;
+                this.wideView = enabled;
+                if (this.mobile) this.rescale();
+            },
+
             rescale: function(factor) {
                 this.scale = this.getScaleFactor();
+                if (this.mobile && this.wideView) this.scale = 1;
     
                 this.createCamera();
     
@@ -451,7 +464,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
             },
     
             drawEntity: function(entity, pose) {
-                pose = entity.surfPose || pose;
+                pose = entity.surfPose || pose || this.game.band?.poseFor(entity);
                 const worldX = pose?.x ?? entity.x, worldY = pose?.y ?? entity.y;
                 const projectedAnimation = pose?.animation;
                 const orientation = projectedAnimation ? pose.orientation : entity.orientation;
@@ -535,7 +548,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         entityData.translateY = dy;
                     }
     
-                    const canHoldItem = !entity.surfPose && entity instanceof Character && (!entity.isDead || entity.pixelDissolve) && entity.canHoldWeapon !== false;
+                    const canHoldItem = !pose?.hideItem && !entity.surfPose && entity instanceof Character && (!entity.isDead || entity.pixelDissolve) && entity.canHoldWeapon !== false;
                     const itemName = canHoldItem && (entity.actionToolName || (entity.hasWeapon() && entity.getWeaponName()));
                     const item = itemName && this.game.sprites[itemName];
                     const itemAnimations = item?.animationData;
@@ -968,12 +981,38 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         version: this.staticTileVersion = (this.staticTileVersion || 0) + 1
                     };
                     // Retain each static layer in the worker instead of cloning its tiles every frame.
-                    this.worker.postMessage({type: 'setTerrain', id, tiles: cached.tiles, revision: cached.version});
+                    const walkable = high ? undefined : this.walkableTerrain(cached.tiles);
+                    this.worker.postMessage({type: 'setTerrain', id, tiles: cached.tiles, revision: cached.version, walkable});
                 }
                 return {type: 'render', id, revision: cached.version,
                     cameraX: this.camera.x, cameraY: this.camera.y, scale: this.scale, clear: true};
             },
     
+            // Only refresh the ground mask when the retained terrain changes.
+            // A traversable pond or ocean tile still isn't dry land.
+            walkableTerrain: function(tiles) {
+                const map = this.game.map, land = new Set(), banks = new Set();
+                const include = cell => {
+                    const x = cell % map.width, y = Math.floor(cell / map.width);
+                    if (land.has(cell) || banks.has(cell) || map.grid?.[y]?.[x] == null) return;
+                    if (map.waterSurfaces?.sample(x * 16 + 8, y * 16 + 8)) return;
+                    // A blocked bank can expose dry ground around the obstacle.
+                    // It may catch snow, but never admits a puddle or a slide.
+                    if (map.grid[y][x] === 0) land.add(cell);
+                    else banks.add(cell);
+                };
+                for (const {cellid} of tiles) include(cellid);
+                // Entire beaches can be one-frame tiles on the animation layer.
+                // Moving props can expose soil (e.g. swaying flowers), but
+                // exclude the whole tile from puddles and sliding.
+                const animated = this.game.visibleAnimatedTiles || [];
+                for (const tile of animated) if (tile.frames === 1) include(tile.index);
+                for (const tile of animated) if (tile.frames !== 1) {
+                    if (land.delete(tile.index)) banks.add(tile.index);
+                }
+                return {columns: map.width, cells: land, banks};
+            },
+
             // Match animation snapshots to the static layer that owns their
             // viewport. Only changed poses cross the worker boundary.
             animatedTileCommand: function(id, visibleTiles, high) {
@@ -1245,7 +1284,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     "entityData": entityDrawData,
                     "healthTime": this.game.currentTime,
                     waterEffects: this.waterEffects,
-                    stone: this.game.stoneSkipping?.arcs,
+                    stones: this.game.stoneSkipping?.forScene(scene.id),
                     "reducedMotion": this.game.app.settings.getReducedMotion(),
                     "ambienceEnabled": this.game.worldFx?.enabled('ambience', false) !== false,
                     "sceneId": scene.id,

@@ -375,6 +375,63 @@ test.each([false, true])('forest roots, trunk and all crowns share their drawn p
     expect(s.renderer.shadowBodies(s.state, {...view, sceneId: 'other'})).toEqual([]);
 });
 
+test.each(['upper', 'lower'])('snow accumulates on exposed %s foliage and moves with mirrored crowns', async part => {
+    const width = 16, height = 16;
+    const leaves = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y++) for (let x = 1; x < width; x++) {
+        leaves.set([40, y < 4 ? 190 : y < 10 ? 140 : 45, 54, 255], (y * width + x) * 4);
+    }
+    const read = jest.fn(() => ({data: leaves.slice()})), write = jest.fn();
+    const s = setup({createCanvas(w, h) {
+        const canvas = {width: w, height: h}, ctx = mockContext(canvas);
+        canvas.getContext = () => ctx;
+        ctx.getImageData = read;
+        ctx.putImageData = write;
+        return canvas;
+    }});
+    Object.assign(s.layer, {image: '/img/parallax/forest-canopy-' + part + '.png',
+        placed: true, width, height, swayX: 2, swayY: .5});
+    s.state.scenes[0].placements = [{x: 250, y: 350}, {x: 310, y: 350, flipX: true}];
+    await ready(s);
+    const frame = options => {
+        s.ctx.drawImage.mockClear();
+        s.renderer.foreground(s.ctx, s.state, {...s.view, ...options});
+        return s.ctx.drawImage.mock.calls[0];
+    };
+    const [dry] = frame();
+    expect(read).not.toHaveBeenCalled();
+    const [dusting, x] = frame({snowDepth: .25});
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(s.ctx.drawImage.mock.calls[1][0]).toBe(dusting);
+    expect(s.ctx.scale).toHaveBeenCalledWith(-1, 1);
+    const moved = frame({snowDepth: .251, parallaxTime: 1500});
+    expect(moved[1]).not.toBe(x);
+    expect(moved[0]).toBe(dusting);
+    expect(read).toHaveBeenCalledTimes(1);
+
+    const [deep] = frame({snowDepth: 1, reducedMotion: true});
+    expect(deep).not.toBe(dusting);
+    const [light, full] = write.mock.calls.map(([image]) => image.data);
+    const snowPixels = data => data.filter((blue, i) => i % 4 === 2 && blue > 180).length;
+    expect(snowPixels(light)).toBeGreaterThan(0);
+    expect(snowPixels(full)).toBeGreaterThan(snowPixels(light));
+    expect(full.every((value, i) => i % 4 !== 3 || value === leaves[i])).toBe(true);
+    expect(full.slice(-width * 4)).toEqual(leaves.slice(-width * 4)); // Shaded underside.
+    expect(frame({snowDepth: 0})[0]).toBe(dry);
+    const [night] = frame({snowDepth: 1, lightIntensity: 0});
+    expect(night.getContext().fillRect.mock.invocationCallOrder[0]).toBeGreaterThan(write.mock.invocationCallOrder.at(-1));
+});
+
+test.each(['forest-trunk', 'forest-roots', 'mist'])('snow does not alter placed %s artwork', async image => {
+    const s = setup();
+    Object.assign(s.layer, {image: '/img/parallax/' + image + '.png', placed: true});
+    s.state.scenes[0].placements = [{x: 250, y: 350}];
+    await ready(s);
+    s.renderer.foreground(s.ctx, s.state, s.view);
+    s.renderer.foreground(s.ctx, s.state, {...s.view, snowDepth: 1});
+    expect(s.ctx.drawImage.mock.calls[1][0]).toBe(s.ctx.drawImage.mock.calls[0][0]);
+});
+
 test('overhead trees follow ambient darkness and exclude higher-priority regions', async () => {
     const s = setup();
     Object.assign(s.layer, {placed: true, plane: 'foreground', width: 80, height: 100});

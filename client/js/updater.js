@@ -170,8 +170,14 @@ define(['character', 'projectile', 'timer'], function (Character, Projectile, Ti
                     travelTime = c.moveSpeed * Math.hypot(dx, dy) / 16,
                     duration = travelTime,
                     manual = c === this.game.player && this.game.keyboardMovement,
+                    gliding = manual && c.glidePath === c.path,
                     elapsed = 0, distance = 0, endTime = 0;
-                if (manual) {
+                if (gliding) {
+                    // Carry the current stride into a glide with planted feet.
+                    // Constant deceleration from walking speed needs twice the time.
+                    c.idle();
+                    duration = 2 * travelTime;
+                } else if (manual) {
                     elapsed = c.manualMovementTime || 0;
                     distance = this.manualMovementDistance(elapsed);
                     endTime = this.manualMovementTime(distance + travelTime);
@@ -181,7 +187,8 @@ define(['character', 'projectile', 'timer'], function (Character, Projectile, Ti
                 }
                 c.movement.start(startTime === undefined ? this.game.currentTime : startTime,
                     function (progress) {
-                        if (manual) {
+                        if (gliding) progress = 1 - (1 - progress) ** 2;
+                        else if (manual) {
                             progress = (self.manualMovementDistance(elapsed + progress * duration) - distance) / travelTime;
                         }
                         // Keep world coordinates continuous; snap only after the
@@ -195,7 +202,7 @@ define(['character', 'projectile', 'timer'], function (Character, Projectile, Ti
                         c.y = endY;
                         c.hasMoved();
                         c.nextStep();
-                        c.manualMovementTime = manual && c.isMoving() && self.game.keyboardMovement
+                        c.manualMovementTime = manual && !gliding && c.isMoving() && self.game.keyboardMovement
                             ? endTime : undefined;
                     },
                     0, 1, duration, false);

@@ -100,6 +100,18 @@ Open **Map & world → Scenery shadows** in the Mapmaker Toolbox, or follow the 
 
 The Toolbox saves the editable source in `tools/maps/height_profiles/<tileset>.json` and bakes the corresponding images and catalog entry under `client/img/common/height-proxies/`. Commit these files together. The baker needs Python 3 with Pillow, which the local Toolbox image includes. Run `python3 tools/maps/generate_main_height_proxies.py --map <tileset> --check` to compare checked-in assets against the source artwork. [Profile sources](../tools/maps/height_profiles) · [Atlas generator](../tools/maps/generate_main_height_proxies.py)
 
+Use the following commands at the repository root to regenerate all nonempty height profiles and the client catalog, then compare the atlas pixels, paint masks and catalog with their sources.
+
+```sh
+python3 tools/maps/generate_main_height_proxies.py --all
+python3 tools/maps/generate_main_height_proxies.py --all --check
+python3 -m unittest discover -s tools/maps -p 'test_main_height_proxies.py'
+```
+
+The same height data drives shadows and settled snow. Blue in the preview means low, magenta means high, and black means no raised surface. In the actual PNG the green channel encodes height, blue encodes inverted depth and red carries support or overhang information. Keep these files at their native resolution.
+
+OA, OA Dungeon and OA Overworld use the same height atlas with separate outdoor bounds. FHF, WK, Crimsonspace and KBB have independent profiles for their sheets. Their first 105 tile rows share Main’s artwork, including the grass around the boulders. Keep the snow material lookup in sync if this shared area changes. In Lavaland, the snow mask follows opaque cliff pixels and allows snow on exposed dirt and gravel in the same blocked tile. Check the two curved walls around (69, 44) on Main with **Snow** selected. The thin dusting at the edge of a drift does not count towards sliding.
+
 The shadow playtest launcher includes these outdoor examples.
 
 | Map | Spawn tile | Scenery to inspect |

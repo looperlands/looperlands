@@ -6,7 +6,8 @@
     optimizeCss: "standard.keepLines",
     
     paths: {
-        "jquery": "lib/require-jquery"
+        "jquery": "lib/require-jquery",
+        "midway-games": "../../shared/js/midway"
     },
 
     modules: [

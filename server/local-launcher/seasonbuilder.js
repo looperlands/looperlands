@@ -246,7 +246,7 @@
         }
         const weather = section(form, 'Default weather', 'Applies outdoors while the event is active. Leave it set to Map default to use the map weather.');
         const choice = {type: event.weather?.type || 'default'};
-        const weatherTypes = window.SceneEnvironment.types;
+        const weatherTypes = window.SceneEnvironment.typesForMap(data.mapId);
         field(weather, 'Weather type', choice, 'type', {
             choices: [{id: 'default', name: 'Map default'}, ...weatherTypes.map(type => ({id: type, name: type[0].toUpperCase() + type.slice(1)}))],
             change: () => {

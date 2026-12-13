@@ -1,0 +1,22 @@
+{
+  "bodies": [
+    {"name": "Cherry blossom", "bounds": [947, 998, 1118, 1216], "front": 0, "slope": 0, "depth": 92, "shape": "round-crown", "crownBottom": 149, "trunk": [83, 106]},
+    {"name": "Plaza tree", "bounds": [3, 1047, 187, 1269], "front": 0, "slope": 0, "depth": 82, "shape": "round-crown", "crownBottom": 131, "trunk": [79, 109]},
+    {"name": "Vermilion gate", "bounds": [464, 786, 608, 905], "front": 95, "slope": 0.42, "depth": 9, "raisedAbove": 47},
+    {"name": "Electronics stall", "bounds": [336, 1041, 480, 1199], "front": 64, "slope": 0.38, "depth": 16},
+    {"name": "Produce stall", "bounds": [592, 919, 735, 1054], "front": 50, "slope": 0.42, "depth": 17},
+    {"name": "Plaza statue", "bounds": [259, 1042, 315, 1184], "front": 124, "slope": 0.55, "depth": 10},
+    {"name": "Blue entry arch", "bounds": [64, 1424, 160, 1488], "front": 55, "slope": 0.42, "depth": 7, "raisedAbove": 32},
+    {"name": "Golden statue facing right", "bounds": [0, 1600, 69, 1680], "front": 64, "slope": 0.56, "depth": 10},
+    {"name": "Golden statue facing left", "bounds": [91, 1600, 160, 1680], "front": 64, "slope": 0.56, "depth": 10},
+    {"name": "Steel barrel", "bounds": [458, 325, 488, 375], "front": 36, "slope": 0.4, "depth": 8},
+    {"name": "Yellow vending machine", "bounds": [512, 1332, 544, 1376], "front": 38, "slope": 0.54, "depth": 7},
+    {"name": "Blue vending machine", "bounds": [464, 1332, 496, 1376], "front": 38, "slope": 0.54, "depth": 7},
+    {"name": "Red vending machine", "bounds": [416, 1327, 448, 1376], "front": 43, "slope": 0.54, "depth": 7},
+    {"name": "Blue lantern", "bounds": [228, 1504, 252, 1552], "front": 47, "slope": 1, "depth": 4, "raisedAbove": 22, "trunk": [10, 14]},
+    {"name": "Gold lantern", "bounds": [244, 1568, 268, 1616], "front": 47, "slope": 1, "depth": 4, "raisedAbove": 22, "trunk": [10, 14]}
+  ],
+  "outdoors": {
+    "robits": [{"x": 0, "y": 230, "width": 139, "height": 161}]
+  }
+}

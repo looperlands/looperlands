@@ -9,12 +9,15 @@ function setup() {
         addEventListener: (name, fn) => { handlers[name] = fn; },
         setPointerCapture: id => { captured = id; },
         hasPointerCapture: id => captured === id,
-        releasePointerCapture: jest.fn(() => { captured = null; }),
+        releasePointerCapture: jest.fn(pointerId => {
+            captured = null;
+            handlers.lostpointercapture({pointerId});
+        }),
     };
     const document = { getElementById: () => canvas, addEventListener: jest.fn() };
     const blocked = jest.fn(() => false);
     const game = {
-        keyboardHandler: {movementIsBlocked: blocked, handleMovement: jest.fn()},
+        keyboardHandler: {movementIsBlocked: blocked, handleMovement: jest.fn(), cancelMomentum: jest.fn()},
         app: {center: jest.fn(), setMouseCoordinates: jest.fn()}, click: jest.fn(),
     };
     const setInterval = jest.fn(() => 1), clearInterval = jest.fn();
@@ -48,6 +51,7 @@ test('tap invokes world click on release, while a drag only drives movement', ()
     fire('pointerup');
     expect(game.click).not.toHaveBeenCalled();
     expect(clearInterval).toHaveBeenCalledWith(1);
+    expect(game.keyboardHandler.cancelMomentum).not.toHaveBeenCalled();
 });
 
 test('second finger cannot replace or end the movement finger', () => {
@@ -72,6 +76,7 @@ test.each(['pointercancel', 'lostpointercapture', 'blur', 'panel'])('%s clears m
     expect(touch.pointerId).toBeNull();
     expect(touch.direction).toEqual({dx: 0, dy: 0});
     expect(touch.updateInterval).toBeNull();
+    expect(game.keyboardHandler.cancelMomentum).toHaveBeenCalledTimes(1);
     expect(game.click).not.toHaveBeenCalled();
 });
 
@@ -91,4 +96,26 @@ test('mouse and overlay controls do not start touch movement', () => {
     fire('pointerdown', {pointerType: 'mouse'});
     fire('pointerdown', {target: {tagName: 'BUTTON'}});
     expect(touch.pointerId).toBeNull();
+});
+
+test.each(['touch', 'pen'])('%s can dismiss a HUD panel before the movement guard, without clicking through', pointerType => {
+    const {game, touch, fire, blocked} = setup();
+    let open = true;
+    game.app.menuNavigation = {back: jest.fn(() => {
+        const dismissed = open;
+        open = false;
+        return dismissed;
+    })};
+    blocked.mockImplementation(() => open);
+    fire('pointerdown', {pointerType});
+    fire('pointerup', {pointerType});
+    expect(open).toBe(false);
+    expect(touch.pointerId).toBeNull();
+    expect(game.click).not.toHaveBeenCalled();
+    const click = {pointerType, preventDefault: jest.fn(), stopImmediatePropagation: jest.fn()};
+    fire('click', click);
+    expect(click.stopImmediatePropagation).toHaveBeenCalled();
+    fire('pointerdown', {pointerType});
+    fire('pointerup', {pointerType});
+    expect(game.click).toHaveBeenCalledTimes(1);
 });

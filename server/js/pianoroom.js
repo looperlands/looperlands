@@ -5,6 +5,7 @@ const {songs, Keys, scoreBoard, minPitch, maxPitch} = require('../../shared/js/p
 const Performance = require('../../shared/js/piano-performance');
 const {modes, allowsVariants, chartFor, scoreScale} = require('../../shared/js/piano-difficulty');
 const rankedActions = new Map([['ranked-song', 'normal'], ['ranked-beginner', 'beginner'], ['ranked-expert', 'expert']]);
+const practiceActions = new Map([['practice', 'normal'], ['practice-beginner', 'beginner'], ['practice-expert', 'expert']]);
 const Types = require('../../shared/js/gametypes');
 const MAX_SCORE_SYNC_DELAY = 175;
 
@@ -31,7 +32,9 @@ class PianoRoom {
     snapshot(player, now) {
         this.send(player, 'sync', {own: player === this.owner, mode: this.mode, song: this.song,
             elapsed: now - this.origin, ...(player === this.owner && this.ranked ? {ranked: true} : {}),
-            ...(this.ranked && this.ranked.difficulty !== 'normal' ? {difficulty: this.ranked.difficulty} : {}), notes: Array.from(this.keys.notes.values(), n => ({pitch: n.pitch, at: n.at}))});
+            ...(this.practice ? {practice: true} : {}),
+            ...(this.difficulty !== 'normal' ? {difficulty: this.difficulty} : {}),
+            notes: Array.from(this.keys.notes.values(), n => ({pitch: n.pitch, at: n.at}))});
     }
     syncAudience(now, refresh = false) {
         for (const p of Object.values(this.world.players)) {
@@ -41,11 +44,13 @@ class PianoRoom {
             } else if (this.audience.delete(p) && !p.disconnected) this.send(p, 'quiet');
         }
     }
-    start(mode, index, now, ranked = null) {
+    start(mode, index, now, {ranked = null, practice = false, difficulty = ranked?.difficulty ?? 'normal'} = {}) {
         this.mode = mode; this.song = index; this.ranked = ranked;
+        this.difficulty = difficulty; this.practice = practice;
+        this.chart = mode === 'song' ? chartFor(songs[index], difficulty, practice) : null;
         if (mode !== 'idle') this.lastRankedId = ranked?.id ?? null;
         this.keys = new Keys();
-        this.origin = now + (mode === 'song' ? songs[index].countIn : 0);
+        this.origin = now + (this.chart?.countIn ?? 0);
         this.snapshot(this.owner, now);
         this.syncAudience(now, true);
         this.nextAudienceAt = now + 100;
@@ -57,7 +62,7 @@ class PianoRoom {
         this.owner = player;
         this.limitFrom = now; this.presses = 0;
         this.waitUntil = this.queue.size ? now + 90000 : 0;
-        this.send(player, 'seat', {canRank: !!player.nftId, chartVariants: true});
+        this.send(player, 'seat', {canRank: !!player.nftId, chartVariants: true, practice: true});
         this.start('idle', -1, now);
         if (this.waitUntil) this.send(player, 'waiting', {remaining: 90000});
     }
@@ -108,7 +113,7 @@ class PianoRoom {
         }
     }
     songEnded(now) {
-        return this.mode === 'song' && now >= this.origin + songs[this.song].duration + 350 + (this.ranked?.delay ?? 0);
+        return this.mode === 'song' && now >= this.origin + this.chart.duration + 350 + (this.ranked?.delay ?? 0);
     }
     finish(now) {
         const owner = this.owner, ranked = this.ranked;
@@ -118,7 +123,7 @@ class PianoRoom {
         judge.advance(now - this.origin - (ranked.delay ?? 0));
         const {accuracy, best, earned, maximum, streak, groups} = judge;
         const score = Math.round(judge.score * scale);
-        this.send(owner, 'finished', {id, board, difficulty, score, accuracy, best,
+        this.send(owner, 'finished', {id, board, difficulty, score, accuracy, best, grades: judge.grades,
             perfect: earned === maximum, fullCombo: streak === groups.size});
         if (!score) {
             this.send(owner, 'score-result', {id, status: 'empty'});
@@ -131,15 +136,22 @@ class PianoRoom {
                 if (this.owner === owner && this.lastRankedId === id) sendRecordReceipt(owner, board, id, score, receipt);
             }, () => report('unavailable'));
     }
-    startRanked(player, index, now, platform, difficulty) {
+    startSong(player, action, index, now, platform) {
+        const difficulty = practiceActions.get(action) ?? rankedActions.get(action);
+        if (!difficulty) return;
         if (difficulty !== 'normal' && !allowsVariants(songs[index])) return;
+        if (practiceActions.has(action)) {
+            this.start('song', index, now, {practice: true, difficulty});
+            return;
+        }
         if (!player.nftId || typeof platform?.recordMinigameScore !== 'function') {
             this.start('song', index, now);
             return;
         }
-        this.start('song', index, now, {id: randomUUID(), nftId: player.nftId, wallet: player.walletId, platform, board: scoreBoard(index),
+        const ranked = {id: randomUUID(), nftId: player.nftId, wallet: player.walletId, platform, board: scoreBoard(index),
             difficulty, scale: scoreScale(songs[index], difficulty),
-            judge: new Performance(chartFor(songs[index], difficulty), undefined, true), lanes: new Map(), started: now});
+            judge: new Performance(chartFor(songs[index], difficulty), undefined, true), lanes: new Map(), started: now};
+        this.start('song', index, now, {ranked});
     }
     canPress(now) {
         if (now - this.limitFrom >= 1000) { this.limitFrom = now; this.presses = 0; }
@@ -197,8 +209,7 @@ class PianoRoom {
             if (action === 'free') this.start('free', -1, now);
             else if (Number.isInteger(value) && songs[value]) {
                 if (action === 'song') this.start('song', value, now);
-                const difficulty = rankedActions.get(action);
-                if (difficulty) this.startRanked(player, value, now, platform, difficulty);
+                else this.startSong(player, action, value, now, platform);
             }
             return;
         }

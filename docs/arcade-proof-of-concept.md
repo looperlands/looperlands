@@ -63,6 +63,20 @@ The cabinet immediately left of UFO Chase in Nexus Arcade opens Penguin Glide. S
 
 The same local preview server offers [Penguin Glide](http://127.0.0.1:8088/penguin-glide), which starts one step below the cabinet. Its [Pixel Studio frame](../art/arcade/penguin-glide-cabinet.pxa) exports at 1×.
 
-### Pinball cabinets above the chess table
+## Nexus Arcade downstairs and Butterfly Grove Garden
 
-Edit their trigger IDs, walkable approach tiles and table IDs in `tools/worlds/duckville.json` under `pinballCabinets`. The map exporter adds these triggers to both client formats and the server map. Re-export Duckville after editing the cabinet list. The cabinet art and the other arcade entrances are authored in Tiled.
+The stairs beside Dragonforge lead down to the lounge. The three cabinets above the chess table run Skee-Ball at (142, 137), Rush Crossing at (144, 137) and Duck Snap at (146, 137). Duck Snap also starts on the wooden dock west of the greenhouse in Butterfly Grove Garden at (26, 192). Both locations share the same leaderboard.
+
+The Duckville exporter adds these entrances from `midwayStations` in [duckville.json](../tools/worlds/duckville.json) to both client formats and the server map. Re-export Duckville after editing the list. The three upstairs pinball entrances are still authored in Tiled.
+
+Use the local preview server described above. Open each link in a separate tab for a multiplayer test. Step up once at each cabinet, or left on the dock, and press **E** or tap the play prompt. **Escape** leaves the game.
+
+| Entrance | Controls |
+| --- | --- |
+| [Skee-Ball](http://127.0.0.1:8088/skeeball) | Hold Space or press the lane to lock the angle. Release at cup height before the meter reaches red. Both sweeps speed up across nine rolls. Hit the center of the sparkling cup for 100 extra points. |
+| [Rush Crossing](http://127.0.0.1:8088/crossing) | Use the arrow keys, WASD, swipes or taps to hop. Dodge cars, collect tickets and time your ride on the rafts. |
+| [Duck Snap](http://127.0.0.1:8088/duck-snap) or [garden dock](http://127.0.0.1:8088/duck-snap/dock) | Click or tap a duck, or aim with the arrow keys and press Space. Centered photos and streaks increase your score. |
+
+Open the [spectator view](http://127.0.0.1:8088/midway/watch) and interact with the page to enable game sounds. Each active cabinet has a live screen above it. At the dock, players within 16 tiles in the same scene can watch over the water. A late arrival catches up silently and hears new events at the usual sound-effects volume setting. On the playing client, Rush Crossing temporarily projects the course onto the lounge floor. The player's world position and the map's collision data stay unchanged.
+
+The editable [Pixel Studio projects](../art/arcade/midway/) export to [the client artwork folder](../client/img/midway/) at 1×. The duck sheet has two animations, `mallardFly` and `goldFly`, exported as separate horizontal strips. Export the `hit` and `miss` animations in `duckshot-feedback.pxa` as `duckshot-hit.png` and `duckshot-miss.png`. Both strips contain six 48×48 frames with a one-pixel gap between frames. See [ranked rounds](minigame-highscores.md#ranked-midway-rounds) for the score protocol.

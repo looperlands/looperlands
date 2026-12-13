@@ -60,7 +60,26 @@
         return progress * progress * (3 - 2 * progress);
     }
 
-    function rasterFor(image, width, height, scale, brightness = 1) {
+    // The brightest greens mark the tops of leaf clusters in the Forest artwork.
+    // Exposed edges catch snow first. Preserve the silhouette and the shaded gaps.
+    function snowOnCrown(ctx, width, height, level) {
+        const image = ctx.getImageData(0, 0, width, height), pixels = image.data;
+        for (let y = 0, i = 0; y < height; y++) {
+            const threshold = 211 - 8 * level + 41 * y / height;
+            for (let x = 0; x < width; x++, i += 4) {
+                if (pixels[i + 3] < 96) continue;
+                const exposed = y < 2 || pixels[i - width * 8 + 3] < 96;
+                const cover = pixels[i + 1] + (exposed ? 36 : 0) - threshold;
+                if (cover <= 0) continue;
+                pixels[i] = cover > 60 ? 241 : cover > 18 ? 205 : 145;
+                pixels[i + 1] = cover > 60 ? 252 : cover > 18 ? 234 : 191;
+                pixels[i + 2] = cover > 18 ? 255 : 220;
+            }
+        }
+        ctx.putImageData(image, 0, 0);
+    }
+
+    function rasterFor(image, width, height, scale, brightness = 1, snowLevel = 0) {
         let w = Math.max(1, Math.round(width)), h = Math.max(1, Math.round(height));
         let zoom = Math.max(1, Math.ceil(scale));
         if (w * h * zoom * zoom * 4 > maxRasterBytes / 2) {
@@ -72,7 +91,7 @@
         // Bound cache variants while keeping day/night changes visually gradual.
         brightness = Math.round(brightness * 128) / 128;
         if (!imageIds.has(image)) imageIds.set(image, ++nextImageId);
-        const key = imageIds.get(image) + ':' + w + 'x' + h + '@' + zoom + ':' + brightness;
+        const key = imageIds.get(image) + ':' + w + 'x' + h + '@' + zoom + ':' + brightness + ':' + snowLevel;
         let entry = rasters.get(key);
         if (entry) {
             rasters.delete(key); rasters.set(key, entry);
@@ -86,9 +105,10 @@
         }
         // Sample the artwork once on its native pixel grid, then enlarge without filtering.
         // Only the final fractional display-pixel translation is filtered each frame.
-        const native = createCanvas(w, h), nativeCtx = native.getContext('2d');
+        const native = createCanvas(w, h), nativeCtx = native.getContext('2d', snowLevel ? {willReadFrequently: true} : undefined);
         nativeCtx.imageSmoothingEnabled = false;
         nativeCtx.drawImage(image, 0, 0, w, h);
+        if (snowLevel) snowOnCrown(nativeCtx, w, h, snowLevel);
         // Canvas filters are not implemented consistently in Safari. Composite onto
         // the artwork itself so transparent edges keep their alpha in every browser.
         if (brightness < 1) {
@@ -281,7 +301,7 @@
         }
     }
 
-    function drawSprite(ctx, sprite, clip, scale, rasterScale = scale, brightness = 1) {
+    function drawSprite(ctx, sprite, clip, scale, rasterScale = scale, brightness = 1, snowLevel = 0) {
         ctx.save();
         if (clip) applyClip(ctx, clip, scale);
         ctx.globalAlpha *= sprite.opacity;
@@ -289,7 +309,7 @@
         ctx.imageSmoothingQuality = 'low';
         const x = sprite.x * scale, y = sprite.y * scale;
         const width = Math.round(sprite.width) * scale, height = Math.round(sprite.height) * scale;
-        const raster = rasterFor(sprite.image, sprite.width, sprite.height, rasterScale, brightness);
+        const raster = rasterFor(sprite.image, sprite.width, sprite.height, rasterScale, brightness, snowLevel);
         if (sprite.flipX) {
             ctx.translate(x + width, y); ctx.scale(-1, 1);
             ctx.drawImage(raster, 0, 0, width, height);
@@ -520,7 +540,9 @@
                 }
                 if (sprites) {
                     // The enclosing scene clip is applied to the direct draw or the finished group.
-                    for (const sprite of sprites) drawSprite(target, sprite, null, view.scale, view.scale, layerBrightness);
+                    const snowyCrown = crown || (plane === 'foreground' && !layer.shadowPart && defaultShadowParts.get(layer.image) === 'crown');
+                    const snowLevel = snowyCrown ? Math.round(finite(view.snowDepth, 0, 0, 1) * 16) : 0;
+                    for (const sprite of sprites) drawSprite(target, sprite, null, view.scale, view.scale, layerBrightness, snowLevel);
                 } else drawLayer(target, layer, scene, view, clip, time, layerBrightness);
                 target.restore();
             }

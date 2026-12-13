@@ -1,0 +1,157 @@
+.taiko-band {
+    --mint:#63edd0; --pink:#ff779f; --line:#474162; --deep:#171428;
+    width:min(605px,calc(100vw - 20px)); max-width:100%; max-height:calc(100dvh - 16px);
+    padding:0; margin:auto; overflow:auto; overscroll-behavior:contain;
+    color:#fff6e8; background:var(--deep); border:2px solid #736596;
+    box-shadow:0 0 0 3px #100f21,0 16px 55px #080718bd;
+    color-scheme:dark; font:16px/1.2 GraphicPixel,monospace; text-shadow:none; text-align:left;
+}
+.taiko-band::backdrop {background:#0d0a1c94}
+.taiko-band * {box-sizing:border-box}
+.taiko-band [hidden] {display:none!important}
+.taiko-band button {
+    background:#2a263f; font:inherit; text-shadow:none; color:inherit; border:1px solid #524a72;
+    padding:6px 12px; min-height:34px; cursor:pointer; touch-action:manipulation; border-radius:2px;
+}
+.taiko-band button:hover:enabled {border-color:#f8e9ff; background:#3c3557}
+.taiko-band button:focus-visible {outline:2px solid white; outline-offset:2px; z-index:2}
+.taiko-band button:disabled {cursor:default}
+.taiko-band kbd {font:12px monospace; color:#c2b9df}
+.taiko-band header,.tb-strip,.tb-title {display:flex; align-items:center; gap:10px}
+.taiko-band header {
+    border-bottom:2px solid #8a4777; background:linear-gradient(110deg,#442243,#222039);
+    padding:10px 16px;
+}
+.taiko-band h2 {margin:0; font:normal 30px/1 GraphicPixel,monospace; color:#fff6e5; text-shadow:2px 2px #b63270}
+.tb-wave {
+    width:4px; height:23px; margin:0 13px; background:var(--pink);
+    box-shadow:-6px -4px var(--pink),6px 4px var(--pink),-12px 0 var(--pink),12px 0 var(--pink);
+    clip-path:polygon(-300% 35%,-150% 35%,-150% 15%,0 15%,0 0,100% 0,100% 20%,250% 20%,250% 35%,400% 35%,400% 65%,250% 65%,250% 85%,100% 85%,100% 100%,0 100%,0 80%,-150% 80%,-150% 65%,-300% 65%);
+}
+.tb-town {font-size:14px; color:#cfc3e6; margin-top:5px}
+.taiko-band header button {margin-left:auto; font-size:14px}
+.tb-body {padding:16px}
+.tb-slots,.tb-lanes,.tb-pads,.tb-collections {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px}
+.tb-slots button {position:relative; font-size:19px; padding:6px 3px 9px; color:var(--tone); box-shadow:inset 0 -3px var(--tone)}
+.tb-slots button[aria-pressed=true],.tb-slots button[aria-pressed=true]:hover {
+    color:#19152a; background:var(--tone); border-color:var(--tone); box-shadow:inset 0 -4px #18122646;
+}
+.tb-slots button:disabled {background:#201c33; box-shadow:none}
+.tb-slots small {display:block; font-size:14px; color:#c5bdd7; margin-top:2px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+.tb-slots [aria-pressed=true] small {color:#261f3c}
+.tb-slots canvas {position:static; display:block; margin:0 auto 2px; width:64px; height:64px; image-rendering:pixelated}
+.tb-strip {min-height:48px; color:#e4daef; justify-content:space-between}
+.tb-status {overflow-wrap:anywhere}
+.tb-strip button {flex-shrink:0; font-size:14px; padding:4px 8px}
+.tb-collections {grid-template-columns:repeat(3,1fr); margin:0 0 8px}
+.tb-collections button {color:#ded6f1; padding:5px}
+.taiko-band :is(.tb-collections,.tb-strip) button[aria-pressed=true] {background:var(--mint); color:var(--deep); border-color:var(--mint)}
+.tb-tracks {position:relative; display:grid; gap:4px; max-height:clamp(110px,calc(100dvh - 468px),184px); overflow:auto; scrollbar-width:thin}
+.tb-tracks button {display:flex; gap:6px; align-items:center; text-align:left; font-size:17px; min-height:42px; background:#201c33; border-color:#37314e}
+.tb-tracks button::before {content:'♪'; margin-right:4px; color:#b5aacd}
+.tb-tracks button[aria-pressed=true] {background:#393052; border-color:#ba9aff; box-shadow:inset 3px 0 #ba9aff}
+.tb-tracks button[aria-pressed=true]::before {color:var(--mint)}
+.tb-tracks small {margin-left:auto; font-size:13px; color:#c8bfdc; white-space:nowrap}
+.tb-tracks button:focus-visible {outline-offset:-3px}
+.taiko-band [data-votes]::after {
+    content:"♥ " attr(data-votes); display:inline-block; white-space:nowrap; padding:2px 4px;
+    background:#54273f; color:#ffb5ce; font-size:13px; margin-left:3px;
+}
+.tb-tracks [data-votes]::before {display:none}
+.tb-tracks [data-votes]::after {order:-1; margin:0}
+.taiko-band .tb-start {margin-top:12px; width:100%; border-color:#9cffe9; box-shadow:inset 0 -4px #31ad9b; background:var(--mint); color:#131125; font-size:19px; min-height:43px}
+.taiko-band .tb-start:hover:enabled {background:#9affe8}
+.tb-pads {grid-template-columns:repeat(8,minmax(0,1fr)); margin-bottom:16px}
+.tb-pads button {position:relative}
+.tb-pads .music-hit {height:42px}
+.taiko-band [data-action=pad] {touch-action:none; font-size:22px; background:#312942; color:var(--tone); border-color:var(--tone); padding:7px 0; box-shadow:inset 0 -4px #100a2055; min-height:52px}
+.taiko-band [data-action=pad] small {display:block; color:white; font-size:13px}
+.tb-title {padding-bottom:8px; align-items:center}
+.tb-title strong {font-weight:normal; color:var(--mint); font-size:20px}
+.tb-title time {margin-left:auto; color:#c7bddb}
+.tb-title button {white-space:nowrap; font-size:14px}
+.tb-live .tb-slots button {padding:8px 4px 10px; font-size:17px}
+.tb-live .tb-slots canvas {float:left; width:40px; height:40px; margin:0 0 0 3px}
+.tb-progress {background:#494068; height:4px; overflow:hidden}
+.tb-progress i {display:block; background:var(--mint); height:100%; transform-origin:left}
+.tb-rail {
+    position:relative; overflow:hidden; margin-bottom:6px; padding-bottom:20px;
+    background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),#514669 calc(25% - 1px) 25%),
+        linear-gradient(#1b182e,#29213f);
+}
+.tb-roll {
+    position:relative; height:clamp(105px,calc(100dvh - 430px),324px);
+    background:repeating-linear-gradient(to top,#ffffff12 calc(0% - var(--phase)) calc(1px - var(--phase)),
+        transparent calc(1px - var(--phase)) calc(var(--beat) - var(--phase)));
+}
+.tb-roll i {
+    position:absolute; z-index:1; transform:translate(-50%,50%); width:65px; max-width:19%; height:14px;
+    border:2px solid #ffffff80; border-bottom-color:#0a071849; box-shadow:0 2px #130e26;
+}
+.tb-roll i.hit {opacity:0}
+.tb-targets {
+    position:absolute; bottom:19px; width:100%; height:2px; background:#e2d9fe99;
+    display:grid; grid-template-columns:repeat(4,1fr); justify-items:center; align-items:center;
+}
+.tb-targets i {
+    width:min(73px,83%); height:22px; transform:translateY(-10px); border:2px solid var(--tone);
+    background:#161328; box-shadow:0 0 0 2px #130e26;
+}
+.tb-meter {
+    display:grid; grid-template-columns:1fr 1fr 1fr; align-items:center;
+    font-size:16px; height:30px; padding-top:7px; color:#d5cdec;
+}
+.tb-meter strong {text-align:center; font-weight:normal; font-size:21px; color:#ffce86}
+.tb-meter [data-timing="Perfect!"] {color:var(--mint)}
+.tb-meter [data-timing="Miss"] {color:var(--pink)}
+.tb-meter span:last-child {color:#ffd28d; text-align:right; transform-origin:right}
+.tb-meter [data-timing="Perfect!"]::before,.tb-meter [data-timing="Perfect!"]::after {content:'✦'; font-size:.62em; margin:0 6px; vertical-align:2px}
+@media (max-width:400px) {
+    .tb-meter [data-timing="Perfect!"]::before,.tb-meter [data-timing="Perfect!"]::after {display:none}
+}
+.tb-count {position:absolute; inset:0; display:grid; place-items:center; font:54px GraphicPixel,monospace; text-shadow:3px 4px #33274d}
+@media (max-width:500px) {
+    .taiko-band header,.tb-body {padding:9px}
+    .tb-town,.taiko-band kbd {display:none}
+    .tb-slots,.tb-pads,.tb-lanes,.tb-collections {gap:4px}
+    .tb-slots button,.tb-tracks button {font-size:15px}
+    .tb-slots canvas {width:48px; height:48px}
+    .tb-slots small,.tb-tracks small,.taiko-band [data-action=pad] small {font-size:12px}
+    .tb-tracks button {padding:6px}
+    .tb-strip {font-size:14px; gap:4px}
+    .tb-title strong {font-size:16px}
+    .tb-live .tb-slots canvas {display:none}
+    .tb-live .tb-slots button {font-size:15px}
+    .tb-collections button {font-size:14px; padding:4px 2px}
+    .tb-meter {font-size:14px}
+    .tb-meter strong {font-size:17px}
+}
+@media (max-height:590px) {
+    .taiko-band header {padding:3px 9px}
+    .taiko-band h2 {font-size:21px}
+    .tb-body {padding:7px}
+    .tb-slots button {font-size:15px; padding:3px 2px 6px}
+    .tb-slots canvas {display:none}
+    .tb-strip {min-height:39px}
+    .tb-roll {height:clamp(64px,calc(100dvh - 311px),300px)}
+    .tb-meter {height:23px; padding-top:2px}
+    .tb-live .tb-slots button {padding:3px 2px 6px}
+    .tb-live .tb-status {display:none}
+    .tb-live .tb-strip:has(button:not([hidden])) {float:right; margin-left:6px}
+    .tb-live .tb-strip:has(button[hidden]) .tb-status {display:block}
+    .tb-title {padding-bottom:0; min-height:39px}
+    .tb-pads {margin-bottom:6px}
+    .tb-tracks {max-height:clamp(48px,calc(100dvh - 333px),156px)}
+    .taiko-band .tb-start {margin-top:5px; min-height:33px; font-size:16px}
+}
+@media (max-height:360px) {
+    .taiko-band header {padding-block:1px}
+    .taiko-band header button,.tb-strip button,.tb-title button,.tb-collections button {padding:4px 8px; min-height:28px}
+    .tb-body {padding-block:4px}
+    .tb-slots button,.tb-live .tb-slots button {padding-block:1px 5px}
+    .tb-title,.tb-strip {min-height:34px}
+    .tb-title strong,.tb-strip {font-size:14px}
+    .tb-collections {margin-bottom:4px}
+    .taiko-band [data-action=pad] {padding-block:2px; min-height:42px; font-size:18px}
+    .tb-tracks {max-height:43px}
+}
