@@ -59,7 +59,7 @@ Under **Dawn & dusk**, enable **Customize daylight hours and colors** to set daw
 
 Select **Whole map default**, enable **Outdoor weather** under **Map weather**, and choose **Fixed weather**, **Repeating weather sequence** or **Weighted random weather**. Choose Clear, Sunrays, Cloudy, Fog, Rain, Storm, Snow or Blizzard. Intensity runs from 0 to 1 and wind from -1 (left) to 1 (right). In repeating mode each phase lasts 10–1800 real seconds. Set a transition of 1–30 seconds that fits within half of every phase.
 
-**Weighted random weather** (Main) draws an effect every 60 seconds on the shared world clock. The same effect can continue for several minutes. Phase durations become relative weights (10–1800), so a weight of 60 is twice as likely as 30. The transition takes 1–30 seconds. Intensity varies smoothly between 45% and 100% of each peak. Prevailing wind biases the gusts. Use 0 for balanced directions or ±1 for constant wind.
+**Weighted random weather** (Main) draws an effect every five minutes on the shared world clock. Consecutive draws can extend the same weather for another five minutes. Phase durations become relative weights (10–1800), so a weight of 60 is twice as likely as 30. The transition takes 1–30 seconds. Intensity varies smoothly between 45% and 100% of each peak. Prevailing wind biases the gusts. Use 0 for balanced directions or ±1 for constant wind.
 
 M88N and M88N2 share a five-minute cycle of sunrays, passing clouds and clear skies. These are the only weather choices for both maps, including seasonal events and local playtests. Looporia allows the same three choices plus fog. Both regions keep the Christmas postcard camera without the snow forecast. Snow painted into the original Looporia tiles remains part of the scenery.
 
