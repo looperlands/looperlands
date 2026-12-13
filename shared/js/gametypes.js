@@ -83,7 +83,8 @@ Types = {
         CABINET_CUE: 82,
         MINIGAME_RECORD: 83,
         BAND: 84,
-        MIDWAY: 85
+        MIDWAY: 85,
+        SKIPPING_STONE: 86
     },
 
     Entities: {

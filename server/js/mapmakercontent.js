@@ -81,10 +81,18 @@ function build(root = projectRoot) {
         outputs.push([file, JSON.stringify(map)], [file.replace(/\.json$/, '.js'), 'var mapData = ' + JSON.stringify(map) + ';']);
         const server = path.join(root, 'server/maps/world_server_' + mapId + '.json');
         const serverMap = JSON.parse(fs.readFileSync(server, 'utf8'));
-        outputs.push([server, JSON.stringify({...serverMap, scenes: map.scenes, placedFx: map.placedFx})]);
+        const waterSurfaces = serverWaterSurfaces(map);
+        outputs.push([server, JSON.stringify({...serverMap, scenes: map.scenes, placedFx: map.placedFx, waterSurfaces})]);
     }
     for (const [file, source] of outputs) fs.writeFileSync(file, source);
     return outputs.length;
 }
 
-module.exports = {mergeFlow, applyMap, validate, build};
+// The server needs the shoreline spans, not the full client's tile stacks.
+function serverWaterSurfaces(map) {
+    return map.waterSurfaces?.map(area => area.kind === 'ocean'
+        ? {...area, rows: Water.oceanRows(area, map.data, map.width)}
+        : area);
+}
+
+module.exports = {mergeFlow, applyMap, validate, build, serverWaterSurfaces};

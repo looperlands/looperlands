@@ -8629,6 +8629,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                     self.client.pianoEvent = event => self.piano?.receive(event);
                     self.client.bandEvent = event => self.band?.receive(event);
+                    self.client.skippingStone = (...packet) => self.stoneSkipping?.receive(...packet);
                     self.client.midway = (...packet) => self.midway?.receive(...packet);
                     self.client.pinballCue = (id, type, note) => self.pinballRoomAudio?.receive(id, type, note);
                     self.client.onSound(self.handleSound);

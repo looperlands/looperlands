@@ -440,3 +440,17 @@ test('lava responds independently to heat and currents, and does not follow the 
     expect(material({heat: true}, {...view, reducedMotion: true})).toBeUndefined();
     expect(material({currents: true}, {...view, sceneId: '624'})).toBeUndefined();
 });
+
+test('two simultaneous skipping stones emit both impacts once', () => {
+    const self = {WaterSurfaces: Water};
+    worker('water-renderer-worker', self);
+    const painter = new self.WaterPainter({wet: [], dry: [], sources: []});
+    const first = skip(field, 8, 63, 56, 63, 0);
+    const second = skip(field, 8, 79, 56, 79, 0);
+    const now = first[0].end;
+    for (let frame = 0; frame < 2; frame++) {
+        painter.stone(first, now, false, 'local');
+        painter.stone(second, now, false, 44);
+    }
+    expect(painter.marks.map(mark => mark.y)).toEqual([63, 79]);
+});

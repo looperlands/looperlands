@@ -108,7 +108,7 @@
         constructor(areas, map) {
             this.wet = [];
             for (const area of areas) {
-                if (area.kind === 'ocean') this.wet.push({...area, rows: oceanRows(area, map.data, map.width)});
+                if (area.kind === 'ocean') this.wet.push({...area, rows: area.rows ?? oceanRows(area, map.data, map.width)});
                 else if (area.kind === 'pond' || area.kind === 'stream') this.wet.push(area);
             }
             this.dry = areas.filter(a => a.kind === 'dry');

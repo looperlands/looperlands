@@ -1284,7 +1284,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     "entityData": entityDrawData,
                     "healthTime": this.game.currentTime,
                     waterEffects: this.waterEffects,
-                    stone: this.game.stoneSkipping?.arcs,
+                    stones: this.game.stoneSkipping?.forScene(scene.id),
                     "reducedMotion": this.game.app.settings.getReducedMotion(),
                     "ambienceEnabled": this.game.worldFx?.enabled('ambience', false) !== false,
                     "sceneId": scene.id,
