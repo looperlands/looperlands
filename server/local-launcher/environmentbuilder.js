@@ -135,20 +135,21 @@
         });
         if (config.weather) {
             const value = config.weather, row = grid(weather);
-            field(row, 'Weather mode', value, 'mode', {choices: [{id: 'fixed', name: 'Fixed weather'}, {id: 'cycle', name: 'Repeating weather sequence'}], change: refresh});
+            field(row, 'Weather mode', value, 'mode', {choices: [{id: 'fixed', name: 'Fixed weather'}, {id: 'cycle', name: 'Repeating weather sequence'}, {id: 'weighted', name: 'Weighted random weather'}], change: refresh});
             const night=field(row, 'Weather opacity at night', value, 'nightOpacity', {type:'number',min:0,max:1,step:'any',hint:'0 hides weather at night; 1 keeps its daytime opacity.'});
             if(value.nightOpacity===undefined)night.value=.45;
-            field(row, 'Wind direction / strength', value, 'wind', {type: 'number', min: -1, max: 1, step: 'any', hint: 'Negative blows left; positive blows right.'});
+            const weighted = value.mode === 'weighted';
+            field(row, weighted ? 'Prevailing wind' : 'Wind direction / strength', value, 'wind', {type: 'number', min: -1, max: 1, step: 'any', hint: weighted ? 'Use 0 for equal swings left and right. ±1 locks the wind.' : 'Negative blows left; positive blows right.'});
             if (value.mode === 'fixed') {
                 field(row, 'Weather effect', value, 'type', {choices: choices(types)});
                 field(row, 'Weather intensity', value, 'intensity', {type: 'number', min: 0, max: 1, step: 'any'});
             } else {
-                field(row, 'Transition seconds', value, 'transition', {type: 'number', min: 1, max: 30, hint: 'At most half the duration of the shortest phase.'});
+                field(row, 'Transition seconds', value, 'transition', {type: 'number', min: 1, max: 30, hint: weighted ? 'A new effect is drawn every 60 seconds.' : 'At most half the duration of the shortest phase.'});
                 value.sequence.forEach((phase, index) => {
                     const block = section(weather, 'Weather phase ' + (index + 1)), row = grid(block);
                     field(row, 'Phase effect', phase, 'type', {choices: choices(types)});
-                    field(row, 'Phase intensity', phase, 'intensity', {type: 'number', min: 0, max: 1, step: 'any'});
-                    field(row, 'Phase duration in seconds', phase, 'duration', {type: 'number', min: 10, max: 1800});
+                    field(row, weighted ? 'Peak intensity' : 'Phase intensity', phase, 'intensity', {type: 'number', min: 0, max: 1, step: 'any'});
+                    field(row, weighted ? 'Relative weight' : 'Phase duration in seconds', phase, 'duration', {hint: weighted ? '60 is twice as likely as 30.' : '', type: 'number', min: 10, max: 1800});
                     if (index) button(block, 'Move phase earlier', () => { [value.sequence[index - 1], value.sequence[index]] = [phase, value.sequence[index - 1]]; touch(); refresh(); });
                     button(block, 'Remove phase', () => {value.sequence.splice(index, 1); touch(); refresh();}, {disabled: value.sequence.length === 1});
                 });

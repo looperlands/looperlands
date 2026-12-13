@@ -775,6 +775,10 @@ function prepareEnvironment(frame, packet) {
             view.weatherBounds = frameWeatherScene;
         }
         view.rain = frameWeather?.rain || 0;
+        if (view.rain && !view.reducedMotion && heightShadows && packet.mapId === bodyMap?.mapId && boundedScene(frameWeatherScene)) {
+            const {width, height} = canvases.background;
+            view.rainSurface = heightShadows.terrain(-Math.round(-view.cameraX), -Math.round(-view.cameraY), width, height, frameWeatherScene);
+        }
         view.storm = frameWeather?.storm || 0;
         view.clearSky = frameWeather?.clearSky ?? 1;
         view.emissiveGlow = lightOptions?.emissiveGlow !== false;

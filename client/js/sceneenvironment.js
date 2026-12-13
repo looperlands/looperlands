@@ -22,7 +22,7 @@
         if (!config || allowed === types) return config;
         const permitted = phase => allowed.includes(phase.type);
         const dry = phase => permitted(phase) ? phase : {...phase, type: 'clear', intensity: 0};
-        if (config.mode !== 'cycle' || !config.sequence?.length) return dry(config);
+        if (!['cycle', 'weighted'].includes(config.mode) || !config.sequence?.length) return dry(config);
         if (config.sequence.every(permitted)) return config;
         return {...config, sequence: config.sequence.map(dry)};
     }
@@ -49,7 +49,7 @@
     function weather(value, mapId) {
         const allowed = typesForMap(mapId);
         fields(value, ['mode', 'type', 'intensity', 'wind', 'transition', 'sequence', 'nightOpacity'], 'Weather');
-        if (!['fixed', 'cycle'].includes(value.mode) || !allowed.includes(value.type)) fail('Choose fixed or cycling weather and a supported effect.');
+        if (!['fixed', 'cycle', 'weighted'].includes(value.mode) || !allowed.includes(value.type)) fail('Choose fixed, cycling or weighted weather and a supported effect.');
         number(value.intensity, 0, 1, 'Weather intensity'); number(value.wind, -1, 1, 'Wind'); number(value.transition, 1, 30, 'Weather transition seconds');
         optionalNumbers(value, [['nightOpacity', 0, 1]]);
         if (!Array.isArray(value.sequence) || value.sequence.length < 1 || value.sequence.length > 16) fail('Use one to sixteen weather phases.');
@@ -57,7 +57,7 @@
             fields(phase, ['type', 'intensity', 'duration'], 'Weather phase');
             if (!allowed.includes(phase.type)) fail('Choose a supported weather phase.');
             number(phase.intensity, 0, 1, 'Phase intensity'); number(phase.duration, 10, 1800, 'Phase seconds');
-            if (value.transition > phase.duration / 2) fail('Transitions must fit within half of each phase.');
+            if (value.mode !== 'weighted' && value.transition > phase.duration / 2) fail('Transitions must fit within half of each phase.');
         }
         return value;
     }

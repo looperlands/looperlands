@@ -105,12 +105,12 @@ test('seasonal defaults affect outdoor scenes and explicit legacy placements, wi
     expect(E.seasonalWeather({id: 742, weatherExposure: 'indoor'}, [rain, snow])).toBeUndefined();
 });
 
-test('Main cycles through all weather with one brief winter spell per two rain showers', () => {
-    const {sequence} = require('../../tools/worlds/main.json').weather;
+test('Main weights winter below five percent and includes every effect', () => {
+    const {sequence, mode} = require('../../tools/worlds/main.json').weather;
+    expect(mode).toBe('weighted');
     expect(new Set(sequence.map(phase => phase.type))).toEqual(new Set(E.types));
     const winter = sequence.filter(phase => ['snow', 'blizzard'].includes(phase.type));
     expect(winter).toHaveLength(2);
-    expect(sequence.indexOf(winter[1])).toBe(sequence.indexOf(winter[0]) + 1);
     expect(sequence.filter(phase => phase.type === 'rain')).toHaveLength(2);
     const duration = phases => phases.reduce((total, phase) => total + phase.duration, 0);
     expect(duration(winter)).toBeLessThan(duration(sequence) * .05);
