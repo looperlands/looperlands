@@ -41,3 +41,16 @@ test('Piano Man appends a full waltz without replacing a catalog slot', () => {
         expect(n.at + (n.duration || n.hold)).toBeLessThanOrEqual(song.duration + .001);
     }
 });
+
+test.each(['beginner', 'normal', 'expert'])('Piano Man sustains the closing harmony on %s', difficulty => {
+    const chart = Difficulty.chartFor(songs[27], difficulty);
+    const melody = [...chart.notes, ...(chart.automatic ?? [])].sort((a,b) => a.at - b.at);
+    const [high, low] = melody.slice(-2);
+    expect((high.hold ?? high.duration) / chart.beat).toBeCloseTo(6);
+    expect((low.hold ?? low.duration) / chart.beat).toBeCloseTo(3);
+    const ends = new Map();
+    for (const note of melody) {
+        expect(ends.get(note.pitch) ?? 0).toBeLessThanOrEqual(note.at + .001);
+        ends.set(note.pitch, note.at + (note.hold ?? note.duration));
+    }
+});
