@@ -248,6 +248,7 @@ const MAX_CACHE_SIZE = 4096;
 const MAX_CACHE_BYTES = 8 * 1024 * 1024;
 let cacheBytes = 0;
 const imageIds = new WeakMap();
+const cutoutRows = new WeakMap();
 let nextImageId = 0;
 
 // Function to generate a unique cache key
@@ -305,6 +306,7 @@ function drawScaledImage(ctx, image, x, y, w, h, dx, dy, scale, colorShift = nul
     if (imageCache[cacheKey]) {
         // Draw the cached image
         ctx.drawImage(imageCache[cacheKey], dxs, dys);
+        if (cutoutColors.length) return cutoutRows.get(imageCache[cacheKey]);
     } else {
         // Palette variants immediately read back each new tile. Keep those
         // small surfaces CPU-readable to avoid a GPU stall per cache miss.
@@ -331,9 +333,17 @@ function drawScaledImage(ctx, image, x, y, w, h, dx, dy, scale, colorShift = nul
             // Cliff edges, bridges and collision data remain exactly where the map put them.
             if (cutoutColors.length) {
                 const pixels = imageData.data;
+                // Retain one bit per native tile pixel for precipitation.
+                // Reuse the palette pass so rain never reads the frame back.
+                const rows = new Uint16Array(tilesize);
                 for (let index = 0; index < pixels.length; index += 4) {
                     if (cutoutColors.some(color => color[0] === pixels[index] && color[1] === pixels[index + 1] && color[2] === pixels[index + 2])) pixels[index + 3] = 0;
+                    if (pixels[index + 3] >= 128) {
+                        const pixel = index / 4;
+                        rows[Math.floor(pixel / tilesize)] |= 1 << (pixel % tilesize);
+                    }
                 }
+                cutoutRows.set(offCanvas, rows);
             }
             if (colorShift) imageData = applyColorShift(imageData, colorShift);
             offCtx.putImageData(imageData, 0, 0);
@@ -344,6 +354,7 @@ function drawScaledImage(ctx, image, x, y, w, h, dx, dy, scale, colorShift = nul
 
         // Draw the scaled image from the offscreen canvas to the main canvas
         ctx.drawImage(offCanvas, dxs, dys);
+        if (cutoutColors.length) return cutoutRows.get(offCanvas);
     }
 }
 
@@ -377,7 +388,7 @@ function drawTile(ctx, tileid, tileset, setW, setH, gridW, cellid, scale, slideO
         const scene = frameSkyTerrain;
         const x = destX / tilesize, y = destY / tilesize;
         const inSkyScene = scene && x >= scene.x && x < scene.x + scene.width && y >= scene.y && y < scene.y + scene.height;
-        drawScaledImage(ctx, tileset, tileX, tileY, tilesize, tilesize, destX, destY, scale, colorShift, colors,
+        return drawScaledImage(ctx, tileset, tileX, tileY, tilesize, tilesize, destX, destY, scale, colorShift, colors,
             inSkyScene ? framePaint : null);
     }
 }
@@ -562,6 +573,7 @@ function drawWorldEffects(ctx, frame, includeUi) {
         drawWorldUi(ctx, view);
         composingWorld = false;
     }
+    if (view?.rain) view.rainGroundAt = terrainCache.get('background')?.rainGroundAt;
     const foregroundView = {...view, scene, lightIntensity: GLOBAL_LIGHT_INTENSITY};
     if (frameWeather?.cloudLight) {
         foregroundView.shadePlacedForeground = ctx => drawFrameClouds(ctx, view.cameraX, view.cameraY, scale, 'source-atop');
@@ -612,7 +624,7 @@ function glowSourcesForTiles(placed, tiles) {
     return result || placed;
 }
 
-function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation) {
+function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation, mapId) {
     const ctx = contexes[id], canvas = canvases[id];
     const key = revision === undefined ? JSON.stringify(tiles) : revision;
     let cached = terrainCache.get(id);
@@ -627,17 +639,24 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation) {
         bufferCtx.imageSmoothingEnabled = false;
         bufferCtx.translate(-x, -y);
         const tileSources = [];
+        let contacts;
+        if (id === 'background' && frameCutouts.length && tiles.length) {
+            if (!self.SceneWeather) importScripts('weather-worker.js');
+            contacts = self.SceneWeather.rainContacts(mapId, tiles[0].gridW);
+        }
         for (const tile of tiles) {
             const tx = getX(tile.cellid + 1, tile.gridW) * tilesize;
             const ty = Math.floor(tile.cellid / tile.gridW) * tilesize;
             const source = tileLightAt(tile);
             if (source) tileSources.push(source);
             if (tx + 16 > x && ty + 16 > y && tx < x + buffer.width && ty < y + buffer.height) {
-                drawTile(bufferCtx, tile.tileid, tileset, tile.setW, tile.setH, tile.gridW, tile.cellid, 1, tile.slideOffsetX, tile.slideOffsetY, tile.colorShift, id === 'background' ? frameCutouts : []);
+                const rows = drawTile(bufferCtx, tile.tileid, tileset, tile.setW, tile.setH, tile.gridW, tile.cellid, 1, tile.slideOffsetX, tile.slideOffsetY, tile.colorShift, id === 'background' ? frameCutouts : []);
+                if (rows) contacts.add(tile.cellid, tile.tileid + 1, rows);
             }
         }
         if (cached) cached.canvas.width = cached.canvas.height = 0;
         cached = {key, tileset, cutoutKey: frameCutoutKey, appearanceKey: frameTileAppearanceKey, x, y, width: canvas.width, height: canvas.height, canvas: buffer, lights: tileSources};
+        cached.rainGroundAt = contacts?.has;
         terrainCache.set(id, cached);
     }
     const dx = Math.round(cached.x - cameraX), dy = Math.round(cached.y - cameraY);
@@ -656,8 +675,8 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation) {
 
 let tileLights = [];
 
-function drawTileAnimation(id, tiles, cameraX, cameraY) {
-    const ctx = contexes[id], sources = [];
+function drawTileAnimation(id, tiles, cameraX, cameraY, ctx = contexes[id]) {
+    const sources = [];
     ctx.save();
     ctx.translate(Math.round(-cameraX), Math.round(-cameraY));
     for (const tile of tiles) {
@@ -687,7 +706,7 @@ function render(command, frame) {
             terrainCache.delete(id);
             return;
         }
-        drawStaticTerrain(id, tiles ?? definition.tiles, cameraX, cameraY, revision, definition?.animation);
+        drawStaticTerrain(id, tiles ?? definition.tiles, cameraX, cameraY, revision, definition?.animation, frame?.mapId);
         return;
     }
     if (terrainRevision === undefined) {
@@ -805,7 +824,10 @@ function prepareEnvironment(frame, packet) {
             view.weatherBounds = frameWeatherScene;
         }
         view.rain = frameWeather?.rain || 0;
-        if (view.rain && !view.reducedMotion && heightShadows && packet.mapId === bodyMap?.mapId && boundedScene(frameWeatherScene)) {
+        // Puddles still need the static surface after rain stops and when
+        // reduced motion suppresses the falling drops.
+        const wetGround = view.groundWeather?.wet > 0 && packet.extensions?.['living-ground']?.puddles;
+        if ((wetGround || view.rain && !view.reducedMotion) && heightShadows && packet.mapId === bodyMap?.mapId && boundedScene(frameWeatherScene)) {
             const {width, height} = canvases.background;
             view.rainSurface = heightShadows.terrain(-Math.round(-view.cameraX), -Math.round(-view.cameraY), width, height, frameWeatherScene);
         }
@@ -1203,7 +1225,8 @@ function snowOnScenery(view, scene, canvas) {
     scenerySnow ||= self.createScenerySnow();
     const x = -Math.round(-view.cameraX), y = -Math.round(-view.cameraY);
     const field = heightShadows.terrain(x, y, canvas.width, canvas.height, scene);
-    return scenerySnow(field, x, y, canvas.width, canvas.height, view.snowDepth, bodyMap, tileset);
+    return scenerySnow(field, x, y, canvas.width, canvas.height, view.snowDepth, bodyMap, tileset,
+        terrainDefinitions.get('background')?.animation);
 }
 
 function shadeTerrain(ctx, surface, scene, cameraX, cameraY, snow) {
@@ -1267,6 +1290,7 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
             sources: {background: canvases.background, tiles: terrainDefinitions.get('background')?.tiles,
                 walkable: terrainDefinitions.get('background')?.walkable, groundAt: snow?.groundAt},
             fireLights: lights.concat(tileLights)});
+        if (snow?.animatedProps?.length) drawTileAnimation('background', snow.animatedProps, cameraX, cameraY, ctx);
         if (shadowSurface || snow) shadeTerrain(ctx, shadowSurface, scene, cameraX, cameraY, snow);
         ctx.scale(1 / scale, 1 / scale);
     }
@@ -1302,7 +1326,10 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
     if (composingWorld) frameEmissionForeground = foregroundSurface;
     let sceneryIndex = 0;
     const drawSceneryUntil = depth => {
-        while (sceneryIndex < scenery.length && scenery[sceneryIndex].y <= depth) scenery[sceneryIndex++].draw(ctx);
+        while (sceneryIndex < scenery.length && scenery[sceneryIndex].y <= depth) {
+            const entry = scenery[sceneryIndex++];
+            entry.draw(entry.renderAbove ? highCtx : ctx);
+        }
     };
 
     for (let i = 0; i < entityCount; i++) {
@@ -1341,7 +1368,7 @@ function pointForeground(view, scenery) {
     ctx.scale(1 / view.scale, 1 / view.scale);
     // Depth-sorted scenery and all visible actor parts sit above ground casts.
     // Drawing the sprite alpha here also preserves recoil, gear, and dissolution.
-    for (const entry of scenery) entry.draw(ctx);
+    for (const entry of scenery) if (!entry.renderAbove) entry.draw(ctx);
     // Extensions can paint outside their sprite metadata. Preserve their whole stencil.
     let regions = scenery.length ? null : [];
     function drawActors(overhead) {
@@ -1368,6 +1395,7 @@ function pointForeground(view, scenery) {
     ctx.globalCompositeOperation = 'destination-out';
     ctx.drawImage(canvases.high, 0, 0, width * view.scale, height * view.scale);
     ctx.globalCompositeOperation = 'source-over';
+    for (const entry of scenery) if (entry.renderAbove) entry.draw(ctx);
     drawActors(true);
     ctx.restore();
     return {canvas, regions};

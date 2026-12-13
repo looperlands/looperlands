@@ -491,6 +491,19 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
         },
 
         showChoicesPopup(npcId, dialogue) {
+            const npc = this.game.getEntityById?.(npcId);
+            this.showDialoguePopup(dialogue, {npc, onChoice: option => {
+                this.game.makeChoice(npcId, option.goto);
+                setTimeout(this.initResourcesDisplay.bind(this), 1000);
+                setTimeout(this.initResourcesDisplay.bind(this), 10000);
+            }});
+        },
+
+        showReadingPopup(title, text) {
+            this.showDialoguePopup({text, options: [{text: 'Close'}]}, {readingTitle: title});
+        },
+
+        showDialoguePopup(dialogue, {npc, onChoice, readingTitle}) {
             let self = this;
             let playerChoicePopup = $('#dialogue-popup');
             this.dialogueText?.cancel();
@@ -505,9 +518,10 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 }
                 this.previousDialogueFocus = document.activeElement;
             }
-            const npc = this.game.getEntityById?.(npcId);
-            playerChoicePopup.find('#dialogue-speaker').text(npc?.name || 'Conversation');
-            playerChoicePopup.attr({'aria-hidden': 'false', 'aria-label': npc?.name ? 'Conversation with ' + npc.name : 'Conversation'});
+            playerChoicePopup.find('#dialogue-speaker').text(readingTitle || npc?.name || 'Conversation');
+            playerChoicePopup.attr({'aria-hidden': 'false', 'aria-label': readingTitle || (npc?.name ? 'Conversation with ' + npc.name : 'Conversation')});
+            playerChoicePopup.toggleClass('reading', !!readingTitle);
+            playerChoicePopup.find('#close-dialogue-popup').attr('aria-label', readingTitle ? 'Close' : 'Close conversation');
             let avatarDiv = playerChoicePopup.find('#avatar');
             const setPortraitFrames = (rest, talking) => {
                 avatarDiv[0].style.setProperty('--dialogue-rest-position', rest);
@@ -554,7 +568,12 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             });
             
             const question = playerChoicePopup.find('#question');
-            question.html(Array.isArray(dialogue.text) ? dialogue.text.join('<br><br>') : dialogue.text);
+            if (readingTitle) {
+                question.empty();
+                DialogueFormat.append(question[0], dialogue.text);
+            } else {
+                question.html(Array.isArray(dialogue.text) ? dialogue.text.join('<br><br>') : dialogue.text);
+            }
             playerChoicePopup.find('#choices').empty();
 
             for (let i = 0; i < dialogue.options.length; i++) {
@@ -564,10 +583,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 DialogueText.presentInstant(choice[0]);
                 choice.click((e) => {
                     this.closeChoicesPopup();
-                    this.game.makeChoice(npcId, option.goto);
-
-                    setTimeout(self.initResourcesDisplay.bind(self), 1000);
-                    setTimeout(self.initResourcesDisplay.bind(self), 10000);
+                    onChoice?.(option);
 
                     e.stopImmediatePropagation();
                     e.preventDefault();
@@ -589,6 +605,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                     if (wasFocused) playerChoicePopup.find('.choice.selected').focus();
                 }
             });
+            if (readingTitle) this.dialogueText.finish();
             reveal.off('click.dialogue').on('click.dialogue', event => {
                 this.dialogueText.finish();
                 event.preventDefault(); event.stopImmediatePropagation();

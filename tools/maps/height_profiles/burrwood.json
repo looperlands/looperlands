@@ -803,6 +803,140 @@
       "front": 24,
       "depth": 10,
       "slope": 0.35
+    },
+    {
+      "name": "Seven Falls",
+      "bounds": [
+        0,
+        1056,
+        304,
+        1220
+      ],
+      "front": 58,
+      "depth": 16,
+      "slope": 0.16
+    },
+    {
+      "name": "Flowering shrubs",
+      "bounds": [
+        288,
+        352,
+        480,
+        382
+      ],
+      "front": 10,
+      "depth": 7,
+      "slope": 0.32
+    },
+    {
+      "name": "Roadside ferns",
+      "bounds": [
+        736,
+        464,
+        928,
+        495
+      ],
+      "front": 6,
+      "depth": 4,
+      "slope": 0.2
+    },
+    {
+      "name": "Lantern garland",
+      "bounds": [
+        128,
+        496,
+        240,
+        548
+      ],
+      "front": 46,
+      "depth": 1,
+      "slope": 0.5,
+      "raisedAbove": 52
+    },
+    {
+      "name": "Long bridge ropes",
+      "bounds": [
+        224,
+        752,
+        288,
+        873
+      ],
+      "front": 12,
+      "depth": 2,
+      "slope": 0
+    },
+    {
+      "name": "Short bridge ropes",
+      "bounds": [
+        656,
+        752,
+        720,
+        825
+      ],
+      "front": 12,
+      "depth": 2,
+      "slope": 0
+    },
+    {
+      "name": "Wide bridge rail",
+      "bounds": [
+        720,
+        752,
+        832,
+        805
+      ],
+      "front": 28,
+      "depth": 3,
+      "slope": 0.48
+    },
+    {
+      "name": "Narrow bridge rail",
+      "bounds": [
+        912,
+        752,
+        976,
+        805
+      ],
+      "front": 28,
+      "depth": 3,
+      "slope": 0.48
+    },
+    {
+      "name": "Bridge pennants",
+      "bounds": [
+        560,
+        832,
+        656,
+        878
+      ],
+      "front": 32,
+      "depth": 1,
+      "slope": 0.4,
+      "raisedAbove": 46
+    },
+    {
+      "name": "Pier back rail",
+      "bounds": [
+        160,
+        416,
+        192,
+        426
+      ],
+      "front": 5,
+      "depth": 2,
+      "slope": 0.25
+    },
+    {
+      "name": "Pier front rail",
+      "bounds": [
+        192,
+        423,
+        224,
+        432
+      ],
+      "front": 5,
+      "depth": 2,
+      "slope": 0.25
     }
   ]
 }

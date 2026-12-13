@@ -350,6 +350,43 @@ test('weighted wind carries cloud and mist banks and shifts snow without resetti
     jest.dontMock('./parallax-renderer-worker');
 });
 
+test('a narrow plank catches rain above a cloud without filling the sky next to it', () => {
+    const empty = new Uint16Array(16), cloud = new Uint16Array(16).fill(0xffff);
+    const bridge = new Uint16Array(16).fill(3);
+    const field = Weather.rainContacts('burrwood', 20);
+    field.add(21, 43, empty);
+    field.add(22, 43, empty);
+    field.add(21, 1699, cloud);
+    field.add(21, 3046, bridge);
+    field.add(22, 3012, cloud);
+    expect(field.has(17, 18)).toBe(true);
+    expect(field.has(18, 18)).toBe(false);
+    expect(field.has(33, 18)).toBe(false);
+    expect(field.has(49, 18)).toBe(true);
+    const other = Weather.rainContacts('other', 20);
+    other.add(21, 43, empty);
+    other.add(21, 1699, cloud);
+    expect(other.has(18, 18)).toBe(true);
+});
+
+test('rain falls through sky cutouts but still splashes on the ground and elevated surfaces', () => {
+    const field = {x: 0, y: 0, width: 720, face: new Uint8Array(720 * 500)};
+    function rain(rainGroundAt) {
+        const ctx = context();
+        ctx.canvas = {width: 320, height: 180};
+        const view = {scale: 1, cameraX: 120, cameraY: 100, rainSurface: field, rainGroundAt};
+        Weather.draw(ctx, {rain: 1, wind: 0}, view, 1794960000000);
+        return ctx;
+    }
+    const ground = rain(), sky = rain(() => false);
+    expect(ground.fillRect).toHaveBeenCalled();
+    expect(sky.fillRect).not.toHaveBeenCalled();
+    expect(sky.lineTo).toHaveBeenCalled();
+    expect(sky.lineTo.mock.calls).toEqual(ground.lineTo.mock.calls);
+    field.face.fill(60);
+    expect(rain(() => false).fillRect).toHaveBeenCalled();
+});
+
 test('rain lands on exposed tops, skips vertical faces and respects reduced motion', () => {
     const field = {x: 0, y: 0, width: 720, face: new Uint8Array(720 * 500)};
     const view = {scale: 1, cameraX: 120, cameraY: 100, rainSurface: field};

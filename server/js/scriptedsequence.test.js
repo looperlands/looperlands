@@ -107,3 +107,105 @@ test('event matching uses the exact triggering quest, NPC, mob or gate',()=>{
         const s=setup([{type:'wait',seconds:1}],{when});s.director.event(s.player,type,data);s.tick(1000);expect(s.director.runs.size).toBe(1);
     }
 });
+
+function readingSession(steps, options) {
+    const s = setup(steps, options);
+    s.player.connection._connection.handshake = {query: {sequenceInput: '1'}};
+    s.tick(1000);
+    return s;
+}
+
+test('cinematic reading pauses only on lines and continues once per matching run and step', () => {
+    const s = readingSession([
+        {type: 'caption', text: 'Listen carefully.', seconds: 2},
+        {type: 'wait', seconds: 3},
+        {type: 'speech', actor: 'host', text: 'Walk in.', seconds: 2},
+        {type: 'trigger_on', value: 'gate', seconds: 0}
+    ]);
+    const runId = s.player.sequenceLock, next = s.listeners.get('sequence-continue');
+    expect(s.packets[0]).toMatchObject({interactive: true, lineCount: 2});
+    next({runId: 'stale', index: 0});
+    next({runId, index: 2});
+    next({runId});
+    s.tick(11000);
+    expect(s.packets.at(-1).type).toBe('heartbeat');
+    expect(s.player.sequenceLock).toBe(runId);
+    expect(s.memory.size).toBe(0);
+    next({runId, index: 0});
+    s.tick(11100);
+    expect(s.packets.at(-1).step.type).toBe('wait');
+    next({runId, index: 1});
+    s.tick(13000);
+    expect(s.world.npcBehavior.speak).not.toHaveBeenCalled();
+    s.tick(14200);
+    next({runId, index: 0});
+    s.tick(20000);
+    expect(s.world.npcBehavior.speak).toHaveBeenCalledTimes(1);
+    expect(s.world.activateTrigger).not.toHaveBeenCalled();
+    next({runId, index: 2});
+    next({runId, index: 2});
+    s.tick(20100);
+    s.tick(20200);
+    expect(s.world.activateTrigger).toHaveBeenCalledTimes(1);
+    expect(s.actor.sceneOwner).toBeUndefined();
+    expect(s.player.sequenceLock).toBeUndefined();
+    expect(s.listeners.size).toBe(0);
+    expect(s.memory.size).toBe(1);
+});
+
+test.each(['skip', 'death', 'disconnect', 'timeout'])('reading releases the scene on %s without running later actions', reason => {
+    const s = readingSession([{type: 'speech', actor: 'host', text: 'Hello', seconds: 1},
+        {type: 'trigger_on', value: 'gate', seconds: 0}]);
+    if (reason === 'skip') s.listeners.get('sequence-skip')({runId: s.player.sequenceLock});
+    if (reason === 'death') s.player.isDead = true;
+    if (reason === 'disconnect') {
+        s.director.forget(s.player);
+        delete s.world.players[s.player.id];
+    }
+    s.tick(332000);
+    expect(s.listeners.size).toBe(0);
+    expect(s.actor.sceneOwner).toBeUndefined();
+    expect(s.player.sequenceLock).toBeUndefined();
+    expect(s.memory.size).toBe(reason === 'skip' ? 1 : 0);
+    expect(s.world.activateTrigger).not.toHaveBeenCalled();
+});
+
+test('non-cinematic playback remains timed, even with a client that supports reading', () => {
+    const s = readingSession([{type: 'caption', text: 'Hello', seconds: 1}], {cinematic: false});
+    expect(s.listeners.has('sequence-continue')).toBe(false);
+    expect(s.player.sequenceLock).toBeUndefined();
+    s.tick(2100);
+    expect(s.packets.at(-1)).toMatchObject({type: 'end', reason: 'completed'});
+});
+
+test('unskippable lines cannot shorten the delay before an action', () => {
+    const s = readingSession([{type: 'caption', text: 'Ready?', seconds: 5},
+        {type: 'trigger_on', value: 'race', seconds: 0}], {skippable: false});
+    const runId = s.player.sequenceLock;
+    s.listeners.get('sequence-skip')({runId});
+    s.listeners.get('sequence-continue')({runId, index: 0});
+    s.tick(5999);
+    expect(s.world.activateTrigger).not.toHaveBeenCalled();
+    s.tick(6000);
+    expect(s.world.activateTrigger).toHaveBeenCalledWith('race');
+});
+
+test('a Burrwood gate stays in view while reading and returns control after one acknowledgement', () => {
+    const {doors} = require('../maps/world_server_burrwood.json');
+    const reveal = questGateReveals(doors).find(row => row.when.value === 'BURR_MAIL');
+    const s = setup([], reveal);
+    s.player.connection._connection.handshake = {query: {sequenceInput: '1'}};
+    s.director.event(s.player, 'QUEST_COMPLETED', {quest: {id: 'BURR_MAIL'}});
+    s.tick(1000);
+    s.tick(1700);
+    expect(s.packets[0]).toMatchObject({interactive: true, lineCount: 1});
+    expect(s.packets.at(-1).step.text).toContain('Oak Hall');
+    s.tick(12000);
+    expect(s.player.sequenceLock).toBeTruthy();
+    s.listeners.get('sequence-continue')({runId: s.player.sequenceLock, index: 1});
+    s.tick(12100);
+    expect(s.packets.at(-1).step.type).toBe('camera_reset');
+    s.tick(12200);
+    expect(s.player.sequenceLock).toBeUndefined();
+    expect(s.world.activateTrigger).not.toHaveBeenCalled();
+});

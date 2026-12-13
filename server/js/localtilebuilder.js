@@ -64,6 +64,10 @@ function validate(doc,map,available={}) {
                 }
             }
             text(a.name,'action name');if(!Array.isArray(a.stages)||!a.stages.length||a.stages.length>50)fail('Use 1–50 stages.');
+            if (a.interaction?.readable !== undefined) {
+                if (typeof a.interaction.readable !== 'boolean') fail('Readable must be true or false.');
+                if (a.interaction.readable && (a.stages.length !== 1 || !a.stages[0].message)) fail('Readable interactions need one step with a success message.');
+            }
             const ids=new Set(a.stages.map(s=>s.id));if(ids.size!==a.stages.length||!ids.has(a.start))fail('Stage IDs must be unique and include the starting stage.');
             for(const s of a.stages) {
                 if(!/^[a-z][a-z0-9_-]{0,79}$/.test(s.id))fail('Use a safe stage ID.');text(s.name,'stage name');

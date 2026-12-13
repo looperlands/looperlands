@@ -176,6 +176,11 @@
     #dialogue-popup .header { padding: 22px 44px 0 20px; gap: 12px; }
     #dialogue-popup .body { padding: 16px 20px 22px; }
 }
+#dialogue-popup.reading .header { padding: 18px 44px 0 22px; }
+#dialogue-popup.reading #question { min-height: 0; line-height: 1.45; }
+#dialogue-popup.reading .body { padding: 6px 22px 18px; }
+#dialogue-popup.reading .dialogue-progress { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
     #dialogue-popup, #dialogue-popup.hidden { transition-duration: 80ms; }
     #dialogue-popup #avatar.dialogue-speaking,

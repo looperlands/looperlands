@@ -70,8 +70,12 @@ class LocalTileSequences {
         const remaining = Math.max(0, (state.readyAt || 0) - this.now());
         if (remaining) return {key: s?.id || 'cooldown', name: 'Ready in ' + Math.ceil(remaining / 1000) + ' seconds', waiting: true,
             message: 'This interaction is ready again in ' + Math.ceil(remaining / 1000) + ' seconds.', revision: state.revision};
-        if (!s) return {key: 'done', name: r.action.completedName || 'Completed', waiting: true,
-            message: 'This interaction is complete.', revision: state.revision};
+        if (!s) {
+            const done = {key: 'done', name: r.action.completedName || 'Completed', waiting: true, revision: state.revision};
+            // Reopening a letter is a read, so it cannot replay its quest event or rewards.
+            if (r.action.interaction?.readable) return {...done, readingTitle: r.action.name, message: r.action.stages[0].message};
+            return {...done, message: 'This interaction is complete.'};
+        }
         const session = this.cache.get(player?.sessionId), hasTool = !s.tool || (session?.gameData?.items?.[s.tool] || 0) > 0;
         return {key: s.id, name: s.name, duration: s.duration, playAnimation: s.duration > 0,
             requirements: {level: s.level, ...(s.tool ? {tool: Types.getKindAsString(Number(s.tool)).toUpperCase()} : {})}, hasTool, revision: state.revision};
@@ -122,8 +126,9 @@ class LocalTileSequences {
         try {await player.applyPersistedExperience?.(receipt.xp); this.publish(world, r, receipt.state); this.applyEffects(world, receipt.state);}
         catch (error) {console.error('Committed interaction publication failed:', error.message);}
         const message = committedSuccess ? (s.message || s.name + ' complete.') : (s.failureMessage || 'The attempt failed. Try again.');
-        world.sendNotifications(player, message, false);
-        return {success: true, message, activity: {action: r.name, stage: s.id, target: r.name,
+        const readable = committedSuccess && r.action.interaction?.readable;
+        if (!readable) world.sendNotifications(player, message, false);
+        return {success: true, message, ...(readable ? {readingTitle: r.action.name} : {}), activity: {action: r.name, stage: s.id, target: r.name,
             quantity: r.action.interaction ? s.rewards.reduce((sum, row) => sum + row.amount, 0) : 1, x: r.x, y: r.y, failed: !committedSuccess}};
     }
 

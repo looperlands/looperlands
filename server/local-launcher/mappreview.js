@@ -54,9 +54,9 @@
         }
         return promise;
     }
-    function draw(data, image) {
-        const ctx = canvas.getContext('2d'), cell = canvas.width / 13;
-        ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, canvas.width, canvas.height);
+    function draw(data, image, target = canvas) {
+        const ctx = target.getContext('2d'), cell = target.width / 13;
+        ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, target.width, target.height);
         for (let row = 0; row < 13; row++) for (let col = 0; col < 13; col++) {
             const value = data?.tiles[row * 13 + col];
             ctx.fillStyle = value === null ? '#dde2e8' : '#ffffff'; ctx.fillRect(col * cell, row * cell, cell, cell);
@@ -65,11 +65,29 @@
                 if (id >= 0) ctx.drawImage(image, (id % columns) * tile, Math.floor(id / columns) * tile, tile, tile, col * cell, row * cell, cell, cell);
             }
         }
+        if (target !== canvas) return;
         ctx.strokeStyle = '#59657599'; ctx.lineWidth = 1; ctx.beginPath();
         for (let i = 0; i <= 13; i++) {const p = Math.min(259.5, i * cell + .5);ctx.moveTo(p, 0);ctx.lineTo(p, 260);ctx.moveTo(0, p);ctx.lineTo(260, p);} ctx.stroke();
         ctx.fillStyle = '#2563eb30';ctx.fillRect(6 * cell, 6 * cell, cell, cell);
         ctx.strokeStyle = '#ffffff';ctx.lineWidth = 4;ctx.strokeRect(6 * cell, 6 * cell, cell, cell);
         ctx.strokeStyle = '#2563eb';ctx.lineWidth = 2;ctx.strokeRect(6 * cell, 6 * cell, cell, cell);
+    }
+    async function readTiles(location, signal) {
+        const response = await fetchData('./api/map-preview?' + new URLSearchParams(location), {
+            signal: AbortSignal.any([signal, AbortSignal.timeout(15000)])
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Map preview could not load.');
+        return data;
+    }
+    function artwork(data) {
+        return window.ToolboxMapData ? window.ToolboxMapData.image(data.tileset, data.artworkRevision || data.revision)
+            : imageFor(data.tileset + '?v=' + encodeURIComponent(data.revision));
+    }
+    async function render(target, location, signal) {
+        const data = await readTiles(location, signal);
+        const image = await artwork(data);
+        if (!signal.aborted) draw(data, image, target);
     }
     async function show(node) {
         const location = resolve(node); if (!valid(location)) {hide();return;}
@@ -79,11 +97,10 @@
         canvas.setAttribute('aria-label', '13 by 13 tile preview of ' + location.mapId + ', centered on tile ' + location.x + ', ' + location.y + '. Blue outline marks the center tile.');
         status.textContent = 'Loading built map…';draw();popup.hidden = false;position();controller = new AbortController();
         try {
-            const params = new URLSearchParams(location), response = await fetchData('./api/map-preview?' + params, {signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)])});
-            const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Map preview could not load.');
+            const data = await readTiles(location, controller.signal);
             if (token !== generation) return;
             draw(data);status.textContent = 'Built map · 13 × 13 tiles · blue center';position();
-            try {const image = await (window.ToolboxMapData ? window.ToolboxMapData.image(data.tileset, data.artworkRevision || data.revision) : imageFor(data.tileset + '?v=' + encodeURIComponent(data.revision)));if (token === generation) draw(data, image);}
+            try {const image = await artwork(data);if (token === generation) draw(data, image);}
             catch (error) {if (token === generation) status.textContent = error.message;}
         } catch (error) {if (token === generation && error.name !== 'AbortError') status.textContent = error.name === 'TimeoutError' ? 'Preview timed out. Hover or focus the coordinates to retry.' : error.message;}
         if (token === generation) position();
@@ -105,5 +122,5 @@
     window.addEventListener('scroll', event => {if (!popup.hidden && !popup.contains(event.target)) position();}, true);
     window.addEventListener('hashchange', hide);
     new MutationObserver(() => {if (active && !active.isConnected) hide();}).observe(document.body, {childList: true, subtree: true});
-    window.MapLocation = {mark, coordinate, fields};
+    window.MapLocation = {mark, coordinate, fields, render};
 })();

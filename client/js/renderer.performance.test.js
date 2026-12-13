@@ -331,6 +331,21 @@ test('effect lights use the current overhead mask inside the native scene lighti
     draw.mockClear();worker.send(frame());expect(draw).not.toHaveBeenCalled();
 });
 
+test('an overhead animation follows its scenery above the player while ordinary effects keep their depth', () => {
+    const worker = setup(), registry = require('./render-extensions-worker')();
+    registry.register('decorations', {layer: 'entities', entries: () => [
+        {y: 48, draw: ctx => ctx.drawImage('wheel', 0, 0)},
+        {y: 48, renderAbove: true, draw: ctx => ctx.drawImage('blink', 0, 0)}
+    ]});
+    worker.sandbox.effectRegistry = registry;
+    vm.runInContext('rendererExtensions = effectRegistry', worker.sandbox);
+    worker.send({...frame(), extensions: {decorations: {}}});
+    const draws = layer => worker.canvases[layer].ctx.drawImage.mock.calls.map(([image]) => image);
+    expect(draws('entities')).toContain('wheel');
+    expect(draws('entities')).not.toContain('blink');
+    expect(draws('highEntities')).toEqual([worker.canvases.high, 'blink']);
+});
+
 test('palette cutouts preserve ledge pixels, reuse masked tiles and keep normal variants intact', () => {
     const worker = setup(), ctx = worker.canvases.background.ctx, image = {};
     worker.drawScaledImage(ctx, image, 0, 0, 16, 16, 0, 0, 1, null, [[254,173,2]]);
@@ -376,9 +391,16 @@ test('recessed layers sit behind terrain and cutout changes invalidate static bu
     worker.send(packet);
     const prepared = worker.canvases.background.ctx.drawImage.mock.calls.at(-1)[0];
     expect(prepared).not.toBe(previous);
+    const contacts = () => vm.runInContext("terrainCache.get('background').rainGroundAt", worker.sandbox);
+    const ground = contacts();
+    expect(ground(0, 0)).toBe(false); // palette cutout
+    expect(ground(1, 0)).toBe(true); // adjacent opaque bank
+    expect(ground(16, 0)).toBe(false); // second instance of cached tile
     worker.send(packet);
+    expect(contacts()).toBe(ground);
     expect(worker.canvases.background.ctx.drawImage.mock.calls.at(-1)[0]).toBe(prepared);
     cutouts = []; worker.send(packet);
+    expect(contacts()).toBeUndefined();
     expect(worker.canvases.background.ctx.drawImage.mock.calls.at(-1)[0]).not.toBe(prepared);
 });
 
@@ -1567,7 +1589,7 @@ test('a photo request cannot return a frame from another map', () => {
 });
 
 
-test('settled snow paints exposed scenery on both terrain layers and reports walkable cover only when changed', async () => {
+async function snowyScene(mapId) {
     const worker = setup(), api = worker.sandbox;
     api.fetch = async () => ({blob: () => ({})});
     api.createImageBitmap = async image => image;
@@ -1583,16 +1605,44 @@ test('settled snow paints exposed scenery on both terrain layers and reports wal
     api.self.HeightShadows = {...require('./height-shadows-worker'), Pass: class {
         terrain() { return field; }
     }};
-    await worker.send({type: 'setObstacles', obstacles: [], bodyMap: {mapId: 'main', profile: {height: 'main.png'}}});
+    await worker.send({type: 'setObstacles', obstacles: [], bodyMap: {mapId, profile: {height: mapId + '.png'}}});
     worker.send({type: 'registerExtension', module: 'living-world-worker.js'});
     const packet = retainTerrain(worker, frame());
     const land = new Set(Array.from({length: 300}, (_, i) => i + 120));
     worker.send({type: 'setTerrain', id: 'background', revision: 1, tiles: [], walkable: {columns: 30, cells: land}});
-    packet.mapId = 'main';
+    packet.mapId = mapId;
     packet.scene = {...packet.scene, id: 'town', weatherExposure: 'outdoor'};
     packet.previewWeather = 'snow';
     packet.renderData.find(data => data.type === 'entities').sceneId = 'town';
-    packet.extensions = {'living-ground': {mapId: 'main', sceneId: 'town', snowCover: true}};
+    packet.extensions = {'living-ground': {mapId, sceneId: 'town', snowCover: true}};
+    return {worker, api, packet, land};
+}
+
+test('Burrwood pennants use their current pose above settled snow and below actors without rebuilding the drifts', async () => {
+    const {worker, packet} = await snowyScene('burrwood');
+    const {background, entities} = worker.canvases;
+    const command = {id: 'background', type: 'render', terrainRevision: 1, cameraX: 0, cameraY: 0};
+    packet.renderData.splice(2, 0, command);
+    const flag = {tileid: 1686, setW: 64, setH: 141, gridW: 30, cellid: 128};
+    const poses = [];
+    for (const slideOffsetX of [0, 16]) {
+        command.tiles = [{...flag, slideOffsetX}, {...flag, cellid: 129, tileid: 1678}];
+        entities.ctx.drawImage.mockClear();
+        worker.send(packet);
+        const [pose, ripple] = background.ctx.drawImage.mock.calls.slice(-2).map(([source]) => source);
+        poses.push(pose);
+        const draws = entities.ctx.drawImage.mock.calls.map(([source]) => source);
+        const drifts = draws.find(source => source.ctx?.putImageData.mock.calls.length);
+        expect(drifts.ctx.putImageData).toHaveBeenCalledTimes(1);
+        expect(draws.indexOf(pose)).toBeGreaterThan(draws.indexOf(drifts));
+        expect(draws.indexOf(pose)).toBeLessThan(draws.findIndex(source => source.avatar));
+        expect(draws).not.toContain(ripple);
+    }
+    expect(poses[0]).not.toBe(poses[1]);
+});
+
+test('settled snow paints exposed scenery on both terrain layers and reports walkable cover only when changed', async () => {
+    const {worker, api, packet, land} = await snowyScene('main');
     const reports = () => api.self.postMessage.mock.calls.map(([m]) => m).filter(m => m.type === 'snowCover');
     worker.send(packet);
     const cover = reports()[0].cover;

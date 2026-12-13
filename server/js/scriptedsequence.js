@@ -32,7 +32,20 @@ class SequenceDirector {
         this.runs.set(player.id,run);if(definition.cinematic)player.sequenceLock=run.id;
         const socket=player.connection?._connection;
         run.skip=packet=>{if(packet?.runId===run.id&&definition.skippable)this.finish(run,true,'skipped');};socket?.on('sequence-skip',run.skip);
-        this.emit(run,{type:'start',cinematic:definition.cinematic,skippable:definition.skippable,actors:run.actors.map(({actor})=>actor.npc.getState())});return true;
+        // Clients without reading controls must still be able to finish a timed scene.
+        const interactive = definition.cinematic && socket?.handshake?.query?.sequenceInput === '1';
+        const lineCount = definition.steps.filter(step => S.steps[step.type].text).length;
+        if (interactive && lineCount) {
+            run.continueReading = packet => {
+                if (packet?.runId !== run.id || run.reading === undefined || packet.index !== run.reading) return;
+                run.reading = undefined;
+                if (definition.skippable) run.next = 0;
+            };
+            socket.on('sequence-continue', run.continueReading);
+        }
+        this.emit(run, {type: 'start', cinematic: definition.cinematic, skippable: definition.skippable,
+            interactive, lineCount, actors: run.actors.map(({actor}) => actor.npc.getState())});
+        return true;
     }
     tick() {
         const time=this.now();
@@ -53,7 +66,7 @@ class SequenceDirector {
         }
     }
     advance(run,time) {
-        if(!run.moving&&time<run.next)return;
+        if (run.reading !== undefined || (!run.moving && time < run.next)) return;
         const step=run.definition.steps[run.index];if(!step){this.finish(run,true,'completed');return;}
         const behavior=this.world.npcBehavior,actor=step.actor&&behavior?.routines.get(step.actor);
         if(run.moving){
@@ -79,13 +92,16 @@ class SequenceDirector {
         if(step.type==='speech') {behavior.face(actor,run.player);behavior.speak(actor,step.text,run.player,true);actor.pauseUntil=Infinity;}
         if(step.type==='trigger_on')this.world.activateTrigger(step.value);
         if(step.type==='trigger_off')this.world.deactivateTrigger(step.value);
+        if (run.continueReading && S.steps[step.type].text) run.reading = run.index;
         if(!['face','trigger_on','trigger_off'].includes(step.type))this.emit(run,{type:'step',step:{...step,actorId:actor?.npc.id,...(actor?{actorState:actor.npc.getState()}:{})},index:run.index,total:run.definition.steps.length});
         run.index++;run.next=time+step.seconds*1000;
     }
     finish(run,completed,reason) {
         if(this.runs.get(run.player.id)!==run)return;
         this.runs.delete(run.player.id);if(run.player.sequenceLock===run.id)delete run.player.sequenceLock;
-        run.player.connection?._connection?.off('sequence-skip',run.skip);
+        const socket = run.player.connection?._connection;
+        socket?.off('sequence-skip', run.skip);
+        if (run.continueReading) socket?.off('sequence-continue', run.continueReading);
         for(const {actor,route,waypoint,pause,override} of run.actors)if(actor.sceneOwner===run){delete actor.sceneOwner;actor.definition.route=route;actor.waypoint=waypoint;actor.path=[];actor.scheduleOverride=override;actor.pauseUntil=Math.max(this.now()+500,Number.isFinite(pause)?pause:0);actor.nextStep=this.now()+500;}
         this.cooldowns.set(String(run.player.nftId||run.player.id)+':'+run.definition.id,this.now()+run.definition.cooldownSeconds*1000);
         if(completed&&run.definition.repeat==='once'){try{this.memory()?.remember(this.mapId(),run.definition.id,run.player,'sequence-finished');}catch(error){console.error('Could not remember sequence completion: '+error.message);}}

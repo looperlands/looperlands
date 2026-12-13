@@ -6634,6 +6634,9 @@ define(['mapmakerentities','text!../sprites/agent.json',
         'text!../sprites/NFT_75f8bec880bcaf46ba059dd0022d588ef93a2f01333a0d54f5d4291bdc9b74fa.json',
         'text!../sprites/tool-shovel.json',
         'text!../sprites/tool-watering-can.json',
+        'text!../sprites/NFT_22655eecd4562b1f8245787499a7ee2bdfd3b5e270fed3584bd3fadcdf4d5f4f.json',
+        'text!../sprites/NFT_d1a05f63845528bbce37671940a706c05af4faeaf2775a25ffb446e253fccda4.json',
+        'text!../sprites/NFT_33ac5e2db1593cbf6f55d44314113970f5370fb6f943e380d4a7cd533269f4db.json',
         // @nextSpriteImport@
     ], function(customSource) {
     

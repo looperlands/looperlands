@@ -13,7 +13,7 @@ The timeline runs from top to bottom. Select a step to edit it, move it up or do
 - **NPC dialogue:** speak to the initiating player, with the shared dialogue styles and animated preview.
 - **Show caption:** show cutscene text independently of an NPC.
 - **Wait:** pause the sequence.
-- **Pan camera / Follow player again:** focus a map tile, then restore normal following. Reduced-motion settings make pans immediate.
+- **Pan camera / Follow player again:** focus a map tile, then restore normal following. The camera frames the target above the captions. It cuts straight to distant shots and respects both the game and system reduced-motion settings. A nonzero return duration eases the camera back to the player.
 - **Play sound / Play music:** choose a bundled audio track. Map music resumes when playback finishes.
 - **Activate / Deactivate trigger:** change a gate or other linked event using the game's existing trigger system.
 
@@ -25,11 +25,15 @@ Coordinates are absolute map tiles, including camera targets in another scene. C
 
 Enable **Cinematic** to pause the initiating player's movement and gameplay actions while the sequence runs. Chat remains available. Other players keep playing. NPC actors are shared world characters: one sequence owns an actor at a time, and conflicting starts wait briefly before expiring.
 
+During a cinematic, each caption or spoken line waits for **Next** or **Done**. Space, E, Enter and the right arrow also advance. **Back** or the left arrow revisits an earlier line and camera shot without repeating movement, sounds or triggers. The world keeps running while you read. The counter includes only lines of text.
+
+**Auto** advances after the longer of the authored line duration and a reading delay based on text length. Going back turns Auto off. In a skippable cinematic, players can advance a line early. In an unskippable one the authored duration still applies. Use **Wait** for a delay independent of reading speed. Non-cinematic sequences and older clients follow the authored timings.
+
 Allow skipping when players should be able to use **Skip cutscene** or Escape. Skipping restores control and resumes actor routines; it does not execute later timeline actions. A skipped once-per-avatar sequence counts as seen. Put mandatory progression in quest/event rules instead of relying on a skippable cutscene.
 
 Choose **Once per avatar** or **Repeat after cooldown**. Completion recognition uses the same avatar-based NPC memory store as existing scripted scenes. Repeat cooldowns apply on the running server; they are not an inventory or quest reward transaction.
 
-Actor disappearance, death, disconnect, failed movement and the five-minute playback limit cancel the sequence and release its locks. Interrupted sequences are not marked complete. The client also restores its camera and controls if the connection or playback heartbeat is lost. NPCs return to their saved routines; they walk onward from their current position rather than teleporting back.
+The server cancels a scene after five minutes and 30 seconds, including reading time. Actor disappearance, death, disconnect and failed movement also cancel playback and release the locks. Interrupted sequences are not marked complete. The client also restores its camera and controls if the connection or playback heartbeat is lost. NPCs return to their saved routines; they walk onward from their current position rather than teleporting back.
 
 ## Save, build and deploy
 

@@ -6189,7 +6189,10 @@ Types = {
         NFT_medium10efdb5fe416d5c7483da57c52b24e5dfb9e8e7686052db7aa900f52e2f001e4: 5202,
         NFT_long10efdb5fe416d5c7483da57c52b24e5dfb9e8e7686052db7aa900f52e2f001e4: 5203,
         NFT_2e3ea84c3e2f9bf91868689579b7743a7d37fc461540593f9c7d937a4bed03c4: 5204,
-        NFT_75f8bec880bcaf46ba059dd0022d588ef93a2f01333a0d54f5d4291bdc9b74fa: 5205 // @lastid@
+        NFT_75f8bec880bcaf46ba059dd0022d588ef93a2f01333a0d54f5d4291bdc9b74fa: 5205,
+        NFT_22655eecd4562b1f8245787499a7ee2bdfd3b5e270fed3584bd3fadcdf4d5f4f: 5206,
+        NFT_d1a05f63845528bbce37671940a706c05af4faeaf2775a25ffb446e253fccda4: 5207,
+        NFT_33ac5e2db1593cbf6f55d44314113970f5370fb6f943e380d4a7cd533269f4db: 5208 // @lastid@
         //@nextIdLine@
     },
 
@@ -12331,6 +12334,9 @@ var kinds = {
     NFT_long10efdb5fe416d5c7483da57c52b24e5dfb9e8e7686052db7aa900f52e2f001e4: [Types.Entities.NFT_long10efdb5fe416d5c7483da57c52b24e5dfb9e8e7686052db7aa900f52e2f001e4, "projectile"],
     NFT_2e3ea84c3e2f9bf91868689579b7743a7d37fc461540593f9c7d937a4bed03c4: [Types.Entities.NFT_2e3ea84c3e2f9bf91868689579b7743a7d37fc461540593f9c7d937a4bed03c4, "weapon"],
     NFT_75f8bec880bcaf46ba059dd0022d588ef93a2f01333a0d54f5d4291bdc9b74fa: [Types.Entities.NFT_75f8bec880bcaf46ba059dd0022d588ef93a2f01333a0d54f5d4291bdc9b74fa, "armor"],
+    NFT_22655eecd4562b1f8245787499a7ee2bdfd3b5e270fed3584bd3fadcdf4d5f4f: [Types.Entities.NFT_22655eecd4562b1f8245787499a7ee2bdfd3b5e270fed3584bd3fadcdf4d5f4f, "armor"],
+    NFT_d1a05f63845528bbce37671940a706c05af4faeaf2775a25ffb446e253fccda4: [Types.Entities.NFT_d1a05f63845528bbce37671940a706c05af4faeaf2775a25ffb446e253fccda4, "armor"],
+    NFT_33ac5e2db1593cbf6f55d44314113970f5370fb6f943e380d4a7cd533269f4db: [Types.Entities.NFT_33ac5e2db1593cbf6f55d44314113970f5370fb6f943e380d4a7cd533269f4db, "armor"],
     // @nextSpriteLine@
 
     getType: function(kind) {

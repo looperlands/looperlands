@@ -156,3 +156,40 @@ test('world startup restores shared interaction artwork without fetching farm pl
     expect(world.map.tileStages['3.4']).toEqual({tile: 7});
     expect(dao.loadFarmPlots).not.toHaveBeenCalled();
 });
+
+test('Burrwood letters stay readable per player without repeating the initial interaction', async () => {
+    const letter = require('../../tools/tiles/burrwood.json').actions.burrComplaint;
+    controller.localSequences.definitions.one.repair = letter;
+    const other = {...player, id: 2, nftId: 'other', sessionId: 'other-session', playerEventBroker: {tileAction: jest.fn()}};
+    world.players[2] = other;
+    world.pushToPlayer = jest.fn();
+    cache.set(other.sessionId, {nftId: other.nftId, mapId: 'one', gameData: {items: {}}});
+
+    const reading = {readingTitle: letter.name, message: letter.stages[0].message};
+    for (const reader of [player, other]) {
+        const inspect = () => controller.findCurrentStage(reader.nftId, 'one', tile, world);
+        expect(await inspect()).toMatchObject({key: 'use', revision: 0});
+        const result = await controller.executeStage(reader.nftId, 'one', tile, null, world, 'use', 0);
+        expect(result).toMatchObject({success: true, ...reading});
+        expect(await inspect()).toMatchObject({key: 'done', waiting: true, revision: 1, ...reading});
+        expect(reader.playerEventBroker.tileAction).toHaveBeenCalledTimes(1);
+    }
+    expect(world.sendNotifications).not.toHaveBeenCalled();
+
+    // Existing avatars retain their opened envelopes when the presentation changes.
+    controller.localSequences.definitions.one.repair = {...letter, interaction: {template: 'blank'}};
+    expect(await controller.findCurrentStage('avatar', 'one', tile, world)).toMatchObject({
+        key: 'done', revision: 1, message: 'This interaction is complete.'
+    });
+});
+
+test('the repeatable Burrwood postcard still records each stamp for its quest', async () => {
+    const postcard = require('../../tools/tiles/burrwood.json').actions.burrStamp;
+    controller.localSequences.definitions.one.repair = postcard;
+    world.pushToPlayer = jest.fn();
+    for (const revision of [0, 1]) {
+        const result = await controller.executeStage('avatar', 'one', tile, null, world, 'use', revision);
+        expect(result).toMatchObject({readingTitle: postcard.name, message: postcard.stages[0].message});
+    }
+    expect(player.playerEventBroker.tileAction).toHaveBeenCalledTimes(2);
+});

@@ -8,7 +8,7 @@ For a separate playtest checkout, run `git clone --branch codex/burrwood --singl
 
 Open [the interactive walkthrough](Burrwood-Walkthrough.html) from the checkout in a browser to track your checks. It contains spoilers. Keep **Local progress** selected in the Toolbox so quests unlock the doors as you play.
 
-In the [Toolbox](http://127.0.0.1:8010/local/) choose a fresh avatar, Main, tile **38, 214**. Walk north into the leafy arch with the winged envelope at **38, 213**. It stands on the grass just west of the town spawn. The return arch is due south at **86, 134** in Burrwood. Alternatively launch at **86, 121** in Burrwood. Use **E** at a prompt. **Esc** skips a cutscene. The local provider remembers the avatar's progress between sessions.
+In the [Toolbox](http://127.0.0.1:8010/local/) choose a fresh avatar, Main, tile **38, 214**. Walk north into the leafy arch with the winged envelope at **38, 213**. It stands on the grass just west of the town spawn. The return arch is due south at **86, 134** in Burrwood. Alternatively launch at **86, 121** in Burrwood. Use **E** at a prompt. **Space** or **Next** advances a cutscene. **Back** revisits a shot, **Auto** reads at a timed pace and **Esc** skips the whole scene. The local provider remembers the avatar's progress between sessions.
 
 Coordinates are **column, row**. East increases the column, south increases the row. Villagers patrol near the listed positions. Click a villager to speak. Look for Mallow, the squirrel with the mailbag, in front of the teal doors. Read the petition at **82, 117** and try the fallen apples beside the wagons. The canopy and caves are reached through doors inside the same map.
 
@@ -165,7 +165,19 @@ Export without preview gaps. For atlas stamps, copy only the matching rectangle 
 - [Toothmark mill](../art/burrwood/toothmark-mill.pxa) is the fixed 112 × 128 building. Export the [waterwheel](../art/burrwood/toothmark-wheel.pxa) separately as 24 frames of 96 × 88 in six columns. Update the **Toothmark waterwheel** FX sprite in the [scene document](../tools/worlds/burrwood.json). Keep its 3 × 3 region at **22, 117**, scale **1**, 12 fps. Keep foreground tiles clear of the rotating wheel.
 - [Pike](../art/burrwood/pike.pxa) uses four 32 × 32 frames in one row. The [Crust Thief](../art/burrwood/crust-thief.pxa) and [Sump Beetle](../art/burrwood/sump-beetle.pxa) each use four 48 × 48 frames per row. Keep the ten animation rows in the order specified by the [Crust Thief](../client/sprites/burrwood_crustthief.json) and [Sump Beetle](../client/sprites/burrwood_sumpbeetle.json) sprite definitions. Export the [Bramble tart](../art/burrwood/bramble-tart.pxa) and [Fizzcap cordial](../art/burrwood/fizzcap-cordial.pxa) as single 16 × 16 icons. Update all three image scales for characters and items.
 
-Move the propeller FX with the glider. The bottom of the sprite sits at the centre of its placement rectangle. For the propeller, place a 3 × 4 region at **37, 542** with scale **1.625**. Keep the tiles behind the rotating blades and the mother bat's blinking eye on the ground layer so they do not cover the animations. The falls use four frames at 172 ms with a 16-tile horizontal stride. The first three columns are static.
+Move the propeller FX with the glider. The bottom of the sprite sits at the centre of its placement rectangle. For the propeller, place a 3 × 4 region at **37, 542** with scale **1.625**. Keep the tiles behind the rotating blades on the ground layer. The mother bat’s face uses the overhead layer. Set `renderAbove` on the blinking eye sprite so it stays visible over the face. The falls use four frames at 172 ms with a 16-tile horizontal stride. The first three columns are static.
+
+### Woodland avatars
+
+[Clover the fox](../art/burrwood/avatars/clover.pxa), [Button the rabbit](../art/burrwood/avatars/button.pxa) and [Moss the dormouse](../art/burrwood/avatars/moss.pxa) are editable Pixel Studio projects. Each has a standalone player sheet alongside it. They have no account or collectible bindings.
+
+Export the whole project as rows at 1× with transparent padding cells and zero spacing. Each 160 × 288 sheet follows [the player template](../nft_template/armorspritemap.json). For each direction (right, up, down), export attack, walk and idle in that order with 5, 4 and 2 frames. The game mirrors right for left. Keep the last opaque boot pixel at y = 27 in each 32 × 32 cell. Leave equipment and ground shadows to the game.
+
+### Oak Hall and the lanes
+
+- Composite [the roof garden, letter and lanterns](../art/burrwood/oak-hall.pxa) over the existing Oak Hall stamp at GID 854. Reuse its 16 × 10 pane at (48, 83) in the turf houses at (17, 42) and (79, 42), and in the workshop at (23, 52) and (105, 52). Coordinates are local to each stamp in native pixels.
+- In [Garden lanes](../art/burrwood/garden-lanes.pxa), copy the 112 × 32 garland from (0, 0) to GID 1993, the twelve wildflower and ground details from (0, 32) to 1439, the four grass tiles from (128, 0) to 1915 and the eight path details from (128, 16) to 1891. Replace the full rectangles including transparent pixels.
+- [Honey window](../art/burrwood/honey-window.pxa) supplies the [window glow](../client/img/lighting/burrwood-window.png). On export set the eight palette entries’ alpha values to 8, 17, 29, 44, 61, 124, 224 and 255 in order. Tile glows follow the window and garland artwork. Keep the two placed brass lights aligned with the lanterns on Oak Hall. Check the square at **86, 116** with clear weather after sunset.
 
 ### Main entrances
 
@@ -177,13 +189,19 @@ The [Looporia arch](../art/looporia/town-arch.pxa) at **33, 198** uses its exist
 
 Burrwood has seven original looping pieces. The post office square, forest, mill, canopy, underground, hearth and flying yard each have a theme. All 22 scenes select a Burrwood track. The 35 local sound placements share seven dedicated loops for birds, flowing water, deep springs, the falls, the hearth, sails and the nursery. Story splashes use **burrwood-splash**. Use both MP3 and Ogg when updating a music track or a story sound.
 
-The Living World renderer parts grass as you walk past it. Try **76, 127**. At a pier, stand still for a few seconds with fishing inactive to skip a stone. Narrow water masks cover the decorated shallows directly off each dock. After editing a bank, keep the mask’s GIDs in sync with its topmost tiles, and leave the planks dry.
+The Living World renderer parts grass as you walk past it. Try **76, 127**. At a pier, stand still for a few seconds with fishing inactive to skip a stone.
+
+Watch the glints and leaves drift east from the reed beds past the Post bridge (**81, 122**) to Kingfisher Reach (**133, 121**). The Siphon flows east into Trout Run. The Heron Steps brook, Toothmark millrace (**27, 119**) and Seven Falls outflow run south. The forest pools and Sundew Mere keep their gentle shimmer. Currents are visual and leave movement and casting unchanged.
+
+In Mapmaker → **Water & swimming**, select the tile-based area and set **Current** to a direction or **No current**. After editing a bank, pick the topmost ripple and shoreline tiles over open water. Leave planks, reeds and tree tiles out. The narrower current areas take priority over the surrounding pools.
 
 ### Light, motion and height
 
 All thirteen outdoor scenes follow Main’s clock. Dawn runs from **05:00 to 07:00** and dusk from **17:00 to 19:00**. Rooms and tunnels keep their own lighting. Use the playtest clock at the same spot in Stump Square to check the transitions.
 
 Main uses [silhouette profiles](../tools/maps/height_profiles/main.json) to give its buildings and trees height. Burrwood uses the same baker with [its own profile](../tools/maps/height_profiles/burrwood.json). The baker reads native pixels and writes the [height texture](../client/img/common/height-proxies/burrwood.png). The game resolves it via the proxy catalog. Bounds are source pixels. The rounded crown shape keeps the trunk narrower than the leaves. Collision and the local-light blockers are independent of this texture.
+
+The Seven Falls body uses the first animation frame and ends above the pool. Shrubs and ferns share one profile per row of variants. The canopy and pier rails rise above the planks. Hanging garlands use `raisedAbove` and transparent padding below the flags to leave room for characters beneath them. Keep decks, distant clouds and the pool at ground height.
 
 After changing a silhouette, run `python3 tools/maps/generate_main_height_proxies.py --map burrwood` with Pillow installed. Add `--check` to compare against the saved bake. In a local preview use **Show shadow proxies**, switch back to cast shadows and compare morning, afternoon and night. See [lighting](mapmaker-lighting.md).
 

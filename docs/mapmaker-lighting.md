@@ -110,7 +110,7 @@ python3 -m unittest discover -s tools/maps -p 'test_main_height_proxies.py'
 
 The same height data drives shadows and settled snow. Blue in the preview means low, magenta means high, and black means no raised surface. In the actual PNG the green channel encodes height, blue encodes inverted depth and red carries support or overhang information. Keep these files at their native resolution.
 
-OA, OA Dungeon and OA Overworld use the same height atlas with separate outdoor bounds. FHF, WK, Crimsonspace and KBB have independent profiles for their sheets. Their first 105 tile rows share Main’s artwork, including the grass around the boulders. Keep the snow material lookup in sync if this shared area changes. In Lavaland, the snow mask follows opaque cliff pixels and allows snow on exposed dirt and gravel in the same blocked tile. Check the two curved walls around (69, 44) on Main with **Snow** selected. The thin dusting at the edge of a drift does not count towards sliding.
+OA, OA Dungeon and OA Overworld use the same height atlas with separate outdoor bounds. FHF, WK, Crimsonspace and KBB have independent profiles for their sheets. Their first 105 tile rows share Main’s artwork, including the grass around the boulders, except for the [Looporia arch](burrwood.md#main-entrances). Both arch designs use the same ten-frame tile layout. Keep the snow material lookup in sync if this shared area changes. In Lavaland, the snow mask follows opaque cliff pixels and allows snow on exposed dirt and gravel in the same blocked tile. Check the two curved walls around (69, 44) on Main with **Snow** selected. The thin dusting at the edge of a drift does not count towards sliding.
 
 The shadow playtest launcher includes these outdoor examples.
 

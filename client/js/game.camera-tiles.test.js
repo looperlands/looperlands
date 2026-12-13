@@ -15,6 +15,7 @@ function setup(centered = false, {sceneBounded = false} = {}) {
                 : factory(...dependencies.map(name => modules[name]));
         },
     };
+    modules.sequencecaptions = class {clear() {} tick() {} destroy() {}};
     vm.createContext(sandbox);
     for (const name of ['lib/class', 'area', 'camera', 'tile', 'map', 'renderer', 'scriptedsequenceplayer', 'taiko-band', 'game']) {
         vm.runInContext(fs.readFileSync(require.resolve(`./${name}`), 'utf8'), sandbox);
@@ -367,4 +368,19 @@ test('idle cutscene actors remain in the render grid throughout a long camera sh
     h.game.garbageCollectEntities();
     expect(h.game.renderingGrid[80][90][9]).toBe(actor);
     expect(h.game.renderingGrid[80][90][10]).toBeUndefined();
+});
+
+test('a nearby return pan keeps control until the last frame and distant reveals bypass intervening rooms', () => {
+    const h = setup(true, {sceneBounded: true});
+    h.sequence.packet({type: 'step', runId: 'one', step: {type: 'camera', x: 25, y: 17, seconds: 0}});
+    h.sequence.packet({type: 'step', runId: 'one', step: {type: 'camera_reset', seconds: .6}});
+    h.frame(1300);
+    expect([h.camera.x, h.camera.y]).toEqual([80, 80]);
+    expect(h.sequence.cameraActive).toBe(true);
+    h.frame(1600);
+    expect([h.camera.x, h.camera.y]).toEqual([0, 0]);
+    expect(h.sequence.cameraActive).toBe(false);
+    h.pan();
+    expectTerrainAt(h.frame(1650), h.map, 90, 80);
+    expect(h.game.getViewScene()).toBe(h.scenes[1]);
 });

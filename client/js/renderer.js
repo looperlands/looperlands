@@ -1264,7 +1264,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 this.drawToggledLayers(this.context, false, false);
                 this.drawToggledLayers(this.context, false, true);
 
-                if(this.game.started && !this.game.arcadeSession && !$("#minigame").hasClass("active")) {
+                const worldInput = this.game.started && !this.game.arcadeSession && !this.game.scriptedSequence?.locked && !$("#minigame").hasClass("active");
+                if (worldInput) {
                     this.drawSelectedCell();
                     this.drawTargetCell();
                 }
@@ -1318,8 +1319,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
 
                 this.context.restore();
                 // Overlay UI elements
-                if(this.cursorController.update(this.game.started && !this.game.arcadeSession && !this.mobile && !this.tablet
-                    && !$("#minigame").hasClass("active") && this.game.app.settings.getCursor())){
+                if (this.cursorController.update(worldInput && !this.mobile && !this.tablet && this.game.app.settings.getCursor())) {
                     let cursorData = this.drawCursor();
                     renderData.push(cursorData);
                 }

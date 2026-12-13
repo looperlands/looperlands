@@ -88,6 +88,46 @@ test('tree canopies, the square sign and the return arch draw above the player',
     expect(walls.has(tile(86, 134))).toBe(false);
 });
 
+test('the Flying Yard mailbox is clear of the canopy and the shifted roots block only their new footprint', () => {
+    const treeTiles = new Set(crowns.flat(2));
+    stamp('Mail box').forEach((row, dy) => row.forEach((gid, dx) => {
+        const stack = [].concat(client.data[tile(20 + dx, 546 + dy)]);
+        expect(stack).toContain(gid);
+        expect(stack.some(id => treeTiles.has(id))).toBe(false);
+    }));
+    for (const x of [16, 17, 18]) expect(walls.has(tile(x, 551))).toBe(true);
+    for (const x of [19, 20]) expect(walls.has(tile(x, 551))).toBe(false);
+});
+
+test.each([[32, 43], [142, 436]])('the pie lift at %i,%i leaves the player visible below its awning', (x, y) => {
+    const [awning, opening, step] = stamp('Pie lift');
+    expect(walls.has(tile(x, y))).toBe(false);
+    expect([].concat(client.data[tile(x, y - 1)])).toContain(opening[1]);
+    expect([].concat(client.data[tile(x, y)])).toContain(step[1]);
+    expect(awning.every(id => client.high.includes(id))).toBe(true);
+    expect([...opening, ...step].filter(id => client.high.includes(id))).toEqual([]);
+});
+
+test('the mother bat and its animated face cover the walkable passage together', () => {
+    const {validateSprite} = require('../../shared/js/placedfxconfig');
+    const {sprite} = placedFx.find(fx => fx.id === 'roostPeek0');
+    expect(sprite.renderAbove).toBe(true);
+    expect(() => validateSprite(sprite)).not.toThrow();
+    expect(() => validateSprite({...sprite, renderAbove: 'true'})).toThrow(/boolean/);
+    const canopy = stamp('Mother bat').slice(0, 7).flat();
+    expect(canopy.filter(id => !client.high.includes(id))).toEqual([]);
+    for (const x of [85, 86, 87]) for (const y of [591, 592]) {
+        expect(walls.has(tile(x, y))).toBe(false);
+        expect([].concat(client.data[tile(x, y)]).some(id => canopy.includes(id))).toBe(true);
+    }
+});
+
+test('the roost has sky below its banks and retains a walkable stair landing', () => {
+    expect(client.data.slice(tile(0, 576)).flat()).not.toContain(1697);
+    expect(client.data[tile(99, 600)]).toContain(1695);
+    expect(walls.has(tile(99, 600))).toBe(false);
+});
+
 test('all seven piers have animated water up to the dry planks, without a permanent float', () => {
     const {Field, tile: size} = require('../../client/js/watersurfaces');
     const water = new Field(waterSurfaces, client);
@@ -155,9 +195,29 @@ function explore(completed) {
     return reachable;
 }
 
+// Tiled ground GIDs, independent of the visible ripples and bank trims picked in Mapmaker.
+const waterGround = new Set([36, 37, 38, 39, 40, 41, 42, 106, 107, 108, 109, 110, 111, 112]);
+const exposedWater = stack => Array.isArray(stack) && waterGround.has(stack[1]) &&
+    stack.slice(2).every(gid => gid === 1679 || gid >= 5829);
+
+test('the water masks follow exposed channels through ripple and bank art, leaving props and land dry', () => {
+    const {Field, tile: size, validate} = require('../../client/js/watersurfaces');
+    validate(waterSurfaces, client);
+    const field = new Field(waterSurfaces, client);
+    const sample = (x, y) => field.sample((x + .5) * size, (y + .5) * size);
+    const mismatches = [];
+    client.data.forEach((stack, index) => {
+        const x = index % client.width, y = Math.floor(index / client.width);
+        if (Boolean(sample(x, y)) !== exposedWater(stack)) mismatches.push([x, y]);
+    });
+    expect(mismatches).toEqual([]);
+    for (const [x, y] of [[85, 5], [22, 118], [148, 546]]) expect(sample(x, y).area.flow).toBe('south');
+    for (const [x, y] of [[77, 123], [80, 124], [54, 390]]) expect(sample(x, y).area.flow).toBe('east');
+    for (const [x, y] of [[54, 35], [91, 539]]) expect(sample(x, y).area.flow).toBeUndefined();
+});
+
 test('open water along reachable banks supports casts in every direction', () => {
     const reachable = explore([...chapters, 'BURR_FLIGHT']);
-    const water = new Set(waterSurfaces.find(surface => surface.id === 'channels').tiles);
     const missing = [], invalid = [];
     for (const {x, y, w, h} of client.scenes) {
         const onBank = (column, row) => column >= x && column < x + w && row >= y && row < y + h &&
@@ -165,11 +225,11 @@ test('open water along reachable banks supports casts in every direction', () =>
         for (let row = y; row < y + h; row++) for (let column = x; column < x + w; column++) {
             const cell = tile(column, row);
             const stack = client.data[cell];
-            const wet = walls.has(cell) && !doors.has(cell) && Array.isArray(stack) && water.has(stack[1]);
+            const wet = walls.has(cell) && !doors.has(cell) && Array.isArray(stack) && waterGround.has(stack[1]);
             const inRange = wet && [-2, -1, 1, 2].some(d => onBank(column + d, row) || onBank(column, row + d));
             if (server.fishingTiles[cell] && !inRange) invalid.push([column, row]);
             // Ripples and shoreline trims leave the float visible. A prop or canopy may obscure it.
-            if (inRange && stack.slice(2).every(gid => gid === 1679 || gid >= 5829) && !server.fishingTiles[cell]) {
+            if (inRange && exposedWater(stack) && !server.fishingTiles[cell]) {
                 missing.push([column, row]);
             }
         }

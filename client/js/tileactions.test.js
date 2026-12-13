@@ -286,3 +286,18 @@ test.each(['success', 'rejection', 'failure'])('live execution retains %s handli
     expect(stage.inProgress).toBe(false);
     expect(actions.activeStages).toEqual({});
 });
+
+test('reading an envelope opens the full message and reopening needs no second execution', async () => {
+    const {actions, game, axios} = setup();
+    game.app = {showReadingPopup: jest.fn()};
+    const tile = {gridX: 28, gridY: 117};
+    const reading = {readingTitle: 'A half-eaten note', message: 'Dear Pike, please stop eating the envelopes.'};
+    axios.post.mockResolvedValueOnce({data: {success: true, ...reading}});
+    await actions.executeStage(tile, {key: 'use', revision: 0});
+    actions.executeStage(tile, {key: 'done', waiting: true, ...reading});
+    expect(game.app.showReadingPopup.mock.calls).toEqual([
+        [reading.readingTitle, reading.message], [reading.readingTitle, reading.message]
+    ]);
+    expect(game.showNotification).not.toHaveBeenCalled();
+    expect(axios.post).toHaveBeenCalledTimes(1);
+});

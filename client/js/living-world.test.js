@@ -232,6 +232,15 @@ function weatherPasses(options = {}, globals) {
     return {state, ctx, ground, emissions, air, postMessage};
 }
 
+test('fallback splashes respect sky cutouts without a height field', () => {
+    const {ctx, air} = weatherPasses({splashes: true, lightning: false});
+    air(1000, {storm: 0, rain: 1});
+    expect(ctx.fillRect).toHaveBeenCalled();
+    ctx.fillRect.mockClear();
+    air(1000, {storm: 0, rain: 1, rainGroundAt: () => false});
+    expect(ctx.fillRect).not.toHaveBeenCalled();
+});
+
 test('ordinary town reflections follow surface wetness after rain, the light setting and the actual time of day', () => {
     const {ground, emissions} = weatherPasses({mapId: 'main', cottage: true, windows: true});
     const footsteps = [{x: 1008, y: 3598, progress: .24}];
@@ -281,6 +290,27 @@ test('puddles outside Town spread over exposed land without crossing blocked til
     ground(1, {sources: {...view.sources, walkable: {columns: 32, cells: new Set()}}});
     ground(1, {ambienceEnabled: false});
     expect(ctx.drawImage).not.toHaveBeenCalled();
+});
+
+test('a raised post cuts through the reflection and wet footsteps without hiding the deck on either side', () => {
+    const {ctx, ground, emissions} = weatherPasses();
+    const bare = ground();
+    const [left, y] = ctx.rect.mock.calls.find(([, , width]) => width >= 8);
+    const x = left + 4;
+    const steps = px => ({footsteps: [{x: px, y, progress: .2}]});
+    expect(emissions(bare, steps(x))).toHaveLength(1);
+    const surface = {x: x - 8, y: y - 3, width: 16, height: 7, face: new Uint8Array(16 * 7)};
+    surface.face[3 * 16 + 8] = 15;
+    ctx.rect.mockClear();
+    const view = ground(1, {rainSurface: surface, rain: 0});
+    const painted = px => ctx.rect.mock.calls.some(([a, row, w]) => y === row && px >= a && px < a + w);
+    expect(painted(x)).toBe(false);
+    expect(emissions(view, steps(x))).toHaveLength(0);
+    for (const px of [x - 1, x + 1]) {
+        expect(painted(px)).toBe(true);
+        expect(emissions(view, steps(px))).toHaveLength(1);
+    }
+    expect(emissions(ground(), steps(x))).toHaveLength(1);
 });
 
 test('settled snow remains visible with motion reduced and spreads only on exposed land', () => {

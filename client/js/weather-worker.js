@@ -277,6 +277,31 @@
 
     const drivingWind = wind => (wind < 0 ? -1 : 1) * (90 + Math.abs(wind) * 90);
 
+    // Opaque clouds and distant branches painted into Burrwood's Clouds
+    // layer are part of the view below the canopy bridges.
+    function burrwoodBackdrop(gid) {
+        return gid >= 1698 && gid <= 1700 || gid >= 3009 && gid <= 3470 && (gid - 1) % 64 < 14;
+    }
+
+    // A bridge or grass lip can cover just part of a sky cutout. Merge the
+    // 16-bit rows once per retained cell without altering shared tile masks.
+    function rainContacts(mapId, columns) {
+        const cells = new Map();
+        return {
+            add(cell, gid, rows) {
+                if (mapId === 'burrwood' && burrwoodBackdrop(gid)) return;
+                const existing = cells.get(cell);
+                if (!existing) cells.set(cell, rows.slice());
+                else for (let i = 0; i < 16; i++) existing[i] |= rows[i];
+            },
+            has(x, y) {
+                const cell = Math.floor(y / 16) * columns + Math.floor(x / 16);
+                const rows = cells.get(cell);
+                return !rows || Boolean(rows[y % 16] & (1 << (x % 16)));
+            }
+        };
+    }
+
     // Anchor a short flight to its landing pixel. The same world cell and
     // impact time drive both the falling streak and its crown of droplets.
     function surfaceRain(ctx, view, time, weather) {
@@ -314,6 +339,7 @@
                     ctx.moveTo((vx - wind * length) * scale, (vy - speed * length) * scale);
                     ctx.lineTo(vx * scale, vy * scale);
                 } else if (age < .18) {
+                    if (!z && view.rainGroundAt?.(x, y) === false) continue;
                     const t = age / .18, spread = Math.round(1 + t * 4);
                     const lift = Math.round(4 * t * (1 - t) * (z ? 4 : 2));
                     const cx = Math.round(px), cy = Math.round(py);
@@ -379,5 +405,5 @@
             }
         }
     }
-    return {sample, draw, sunbeams, prepareCloudLight, cloudCoverAt, drawCloudLight};
+    return {sample, draw, sunbeams, prepareCloudLight, cloudCoverAt, drawCloudLight, rainContacts};
 });

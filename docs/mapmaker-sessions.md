@@ -6,17 +6,17 @@ Use **Playtest** in the [Mapmaker Toolbox](mapmaker-toolbox.md) whenever you nee
 
 1. Select a **Map** and **Checkpoint**. The checkpoint hint shows its map position; starting checkpoints are marked in the list.
 2. Optionally set **Time of day** under **Map** (00:00–23:59 game time). Leave it blank to keep the current clock. The clock keeps advancing normally: a full game day takes one real hour. This sets the shared clock for all local players and maps, including lighting, time-window doors and NPC schedules, and persists across map changes and revives until another starting time is selected or the server restarts.
-3. Search for an **Avatar** by name or NFT ID, or use **Browse**. You can also paste a bundled avatar's NFT ID in **Avatar NFT ID**.
+3. Click a portrait in the **Avatar** gallery. Search by name or NFT ID, page through the results, or choose **Woodland Folk** to see Nell Quill, Mabel Pool and Pico Wick. **Random avatar** picks from the filtered results. The map shows your selection at the spawn point. You can also paste an ID under **Wallet and avatar ID**.
 4. Set **Avatar level** and **Display name**. Levels range from 1 to 9999; the name must contain 1–24 characters.
 5. Keep the default **Wallet address**, or enter another address in the usual `0x` plus 40 hexadecimal character format. Local playtests need no wallet connection or signature.
 6. Choose a **Weapon** and **Player class**. NFT weapons allow a custom **Weapon level**. Built-in weapons keep their normal fixed level.
-7. Click **Start game**. The game opens in a new tab, leaving the Toolbox and any unsaved editor changes open in the original tab.
+7. Check **Hide test tools** for a clean game view. This preference stays in your browser across setups. Click **Start game**. The game opens in a new tab, leaving the Toolbox and any unsaved editor changes open in the original tab.
 
 The server converts your chosen levels to XP and prepares the selected loadout. Every playtest also includes a bundled fishing rod in the tools inventory, ready to equip without changing your selected weapon. The rod starts at level 1 and keeps its earned XP between sessions. To start with a specific rod level, select a fishing rod as your weapon and set its level before starting.
 
 ## Door access and starting progress
 
-Choose **Access mode** before starting:
+Open **Door access, inventory and quests** to choose an **Access mode**.
 
 - **Local progress** allows NFT and collection gates, while item, quest, level, time and trigger requirements still apply.
 - **Real ownership checks** reads NFT and collection ownership from the configured API for the entered wallet. Other requirements use local progress. An unavailable API denies access and lets you retry.
@@ -30,7 +30,7 @@ Time of day, access mode, starting inventory and finished quests are included in
 
 ## Start at an exact tile
 
-Expand **Set a custom spawn position** under **Spawn** to enter X and Y map-tile coordinates. Supply both coordinates and choose a walkable tile. The checkpoint still needs to be valid for the selected map.
+Expand **Set a custom spawn position** below **Checkpoint** to enter X and Y map-tile coordinates. Supply both coordinates and choose a walkable tile. The checkpoint still needs to be valid for the selected map.
 
 Use **Use checkpoint instead** to clear both coordinates. Changing the selected map also clears the custom position.
 
@@ -39,7 +39,7 @@ Use **Use checkpoint instead** to clear both coordinates. Changing the selected 
 Your last settings are remembered in this browser automatically. To keep multiple scenarios:
 
 1. Choose the map, character and equipment settings you want.
-2. Enter a **Setup name** and click **Save**.
+2. Open **Saved setups**, enter a **Setup name** and click **Save**.
 3. Select it under **Saved setup** and click **Load** to restore it.
 
 Saving with an existing name replaces that setup. **Delete** removes the selected setup. Saved setups belong to this browser and local toolbox address; they are separate from game progress.

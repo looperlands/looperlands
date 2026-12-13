@@ -103,16 +103,28 @@
     }
 
     // Build the shoreline only when a growth step or the visible terrain changes.
-    // The exact same rows clip reflections, rain and foot contact.
-    function pool(x, y, rx, ry) {
-        const rows = [];
+    // A rail or post may split a puddle across a walkable tile. Keep only
+    // exposed runs so reflections, ripples and footsteps use the same shape.
+    function pool(x, y, rx, ry, surface) {
+        const runs = [];
         for (let line = -ry + 1; line < ry; line++) {
             const v = line / ry;
             const half = round(rx * Math.sqrt(1 - v * v) * (.78 + .13 * cos(v * 6 + x) + .08 * sin(line * 1.6)));
             const offset = round(rx * (.19 * sin(v * 4 + y) + v * .16 * cos(x)));
-            rows.push({left: x + Math.max(-rx, offset - half), right: x + Math.min(rx, offset + half)});
+            let left = x + Math.max(-rx, offset - half);
+            const right = x + Math.min(rx, offset + half), row = y + line;
+            if (surface && row >= surface.y && row < surface.y + surface.height) {
+                const start = (row - surface.y) * surface.width - surface.x;
+                const end = Math.min(right, surface.x + surface.width);
+                for (let px = Math.max(left, surface.x); px < end; px++) {
+                    if (!surface.face[start + px]) continue;
+                    if (left < px) runs.push({y: row, left, right: px});
+                    left = px + 1;
+                }
+            }
+            if (left < right) runs.push({y: row, left, right});
         }
-        return {x, y, rx, ry, rows};
+        return {x, y, rx, ry, runs};
     }
     const townPools = [[1009, 3600, 57, 13], [955, 3622, 32, 7], [1095, 3635, 39, 10], [903, 3574, 20, 6]];
     const panes = [[979, 3543, 3594], [1038, 3543, 3594], [1008, 3494, 3602]];
@@ -132,11 +144,12 @@
         const {walkable} = view.sources;
         const level = Math.ceil(depth * 24);
         const area = view.weatherBounds;
-        if (poolCache?.walkable === walkable && poolCache.level === level && poolCache.cottage === cottage &&
+        const surface = view.rainSurface;
+        if (poolCache?.walkable === walkable && poolCache.surface === surface && poolCache.level === level && poolCache.cottage === cottage &&
             sameBounds(poolCache.area, area)) return poolCache.pools;
 
         const open = groundField(view), pools = [], size = Math.sqrt(level / 24);
-        const add = (x, y, rx, ry) => pools.push(pool(x, y, round(rx * size), Math.max(2, round(ry * size))));
+        const add = (x, y, rx, ry) => pools.push(pool(x, y, round(rx * size), Math.max(2, round(ry * size)), surface));
         if (cottage) for (const dimensions of townPools) add(...dimensions);
 
         // A jittered site in each five-by-three tile block. Neighbouring open
@@ -155,29 +168,28 @@
             if (cottage && townPools.some(([cx, cy, w, h]) => Math.abs(cx - x) < w + rx && Math.abs(cy - y) < h + ry)) continue;
             add(x, y, rx, ry);
         }
-        poolCache = {walkable, level, cottage, area, pools};
+        poolCache = {walkable, surface, level, cottage, area, pools};
         return pools;
     }
 
-    function tracePool(ctx, {y, ry, rows}) {
+    function tracePool(ctx, {runs}) {
         ctx.beginPath();
-        rows.forEach(({left, right}, i) => ctx.rect(left, y - ry + 1 + i, right - left, 1));
+        for (const {left, right, y} of runs) ctx.rect(left, y, right - left, 1);
     }
     function clipPool(ctx, p) {
         tracePool(ctx, p);
         ctx.clip();
     }
     function wetStep(pools, {x, y}) {
-        return pools.find(p => {
-            const row = p.rows[round(y) - p.y + p.ry - 1];
-            return row && round(x) >= row.left && round(x) < row.right;
-        });
+        const px = round(x), py = round(y);
+        return pools.find(p => Math.abs(py - p.y) < p.ry && Math.abs(px - p.x) <= p.rx &&
+            p.runs.some(run => run.y === py && px >= run.left && px < run.right));
     }
     function puddles(ctx, view, t, pools, rain) {
         const art = view.sources.background;
         for (const p of pools) {
             const {x, y, rx, ry} = p;
-            if (x + rx < view.cameraX || y + ry < view.cameraY ||
+            if (!p.runs.length || x + rx < view.cameraX || y + ry < view.cameraY ||
                 x - rx >= view.cameraX + art.width || y - ry >= view.cameraY + art.height) continue;
             ctx.save();
             clipPool(ctx, p);
@@ -196,9 +208,9 @@
             ctx.fillStyle = '#d5eeff';
             ctx.globalAlpha = .8;
             const side = x % 2 ? 1 : -1;
-            for (let i = ry; i < p.rows.length; i++) {
-                const edge = p.rows[i];
-                ctx.fillRect(side > 0 ? edge.right - 2 : edge.left, y - ry + 1 + i, 2, 1);
+            for (const edge of p.runs) {
+                if (edge.y <= y) continue;
+                ctx.fillRect(side > 0 ? edge.right - 2 : edge.left, edge.y, 2, 1);
             }
             ctx.fillRect(x - side * floor(rx * .4) - 2, y - floor(ry * .4), 3 + x % 4, 1);
             ctx.fillRect(x + side * floor(rx * .2), y + floor(ry * .4), 2 + y % 4, 1);
@@ -412,7 +424,7 @@
         if (state.splashes && view.rain && !view.rainSurface && !view.reducedMotion) {
             scatter(view, ctx, 25, (x, y, s) => {
                 const age = (t * 1.65 + s % 73 / 73) % 1;
-                if (age > .24 || s % 101 > view.rain * 100) return;
+                if (age > .24 || s % 101 > view.rain * 100 || view.rainGroundAt?.(x, y) === false) return;
                 const r = round(age * 19);
                 ctx.fillStyle = '#ace6ff66';
                 ctx.fillRect(x - r, y - (r % 2), 1, 1);

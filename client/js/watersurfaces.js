@@ -8,6 +8,7 @@
     const maxScenerySize = 12;
     const actorMirror = {width:64, height:14};
     const mobWaterPoses = ['wade', 'surface', 'airborne'];
+    const currentSpeed = 12; // Native pixels per second.
     const currents = {east: [1, 0], west: [-1, 0], north: [0, -1], south: [0, 1]};
     function validate(areas, map) {
         const fail = message => { throw Object.assign(new Error(message), {status: 400}); };
@@ -20,7 +21,7 @@
             if (wet) keys.push('depth', 'paint');
             if (a.kind === 'ocean') keys.push('tiles');
             else if (a.kind !== 'reflection') keys.push('shape');
-            if (a.kind === 'stream') keys.push('flow');
+            if (a.kind === 'stream' || a.kind === 'ocean') keys.push('flow');
             if (Object.keys(a).some(k => !keys.includes(k))) fail('Unsupported water area field.');
             if (typeof a.id !== 'string' || !/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(a.id) || ids.has(a.id)) fail('Water areas need unique IDs.');
             ids.add(a.id);
@@ -30,7 +31,9 @@
             if (a.kind === 'reflection' && (a.width > maxScenerySize || a.height > maxScenerySize)) fail('Choose scenery up to 12 by 12 tiles for each reflection.');
             if (a.shape !== undefined && !['natural','oval','rect'].includes(a.shape)) fail('Choose a natural shoreline, oval or rectangle.');
             if (wet && (!['swim','wade'].includes(a.depth) || typeof a.paint !== 'boolean')) fail('Choose the water depth and artwork.');
-            if (a.kind === 'stream' && !Object.hasOwn(currents, a.flow)) fail('Choose a stream direction.');
+            if ((a.kind === 'stream' || a.flow !== undefined) && (typeof a.flow !== 'string' || !Object.hasOwn(currents, a.flow))) {
+                fail('Choose a valid current direction.');
+            }
             if (a.kind === 'ocean' && (!Array.isArray(a.tiles) || !a.tiles.length || a.tiles.length > 256 ||
                 a.tiles.some(gid => !Number.isSafeInteger(gid) || gid <= 0) || new Set(a.tiles).size !== a.tiles.length)) {
                 fail('Choose between 1 and 256 distinct ocean tile IDs.');
@@ -183,5 +186,5 @@
             return true;
         });
     }
-    return {tile, maxScenerySize, actorMirror, mobWaterPoses, currents, validate, bankRow, shore, topTile, oceanRows, Field, standingWaist, immerse};
+    return {tile, maxScenerySize, actorMirror, mobWaterPoses, currents, currentSpeed, validate, bankRow, shore, topTile, oceanRows, Field, standingWaist, immerse};
 }));

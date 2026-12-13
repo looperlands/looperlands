@@ -100,3 +100,15 @@ test('custom interaction bursts survive shared-library save and do not reset gam
     action.stageParticles.stages.use.design.glow=100;
     expect(()=>B.validate(data.document,B.readMap(root,'one'))).toThrow('glow');
 });
+
+test('readable interactions have a single unambiguous message to reopen', () => {
+    const document = doc(), map = B.readMap(root, 'one');
+    const letter = document.actions.repair = require('../../shared/js/interactiontemplates').create('blank');
+    letter.interaction.readable = true;
+    expect(() => B.validate(document, map)).toThrow('success message');
+    letter.stages[0].message = 'Dear Pike,';
+    expect(() => B.validate(document, map)).not.toThrow();
+    letter.stages[0].next = 'finish';
+    letter.stages.push(stage('finish'));
+    expect(() => B.validate(document, map)).toThrow('one step');
+});

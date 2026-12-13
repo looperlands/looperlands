@@ -71,7 +71,9 @@ define(['../../shared/js/gametypes'], function () {
             }
 
             if (stage.waiting) {
-                if (stage.message) {
+                if (stage.readingTitle) {
+                    this.game.app.showReadingPopup(stage.readingTitle, stage.message);
+                } else if (stage.message) {
                     this.game.showNotification(stage.message);
                 }
                 this.cacheStage(tileAction, null);
@@ -127,7 +129,9 @@ define(['../../shared/js/gametypes'], function () {
                                     this.game.showNotification(response.data.message);
                                 }
                             } else {
-                                this.cacheStage(tileAction, null);
+                                if (response.data?.readingTitle) {
+                                    this.game.app.showReadingPopup(response.data.readingTitle, response.data.message);
+                                }
                                 this.refreshInventory();
                             }
                             return response;

@@ -136,7 +136,7 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
              console.log(url);
 
              
-            const connection = this.connection = io(url, {'force new connection':true, query : "mapId=" + this.mapId});
+            const connection = this.connection = io(url, {'force new connection':true, query: {mapId: this.mapId, sequenceInput: this.sequencePlayer ? 1 : 0}});
             const current = () => !self.isDisposed && self.connection === connection;
             self.sequencePlayer?.connect(connection);
             connection.on('connection', function(socket){

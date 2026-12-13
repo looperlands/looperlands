@@ -5,7 +5,8 @@
       "type": "sequence",
       "name": "The soggy petition",
       "interaction": {
-        "template": "blank"
+        "template": "blank",
+        "readable": true
       },
       "scope": "player",
       "repeat": "once",
@@ -40,7 +41,8 @@
       "type": "sequence",
       "name": "A half-eaten note",
       "interaction": {
-        "template": "blank"
+        "template": "blank",
+        "readable": true
       },
       "scope": "player",
       "repeat": "once",
@@ -75,7 +77,8 @@
       "type": "sequence",
       "name": "A letter for Zip",
       "interaction": {
-        "template": "blank"
+        "template": "blank",
+        "readable": true
       },
       "scope": "player",
       "repeat": "once",
@@ -110,7 +113,8 @@
       "type": "sequence",
       "name": "An overdue notice",
       "interaction": {
-        "template": "blank"
+        "template": "blank",
+        "readable": true
       },
       "scope": "player",
       "repeat": "once",
@@ -145,7 +149,8 @@
       "type": "sequence",
       "name": "A tiny postcard",
       "interaction": {
-        "template": "blank"
+        "template": "blank",
+        "readable": true
       },
       "scope": "player",
       "repeat": "immediate",
@@ -345,7 +350,8 @@
       "type": "sequence",
       "name": "A striped ticket",
       "interaction": {
-        "template": "blank"
+        "template": "blank",
+        "readable": true
       },
       "scope": "player",
       "repeat": "once",
@@ -380,7 +386,8 @@
       "type": "sequence",
       "name": "Flight manifest",
       "interaction": {
-        "template": "blank"
+        "template": "blank",
+        "readable": true
       },
       "scope": "player",
       "repeat": "once",
@@ -415,7 +422,8 @@
       "type": "sequence",
       "name": "The bedtime list",
       "interaction": {
-        "template": "blank"
+        "template": "blank",
+        "readable": true
       },
       "scope": "player",
       "repeat": "once",

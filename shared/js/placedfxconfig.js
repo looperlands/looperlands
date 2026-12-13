@@ -52,7 +52,8 @@
     }
     const validImage = image => typeof image==='string' && /^\/img\/map-fx\/custom-[a-f0-9]{32}\.png$/.test(image);
     function validateSprite(sprite) {
-        if (!sprite || typeof sprite!=='object' || Array.isArray(sprite) || Object.keys(sprite).some(key=>!['image','frameWidth','frameHeight','columns','frames','fps'].includes(key))) fail('Choose a custom sprite sheet and its frame settings.');
+        if (!sprite || typeof sprite!=='object' || Array.isArray(sprite) || Object.keys(sprite).some(key=>!['image','frameWidth','frameHeight','columns','frames','fps','renderAbove'].includes(key))) fail('Choose a custom sprite sheet and its frame settings.');
+        if (sprite.renderAbove !== undefined && typeof sprite.renderAbove !== 'boolean') fail('Sprite renderAbove must be a boolean.');
         if (!validImage(sprite.image)) fail('Choose an uploaded local effect PNG.');
         number(sprite.frameWidth,1,1024,'Frame width');number(sprite.frameHeight,1,1024,'Frame height');
         number(sprite.columns,1,256,'Sheet columns');number(sprite.frames,1,256,'Frame count');number(sprite.fps,1,60,'Frames per second');
