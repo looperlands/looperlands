@@ -166,24 +166,30 @@ test('the performer keeps their existing Room piano level independent of Music a
     expect(gain()).toBeCloseTo(.68 * .75);
 });
 
-test('song sustain preserves the attack and a key release still silences the rising sample', () => {
-    const {audio, context, sync} = listen(true);
-    sync('song', 27, 0);
-    delete audio.voice;
-    delete audio.damp;
-    audio.buffers.set(72, {duration: 15});
-    const source = {playbackRate: {}, connect: jest.fn(), start: jest.fn(), stop: jest.fn(), disconnect: jest.fn()};
-    context.createBufferSource = () => source;
-    context.createGain = () => ({
-        connect: jest.fn(), disconnect: jest.fn(),
-        gain: {setValueAtTime: jest.fn(), linearRampToValueAtTime: jest.fn(), setTargetAtTime: jest.fn()}
+test.each([true, false])('overlapping Piano Man keys keep middle C sounding until the last release (ranked=%s)', ranked => {
+    const {piano} = arcadePiano();
+    let View;
+    vm.runInNewContext(fs.readFileSync(require.resolve('./piano-view'), 'utf8'), {
+        define: (_, factory) => { View = factory({songs}, null, Difficulty); }
     });
-    audio.on(72);
-    const sustain = source.connect.mock.calls[0][0];
-    expect(sustain.gain.setValueAtTime).toHaveBeenCalledWith(1, expect.any(Number));
-    expect(sustain.gain.linearRampToValueAtTime.mock.calls[0][0]).toBeGreaterThan(1);
-    audio.off(72, 300);
-    expect(source.stop.mock.calls[0][0]).toBeCloseTo(context.currentTime + .62);
-    source.onended();
-    expect(audio.voices.size).toBe(0);
+    piano.command = jest.fn();
+    piano.receive({type: 'sync', own: true, mode: 'song', song: 27, elapsed: 0, notes: [], ranked});
+    piano.command.mockClear();
+    const view = Object.create(View.prototype);
+    const key = {classList: {remove: jest.fn()}};
+    Object.assign(view, {piano, inputs: new Map(), columns: [key, key, key, key]});
+
+    for (const lane of [1, 2]) {
+        view.inputs.set(lane, {key, lane, pitch: 60});
+        piano.played('down', 60, lane);
+    }
+    const second = piano.audio.leads.get(60);
+    view.lift(1);
+    expect(piano.audio.leads.get(60)).toBe(second);
+    expect(piano.keys.notes.has(60)).toBe(true);
+    view.lift(2);
+    expect(piano.audio.leads.has(60)).toBe(false);
+    expect(piano.command.mock.calls).toEqual(ranked
+        ? [['lane-down', 1], ['lane-down', 2], ['lane-up', 1], ['lane-up', 2]]
+        : [['down', 60], ['down', 60], ['up', 60]]);
 });

@@ -68,7 +68,7 @@ define(['../../shared/js/piano', '../../shared/js/piano-difficulty'], function (
             const buffer = this.buffers.get(root);
             const gain = ctx.createGain();
             gain.gain.value = level[kind];
-            let source, rate, skip = 0;
+            let source, skip = 0;
             if (kind === 'brush') {
                 if (!this.noise) {
                     this.noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * .14), ctx.sampleRate);
@@ -81,7 +81,7 @@ define(['../../shared/js/piano', '../../shared/js/piano-difficulty'], function (
                 }
                 source = ctx.createBufferSource(); source.buffer = this.noise;
             } else if (kind !== 'click' && buffer) {
-                rate = 2 ** ((pitch - root) / 12);
+                const rate = 2 ** ((pitch - root) / 12);
                 source = ctx.createBufferSource(); source.buffer = buffer; source.playbackRate.value = rate;
                 skip = Math.min(buffer.duration, offset * rate);
             } else {
@@ -91,22 +91,11 @@ define(['../../shared/js/piano', '../../shared/js/piano-difficulty'], function (
                 gain.gain.setValueAtTime(level[kind] * .33 * Math.exp(-offset), start);
                 gain.gain.setTargetAtTime(.0001, start + .012, kind === 'click' ? .016 : .8);
             }
-            // The recorded treble decays behind the accompaniment within a beat.
-            // Keep this envelope separate so key-up always damps immediately.
-            let sustain;
-            if (this.song?.sustainMelody && kind === 'lead' && buffer) {
-                sustain = ctx.createGain();
-                const target = root >= 72 ? 7 : 3;
-                const progress = Math.max(0, Math.min(1, (skip - .2) / .9));
-                sustain.gain.setValueAtTime(1 + (target - 1) * progress, start + Math.max(0, .2 - skip) / rate);
-                sustain.gain.linearRampToValueAtTime(target, start + Math.max(0, 1.1 - skip) / rate);
-                sustain.connect(gain);
-            }
-            source.connect(sustain || gain); gain.connect(this.bus);
+            source.connect(gain); gain.connect(this.bus);
             const voice = {source, gain, start};
             this.voices.add(voice);
             source.onended = () => {
-                source.disconnect(); sustain?.disconnect(); gain.disconnect(); this.voices.delete(voice);
+                source.disconnect(); gain.disconnect(); this.voices.delete(voice);
             };
             if (source.buffer) source.start(start, skip);
             else { source.start(start); source.stop(start + 8); }

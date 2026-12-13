@@ -426,7 +426,9 @@ function ({songs, pitchName, scoreBoard}, Performance, Difficulty, InfoManager, 
             this.inputs.delete(id); input.key.classList.remove('ng-down');
             this.performance?.lift(input.heldNote, this.piano.audio.elapsed);
             const otherOwnsPitch = [...this.inputs.values()].some(other => other.pitch === input.pitch);
-            if (!otherOwnsPitch || this.piano.ranked) this.piano.played('up', input.pitch, input.lane);
+            // Ranked scoring tracks each lane, but the local piano has one damper per pitch.
+            if (!otherOwnsPitch) this.piano.played('up', input.pitch, input.lane);
+            else if (this.piano.ranked) this.piano.command('lane-up', input.lane);
             if (input.lane === undefined) this.harmony();
             else this.columns[input.lane].classList.remove('ng-lit');
         }
