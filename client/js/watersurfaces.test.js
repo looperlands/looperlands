@@ -232,6 +232,43 @@ test('an untagged dock over ocean reflects while surf, level ground and isolated
     expect(reflection.sources.map(s=>s.area)).toEqual([{x:4,y:3,width:2,height:2}]);
 });
 
+test('a map-wide ocean starts drawing at the first visible wet pixel and stops on dry land', () => {
+    const draw = jest.fn();
+    class Ocean { draw = draw; }
+    class Path2D { rect() {} }
+    const self = {WaterSurfaces:Water, Ocean};
+    vm.runInNewContext(fs.readFileSync(require.resolve('./water-renderer-worker'),'utf8'),{self, Path2D});
+    const sea = {...ocean, rows: [[], [], [], [], [0, 7], [0, 7], [0, 7]]};
+    const painter = new self.WaterPainter({wet:[sea], dry:[], sources:[]});
+    const ctx = {canvas:{width:64,height:64}, save() {}, restore() {}, translate() {}, clip() {}, fillRect() {}};
+    const frame = cameraY => painter.ground(ctx, {cameraX:0, cameraY, healthTime:1000, entityData:[]}, {});
+    frame(0);
+    expect(draw).not.toHaveBeenCalled();
+    frame(1);
+    expect(draw).toHaveBeenCalledTimes(1);
+    frame(0);
+    expect(draw).toHaveBeenCalledTimes(1);
+});
+
+test('overlapping splash rings each sample the previous result and composite once', () => {
+    const self = {WaterSurfaces:Water};
+    const operations = [];
+    const world = {canvas:{}, drawImage(image, x, y) { operations.push(['ring', x, y]); }};
+    class Canvas {
+        getContext() {
+            return {clearRect() {}, fillRect() {}, drawImage(image, x, y) {
+                if (image === world.canvas) operations.push(['sample', x, y]);
+            }};
+        }
+    }
+    vm.runInNewContext(fs.readFileSync(require.resolve('./water-renderer-worker'),'utf8'),{self, OffscreenCanvas:Canvas});
+    const painter = new self.WaterPainter({wet:[],dry:[],sources:[]});
+    painter.mark('splash', 43, 30, 500);
+    painter.mark('splash', 52, 33, 600);
+    painter.ripples(world, {x:10, y:5, w:96, h:64}, pond, 1000);
+    expect(operations).toEqual([['sample',2,4], ['ring',12,9], ['sample',-7,1], ['ring',3,6]]);
+});
+
 test('offscreen scenery is not rasterized when an ocean spans the entire map', () => {
     const self = {WaterSurfaces:Water};
     vm.runInNewContext(fs.readFileSync(require.resolve('./water-renderer-worker'),'utf8'),{self});
