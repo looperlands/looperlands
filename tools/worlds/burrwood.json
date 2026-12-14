@@ -4888,6 +4888,18 @@
   ],
   "placedFx": [
     {
+      "id": "stump-square-campfire",
+      "name": "Stump Square campfire",
+      "effect": "fire/campfire",
+      "x": 77,
+      "y": 119,
+      "width": 1,
+      "height": 1,
+      "scale": 0.58,
+      "background": "transparent",
+      "hazard": null
+    },
+    {
       "id": "skipper0",
       "name": "Copper butterfly 1",
       "x": 79,

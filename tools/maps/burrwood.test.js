@@ -189,20 +189,36 @@ test('all seven piers have animated water up to the dry planks, without a perman
     expect(placedFx.map(effect => effect.id).filter(id => /^float\d+$/.test(id))).toEqual([]);
 });
 
-test('outdoor scenes follow Main at midnight, noon and twilight while indoor lighting stays fixed', () => {
+test('outdoor scenes follow the Main clock with slightly darker wooded nights', () => {
     const clock = require('../../client/js/worldtime-worker');
     const daylight = require('../worlds/main.json').atmosphere.find(scene => scene.cycle && scene.dayNight);
     const lightAt = (config, hour) => clock.atmosphereLight(config, clock.previewTime(null, 0, hour));
     for (const scene of client.scenes) {
         const config = atmosphere.find(entry => entry.sceneId === String(scene.id));
         if (scene.weatherExposure === 'outdoor') {
-            for (const hour of [0, 6, 12, 18]) {
-                expect(lightAt(config, hour)).toEqual(lightAt(daylight, hour));
+            expect(lightAt(config, 12)).toEqual(lightAt(daylight, 12));
+            for (const hour of [0, 6, 18, 22]) {
+                const actual = lightAt(config, hour);
+                const reference = lightAt(daylight, hour);
+                expect(actual).toMatchObject({daylight: reference.daylight, color: reference.color});
+                expect(actual.darkness).toBeGreaterThanOrEqual(reference.darkness - Number.EPSILON);
+                expect(actual.darkness - reference.darkness).toBeLessThan(0.05);
             }
         } else {
             expect(lightAt(config, 0)).toEqual(lightAt(config, 12));
         }
     }
+});
+
+test('Burrwood lights match the campfire placement and existing crystal crowns', () => {
+    const fire = placedFx.find(row => row.id === 'stump-square-campfire');
+    expect(fire).toMatchObject({effect: 'fire/campfire', hazard: null});
+    expect(client.collisions).not.toContain(tile(fire.x, fire.y));
+    expect(client.lights).toContainEqual(expect.objectContaining({
+        x: (fire.x + .5) * 16, y: (fire.y + .5) * 16, animation: 'fire',
+    }));
+    expect(client.lightTiles[2038].glow.glowColor).toEqual({r: 225, g: 150, b: 251});
+    expect(client.lightTiles[2041].glow.glowColor).toEqual({r: 104, g: 239, b: 205});
 });
 
 test('Burrwood scenes, locations and story cues use dedicated audio', () => {
