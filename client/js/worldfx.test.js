@@ -12,7 +12,7 @@ vm.runInNewContext(fs.readFileSync(require.resolve('./lunarmotion'), 'utf8'), {
 function setup() {
     let WorldFx;
     vm.runInNewContext(fs.readFileSync(require.resolve('./worldfx'), 'utf8'), {
-        define: (_, factory) => { WorldFx = factory(Config, lunarMotion, LivingWorldEffects); }, console,
+        define: (_, factory) => { WorldFx = factory(Config, lunarMotion, LivingWorldEffects, require('./grass-rustle')); }, console,
     });
     const settings = {getReducedMotion: () => false};
     const player = {id: 1, x: 160, y: 320}, item = {id: 2};

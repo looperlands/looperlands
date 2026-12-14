@@ -1,10 +1,11 @@
-define(['worldfxconfig', 'lunarmotion', 'living-world-effects'], function (Config, lunarMotion, LivingWorldEffects) {
+define(['worldfxconfig', 'lunarmotion', 'living-world-effects', 'grass-rustle'], function (Config, lunarMotion, LivingWorldEffects, GrassRustle) {
     const PARTICLE_LIMIT = 256;
     const trailColors = {"trail:golden-sparks": ["#ffe7af", "#f1cd85", "#b78b57"], "trail:blue-sparks": ["#c4efff", "#69c9ff", "#3986cf"], "trail:green-sparks": ["#d1ffd5", "#7fe89a", "#3aab70"], "trail:pink-sparks": ["#ffe0ef", "#ff9bcf", "#cd5b9b"], "trail:purple-sparks": ["#ecddff", "#c09aff", "#8658cd"]};
     class WorldFx {
         constructor(game, random = Math.random) {
             this.game = game;
             this.livingWorld = new LivingWorldEffects();
+            this.grassRustle = new GrassRustle.GrassRustle(game);
             this.random = random;
             this.flags = {...Config.defaults};
             this.sceneFlags = {};
@@ -38,6 +39,7 @@ define(['worldfxconfig', 'lunarmotion', 'living-world-effects'], function (Confi
             this.actor = null;
             this.mapId = this.game.mapId;
             this.sessionId = this.game.sessionId;
+            this.grassRustle.clear();
             this.game.renderer?.setExtensionData('world-fx', null);
             this.game.renderer?.setExtensionData('world-fx-ground', null);
             this.game.renderer?.setExtensionData('world-fx-lighting', null);
@@ -243,6 +245,7 @@ define(['worldfxconfig', 'lunarmotion', 'living-world-effects'], function (Confi
                 this.clear();
                 return;
             }
+            this.grassRustle.render(renderer, time, scene?.id);
             this.updateActors(time);
             const player = this.game.player;
             const elapsed = this.lastActor ? Math.max(1, time - this.lastActor.time) / 1000 : 1;

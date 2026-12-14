@@ -4,6 +4,7 @@ define(['jquery', 'area', 'mapassets', 'watersurfaces', 'waterreflections'], fun
         init: function (loadMultiTilesheets, game, mapId) {
             this.game = game;
             this.mapId = mapId;
+            this.tilesetId = MapAssets.tilesetId(mapId);
             this.shadowProfile = MapAssets.shadowProfile(mapId);
             this.data = [];
             this.isLoaded = false;
@@ -152,7 +153,7 @@ define(['jquery', 'area', 'mapassets', 'watersurfaces', 'waterreflections'], fun
             /**
              * This allows for shared tilesheets among maps.
              */
-            let tilesetId = MapAssets.tilesetId(this.mapId);
+            let tilesetId = this.tilesetId;
 
             if (!this.loadMultiTilesheets) {
                 this.tilesetCount = 1;
