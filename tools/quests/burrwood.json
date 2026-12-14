@@ -425,7 +425,7 @@
         {
           "id": "alder",
           "eventType": "PHOTO_TAKEN",
-          "target": "/img/map-fx/custom-92211be49fba29981854db8a2125fce4.png",
+          "target": "/img/map-fx/custom-dff92202237730f283567a1295b20c99.png",
           "label": "Snap an Alder duck family. Try the pond beside Iris, north of Oak Hall.",
           "photoName": "Alder duck family"
         },
@@ -453,7 +453,7 @@
         {
           "id": "teal",
           "eventType": "PHOTO_TAKEN",
-          "target": "/img/map-fx/custom-2e68a5eef3c107cccfe0c7d012702026.png",
+          "target": "/img/map-fx/custom-2da9f367475f6871d0f7d36be6db12d0.png",
           "label": "Photograph a copper teal. Try the pond southwest of the Dry Sock Inn. Wait on the bank or swim closer.",
           "photoName": "Copper teal"
         },
@@ -474,14 +474,14 @@
         {
           "id": "robin",
           "eventType": "PHOTO_TAKEN",
-          "target": "/img/map-fx/custom-b525b1a2c97a45dd89b0ced3109b9c57.png",
+          "target": "/img/map-fx/custom-bee67d6d195f5cc7fa39e0f59aa4cb89.png",
           "label": "Snap a rosebib robin. Look for its red breast in the grass northeast of the striped balloon.",
           "photoName": "Rosebib robin"
         },
         {
           "id": "hedgehog",
           "eventType": "PHOTO_TAKEN",
-          "target": "/img/map-fx/custom-4cafb2ac2948869eb3de155be743b1b7.png",
+          "target": "/img/map-fx/custom-908e0f45dc0b9cf950f0faa504f3a76f.png",
           "label": "Snap a chestnut hedgehog. Check the grass just east of the bridge south of Oak Hall.",
           "photoName": "Chestnut hedgehog"
         }

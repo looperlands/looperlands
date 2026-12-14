@@ -7487,7 +7487,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     }
 
                     if (!m.isHighTile(id) && !m.isAnimatedTile(id)) {
-                        self.visibleTerrainTiles.push({tileid: id, setW: tilesetwidth, gridW: m.width, cellid: index});
+                        const tile = {tileid: id, setW: tilesetwidth, gridW: m.width, cellid: index};
+                        const decoration = m.terrainDecorations?.[index];
+                        if (decoration?.base === id) tile.decoration = decoration;
+                        self.visibleTerrainTiles.push(tile);
                     } else if (m.isHighTile(id) && !m.isAnimatedTile(id)) {
                         self.visibleHighTiles.push({tileid: id, setW: tilesetwidth, gridW: m.width, cellid: index});
                     }
