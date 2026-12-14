@@ -19,6 +19,8 @@ Expand a group to find its tools. **Map & world** starts open; opening a tool fr
 
 ### Map & world
 
+- [Automatic terrain details](terrain-decorations.md) lets you assign transparent decorations to base tiles in Tiled.
+
 - **Map inspector:** place items, mobs and NPCs with sprite previews; explore searchable object layers and open their editors. See [Interactive map inspector](mapmaker-inspector.md).
 - **Doors & portals:** find entrances and edit access rules, opening hours and player messages. See [Doors & portals](mapmaker-doors.md).
 - **World connections:** explore map links and find broken destinations or missing return routes. See [World connections](mapmaker-connections.md).

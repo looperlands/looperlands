@@ -1,4 +1,15 @@
-define(['text!../img/common/height-proxies/catalog.json'], function (catalog) {
+define(['text!../img/common/height-proxies/catalog.json',
+    'text!../img/common/terrain-decorations.json'], function (catalog, terrain = '{}') {
+    const decorations = JSON.parse(terrain);
+
+    // Mix coordinates independently of traversal order, camera, clock and map width.
+    function roll(x, y, seed) {
+        let bits = Math.imul(x, 0x9e3779b1) ^ Math.imul(y, 0x85ebca77) ^ seed;
+        bits = Math.imul(bits ^ (bits >>> 16), 0x7feb352d);
+        bits = Math.imul(bits ^ (bits >>> 15), 0x846ca68b);
+        return ((bits ^ (bits >>> 16)) >>> 0) / 4294967296;
+    }
+
     const shadowProfiles = JSON.parse(catalog);
     const sharedTilesets = {oa: 'oa', oadungeon: 'oa', oaoverworld: 'oa'};
     const validMap = value => typeof value === 'string' && /^[a-zA-Z0-9_-]+$/.test(value);
@@ -40,6 +51,40 @@ define(['text!../img/common/height-proxies/catalog.json'], function (catalog) {
                 }
             });
             return [...cells.values()];
+        }
+
+        static terrainDecorations(mapId, map) {
+            const rules = map.terrainDecorations ?? decorations[this.tilesetId(mapId)];
+            if (!rules?.length) return;
+            const byBase = new Map();
+            for (const rule of rules) {
+                for (const base of new Set(rule.on)) {
+                    if (!byBase.has(base)) byBase.set(base, []);
+                    byBase.get(base).push(rule);
+                }
+            }
+            const result = {};
+            map.data.forEach((gid, index) => {
+                // Leave authored stacks (including paths over grass) and flipped GIDs alone.
+                if (!Number.isInteger(gid) || !byBase.has(gid - 1)) return;
+                const x = index % map.width, y = Math.floor(index / map.width);
+                let pick = roll(x, y, 1);
+                for (const rule of byBase.get(gid - 1)) {
+                    if (rule.area) {
+                        const [left, top, width, height] = rule.area;
+                        if (x < left || y < top || x >= left + width || y >= top + height) continue;
+                    }
+                    pick -= rule.chance;
+                    if (pick >= 0) continue;
+                    result[index] = {
+                        base: gid - 1, tile: rule.tile,
+                        turns: rule.rotate === true ? Math.floor(roll(x, y, 2) * 4) : 0,
+                        mirror: rule.mirror === true && roll(x, y, 3) < 0.5
+                    };
+                    break;
+                }
+            });
+            return result;
         }
 
         static shadowProfile(mapId) {
