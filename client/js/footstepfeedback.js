@@ -1,5 +1,21 @@
 define(function () {
     const printLifetime = 4500;
+    const sandPause = 1200;
+    const sandFanLifetime = 420;
+    // GIDs are specific to their atlas; these are dry, fully sandy Main tiles.
+    const mainSand = new Set([15, 16, 35, 36, 299, 300, 319, 320, 339, 340,
+        355, 356, 359, 360, 379, 380, 400, 871, 872, 891, 892]);
+
+    function isDrySand(game, x, y) {
+        const {map, mapId} = game;
+        if (mapId !== 'main' || !map?.data) return false;
+        const col = Math.floor(x / 16), row = Math.floor(y / 16);
+        if (col < 0 || row < 0 || col >= map.width || row >= map.height) return false;
+        const cell = map.data[row * map.width + col];
+        const gid = Array.isArray(cell) ? cell.at(-1) : cell;
+        return mainSand.has(gid & 0x0fffffff) && !map.waterSurfaces?.sample(x, y) &&
+            !game.isSnowCovered?.(col, row);
+    }
     // Bound the frame sent to the worker even in a crowded scene.
     const maxSteps = 96;
 
@@ -33,10 +49,11 @@ define(function () {
                 this.strides.set(actor, {x: actor.x, y: actor.y, time, distance: 0, lastStep: 0, side: 1});
                 return;
             }
+            const motion = this.game.worldFx?.motion?.get(actor);
+            if (actor === this.game.player) this.observeSand(actor, stride, time, marks, motion, dx, dy, delta);
             stride.x = actor.x;
             stride.y = actor.y;
             stride.time = time;
-            const motion = this.game.worldFx?.motion?.get(actor);
             stride.distance = !motion && actor.isMoving() ? stride.distance + delta : 0;
             if ((!motion?.landed && stride.distance < 12) || time - stride.lastStep < 90) return;
             stride.distance %= 12;
@@ -60,6 +77,24 @@ define(function () {
                 this.steps.push({startedAt: time, lifetime: surface === 'sand' ? 650 : 380, mark: {x, y, surface}});
             }
         }
+        observeSand(actor, stride, now, marks, motion, dx, dy, delta) {
+            if (!marks || motion || actor.surfPose || actor.isFishing || actor.isAttacking?.() ||
+                actor.isVisible?.() === false || this.game.arcadeSession || this.game.scriptedSequence?.cameraActive) {
+                stride.sandRest = undefined;
+                return;
+            }
+            if (!delta) {
+                if (!actor.isMoving()) stride.sandRest ??= now;
+                return;
+            }
+            const rested = stride.sandRest !== undefined && now - stride.sandRest >= sandPause;
+            stride.sandRest = undefined;
+            if (!rested || !actor.isMoving()) return;
+            const x = stride.x + 8, y = stride.y + 15;
+            if (!isDrySand(this.game, x, y)) return;
+            this.steps.push({startedAt: now, lifetime: sandFanLifetime, sceneId: actor.getScene()?.id,
+                mark: {x, y, dx: dx / delta, dy: dy / delta, surface: 'sand-fan'}});
+        }
         getFrame(time) {
             if (this.mapId !== this.game.mapId || this.sessionId !== this.game.sessionId) this.clear();
             const player = this.game.player;
@@ -77,7 +112,8 @@ define(function () {
             }
             this.movedPlayers.clear();
             this.steps = this.steps.filter(step => time - step.startedAt < step.lifetime &&
-                (step.mark.surface !== 'snow' || step.sceneId === this.game.snowCover?.sceneId));
+                (step.mark.surface !== 'snow' || step.sceneId === this.game.snowCover?.sceneId) &&
+                (step.mark.surface !== 'sand-fan' || step.sceneId === player.getScene()?.id));
             if (this.steps.length > maxSteps) this.steps.splice(0, this.steps.length - maxSteps);
             return this.steps.map(({startedAt, lifetime, mark}) =>
                 Object.assign({progress: Math.max(0, (time - startedAt) / lifetime)}, mark));

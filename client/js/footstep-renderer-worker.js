@@ -29,10 +29,33 @@
         }
     }
 
+    // Short, low arcs in the direction of the first footfall; no sprite or particles per step.
+    const sandGrains = [[3, -2, 1, '#aa8c61'], [4, 1, 2, '#fff0bd'], [7, -3, 3, '#d6bc8b'],
+        [9, 0, 4, '#f4dea9'], [7, 3, 2, '#d6bc8b'], [3, 3, 1, '#aa8c61']];
+    function sandFan(ctx, step, view) {
+        if (view.reducedMotion) return;
+        const {x, y, dx, dy, progress} = step;
+        const sweep = 1 - (1 - progress) ** 2;
+        ctx.globalAlpha = .8 * (1 - progress ** 2);
+        for (const [forward, side, height, color] of sandGrains) {
+            const distance = 1 + forward * sweep;
+            const spread = side * sweep;
+            const lift = 4 * height * progress * (1 - progress);
+            const px = Math.round(x + dx * distance - dy * spread - view.cameraX);
+            const py = Math.round(y + dy * distance + dx * spread - lift - view.cameraY);
+            ctx.fillStyle = color;
+            ctx.fillRect(px * view.scale, py * view.scale, view.scale, view.scale);
+        }
+    }
+
     return {layer: 'ground', draw(context, steps, view) {
         for (const step of steps) {
             if (step.surface === 'snow') {
                 snowPrint(context, step, view);
+                continue;
+            }
+            if (step.surface === 'sand-fan') {
+                sandFan(context, step, view);
                 continue;
             }
             const sand = step.surface === 'sand';

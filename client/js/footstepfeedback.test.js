@@ -146,3 +146,74 @@ test('nearby visible players leave independent silent prints, with no trail acro
     expect(feedback.getFrame(1400)).toEqual([]);
     expect(game.audioManager.playFootstep).not.toHaveBeenCalled();
 });
+
+function standOnSand({mapId = 'main', col = 65, row = 294, gid = 299} = {}) {
+    const state = setup();
+    const {game, feedback} = state;
+    const player = game.player;
+    game.mapId = mapId;
+    game.map = {width: 172, height: 500, data: []};
+    game.map.data[row * 172 + col] = gid;
+    player.x = col * 16;
+    player.y = row * 16;
+    let moving = false;
+    player.isMoving = () => moving;
+    for (let time = 0; time <= 1400; time += 100) feedback.getFrame(time);
+    return {...state, player, step(time, dx = 2, dy = 0) {
+        moving = true;
+        player.x += dx;
+        player.y += dy;
+        return feedback.getFrame(time).filter(mark => mark.surface === 'sand-fan');
+    }};
+}
+
+test.each([[65, 294, 299], [37, 69, 15], [34, 446, 299]])(
+    'the first step after resting on real Main sand at %s,%s sends one forward fan',
+    (col, row, gid) => {
+        const {step, feedback} = standOnSand({col, row, gid});
+        expect(step(1500, 0, -2)).toMatchObject([
+            {x: col * 16 + 8, y: row * 16 + 15, dx: 0, dy: -1, progress: 0},
+        ]);
+        expect(step(1600, 0, -2)).toHaveLength(1);
+        expect(feedback.getFrame(1990).filter(mark => mark.surface === 'sand-fan')).toHaveLength(0);
+    },
+);
+
+test('the first step accepts flipped sand on top, not grass over sand or another atlas', () => {
+    expect(standOnSand({gid: [155, (299 | 0x80000000) >>> 0]}).step(1500)).toHaveLength(1);
+    expect(standOnSand({gid: [299, 155]}).step(1500)).toEqual([]);
+    expect(standOnSand({mapId: 'oa'}).step(1500)).toEqual([]);
+});
+
+test.each(['water', 'snow', 'teleport', 'tab gap', 'reduced motion', 'minigame', 'scene change'])(
+    '%s does not produce a misplaced sand fan', (reason) => {
+        const {game, player, step, settings, feedback} = standOnSand();
+        if (reason === 'water') game.map.waterSurfaces = {sample: () => ({depth: 1})};
+        if (reason === 'snow') game.isSnowCovered = () => true;
+        if (reason === 'reduced motion') settings.getReducedMotion = () => true;
+        if (reason === 'minigame') game.arcadeSession = {};
+        if (reason === 'scene change') {
+            player.getScene = () => ({id: 627});
+            expect(step(1500)).toHaveLength(1);
+            player.getScene = () => ({id: 633});
+            expect(feedback.getFrame(1510).filter(mark => mark.surface === 'sand-fan')).toEqual([]);
+            return;
+        }
+        expect(step(reason === 'tab gap' ? 60000 : 1500, reason === 'teleport' ? 32 : 2)).toEqual([]);
+    },
+);
+
+test('sand grains are pixel-sized, move forward in camera space, and respect reduced motion', () => {
+    const ctx = {fillRect: jest.fn()};
+    const view = {cameraX: 16, cameraY: 32, scale: 2};
+    const mark = {surface: 'sand-fan', x: 40, y: 62, dx: 1, dy: 0, progress: .5};
+    extension.draw(ctx, [mark], view);
+    expect(ctx.fillRect).toHaveBeenCalledTimes(6);
+    for (const [x, , w, h] of ctx.fillRect.mock.calls) {
+        expect(x).toBeGreaterThan(48);
+        expect([w, h]).toEqual([2, 2]);
+    }
+    ctx.fillRect.mockClear();
+    extension.draw(ctx, [mark], {...view, reducedMotion: true});
+    expect(ctx.fillRect).not.toHaveBeenCalled();
+});
