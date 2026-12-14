@@ -30,8 +30,8 @@
     }
 
     // Short, low arcs in the direction of the first footfall; no sprite or particles per step.
-    const sandGrains = [[3, -2, 1, '#aa8c61'], [4, 1, 2, '#fff0bd'], [7, -3, 3, '#d6bc8b'],
-        [9, 0, 4, '#f4dea9'], [7, 3, 2, '#d6bc8b'], [3, 3, 1, '#aa8c61']];
+    const sandGrains = [[6, -6, 1, '#aa8c61'], [9, 4, 2, '#fff0bd'], [13, -7, 3, '#c6a575'],
+        [17, 0, 4, '#f4dea9'], [13, 7, 2, '#c6a575'], [6, 7, 1, '#aa8c61']];
     function sandFan(ctx, step, view) {
         if (view.reducedMotion) return;
         const {x, y, dx, dy, progress} = step;
