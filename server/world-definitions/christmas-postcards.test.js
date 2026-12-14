@@ -7,7 +7,7 @@ const {maps} = require('../config.json');
 
 const root = path.resolve(__dirname, '../..');
 
-test('every map receives the Christmas camera while M88N and Looporia stay dry', () => {
+test('every map receives the Christmas camera while Looporia stays dry', () => {
     const registry = require('./index').register(new WorldDefinitions(), {root, authored: false});
     jest.useFakeTimers();
     try {
@@ -20,8 +20,8 @@ test('every map receives the Christmas camera while M88N and Looporia stay dry',
             expect(render([2026, 12, 14, 23, 59, 59])).toBeUndefined();
             const start = render([2026, 12, 15, 0, 0, 0]);
             expect(start.christmasPostcards).toBe(true);
-            if (['m88n', 'm88n2', 'oa', 'oaoverworld', 'oadungeon', 'oacity', 'oainteriors', 'oatenkai'].includes(mapId)) expect(start).not.toHaveProperty('christmasWeather');
-            else expect(start.christmasWeather).toMatchObject({type: 'snow'});
+            if (['oa', 'oaoverworld', 'oadungeon', 'oacity', 'oainteriors', 'oatenkai'].includes(mapId)) expect(start).not.toHaveProperty('christmasWeather');
+            else expect(start.christmasWeather).toMatchObject({mapId, type: 'snow'});
             expect(render([2026, 12, 31, 23, 59, 59])).toMatchObject({christmasPostcards: true});
             expect(render([2027, 1, 1, 0, 0, 0])).toBeUndefined();
         }
@@ -51,4 +51,17 @@ test('the holiday preview is per player and preserves outdoor and sheltered scen
     } finally {
         jest.useRealTimers();
     }
+});
+
+test.each([
+    ['m88n', '2020', '1892'],
+    ['m88n2', '2065', '1970']
+])('%s opts Paradise Point in and keeps the underwater cave sheltered', (mapId, outdoor, indoor) => {
+    const scene = createChristmasPostcardScene(root, mapId);
+    const packet = scene.packet({holidayPreview: {date: Date.UTC(2026, 11, 24)}});
+    expect(packet.christmasWeather).toMatchObject({
+        mapId, type: 'snow',
+        outdoorSceneIds: expect.arrayContaining([outdoor]),
+        indoorSceneIds: expect.arrayContaining([indoor])
+    });
 });

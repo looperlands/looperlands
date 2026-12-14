@@ -11,8 +11,12 @@
     const fairWeather = ['clear', 'sunrays', 'cloudy'];
     const dryWeather = [...fairWeather, 'fog'];
     const looporia = new Set(['oa', 'oaoverworld', 'oadungeon', 'oacity', 'oainteriors', 'oatenkai']);
+    const fairWeatherMaps = new Set(['m88n', 'm88n2']);
+    function allowsChristmasSnow(mapId) {
+        return fairWeatherMaps.has(mapId) || typesForMap(mapId).includes('snow');
+    }
     function typesForMap(mapId) {
-        if (mapId === 'm88n' || mapId === 'm88n2') return fairWeather;
+        if (fairWeatherMaps.has(mapId)) return fairWeather;
         return looporia.has(mapId) ? dryWeather : types;
     }
     // Older scene exports can bypass authoring validation. Preserve the clock
@@ -117,5 +121,5 @@
             ((!scene.weatherExposure || scene.weatherExposure === 'auto') && scene.dn_cycle == null &&
                 config.outdoorSceneIds?.includes(String(scene.id)))));
     }
-    return {assets, types, typesForMap, forecastForMap, planes, dayNight, weather, parallax, defaults, outdoors, seasonalWeather, validImage};
+    return {assets, types, typesForMap, allowsChristmasSnow, forecastForMap, planes, dayNight, weather, parallax, defaults, outdoors, seasonalWeather, validImage};
 });

@@ -2238,9 +2238,12 @@ function resolveWeatherScene(scene, {mapId, previewWeather: preset, christmasWea
     const environment = self.SceneEnvironment;
     const allowed = environment.typesForMap(mapId);
     // Forecasts and preview controls can outlive a map transition.
-    const christmas = christmasWeather && allowed.includes(christmasWeather.type)
+    const christmasSnowAllowed = christmasWeather?.type === 'snow' &&
+        christmasWeather.mapId === mapId && environment.allowsChristmasSnow(mapId);
+    const christmas = christmasWeather && (christmasSnowAllowed ||
+        (christmasWeather.mapId == null && allowed.includes(christmasWeather.type)))
         ? christmasWeatherScene(scene, christmasWeather, player) : undefined;
-    if (christmas) scene = christmas;
+    if (christmas) scene = {...christmas, christmasSnow: christmasSnowAllowed};
     if (!boundedScene(scene)) return scene;
     const override = !christmas && seasonal?.length ? environment.seasonalWeather(scene, seasonal, mapId) : undefined;
     const preview = allowed.includes(preset) && (override || environment.outdoors(scene));
@@ -2254,6 +2257,7 @@ function sceneForecast(scene, mapId) {
     const config = scene?.weather !== undefined ? scene.weather : scene?.authoringAtmosphere?.weather;
     if (!config) return null;
     if (!self.SceneEnvironment) importScripts('sceneenvironment.js');
+    if (scene.christmasSnow && config.type === 'snow' && self.SceneEnvironment.allowsChristmasSnow(mapId)) return config;
     return self.SceneEnvironment.forecastForMap(config, mapId);
 }
 
