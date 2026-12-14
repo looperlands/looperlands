@@ -255,7 +255,7 @@
         return field;
     }
 
-    const textureSize = 384;
+    const textureSize = 384, snowAlpha = 212;
     let snowLayer, drifts;
     function settledSnow(ctx, view, depth) {
         const {walkable, background, groundAt} = view.sources;
@@ -295,7 +295,7 @@
                     image.data[p] = 160 + frost * (58 + grain * 35);
                     image.data[p + 1] = 200 + frost * (35 + grain * 20);
                     image.data[p + 2] = 224 + frost * 31;
-                    image.data[p + 3] = 212 * frost;
+                    image.data[p + 3] = snowAlpha * frost;
                 }
                 // A dusting is still walkable. Glide only on mostly covered ground.
                 if (canWalk && coveredSamples >= 128) covered.add(cell);
@@ -304,6 +304,12 @@
             Object.assign(snowLayer, {walkable, groundAt, level, left, top, area, covered});
         }
         view.groundWeather.covered = snowLayer.covered;
+        // The footstep pass needs the exact drift edge, finer than the sliding grid.
+        view.groundWeather.snowAt = (x, y) => {
+            const u = x - left * 16, v = y - top * 16;
+            if (u < 0 || v < 0 || u >= width * 16 || v >= height * 16) return 0;
+            return image.data[(v * width * 16 + u) * 4 + 3] / snowAlpha;
+        };
         ctx.drawImage(canvas, left * 16, top * 16, width * 16, height * 16);
     }
 
@@ -359,6 +365,7 @@
             cottage.y + cottage.ry >= view.cameraY && cottage.y - cottage.ry < view.cameraY + view.viewportHeight;
         const steps = [];
         if (!view.reducedMotion && view.footsteps) for (const step of view.footsteps) {
+            if (step.surface === 'snow') continue;
             const pool = wetStep(pools, step);
             if (pool) steps.push({pool, step});
         }

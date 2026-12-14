@@ -3,6 +3,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
     var App = Class.extend({
         init: function () {
             this.growth = GrowthAnalytics;
+            this.takenDialogueChoices = new Set();
 
             const urlParams = new URLSearchParams(window.location.search);
             const sessionId = urlParams.get('sessionId');
@@ -490,21 +491,34 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             newQuestPopup.removeClass("hidden");
         },
 
+        dialogueChoiceKey(npcId, dialogue, option) {
+            return JSON.stringify([this.game.mapId, npcId, dialogue.text, option.goto, option.text]);
+        },
+
         showChoicesPopup(npcId, dialogue) {
             const npc = this.game.getEntityById?.(npcId);
-            this.showDialoguePopup(dialogue, {npc, onChoice: option => {
-                this.game.makeChoice(npcId, option.goto);
-                setTimeout(this.initResourcesDisplay.bind(this), 1000);
-                setTimeout(this.initResourcesDisplay.bind(this), 10000);
-            }});
+            const keys = new Map();
+            if (dialogue.options.length > 1) {
+                for (const option of dialogue.options) keys.set(option, this.dialogueChoiceKey(npcId, dialogue, option));
+            }
+            this.showDialoguePopup(dialogue, {
+                npc,
+                isTaken: option => this.takenDialogueChoices.has(keys.get(option)),
+                onChoice: option => {
+                    this.game.makeChoice(npcId, option.goto, () => {
+                        if (keys.has(option)) this.takenDialogueChoices.add(keys.get(option));
+                    });
+                    setTimeout(this.initResourcesDisplay.bind(this), 1000);
+                    setTimeout(this.initResourcesDisplay.bind(this), 10000);
+                }
+            });
         },
 
         showReadingPopup(title, text) {
             this.showDialoguePopup({text, options: [{text: 'Close'}]}, {readingTitle: title});
         },
 
-        showDialoguePopup(dialogue, {npc, onChoice, readingTitle}) {
-            let self = this;
+        showDialoguePopup(dialogue, {npc, onChoice, readingTitle, isTaken}) {
             let playerChoicePopup = $('#dialogue-popup');
             this.dialogueText?.cancel();
             if (!playerChoicePopup.hasClass('active')) {
@@ -581,6 +595,9 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
 
                 let choice = $('<button type="button" class="choice" disabled></button>').html(option.text);
                 DialogueText.presentInstant(choice[0]);
+                if (isTaken?.(option)) {
+                    choice.prepend('<span class="choice-taken" role="img" aria-label="Previously chosen" title="Previously chosen"></span>');
+                }
                 choice.click((e) => {
                     this.closeChoicesPopup();
                     onChoice?.(option);

@@ -280,7 +280,8 @@ test('weighted forecasts use relative durations, independent of sample order and
         {type: 'rain', intensity: 1, duration: 30}, {type: 'clear', intensity: 0, duration: 90}
     ]});
     const epoch = 1794960000000;
-    const at = i => Weather.sample(forecast, epoch + 60000 * i + 10000);
+    const period = 5 * 60 * 1000;
+    const at = i => Weather.sample(forecast, epoch + period * i + 10000);
     const first = at(0);
     let rain = 0;
     for (let i = 0; i < 5000; i++) if (at(i).rain) rain++;
@@ -289,7 +290,10 @@ test('weighted forecasts use relative durations, independent of sample order and
     expect(at(0)).toEqual(first);
     expect(E.forecastForMap(forecast, 'oa').sequence.every(p => p.type === 'clear')).toBe(true);
     for (let i = 0; i < 30; i++) {
-        const boundary = epoch + i * 60000;
+        const boundary = epoch + i * period;
+        for (let minute = 1; minute < 5; minute++) {
+            expect(Weather.sample(forecast, boundary + minute * 60000 + 10000).clearSky).toBe(at(i).clearSky);
+        }
         expect(Weather.sample(forecast, boundary - 1).rain).toBeCloseTo(Weather.sample(forecast, boundary).rain, 3);
     }
 });

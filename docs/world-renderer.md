@@ -69,6 +69,7 @@ The scene picker, individual switches, time and weather overrides and FPS counte
 - In the [night storm](http://127.0.0.1:8141/parallax/play/glow?weather=storm), interact with the page to unlock audio. Listen for a rumble after each flash and walk west through the window reflections.
 - Enter [snowy Town](http://127.0.0.1:8141/parallax/play/town?weather=snow) or [the Forest in a blizzard](http://127.0.0.1:8141/parallax/play/forest?weather=blizzard). Snow is already settled when entering a snowy preset. Compare roof slopes, treetops and the event board's cap. To see it build from scratch, start with [clear weather](http://127.0.0.1:8141/parallax/play/town?weather=clear), select **Blizzard** and wait about 25 seconds.
 - Hold a direction across snow, then release to glide one more tile. Taps and click destinations stay precise. The glide needs snow on both tiles and stops at obstacles, doors or water.
+- Walk across [Cob’s Farm City](http://127.0.0.1:8141/parallax/play/cobsfarmcity?time=12:00&shadowProxies=0&weather=snow) and turn a corner. Your footprints alternate left and right, stay on the snow as the camera moves and fade over 4.5 seconds. Watch a nearby player walk past to see their trail. Reduced motion hides both trails.
 - Switch to **Clear** to see a full snow layer melt over about 150 seconds. Rain washes it away faster. Full pools dry in about 55 seconds.
 - Compare [the beach](http://127.0.0.1:8141/parallax/play/crystal-beach?explore=1&weather=storm) with [the blacksmith](http://127.0.0.1:8141/parallax/play/blacksmith?weather=storm). Pools should stay on land and indoor scenes should stay dry and quiet.
 
@@ -77,6 +78,8 @@ These playtest captures compare the same locations. Town shows the start of rain
 ![Puddles forming on the path and grass around the Town market](images/weather-town-puddles.png)
 
 ![Snow along the rock walls and cave entrance in Lavaland at (69, 44)](images/weather-snow-edges.png)
+
+![A snowman leaves alternating footprints in the snow outside the town hall in Cob’s Farm City](images/weather-snow-footprints.png)
 
 ![Four gameplay views showing shafts of light in the forest, the beach surf, lava currents and the town at night](living-world.webp)
 

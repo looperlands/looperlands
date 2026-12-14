@@ -8326,6 +8326,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                                         });
 
                                         entity.onHasMoved(function (entity) {
+                                            if (entity instanceof Player) self.footstepFeedback?.onRemoteMove(entity);
                                             self.assignBubbleTo(entity); // Make chat bubbles follow moving entities
                                         });
 
@@ -10989,7 +10990,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.player_choice_callback = callback;
             },
 
-            makeChoice: function (npcId, choice) {
+            makeChoice: function (npcId, choice, onAccepted) {
                 const self = this, player = this.player, map = this.map, sessionId = this.sessionId;
                 let npc = self.getEntityById(npcId);
                 if (!npc) return;
@@ -11000,6 +11001,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 let url = '/session/' + self.sessionId + '/npc/' + npc.kind + '/dialogue/' + choice + '?entityId=' + npc.id;
                 axios.get(url).then(function (response) {
                     if (!isCurrent()) return;
+                    onAccepted?.();
                     setTimeout(() => {
                         if (!isCurrent()) return;
                         self.makeNpcTalk(npc);
@@ -11427,6 +11429,12 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 });
             },
 
+            isFishingAtMainCoast: function () {
+                const cast = this.fishingRequest || this.floats[this.player.id];
+                return this.map.mapId === 'main' && !!cast
+                    && this.map.getBaseLakeName(cast.gridX, cast.gridY) === 'mainCoast';
+            },
+
             mainFishingSpot: function () {
                 if (this.map.mapId !== 'main' || this.mapTransition?.active) return;
                 const {gridX, gridY} = this.player;
@@ -11515,7 +11523,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     this.removeFloat(player.id);
                     clearTimeout(this.fishingBarTimeout);
                     this.app.hideFishing();
-                    const request = this.fishingRequest = {};
+                    const request = this.fishingRequest = {gridX: gX, gridY: gY};
                     self.player.isFishing = true;
 
                     let url = '/session/' + self.sessionId + '/requestFish/' + self.map.getLakeName(gX, gY) + '/' + gX + '/' + gY;

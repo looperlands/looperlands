@@ -191,3 +191,12 @@
     .dialogue-instant .dialogue-wave .dialogue-glyph.revealed,
     .dialogue-ready-indicator { animation: none; transform: none; }
 }
+
+#dialogue-popup .choice-taken {
+    display: inline-block;
+    width: 20px;
+    height: 18px;
+    margin-right: 6px;
+    vertical-align: middle;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23142529' d='M7 0h3v4H9v1H8v1H7v1H6v1H5v1H2V8H1V7H0V3h3v1h1V3h1V2h1V1h1z'/%3E%3Cpath fill='%23339b70' d='M7 1h2v2H8v1H7v1H6v1H5v1H4v1H3V7H2V6H1V4h1v1h1v1h1V5h1V4h1V3h1z'/%3E%3Cpath fill='%239aff9b' d='M7 1h2v1H8v1H7v1H6v1H5v1H4v1H3V6H2V5H1V4h2v1h1V4h1V3h1V2h1z'/%3E%3C/svg%3E") center / contain no-repeat;
+}

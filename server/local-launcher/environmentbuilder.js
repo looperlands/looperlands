@@ -152,7 +152,7 @@
                 field(row, 'Weather effect', value, 'type', {choices: choices(types)});
                 field(row, 'Weather intensity', value, 'intensity', {type: 'number', min: 0, max: 1, step: 'any'});
             } else {
-                field(row, 'Transition seconds', value, 'transition', {type: 'number', min: 1, max: 30, hint: weighted ? 'A new effect is drawn every 60 seconds.' : 'At most half the duration of the shortest phase.'});
+                field(row, 'Transition seconds', value, 'transition', {type: 'number', min: 1, max: 30, hint: weighted ? 'A new effect is drawn every five minutes.' : 'At most half the duration of the shortest phase.'});
                 value.sequence.forEach((phase, index) => {
                     const block = section(weather, 'Weather phase ' + (index + 1)), row = grid(block);
                     field(row, 'Phase effect', phase, 'type', {choices: choices(types)});
