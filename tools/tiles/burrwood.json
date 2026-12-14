@@ -508,6 +508,540 @@
           "triggerMode": "deactivate"
         }
       ]
+    },
+    "burrDepths": {
+      "type": "sequence",
+      "name": "The copper lift",
+      "interaction": {
+        "template": "blank",
+        "readable": true
+      },
+      "scope": "player",
+      "repeat": "once",
+      "cooldownSeconds": 60,
+      "initialTile": 2535,
+      "completedName": "Read",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Check the lift",
+          "duration": 0.25,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 2536,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "Optional hunts below. Copperroot 12–20, Glowcap Basin 21–30, Quartz Choir 31–40 and the Last Kiln 41–50. The lift brings you back here.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "burrCopper": {
+      "type": "sequence",
+      "name": "A miner’s map",
+      "interaction": {
+        "template": "blank",
+        "readable": true
+      },
+      "scope": "player",
+      "repeat": "once",
+      "cooldownSeconds": 60,
+      "initialTile": 2535,
+      "completedName": "Read",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Read the map",
+          "duration": 0.25,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 2536,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "Head east for the first two caverns, south at the far end, then west to the Kiln King. Clear levels 18–20 in the southern loop before they return for Lantern Honey.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "burrBasin": {
+      "type": "sequence",
+      "name": "The glowcap beds",
+      "interaction": {
+        "template": "blank",
+        "readable": true
+      },
+      "scope": "player",
+      "repeat": "once",
+      "cooldownSeconds": 60,
+      "initialTile": 2535,
+      "completedName": "Read",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Read the tag",
+          "duration": 0.25,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 2536,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "Levels 21–30. Follow the green caps east. Clear the three packs in the northeast for Pepperseed Mix. The south passage descends to Quartz Choir.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "burrChoir": {
+      "type": "sequence",
+      "name": "The singing stones",
+      "interaction": {
+        "template": "blank",
+        "readable": true
+      },
+      "scope": "player",
+      "repeat": "once",
+      "cooldownSeconds": 60,
+      "initialTile": 2535,
+      "completedName": "Read",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Read the slate",
+          "duration": 0.25,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 2536,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "Levels 31–40. Head west. The southwest chamber holds three packs and a cache of Amberbark Resin. Clear them together to claim it.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "burrKiln": {
+      "type": "sequence",
+      "name": "The last shift",
+      "interaction": {
+        "template": "blank",
+        "readable": true
+      },
+      "scope": "player",
+      "repeat": "once",
+      "cooldownSeconds": 60,
+      "initialTile": 2535,
+      "completedName": "Read",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Read the tally",
+          "duration": 0.25,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 2536,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "Levels 41–50. Bring a party west to the last furnace. Clear the wings, sentries and Kiln King before they return. The shared chest holds Kilnheart Tea.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "lookCameraBarrel": {
+      "type": "inspect",
+      "name": "Iris’s first darkroom",
+      "prompt": "Inspect the barrel",
+      "message": "Someone has nailed a little curtain over the bung. Inside, a note in Iris’s hand reads, “Developed my first picture in here. A splendid view of the inside of a barrel.”\n\nA little map shows her new studio on the north bank of the pond behind Oak Hall."
+    },
+    "lookPostCart": {
+      "type": "inspect",
+      "name": "The parcel cart",
+      "prompt": "Check the cart",
+      "message": "One wheel is a slice of oak, the other three are iron. The oak wheel goes clop once a turn. In the first winter of fog, children followed that sound all the way home from school."
+    },
+    "lookOldSeat": {
+      "type": "inspect",
+      "name": "The waiting seat",
+      "prompt": "Inspect the log",
+      "message": "Six names are scratched here, each a little higher than the last. Underneath, in very small letters, “Mum came back on the seventh boat. We forgot to carve that one.”"
+    },
+    "lookSignpost": {
+      "type": "inspect",
+      "name": "The flood mark",
+      "prompt": "Read the post",
+      "message": "Below the arrows, a blue line circles the post at knee height. The old road to the mill is under the creek now. That’s why the fish still get mail.\n\nA fresh card reads, “Photographers wanted. Look for my yellow beret on the far bank of the pond behind Oak Hall. — Iris”"
+    },
+    "lookBreadCart": {
+      "type": "inspect",
+      "name": "An extra heel",
+      "prompt": "Check the loaves",
+      "message": "Every loaf has a little knob on the end. During the long thaw the baker put it there so a courier could break off a bite without shorting the customer. The couriers call it postage."
+    },
+    "lookFerryLog": {
+      "type": "inspect",
+      "name": "The ferry register",
+      "prompt": "Inspect the log",
+      "message": "A row of small muddy footprints crosses the open ledger. Under ‘Fare paid’ the ferryman has written, “One feather. Two children travelling free.”"
+    },
+    "lookOldWheel": {
+      "type": "inspect",
+      "name": "Pike’s apprentice marks",
+      "prompt": "Inspect the wheel",
+      "message": "The first four spokes have careful measurements in pencil. On the fifth, a child has written, “If I make it turn the other way, will the rain go back up?” The P has a long, curly tail."
+    },
+    "lookBerryBarrel": {
+      "type": "inspect",
+      "name": "The berry alarm",
+      "prompt": "Tap the barrel",
+      "message": "The barrel rings like a bell. Every picking season, one child sits inside with a spoon and keeps watch for crust thieves. The inside is stained purple as far as a tongue can reach."
+    },
+    "lookNorthApples": {
+      "type": "inspect",
+      "name": "Heron apples",
+      "prompt": "Inspect the wagon",
+      "message": "The apples are wrapped in old maps. One shows a line of stepping stones across the brook. The last stone has a little beak. Someone tried to cross at low tide and drew a heron by mistake."
+    },
+    "lookInnBox": {
+      "type": "inspect",
+      "name": "The warm post",
+      "prompt": "Peek into the box",
+      "message": "The innkeeper lines the bottom with wool. Couriers stop here on wet mornings and swap a cold pair of socks for a warm one. A sign asks guests to leave the moths outside."
+    },
+    "lookLowWell": {
+      "type": "inspect",
+      "name": "The long echo",
+      "prompt": "Listen at the well",
+      "message": "You hear a spoon fall, then a small voice says, “Found it.” A brass plaque asks visitors to mind their pockets. The tea room in the warrens is directly below."
+    },
+    "lookKites": {
+      "type": "inspect",
+      "name": "Letters in the wind",
+      "prompt": "Inspect the kites",
+      "message": "The smallest kite is stitched from envelopes, all addressed to the same house. In the high winds the postmaster would fly it above the fog so a lost courier could find her way back."
+    },
+    "lookSkyLens": {
+      "type": "inspect",
+      "name": "The upside-down oak",
+      "prompt": "Look through the lens",
+      "message": "Through the brass tube, Oak Hall hangs upside down over the clouds. A pencilled warning reads, “The first person to spot the river running uphill must check the lens before ringing the bell.”"
+    },
+    "lookChute": {
+      "type": "inspect",
+      "name": "Three knocks",
+      "prompt": "Listen to the chute",
+      "message": "Tap. Tap. Tap. The brass answers from far below. Before the speaking tubes, three knocks meant ‘send the post’. Four meant ‘please stop sending the post’."
+    },
+    "lookOwlNest": {
+      "type": "inspect",
+      "name": "The night shift",
+      "prompt": "Inspect the basket",
+      "message": "Two little perches, two folded blankets and one enormous book. The owls take turns reading aloud on long flights. There’s a feather between the pages, one paragraph from the end."
+    },
+    "lookViolet": {
+      "type": "inspect",
+      "name": "A violet night-light",
+      "prompt": "Examine the crystal",
+      "message": "The miners used to leave a piece of this stone in a jar on the windowsill. Down here, a lit window means someone is still awake and willing to put the kettle on."
+    },
+    "lookJade": {
+      "type": "inspect",
+      "name": "The quiet hour",
+      "prompt": "Inspect the green wheel",
+      "message": "A felt pad is tied to every tooth. When the nursery moved into the next tunnel, the engineers took turns oiling the wheel until the babies slept right through the night."
+    },
+    "lookDials": {
+      "type": "inspect",
+      "name": "The third mark",
+      "prompt": "Check the gauge",
+      "message": "The dial has three hand-painted marks. ‘A trickle.’ ‘A good wash.’ ‘Fetch Rudder.’ The needle has worn a fine groove between the last two."
+    },
+    "lookLowerWell": {
+      "type": "inspect",
+      "name": "Lost property",
+      "prompt": "Look into the well",
+      "message": "A bucket of teaspoons sits under a skylight. A note asks whoever lives upstairs to drop a few forks for a change."
+    },
+    "lookSorting": {
+      "type": "inspect",
+      "name": "No fixed address",
+      "prompt": "Open a drawer",
+      "message": "The lowest drawer is labelled ‘People who have moved away but might come back’. There’s no dust on the handle. Sedge checks it every morning."
+    },
+    "lookCrank": {
+      "type": "inspect",
+      "name": "The left-hand post",
+      "prompt": "Inspect the crank",
+      "message": "The handle shines on the left side only. Sedge learnt to work the chute with one paw so she could hold a cup of tea in the other. The first six cups are buried under the floor."
+    },
+    "lookPieTin": {
+      "type": "inspect",
+      "name": "A family measure",
+      "prompt": "Inspect the pie tin",
+      "message": "There’s a tiny pawprint in the flour. Rye’s grandmother measured pastry in pawfuls. The recipe grew a little every year until the pies stopped fitting through the kitchen door."
+    },
+    "lookWorkshop": {
+      "type": "inspect",
+      "name": "The backwards wheel",
+      "prompt": "Inspect the spokes",
+      "message": "A paper boat is wedged in the spokes. In faded pencil someone has added, “Water can climb if you give it a push.” The P has a long, curly tail."
+    },
+    "lookFeathers": {
+      "type": "inspect",
+      "name": "The feather archive",
+      "prompt": "Inspect the drawers",
+      "message": "Each drawer holds a single feather, a date and a destination. The first one is nearly empty. All that remains of the founding courier is a tuft of down and a receipt for a very large breakfast."
+    },
+    "lookSoup": {
+      "type": "inspect",
+      "name": "The spare bowl",
+      "prompt": "Lift the soup lid",
+      "message": "There’s always one more bowl than there are beds. On storm nights the last courier sleeps in a chair by the stove, with a hot supper and both boots in the oven."
+    },
+    "lookGliderLog": {
+      "type": "inspect",
+      "name": "The launch log",
+      "prompt": "Inspect the airframe",
+      "message": "A strip of paper is pinned under the wing. “First flight, six seconds. Second flight, eight seconds. Third flight, long enough for everyone to notice we hadn’t built the brakes.”"
+    },
+    "lookThreads": {
+      "type": "inspect",
+      "name": "Salvaged thread",
+      "prompt": "Inspect the thread",
+      "message": "There’s a bright red strand wound through every spool. When a kite came back torn, the sailmaker used a piece of its old tail in the new one. She said it already knew the way home."
+    },
+    "lookFallReeds": {
+      "type": "inspect",
+      "name": "The seventh note",
+      "prompt": "Listen to the reeds",
+      "message": "Six of the falls hum at different pitches. The seventh is too quiet to hear from here. Hold a hollow reed to your ear and there it is, low and warm as a sleeping bee."
+    },
+    "lookBatLog": {
+      "type": "inspect",
+      "name": "Upside-down delivery",
+      "prompt": "Check the mailbox",
+      "message": "The hinges are on the bottom. A tiny label reads, “Please knock softly. Baby bats turn over in their sleep and it takes all morning to hang them back up.”"
+    },
+    "lookDeepGauge": {
+      "type": "inspect",
+      "name": "A retired gauge",
+      "prompt": "Wipe the gauge",
+      "message": "Someone has painted a little bed around the resting needle. After thirty years on the night shift, the gauge is finally allowed to sleep."
+    },
+    "lookLogWest": {
+      "type": "inspect",
+      "name": "The forest telephone",
+      "prompt": "Put an ear to the log",
+      "message": "A brass plate reads “Heron Steps, one knock. Briarberry, two.” You give it one knock. After a long pause, something knocks twice."
+    },
+    "lookLogEast": {
+      "type": "inspect",
+      "name": "A very long call",
+      "prompt": "Listen to the log",
+      "message": "A woodpecker has kept a tally of missed calls. At the bottom, in very small letters, someone has written “Please stop practising on the telephone.”"
+    },
+    "lookNearLens": {
+      "type": "inspect",
+      "name": "The shortest voyage",
+      "prompt": "Peer through the lens",
+      "message": "The telescope points straight at the next island. The old flight examiner used to watch fledglings cross that gap. On windy days she moved the finish flag closer."
+    },
+    "lookLateLens": {
+      "type": "inspect",
+      "name": "Last light",
+      "prompt": "Look through the brass tube",
+      "message": "A tiny lamp shines in the far window of Crown Post. The first owl to arrive each evening lights it for the last owl still out. The last owl blows it out on the way in."
+    },
+    "lookOldSurvey": {
+      "type": "inspect",
+      "name": "The blank corner",
+      "prompt": "Unroll the survey",
+      "message": "Every tunnel has been measured down to the last whisker, except a blank corner labelled “Room for a better idea.” A child has drawn a slide there."
+    },
+    "lookWheelwork": {
+      "type": "inspect",
+      "name": "The thirteenth tooth",
+      "prompt": "Read the gear plate",
+      "message": "One tooth on this wheel is made of pear wood. Each time it passes, the mill makes a soft little knock. The miners count those knocks to find the lift in the dark."
+    },
+    "lookCavePost": {
+      "type": "inspect",
+      "name": "Two ways home",
+      "prompt": "Turn the little sign",
+      "message": "Both arrows say “Home.” One points to the ferry. The other points deeper into the earth. The miners have polished both arrows smooth."
+    },
+    "lookMushroom": {
+      "type": "inspect",
+      "name": "An umbrella for six",
+      "prompt": "Look under the yellow cap",
+      "message": "Six names are scratched into the stalk at sitting height. The seventh is much higher up. Someone had to stand and hold the lantern."
+    },
+    "lookShortPier": {
+      "type": "inspect",
+      "name": "End of the line",
+      "prompt": "Inspect the last plank",
+      "message": "The boards stop short of the far bank. An old hook still hangs under the last one. Before the lift, letters crossed the flooded seam in a little copper kettle."
+    },
+    "lookShiftBell": {
+      "type": "inspect",
+      "name": "A quiet wheel",
+      "prompt": "Check the spokes",
+      "message": "Each spoke carries a strip of felt. The night crew fitted them when a family of bats moved into the rafters. The bats stayed for twenty-three winters."
+    },
+    "lookReedBench": {
+      "type": "inspect",
+      "name": "The waiting log",
+      "prompt": "Count the notches",
+      "message": "These marks count the days a ferryman waited for the trout to come back. The last mark is a tiny fish. There is a second, smaller fish tucked beside it."
+    },
+    "lookBridgeNames": {
+      "type": "inspect",
+      "name": "A name for every plank",
+      "prompt": "Read the plank ends",
+      "message": "The bridge builders signed their work underneath. One name appears upside down on every third plank. That was Pip, hanging by his knees to pass up the nails."
+    },
+    "lookWindLessons": {
+      "type": "inspect",
+      "name": "The first flying lesson",
+      "prompt": "Read the wind chart",
+      "message": "A scrap of canvas tied near the water reads “Before you take off, point to where you plan to land.” Someone has drawn a large arrow at a very small boat."
+    },
+    "lookMapRain": {
+      "type": "inspect",
+      "name": "A map of the rain",
+      "prompt": "Check the damp chart",
+      "message": "Blue ink has run all the way down the page. A surveyor has carefully labelled every streak. This is how Seven Falls briefly became Forty-Two Falls."
+    },
+    "lookHighStore": {
+      "type": "inspect",
+      "name": "Bat provisions",
+      "prompt": "Read the barrel labels",
+      "message": "Three labels hang upside down. “Pears. Dried pears. Emergency pears.” The last barrel contains a single folded napkin and a very persuasive apology."
+    },
+    "lookOldHelmets": {
+      "type": "inspect",
+      "name": "Copperroot roll call",
+      "prompt": "Lift the barrel lid",
+      "message": "Small copper nameplates lie in neat rows. Each miner dropped one in before a shift and took it home afterwards. The night watch never left a name here alone."
+    },
+    "lookQuartzNote": {
+      "type": "inspect",
+      "name": "The note between notes",
+      "prompt": "Listen to the crystal",
+      "message": "The blue crystal hums a note you can feel in your teeth. For years the choir left a gap in its last chord, waiting for this little piece of rock to sing."
+    },
+    "trailMap": {
+      "type": "inspect",
+      "name": "You are here",
+      "prompt": "View area map",
+      "view": "map"
+    },
+    "lookFlightLedger": {
+      "type": "inspect",
+      "name": "One letter short",
+      "prompt": "Read the flight ledger",
+      "message": "“Lost one letter on the way to the Feather Archive. Found it under my wing.” The clerk has drawn a dotted line northwest to the archive door. The last dot is a tiny ink print of a wing."
+    },
+    "lookBridgePost": {
+      "type": "inspect",
+      "name": "A postie’s shortcut",
+      "prompt": "Unfold the route map",
+      "message": "A route across the canopy ends at a sketch of a mail chute. “For a quick trip home, take the south bridges to the chute above Oak Hall. Fold your ears in first.”"
+    },
+    "lookCellarSurvey": {
+      "type": "inspect",
+      "name": "The downstairs river",
+      "prompt": "Read the plumbing survey",
+      "message": "Someone has traced a blue line under Oak Hall. It starts at the stairs in the northwest corner and runs through the cellar well to Moleworks. A tiny fish has signed off on the plans."
+    },
+    "lookRookeryLog": {
+      "type": "inspect",
+      "name": "Upstairs post",
+      "prompt": "Read the delivery book",
+      "message": "“The ladder in the northeast corner goes up to the Rookery. Ring once for letters, twice for parcels. Please stop ringing three times. We’re out of cake.”"
+    },
+    "lookWellLog": {
+      "type": "inspect",
+      "name": "Soundings",
+      "prompt": "Check the well log",
+      "message": "“Depth of well, seven lengths of rope. Depth of well after lunch, six lengths and a sausage.” The well at the south end of the cellar leads down to Moleworks."
+    },
+    "lookCellarInventory": {
+      "type": "inspect",
+      "name": "Stocktake",
+      "prompt": "Read the stock book",
+      "message": "Twelve jars of jam went up the north steps to Oak Hall. Eleven empty jars came back. A pawprint in blackberry purple marks the stair on the map."
+    },
+    "lookArchiveRoutes": {
+      "type": "inspect",
+      "name": "An owl’s compass",
+      "prompt": "Read the return slip",
+      "message": "The owls file every map facing home. On this one, a little brass arrow points south to the door back to Crown Post. The arrow swivels if you turn the page."
+    },
+    "lookArchiveDesk": {
+      "type": "inspect",
+      "name": "A very slow parcel",
+      "prompt": "Read the tracking slip",
+      "message": "“Sent from Oak Hall by ladder. Arrived via the Rookery, three bridges and a long nap.” Pinned to the slip is a feather dated eleven years before the envelope."
+    },
+    "lookYardDesk": {
+      "type": "inspect",
+      "name": "Pip’s flight plan",
+      "prompt": "Read the flight plan",
+      "message": "Pip has drawn a glider just north of this desk. “Walk east past the lotus house on Sundew Mere to reach Seven Falls. The balloon to the west goes back to Stump Square.” A second hand has added, “Bring lunch.”"
+    },
+    "lookRoostDesk": {
+      "type": "inspect",
+      "name": "Wrong way up",
+      "prompt": "Turn the chart around",
+      "message": "The writing is upside down. So is the little bat reading over your shoulder. Turn the chart around and a red line runs east to the ride back to the Flying Yard."
+    },
+    "lookFallsLedger": {
+      "type": "inspect",
+      "name": "A borrowed echo",
+      "prompt": "Read the lending ledger",
+      "message": "“One echo, on loan to the choir every Thursday. Return in an empty barrel.” The route home to the Flying Yard runs west past the lotus house. Someone has written “west” three more times, a little smaller each time."
     }
   },
   "placements": [
@@ -662,6 +1196,503 @@
       "action": "burrPips",
       "x": 45,
       "y": 562,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrDepths",
+      "x": 155,
+      "y": 142,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrCopper",
+      "x": 13,
+      "y": 649,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrBasin",
+      "x": 89,
+      "y": 649,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrChoir",
+      "x": 151,
+      "y": 681,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "burrKiln",
+      "x": 82,
+      "y": 705,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookCameraBarrel",
+      "x": 75,
+      "y": 116,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookPostCart",
+      "x": 73,
+      "y": 117,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookOldSeat",
+      "x": 68,
+      "y": 119,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookSignpost",
+      "x": 88,
+      "y": 121,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookBreadCart",
+      "x": 103,
+      "y": 117,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookFerryLog",
+      "x": 56,
+      "y": 144,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookOldWheel",
+      "x": 31,
+      "y": 116,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookBerryBarrel",
+      "x": 40,
+      "y": 42,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookNorthApples",
+      "x": 129,
+      "y": 47,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookInnBox",
+      "x": 132,
+      "y": 115,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookLowWell",
+      "x": 160,
+      "y": 143,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookKites",
+      "x": 78,
+      "y": 178,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookSkyLens",
+      "x": 75,
+      "y": 184,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookChute",
+      "x": 142,
+      "y": 184,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookOwlNest",
+      "x": 59,
+      "y": 230,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookViolet",
+      "x": 40,
+      "y": 279,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookJade",
+      "x": 149,
+      "y": 280,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookDials",
+      "x": 46,
+      "y": 375,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookLowerWell",
+      "x": 115,
+      "y": 391,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookSorting",
+      "x": 28,
+      "y": 434,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookCrank",
+      "x": 32,
+      "y": 447,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookPieTin",
+      "x": 147,
+      "y": 439,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookWorkshop",
+      "x": 32,
+      "y": 471,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookFeathers",
+      "x": 85,
+      "y": 474,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookSoup",
+      "x": 133,
+      "y": 479,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookGliderLog",
+      "x": 41,
+      "y": 545,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookThreads",
+      "x": 75,
+      "y": 543,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookFallReeds",
+      "x": 118,
+      "y": 548,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookBatLog",
+      "x": 91,
+      "y": 600,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookDeepGauge",
+      "x": 43,
+      "y": 646,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookLogWest",
+      "x": 69,
+      "y": 70,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookLogEast",
+      "x": 112,
+      "y": 74,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookNearLens",
+      "x": 53,
+      "y": 249,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookLateLens",
+      "x": 19,
+      "y": 236,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookOldSurvey",
+      "x": 26,
+      "y": 281,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookWheelwork",
+      "x": 78,
+      "y": 314,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookCavePost",
+      "x": 102,
+      "y": 303,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookMushroom",
+      "x": 123,
+      "y": 301,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookShortPier",
+      "x": 45,
+      "y": 388,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookShiftBell",
+      "x": 89,
+      "y": 389,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookReedBench",
+      "x": 124,
+      "y": 413,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookBridgeNames",
+      "x": 157,
+      "y": 371,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookWindLessons",
+      "x": 68,
+      "y": 520,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookMapRain",
+      "x": 119,
+      "y": 522,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookFallsLedger",
+      "x": 161,
+      "y": 552,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookHighStore",
+      "x": 46,
+      "y": 592,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookOldHelmets",
+      "x": 11,
+      "y": 642,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookQuartzNote",
+      "x": 96,
+      "y": 713,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "trailMap",
+      "x": 111,
+      "y": 122,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "trailMap",
+      "x": 37,
+      "y": 49,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "trailMap",
+      "x": 135,
+      "y": 46,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "trailMap",
+      "x": 16,
+      "y": 283,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "trailMap",
+      "x": 143,
+      "y": 286,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "trailMap",
+      "x": 148,
+      "y": 540,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "trailMap",
+      "x": 82,
+      "y": 601,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "trailMap",
+      "x": 99,
+      "y": 709,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookFlightLedger",
+      "x": 150,
+      "y": 186,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookBridgePost",
+      "x": 119,
+      "y": 196,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookCellarSurvey",
+      "x": 21,
+      "y": 440,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookRookeryLog",
+      "x": 35,
+      "y": 440,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookWellLog",
+      "x": 78,
+      "y": 440,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookCellarInventory",
+      "x": 92,
+      "y": 440,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookArchiveRoutes",
+      "x": 78,
+      "y": 480,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookArchiveDesk",
+      "x": 92,
+      "y": 480,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookYardDesk",
+      "x": 35,
+      "y": 554,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookRoostDesk",
+      "x": 58,
+      "y": 599,
       "width": 1,
       "height": 1
     }

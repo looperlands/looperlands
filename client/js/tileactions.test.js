@@ -20,6 +20,25 @@ function setup() {
     return {actions: new TileActions(game), actor, game, axios};
 }
 const state = {entityId: 1, orientation: Types.Orientations.LEFT, duration: 3000, animationSprite: 'tool-shovel'};
+
+test('inspecting scenery twice opens the reading panel without starting a stage or changing inventory', async () => {
+    const {actions, game, axios} = setup();
+    game.app = {showReadingPopup: jest.fn()};
+    const tile = {gridX: 4, gridY: 2, inspection: {name: 'Listen', readingTitle: 'The well', message: 'A teaspoon falls.'}};
+    expect(actions.getImmediateStage(tile).name).toBe('Listen');
+    for (let i = 0; i < 2; i++) await actions.executeStage(tile, await actions.findCurrentStage(tile));
+    expect(game.app.showReadingPopup).toHaveBeenCalledTimes(2);
+    expect(game.app.showReadingPopup).toHaveBeenCalledWith('The well', 'A teaspoon falls.');
+    expect(axios.post).not.toHaveBeenCalled();
+});
+test('a map board opens the local area map without changing a quest or sending a stage', async () => {
+    const {actions, game, axios} = setup();
+    game.app = {toggleMiniMap: jest.fn()};
+    const board = {gridX: 4, gridY: 2, inspection: {name: 'View area map', view: 'map'}};
+    await actions.executeStage(board, await actions.findCurrentStage(board));
+    expect(game.app.toggleMiniMap).toHaveBeenCalledTimes(1);
+    expect(axios.post).not.toHaveBeenCalled();
+});
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 test('left-facing tool animates and restores original appearance and orientation', async () => {

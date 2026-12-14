@@ -6,7 +6,7 @@ const {ownerMap, lockedObjective, applyChanges, validateOverrides, validatePrere
 const {counters, validateDialogue} = require('./localquestdialogue');
 const availability = require('./contentavailability');
 
-const objectiveTypes = ['NPC_TALKED', 'KILL_MOB', 'LOOT_ITEM', 'AREA_ENTERED', 'DELIVER_ITEM', 'TILE_ACTION'];
+const objectiveTypes = ['NPC_TALKED', 'KILL_MOB', 'LOOT_ITEM', 'CATCH_FISH', 'AREA_ENTERED', 'DELIVER_ITEM', 'TILE_ACTION', 'PHOTO_TAKEN'];
 const idPattern = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 const fail = (message, status = 400) => {throw Object.assign(new Error(message), {status});};
 const sourceFailure = (mapId, message) => {throw Object.assign(new Error('Repair tools/quests/' + mapId + '.json: ' + message + ' Edit the JSON file, then reload the Quest builder.'), {status: 400, sourceError: true});};
@@ -118,13 +118,21 @@ function buildCatalog(root, mapId, registry = bundledDefinitions(), seasonalEven
         const name = Types.getKindAsString(id);
         return name && !name.startsWith('NFT_') && Types.isItem(id) && properties.getCollectItem(id) === id;
     }));
+    const lakes = require('./lakes');
+    const fish = new Set();
+    for (const lake of new Set(Object.values(map.fishingTiles || {}))) {
+        for (const id of Object.keys(lakes[lake]?.fish || {})) fish.add(id);
+    }
+    for (const area of map.fishingAreas || []) {
+        if (area.scope !== 'closed') for (const row of area.fish || []) fish.add(row.item);
+    }
     const areas = new Map();
     for (const area of map.scenes || []) {
         // Objective matching uses the scene name when one exists, otherwise ID.
         const id = String(area.name || area.id);
         if (id !== 'undefined') areas.set(id, {id, name: area.name || 'Area ' + area.id});
     }
-    const tileActions=Object.entries(require('./localtilebuilder').definitions(root,mapId)).map(([id,a])=>({id,name:a.name||id,
+    const tileActions=Object.entries(require('./localtilebuilder').definitions(root,mapId)).filter(([,a]) => a.type !== 'inspect').map(([id,a])=>({id,name:a.name||id,
         stages:a.stages?.map(s=>({id:s.id,name:s.name}))||['prepare','plant','water','boost','harvest'].map(id=>({id,name:id}))}));
     // Suggest local choices without excluding decisions made on another map.
     const dialogueChoices = new Set();
@@ -136,7 +144,11 @@ function buildCatalog(root, mapId, registry = bundledDefinitions(), seasonalEven
             }
         }
     }
-    return {dialogueChoices: [...dialogueChoices].sort(), tileActions,npcs: sorted(npcs), mobs: sorted(mobs), items: sorted(items), areas: [...areas.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    const residents = sorted(npcs);
+    const photoTargets = require('./quests/photographs').catalog(residents, worldDocument.placedFx || []);
+    return {dialogueChoices: [...dialogueChoices].sort(), tileActions, photoTargets, npcs: residents, mobs: sorted(mobs), items: sorted(items), areas: [...areas.values()].sort((a, b) => a.name.localeCompare(b.name)),
+        tools: sorted([...items].filter(id => Types.isTool(id))),
+        fish: [...fish].sort().map(id => ({id, name: names.getName(id)})),
         seasonalEvents: seasonalEvents.map(({id, name, enabled, availability}) => ({id, name, enabled, availability}))};
 }
 function validateQuests(quests, catalog, availableIds = new Set(), reservedIds = new Set()) {
@@ -144,7 +156,7 @@ function validateQuests(quests, catalog, availableIds = new Set(), reservedIds =
     const ids = new Set();
     const has = (type, id, label) => {if (!catalog[type].some(row => row.id === id)) fail('Choose ' + label + ' from this map\'s ' + type + ' list.');};
     for (const quest of quests) {
-        fields(quest, ['id', 'name', 'npc', 'startText', 'inProgressText', 'endText', 'ordered', 'level', 'requiredLevel', 'requiredQuest', 'returnToNpc', 'reward', 'objectives', 'availability', 'availabilityEvent', 'requiredChoices'], 'Quest');
+        fields(quest, ['id', 'name', 'npc', 'startText', 'inProgressText', 'endText', 'ordered', 'level', 'requiredLevel', 'requiredQuest', 'returnToNpc', 'returnHint', 'startTool', 'reward', 'objectives', 'availability', 'availabilityEvent', 'requiredChoices'], 'Quest');
         try {availability.validate(quest.availability);} catch (error) {fail(error.message);}
         if (quest.availabilityEvent !== undefined) {
             if (quest.availability !== undefined) fail('Choose either an event schedule or an explicit quest availability window.');
@@ -159,7 +171,12 @@ function validateQuests(quests, catalog, availableIds = new Set(), reservedIds =
         text(quest.name, 'Quest name', 120); validateDialogue(quest.startText, 'Start dialogue'); validateDialogue(quest.endText, 'Completion dialogue');
         validateDialogue(quest.inProgressText, 'Progress dialogue', 2000, true);
         has('npcs', quest.npc, 'a quest giver');
+        if (quest.startTool !== undefined) has('tools', quest.startTool, 'a starting tool');
         if (quest.returnToNpc !== undefined) has('npcs', quest.returnToNpc, 'a return NPC');
+        if (quest.returnHint !== undefined) {
+            if (!quest.returnToNpc) fail('Return directions require a return NPC.');
+            text(quest.returnHint, 'Return directions', 200);
+        }
         if (quest.ordered !== undefined && typeof quest.ordered !== 'boolean') fail('Objective ordering must be true or false.');
         if (quest.level !== undefined) integer(quest.level, 'Quest level', 9999);
         if (quest.requiredLevel !== undefined) integer(quest.requiredLevel, 'Required player level', 9999);
@@ -171,12 +188,16 @@ function validateQuests(quests, catalog, availableIds = new Set(), reservedIds =
         if (!Array.isArray(quest.objectives) || !quest.objectives.length || quest.objectives.length > 20) fail('Each quest needs between 1 and 20 objectives.');
         const objectiveIds = new Set();
         for (const [index, objective] of quest.objectives.entries()) {
-            fields(objective, ['id', 'label', 'eventType', 'target', 'amount', 'npcKey', 'recipient', 'stage', 'countBy', 'requiredChoices'], 'Objective');
+            fields(objective, ['id', 'label', 'eventType', 'target', 'amount', 'npcKey', 'recipient', 'stage', 'countBy', 'requiredChoices', 'photoName'], 'Objective');
             try {require('./quests/queststate').validateRequiredChoices(objective.requiredChoices);} catch (error) {fail(error.message);}
             identifier(objective.id, 'Objective ID');
             if (objectiveIds.has(objective.id)) fail('Objective IDs must be unique within a quest.');
             objectiveIds.add(objective.id);
             text(objective.label, 'Objective label', 200, true);
+            if (objective.photoName !== undefined) {
+                if (objective.eventType !== 'PHOTO_TAKEN') fail('Only photo objectives can have a portrait name.');
+                text(objective.photoName, 'Portrait name', 48);
+            }
             if (!objectiveTypes.includes(objective.eventType)) fail('Choose a supported objective type.');
             if (objective.amount !== undefined) integer(objective.amount, 'Objective quantity');
             if (objective.eventType === 'NPC_TALKED') has('npcs', objective.target, 'a target NPC');
@@ -185,6 +206,8 @@ function validateQuests(quests, catalog, availableIds = new Set(), reservedIds =
             if(objective.eventType==='TILE_ACTION'){has('tileActions',objective.target,'a tile action');if(objective.stage!==undefined&&(!/^[a-z][a-z0-9_-]{0,79}$/.test(objective.stage)))fail('Use a stage ID.');if(objective.countBy!==undefined&&!['actions','quantity'].includes(objective.countBy))fail('Choose actions or quantity.');}
             else if(objective.stage!==undefined||objective.countBy!==undefined)fail('Only tile actions have stage and count settings.');
             if (objective.eventType === 'KILL_MOB') has('mobs', objective.target, 'a target mob');
+            if (objective.eventType === 'PHOTO_TAKEN') has('photoTargets', objective.target, 'a photo subject');
+            if (objective.eventType === 'CATCH_FISH') has('fish', objective.target, 'a fish in these waters');
             if (objective.eventType === 'AREA_ENTERED') has('areas', objective.target, 'a target area');
             if (['LOOT_ITEM', 'DELIVER_ITEM'].includes(objective.eventType)) has('items', objective.target, 'a target item');
             if (objective.eventType === 'DELIVER_ITEM') {

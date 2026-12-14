@@ -245,6 +245,7 @@ define(['jquery', 'area', 'mapassets', 'watersurfaces', 'waterreflections'], fun
                     collection: door.tcollection,
                     map: door.tmap,
                     triggerId: door.ttid,
+                    travelPrompt: door.ttravel_prompt,
                     item: door.titem,
                     quest: door.tquest,
                     message: door.tmessage,

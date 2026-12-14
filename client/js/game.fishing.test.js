@@ -168,11 +168,22 @@ test('saved-water cast rejections show the server explanation',async()=>{
     const {game,axios}=setup();axios.get.mockResolvedValue({data:{allowed:false,error:'Equip a fishing rod before casting.'}});game.startFishing(2,3);await settle();expect(game.showNotification).toHaveBeenCalledWith('Equip a fishing rod before casting.');expect(game.player.isFishing).toBe(false);
 });
 
-test('fishing XP refreshes stats without treating a fish as a mob kill',()=>{
+function killNotification(name) {
     let handler;const source=fs.readFileSync(require.resolve('./game'),'utf8');const start=source.indexOf('                    self.client.onPlayerKillMob(function');const end=source.indexOf('                    self.client.onPlayerChangeHealth',start);
     const game={renderStatistics:jest.fn(),showNotification:jest.fn(),storage:{incrementTotalKills:jest.fn(),incrementRatCount:jest.fn(),incrementSkeletonCount:jest.fn()},client:{onPlayerKillMob(fn){handler=fn;}}};
-    vm.runInNewContext(source.slice(start,end),{self:game,Types:{isMob:kind=>typeof kind==='number',getKindAsString:()=> 'rat',Entities:{RAT:2}},AltNames:{getName:()=> 'rat'},_:{include:(items,value)=>items.includes(value)}});
+    vm.runInNewContext(source.slice(start,end),{self:game,Types:{isMob:kind=>typeof kind==='number',getKindAsString:()=> name,Entities:{RAT:2}},AltNames:{getName:()=> name},_:{include:(items,value)=>items.includes(value)}});
+    return {game, handler};
+}
+
+test('fishing XP refreshes stats without treating a fish as a mob kill',()=>{
+    const {game, handler} = killNotification('rat');
     expect(()=>handler('cobguppy',13)).not.toThrow();expect(game.renderStatistics).toHaveBeenCalledTimes(1);expect(game.storage.incrementTotalKills).not.toHaveBeenCalled();handler(2,10);expect(game.storage.incrementTotalKills).toHaveBeenCalledTimes(1);
+});
+
+test('a boss title keeps its own article in the victory message', () => {
+    const {game, handler} = killNotification('The Kiln King');
+    handler(123, 10);
+    expect(game.showNotification).toHaveBeenCalledWith('You defeated the Kiln King');
 });
 
 test('water can be selected while holding a weapon, with the same distance and axis rules', () => {
@@ -501,7 +512,21 @@ test('changing the surf catch table keeps shore casts available until the water 
     expect(game.canFish(46, 300, false)).toEqual({gridX: 46, gridY: 300});
     game.map.getLakeName = () => undefined;
     expect(game.canFish(46, 300, false)).toBe(false);
-    expect(game.mainFishingSpot()).toBeUndefined();
+    expect(game.fishingInteractionSpot()).toBeUndefined();
+});
+
+test.each([[49, 132], [122, 136], [100, 85], [29, 508]])('Burrwood bank %i,%i separates swimming and fishing', (x, y) => {
+    const {game} = mapFishingFixture('burrwood', x, y);
+    const {Field} = require('./watersurfaces');
+    game.map.waterSurfaces = new Field(require('../../tools/worlds/burrwood.json').waterSurfaces,
+        require('../maps/world_client_burrwood.json'));
+    game.forEachEntityAround = jest.fn();
+    game.map.findNearestActionTileAround = jest.fn();
+    for (const keyboard of [false, true]) expect(game.canFish(x, y + 1, keyboard)).toBe(false);
+    game.interact();
+    expect(game.startFishing).toHaveBeenCalledWith(x, y + 1);
+    game.player.gridY++;
+    expect(game.fishingInteractionSpot()).toBeUndefined();
 });
 
 test.each([[298, 'ArrowDown'], [467, 's']])('Down reels at Main row %i and swims only on a fresh press', (y, key) => {
@@ -515,7 +540,7 @@ test.each([[298, 'ArrowDown'], [467, 's']])('Down reels at Main row %i and swims
     handler.inputHasFocus = handler.movementIsBlocked = () => false;
     game.showFishingPrompt = jest.fn();
     game.player.isFishing = true;
-    game.floats[1] = game.mainFishingSpot();
+    game.floats[1] = game.fishingInteractionSpot();
     handler.handleKeyDown({key});
     handler.handleKeyUp({key});
     expect(game.client.sendFishingResult).not.toHaveBeenCalled();

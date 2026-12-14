@@ -84,7 +84,8 @@ Types = {
         MINIGAME_RECORD: 83,
         BAND: 84,
         MIDWAY: 85,
-        SKIPPING_STONE: 86
+        SKIPPING_STONE: 86,
+        WORLD_PHOTO: 87
     },
 
     Entities: {
@@ -12422,7 +12423,7 @@ Types.isProjectile = function(kind) {
 }
 
 Types.isFishingRod = function(kind) {
-    return kinds.getType(kind) === "fishingrod";
+    return kinds.getType(kind) === "fishingrod" || Types.getKindOptions(kind).toolType === 'fishing';
 };
 
 Types.getKindOptions = function(kind) {
@@ -12454,7 +12455,8 @@ Types.isBot = function(kind) {
 };
 
 Types.isSpecialItem = function(kind) {
-    return Types.isFishingRod(kind);
+    // Platform equipment has XP and traits. Ordinary inventory tools do not.
+    return kinds.getType(kind) === "fishingrod";
 };
 
 Types.isObject = function(kind) {
@@ -12697,6 +12699,10 @@ Object.assign(Types.emotions, {confetti:'🎉',salute:'🫡',bigcatch:'🎣',lan
         if (entry.type === 'item' && typeof entry.gameplay?.resource === 'boolean' &&
             ['resource', 'object'].includes(kinds[entry.id]?.[1])) {
             kinds[entry.id][1] = entry.gameplay.resource ? 'resource' : 'object';
+            const level = entry.gameplay.fishingLevel;
+            if (Number.isInteger(level) && level > 0) {
+                kinds[entry.id][3] = {tags: ['tool'], toolType: 'fishing', fishingLevel: level};
+            }
         }
     });
     };

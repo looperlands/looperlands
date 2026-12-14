@@ -237,9 +237,43 @@ body:is([data-menu-input=keyboard], [data-menu-input=gamepad])
 #instructions a { color: var(--field-gold); text-underline-offset: 3px; }
 #canvasborder #miniMap { width: min(820px, 100% - 40px); }
 #canvasborder #miniMap .panelContent { padding: 0; position: relative; overflow-x: hidden; }
-#miniMap .panelContent img { display: block; width: 100%; }
+#miniMap .area-map-region { position: relative; overflow: hidden; width: 100%; }
+#miniMap .area-map-region > img { display: block; position: absolute; max-width: none; max-height: none; }
+#miniMap :is(.area-name, .area-giver) {
+    position: absolute;
+    white-space: nowrap;
+    pointer-events: none;
+    font: 15px/1.1 GraphicPixel, monospace;
+    color: #fff3cc;
+    text-shadow: 0 2px 1px #201528, 0 0 3px #201528, 0 0 5px #201528;
+}
+#miniMap .area-name {
+    translate: -50% -50%;
+    background: #1c182750;
+    padding: 3px 8px;
+    border-radius: 4px;
+}
+#miniMap .area-giver {
+    translate: -12px -100%;
+    display: flex;
+    gap: 3px;
+    align-items: center;
+    padding: 1px 5px 1px 0;
+    border: 1px solid #efbc66;
+    background: #2a1c2a;
+    box-shadow: 0 2px #271828;
+    color: #ffde8a;
+    font-size: 13px;
+}
+#miniMap .area-giver.left { translate: calc(-100% + 12px) 0; flex-direction: row-reverse; padding: 1px 0 1px 5px; }
+#miniMap .area-giver i { width: 22px; height: 22px; background-size: 88px 22px; image-rendering: pixelated; }
+#miniMap .playerDot.label-below .playerLabel { top: 16px; }
+@media (max-width: 650px) {
+    #miniMap .area-name { font-size: 11px; padding: 2px; }
+    #miniMap .area-giver { font-size: 11px; }
+}
 #canvasborder #miniMap:has(.map-unavailable) { width: min(390px, 100% - 40px); }
-#miniMap .map-unavailable :is(img, .playerDot) { display: none; }
+#miniMap .map-unavailable .area-map-region { display: none; }
 #miniMap .playerDot {
     position: absolute;
     width: 10px;

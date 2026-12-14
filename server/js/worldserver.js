@@ -254,7 +254,7 @@ module.exports = World = cls.Class.extend({
 
             // Reward regions must exist before any roaming mob is registered.
             _.each(self.map.mobAreas, function (a) {
-                var area = new MobArea(a.id, a.nb, a.type, a.x, a.y, a.width, a.height, self);
+                var area = new MobArea(a.id, a.nb, a.type, a.x, a.y, a.width, a.height, self, a.fixedLevel);
                 area.spawnMobs();
                 area.onEmpty(self.handleEmptyMobArea.bind(self, area));
                 self.mobAreas.push(area);
@@ -1784,9 +1784,8 @@ module.exports = World = cls.Class.extend({
     },
 
     announceSpawnFloat: function (player, gX, gY) {
-        let playerNftWeapon = player.getNFTWeapon();
-        if (playerNftWeapon !== undefined) {
-            let floatName = playerNftWeapon.nftId.replace("0x", "NFT_");
+        if (Types.isFishingRod(player.weapon)) {
+            const floatName = Types.getKindAsString(player.weapon);
             this.pushToAdjacentGroups(player.group, new Messages.SpawnFloat(player.id, floatName, gX, gY), player.id);
         }
     },

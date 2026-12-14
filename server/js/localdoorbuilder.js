@@ -4,7 +4,7 @@ const {execFile} = require('child_process');
 const WorldTime = require('../../client/js/worldtime-worker');
 const DialogueFormat = require('../../shared/js/dialogueformat');
 const {gates, questAloneOpensDoor} = require('./doorgates');
-const messages = ['message', 'nft_message', 'item_message', 'quest_message', 'collection_message', 'trigger_message', 'time_message'];
+const messages = ['message', 'nft_message', 'item_message', 'quest_message', 'collection_message', 'trigger_message', 'time_message', 'travel_prompt'];
 const editable = [...gates, ...messages, 'tid', 'time_range', 'quest_reveal'];
 const fail = (message, status = 400) => {throw Object.assign(new Error(message), {status});};
 function mapFile(root, mapId) {

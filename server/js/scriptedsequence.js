@@ -1,5 +1,6 @@
 const S=require('../../shared/js/scriptedsequences'),C=require('../../shared/js/mapmakerauthoring');
 const {randomUUID}=require('crypto');
+const {completedIds} = require('./quests/queststate');
 const eventNames={SPAWNED:'player.spawned',QUEST_COMPLETED:'quest.completed',NPC_TALKED:'npc.talked',KILL_MOB:'player.killed_mob',TRIGGER_ACTIVATED:'trigger.activated'};
 class SequenceDirector {
     constructor(world,definitions,now=Date.now) {this.world=world;this.definitions=definitions.filter(d=>d.enabled);this.now=now;this.runs=new Map();this.pending=[];this.players=new Map();this.cooldowns=new Map();}
@@ -18,7 +19,14 @@ class SequenceDirector {
         const key=String(player.nftId||player.id)+':'+definition.id;
         if((this.cooldowns.get(key)||0)>this.now()||(definition.repeat==='once'&&this.memory()?.has(this.mapId(),definition.id,player,'sequence-finished')))return false;
         const data=this.world.server.cache.get(player.sessionId)?.gameData||{},quests=data.quests||{};
-        return definition.conditions.every(condition=>C.condition(condition,{items:data.items,kills:data.mobKills,level:player.getLevel?.()||1,triggers:Object.keys(this.world.doorTriggers||{}).filter(id=>this.world.doorTriggers[id]),openQuests:(quests.IN_PROGRESS||[]).map(q=>q.id),completedQuests:(quests.FINISHED||[]).map(q=>q.id)}));
+        if (!definition.conditions.length) return true;
+        const state = {
+            items: data.items, kills: data.mobKills, choices: data.choices, level: player.getLevel?.() || 1,
+            triggers: Object.keys(this.world.doorTriggers || {}).filter(id => this.world.doorTriggers[id]),
+            openQuests: (quests.IN_PROGRESS || []).map(q => q.questKey || q.id),
+            completedQuests: completedIds(data)
+        };
+        return definition.conditions.every(condition => C.condition(condition, state));
     }
     mapId(){return this.world.id.replace(/^world_/,'');}
     emit(run,packet) {run.player.connection?._connection?.emit('scripted-sequence',{runId:run.id,name:run.definition.name,...packet});}

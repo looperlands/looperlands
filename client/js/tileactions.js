@@ -28,6 +28,7 @@ define(['../../shared/js/gametypes'], function () {
 
         findCurrentStage: function (tileAction) {
             if (this.isDisposed) return Promise.resolve();
+            if (tileAction.inspection) return Promise.resolve(this.getImmediateStage(tileAction));
             const context = this.captureContext();
             const url = '/session/' + this.game.sessionId + '/tileStage';
             return axios.post(url, {map: this.game.mapId, tileAction: tileAction})
@@ -44,6 +45,7 @@ define(['../../shared/js/gametypes'], function () {
         },
 
         getImmediateStage: function (tileAction) {
+            if (tileAction.inspection) return {...tileAction.inspection, waiting: true};
             const cachedStage = this.stageDefinitions[this.getTileActionKey(tileAction)];
             if (cachedStage) {
                 return cachedStage;
@@ -71,7 +73,9 @@ define(['../../shared/js/gametypes'], function () {
             }
 
             if (stage.waiting) {
-                if (stage.readingTitle) {
+                if (stage.view === 'map') {
+                    this.game.app.toggleMiniMap();
+                } else if (stage.readingTitle) {
                     this.game.app.showReadingPopup(stage.readingTitle, stage.message);
                 } else if (stage.message) {
                     this.game.showNotification(stage.message);

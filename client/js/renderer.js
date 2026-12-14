@@ -157,7 +157,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         if (data) resolve(data);
                         else reject(new Error('World photo unavailable'));
                     };
-                    this.worker.postMessage({type: 'captureWorldPhoto', mapId, longExposure, expiresAt: Date.now() + timeout}, [port2]);
+                    this.worker.postMessage({type: 'captureWorldPhoto', mapId, longExposure,
+                        trackSubjects: this.game.client?.supportsPhotoQuests, expiresAt: Date.now() + timeout}, [port2]);
                 });
             },
 
@@ -472,6 +473,9 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 const flipSpriteY = !projectedAnimation && entity.flipSpriteY;
                 let textData = undefined;
                 let entityData = {drawData: [], depthY: worldY + this.tilesize, groundEffect: Types.isFieldEffect(entity.kind)};
+                if (this.game.client?.supportsPhotoQuests && entity instanceof Npc) {
+                    entityData.photoNpc = {id: String(entity.id), x: worldX + 8, y: worldY + 4};
+                }
     
                 var sprite = entity.sprite,
                     shadow = this.game.shadows["small"],
@@ -1180,7 +1184,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 const sprites = this.game.sprites;
                 this.context.save();
                 this.context.scale(this.scale, this.scale);
-                FishingCast.draw(this.context, float, caster, sprites[float.rodName], sprites[float.spriteName],
+                const bobber = sprites['float-' + float.rodName] || sprites[float.spriteName];
+                FishingCast.draw(this.context, float, caster, sprites[float.rodName], bobber,
                     this.tilesize, this.game.currentTime, this.game.app.settings.getReducedMotion());
                 this.context.restore();
             },

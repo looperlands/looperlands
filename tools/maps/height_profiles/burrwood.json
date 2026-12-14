@@ -937,6 +937,126 @@
       "front": 5,
       "depth": 2,
       "slope": 0.25
+    },
+    {
+      "name": "Owl post",
+      "bounds": [
+        0,
+        2256,
+        64,
+        2352
+      ],
+      "front": 28,
+      "depth": 8,
+      "slope": 0.35
+    },
+    {
+      "name": "Rookery ladder",
+      "bounds": [
+        512,
+        2304,
+        560,
+        2352
+      ],
+      "front": 22,
+      "depth": 10,
+      "slope": 0.35
+    },
+    {
+      "name": "Mail crank",
+      "bounds": [
+        704,
+        2256,
+        752,
+        2304
+      ],
+      "front": 12,
+      "depth": 8,
+      "slope": 0.35
+    },
+    {
+      "name": "Cellar steps",
+      "bounds": [
+        512,
+        2256,
+        560,
+        2304
+      ],
+      "front": 6,
+      "depth": 5,
+      "slope": 0.35
+    },
+    {
+      "name": "Far rail",
+      "bounds": [
+        704,
+        2304,
+        816,
+        2352
+      ],
+      "front": 27,
+      "depth": 3,
+      "slope": 0.35
+    },
+    {
+      "name": "Far short rail",
+      "bounds": [
+        816,
+        2304,
+        880,
+        2352
+      ],
+      "front": 27,
+      "depth": 3,
+      "slope": 0.35
+    },
+    {
+      "name": "Far bunting rail",
+      "bounds": [
+        880,
+        2304,
+        992,
+        2352
+      ],
+      "front": 27,
+      "depth": 3,
+      "slope": 0.35
+    },
+    {
+      "name": "Near rail",
+      "bounds": [
+        0,
+        2352,
+        112,
+        2400
+      ],
+      "front": 27,
+      "depth": 3,
+      "slope": 0.35
+    },
+    {
+      "name": "Near short rail",
+      "bounds": [
+        112,
+        2352,
+        176,
+        2400
+      ],
+      "front": 27,
+      "depth": 3,
+      "slope": 0.35
+    },
+    {
+      "name": "You are here",
+      "bounds": [
+        256,
+        2352,
+        304,
+        2400
+      ],
+      "front": 20,
+      "depth": 9,
+      "slope": 0.24
     }
   ]
 }

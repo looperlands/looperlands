@@ -29,38 +29,75 @@ test('holding Enter after reveal does not confirm a choice', () => {
     expect(event.preventDefault).toHaveBeenCalledTimes(1);
 });
 
-test('reordered replies retain their history only for the same map, NPC and question', () => {
-    const app = {game: {mapId: 'main'}};
-    const reply = {text: 'Tell me more', goto: 'story'};
-    const key = (npc, text, option = reply) => methods.dialogueChoiceKey.call(app, npc, {text}, option);
-    const taken = key(7, ['Hello', 'What now?']);
-    expect(key(7, ['Hello', 'What now?'], {...reply})).toBe(taken);
-    expect(key(8, ['Hello', 'What now?'])).not.toBe(taken);
-    expect(key(7, 'Another question')).not.toBe(taken);
-    expect(key(7, ['Hello', 'What now?'], {...reply, goto: 'other'})).not.toBe(taken);
-    app.game.mapId = 'forest';
-    expect(key(7, ['Hello', 'What now?'])).not.toBe(taken);
+let storageMethods;
+const localStorage = {getItem: jest.fn(), setItem: jest.fn()};
+vm.runInNewContext(fs.readFileSync(require.resolve('./storage'), 'utf8'), {
+    localStorage, Class: {extend: definition => definition}, define: factory => {storageMethods = factory();}
 });
 
-test('only an accepted NPC reply shows as taken when the question is reopened', () => {
+function conversation(nftId = 'avatar', walletId = 'wallet') {
     const app = {
-        game: {mapId: 'burrwood', makeChoice: jest.fn()}, takenDialogueChoices: new Set(),
-        dialogueChoiceKey: methods.dialogueChoiceKey, initResourcesDisplay: jest.fn(),
-        showDialoguePopup: jest.fn()
+        storage: {...storageMethods, walletId, nftId},
+        game: {mapId: 'burrwood', makeChoice: jest.fn()},
+        initResourcesDisplay: jest.fn(), showDialoguePopup: jest.fn()
     };
-    const open = options => {
-        methods.showChoicesPopup.call(app, 42, {text: 'Going somewhere?', options});
-        return app.showDialoguePopup.mock.calls.at(-1)[1];
+    return {
+        open(dialogue, npc = 42, map = 'burrwood') {
+            app.game.mapId = map;
+            methods.showChoicesPopup.call(app, npc, dialogue);
+            return app.showDialoguePopup.mock.calls.at(-1)[1];
+        },
+        accept() {app.game.makeChoice.mock.calls.at(-1)[2]();}
     };
-    const yes = {text: 'To the pier', goto: 'pier'}, no = {text: 'Stay here', goto: 'back'};
-    const first = open([yes, no]);
+}
+
+const yes = {text: 'To the pier', goto: 'pier'}, no = {text: 'Stay here', goto: 'back'};
+const question = {text: 'Going somewhere?', options: [yes, no]};
+
+beforeEach(() => {
+    const store = new Map();
+    localStorage.getItem.mockReset().mockImplementation(key => store.get(key) ?? null);
+    localStorage.setItem.mockReset().mockImplementation((key, value) => store.set(key, value));
+});
+
+test('accepted choices survive a reload and reordering for this avatar, NPC, map and question only', () => {
+    const game = conversation();
+    const first = game.open(question);
     first.onChoice(yes);
-    expect(app.game.makeChoice).toHaveBeenCalledWith(42, 'pier', expect.any(Function));
     expect(first.isTaken(yes)).toBe(false);
-    app.game.makeChoice.mock.calls[0][2]();
-    const again = {...yes};
-    const reopened = open([no, again]);
-    expect(reopened.isTaken(again)).toBe(true);
+    expect(localStorage.setItem).not.toHaveBeenCalled();
+    game.accept();
+    const again = conversation();
+    const reopened = again.open({...question, options: [no, {...yes}]});
+    expect(reopened.isTaken({...yes})).toBe(true);
     expect(reopened.isTaken(no)).toBe(false);
-    expect(open([yes]).isTaken(yes)).toBe(false);
+    expect(reopened.isTaken({...yes, goto: 'other'})).toBe(false);
+    expect(again.open({...question, text: 'Another question'}).isTaken(yes)).toBe(false);
+    expect(again.open(question, 7).isTaken(yes)).toBe(false);
+    expect(again.open(question, 42, 'main').isTaken(yes)).toBe(false);
+    expect(conversation('other').open(question).isTaken(yes)).toBe(false);
+    expect(conversation('avatar', 'other').open(question).isTaken(yes)).toBe(false);
+});
+
+test('one visible authored reply is remembered through a new greeting, navigation is never marked', () => {
+    const game = conversation();
+    game.open({...question, replyGroup: 'pier', options: [yes]}).onChoice(yes);
+    game.accept();
+    expect(game.open({...question, replyGroup: 'pier', text: 'Welcome back!'}).isTaken(yes)).toBe(true);
+    expect(game.open({...question, replyGroup: 'shop'}).isTaken(yes)).toBe(false);
+    const next = {text: 'Continue', goto: 'next'};
+    const navigation = game.open({text: 'Go on', options: [next]});
+    navigation.onChoice(next);
+    game.accept();
+    expect(navigation.isTaken(next)).toBe(false);
+    expect(localStorage.setItem).toHaveBeenCalledTimes(1);
+});
+
+test('unavailable storage still allows replies and in-session checkmarks', () => {
+    localStorage.getItem.mockImplementation(() => {throw Error('disabled');});
+    localStorage.setItem.mockImplementation(() => {throw Error('disabled');});
+    const game = conversation();
+    game.open(question).onChoice(yes);
+    game.accept();
+    expect(game.open(question).isTaken(yes)).toBe(true);
 });

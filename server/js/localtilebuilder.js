@@ -40,6 +40,14 @@ function validate(doc,map,available={}) {
     if(doc.version!==1||!doc.actions||Array.isArray(doc.actions)||!Array.isArray(doc.placements)||Object.keys(doc.actions).length>100||doc.placements.length>1000)fail('Use at most 100 actions and 1000 placement regions.');
     for(const [id,a] of Object.entries(doc.actions)) {
         if(!/^[a-z][a-zA-Z0-9_-]{0,79}$/.test(id)||['constructor','prototype','__proto__'].includes(id))fail('Use a safe action ID.');
+        if (a.type === 'inspect') {
+            if (Object.keys(a).some(key => !['type', 'name', 'prompt', 'message', 'view'].includes(key))) fail('Inspections cannot change the world.');
+            if (a.view !== undefined && !['text', 'map'].includes(a.view)) fail('Choose a reading or the area map.');
+            text(a.name, 'inspection title', 80);
+            text(a.prompt, 'inspection prompt', 42);
+            if (a.view !== 'map' || a.message !== undefined) text(a.message, 'inspection text', 600);
+            continue;
+        }
         if(a.stageParticles!==undefined) {
             const config=a.stageParticles,fx=require('../../client/js/worldfxconfig');
             if(config!==false) {
@@ -111,7 +119,22 @@ function withAppearance(action,mapId) {
     const appearance=action.appearances?.[mapId];
     return appearance?{...action,initialTile:appearance.initialTile||0,stages:action.stages.map(s=>({...s,tile:appearance.stages?.[s.id]||0}))}:action;
 }
-function applyMap(map,doc) {const authoringActions={};for(const p of doc.placements)for(let y=p.y;y<p.y+p.height;y++)for(let x=p.x;x<p.x+p.width;x++)authoringActions[x+'.'+y]={action:p.action};return {...map,authoringActions};}
+function applyMap(map, doc) {
+    const authoringActions = {};
+    for (const p of doc.placements) {
+        const definition = doc.actions?.[p.action];
+        const entry = {action: p.action};
+        // Public scenery has no saved state, rewards or server-side stage.
+        if (definition?.type === 'inspect') {
+            const {name, prompt, message, view} = definition;
+            entry.inspection = view === 'map' ? {name: prompt, view} : {name: prompt, readingTitle: name, message};
+        }
+        for (let y = p.y; y < p.y + p.height; y++) {
+            for (let x = p.x; x < p.x + p.width; x++) authoringActions[x + '.' + y] = entry;
+        }
+    }
+    return {...map, authoringActions};
+}
 function questCatalog(root) {
     const {WorldDefinitions}=require('./worlddefinitions');
     const quests=require('../world-definitions').register(new WorldDefinitions(),{local:false}).quests.map(q=>({id:q.id,name:q.name||q.id}));

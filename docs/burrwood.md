@@ -10,15 +10,62 @@ Open [the interactive walkthrough](Burrwood-Walkthrough.html) from the checkout 
 
 In the [Toolbox](http://127.0.0.1:8010/local/) choose a fresh avatar, Main, tile **38, 214**. Walk north into the leafy arch with the winged envelope at **38, 213**. It stands on the grass just west of the town spawn. The return arch is due south at **86, 134** in Burrwood. Alternatively launch at **86, 121** in Burrwood. Use **E** at a prompt. **Space** or **Next** advances a cutscene. **Back** revisits a shot, **Auto** reads at a timed pace and **Esc** skips the whole scene. The local provider remembers the avatar's progress between sessions.
 
+Press **X** for the Journal. An active quest shows the next task or where to report. Reopen a completed entry for the directions to the next chapter. If you meet a witness early, ask about the local trouble for directions to the quest giver.
+
 Coordinates are **column, row**. East increases the column, south increases the row. Villagers patrol near the listed positions. Click a villager to speak. Look for Mallow, the squirrel with the mailbag, in front of the teal doors. Read the petition at **82, 117** and try the fallen apples beside the wagons. The canopy and caves are reached through doors inside the same map.
 
-The striped balloon just east of the bakery at **106, 115** takes you to the Flying Yard. This route is open from the start. Look for Pip under the glider. Follow the east road to the lotus house on Sundew Mere and keep going to Seven Falls. The balloon beyond the falls at **152, 539** takes you back to Pip. Use the western basket at **24, 546** for Stump Square.
+The striped balloon just east of the bakery at **106, 115** takes you to the Flying Yard. This route is open from the start. Look for Pip under the glider. Follow the east road to the lotus house on Sundew Mere and keep going to Seven Falls. Walk back west past the lotus house to Pip. Use the western basket at **24, 546** for Stump Square.
 
 For a local WebGL2-only test, keep the launcher’s sessionId and replace all other query parameters with `&renderer=webgl2`. Enable **Fullscreen** in Settings. The read-only indicator reports the active compositor and completed world frames per second. It blocks play if WebGL2 fails and resumes when the device recovers. Normal launches retain the renderer switch and the weather controls.
 
+### Returning to Burrwood
+
+Walking into a checkpoint or arriving through a door saves a safe area for your avatar. All 34 local routes land in one of 44 checkpoints. You can reappear a few tiles away from where you stopped. The original 15 checkpoint IDs still work.
+
+In the Toolbox, choose **Last saved checkpoint** with the same map and avatar. Clear any custom coordinates with **Use checkpoint instead**. A numbered checkpoint or custom coordinates let you test a specific location. With no saved checkpoint on this map you start at the entrance.
+
+A green check identifies a reply you’ve already chosen. This history stays in the current browser for each wallet and avatar. You can still pick that reply again.
+
+### Hold Still, Burrwood!
+
+Press **M** to see your region, its area names and nearby quest givers. Look for **Iris** on the north bank of Stump Pond (**99, 82**). From Stump Square, walk east past the hot-air balloon, follow the road north along the pond and turn left above the orange tree. Press **E** beside the mouse in the yellow beret. She needs a picture book for the little ones. The ducks on the pond make a good first portrait.
+
+Press **P** or use the camera in the top left. The shutter and **Retake photo** both count. A gold check marks each new portrait. Press **X** and select a portrait for directions. The missing portraits are grey and the ones you have taken are in colour.
+
+Choose **Album** in the camera or **Menu → Photo album** to see your shots, newest first. The album saves each shutter frame in this browser for the current avatar, including retakes. Use **Download PNG** for a copy you can keep if you clear site data. Your journal tracks sightings separately.
+
+Fill eleven spaces in any order. Photograph the six named friends below, one Alder duck family, one copper teal, a copper butterfly, a rosebib robin and a chestnut hedgehog. A second sighting of the same subject leaves the count alone. One picture can catch more than one subject. Take the finished book to Iris for two jars of Lantern Honey.
+
+Look for robins pecking in the grass northeast of the striped balloon and hedgehogs snuffling by the bridge south of Oak Hall. They move away if you get too close. The ducks give swimmers room too. Stand back for the easiest shot.
+
+### Small discoveries
+
+Walk up to an object and press **E** or tap its prompt. You can revisit [58 pieces of local history](Burrwood-Walkthrough.html#inspections) at any time. Each of the twelve desks with a chart and quill holds a different note. Try Pip’s flight plan at **35, 554** or the delivery book in Oak Hall. Two wells far apart have a story in common. None of these readings spends items or advances a quest.
+
+The eight wooden boards with a red pin open the area map at your position. Look beside the south bank of Stump Square, at Briarberry and Heron Steps, down in Moleworks and Spore Warrens, near Seven Falls, in the Upside Down and in the Quartz Choir.
+
+### Between the trees
+
+Six friendly animals walk short routes in the woods. Approach and press **E** to spend a moment with one or leave quietly. These visits are independent of the postal mystery. The [forest guide](Burrwood-Walkthrough.html#wildlife) shows each route.
+
+| Animal | Look between the trees | Route |
+| --- | --- | --- |
+| [Petal](../art/burrwood/petal.pxa), rabbit | East of Oak Hall, just above the balloon | 102, 107 to 105, 107 |
+| [Thistle](../art/burrwood/thistle.pxa), rabbit | West of the ferry pond | 34, 142 to 34, 145 |
+| [Conker](../art/burrwood/conker.pxa), squirrel | West of the upper brook in Briarberry Covert | 75, 37 to 75, 40 |
+| [Tumble](../art/burrwood/tumble.pxa), squirrel | Southwest of the dam below the large green oak | 9, 156 to 12, 156 |
+| [Dapple](../art/burrwood/dapple.pxa), fawn | East of the Heron Steps bridge | 140, 35 to 140, 38 |
+| [Bramble](../art/burrwood/bramble.pxa), fawn | Under the autumn trees north of the Dry Sock Inn | 138, 101 to 140, 101 |
+
+### Swimming ponds
+
+Follow a [swimming route](Burrwood-Walkthrough.html#ponds) or walk south from one of these banks. Try **49, 132** south of the mill bridge, **122, 136** southwest of the inn, **100, 85** north of Stump Square or **29, 508** in the Flying Yard. Walk back to dry ground for the **Fish** prompt. The rod is optional for swimming.
+
+Seven [alder duck families](../art/burrwood/alder-ducks.pxa) and seven [copper teal](../art/burrwood/copper-teal.pxa) swim in 14 ponds. Their animations play as harmless map effects. Export each 100-frame Pixel Studio project as a 10 × 10 grid of 144 × 96 frames at 1×. Keep the centre of each effect at the bottom of its circuit and the visible frames over water.
+
 ### Fishing
 
-Equip a rod and click open water **one or two tiles north, south, east or west** of your feet. Look for a clear patch between the reeds and trees. Diagonal casts do not work. A level 3 rod works everywhere.
+Speak to **Bobbin**, the otter in a straw hat on the pier just south of Oak Hall. He gives your avatar a permanent **Willow Rod** when you start **A Bite for Bobbin**. It lives in **Tools**. Click open water **one or two tiles north, south, east or west** of your feet to cast automatically. Diagonal casts do not work. The Willow Rod fishes level 1 water. A leveled rod takes priority if you own one.
 
 | Banks | Rod level | Possible catches | Test cast from → to |
 | --- | --- | --- | --- |
@@ -44,53 +91,115 @@ When editing in Tiled, keep **Shore fishing (keep first)** below **Collision**. 
 
 ### Creature camps and drops
 
-Each coordinate marks the northwest corner of a patrol area. Equip a weapon, then pick up the drop after the fight. Keep one cordial for **The Night Shift**.
+Each coordinate marks a tile inside the patrol. Follow the gold outlines in the [camp guide](Burrwood-Walkthrough.html#critters) to search the whole area. Equip a weapon, then pick up the drop after the fight. Keep one cordial for **The Night Shift**.
 
-| Enemy | Forest or tunnels (7 × 5) | Flying Yard to Seven Falls (6 × 4) | Drop and effect |
+| Enemy | Forest or tunnels | Flying Yard to Seven Falls | Drop and effect |
 | --- | --- | --- | --- |
 | Crust Thief | 43, 20 · 15, 53 · 144, 12 | 44, 515 · 55, 559 | Bramble tart restores up to 40 HP. Cooldown 15 seconds. |
 | Sump Beetle | 59, 337 · 95, 334 | 123, 514 · 151, 554 | Fizzcap cordial increases attack speed by 25% for 30 seconds. Cooldown 60 seconds. |
 
+Two more pairs of Crust Thieves roam the west orchard at **57, 115** and the Heron path at **125, 70**. Look for Sump Beetles at Siphon bend **38, 378** and on the Trout Run bank **124, 390**.
+
 Test the tart while injured. Try a second use of each item during its cooldown. The extra item should remain in your inventory. Check that the speed bonus wears off and that unspent items survive a relaunch.
 
-### Nine quests
+### Training and party routes
 
-The first four quests follow the missing river. Ask Loam and Rudder for their follow-ups before leaving their districts to save a return trip. Burr, Brisk and Pip offer independent stories. Brisk’s second witness is accessible after Mallow opens the canopy route.
+Burrwood has 153 patrols covering 10,069 walkable tiles and 381 spawn slots. Each patrol keeps its level when it respawns. For solo training, start on the south bank at Toothmark Dam, then take the trail north of the mill for larger groups. The long west gallery in Moleworks loops back through the lower tunnel.
+
+**Optional hunts** start at the copper lift southeast of the Dry Sock Inn. Ask Tansy about training, cross the bridge south of the inn, then follow the road southeast past the chest. Step up to the lift at **158, 144** and choose **Travel**. It brings you to **10, 650**. Walk east, south and finally west. Read the letters along the way for the next turn. You can skip the guarded rooms, turn back at any time and ride the lift at **10, 649** to **158, 145**. No quest requires this trip.
+
+| Route | Patrols | Spawn slots | Levels and landmarks |
+| --- | ---: | ---: | --- |
+| Forest roads | 57 | 141 | 1–3 near town, up to 9 at the northern ridge |
+| Rookery to Crown Post | 7 | 17 | 3–4 along the canopy |
+| Moleworks and Spore Warrens | 34 | 93 | 2–3 on the main route, up to 11 in the side tunnels |
+| Siphon and Trout Run | 6 | 13 | 2–5 around the sluices |
+| Flying Yard to Seven Falls | 10 | 27 | 1–4 along the water |
+| Copperroot | 9 | 21 | 12–20, east from the lift |
+| Glowcap Basin | 10 | 26 | 21–30, east to the green caps and then south |
+| Quartz Choir | 10 | 22 | 31–40, west below the Basin |
+| The Last Kiln | 10 | 21 | 41–50, west to the furnace |
+
+In [Party clearings](Burrwood-Walkthrough.html#party), select a chest to see all its patrols. Clear every pack in the same row before the first enemy respawns. A single shared chest appears between the packs. Wait for the whole group to respawn before trying again. For a party run, split between the ends and finish in the middle. These fights are optional.
+
+| Clearing | Packs to clear | Chest location | Reward |
+| --- | --- | --- | --- |
+| Briar picnic, across the bridge south of Pike | 2 Skippers, 2 Crust Thieves | 18, 141 | Lantern Honey |
+| Orchard watch, north of Burr | 3 Post Moths, 2 Gale Moths | 61, 20 | Amberbark Resin |
+| Hollow grove, beyond the inn to the east | 1 Hollow Guard, 2 Bellbacks, 3 Thornbucks | 156, 107 | Lantern Honey |
+| Lantern vault, north branch east of Loam | 2 Rust Mites, 3 Sluice Snappers | 51, 271 | Pepperseed Mix |
+| Spore hollow, far east tunnel beyond Reed | 3 Thornbucks, 2 Bellbacks, 1 Hollow Guard | 163, 295 | Lantern Honey |
+| Copper crown, south loop in Copperroot | 2 Thornbucks, 2 Bellbacks, 1 Hollow Guard | 61, 664 | Lantern Honey |
+| Glowcap nest, northeast of the Basin | 2 Thornbucks, 3 Puffcaps, 1 Quartzback | 150, 635 | Pepperseed Mix |
+| The tuning room, southwest of Quartz Choir | 2 Quartzbacks, 2 Chimebats, 1 Hollow Guard | 108, 721 | Amberbark Resin |
+| The Last Kiln, western furnace | 2 Cindertails, 2 Kilnclaws, the Kiln King | 18, 704 | Kilnheart Tea |
+
+Look under the luminous mushroom caps for [Puffcaps](../art/burrwood/puffcap.pxa) at levels 22, 27 and 29. [Chimebats](../art/burrwood/chimebat.pxa) patrol Quartz Choir at 32, 34, 37 and 39. In the Last Kiln, look for the curling flame of a [Cindertail](../art/burrwood/cindertail.pxa) at 41, 43 and 48 or the porcelain shell of a [Kilnclaw](../art/burrwood/kilnclaw.pxa) at 44, 47 and 49.
+
+The level 50 Kiln King returns after one minute. Kilnheart Tea adds 50% XP for 90 seconds and shares the XP potion cooldown. Wait three minutes before drinking another cup.
+
+All 22 exploration chests draw one supply from a local selection. Lantern Honey adds 25% XP for 60 seconds. Amberbark Resin reduces incoming melee damage by 20% for 45 seconds. Pepperseed Mix adds 15% to melee and ranged damage for 45 seconds. Each cooldown lasts twice the effect duration. Bramble tarts and Fizzcap cordial also appear. The walkthrough lists each chest’s possible contents.
+
+### A day on the road
+
+Thirteen residents have independent schedules. Ask them for directions or a story. They remember completed jobs without requiring a visit for any quest. Give them time to walk from their previous stop. Set the game clock inside a meeting window and wait nearby to hear both sides.
+
+| Game time | Meeting place | Residents |
+| --- | --- | --- |
+| 06:00–11:00 | Toothmark Dam at 34, 121 | Fenn and Purl |
+| 11:00–15:00 | Balloon landing at 108, 120 | Purl and Tansy |
+| 11:00–15:00 | Little river bridge at 81, 69 | Moss and Rill |
+| 11:00–16:00 | Kite Crossing at 90, 223 | Flit and Spool |
+| 14:00–19:00 | Glowcap junction at 95, 320 | Wick and Morel |
+| 14:00–19:00 | Lotus house at 84, 547 | Kip and Oona |
+| 15:00–19:00 | Dry Sock Inn at 132, 119 | Tansy and Fenn |
+| 19:00–22:00 | West market at 71, 120 | Fenn, Purl and Tansy |
+
+Del checks locks from west to east in the Siphon. Bram dives for lost property in Trout Run and heads for the far bend after 15:00. They stay on their respective sides of the ladder.
+
+### Twelve quests
+
+The five chapters of the river mystery end back in Stump Square. Speak to Rudder a second time before leaving the Siphon. Loam’s extra shifts are optional. Burr, Brisk and Pip offer independent stories. Brisk’s second witness is accessible after Mallow opens the canopy route.
 
 <details>
-<summary>River mystery · four quests and both endings</summary>
+<summary>River mystery · five chapters and both endings</summary>
 
-1. **Return to Sender** — Accept Mallow’s petition at **83, 118**. Check that Oak Hall is locked. Try each witness’s fishing advice first to verify that it leaves the objectives open. Choose “Show me the wheel” with Pike at **34, 116** and “Where was the fish?” with Zip at **134, 116**. Return both statements to Mallow, then enter Oak Hall at **86, 115**.
-2. **Air Mail, By Accident** — Speak to Sedge at **28, 439**. Take the east ladder at **34, 434** to the Rookery. Read Tock’s flight log at **27, 187**. Follow the high bridges east to Cob at **144, 186**. Before reading the log you should get only a hint. Try Acorn first to check the retry, then choose “Feather” followed by “Trout, then acorn.” Take the chute at **144, 235** and report to Sedge. Use the west stair at **22, 434** and the Root Cellar well at **85, 443**.
-3. **Three Caps and a Hiccup** — Accept Loam’s job at **25, 282**. Count the giant red caps from **37, 341**. The small test valve is optional. At **70, 318**, tell Pea to give the brass wheel **three** turns. One or two should spring back. The two wheels need five turns in total. Tell Reed at **148, 282** to give the green wheel **two**. Reed should only offer a hint if visited first. Report to Loam before using the southeast well at **147, 345**. You can walk there while the survey lift is locked.
-4. **A River With a Return Address** — Meet Rudder at **22, 392** in the Siphon. Ask Minnow at **50, 377** about the cork. Try the main valve to check her refusal, then choose “Think it through again.” Close the post line and crack the nursery valve first for a slow release, or ask about the side channel for the mail-sack boat. Report to Rudder for one Riverkeeper pin. Take the east ladder at **83, 391** to Trout Run. After returning via **137, 378**, exit the cellar at **85, 448**. Enter the Dry Sock Inn at **133, 113**. Sorrel at **142, 479** should offer “Did the fry make the turn?” after a slow release or “A toast to the captain” after the boat. Use a second fresh avatar to check the other ending.
+1. **Return to Sender** — Accept Mallow’s petition at **83, 118**. Check that Oak Hall is locked. Try each witness’s fishing advice first to verify that it leaves the objectives open. Choose “Show me the wheel” with Pike at **34, 116** and “Where was the fish?” with Zip at **134, 116**. Return both statements to Mallow for a warrant, then enter Oak Hall at **86, 115**.
+2. **Air Mail, By Accident** — Find Sedge on the rug at **28, 439**. Take the upper-right ladder at **34, 434** to the Rookery. Walk north to Tock at **27, 187**. Show Mallow’s warrant or ask about Cob if you completed the first chapter before the warrant was added. Walk east through Kite Crossing. Find Cob by the yellow roof at **144, 186** and ask for the order. Walk back to the Rookery stairs at **25, 229** or use the mail chute at **144, 235**. Report to Sedge, descend the west stair at **22, 434**, then use the Root Cellar well at **85, 443**.
+3. **Two Washers Short** — Accept Loam’s job at **25, 282**. Ask Pea at the brass wheel **70, 318** about the washers. Defeat two Rust Mites near **54, 312** or **79, 316**. Pick up both brass washers. Show Reed the washers at **148, 282**, then give them to Loam. The well at **147, 345** leads to the Siphon.
+4. **A River With a Return Address** — Meet Rudder at **22, 392** in the Siphon. Ask Minnow at **50, 377** about the cork. Choose a slow current or let Minnow captain a mail-sack boat. Report to Rudder for one Riverkeeper pin. Talk to him again for the final chapter.
+5. **The Twelfth Postcard** — Take the east ladder at **83, 391**. Watch Minnow’s rescue in Trout Run. Press **E** on the postcard at **138, 380**, then take the ladder at **137, 378**. Check that the reverse bypass at **87, 444** is still shut. Go up the cellar stairs at **85, 435** and deliver the card to Sedge at **28, 439** for two Fizzcap cordials. Leave through the south doors at **28, 450**.
+
+**The celebration** plays once when you reach Stump Square near **86, 116**. The slow current leads to **The river sings again**. The mail boat leads to **A captain’s welcome**. Stay through the eighth caption. Speak to Mallow afterwards to read the family’s letter or ask about Pike. Neither option repeats a reward. The reverse flood bypass is now open.
+
+Returning after a restart? If you have the pin alone, ask Rudder for the postcard. If you have already handed the postcard to Sedge, walk to the teal doors in the square. A save that recorded both plans follows the boat. A save with no boat choice follows the swim. Use another avatar for the other ending.
 
 </details>
 
 <details>
-<summary>Five side stories and shortcut checks</summary>
+<summary>Seven side stories and shortcut checks</summary>
 
-1. **The Night Shift** — After setting both wheels and reporting back, speak to Loam again at **25, 282**. Defeat two Sump Beetles near **59, 337** or **95, 334**. Then show Pea at **70, 318** one Fizzcap cordial. Keep it until you report to Loam. Exactly one bottle should leave your inventory when he signs it out. Test both ends of the survey lift.
-2. **The Twelfth Postcard** — After the rescue, speak to Rudder again at **22, 392**. Enter Trout Run via **83, 391**, then press **E** on the postcard at **138, 380**. Take the north ladder at **137, 378**. Check that the bypass at **87, 444** is still shut. Go up the cellar stair at **85, 435** and deliver the message to **Sedge** at **28, 439** for two Fizzcap cordials. Go back downstairs and try the bypass again.
-3. **Pie With a Side of Spines** — Speak to Burr at **39, 44**. Defeat three Crust Thieves near **43, 20** or **15, 53** after accepting the job. Enter Rye Bakery at **98, 115**. Ask Rye at **142, 439** about the spines in Burr’s pie. The whistling pie leaves the interview unfinished. Leave via **142, 447** and report to Burr for two Bramble tarts. Ride the pie lift to the bakery and back.
-4. **A Pair of Left Feet** — Accept Brisk’s request at **123, 44**. Enter the inn at **133, 113**. Ask Sorrel at **142, 479** “Have you seen a left boot?” Leave via **142, 488**. Once Oak Hall is open, take its east ladder at **34, 434**. Enter the Feather Archive at **146, 182**. Ask Quill at **85, 479** “Any boots in the post?” Exit at **85, 490**, take the chute at **144, 235** and leave Oak Hall at **28, 450**. Tell Brisk about both boots, then try the return chute in Oak Hall.
-5. **Six Seats for Seven** — Take the balloon at **106, 115** and accept Pip’s request at **36, 546**. Ask Dimple about the six harnesses at **84, 544**. Press **E** on the white dandelion at **130, 544** to release the seeds. If you tried it before accepting, choose “Shake out another” and release the seeds again. Ask Thimble at **133, 544** about the seats. Sharing a wing seat should let you retry. Choose “Unpick one middle seam.” Use the balloon at **152, 539**, report to Pip and climb the glider stairs at **38, 544**. Count the pups, read the bedtime list at **86, 599** and take the balloon at **99, 600** back to the yard.
+1. **The Night Shift** — After delivering the washers, speak to Loam again at **25, 282**. Defeat two Sump Beetles near **59, 337** or **95, 334**. Then show Pea at **70, 318** one Fizzcap cordial. Keep it until you report to Loam. Exactly one bottle should leave your inventory when he signs it out. Test both ends of the survey lift.
+2. **Pie With a Side of Spines** — Speak to Burr at **39, 44**. Defeat three Crust Thieves near **43, 20** or **15, 53** after accepting the job. Enter Rye Bakery at **98, 115**. Ask Rye at **142, 439** about the spines in Burr’s pie. The whistling pie leaves the interview unfinished. Leave via **142, 447** and report to Burr for two Bramble tarts. Ride the pie lift to the bakery and back.
+3. **A Pair of Left Feet** — Accept Brisk’s request at **123, 44**. Enter the inn at **133, 113**. Ask Sorrel at **142, 479** “Have you seen a left boot?” Leave via **142, 488**. Once Oak Hall is open, take its east ladder at **34, 434**. Enter the Feather Archive at **146, 182**. Ask Quill at **85, 479** “Any boots in the post?” Exit at **85, 490**, take the chute at **144, 235** and leave Oak Hall at **28, 450**. Tell Brisk about both boots, then try the return chute in Oak Hall.
+4. **Six Seats for Seven** — Take the balloon at **106, 115** and accept Pip’s request at **36, 546**. Ask Dimple about the six harnesses at **84, 544**. Press **E** on the white dandelion at **130, 544** to release the seeds. If you tried it before accepting, choose “Shake out another” and release the seeds again. Offer to fit the spare sling for Thimble at **133, 544**. Walk west through Sundew Mere, report to Pip and climb the glider stairs at **38, 544**. Count the pups, read the bedtime list at **86, 599** and take the balloon at **99, 600** back to the yard.
+5. **The Bell in His Belly** — Finish The Night Shift, then talk to Loam again at **25, 282**. Look for Clatterjaw’s brass crown in the side chamber southwest of Reed, near **133, 305**. Defeat the boss, pick up the tide gear and deliver it to Loam for three Bramble tarts.
+6. **A Bite for Bobbin** — Meet Bobbin at **79, 121**. Stand at **81, 122** and click **81, 123**. Catch one Alder dace after accepting the job and show it to Bobbin for two Bramble tarts. Relaunch with the same avatar. The rod and fish stay in the bag and you can cast again.
+7. **Hold Still, Burrwood!** — Start the [photo walk](Burrwood-Walkthrough.html#PHOTOS) with Iris at **99, 82**. Take a picture, retake it and check the same entry in the Journal. Rejoin with the same avatar. Finish the eleven portraits and return for two jars of Lantern Honey.
 
 </details>
 
 <details>
-<summary>All 15 locked directions · trigger tiles and expected landings</summary>
+<summary>All 13 locked directions · trigger tiles and expected landings</summary>
 
-Try each reachable entrance before handing in the quest. It should explain the lock. After turn-in, step onto the trigger and compare the landing coordinate. Each arrow runs from trigger to landing. Return triggers usually sit one tile away from the landing.
+Try each reachable entrance before handing in the quest. It should explain the lock. After turn-in, step onto the trigger and compare the landing coordinate. Where prompted, choose **Stay here** first. Step off and back on, then confirm **Travel**. Each arrow runs from trigger to landing. Return triggers usually sit one tile away from the landing.
 
 | Completed quest | Route | Trigger → landing |
 | --- | --- | --- |
 | Return to Sender | Stump Square to Oak Hall | 86, 115 → 28, 448 |
-| Return to Sender | Briarberry Covert to the Rookery | 37, 40 → 26, 185 |
-| Air Mail, By Accident | Stump Square to the Root Cellar | 74, 115 → 85, 446 |
 | Air Mail, By Accident | Oak Hall to the Root Cellar | 22, 434 → 85, 436 |
 | Air Mail, By Accident | Cellar well to Moleworks | 85, 443 → 21, 281 |
-| Three Caps and a Hiccup | Southeast well to the Siphon | 147, 345 → 17, 392 |
+| Two Washers Short | Southeast well to the Siphon | 147, 345 → 17, 392 |
 | A River With a Return Address | East ladder to Trout Run | 83, 391 → 117, 391 |
 | A River With a Return Address | Trout Run to the Root Cellar | 137, 378 → 87, 445 |
 | The Night Shift | Survey lift east | 65, 321 → 140, 348 |
@@ -117,7 +226,7 @@ Use a local playtest with `previewClock=1` in the session URL. At **27, 116** be
 
 ## Editing the world
 
-The [Tiled source](../tools/maps/tmx/burrwood.tmx) has 172 × 620 cells of 16 × 16 pixels. The forest occupies rows 0–159, the canopy 160–259, the tunnels 260–359, the waters 360–419, and the six rooms 420–499. The Flying Yard, Sundew Mere and Seven Falls share rows 500–575. The Upside Down roost occupies rows 576–619. The transparent collision tile is GID 120. Keep trigger, landing and waypoint cells open.
+The [Tiled source](../tools/maps/tmx/burrwood.tmx) has 172 × 732 cells of 16 × 16 pixels. The forest occupies rows 0–159, the canopy 160–259, the tunnels 260–359, the waters 360–419, and the six rooms 420–499. The Flying Yard, Sundew Mere and Seven Falls share rows 500–575. The Upside Down roost occupies rows 576–619. The four optional hunting caverns share rows 620–731. The transparent collision tile is GID 120. Keep trigger, landing and waypoint cells open.
 
 For terrain edits, copy the border on **both** sides of a seam. The **Loam** layer blends adjacent vegetation and stone. **Worn edges** has the footpath margins, **Tideline** has the banks and glints, and **Fringe** adds board edges, contact shadows and cave rims. Include a one-cell margin around turns so the diagonal joins come along. Keep the water GIDs beneath the overlays for the water renderer. Do not cover the animated cells at Seven Falls with a second ripple.
 
@@ -158,6 +267,8 @@ The [native atlas](../client/img/1/tilesheet_burrwood.png) is 64 tiles across. T
 
 ### Pixel Studio exports
 
+[Iris](../art/burrwood/iris.pxa) uses four 32 × 32 idle frames. The [robin](../art/burrwood/robin.pxa) and [hedgehog](../art/burrwood/hedgehog.pxa) use twelve 24 × 24 frames in one row. Leave space around the wildlife for a hop or scurry. If you replace an animated subject’s sprite sheet, update its target in Iris’s quest so every placement of the same artwork still counts.
+
 Export without preview gaps. For atlas stamps, copy only the matching rectangle into the native sheet before updating the 2× and 3× copies. Keep the following editable sources in sync with their runtime images.
 
 - [Roadside ferns](../art/burrwood/roadside-ferns.pxa) contain six 32 × 32 stamps in one row. Set palette entries 0 and 1 to alpha 54 and 96 on export for translucent ground shade. [Waymarker](../art/burrwood/waymarker.pxa) uses four 16 × 16 frames left to right at GIDs 1687–1690, 180 ms each.
@@ -165,7 +276,34 @@ Export without preview gaps. For atlas stamps, copy only the matching rectangle 
 - [Toothmark mill](../art/burrwood/toothmark-mill.pxa) is the fixed 112 × 128 building. Export the [waterwheel](../art/burrwood/toothmark-wheel.pxa) separately as 24 frames of 96 × 88 in six columns. Update the **Toothmark waterwheel** FX sprite in the [scene document](../tools/worlds/burrwood.json). Keep its 3 × 3 region at **22, 117**, scale **1**, 12 fps. Keep foreground tiles clear of the rotating wheel.
 - [Pike](../art/burrwood/pike.pxa) uses four 32 × 32 frames in one row. The [Crust Thief](../art/burrwood/crust-thief.pxa) and [Sump Beetle](../art/burrwood/sump-beetle.pxa) each use four 48 × 48 frames per row. Keep the ten animation rows in the order specified by the [Crust Thief](../client/sprites/burrwood_crustthief.json) and [Sump Beetle](../client/sprites/burrwood_sumpbeetle.json) sprite definitions. Export the [Bramble tart](../art/burrwood/bramble-tart.pxa) and [Fizzcap cordial](../art/burrwood/fizzcap-cordial.pxa) as single 16 × 16 icons. Update all three image scales for characters and items.
 
-Move the propeller FX with the glider. The bottom of the sprite sits at the centre of its placement rectangle. For the propeller, place a 3 × 4 region at **37, 542** with scale **1.625**. Keep the tiles behind the rotating blades on the ground layer. The mother bat’s face uses the overhead layer. Set `renderAbove` on the blinking eye sprite so it stays visible over the face. The falls use four frames at 172 ms with a 16-tile horizontal stride. The first three columns are static.
+All ten [windsocks](../art/burrwood/windsock.pxa) share a twelve-frame animation. Export the upper 48 × 32 strip at pixel **272, 880**. GIDs 3539, 3540, 3603 and 3604 advance 48 pixels every 156 ms. Keep the stationary mast and binding above the player through GIDs 3666 and 3667. Only the bottom left tile blocks movement.
+
+Move the [propeller](../art/burrwood/propeller.pxa) FX with the glider. Export the sixteen 48 × 48 frames in one row. The hub stays at the same point in every frame. The bottom of the sprite sits at the centre of its placement rectangle. For the propeller, place a 3 × 4 region at **37, 542** with scale **1.625**. Keep the tiles behind the rotating blades on the ground layer. The mother bat’s face uses the overhead layer. Set `renderAbove` on the blinking eye sprite so it stays visible over the face. The falls use four frames at 172 ms with a 16-tile horizontal stride. The first three columns are static.
+
+[Tansy](../art/burrwood/tansy.pxa), [Purl](../art/burrwood/purl.pxa) and [Fenn](../art/burrwood/fenn.pxa) use four 32 × 32 frames. Their [daily routines and conversations](../server/npc-behaviors/burrwood.json) load alongside the quest NPCs. [Rust Mite](../art/burrwood/rustmite.pxa) and [Clatterjaw](../art/burrwood/clatterjaw.pxa) use the Sump Beetle layout. [Mallow’s warrant](../art/burrwood/writ.pxa), [brass washer](../art/burrwood/washer.pxa) and [tide gear](../art/burrwood/ratchet.pxa) each use one 16 × 16 frame. Export the three scales to the matching sprite IDs in the [entity registry](../shared/js/mapmakerentities.json).
+
+[Acorn Skipper](../art/burrwood/skipper.pxa), [Post Moth](../art/burrwood/postmoth.pxa), [Gale Moth](../art/burrwood/galemoth.pxa), [Sluice Snapper](../art/burrwood/snapper.pxa), [Bellback](../art/burrwood/bellback.pxa), [Thornbuck](../art/burrwood/thornbuck.pxa) and [Hollow Guard](../art/burrwood/hollowguard.pxa) use the same ten animation rows. Each has four frames per row.
+
+The copper lift leads to [Lanternwings](../art/burrwood/lanternwing.pxa), [Quartzbacks](../art/burrwood/quartzback.pxa) and the [Kiln King](../art/burrwood/kilnking.pxa). The [Kilnheart Tea](../art/burrwood/kilntea.pxa) icon marks the final party reward.
+
+[Bobbin](../art/burrwood/bobbin.pxa) uses four 32 × 32 frames. The [Willow Rod](../art/burrwood/willowrod.pxa) has nine 48 × 48 rows in [casting order](../client/sprites/burrwood_willowrod.json). Export the [inventory icon](../art/burrwood/willowrod-icon.pxa) as one frame and the [painted cork](../art/burrwood/willow-float.pxa) as a two-frame strip. Both use 16 × 16 frames.
+
+The [resident sprites](../art/burrwood/) use their lowercase names as filenames. The [honey](../art/burrwood/honey.pxa), [resin](../art/burrwood/resin.pxa) and [pepperseed](../art/burrwood/pepper.pxa) icons each use one 16 × 16 frame. [Quest giver dialogue](../server/js/dialogue/burrwood.js) runs between hand-ins. The [authored trees and cinematics](../tools/worlds/burrwood.json) handle the neighbours and both homecomings.
+
+### Canopy and Oak Hall tiles
+
+Export the following Pixel Studio sheets horizontally with no padding. Positions are zero-based tile coordinates in the 64-column atlas. The map uses only each first frame. The animated cells advance by the full width of a frame, in pixels, using Tiled’s `slideAmount` and `frames` properties.
+
+| Source | Atlas position | Frame size in tiles | Timing |
+| --- | --- | --- | --- |
+| [Owl post](../art/burrwood/owl-post.pxa) | 0, 141 | 4 × 6 | 8 frames at 200 ms |
+| [Cellar steps](../art/burrwood/cellar-steps.pxa) | 32, 141 | 3 × 3 | 4 frames at 250 ms |
+| [Mail hatch](../art/burrwood/mail-hatch.pxa) | 44, 141 | 3 × 3 | 4 frames at 250 ms |
+| [Root edges](../art/burrwood/root-edges.pxa) | 56, 141 | 6 × 1 | Static edge pieces |
+| [Rookery ladder](../art/burrwood/rookery-ladder.pxa) | 32, 144 | 3 × 3 | 4 frames at 250 ms |
+| [Bridge rails](../art/burrwood/bridge-rails.pxa) | 44, 144 | 18 × 3 | Copy the first 11 columns to 0, 147 for the near rail |
+
+Bridge sections share their last post. Use the pennant variant for a decorated rear span. Keep the two upper rows of the near rail above the player and the foot of the rail solid. Retain the branches on **Clouds** and use parallax alone for cloud cover.
 
 ### Woodland avatars
 
@@ -187,7 +325,7 @@ The [Looporia arch](../art/looporia/town-arch.pxa) at **33, 198** uses its exist
 
 ### Music and scenery
 
-Burrwood has seven original looping pieces. The post office square, forest, mill, canopy, underground, hearth and flying yard each have a theme. All 22 scenes select a Burrwood track. The 35 local sound placements share seven dedicated loops for birds, flowing water, deep springs, the falls, the hearth, sails and the nursery. Story splashes use **burrwood-splash**. Use both MP3 and Ogg when updating a music track or a story sound.
+Burrwood has seven original looping pieces. The post office square, forest, mill, canopy, underground, hearth and flying yard each have a theme. All 26 scenes select a Burrwood track. The 35 local sound placements share seven dedicated loops for birds, flowing water, deep springs, the falls, the hearth, sails and the nursery. Story splashes use **burrwood-splash**. Use both MP3 and Ogg when updating a music track or a story sound.
 
 The Living World renderer parts grass as you walk past it. Try **76, 127**. At a pier, stand still for a few seconds with fishing inactive to skip a stone.
 

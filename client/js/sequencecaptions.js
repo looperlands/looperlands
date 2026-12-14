@@ -28,6 +28,9 @@ define(['dialoguetext', '../../shared/js/dialogueformat'], function (DialogueTex
             this.lines = [];
             this.panel = element('section', cinematic ? 'cutscene cinematic' : 'cutscene');
             this.panel.setAttribute('aria-label', 'Cutscene');
+            this.cast = element('div', 'cutscene-cast');
+            this.cast.setAttribute('aria-hidden', 'true');
+            this.panel.append(this.cast);
             const header = element('div', 'cutscene-header');
             this.location = element('span', 'cutscene-location');
             header.append(element('strong', 'cutscene-title', name), this.location);
@@ -103,6 +106,7 @@ define(['dialoguetext', '../../shared/js/dialogueformat'], function (DialogueTex
         display(index) {
             this.index = index;
             const line = this.lines[index];
+            this.showCast(line.portraits);
             this.location.textContent = line.location || '';
             this.speaker.textContent = line.speaker || '';
             this.copy.replaceChildren();
@@ -121,6 +125,30 @@ define(['dialoguetext', '../../shared/js/dialogueformat'], function (DialogueTex
             this.nextLabel.textContent = index + 1 === this.lineCount ? 'Done' : 'Next';
             this.readMs = Math.max(3500, line.seconds * 1000, 800 + characters * 65);
             this.deadline = Date.now() + this.readMs;
+        }
+
+        showCast(portraits = []) {
+            this.cast.replaceChildren();
+            for (const sprite of portraits) {
+                const idle = sprite?.animationData?.idle_down || sprite?.animationData?.idle;
+                if (!idle || !sprite.filepath) continue;
+                const frame = element('span', 'cutscene-portrait');
+                const sheet = element('img', '');
+                sheet.alt = '';
+                sheet.src = sprite.filepath;
+                // One frame is the clipping window. Other rows may have more frames than idle.
+                frame.style.aspectRatio = sprite.width + ' / ' + sprite.height;
+                const columns = Math.max(...Object.values(sprite.animationData).map(animation => animation.length));
+                sheet.style.width = columns * 100 + '%';
+                sheet.style.top = -idle.row * 100 + '%';
+                if (idle.length > 1 && !this.actions.reducedMotion()) {
+                    sheet.className = 'cutscene-idle';
+                    sheet.style.setProperty('--frames', idle.length);
+                    sheet.style.animationDuration = idle.length * 240 + 'ms';
+                }
+                frame.append(sheet);
+                this.cast.append(frame);
+            }
         }
 
         setAuto(enabled) {
@@ -158,6 +186,7 @@ define(['dialoguetext', '../../shared/js/dialogueformat'], function (DialogueTex
         }
 
         clear() {
+            this.cast.replaceChildren();
             this.message.hidden = true;
             // Keep Skip out of the Next button's position during a pan or a slow round trip.
             if (this.controls) this.back.disabled = this.next.disabled = true;

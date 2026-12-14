@@ -122,8 +122,54 @@ test('the mother bat and its animated face cover the walkable passage together',
     }
 });
 
+test('public lore and area map prompts have reachable landings in front of their landmarks', () => {
+    const doc = require('../tiles/burrwood.json');
+    const builder = require('../../server/js/localtilebuilder');
+    const open = explore([...chapters, 'BURR_FLIGHT']);
+    const {authoringActions} = builder.applyMap({}, doc);
+    const boards = [], stories = [];
+    for (const {action, x, y} of doc.placements) {
+        if (doc.actions[action].type !== 'inspect') continue;
+        const prompt = authoringActions[x + '.' + y].inspection;
+        expect(open.has(tile(x,y)) && !doors.has(tile(x,y))).toBe(true);
+        expect(client.collisions).not.toContain(tile(x,y));
+        if (prompt.view === 'map') {
+            boards.push([x,y]);
+            expect(walls.has(tile(x, y - 1))).toBe(true);
+            expect([].concat(client.data[tile(x, y - 1)])).toContain(stamp('You are here')[2][1]);
+        } else stories.push(prompt.message);
+    }
+    expect(boards).toHaveLength(8);
+    expect(new Set(stories).size).toBe(58);
+});
+
+test('every writing desk has its own note within reach directly in front of the chart', () => {
+    const doc = require('../tiles/burrwood.json');
+    const {authoringActions} = require('../../server/js/localtilebuilder').applyMap({}, doc);
+    const chart = stamp('table')[0][0];
+    const notes = [];
+    client.data.forEach((stack, index) => {
+        if (![].concat(stack).includes(chart)) return;
+        const x = index % client.width + 1, y = Math.floor(index / client.width) + 3;
+        const note = authoringActions[x + '.' + y]?.inspection;
+        expect(note?.message).toBeTruthy();
+        notes.push(note.message);
+    });
+    expect(notes).toHaveLength(12);
+    expect(new Set(notes).size).toBe(notes.length);
+});
+
+test('the passage between the roost and its striped balloon stays open', () => {
+    for (const [x, y] of [[96,594],[96,595],[96,596],[96,597],[96,598],[96,599],[95,599],[94,599],[93,599]]) {
+        expect([walls.has(tile(x, y)), client.collisions.includes(tile(x, y))]).toEqual([false, false]);
+        expect(doors.has(tile(x, y))).toBe(false);
+    }
+    expect(walls.has(tile(97, 598))).toBe(true);
+});
+
 test('the roost has sky below its banks and retains a walkable stair landing', () => {
-    expect(client.data.slice(tile(0, 576)).flat()).not.toContain(1697);
+    const {y, h} = client.scenes.find(scene => scene.name === 'The Upside Down');
+    expect(client.data.slice(tile(0, y), tile(0, y + h)).flat()).not.toContain(1697);
     expect(client.data[tile(99, 600)]).toContain(1695);
     expect(walls.has(tile(99, 600))).toBe(false);
 });
@@ -178,17 +224,18 @@ test('Burrwood scenes, locations and story cues use dedicated audio', () => {
     }
 });
 
-function explore(completed) {
+function explore(completed, blocked = walls) {
     const reachable = new Set([tile(entry.tx, entry.ty)]);
     for (const cell of reachable) {
         const door = doors.get(cell);
         if (door) {
-            if (!door.tmap && (!door.tquest || completed.includes(door.tquest))) reachable.add(tile(door.tx, door.ty));
+            const landing = tile(door.tx, door.ty);
+            if (!door.tmap && !blocked.has(landing) && (!door.tquest || completed.includes(door.tquest))) reachable.add(landing);
             continue;
         }
         for (const step of [1, -1, server.width, -server.width]) {
             const next = cell + step;
-            if (next < 0 || next >= server.width * server.height || walls.has(next)) continue;
+            if (next < 0 || next >= server.width * server.height || blocked.has(next)) continue;
             if (Math.abs(cell % server.width - next % server.width) <= 1) reachable.add(next);
         }
     }
@@ -197,8 +244,10 @@ function explore(completed) {
 
 // Tiled ground GIDs, independent of the visible ripples and bank trims picked in Mapmaker.
 const waterGround = new Set([36, 37, 38, 39, 40, 41, 42, 106, 107, 108, 109, 110, 111, 112]);
-const exposedWater = stack => Array.isArray(stack) && waterGround.has(stack[1]) &&
-    stack.slice(2).every(gid => gid === 1679 || gid >= 5829);
+// The invisible collision GID is present only on water closed to swimmers.
+const terrain = stack => Array.isArray(stack) ? stack[stack[0] === 120 ? 1 : 0] : stack;
+const exposedWater = stack => waterGround.has(terrain(stack)) && (!Array.isArray(stack) ||
+    stack.slice(stack[0] === 120 ? 2 : 1).every(gid => gid === 1679 || gid >= 5829));
 
 test('the water masks follow exposed channels through ripple and bank art, leaving props and land dry', () => {
     const {Field, tile: size, validate} = require('../../client/js/watersurfaces');
@@ -216,16 +265,64 @@ test('the water masks follow exposed channels through ripple and bank art, leavi
     for (const [x, y] of [[54, 35], [91, 539]]) expect(sample(x, y).area.flow).toBeUndefined();
 });
 
+test('paddling ducks circle the water without creating hazards or blocking the swimmer', () => {
+    const ducks = placedFx.filter(effect => effect.id.startsWith('pondDucks'));
+    require('../../server/js/localfxassets').validateSprites(path.resolve(__dirname, '../..'), ducks);
+    const {Field, tile: size} = require('../../client/js/watersurfaces');
+    const water = new Field(waterSurfaces, client);
+    const pools = new Set();
+    for (const duck of ducks) {
+        expect(duck.sprite.avoid).toBe('swim');
+        expect(duck.hazard).toBeNull();
+        const x = duck.x + duck.width / 2;
+        const y = duck.y + duck.height / 2 - duck.sprite.frameHeight * duck.scale / (2 * size);
+        // Check the turning points and the long sides of each native nine-by-six tile loop.
+        for (const [dx, dy] of [[-3, 0], [3, 0], [0, -2], [0, 1]]) {
+            expect(water.sample((x + dx) * size, (y + dy + .5) * size)).toBeTruthy();
+        }
+        if (!walls.has(tile(Math.floor(x), Math.floor(y)))) pools.add(duck.id);
+    }
+    expect(ducks.length).toBeGreaterThanOrEqual(10);
+    expect(pools.size).toBeGreaterThanOrEqual(4);
+});
+
+test('four ponds have deep swimming lanes and more than one dry way out without quest unlocks', () => {
+    const {Field, tile: size} = require('../../client/js/watersurfaces');
+    const water = new Field(waterSurfaces, client);
+    const swimming = new Set(client.data.flatMap((s, i) => exposedWater(s) && !walls.has(i) ? [i] : []));
+    const dry = explore([], new Set([...walls, ...swimming]));
+    for (const [x, y] of [[49, 133], [122, 137], [100, 86], [29, 509]]) {
+        expect(dry.has(tile(x, y - 1))).toBe(true);
+        const pond = new Set([tile(x, y)]);
+        const exits = new Set();
+        let depth = 0;
+        for (const cell of pond) {
+            expect(swimming.delete(cell)).toBe(true);
+            expect(client.blocking).not.toContain(cell);
+            depth = Math.max(depth, water.sample((cell % server.width + .5) * size,
+                (Math.floor(cell / server.width) + .5) * size).depth);
+            for (const step of [1, -1, server.width, -server.width]) {
+                if (swimming.has(cell + step)) pond.add(cell + step);
+                if (dry.has(cell + step) && !doors.has(cell + step)) exits.add(cell + step);
+            }
+        }
+        expect(pond.size).toBeGreaterThan(180);
+        expect(exits.size).toBeGreaterThan(10);
+        expect(depth).toBe(1);
+    }
+    expect(swimming.size).toBe(0);
+});
+
 test('open water along reachable banks supports casts in every direction', () => {
     const reachable = explore([...chapters, 'BURR_FLIGHT']);
     const missing = [], invalid = [];
     for (const {x, y, w, h} of client.scenes) {
         const onBank = (column, row) => column >= x && column < x + w && row >= y && row < y + h &&
-            reachable.has(tile(column, row)) && !doors.has(tile(column, row));
+            reachable.has(tile(column, row)) && !doors.has(tile(column, row)) && !exposedWater(client.data[tile(column, row)]);
         for (let row = y; row < y + h; row++) for (let column = x; column < x + w; column++) {
             const cell = tile(column, row);
             const stack = client.data[cell];
-            const wet = walls.has(cell) && !doors.has(cell) && Array.isArray(stack) && waterGround.has(stack[1]);
+            const wet = !doors.has(cell) && waterGround.has(terrain(stack)) && (walls.has(cell) || exposedWater(stack));
             const inRange = wet && [-2, -1, 1, 2].some(d => onBank(column + d, row) || onBank(column, row + d));
             if (server.fishingTiles[cell] && !inRange) invalid.push([column, row]);
             // Ripples and shoreline trims leave the float visible. A prop or canopy may obscure it.
@@ -253,6 +350,42 @@ test('each waterside scene has the correct regional catch table away from piers'
     }
 });
 
+test('Oak Hall names the destination before travel and keeps each approach open', () => {
+    for (const [x, y, destination] of [[22, 434, 'Root Cellar'], [34, 434, 'Rookery'], [34, 446, 'Crown Post']]) {
+        expect(doors.get(tile(x, y)).ttravel_prompt).toContain(destination);
+        expect(walls.has(tile(x, y + 1))).toBe(false);
+        expect(client.data[tile(x, y)]).not.toContain(1695);
+    }
+});
+
+test('towers, sorting cabinets and telescopes cover a player behind them and block their bases', () => {
+    const art = new Map([['Mail chute', 5], ['Sorting drawers', 2], ['Brass telescope', 6]]);
+    for (const [name, count] of art) {
+        const rows = stamp(name);
+        const starts = client.data.flatMap((cell, i) => [].concat(cell).includes(rows[0][0]) ? [i] : []);
+        expect(starts).toHaveLength(count);
+        for (const i of starts) {
+            for (const [x, id] of rows.at(-2).entries()) {
+                expect(client.high).toContain(id);
+                expect(walls.has(i + (rows.length - 1) * server.width + x)).toBe(true);
+            }
+        }
+    }
+});
+
+test('canopy bridges use a high front rail, leave the central deck open and keep only parallax clouds', () => {
+    const canopy = client.data.slice(tile(0, 160), tile(0, 260)).flat();
+    for (const gid of [1698, 1699, 1700]) expect(canopy).not.toContain(gid);
+    for (const x of [95, 98, 101, 109, 124, 132]) {
+        expect([].concat(client.data[tile(x, 181)]).some(gid => client.high.includes(gid))).toBe(true);
+        expect(walls.has(tile(x, 183))).toBe(true);
+        expect(walls.has(tile(x, 180))).toBe(false);
+    }
+    const eyes = stamp('Owl post')[2][1];
+    expect(canopy.filter(id => id === eyes)).toHaveLength(4);
+    expect(client.animated[eyes]).toMatchObject({frames: 8, slideAmount: 64, d: 200});
+});
+
 test('Burrwood has matching game exports and one walkable round trip from Main', () => {
     const script = fs.readFileSync(path.resolve(__dirname, '../../client/maps/world_client_burrwood.js'), 'utf8');
     expect(JSON.parse(script.replace(/^var mapData = /, '').replace(/;\s*$/, ''))).toEqual(client);
@@ -262,6 +395,12 @@ test('Burrwood has matching game exports and one walkable round trip from Main',
     const checkpointGeometry = map => map.checkpoints.map(({id, x, y, w, h}) => ({id, x, y, w, h}));
     expect(checkpointGeometry(client)).toEqual(checkpointGeometry(server));
     expect(server.checkpoints.filter(c => c.s)).toMatchObject([{x: 86, y: 120}]);
+    for (const {x, y, w, h} of server.checkpoints) {
+        for (let dx = 0; dx < w; dx++) for (let dy = 0; dy < h; dy++) {
+            const cell = tile(x + dx, y + dy);
+            expect(walls.has(cell) || doors.has(cell)).toBe(false);
+        }
+    }
     const destinations = m => m.doors.map(({objectId, name, ...door}) => door);
     expect(destinations(client)).toEqual(destinations(server));
     const mainClient = require('../../client/maps/world_client_main.json');
@@ -319,7 +458,11 @@ test('each chapter opens on foot, including shortcuts, without bypassing the nex
         burrwood_rye: 0, burrwood_sorrel: 0, burrwood_sedge: 1, burrwood_tock: 1, burrwood_cob: 1,
         burrwood_quill: 1, burrwood_loam: 2, burrwood_pea: 2, burrwood_reed: 2,
         burrwood_rudder: 3, burrwood_minnow: 3,
-        burrwood_pip: 0, burrwood_dimple: 0, burrwood_thimble: 0
+        burrwood_pip: 0, burrwood_dimple: 0, burrwood_thimble: 0,
+        burrwood_tansy: 0, burrwood_purl: 0, burrwood_fenn: 0, burrwood_bobbin: 0, burrwood_iris: 0,
+        burrwood_moss: 0, burrwood_rill: 0, burrwood_flit: 1, burrwood_spool: 1,
+        burrwood_wick: 2, burrwood_morel: 2, burrwood_del: 3, burrwood_bram: 4, burrwood_kip: 0, burrwood_oona: 0,
+        burrwood_petal: 0, burrwood_thistle: 0, burrwood_conker: 0, burrwood_tumble: 0, burrwood_dapple: 0, burrwood_bramble: 0
     });
     expect(stage(tile(86, 134))).toBe(0);
     const withFlight = explore([...chapters, 'BURR_FLIGHT']);
@@ -356,7 +499,7 @@ test('the flight opens only the roost and has a walkable return independent of t
     expect(explore(chapters).has(roost)).toBe(false);
     expect(flight.has(roost)).toBe(true);
     expect(flight.has(tile(28, 439))).toBe(false);
-    const [basket] = server.doors.filter(d => d.y >= 576);
+    const [basket] = server.doors.filter(d => d.y >= 576 && d.y < 620);
     expect(flight.has(tile(basket.x, basket.y))).toBe(true);
     expect(before.has(tile(basket.tx, basket.ty))).toBe(true);
     const {actions, placements} = require('../tiles/burrwood.json');
@@ -364,6 +507,297 @@ test('the flight opens only the roost and has a walkable return independent of t
     expect(tests).toHaveLength(1);
     expect(before.has(tile(tests[0].x, tests[0].y))).toBe(true);
     expect(actions.burrDraft.repeat).toBe('immediate');
+});
+
+test('each arrival has one safe checkpoint and old save IDs still cover their landmarks', () => {
+    const unsafe = avoidPatrols(server.roamingAreas.filter(camp => camp.fixedLevel >= 4), 2);
+    const occupied = new Set([...server.staticChests.map(p => tile(p.x, p.y)), ...Object.keys(server.staticEntities).map(Number)]);
+    const zones = new Map();
+    for (const {id, x, y, w, h} of server.checkpoints) {
+        expect(w * h).toBeGreaterThanOrEqual(8);
+        for (let row = y; row < y + h; row++) for (let col = x; col < x + w; col++) {
+            const cell = tile(col, row);
+            expect(zones.has(cell) || occupied.has(cell) || unsafe.has(cell) || exposedWater(client.data[cell])).toBe(false);
+            zones.set(cell, id);
+        }
+    }
+    const original = [[86,120],[34,118],[131,117],[37,44],[130,44],[24,230],[88,222],[145,187],
+        [22,283],[147,283],[19,394],[137,382],[39,547],[86,544],[148,543]];
+    original.forEach(([x, y], i) => expect(zones.get(tile(x, y))).toBe(i + 1));
+    for (const {tx, ty} of [entry, ...server.doors.filter(d => !d.tmap || d.tmap === 'burrwood')]) {
+        expect(zones.get(tile(tx, ty))).toBeDefined();
+    }
+});
+
+function avoidPatrols(camps, buffer) {
+    const blocked = new Set(walls);
+    for (const camp of camps) {
+        for (let x = camp.x - buffer; x < camp.x + camp.width + buffer; x++) {
+            for (let y = camp.y - buffer; y < camp.y + camp.height + buffer; y++) {
+                if (x >= 0 && x < server.width) blocked.add(tile(x, y));
+            }
+        }
+    }
+    return blocked;
+}
+
+test('the photo book covers each forest friend, both flocks, butterflies and the two quiet forest species', () => {
+    const Types = require('../../shared/js/gametypes');
+    const book = require('../quests/burrwood.json').quests.find(q => q.id === 'BURR_PHOTOS');
+    const animals = require('../npcs/burrwood.json').npcs.filter(npc => npc.preset === 'patrol');
+    const portraits = new Set(animals.map(npc => 'npc:' + Types.getKindFromString(npc.kind)));
+    const safe = explore([], avoidPatrols(server.roamingAreas.filter(camp => camp.fixedLevel >= 4), 2));
+    const sites = placedFx.filter(row => row.sprite?.avoid || row.id.startsWith('skipper'));
+    for (const site of sites) {
+        expect(site.hazard).toBeNull();
+        if (safe.has(tile(site.x, site.y))) portraits.add(site.sprite.image);
+        if (['hop', 'scurry'].includes(site.sprite.avoid)) {
+            expect(site.sprite.frames).toBeGreaterThan(1);
+            for (let x = site.x - 1; x <= site.x + 1; x++) for (let y = site.y - 1; y <= site.y + 1; y++) {
+                expect(walls.has(tile(x, y)) || doors.has(tile(x, y))).toBe(false);
+            }
+        }
+    }
+    expect(portraits.size).toBe(11);
+    expect(book.ordered).toBe(false);
+    expect(book.objectives.map(o => o.target).sort()).toEqual([...portraits].sort());
+});
+
+test('all windsocks animate the two cloth columns together and leave the pole still', () => {
+    const rows = stamp('Wind sock');
+    for (const [pole, ...cloth] of rows.slice(0, 2)) {
+        expect(client.animated[pole]).toBeUndefined();
+        for (const gid of cloth) {
+            expect(client.high).toContain(gid);
+            expect(client.animated[gid]).toMatchObject({frames: 12, slideAmount: 48, d: 156});
+        }
+    }
+});
+
+test('all windsocks draw the whole shaft in front of passing players and block only the base', () => {
+    const rows = stamp('Wind sock');
+    const masts = client.data.flatMap((stack, index) => [].concat(stack).includes(rows[0][0]) ? [index] : []);
+    expect(masts).toHaveLength(10);
+    for (const row of rows.slice(0, -1)) expect(client.high).toContain(row[0]);
+    expect(client.high).toContain(rows[2][1]); // Right edge of the binding.
+    expect(client.high).not.toContain(rows[3][0]);
+    const reachable = explore([...chapters, 'BURR_FLIGHT']);
+    for (const origin of masts) {
+        const base = origin + 3 * client.width;
+        expect(walls.has(base)).toBe(true);
+        for (const cell of [base + 1, base + 2]) {
+            expect(walls.has(cell)).toBe(false);
+            expect(reachable.has(cell)).toBe(true);
+        }
+    }
+});
+
+test('Seven Falls follows the rocks and leaves grass on both sides accessible', () => {
+    const reachable = explore([]);
+    for (const [y, left, right] of [[528,127,138],[529,126,138],[530,127,138],[531,126,138],
+        [532,125,139],[533,124,140],[534,123,140]]) {
+        expect(reachable.has(tile(left - 1, y))).toBe(true);
+        expect(reachable.has(tile(right + 1, y))).toBe(true);
+        for (let x = left; x <= right; x++) expect(walls.has(tile(x, y))).toBe(true);
+    }
+});
+
+test('friendly wildlife roams between trees on visible paths away from combat and doors', () => {
+    const Types = require('../../shared/js/gametypes');
+    const trees = new Set(crowns.flat(2));
+    const wooded = cell => [].concat(client.data[cell]).some(gid => trees.has(gid));
+    const combat = avoidPatrols(server.roamingAreas, 2);
+    const paths = explore([], avoidPatrols(server.roamingAreas.filter(camp => camp.fixedLevel >= 4), 2));
+    // Parallax oaks have scene-relative pixel anchors outside the Tiled tree layers.
+    const oaks = atmosphere.flatMap(({sceneId, parallax}) => (parallax?.placements || []).map(point => {
+        const scene = client.scenes.find(s => String(s.id) === sceneId);
+        return {x: scene.x + Math.floor(point.x / client.tilesize), y: scene.y + Math.floor(point.y / client.tilesize)};
+    }));
+    const animals = require('../npcs/burrwood.json').npcs.filter(npc => npc.preset === 'patrol');
+    expect(animals).toHaveLength(6);
+    for (const {kind, origin, area, route} of animals) {
+        expect(Types.isNpc(Types.getKindFromString(kind))).toBe(true);
+        const centre = tile(origin.x, origin.y);
+        expect(server.staticEntities[centre]).toBe(kind);
+        const treesAlong = step => [1, 2, 3, 4, 5, 6, 7, 8].some(n => wooded(centre + step * n));
+        expect([1, server.width].some(axis => treesAlong(axis) && treesAlong(-axis))).toBe(true);
+        expect(new Set(route.map(p => tile(p.x, p.y))).size).toBeGreaterThan(1);
+        for (let x = area.x; x < area.x + area.width; x++) for (let y = area.y; y < area.y + area.height; y++) {
+            const cell = tile(x, y);
+            expect(paths.has(cell) && !combat.has(cell) && !doors.has(cell)).toBe(true);
+            expect(wooded(cell) || wooded(cell - server.width)).toBe(false);
+            expect(oaks.filter(oak => Math.abs(x - oak.x) <= 3 && y < oak.y && y >= oak.y - 7)).toEqual([]);
+        }
+    }
+});
+
+test('every chapter still opens its landmarks without passing within two tiles of level 4+ patrols', () => {
+    const {placements} = require('../tiles/burrwood.json');
+    const landmarks = [
+        ...Object.keys(server.staticEntities).map(Number),
+        ...[...server.checkpoints, ...server.fishingAreas, ...placements, ...server.doors].map(p => tile(p.x, p.y)),
+        ...server.doors.filter(d => !d.tmap).map(d => tile(d.tx, d.ty))
+    ].filter(cell => cell < tile(0, 620));
+    const quiet = avoidPatrols(server.roamingAreas.filter(camp => camp.fixedLevel >= 4), 2);
+    const quests = [...chapters, 'BURR_FLIGHT'];
+    for (let n = 0; n <= quests.length; n++) {
+        const completed = quests.slice(0, n);
+        const open = explore(completed);
+        const safe = explore(completed, quiet);
+        expect(landmarks.filter(cell => open.has(cell) && !safe.has(cell))).toEqual([]);
+    }
+    const woods = server.roamingAreas.filter(camp => camp.y < 160);
+    expect(woods.reduce((count, camp) => count + camp.nb, 0)).toBeGreaterThanOrEqual(140);
+    for (const [x, y] of [[86, 121], [33, 118], [133, 117]]) {
+        const nearby = woods.filter(c => Math.max(c.x - x, 0, x - c.x - c.width + 1)
+            + Math.max(c.y - y, 0, y - c.y - c.height + 1) <= 16);
+        expect(nearby.some(c => c.fixedLevel <= 2)).toBe(true);
+        expect(nearby.every(c => c.fixedLevel <= 3)).toBe(true);
+    }
+});
+
+test('the deeper cavern species have distinct, complete animation sheets and stay off story routes', () => {
+    const registry = require('../../shared/js/mapmakerentities.json');
+    const sheets = new Set();
+    for (const id of ['burrwood_puffcap', 'burrwood_chimebat', 'burrwood_cindertail', 'burrwood_kilnclaw']) {
+        const packs = server.roamingAreas.filter(r => r.type === id);
+        expect(packs.length).toBeGreaterThanOrEqual(3);
+        expect(packs.every(r => r.y >= 620 && r.fixedLevel > 20)).toBe(true);
+        const sprite = registry.find(r => r.id === id).sprite;
+        const animations = Object.values(sprite.animations);
+        for (const scale of [1, 2, 3]) {
+            const sheet = fs.readFileSync(path.join(__dirname, '../../client/img', String(scale), id + '.png'));
+            expect(sheet.readUInt32BE(16)).toBe(sprite.width * scale * Math.max(...animations.map(a => a.length)));
+            expect(sheet.readUInt32BE(20)).toBe(sprite.height * scale * (1 + Math.max(...animations.map(a => a.row))));
+            if (scale === 1) sheets.add(sheet.toString('base64'));
+        }
+    }
+    expect(sheets.size).toBe(4);
+});
+
+test('the optional lift and all four caverns work without story unlocks or raid clears', () => {
+    const lifts = server.doors.filter(d => d.y >= 620 || d.ty >= 620);
+    expect(lifts).toHaveLength(2);
+    for (const lift of lifts) {
+        expect(lift.ttravel_prompt).toBeTruthy();
+        expect(lift.tquest).toBeFalsy();
+        expect(doors.has(tile(lift.tx, lift.ty))).toBe(false);
+        // Staying on the trigger must leave the player's head in front of the lift.
+        const base = tile(lift.x, lift.y - 1);
+        expect(walls.has(base)).toBe(true);
+        expect([].concat(client.data[base]).some(gid => client.high.includes(gid))).toBe(false);
+    }
+    const open = explore([]);
+    const raids = server.chestAreas.filter(area => area.y >= 620);
+    expect(raids).toHaveLength(4);
+    const deep = server.roamingAreas.filter(c => c.y >= 620);
+    expect(deep).toEqual(server.roamingAreas.filter(c => c.fixedLevel >= 12));
+    const guarded = deep.filter(c => raids.some(r => c.x >= r.x && c.x < r.x + r.w && c.y >= r.y && c.y < r.y + r.h));
+    const solo = explore([], avoidPatrols(guarded, 3));
+    for (const d of lifts) expect(solo.has(tile(d.x, d.y))).toBe(true);
+    for (const [name, min, max] of [['Copperroot', 12, 20], ['Glowcap Basin', 21, 30], ['Quartz Choir', 31, 40], ['The Last Kiln', 41, 50]]) {
+        const scene = client.scenes.find(s => s.name.startsWith(name));
+        const inside = c => c.x >= scene.x && c.x < scene.x + scene.w && c.y >= scene.y && c.y < scene.y + scene.h;
+        const packs = deep.filter(inside);
+        expect(packs.every(c => open.has(tile(c.x, c.y)) && c.fixedLevel >= min && c.fixedLevel <= max)).toBe(true);
+        expect(packs.some(c => solo.has(tile(c.x, c.y)))).toBe(true);
+        expect(guarded.filter(inside).map(c => c.fixedLevel).sort((a, b) => a - b)).toEqual([max - 2, max - 1, max]);
+    }
+    expect(guarded.filter(c => c.fixedLevel === 50)).toMatchObject([{type: 'burrwood_kilnking', nb: 1}]);
+});
+
+test('the forest, canopy, underground and water routes have walkable patrols of increasing difficulty', () => {
+    const Types = require('../../shared/js/gametypes');
+    const all = explore(chapters);
+    const camps = server.roamingAreas;
+    const levels = new Set();
+    const avoidStrongMobs = avoidPatrols(camps.filter(camp => camp.fixedLevel >= 7), 4);
+    for (const camp of camps) {
+        expect(camp.type).toMatch(/^burrwood_/);
+        const kind = Types.getKindFromString(camp.type);
+        expect(Types.isMob(kind)).toBe(true);
+        levels.add(camp.fixedLevel);
+        const cells = [];
+        for (let x = camp.x; x < camp.x + camp.width; x++) {
+            for (let y = camp.y; y < camp.y + camp.height; y++) cells.push(tile(x, y));
+        }
+        expect(cells.filter(i => !all.has(i) || doors.has(i) || server.staticEntities[i])).toEqual([]);
+    }
+    expect([...levels].sort((a, b) => a - b)).toEqual(Array.from({length: 50}, (_, i) => i + 1));
+    expect(camps.filter(a => a.type === 'burrwood_clatterjaw')).toMatchObject([{nb: 1}]);
+    const caves = explore(chapters.slice(0, 2), avoidStrongMobs);
+    for (const [x, y] of [[70, 318], [148, 282], [147, 345]]) expect(caves.has(tile(x, y))).toBe(true);
+    expect(explore(chapters, avoidStrongMobs).has(tile(138, 380))).toBe(true);
+    for (const [from, to] of [[80, 160], [160, 260], [260, 360], [360, 420]]) {
+        expect(camps.some(camp => camp.y >= from && camp.y < to)).toBe(true);
+    }
+});
+
+test('forest and tunnel routes have separate training packs and whole, repeatable chest encounters', () => {
+    const Types = require('../../shared/js/gametypes');
+    const properties = require('../../server/js/properties');
+    const reachable = explore(chapters);
+    const residentStops = new Set();
+    for (const npc of require('../../server/npc-behaviors/burrwood.json').npcs) {
+        expect(server.staticEntities[tile(npc.origin.x, npc.origin.y)]).toBe(npc.kind);
+        for (const phase of npc.schedule.phases) for (const {x, y} of phase.route) {
+            const cell = tile(x, y);
+            expect(reachable.has(cell) && !doors.has(cell)).toBe(true);
+            residentStops.add(cell);
+        }
+    }
+    const occupied = new Set();
+    const cells = ({x, y, width, height}) => Array.from({length: width * height},
+        (_, i) => tile(x + i % width, y + Math.floor(i / width)));
+    for (const camp of server.roamingAreas) {
+        const area = cells(camp);
+        expect(area.filter(cell => occupied.has(cell) || residentStops.has(cell))).toEqual([]);
+        for (const cell of area) occupied.add(cell);
+    }
+    // Measure usable, non-overlapping roaming space independently of the enemy count.
+    for (const [from, to, minimum] of [[0, 160, 2500], [260, 360, 2000], [620, server.height, 3700]]) {
+        const territory = [...occupied].filter(cell => cell >= tile(0, from) && cell < tile(0, to));
+        expect(territory.length).toBeGreaterThanOrEqual(minimum);
+    }
+    for (const {x, y} of [...server.staticChests, ...require('../tiles/burrwood.json').placements]) {
+        expect(occupied.has(tile(x, y))).toBe(false);
+    }
+    const rewards = new Set();
+    const encounters = server.chestAreas.map(area => {
+        const bounds = new Set(cells({...area, width: area.w, height: area.h}));
+        const packs = server.roamingAreas.filter(camp => cells(camp).some(cell => bounds.has(cell)));
+        expect(packs.length).toBeGreaterThanOrEqual(2);
+        for (const camp of packs) {
+            expect(cells(camp).every(cell => bounds.has(cell))).toBe(true);
+            expect(rewards.has(camp)).toBe(false);
+            rewards.add(camp);
+        }
+        const chest = tile(area.tx, area.ty);
+        expect(bounds.has(chest) && reachable.has(chest)).toBe(true);
+        expect(occupied.has(chest) || doors.has(chest) || residentStops.has(chest)).toBe(false);
+        return packs;
+    });
+    for (const [from, to] of [[0, 160], [260, 360]]) {
+        const region = camp => camp.y >= from && camp.y < to;
+        const camps = server.roamingAreas.filter(region);
+        expect(camps.reduce((sum, camp) => sum + camp.nb, 0)).toBeGreaterThanOrEqual(80);
+        expect(camps.some(camp => !rewards.has(camp) && camp.fixedLevel <= 2)).toBe(true);
+        expect(encounters.some(packs => packs.every(region) && packs.some(camp => camp.type === 'burrwood_hollowguard'))).toBe(true);
+    }
+    for (const chest of [...server.staticChests, ...server.chestAreas]) {
+        expect(chest.i.every(kind => Types.getKindAsString(kind).startsWith('burrwood_') && properties.isConsumable(kind))).toBe(true);
+    }
+    for (const chest of server.staticChests) expect(new Set(chest.i).size).toBeGreaterThan(1);
+});
+
+test('the north trail, spare cellar door and Seven Falls express no longer interrupt walks', () => {
+    const onFoot = explore(chapters);
+    for (const [x, y] of [[37, 40], [26, 184], [74, 115], [85, 448], [152, 539]]) {
+        expect(doors.has(tile(x, y))).toBe(false);
+        const approach = y === 448 ? y - 1 : y + 1;
+        expect(onFoot.has(tile(x, approach))).toBe(true);
+        expect(walls.has(tile(x, y))).toBe(y !== 539);
+    }
 });
 
 test('Burrwood shortcuts open after their quests without trapping players on the far side', () => {
@@ -392,12 +826,18 @@ test('Burrwood shortcuts open after their quests without trapping players on the
     expect(require('../tiles/burrwood.json').actions.burrStamp.repeat).toBe('immediate');
 });
 
-test('both kinds of enemy have reachable camps before their quest turn-ins', () => {
-    for (const [type, completed, amount] of [
-        ['burrwood_crustthief', [], 3], ['burrwood_sumpbeetle', chapters.slice(0, 2), 2]
+test('quest enemies are reachable when their district opens, including the later beetle colonies', () => {
+    for (const [type, chapter, from, to, amount, minX = 0, maxX = server.width] of [
+        ['burrwood_crustthief', 0, 0, 160, 3],
+        ['burrwood_rustmite', 2, 260, 360, 2],
+        ['burrwood_sumpbeetle', 2, 260, 360, 2],
+        ['burrwood_clatterjaw', 3, 260, 360, 1],
+        ['burrwood_sumpbeetle', 3, 360, 420, 2, 0, 104],
+        ['burrwood_sumpbeetle', 4, 360, 420, 2, 104]
     ]) {
-        const open = explore(completed);
-        const camps = server.roamingAreas.filter(area => area.type === type && area.y < 500);
+        const open = explore(chapters.slice(0, chapter));
+        const camps = server.roamingAreas.filter(area => area.type === type && area.y >= from && area.y < to &&
+            area.x >= minX && area.x < maxX);
         expect(camps.reduce((sum, area) => sum + area.nb, 0)).toBeGreaterThanOrEqual(amount);
         for (const area of camps) {
             for (let x = area.x; x < area.x + area.width; x++) {

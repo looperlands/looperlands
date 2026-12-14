@@ -43,10 +43,76 @@ function enterWorld(session) {
     return {player, world};
 }
 
+test('a new angler can cast after a restart with only the rod from Bobbin', async () => {
+    const quests = require('../js/quests/quests');
+    if (!quests.questsByID.BURR_FISH) {
+        require('../js/localquestbuilder').registerLocalQuests(process.cwd(), require('../js/worlddefinitions').definitions, {strict: true});
+    }
+    const session = {nftId: 'pier-angler', walletId: 'angler', xp: 1, mapId: 'burrwood', gameData: {quests: {}, items: {}}};
+    const {player} = enterWorld(session);
+    const talk = () => quests.handleMapmakerNPCClick(player.server.server.cache, 'local', Types.getKindFromString('burrwood_bobbin'));
+    assert.equal(talk().quest.id, 'BURR_FISH');
+    talk();
+    await dao.flushPendingWrites();
+    const platform = new LocalPlatformClient({dataDir});
+    const items = platform.readAsset(session.nftId).items;
+    const rod = Types.getKindFromString('burrwood_willowrod');
+    assert.equal(items[rod], 1);
+    const equipped = await require('../js/fishingequipment').loadFishingRod({walletId: session.walletId, nftId: session.nftId,
+        weapon: Types.Entities.SWORD1}, {getInventory: wallet => platform.getInventory(wallet)}, items);
+    assert.deepEqual(equipped, {kind: rod, level: 1});
+});
+
 const cases = [
     {enemy: 'crustthief', reward: 'tart', name: 'Bramble tart', hp: 48, delay: 800, group: 'burrwood-food', cooldown: 15000},
     {enemy: 'sumpbeetle', reward: 'cordial', name: 'Fizzcap cordial', hp: 8, delay: 640, group: 'attackRate', cooldown: 60000}
 ];
+
+for (const [id, stats, multiplier, duration] of [
+    ['honey', ['xp'], 1.25, 60000],
+    ['kilntea', ['xp'], 1.5, 90000],
+    ['resin', ['meleeDamageTaken'], 0.8, 45000],
+    ['pepper', ['meleeDamageDealt', 'rangedDamageDealt'], 1.15, 45000]
+]) {
+    test(id + ' from a Burrwood chest grants a temporary effect and respects cooldown', async t => {
+        t.mock.timers.enable({apis: ['Date', 'setTimeout'], now: Date.now()});
+        const session = {nftId: 'chest-' + id, walletId: 'wallet', mapId: 'burrwood', gameData: {items: {}}};
+        const {player, world} = enterWorld(session);
+        const broker = new PlayerEventBroker(player);
+        const item = Types.getKindFromString('burrwood_' + id);
+        const box = require('../maps/world_server_burrwood.json').chestAreas.find(area => area.i.includes(item));
+        const chest = world.createChest(box.tx, box.ty, box.i);
+        const reward = world.addItemFromChest(chest.getRandomItem(), chest.x, chest.y);
+        assert.equal(reward.kind, item);
+        await broker.lootEvent(reward, 2);
+        assert.equal(player.consumeItem(String(item)), true);
+        assert.equal(player.consumeItem(String(item)), false);
+        for (const stat of stats) assert.equal(player.playerClassModifiers[stat], multiplier);
+        t.mock.timers.tick(duration);
+        for (const stat of stats) assert.equal(player.playerClassModifiers[stat], 1);
+        await dao.flushPendingWrites();
+        assert.equal(new LocalPlatformClient({dataDir}).readAsset(session.nftId).items[item], 1);
+    });
+}
+
+for (const [enemy, reward] of [['rustmite', 'washer'], ['clatterjaw', 'ratchet']]) {
+    test(enemy + ' always drops its quest part and the pickup persists', async t => {
+        const session = {nftId: 'avatar-' + enemy, walletId: 'wallet', mapId: 'burrwood', gameData: {items: {}}};
+        const {player, world} = enterWorld(session);
+        const broker = new PlayerEventBroker(player);
+        const kind = Types.getKindFromString('burrwood_' + enemy);
+        const item = Types.getKindFromString('burrwood_' + reward);
+        const mob = new MobModel(3, kind, 4, 5);
+        mob.receiveDamage(mob.hitPoints, player.id);
+        t.mock.method(utils, 'random', () => 99);
+        const drop = world.getDroppedItem(mob);
+        assert.equal(drop.kind, item);
+        await broker.killMobEvent(mob);
+        await broker.lootEvent(drop, 1);
+        await dao.flushPendingWrites();
+        assert.equal(new LocalPlatformClient({dataDir}).readAsset(session.nftId).items[item], 1);
+    });
+}
 
 for (const {enemy, reward, name, hp, delay, group, cooldown} of cases) {
     test(enemy + ' drops ' + name + ' and preserves unspent supply across reloads', async t => {

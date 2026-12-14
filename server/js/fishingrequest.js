@@ -20,12 +20,13 @@ async function requestFish(session, worlds, params, now = Date.now(), equipment 
     const request = player.fishingRequest = {}, weapon = player.weapon, model = player.nftWeapon;
     let accepted = false, equipped = false;
     try {
-        const rod = await loadFishingRod(player, equipment);
+        const rod = await loadFishingRod(player, equipment, session.gameData?.items);
         if (player.fishingRequest !== request || !alive() || !nearby() || player.weapon !== weapon || player.nftWeapon !== model) {
             return denied('Cast cancelled. Please try again.');
         }
-        if (!rod) return denied('You need a fishing rod in your inventory to fish.');
-        const rodLevel = rod.model?.getLevel(), lakeLvl = Lakes.getLakeLevel(lake);
+        if (!rod) return denied(require('./worlddefinitions').definitions.missingRodHint(session.mapId) ||
+            'You need a fishing rod in your inventory to fish.');
+        const rodLevel = rod.level ?? rod.model?.getLevel(), lakeLvl = Lakes.getLakeLevel(lake);
         if (!Number.isFinite(rodLevel) || rodLevel < lakeLvl) return denied('You need level ' + lakeLvl + ' fishing to catch fish here.', 200, {reqLevel: lakeLvl});
         equipped = player.weapon !== rod.kind;
         equipFishingRod(player, rod);

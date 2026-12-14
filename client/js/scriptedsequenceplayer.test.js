@@ -4,6 +4,7 @@ function setup() {
     function node(tag) {
         return {
             tagName: tag.toUpperCase(), children: [], addEventListener() {},
+            style: {setProperty(key, value) {this[key] = value;}},
             append(...children) {this.children.push(...children);},
             prepend(child) {this.children.unshift(child);},
             focus() {document.activeElement = this;},
@@ -28,6 +29,7 @@ function setup() {
         audioManager: {playSound: jest.fn(), playMusicByName: jest.fn(), updateMusic: jest.fn()}
     };
     const modules = {dialoguetext: {presentInstant: jest.fn()},
+        '../../shared/js/gametypes': {getKindAsString: kind => 'cast' + kind},
         '../../shared/js/dialogueformat': {append: (element, text) => {element.textContent = text;}}};
     for (const name of ['sequencecaptions', 'scriptedsequenceplayer']) {
         vm.runInNewContext(fs.readFileSync(require.resolve('./' + name), 'utf8'), {
@@ -51,6 +53,23 @@ function setup() {
     const step = (index, type, extra) => player.packet({type: 'step', runId: 'one', index, step: {type, seconds: 0, ...extra}});
     return {player, game, socket, handlers, document, key, start, step, camera};
 }
+test('portraits use the right idle strip, follow the reviewed line and clear during pans', () => {
+    const h = setup();
+    h.game.sprites = {cast2: {filepath: 'img/1/host.png', width: 32, height: 32,
+        animationData: {idle_down: {row: 2, length: 4}, walk_down: {row: 3, length: 6}}}};
+    const captions = h.start();
+    h.step(0, 'caption', {text: 'Everyone made it.', portraits: [2, 3]});
+    expect(captions.cast.children).toHaveLength(1);
+    expect(captions.cast.children[0].children[0]).toMatchObject({
+        src: 'img/1/host.png', style: {width: '600%', top: '-200%', '--frames': 4}
+    });
+    h.step(1, 'caption', {text: 'Home.'});
+    expect(captions.cast.children).toHaveLength(0);
+    captions.previous();
+    expect(captions.cast.children).toHaveLength(1);
+    h.step(2, 'camera', {x: 10, y: 10, seconds: 1});
+    expect(captions.cast.children).toHaveLength(0);
+});
 test('start and end acquire controls and restore camera, audio, overlay and key listener',()=>{
     const h=setup();h.player.packet({type:'start',runId:'one',name:'Arrival',cinematic:true,skippable:true});expect(h.player.locked).toBe(true);expect(h.game.player.stop).toHaveBeenCalled();
     h.player.packet({type:'step',runId:'one',step:{type:'music',value:'forest'}});expect(h.game.audioManager.playMusicByName).toHaveBeenCalledWith('forest');

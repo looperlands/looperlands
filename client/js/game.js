@@ -6439,6 +6439,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     this.handleScene(player);
                     player.turnTo(dest.orientation);
                     this.client.sendTeleport(dest.x, dest.y);
+                    // The server saves an approved landing even if we never take a step there.
+                    player.lastCheckpoint = map.getCurrentCheckpoint(player);
 
                     if (this.renderer.mobile && dest.cameraX && dest.cameraY) {
                         this.camera.setGridPosition(dest.cameraX, dest.cameraY);
@@ -6840,7 +6842,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.spritesets[1] = {};
                 this.spritesets[2] = {};
                 const authoredSprites = Types.mapmakerEntities.map(entry => entry.sprite.id);
-                for (const name of [...burrwoodFish, ...mainFish, ...authoredSprites]) {
+                for (const name of [...burrwoodFish, ...mainFish, 'burrwood_willowrod', 'float-burrwood_willowrod', ...authoredSprites]) {
                     if (!this.spriteNames.includes(name)) this.spriteNames.push(name);
                 }
                 _.map(this.spriteNames, (name) => {
@@ -7725,10 +7727,13 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                         self.map.preloadNearDoors(x, y);
 
+                        self.player.checkpointStep = undefined;
                         if (self.player.isMovingToLoot()) {
                             self.player.isLootMoving = false;
                         } else if (!self.player.isAttacking()) {
-                            self.client.sendMove(x, y);
+                            // Held input starts another path before onStep runs for the previous one.
+                            self.updatePlayerCheckpoint();
+                            self.sendPathSegment(path, 0);
                         }
 
                         // Target cursor position
@@ -7818,6 +7823,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         });
 
                         self.updatePlayerCheckpoint();
+                        if (self.player.checkpointStep !== undefined && self.player.step === self.player.checkpointStep) {
+                            self.sendPathSegment(self.player.path, self.player.step);
+                        }
 
                         if (!self.player.isDead) {
                             self.audioManager.updateMusic();
@@ -7889,11 +7897,15 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             var _self = self;
                             const doorMap = self.map, player = self.player;
 
-                            function goInside() {
+                            function goInside(confirmed = false) {
                                 // Ownership/trigger requests may finish after the opening window ends.
                                 if (self.app.isMapTransitionVisible() || self.map !== doorMap || self.player !== player ||
                                     player.isDead || self.disconnected || player.gridX !== x || player.gridY !== y) return;
                                 if (!_self.canEnterDoorByTime(dest)) return;
+                                if (dest.travelPrompt && !confirmed) {
+                                    self.app.confirmTravel(dest.travelPrompt, () => goInside(true));
+                                    return;
+                                }
                                 if (dest.map !== undefined) {
                                     _self.travelToMap(dest);
                                 } else {
@@ -8479,6 +8491,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                         if (mobName === 'boss') {
                             self.showNotification("You killed the skeleton king");
+                        } else if (/^the /i.test(mobName)) {
+                            self.showNotification("You defeated the " + mobName.slice(4));
                         } else {
                             if (_.include(['a', 'e', 'i', 'o', 'u'], mobName[0])) {
                                 self.showNotification("You killed an " + mobName);
@@ -8645,6 +8659,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     self.client.pianoEvent = event => self.piano?.receive(event);
                     self.client.bandEvent = event => self.band?.receive(event);
                     self.client.skippingStone = (...packet) => self.stoneSkipping?.receive(...packet);
+                    self.client.photoResult = (shot, result) => self.app.christmasPostcards?.showPhotoResult(shot, result);
                     self.client.midway = (...packet) => self.midway?.receive(...packet);
                     self.client.pinballCue = (id, type, note) => self.pinballRoomAudio?.receive(id, type, note);
                     self.client.onSound(self.handleSound);
@@ -11077,17 +11092,27 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
             },
 
-            updatePlayerCheckpoint: function () {
-                var checkpoint = this.map.getCurrentCheckpoint(this.player);
-
-                if (checkpoint) {
-                    var lastCheckpoint = this.player.lastCheckpoint;
-                    if (!lastCheckpoint || (lastCheckpoint && lastCheckpoint.id !== checkpoint.id)) {
-                        this.player.lastCheckpoint = checkpoint;
-                        this.client.sendCheck(checkpoint.id);
-                        this.lastCheckpoint = checkpoint;
+            sendPathSegment(path, from) {
+                // MOVE reports an endpoint. Split long clicks at a checkpoint so the server can
+                // verify CHECK against that tile before we send the rest of the walk.
+                this.player.checkpointStep = undefined;
+                for (let i = from + 1; i < path.length - 1; i++) {
+                    const [gridX, gridY] = path[i];
+                    const zone = this.map.getCurrentCheckpoint({gridX, gridY});
+                    if (zone && zone.id !== this.player.lastCheckpoint?.id) {
+                        this.player.checkpointStep = i;
+                        this.client.sendMove(gridX, gridY);
+                        return;
                     }
                 }
+                this.client.sendMove(...path[path.length - 1]);
+            },
+
+            updatePlayerCheckpoint() {
+                const checkpoint = this.map.getCurrentCheckpoint(this.player);
+                if (!checkpoint || this.player.lastCheckpoint?.id === checkpoint.id) return;
+                this.player.lastCheckpoint = checkpoint;
+                this.client.sendCheck(checkpoint.id);
             },
 
             forEachEntityAround: function (x, y, r, callback) {
@@ -11435,10 +11460,13 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     && this.map.getBaseLakeName(cast.gridX, cast.gridY) === 'mainCoast';
             },
 
-            mainFishingSpot: function () {
-                if (this.map.mapId !== 'main' || this.mapTransition?.active) return;
+            fishingInteractionSpot: function () {
+                const ponds = this.map.mapId === 'burrwood';
+                if ((!ponds && this.map.mapId !== 'main') || this.mapTransition?.active) return;
                 const {gridX, gridY} = this.player;
                 if (this.map.isDoor(gridX, gridY)) return;
+                // Movement into a swimming pond stays walkable. Offer a cast only on its dry bank.
+                if (ponds && this.map.waterSurfaces?.sample(gridX * 16 + 8, gridY * 16 + 8)) return;
 
                 // Base markers survive catch table overrides. A closed spot has no active lake.
                 for (const distance of [1, 2]) {
@@ -11446,9 +11474,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         const x = gridX + dx * distance, y = gridY + dy * distance;
                         if (this.map.isOutOfBounds(x, y)) continue;
                         const baseLake = this.map.getBaseLakeName(x, y);
-                        // Cast out to sea from the south-facing shore, or across any lava bank.
+                        const pond = ponds && baseLake && !this.map.isColliding(x, y);
                         const offshore = baseLake === 'mainCoast' && dy === 1;
-                        if (!offshore && baseLake !== 'mainLava') continue;
+                        if (!pond && !offshore && baseLake !== 'mainLava') continue;
                         if (this.map.isDoor(x, y) || !this.map.getLakeName(x, y)) continue;
                         return {gridX: x, gridY: y, baseLake};
                     }
@@ -11458,7 +11486,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             showFishingPrompt: function () {
                 const player = this.player;
                 if (player.isDead || player.isFishing) return;
-                const spot = this.mainFishingSpot();
+                const spot = this.fishingInteractionSpot();
                 if (!spot) return;
 
                 const label = spot.baseLake === 'mainLava' ? 'Fish in lava' : 'Fish';
@@ -11479,7 +11507,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 // Snap a slightly off-centre click to a legal cast directly ahead. A single
                 // step into open surf still swims, even when the player owns a rod.
                 if (!keyboard && gY === gridY + 2 && Math.abs(gX - gridX) <= 1) {
-                    const spot = this.mainFishingSpot();
+                    const spot = this.fishingInteractionSpot();
                     if (spot?.baseLake === 'mainCoast' && (gX === gridX || (lake && this.map.getBaseLakeName(gX, gY) === 'mainCoast'))) {
                         return {gridX: spot.gridX, gridY: spot.gridY};
                     }
@@ -11777,7 +11805,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     self.runTileAction(nearestAction);
                     return;
                 }
-                const spot = this.mainFishingSpot();
+                const spot = this.fishingInteractionSpot();
                 if (spot && !this.player.isDead && !this.player.isFishing) {
                     this.startFishing(spot.gridX, spot.gridY);
                 }

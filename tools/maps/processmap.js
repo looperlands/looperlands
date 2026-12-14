@@ -305,7 +305,12 @@ module.exports = function processMap(json, options) {
 
     var processRoamingArea = function (area, idx) {
         const props = [].concat(area.properties || []).flatMap(group => [].concat(group.property || []));
-        const nb = Number(props.find(p => p.name === 'nb')?.value ?? props[0]?.value ?? 0);
+        const nb = Number(props.find(p => p.name === 'nb')?.value ?? props.find(p => p.name !== 'fixedLevel')?.value ?? 0);
+        const level = props.find(p => p.name === 'fixedLevel');
+        const fixedLevel = level && Number(level.value);
+        if (level && (!Number.isSafeInteger(fixedLevel) || fixedLevel < 1 || fixedLevel > 1000)) {
+            throw new Error('Invalid fixed mob level in roaming area ' + area.id);
+        }
         const {x, y, w: width, h: height} = tileBounds(area);
 
         map.roamingAreas.push({
@@ -314,6 +319,7 @@ module.exports = function processMap(json, options) {
             name: area.name,
             x, y, width, height,
             type: area.type || area.class,
+            ...(level && {fixedLevel}),
             nb: nb
         });
     }

@@ -9,23 +9,57 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Pike offers you his pencil. There are tooth marks all the way along it. “If this is another petition, write small.”",
+          "text": "Pike hands you a pencil covered in tooth marks. “Everyone has an opinion about my dam. See that wheel? It turns even when the main river’s dry.”",
           "options": [
             {
+              "text": "Who wants the dam gone?",
+              "goto": "intro",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_MAIL"
+                }
+              ]
+            },
+            {
               "text": "Show me the wheel.",
-              "goto": "wheel"
+              "goto": "wheel",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_MAIL"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_MAIL"
+                }
+              ]
             },
             {
               "text": "Why does the brook still run?",
               "goto": "brook"
             },
             {
-              "text": "Mallow tore up the order.",
+              "text": "Mallow got the council to wait a day.",
               "goto": "news",
               "conditions": [
                 {
                   "if": "quest_completed",
                   "quest": "BURR_MAIL"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_STAMP"
+                }
+              ]
+            },
+            {
+              "text": "The demolition is off.",
+              "goto": "safe",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_STAMP"
                 }
               ]
             }
@@ -45,6 +79,12 @@
         },
         "news": {
           "text": "Pike sets the pencil down. “Better build her a new letterbox. The old one was delicious.”"
+        },
+        "intro": {
+          "text": "“The council. Mallow’s collecting statements by the teal doors in Stump Square, east of here. You could put in a word for me.”"
+        },
+        "safe": {
+          "text": "Pike cuts a little door into a hollow log. “Sedge said sorry. I said I’d take it in timber. I’m building the children a post office. Letters only.”"
         }
       }
     },
@@ -55,11 +95,31 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "“I know a fish when I see one. I’ve studied several from the inside.”",
+          "text": "Zip points up at the oak by the inn. “A trout came through here last night. Yes, a trout. I know a fish when I see one. I’ve studied several from the inside.”",
           "options": [
             {
+              "text": "Did you tell anyone?",
+              "goto": "intro",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_MAIL"
+                }
+              ]
+            },
+            {
               "text": "Where was the fish?",
-              "goto": "fish"
+              "goto": "fish",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_MAIL"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_MAIL"
+                }
+              ]
             },
             {
               "text": "Anything worth catching?",
@@ -91,6 +151,9 @@
         },
         "news": {
           "text": "“I have sworn off trout for a week. Well, till lunch. There are limits to solidarity.”"
+        },
+        "intro": {
+          "text": "“Mallow’s asking why the river dried up. You’ll find the postmaster west of here, by the teal doors in Stump Square.”"
         }
       }
     },
@@ -101,11 +164,55 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "“A wet parcel landed at midnight. I’ve been sitting on it to keep it warm. I’m a clerk by training but an owl by inclination.”",
+          "text": "Tock sits on a stack of wet letters. “Everyone thinks I’m keeping them warm. I’m really trying to stop the ink running off the page.”",
           "options": [
             {
-              "text": "Read the three dispatch stamps.",
-              "goto": "log"
+              "text": "Who sent the wet parcel?",
+              "goto": "intro",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_SKY"
+                }
+              ]
+            },
+            {
+              "text": "Show Mallow’s warrant. Where did Cob go?",
+              "goto": "log",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_SKY"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_SKY"
+                },
+                {
+                  "if": "has_item",
+                  "item": 1800000041,
+                  "amount": 1
+                }
+              ]
+            },
+            {
+              "text": "Sedge sent me. Have you seen Cob?",
+              "goto": "log",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_SKY"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_SKY"
+                },
+                {
+                  "if_not": "has_item",
+                  "item": 1800000041,
+                  "amount": 1
+                }
+              ]
             },
             {
               "text": "Where do the bridges go?",
@@ -114,7 +221,7 @@
           ]
         },
         "log": {
-          "text": "“The feather flew first. The acorn came after the feather. The trout came immediately BEFORE the acorn. Cob can open the dispatch case if you put the stamps in order.”",
+          "text": "“Here’s Cob’s last entry. ‘Going east to dry the order. Send socks.’ Walk east over the bridges through Kite Crossing. Look by the yellow roof at Crown Post. Tell Cob I’m wearing the socks.”",
           "actions": [
             {
               "type": "record_choice",
@@ -124,6 +231,9 @@
         },
         "sign": {
           "text": "“Follow the high bridge east to Crown Post. The hole by the southern house there drops straight into Oak Hall. Fold your ears in.”"
+        },
+        "intro": {
+          "text": "“Ask Sedge in Oak Hall to trace it. Follow the planks south to the ladder back down.”"
         }
       }
     },
@@ -134,87 +244,80 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Cob shakes a mailbag. Water trickles out of a corner. “Three stamps lock this case. Which came first?”",
+          "text": "Cob wrings a cupful of water out of one sock. “You came all that way? I was beginning to think the post had forgotten me.”",
           "options": [
             {
-              "text": "Feather.",
-              "goto": "first",
+              "text": "Who keeps the records?",
+              "goto": "intro",
               "conditions": [
                 {
-                  "if": "choice_made",
-                  "choice": "burr:log"
+                  "if_not": "quest_open",
+                  "quest": "BURR_SKY"
                 }
               ]
             },
             {
-              "text": "Acorn.",
-              "goto": "miss",
-              "conditions": [
-                {
-                  "if": "choice_made",
-                  "choice": "burr:log"
-                }
-              ]
-            },
-            {
-              "text": "Trout.",
-              "goto": "miss",
-              "conditions": [
-                {
-                  "if": "choice_made",
-                  "choice": "burr:log"
-                }
-              ]
-            },
-            {
-              "text": "Where is the flight log?",
-              "goto": "hint"
-            },
-            {
-              "text": "Read the order again.",
+              "text": "Tock sent me. Did the order survive?",
               "goto": "open",
               "conditions": [
                 {
+                  "if": "quest_open",
+                  "quest": "BURR_SKY"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_SKY"
+                },
+                {
                   "if": "choice_made",
-                  "choice": "burr:route"
+                  "choice": "burr:log"
                 }
               ]
-            }
-          ]
-        },
-        "first": {
-          "text": "“The first clasp clicks. What followed?”",
-          "options": [
-            {
-              "text": "Acorn, then trout.",
-              "goto": "miss"
             },
             {
-              "text": "Trout, then acorn.",
-              "goto": "open"
-            }
-          ]
-        },
-        "miss": {
-          "text": "The case squirts you in the eye. “Remember, the trout came just before the acorn.”",
-          "options": [
+              "text": "Has anyone reported you missing?",
+              "goto": "hint",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_SKY"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_SKY"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:log"
+                }
+              ]
+            },
             {
-              "text": "Wipe my face and start again.",
-              "goto": "hello"
+              "text": "Which way to Oak Hall?",
+              "goto": "intro",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_SKY"
+                }
+              ]
             }
           ]
         },
         "hint": {
-          "text": "“Tock has it across the bridges to the west. He sleeps with his eyes open. Be firm.”"
+          "text": "“Tock keeps the flight log. Walk west over the bridges to the post tower in the Rookery. Please ask Tock to mark me found.”"
         },
         "open": {
-          "text": "Inside is a single soggy work order. REOPEN POST LINE. “That’s Sedge’s paw print. Take the chute south of here back to him in Oak Hall.”",
+          "text": "Cob holds up a dripping order. REOPEN POST LINE. “That’s Sedge’s paw print. Walk west over the bridges to the Rookery stairs, or take the mail chute south of here to Oak Hall.”",
           "actions": [
             {
               "type": "record_choice",
               "choice": "burr:route"
             }
           ]
+        },
+        "intro": {
+          "text": "“Sedge, down in Oak Hall. Take the mail chute south of here. The dispatch case stays with me.”"
         }
       }
     },
@@ -225,46 +328,58 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Pea hiccups so hard his toes leave the floor. “One brass turn per giant RED mushroom in the southwest chamber. How many turns?”",
+          "text": "Pea holds up a leaking brass wheel. “Every time I tighten it, something underneath goes crunch.”",
           "options": [
             {
-              "text": "One.",
-              "goto": "wrong"
+              "text": "What’s wrong with the pipe?",
+              "goto": "intro",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_LOCKS"
+                }
+              ]
             },
             {
-              "text": "Two.",
-              "goto": "wrong"
+              "text": "Loam sent me. Where did the washers go?",
+              "goto": "right",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_LOCKS"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_LOCKS"
+                }
+              ]
             },
             {
-              "text": "Three.",
-              "goto": "right"
-            },
-            {
-              "text": "Where should I look?",
-              "goto": "hint"
+              "text": "How’s the pressure?",
+              "goto": "steady",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_LOCKS"
+                }
+              ]
             }
           ]
-        },
-        "wrong": {
-          "text": "The wheel judders back to its mark. “Just the big red caps. I’m not counting my freckles again.”",
-          "options": [
-            {
-              "text": "Try another setting.",
-              "goto": "hello"
-            }
-          ]
-        },
-        "hint": {
-          "text": "“Head west from here, then south. Look for red caps standing shoulder to shoulder. The little patches at your feet don’t count.”"
         },
         "right": {
-          "text": "Three clicks. Pea swallows the next hiccup. “Beautiful. Tell Reed the two wheels must add up to FIVE turns. Take the upper tunnel to the east.”",
+          "text": "“Rust Mites wear them like hats! Defeat two in the tunnels west or east of here and collect both washers. Ask Reed about the green seal in the northeast Spore Warrens.”",
           "actions": [
             {
               "type": "record_choice",
               "choice": "burr:brass"
             }
           ]
+        },
+        "intro": {
+          "text": "“Too much water. The nursery’s downstream. Talk to Loam in the northwest Moleworks before we touch either wheel.”"
+        },
+        "steady": {
+          "text": "Pea checks the gauge. “Steady as a rock.” A hiccup sends the needle spinning. “Mostly.”"
         }
       }
     },
@@ -275,64 +390,111 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "“The two settings must add up exactly. How many turns are left for my green wheel?”",
+          "text": "Reed runs a paw around the rim of a green wheel. “This should be watertight. My elbow disagrees.”",
           "options": [
             {
-              "text": "One.",
-              "goto": "wrong",
+              "text": "What are the wheels for?",
+              "goto": "intro",
               "conditions": [
                 {
-                  "if": "choice_made",
-                  "choice": "burr:brass"
+                  "if_not": "quest_open",
+                  "quest": "BURR_LOCKS"
                 }
               ]
             },
             {
-              "text": "Two.",
+              "text": "Does the green wheel need a new seal?",
               "goto": "right",
               "conditions": [
                 {
-                  "if": "choice_made",
-                  "choice": "burr:brass"
-                }
-              ]
-            },
-            {
-              "text": "Three.",
-              "goto": "wrong",
-              "conditions": [
+                  "if": "quest_open",
+                  "quest": "BURR_LOCKS"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_LOCKS"
+                },
                 {
                   "if": "choice_made",
                   "choice": "burr:brass"
+                },
+                {
+                  "if": "has_item",
+                  "item": 1800000042,
+                  "amount": 2
                 }
               ]
             },
             {
-              "text": "Who has the other wheel?",
-              "goto": "hint"
-            }
-          ]
-        },
-        "hint": {
-          "text": "“Pea. Follow the mossy passages southwest to the brass wheel. If you hear hiccups you’re close.”"
-        },
-        "wrong": {
-          "text": "A drip lands on your nose. “Pea used three of five. We’re on the same pipe.”",
-          "options": [
+              "text": "How’s the nursery?",
+              "goto": "steady",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_LOCKS"
+                }
+              ]
+            },
             {
-              "text": "Try again.",
-              "goto": "hello"
+              "text": "Who looks after the brass wheel?",
+              "goto": "hint",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_LOCKS"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_LOCKS"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:brass"
+                }
+              ]
+            },
+            {
+              "text": "Where can I find Rust Mites?",
+              "goto": "hint",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_LOCKS"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_LOCKS"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "burr:brass"
+                },
+                {
+                  "if_not": "has_item",
+                  "item": 1800000042,
+                  "amount": 2
+                }
+              ]
             }
           ]
         },
         "right": {
-          "text": "Reed turns twice. Somewhere below, a hatch pops open. A sock floats out. “Tell Loam the gauges agree. Then the southeast well can take you down.”",
+          "text": "“Yes, the same size as Pea’s. Once you have two washers from the Rust Mites, take them west to Loam in the northwest Moleworks.”",
           "actions": [
             {
               "type": "record_choice",
               "choice": "burr:green"
             }
           ]
+        },
+        "intro": {
+          "text": "“They keep the nursery dry. Ask Loam at the far west end of the upper tunnel before we turn them.”"
+        },
+        "steady": {
+          "text": "“Dry beds all round. The only dripping now is from the laundry.”"
+        },
+        "hint": {
+          "text": "“Find Pea at the brass wheel southwest of here. There are Rust Mites on both sides of that wheel.”"
         }
       }
     },
@@ -343,23 +505,89 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "The trout has been carrying a cork bigger than her head. “Promise you won’t pull it yet.”",
+          "text": "A little trout balances a cork on her nose. “I’m Minnow. Eleven brothers and sisters. Twelve remarkably good reasons to keep fish out of the post.”",
           "options": [
             {
-              "text": "What happens if I do?",
-              "goto": "story"
+              "text": "Where’s the river pilot?",
+              "goto": "intro",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_RUN"
+                }
+              ]
             },
             {
-              "text": "Can I try the main valve?",
-              "goto": "rush"
+              "text": "Why did you plug the pipe?",
+              "goto": "story",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_RUN"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_RUN"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:safe"
+                }
+              ]
             },
             {
               "text": "We have a plan.",
               "goto": "plan",
               "conditions": [
                 {
+                  "if": "quest_open",
+                  "quest": "BURR_RUN"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_RUN"
+                },
+                {
                   "if": "choice_made",
                   "choice": "burr:safe"
+                }
+              ]
+            },
+            {
+              "text": "How did your first voyage go?",
+              "goto": "voyage",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_RUN"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "burr:boat"
+                }
+              ]
+            },
+            {
+              "text": "Did everyone make the swim?",
+              "goto": "home",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_RUN"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:boat"
+                }
+              ]
+            },
+            {
+              "text": "Did the letter arrive?",
+              "goto": "reply",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_STAMP"
                 }
               ]
             }
@@ -369,25 +597,12 @@
           "text": "“My eleven brothers and sisters are in that bend. I plugged the pipe so the current couldn’t suck them back up to the sorting office. The nursery needs water, but slowly.”",
           "options": [
             {
-              "text": "Shut the nursery and open the post line.",
-              "goto": "rush"
-            },
-            {
-              "text": "Close the post line. Crack the nursery valve first.",
+              "text": "Let the current back in slowly. You can lead them.",
               "goto": "slow"
             },
             {
-              "text": "Can we send them down a side channel?",
+              "text": "Make a boat from a mail sack. You can be captain.",
               "goto": "raft"
-            }
-          ]
-        },
-        "rush": {
-          "text": "“Then tomorrow they’ll all be delivered to separate addresses.” She grips the cork a little harder.",
-          "options": [
-            {
-              "text": "Think it through again.",
-              "goto": "story"
             }
           ]
         },
@@ -419,6 +634,18 @@
         },
         "plan": {
           "text": "“Tell Rudder at the west wheel. I have eleven heads to count. Twelve if I remember my own.”"
+        },
+        "intro": {
+          "text": "“Rudder’s southwest of here at the west wheel. Tell him I’m holding on.”"
+        },
+        "home": {
+          "text": "“My smallest brother couldn’t manage the last bend. We all swam back and made a little pocket of still water for him. Twelve tails home.”"
+        },
+        "voyage": {
+          "text": "“All twelve home. I hung the sail over my bed. When the tide comes in it still flaps.” Minnow lifts her chin. “Captain, if you please.”"
+        },
+        "reply": {
+          "text": "“Pike wrote back! In pencil. On a log.” Minnow grins. “We live in it now.”"
         }
       }
     },
@@ -429,11 +656,31 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Rye sets a pie on the sill to cool. It immediately starts to whistle.",
+          "text": "Rye sets a pie on the sill to cool. It immediately starts to whistle. “Welcome to my bakery. Careful with that one.”",
           "options": [
             {
+              "text": "Do you deliver?",
+              "goto": "intro",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_PIE"
+                }
+              ]
+            },
+            {
               "text": "About the spines in Burr’s pie…",
-              "goto": "burr"
+              "goto": "burr",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_PIE"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_PIE"
+                }
+              ]
             },
             {
               "text": "Why is it whistling?",
@@ -452,6 +699,9 @@
         },
         "steam": {
           "text": "“It’s a pie with a little hole for steam. The tune depends on the filling. Rhubarb only does marches.”"
+        },
+        "intro": {
+          "text": "“Usually. I sent a pie back to Burr in Briarberry, northwest of the square. He looked quite put out.”"
         }
       }
     },
@@ -462,11 +712,31 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "“Everything in the archive is arranged by smell. Please take your feet off the catalogue.”",
+          "text": "“Quill, keeper of the Feather Archive. Everything here is arranged by smell. Please take your feet off the catalogue.”",
           "options": [
             {
+              "text": "What’s the strangest thing on file?",
+              "goto": "intro",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_BOOT"
+                }
+              ]
+            },
+            {
               "text": "Any boots in the post?",
-              "goto": "boot"
+              "goto": "boot",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_BOOT"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_BOOT"
+                }
+              ]
             },
             {
               "text": "Which way home?",
@@ -485,6 +755,9 @@
         },
         "home": {
           "text": "“Outside, go south to the second house. Step on the hatch at its door for Oak Hall.”"
+        },
+        "intro": {
+          "text": "“A piece of footwear. Brisk on the Heron Steps might like a word with you, if you’re heading northeast of Stump Square.”"
         }
       }
     },
@@ -495,11 +768,31 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "“No wet paws on the counter. Except yours. You look as though you’ve earned it.”",
+          "text": "“Welcome to the Dry Sock Inn. I’m Sorrel. No wet paws on the counter. Except yours. You look as though you’ve earned it.”",
           "options": [
             {
+              "text": "Why call it the Dry Sock?",
+              "goto": "intro",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_BOOT"
+                }
+              ]
+            },
+            {
               "text": "Have you seen a left boot?",
-              "goto": "boot"
+              "goto": "boot",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_BOOT"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_BOOT"
+                }
+              ]
             },
             {
               "text": "What’s on the menu?",
@@ -544,6 +837,9 @@
         },
         "trickle": {
           "text": "“All twelve. The little ones swim in a line behind her. They even take the bend in their sleep.”"
+        },
+        "intro": {
+          "text": "“Some of our guests arrive barefoot. Poor Brisk up on the Heron Steps lost both boots. Follow the road north from here.”"
         }
       }
     },
@@ -554,15 +850,45 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Dimple unpicks a stitch with her teeth. “Nobody asks a dormouse for a hammock until five minutes before bedtime.”",
+          "text": "Dimple unpicks a stitch with her teeth. “I sew the flight harnesses. Nobody asks a dormouse for a hammock until five minutes before bedtime.”",
           "options": [
             {
+              "text": "Who’s flying today?",
+              "goto": "intro",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_FLIGHT"
+                }
+              ]
+            },
+            {
               "text": "How many bats fit in six harnesses?",
-              "goto": "stitch"
+              "goto": "stitch",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_FLIGHT"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_FLIGHT"
+                }
+              ]
             },
             {
               "text": "Where is Thimble?",
-              "goto": "where"
+              "goto": "where",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_FLIGHT"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_FLIGHT"
+                }
+              ]
             },
             {
               "text": "Tell me about the lily pads.",
@@ -571,7 +897,7 @@
           ]
         },
         "stitch": {
-          "text": "“The two outside pairs need room to spread their wings. The middle seats are double stitched. Open the seam in ONE of them and you have a sling for a little passenger. Test the wind first. A falling seed means no flight.”",
+          "text": "“I left an extra sling inside the middle seam. Unpick it and you’ll have room for one more. Head east to Thimble on the bridge at Seven Falls. Check the wind with the white dandelion beside him.”",
           "actions": [
             {
               "type": "record_choice",
@@ -584,6 +910,9 @@
         },
         "fish": {
           "text": "“A plumgill eats the flies in the flowers. Try the pier south of here. Mind you don’t catch the hem of my dress.”"
+        },
+        "intro": {
+          "text": "“A family of bats. Pip’s counting passengers at the Flying Yard, west along the road.”"
         }
       }
     },
@@ -594,12 +923,30 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Thimble has drawn a row of six squares in the dust and put a pea in each one. “I can still wave from here.”",
+          "text": "Thimble draws six seats in the dust and puts a pea on each one. “Seven of us, six seats. I’ve been doing sums all day.”",
           "options": [
             {
-              "text": "Could we try another arrangement?",
-              "goto": "seats",
+              "text": "Who’s in charge of the flight?",
+              "goto": "intro",
               "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_FLIGHT"
+                }
+              ]
+            },
+            {
+              "text": "Dimple packed a spare sling. Let’s fit it.",
+              "goto": "right",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_FLIGHT"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_FLIGHT"
+                },
                 {
                   "if": "choice_made",
                   "choice": "burr:sling"
@@ -611,6 +958,14 @@
               "goto": "hint",
               "conditions": [
                 {
+                  "if": "quest_open",
+                  "quest": "BURR_FLIGHT"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_FLIGHT"
+                },
+                {
                   "if_not": "choice_made",
                   "choice": "burr:sling"
                 }
@@ -618,7 +973,17 @@
             },
             {
               "text": "How do we check the lift?",
-              "goto": "draft"
+              "goto": "draft",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_FLIGHT"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_FLIGHT"
+                }
+              ]
             },
             {
               "text": "Ready to go?",
@@ -638,43 +1003,8 @@
         "draft": {
           "text": "“See the white dandelion on the planks to my left? Shake it. If the fluff rises there’s enough wind to take us all.”"
         },
-        "seats": {
-          "text": "“Two seats on each wing and two in the middle. Which seam can we open?”",
-          "options": [
-            {
-              "text": "Share a wing seat.",
-              "goto": "wrong"
-            },
-            {
-              "text": "Unpick one middle seam.",
-              "goto": "right"
-            },
-            {
-              "text": "Take out the pilot seat.",
-              "goto": "pilot"
-            }
-          ]
-        },
-        "wrong": {
-          "text": "He stretches his wings. A single pea rolls off the end of the plank. “I think that one was me.”",
-          "options": [
-            {
-              "text": "Try another spot.",
-              "goto": "seats"
-            }
-          ]
-        },
-        "pilot": {
-          "text": "“Do you know how to land this thing? Because I know how to start it.”",
-          "options": [
-            {
-              "text": "Better keep Pip.",
-              "goto": "seats"
-            }
-          ]
-        },
         "right": {
-          "text": "He slides a seventh pea between the two middle ones. “Mum used to carry me like that.” Check the dandelion on the left, then take the balloon just east of here back to Pip.",
+          "text": "He slides a seventh pea between the two middle ones. “Mum used to carry me like that.” Check the white dandelion to the left, then follow the path west past the lotus house to Pip.",
           "actions": [
             {
               "type": "record_choice",
@@ -684,6 +1014,866 @@
         },
         "news": {
           "text": "“I’ll save you a place by the window.” He looks at the open glider. “Any window.”"
+        },
+        "intro": {
+          "text": "“Pip, over at the Flying Yard. Follow the road west past the lotus house. Tell her I packed lunch.”"
+        }
+      }
+    },
+    {
+      "id": "burrwood_tansy",
+      "name": "Tansy · Pie taster",
+      "npc": 1800000046,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Tansy. Official pie taster. Unofficially, I’m also the reason we run out.",
+          "options": [
+            {
+              "text": "Where can I find a proper fight?",
+              "goto": "tip"
+            },
+            {
+              "text": "Where can I train at level 12 and up?",
+              "goto": "lift"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            },
+            {
+              "text": "Did the pie pass inspection?",
+              "goto": "thanks",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_PIE"
+                }
+              ]
+            }
+          ]
+        },
+        "tip": {
+          "text": "East past the Dry Sock Inn, at the end of the road. Follow the Hollow Guard north to the Bellbacks and Thornbucks. Bring friends. Clear all six before they return for Lantern Honey."
+        },
+        "lift": {
+          "text": "Cross the bridge south of the Dry Sock Inn. Follow the road southeast to the copper lift. Four caves down there, all the way to the level 50 Kiln King. He still owes me a pie tin."
+        },
+        "story": {
+          "text": "The first baker built this square round an oven. Then the oven sprouted. That’s Oak Hall.",
+          "options": [
+            {
+              "text": "And what about you?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "Rye pays me in pastry. My pockets are getting shorter."
+        },
+        "thanks": {
+          "text": "Rye saved you a slice. I tested it. Very safe."
+        }
+      }
+    },
+    {
+      "id": "burrwood_purl",
+      "name": "Purl · Ferryman",
+      "npc": 1800000047,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Name’s Purl. Ferry leaves when the duck gets off my seat.",
+          "options": [
+            {
+              "text": "Where can I practise on my own?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            },
+            {
+              "text": "Any luck at the pier?",
+              "goto": "thanks",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_FISH"
+                }
+              ]
+            }
+          ]
+        },
+        "tip": {
+          "text": "Cross the bridge south of Pike’s mill. Follow the bend west. Clear two Skippers and two Crust Thieves before they return. Look for a chest of Lantern Honey between the packs."
+        },
+        "story": {
+          "text": "The first ferry was half a walnut. We called it the Entire Fleet.",
+          "options": [
+            {
+              "text": "And what about you?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "This pier used to have twelve boards. The thirteenth is my boat."
+        },
+        "thanks": {
+          "text": "Bobbin says you fish like a natural. I say you’re welcome aboard, provided you don’t catch the ferry."
+        }
+      }
+    },
+    {
+      "id": "burrwood_fenn",
+      "name": "Fenn · Clock keeper",
+      "npc": 1800000048,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Fenn, keeper of the town clock. I’m here about yesterday’s extra minute.",
+          "options": [
+            {
+              "text": "What’s happening in town?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            },
+            {
+              "text": "What was the bell for?",
+              "goto": "thanks",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_STAMP"
+                }
+              ]
+            },
+            {
+              "text": "What will save the dam?",
+              "goto": "postcard",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_RUN"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_STAMP"
+                }
+              ]
+            }
+          ]
+        },
+        "tip": {
+          "text": "Start with Mallow under the teal doors at Oak Hall. When the bell rings at seven tonight, I’ll be just east of the doors with Purl and Tansy."
+        },
+        "story": {
+          "text": "We used to set our clocks by the mill. Every dry summer we got August twice.",
+          "options": [
+            {
+              "text": "And what about you?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "I wind the big hand first. The little one can manage the stairs."
+        },
+        "thanks": {
+          "text": "For once we rang it just because we could. Pike made twelve little clappers. You should have heard the row."
+        },
+        "postcard": {
+          "text": "“Rudder has the last piece of evidence at the west wheel in the Siphon. Ask him for The Twelfth Postcard. It has to reach Sedge inside Oak Hall.”"
+        }
+      }
+    },
+    {
+      "id": "burrwood_moss",
+      "name": "Moss · Berry picker",
+      "npc": 1800000056,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Moss, bramble inspector. I’ve been stuck to this bush since Tuesday.",
+          "options": [
+            {
+              "text": "Where do the berries grow?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            },
+            {
+              "text": "How did the bake go?",
+              "goto": "thanks",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_PIE"
+                }
+              ]
+            }
+          ]
+        },
+        "tip": {
+          "text": "North past Burr’s hut, then east at the fork. Three Post Moths and two Gale Moths guard the orchard. Clear both packs for Amberbark Resin. It softens a nasty wallop."
+        },
+        "story": {
+          "text": "The old orchard is up past Burr’s hut. Look for antlers in the leaves.",
+          "options": [
+            {
+              "text": "And what about you?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "My gran planted a hedge round the old road. The road came back. The hedge stayed."
+        },
+        "thanks": {
+          "text": "Burr traded me a slice for a handful of berries. Halfway through, I found my missing thimble."
+        }
+      }
+    },
+    {
+      "id": "burrwood_rill",
+      "name": "Rill · Footpost runner",
+      "npc": 1800000057,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Rill, footpost. Wings are for urgent letters and getting out of puddles.",
+          "options": [
+            {
+              "text": "What’s your round?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            },
+            {
+              "text": "Has Brisk got his boots?",
+              "goto": "thanks",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_BOOT"
+                }
+              ]
+            }
+          ]
+        },
+        "tip": {
+          "text": "Morning post at the Heron Steps. At eleven I meet Moss on the short bridge west of here. We trade stamps for jam. Official business."
+        },
+        "story": {
+          "text": "The herons used to sort the post by weight. Every birthday card went missing.",
+          "options": [
+            {
+              "text": "And what about you?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "My fastest route is west along the little bridge. My favourite one goes past the jam."
+        },
+        "thanks": {
+          "text": "He can walk a straight line again. It’s done terrible things to my shortcut."
+        }
+      }
+    },
+    {
+      "id": "burrwood_flit",
+      "name": "Flit · Kite tailor",
+      "npc": 1800000058,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "I’m Flit. I patch torn kites. This scarf used to be a customer.",
+          "options": [
+            {
+              "text": "Where do you mend kites?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            },
+            {
+              "text": "Did Cob get home?",
+              "goto": "thanks",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_SKY"
+                }
+              ]
+            }
+          ]
+        },
+        "tip": {
+          "text": "Up from the western Rookery, across the high bridge and down to Kite Crossing by eleven. Spool brings the wind. I bring spare string."
+        },
+        "story": {
+          "text": "Every green stitch marks a storm I got home through.",
+          "options": [
+            {
+              "text": "And what about you?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "The wind bell rang before we built it. They say the sound came round the tree the long way."
+        },
+        "thanks": {
+          "text": "I sewed his dispatch bag shut myself. He woke up inside it."
+        }
+      }
+    },
+    {
+      "id": "burrwood_spool",
+      "name": "Spool · Wind surveyor",
+      "npc": 1800000059,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Spool here. Wind forecast is sideways with a chance of somebody’s washing.",
+          "options": [
+            {
+              "text": "How do I cross the canopy?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            },
+            {
+              "text": "Any more runaway mail?",
+              "goto": "thanks",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_SKY"
+                }
+              ]
+            }
+          ]
+        },
+        "tip": {
+          "text": "Kite Crossing is the middle island. Head east across the long bridge and turn north for Crown Post. The little corner platforms let you choose a turn."
+        },
+        "story": {
+          "text": "There’s a letter wedged under the eastern bridge. Every gust reads a bit more of it.",
+          "options": [
+            {
+              "text": "And what about you?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "Kite Crossing has a north wind and a south wind. Both insist they got here first."
+        },
+        "thanks": {
+          "text": "Only one. A love letter keeps flying back and asking for better handwriting."
+        }
+      }
+    },
+    {
+      "id": "burrwood_wick",
+      "name": "Wick · Lamp lighter",
+      "npc": 1800000060,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Wick. I light the tunnel lamps. I’ve only set my tail on fire once today.",
+          "options": [
+            {
+              "text": "Any work past the lamps?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            },
+            {
+              "text": "Can you hear the wheels?",
+              "goto": "thanks",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_LOCKS"
+                }
+              ]
+            }
+          ]
+        },
+        "tip": {
+          "text": "From Loam go east, then north into the short dead end. Two Rust Mites and three Sluice Snappers. Beat them before the mites come back and look for Pepperseed Mix at the bend."
+        },
+        "story": {
+          "text": "The north branch past the first bend smells of pepper. That’s how I find my way back.",
+          "options": [
+            {
+              "text": "And what about you?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "Our first lamp was a glowworm in a bottle. He’s the foreman now."
+        },
+        "thanks": {
+          "text": "Two clicks, then a rumble. I slept all night for the first time in weeks. So did my lamp."
+        }
+      }
+    },
+    {
+      "id": "burrwood_morel",
+      "name": "Morel · Mushroom cook",
+      "npc": 1800000061,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Morel. Soup of the day is mushroom. Every day down here is the same day.",
+          "options": [
+            {
+              "text": "What’s past the green caps?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            },
+            {
+              "text": "Has the noise stopped?",
+              "goto": "thanks",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_HUNT"
+                }
+              ]
+            }
+          ]
+        },
+        "tip": {
+          "text": "East of Reed, take the far tunnel south. Bring a party. Clear the three Thornbucks, two Bellbacks and the Hollow Guard before they return. A honey chest appears among the glowing caps."
+        },
+        "story": {
+          "text": "The east tunnel beyond Reed is a dead end. The things that live there like it that way.",
+          "options": [
+            {
+              "text": "And what about you?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "The little blue caps grow in rings wherever a miner left a lunch tin."
+        },
+        "thanks": {
+          "text": "Since you quieted Clatterjaw I can hear the soup again. Yesterday it asked for salt."
+        }
+      }
+    },
+    {
+      "id": "burrwood_kip",
+      "name": "Kip · Bread pilot",
+      "npc": 1800000062,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Kip, bread pilot. Hot loaves go up. Toast comes down.",
+          "options": [
+            {
+              "text": "Where do you fly?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            },
+            {
+              "text": "Did all seven get a seat?",
+              "goto": "thanks",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_FLIGHT"
+                }
+              ]
+            }
+          ]
+        },
+        "tip": {
+          "text": "Pip’s yard in the west at six. Follow the road east to the lotus house. I meet Oona there for tea at two. Any further and the bread gets soggy."
+        },
+        "story": {
+          "text": "We used to throw bread down to the valley. The ducks got very good at catching.",
+          "options": [
+            {
+              "text": "And what about you?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "Oona knows when it’ll rain. I know when to butter the roof."
+        },
+        "thanks": {
+          "text": "Six buns and seven passengers. I cut one into stars and now they all want the little one."
+        }
+      }
+    },
+    {
+      "id": "burrwood_oona",
+      "name": "Oona · Rain reader",
+      "npc": 1800000063,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "I’m Oona. The forecast is wet. If I’m wrong, you’re standing too far from the falls.",
+          "options": [
+            {
+              "text": "Where’s the driest place?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            },
+            {
+              "text": "How was the home flight?",
+              "goto": "thanks",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_FLIGHT"
+                }
+              ]
+            }
+          ]
+        },
+        "tip": {
+          "text": "The lotus house, west along the road from Seven Falls. Kip brings bread at two. I leave a saucer out to see if we’ll need umbrellas."
+        },
+        "story": {
+          "text": "We used to have eight waterfalls. One packed up and joined the post.",
+          "options": [
+            {
+              "text": "And what about you?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "The frogs say tomorrow will be lovely. They would."
+        },
+        "thanks": {
+          "text": "Seven silhouettes against the sunset. You could hear them counting each other all the way home."
+        }
+      }
+    },
+    {
+      "id": "burrwood_del",
+      "name": "Del · Lock tender",
+      "npc": 1800000064,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Del, keeper of the little locks. Big locks are a different union.",
+          "options": [
+            {
+              "text": "Who knows these pipes?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            },
+            {
+              "text": "How’s the water?",
+              "goto": "thanks",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_RUN"
+                }
+              ]
+            },
+            {
+              "text": "What will save the dam?",
+              "goto": "postcard",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_RUN"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_STAMP"
+                }
+              ]
+            }
+          ]
+        },
+        "tip": {
+          "text": "Rudder keeps watch by the west wheel in the Siphon. The north wheel is northeast of him. Keep going east along the wooden path for the ladder into Trout Run."
+        },
+        "story": {
+          "text": "The Siphon hums in B flat. The frogs insist it’s an A.",
+          "options": [
+            {
+              "text": "And what about you?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "If you meet a letter going uphill, give it right of way."
+        },
+        "thanks": {
+          "text": "Right way round at last. Yesterday I put my hat down at the west gate and it reached the east one before I did."
+        },
+        "postcard": {
+          "text": "“Rudder has the last piece of evidence at the west wheel in the Siphon. Ask him for The Twelfth Postcard. It has to reach Sedge inside Oak Hall.”"
+        }
+      }
+    },
+    {
+      "id": "burrwood_bram",
+      "name": "Bram · River diver",
+      "npc": 1800000065,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Bram, underwater recovery. Mostly spectacles. Occasionally the owner.",
+          "options": [
+            {
+              "text": "Where’s the post?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            },
+            {
+              "text": "Any more mail down here?",
+              "goto": "thanks",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_STAMP"
+                }
+              ]
+            },
+            {
+              "text": "What will save the dam?",
+              "goto": "postcard",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_RUN"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_STAMP"
+                }
+              ]
+            }
+          ]
+        },
+        "tip": {
+          "text": "The turf roof at the north end of Trout Run marks the bypass. The postmark is on the path just below it. Take the bypass to the cellar, then the north ladder up to Oak Hall."
+        },
+        "story": {
+          "text": "Those ripples are the old towpath. I still follow it home under the water.",
+          "options": [
+            {
+              "text": "And what about you?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "A trout will give back a dropped coin. A duck will ask for a receipt."
+        },
+        "thanks": {
+          "text": "Just the odd shopping list. The nursery’s dry postbox has twelve little doors and a very strict doorman."
+        },
+        "postcard": {
+          "text": "“Rudder has the last piece of evidence at the west wheel in the Siphon. Ask him for The Twelfth Postcard. It has to reach Sedge inside Oak Hall.”"
+        }
+      }
+    },
+    {
+      "id": "burrwood_petal",
+      "name": "Petal · Rabbit",
+      "npc": 1800000075,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Petal touches her nose to your boot. One ear is folded like an envelope.",
+          "options": [
+            {
+              "text": "Hold out a hand.",
+              "goto": "visit"
+            },
+            {
+              "text": "Leave quietly.",
+              "goto": "leave"
+            }
+          ]
+        },
+        "visit": {
+          "text": "Petal presses her warm cheek into your palm, then carefully folds the other ear."
+        },
+        "leave": {
+          "text": "Petal goes back to counting raindrops."
+        }
+      }
+    },
+    {
+      "id": "burrwood_conker",
+      "name": "Conker · Squirrel",
+      "npc": 1800000076,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Conker offers you half a hazelnut. It’s the empty half.",
+          "options": [
+            {
+              "text": "Pretend to take a bite.",
+              "goto": "visit"
+            },
+            {
+              "text": "Leave quietly.",
+              "goto": "leave"
+            }
+          ]
+        },
+        "visit": {
+          "text": "Conker applauds with both paws. A whole nut rolls out of his tail."
+        },
+        "leave": {
+          "text": "Conker sits on the evidence."
+        }
+      }
+    },
+    {
+      "id": "burrwood_dapple",
+      "name": "Dapple · Fawn",
+      "npc": 1800000077,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Dapple steps out of the shade. A scrap of blue ribbon hangs from one ear.",
+          "options": [
+            {
+              "text": "Untangle the ribbon.",
+              "goto": "visit"
+            },
+            {
+              "text": "Leave quietly.",
+              "goto": "leave"
+            }
+          ]
+        },
+        "visit": {
+          "text": "She noses your shoulder in thanks, then trots off with a much more sensible fern."
+        },
+        "leave": {
+          "text": "Dapple disappears into the ferns."
+        }
+      }
+    },
+    {
+      "id": "burrwood_tumble",
+      "name": "Tumble · Squirrel",
+      "npc": 1800000078,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Tumble has arranged seven acorns in a circle. He nudges the last one towards you.",
+          "options": [
+            {
+              "text": "Roll it back.",
+              "goto": "visit"
+            },
+            {
+              "text": "Leave quietly.",
+              "goto": "leave"
+            }
+          ]
+        },
+        "visit": {
+          "text": "Tumble bowls it straight through a gap in the roots. Three more acorns roll back. Someone’s playing on the other side."
+        },
+        "leave": {
+          "text": "The acorn match resumes."
+        }
+      }
+    },
+    {
+      "id": "burrwood_thistle",
+      "name": "Thistle · Rabbit",
+      "npc": 1800000079,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Thistle drums two soft beats on a root and waits.",
+          "options": [
+            {
+              "text": "Tap twice.",
+              "goto": "visit"
+            },
+            {
+              "text": "Leave quietly.",
+              "goto": "leave"
+            }
+          ]
+        },
+        "visit": {
+          "text": "Two beats echo from across the pond. Thistle flops beside your boot, quite satisfied."
+        },
+        "leave": {
+          "text": "One ear swivels after you."
+        }
+      }
+    },
+    {
+      "id": "burrwood_bramble",
+      "name": "Bramble · Fawn",
+      "npc": 1800000080,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Bramble sniffs your sleeve. A little bird has been using her back as a perch.",
+          "options": [
+            {
+              "text": "Stand very still.",
+              "goto": "visit"
+            },
+            {
+              "text": "Leave quietly.",
+              "goto": "leave"
+            }
+          ]
+        },
+        "visit": {
+          "text": "The bird hops onto your shoulder. Bramble stretches, yawns and settles into the leaves."
+        },
+        "leave": {
+          "text": "The little bird settles down again."
         }
       }
     }
@@ -732,7 +1922,11 @@
             "spacingX": 625,
             "spacingY": 482,
             "driftX": 21,
-            "driftY": -8
+            "driftY": -8,
+            "orbitRadius": 28,
+            "orbitPeriod": 13,
+            "orbitVariation": 0.35,
+            "rotateToPath": true
           },
           {
             "image": "/img/parallax/burrwood-oak-roots.png",
@@ -890,7 +2084,11 @@
             "spacingX": 625,
             "spacingY": 482,
             "driftX": 21,
-            "driftY": -8
+            "driftY": -8,
+            "orbitRadius": 28,
+            "orbitPeriod": 13,
+            "orbitVariation": 0.35,
+            "rotateToPath": true
           },
           {
             "image": "/img/parallax/burrwood-oak-roots.png",
@@ -1042,7 +2240,11 @@
             "spacingX": 625,
             "spacingY": 482,
             "driftX": 21,
-            "driftY": -8
+            "driftY": -8,
+            "orbitRadius": 28,
+            "orbitPeriod": 13,
+            "orbitVariation": 0.35,
+            "rotateToPath": true
           },
           {
             "image": "/img/parallax/burrwood-oak-roots.png",
@@ -1182,7 +2384,11 @@
             "spacingX": 625,
             "spacingY": 482,
             "driftX": 21,
-            "driftY": -8
+            "driftY": -8,
+            "orbitRadius": 28,
+            "orbitPeriod": 13,
+            "orbitVariation": 0.35,
+            "rotateToPath": true
           },
           {
             "image": "/img/parallax/burrwood-oak-roots.png",
@@ -1322,7 +2528,11 @@
             "spacingX": 625,
             "spacingY": 482,
             "driftX": 21,
-            "driftY": -8
+            "driftY": -8,
+            "orbitRadius": 28,
+            "orbitPeriod": 13,
+            "orbitVariation": 0.35,
+            "rotateToPath": true
           },
           {
             "image": "/img/parallax/burrwood-oak-roots.png",
@@ -1488,7 +2698,11 @@
             "spacingX": 625,
             "spacingY": 482,
             "driftX": 21,
-            "driftY": -8
+            "driftY": -8,
+            "orbitRadius": 28,
+            "orbitPeriod": 13,
+            "orbitVariation": 0.35,
+            "rotateToPath": true
           },
           {
             "image": "/img/parallax/burrwood-oak-roots.png",
@@ -1632,7 +2846,11 @@
             "spacingX": 625,
             "spacingY": 482,
             "driftX": 21,
-            "driftY": -8
+            "driftY": -8,
+            "orbitRadius": 28,
+            "orbitPeriod": 13,
+            "orbitVariation": 0.35,
+            "rotateToPath": true
           },
           {
             "image": "/img/parallax/burrwood-oak-roots.png",
@@ -1768,7 +2986,11 @@
             "spacingX": 625,
             "spacingY": 482,
             "driftX": 21,
-            "driftY": -8
+            "driftY": -8,
+            "orbitRadius": 28,
+            "orbitPeriod": 13,
+            "orbitVariation": 0.35,
+            "rotateToPath": true
           },
           {
             "image": "/img/parallax/burrwood-oak-roots.png",
@@ -2108,7 +3330,11 @@
             "spacingX": 625,
             "spacingY": 482,
             "driftX": 21,
-            "driftY": -8
+            "driftY": -8,
+            "orbitRadius": 28,
+            "orbitPeriod": 13,
+            "orbitVariation": 0.35,
+            "rotateToPath": true
           },
           {
             "image": "/img/parallax/burrwood-oak-roots.png",
@@ -2326,7 +3552,11 @@
             "spacingX": 625,
             "spacingY": 482,
             "driftX": 21,
-            "driftY": -8
+            "driftY": -8,
+            "orbitRadius": 28,
+            "orbitPeriod": 13,
+            "orbitVariation": 0.35,
+            "rotateToPath": true
           },
           {
             "image": "/img/parallax/burrwood-oak-roots.png",
@@ -2454,7 +3684,11 @@
             "spacingX": 625,
             "spacingY": 482,
             "driftX": 21,
-            "driftY": -8
+            "driftY": -8,
+            "orbitRadius": 28,
+            "orbitPeriod": 13,
+            "orbitVariation": 0.35,
+            "rotateToPath": true
           },
           {
             "image": "/img/parallax/burrwood-oak-roots.png",
@@ -2587,7 +3821,11 @@
             "spacingX": 625,
             "spacingY": 482,
             "driftX": 21,
-            "driftY": -8
+            "driftY": -8,
+            "orbitRadius": 28,
+            "orbitPeriod": 13,
+            "orbitVariation": 0.35,
+            "rotateToPath": true
           },
           {
             "image": "/img/parallax/mist.png",
@@ -2752,6 +3990,330 @@
         "nightColor": "#111b38",
         "dawnColor": "#ae7966",
         "duskColor": "#9c5e4c"
+      }
+    },
+    {
+      "sceneId": "404",
+      "cycle": false,
+      "dayDarkness": 0.32,
+      "nightDarkness": 0.32,
+      "color": "#41212b",
+      "music": "burrwoodunder",
+      "particles": [
+        {
+          "type": "dust",
+          "count": 6
+        },
+        {
+          "type": "mist",
+          "count": 3
+        }
+      ],
+      "parallax": {
+        "cutoutColors": [
+          [
+            23,
+            22,
+            45
+          ],
+          [
+            24,
+            23,
+            46
+          ],
+          [
+            20,
+            19,
+            40
+          ],
+          [
+            36,
+            32,
+            58
+          ],
+          [
+            45,
+            43,
+            69
+          ]
+        ],
+        "backgroundColor": "#15152b",
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-limestone.png",
+            "plane": "background",
+            "width": 494,
+            "height": 384,
+            "opacity": 0.42,
+            "factorX": 0.55,
+            "factorY": 0.55
+          },
+          {
+            "image": "/img/parallax/mist.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.21,
+            "factorX": 0.92,
+            "factorY": 0.92,
+            "driftX": 3
+          },
+          {
+            "image": "/img/parallax/burrwood-spores.png",
+            "plane": "foreground",
+            "width": 320,
+            "height": 192,
+            "opacity": 0.65,
+            "factorX": 1.14,
+            "factorY": 1.14,
+            "driftY": -4,
+            "swayX": 7,
+            "swayPeriod": 6
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "405",
+      "cycle": false,
+      "dayDarkness": 0.32,
+      "nightDarkness": 0.32,
+      "color": "#103b38",
+      "music": "burrwoodunder",
+      "particles": [
+        {
+          "type": "fireflies",
+          "count": 15
+        },
+        {
+          "type": "dust",
+          "count": 6
+        }
+      ],
+      "parallax": {
+        "cutoutColors": [
+          [
+            23,
+            22,
+            45
+          ],
+          [
+            24,
+            23,
+            46
+          ],
+          [
+            20,
+            19,
+            40
+          ],
+          [
+            36,
+            32,
+            58
+          ],
+          [
+            45,
+            43,
+            69
+          ]
+        ],
+        "backgroundColor": "#15152b",
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-limestone.png",
+            "plane": "background",
+            "width": 494,
+            "height": 384,
+            "opacity": 0.42,
+            "factorX": 0.55,
+            "factorY": 0.55
+          },
+          {
+            "image": "/img/parallax/mist.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.21,
+            "factorX": 0.92,
+            "factorY": 0.92,
+            "driftX": 3
+          },
+          {
+            "image": "/img/parallax/burrwood-spores.png",
+            "plane": "foreground",
+            "width": 320,
+            "height": 192,
+            "opacity": 0.65,
+            "factorX": 1.14,
+            "factorY": 1.14,
+            "driftY": -4,
+            "swayX": 7,
+            "swayPeriod": 6
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "406",
+      "cycle": false,
+      "dayDarkness": 0.32,
+      "nightDarkness": 0.32,
+      "color": "#251e58",
+      "music": "burrwoodunder",
+      "particles": [
+        {
+          "type": "fireflies",
+          "count": 15
+        },
+        {
+          "type": "dust",
+          "count": 6
+        }
+      ],
+      "parallax": {
+        "cutoutColors": [
+          [
+            23,
+            22,
+            45
+          ],
+          [
+            24,
+            23,
+            46
+          ],
+          [
+            20,
+            19,
+            40
+          ],
+          [
+            36,
+            32,
+            58
+          ],
+          [
+            45,
+            43,
+            69
+          ]
+        ],
+        "backgroundColor": "#15152b",
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-limestone.png",
+            "plane": "background",
+            "width": 494,
+            "height": 384,
+            "opacity": 0.42,
+            "factorX": 0.55,
+            "factorY": 0.55
+          },
+          {
+            "image": "/img/parallax/mist.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.21,
+            "factorX": 0.92,
+            "factorY": 0.92,
+            "driftX": 3
+          },
+          {
+            "image": "/img/parallax/burrwood-spores.png",
+            "plane": "foreground",
+            "width": 320,
+            "height": 192,
+            "opacity": 0.65,
+            "factorX": 1.14,
+            "factorY": 1.14,
+            "driftY": -4,
+            "swayX": 7,
+            "swayPeriod": 6
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "407",
+      "cycle": false,
+      "dayDarkness": 0.32,
+      "nightDarkness": 0.32,
+      "color": "#431327",
+      "music": "burrwoodunder",
+      "particles": [
+        {
+          "type": "dust",
+          "count": 6
+        },
+        {
+          "type": "mist",
+          "count": 3
+        }
+      ],
+      "parallax": {
+        "cutoutColors": [
+          [
+            23,
+            22,
+            45
+          ],
+          [
+            24,
+            23,
+            46
+          ],
+          [
+            20,
+            19,
+            40
+          ],
+          [
+            36,
+            32,
+            58
+          ],
+          [
+            45,
+            43,
+            69
+          ]
+        ],
+        "backgroundColor": "#15152b",
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-limestone.png",
+            "plane": "background",
+            "width": 494,
+            "height": 384,
+            "opacity": 0.42,
+            "factorX": 0.55,
+            "factorY": 0.55
+          },
+          {
+            "image": "/img/parallax/mist.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.21,
+            "factorX": 0.92,
+            "factorY": 0.92,
+            "driftX": 3
+          },
+          {
+            "image": "/img/parallax/burrwood-spores.png",
+            "plane": "foreground",
+            "width": 320,
+            "height": 192,
+            "opacity": 0.65,
+            "factorX": 1.14,
+            "factorY": 1.14,
+            "driftY": -4,
+            "swayX": 7,
+            "swayPeriod": 6
+          }
+        ]
       }
     }
   ],
@@ -3839,7 +5401,7 @@
       "scale": 1.625,
       "hazard": null,
       "sprite": {
-        "image": "/img/map-fx/custom-159b47bb112d45df371ca3a811e6b538.png",
+        "image": "/img/map-fx/custom-3aeefbd4d16d761b6117aac77d000f5a.png",
         "frameWidth": 48,
         "frameHeight": 48,
         "columns": 16,
@@ -4279,6 +5841,500 @@
         "frames": 16,
         "fps": 9
       }
+    },
+    {
+      "id": "pondDucks0",
+      "name": "Ferry pond · Alder duck family",
+      "x": 42,
+      "y": 144,
+      "width": 9,
+      "height": 6,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-92211be49fba29981854db8a2125fce4.png",
+        "frameWidth": 144,
+        "frameHeight": 96,
+        "columns": 10,
+        "frames": 100,
+        "avoid": "swim",
+        "fps": 8
+      }
+    },
+    {
+      "id": "pondDucks1",
+      "name": "Inn pond · Copper teal",
+      "x": 130,
+      "y": 143,
+      "width": 9,
+      "height": 6,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-2e68a5eef3c107cccfe0c7d012702026.png",
+        "frameWidth": 144,
+        "frameHeight": 96,
+        "columns": 10,
+        "frames": 100,
+        "avoid": "swim",
+        "fps": 7
+      }
+    },
+    {
+      "id": "pondDucks2",
+      "name": "Stump pond · Alder duck family",
+      "x": 100,
+      "y": 89,
+      "width": 9,
+      "height": 5,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-92211be49fba29981854db8a2125fce4.png",
+        "frameWidth": 144,
+        "frameHeight": 96,
+        "columns": 10,
+        "frames": 100,
+        "avoid": "swim",
+        "fps": 9
+      }
+    },
+    {
+      "id": "pondDucks3",
+      "name": "Yard pool · Alder duck family",
+      "x": 13,
+      "y": 513,
+      "width": 9,
+      "height": 6,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-92211be49fba29981854db8a2125fce4.png",
+        "frameWidth": 144,
+        "frameHeight": 96,
+        "columns": 10,
+        "frames": 100,
+        "avoid": "swim",
+        "fps": 7
+      }
+    },
+    {
+      "id": "pondDucks4",
+      "name": "North pool · Copper teal",
+      "x": 110,
+      "y": 21,
+      "width": 9,
+      "height": 6,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-2e68a5eef3c107cccfe0c7d012702026.png",
+        "frameWidth": 144,
+        "frameHeight": 96,
+        "columns": 10,
+        "frames": 100,
+        "avoid": "swim",
+        "fps": 10
+      }
+    },
+    {
+      "id": "pondDucks5",
+      "name": "Sundew Mere · Alder duck family",
+      "x": 90,
+      "y": 528,
+      "width": 9,
+      "height": 6,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-92211be49fba29981854db8a2125fce4.png",
+        "frameWidth": 144,
+        "frameHeight": 96,
+        "columns": 10,
+        "frames": 100,
+        "avoid": "swim",
+        "fps": 8
+      }
+    },
+    {
+      "id": "pondDucks6",
+      "name": "Berry pond · Copper teal",
+      "x": 55,
+      "y": 46,
+      "width": 9,
+      "height": 6,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-2e68a5eef3c107cccfe0c7d012702026.png",
+        "frameWidth": 144,
+        "frameHeight": 96,
+        "columns": 10,
+        "frames": 100,
+        "avoid": "swim",
+        "fps": 8
+      }
+    },
+    {
+      "id": "pondDucks7",
+      "name": "Heron backwater · Alder duck family",
+      "x": 152,
+      "y": 41,
+      "width": 9,
+      "height": 6,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-92211be49fba29981854db8a2125fce4.png",
+        "frameWidth": 144,
+        "frameHeight": 96,
+        "columns": 10,
+        "frames": 100,
+        "avoid": "swim",
+        "fps": 9
+      }
+    },
+    {
+      "id": "pondDucks8",
+      "name": "Mill pond · Copper teal",
+      "x": 19,
+      "y": 77,
+      "width": 9,
+      "height": 6,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-2e68a5eef3c107cccfe0c7d012702026.png",
+        "frameWidth": 144,
+        "frameHeight": 96,
+        "columns": 10,
+        "frames": 100,
+        "avoid": "swim",
+        "fps": 9
+      }
+    },
+    {
+      "id": "pondDucks9",
+      "name": "East pool · Alder duck family",
+      "x": 133,
+      "y": 80,
+      "width": 9,
+      "height": 6,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-92211be49fba29981854db8a2125fce4.png",
+        "frameWidth": 144,
+        "frameHeight": 96,
+        "columns": 10,
+        "frames": 100,
+        "avoid": "swim",
+        "fps": 7
+      }
+    },
+    {
+      "id": "pondDucks10",
+      "name": "Briar pond · Copper teal",
+      "x": 11,
+      "y": 13,
+      "width": 9,
+      "height": 6,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-2e68a5eef3c107cccfe0c7d012702026.png",
+        "frameWidth": 144,
+        "frameHeight": 96,
+        "columns": 10,
+        "frames": 100,
+        "avoid": "swim",
+        "fps": 7
+      }
+    },
+    {
+      "id": "pondDucks11",
+      "name": "Upper ford · Copper teal",
+      "x": 73,
+      "y": 82,
+      "width": 9,
+      "height": 6,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-2e68a5eef3c107cccfe0c7d012702026.png",
+        "frameWidth": 144,
+        "frameHeight": 96,
+        "columns": 10,
+        "frames": 100,
+        "avoid": "swim",
+        "fps": 9
+      }
+    },
+    {
+      "id": "pondDucks12",
+      "name": "Falls pool · Alder duck family",
+      "x": 150,
+      "y": 514,
+      "width": 9,
+      "height": 6,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-92211be49fba29981854db8a2125fce4.png",
+        "frameWidth": 144,
+        "frameHeight": 96,
+        "columns": 10,
+        "frames": 100,
+        "avoid": "swim",
+        "fps": 10
+      }
+    },
+    {
+      "id": "pondDucks13",
+      "name": "Millrace · Copper teal",
+      "x": 12,
+      "y": 107,
+      "width": 9,
+      "height": 6,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-2e68a5eef3c107cccfe0c7d012702026.png",
+        "frameWidth": 144,
+        "frameHeight": 96,
+        "columns": 10,
+        "frames": 100,
+        "avoid": "swim",
+        "fps": 8
+      }
+    },
+    {
+      "id": "robin0",
+      "name": "Rosebib robin",
+      "x": 110,
+      "y": 111,
+      "width": 1,
+      "height": 1,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-b525b1a2c97a45dd89b0ced3109b9c57.png",
+        "frameWidth": 24,
+        "frameHeight": 24,
+        "columns": 12,
+        "frames": 12,
+        "avoid": "hop",
+        "fps": 6
+      }
+    },
+    {
+      "id": "robin1",
+      "name": "Rosebib robin",
+      "x": 42,
+      "y": 122,
+      "width": 1,
+      "height": 1,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-b525b1a2c97a45dd89b0ced3109b9c57.png",
+        "frameWidth": 24,
+        "frameHeight": 24,
+        "columns": 12,
+        "frames": 12,
+        "avoid": "hop",
+        "fps": 5
+      }
+    },
+    {
+      "id": "robin2",
+      "name": "Rosebib robin",
+      "x": 97,
+      "y": 82,
+      "width": 1,
+      "height": 1,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-b525b1a2c97a45dd89b0ced3109b9c57.png",
+        "frameWidth": 24,
+        "frameHeight": 24,
+        "columns": 12,
+        "frames": 12,
+        "avoid": "hop",
+        "fps": 6
+      }
+    },
+    {
+      "id": "robin3",
+      "name": "Rosebib robin",
+      "x": 122,
+      "y": 63,
+      "width": 1,
+      "height": 1,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-b525b1a2c97a45dd89b0ced3109b9c57.png",
+        "frameWidth": 24,
+        "frameHeight": 24,
+        "columns": 12,
+        "frames": 12,
+        "avoid": "hop",
+        "fps": 5
+      }
+    },
+    {
+      "id": "robin4",
+      "name": "Rosebib robin",
+      "x": 27,
+      "y": 42,
+      "width": 1,
+      "height": 1,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-b525b1a2c97a45dd89b0ced3109b9c57.png",
+        "frameWidth": 24,
+        "frameHeight": 24,
+        "columns": 12,
+        "frames": 12,
+        "avoid": "hop",
+        "fps": 6
+      }
+    },
+    {
+      "id": "robin5",
+      "name": "Rosebib robin",
+      "x": 158,
+      "y": 111,
+      "width": 1,
+      "height": 1,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-b525b1a2c97a45dd89b0ced3109b9c57.png",
+        "frameWidth": 24,
+        "frameHeight": 24,
+        "columns": 12,
+        "frames": 12,
+        "avoid": "hop",
+        "fps": 5
+      }
+    },
+    {
+      "id": "hedgehog0",
+      "name": "Chestnut hedgehog",
+      "x": 93,
+      "y": 124,
+      "width": 1,
+      "height": 1,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-4cafb2ac2948869eb3de155be743b1b7.png",
+        "frameWidth": 24,
+        "frameHeight": 24,
+        "columns": 12,
+        "frames": 12,
+        "avoid": "scurry",
+        "fps": 6
+      }
+    },
+    {
+      "id": "hedgehog1",
+      "name": "Chestnut hedgehog",
+      "x": 65,
+      "y": 97,
+      "width": 1,
+      "height": 1,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-4cafb2ac2948869eb3de155be743b1b7.png",
+        "frameWidth": 24,
+        "frameHeight": 24,
+        "columns": 12,
+        "frames": 12,
+        "avoid": "scurry",
+        "fps": 5
+      }
+    },
+    {
+      "id": "hedgehog2",
+      "name": "Chestnut hedgehog",
+      "x": 134,
+      "y": 103,
+      "width": 1,
+      "height": 1,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-4cafb2ac2948869eb3de155be743b1b7.png",
+        "frameWidth": 24,
+        "frameHeight": 24,
+        "columns": 12,
+        "frames": 12,
+        "avoid": "scurry",
+        "fps": 6
+      }
+    },
+    {
+      "id": "hedgehog3",
+      "name": "Chestnut hedgehog",
+      "x": 13,
+      "y": 146,
+      "width": 1,
+      "height": 1,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-4cafb2ac2948869eb3de155be743b1b7.png",
+        "frameWidth": 24,
+        "frameHeight": 24,
+        "columns": 12,
+        "frames": 12,
+        "avoid": "scurry",
+        "fps": 5
+      }
+    },
+    {
+      "id": "hedgehog4",
+      "name": "Chestnut hedgehog",
+      "x": 112,
+      "y": 40,
+      "width": 1,
+      "height": 1,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-4cafb2ac2948869eb3de155be743b1b7.png",
+        "frameWidth": 24,
+        "frameHeight": 24,
+        "columns": 12,
+        "frames": 12,
+        "avoid": "scurry",
+        "fps": 6
+      }
+    },
+    {
+      "id": "hedgehog5",
+      "name": "Chestnut hedgehog",
+      "x": 49,
+      "y": 54,
+      "width": 1,
+      "height": 1,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-4cafb2ac2948869eb3de155be743b1b7.png",
+        "frameWidth": 24,
+        "frameHeight": 24,
+        "columns": 12,
+        "frames": 12,
+        "avoid": "scurry",
+        "fps": 5
+      }
     }
   ],
   "sequences": [
@@ -4297,7 +6353,15 @@
         "width": 5,
         "height": 4
       },
-      "conditions": [],
+      "conditions": [
+        {
+          "type": "has.quest.completed",
+          "options": {
+            "quest": "BURR_MAIL"
+          },
+          "not": true
+        }
+      ],
       "steps": [
         {
           "type": "camera",
@@ -4312,8 +6376,11 @@
         },
         {
           "type": "caption",
-          "text": "Something wet drops out of the hollow oak. It has fins. And a <span class=\"dialogue-item\">postage stamp</span>.",
-          "seconds": 3.5
+          "text": "Burrwood’s river vanished overnight. A wet parcel drops from the oak. Inside, a live <span class=\"dialogue-item\">trout</span>.",
+          "seconds": 4.5,
+          "portraits": [
+            1800000017
+          ]
         },
         {
           "type": "camera",
@@ -4323,8 +6390,13 @@
         },
         {
           "type": "caption",
-          "text": "A squirrel waves a damp envelope. Talk to <span class=\"dialogue-item\">Mallow</span> by the teal doors.",
-          "seconds": 3
+          "text": "The council blames Pike’s dam. Talk to <span class=\"dialogue-item\">Mallow</span>, the postmaster by the teal doors.",
+          "seconds": 4.5,
+          "portraits": [
+            1800000018,
+            1800000017,
+            1800000019
+          ]
         },
         {
           "type": "camera_reset",
@@ -4358,56 +6430,6 @@
         {
           "type": "caption",
           "text": "Follow the planks north. <span class=\"dialogue-item\">Tock</span> keeps the flight log by the post tower.",
-          "seconds": 3
-        },
-        {
-          "type": "camera_reset",
-          "seconds": 0.6
-        }
-      ]
-    },
-    {
-      "id": "nursery",
-      "name": "Twelve small wakes",
-      "enabled": true,
-      "cinematic": true,
-      "skippable": true,
-      "repeat": "once",
-      "cooldownSeconds": 30,
-      "when": {
-        "type": "area.entered",
-        "x": 114,
-        "y": 389,
-        "width": 7,
-        "height": 5
-      },
-      "conditions": [],
-      "steps": [
-        {
-          "type": "sound",
-          "value": "burrwood-splash",
-          "seconds": 0
-        },
-        {
-          "type": "camera",
-          "x": 137,
-          "y": 394,
-          "seconds": 1.4
-        },
-        {
-          "type": "caption",
-          "text": "Eleven ripples race under the bridge. A twelfth circles back for the smallest one.",
-          "seconds": 4
-        },
-        {
-          "type": "camera",
-          "x": 137,
-          "y": 378,
-          "seconds": 1.35
-        },
-        {
-          "type": "caption",
-          "text": "The nursery is open. The <span class=\"dialogue-item\">turf-roofed house</span> leads back to the Root Cellar.",
           "seconds": 3
         },
         {
@@ -4558,6 +6580,542 @@
         {
           "type": "camera_reset",
           "seconds": 0.6
+        }
+      ]
+    },
+    {
+      "id": "lastpost",
+      "name": "One last delivery",
+      "enabled": true,
+      "cinematic": true,
+      "skippable": true,
+      "repeat": "once",
+      "cooldownSeconds": 30,
+      "when": {
+        "type": "area.entered",
+        "x": 76,
+        "y": 115,
+        "width": 21,
+        "height": 11
+      },
+      "conditions": [
+        {
+          "type": "has.quest.completed",
+          "options": {
+            "quest": "BURR_RUN"
+          }
+        },
+        {
+          "type": "has.quest.received",
+          "options": {
+            "quest": "BURR_STAMP"
+          },
+          "not": true
+        }
+      ],
+      "steps": [
+        {
+          "type": "camera",
+          "x": 84,
+          "y": 118,
+          "seconds": 1.2
+        },
+        {
+          "type": "caption",
+          "text": "Mallow runs out with an empty mailbag. “All twelve are safe! But the council still thinks Pike took our river.”",
+          "seconds": 4.8,
+          "portraits": [
+            1800000017
+          ]
+        },
+        {
+          "type": "caption",
+          "text": "“Go back to Rudder at the west wheel in the Siphon. Ask him for <span class=\"dialogue-item\">The Twelfth Postcard</span>. Then bring it to Sedge in Oak Hall.”",
+          "seconds": 6,
+          "portraits": [
+            1800000025,
+            1800000020
+          ]
+        },
+        {
+          "type": "camera_reset",
+          "seconds": 0.65
+        }
+      ]
+    },
+    {
+      "id": "nursery_sail",
+      "name": "The smallest captain",
+      "enabled": true,
+      "cinematic": true,
+      "skippable": true,
+      "repeat": "once",
+      "cooldownSeconds": 30,
+      "when": {
+        "type": "area.entered",
+        "x": 113,
+        "y": 386,
+        "width": 9,
+        "height": 11
+      },
+      "conditions": [
+        {
+          "type": "has.quest.completed",
+          "options": {
+            "quest": "BURR_RUN"
+          }
+        },
+        {
+          "type": "has.quest.completed",
+          "options": {
+            "quest": "BURR_STAMP"
+          },
+          "not": true
+        },
+        {
+          "type": "has.choice",
+          "options": {
+            "choice": "burr:boat"
+          },
+          "not": false
+        }
+      ],
+      "steps": [
+        {
+          "type": "camera",
+          "x": 136,
+          "y": 393,
+          "seconds": 1.2
+        },
+        {
+          "type": "sound",
+          "value": "burrwood-splash",
+          "seconds": 0
+        },
+        {
+          "type": "caption",
+          "text": "A mail sack rounds the bend, a leaf for a sail. Minnow stands on the bow. “All eleven aboard! Twelve counting me!”",
+          "seconds": 4.8,
+          "portraits": [
+            1800000026,
+            1800000025
+          ]
+        },
+        {
+          "type": "caption",
+          "text": "The smallest passenger rings a thimble. On the bank, Rudder salutes. “Permission to come home, Captain?”",
+          "seconds": 4.8,
+          "portraits": [
+            1800000026
+          ]
+        },
+        {
+          "type": "caption",
+          "text": "“Granted!” Twelve splashes. The empty sack drifts on, carrying one postcard.",
+          "seconds": 4.8,
+          "portraits": [
+            1800000026
+          ]
+        },
+        {
+          "type": "camera",
+          "x": 137,
+          "y": 378,
+          "seconds": 1.2
+        },
+        {
+          "type": "caption",
+          "text": "Get <span class=\"dialogue-item\">The Twelfth Postcard</span> from Rudder if you haven’t yet. Stamp it below the turf roof, then take it upstairs to Sedge.",
+          "seconds": 6,
+          "portraits": [
+            1800000025,
+            1800000020
+          ]
+        },
+        {
+          "type": "camera_reset",
+          "seconds": 0.65
+        }
+      ]
+    },
+    {
+      "id": "homecoming_sail",
+      "name": "A captain’s welcome",
+      "enabled": true,
+      "cinematic": true,
+      "skippable": true,
+      "repeat": "once",
+      "cooldownSeconds": 30,
+      "when": {
+        "type": "area.entered",
+        "x": 76,
+        "y": 115,
+        "width": 21,
+        "height": 11
+      },
+      "conditions": [
+        {
+          "type": "has.quest.completed",
+          "options": {
+            "quest": "BURR_STAMP"
+          }
+        },
+        {
+          "type": "has.choice",
+          "options": {
+            "choice": "burr:boat"
+          },
+          "not": false
+        }
+      ],
+      "steps": [
+        {
+          "type": "camera",
+          "x": 86,
+          "y": 115,
+          "seconds": 0.8
+        },
+        {
+          "type": "caption",
+          "text": "The doors swing wide. Sedge steps out carrying the demolition order. “I opened the old mail pipe. I sent our river uphill.”",
+          "seconds": 5.5,
+          "portraits": [
+            1800000020
+          ]
+        },
+        {
+          "type": "camera",
+          "x": 33,
+          "y": 117,
+          "seconds": 1.8
+        },
+        {
+          "type": "caption",
+          "text": "“Pike, I blamed you. I’m sorry.” She tears the order in two. Pike takes a piece. “Lovely. I needed a new gasket.”",
+          "seconds": 5.5,
+          "portraits": [
+            1800000018,
+            1800000020
+          ]
+        },
+        {
+          "type": "sound",
+          "value": "burrwood-splash",
+          "seconds": 0
+        },
+        {
+          "type": "caption",
+          "text": "Loam’s washers hold. The post pipe falls silent. Down at the mill, Pike’s wheel turns and turns.",
+          "seconds": 4.8,
+          "portraits": [
+            1800000023,
+            1800000018
+          ]
+        },
+        {
+          "type": "camera",
+          "x": 81,
+          "y": 123,
+          "seconds": 1.8
+        },
+        {
+          "type": "caption",
+          "text": "A tiny boat noses up to the pier. “Special delivery!” Captain Minnow unfurls the old mail sack. Every fin has left a print.",
+          "seconds": 5,
+          "portraits": [
+            1800000026
+          ]
+        },
+        {
+          "type": "caption",
+          "text": "Rudder lifts her onto the jetty. Eleven little voices call out, “Three cheers for the captain!”",
+          "seconds": 4.8,
+          "portraits": [
+            1800000025,
+            1800000026
+          ]
+        },
+        {
+          "type": "camera",
+          "x": 84,
+          "y": 118,
+          "seconds": 1.2
+        },
+        {
+          "type": "caption",
+          "text": "Cob hangs the postcard over the sorting desk. Rye brings a pie. Mallow hands you the first dry letter of the day.",
+          "seconds": 4.8,
+          "portraits": [
+            1800000022,
+            1800000028,
+            1800000017
+          ]
+        },
+        {
+          "type": "caption",
+          "text": "“Dear friend, we saved you a place.” Eleven names, one tiny bite, and room for yours.",
+          "seconds": 5,
+          "portraits": [
+            1800000017,
+            1800000026
+          ]
+        },
+        {
+          "type": "caption",
+          "text": "<span class=\"dialogue-item\">The End</span> · A captain’s welcome. All twelve home. The dam stands. And the post delivers letters again.",
+          "seconds": 6,
+          "portraits": [
+            1800000019,
+            1800000018,
+            1800000020,
+            1800000017,
+            1800000026,
+            1800000025,
+            1800000023,
+            1800000022
+          ]
+        },
+        {
+          "type": "camera_reset",
+          "seconds": 0.65
+        }
+      ]
+    },
+    {
+      "id": "nursery_swim",
+      "name": "The twelfth swimmer",
+      "enabled": true,
+      "cinematic": true,
+      "skippable": true,
+      "repeat": "once",
+      "cooldownSeconds": 30,
+      "when": {
+        "type": "area.entered",
+        "x": 113,
+        "y": 386,
+        "width": 9,
+        "height": 11
+      },
+      "conditions": [
+        {
+          "type": "has.quest.completed",
+          "options": {
+            "quest": "BURR_RUN"
+          }
+        },
+        {
+          "type": "has.quest.completed",
+          "options": {
+            "quest": "BURR_STAMP"
+          },
+          "not": true
+        },
+        {
+          "type": "has.choice",
+          "options": {
+            "choice": "burr:boat"
+          },
+          "not": true
+        }
+      ],
+      "steps": [
+        {
+          "type": "camera",
+          "x": 136,
+          "y": 393,
+          "seconds": 1.2
+        },
+        {
+          "type": "sound",
+          "value": "burrwood-splash",
+          "seconds": 0
+        },
+        {
+          "type": "caption",
+          "text": "Rudder opens the wheel a finger’s width. Eleven little fish slip through. The smallest stops at the bend.",
+          "seconds": 4.8,
+          "portraits": [
+            1800000026,
+            1800000025
+          ]
+        },
+        {
+          "type": "caption",
+          "text": "Minnow turns back. Eleven tails beat together to make a patch of still water. The little one swims straight into it.",
+          "seconds": 4.8,
+          "portraits": [
+            1800000026
+          ]
+        },
+        {
+          "type": "caption",
+          "text": "Twelve ripples reach the nursery together. Minnow nudges a postcard onto the bank.",
+          "seconds": 4.8,
+          "portraits": [
+            1800000026
+          ]
+        },
+        {
+          "type": "camera",
+          "x": 137,
+          "y": 378,
+          "seconds": 1.2
+        },
+        {
+          "type": "caption",
+          "text": "Get <span class=\"dialogue-item\">The Twelfth Postcard</span> from Rudder if you haven’t yet. Stamp it below the turf roof, then take it upstairs to Sedge.",
+          "seconds": 6,
+          "portraits": [
+            1800000025,
+            1800000020
+          ]
+        },
+        {
+          "type": "camera_reset",
+          "seconds": 0.65
+        }
+      ]
+    },
+    {
+      "id": "homecoming_swim",
+      "name": "The river sings again",
+      "enabled": true,
+      "cinematic": true,
+      "skippable": true,
+      "repeat": "once",
+      "cooldownSeconds": 30,
+      "when": {
+        "type": "area.entered",
+        "x": 76,
+        "y": 115,
+        "width": 21,
+        "height": 11
+      },
+      "conditions": [
+        {
+          "type": "has.quest.completed",
+          "options": {
+            "quest": "BURR_STAMP"
+          }
+        },
+        {
+          "type": "has.choice",
+          "options": {
+            "choice": "burr:boat"
+          },
+          "not": true
+        }
+      ],
+      "steps": [
+        {
+          "type": "camera",
+          "x": 86,
+          "y": 115,
+          "seconds": 0.8
+        },
+        {
+          "type": "caption",
+          "text": "The doors swing wide. Sedge steps out carrying the demolition order. “I opened the old mail pipe. I sent our river uphill.”",
+          "seconds": 5.5,
+          "portraits": [
+            1800000020
+          ]
+        },
+        {
+          "type": "camera",
+          "x": 33,
+          "y": 117,
+          "seconds": 1.8
+        },
+        {
+          "type": "caption",
+          "text": "“Pike, I blamed you. I’m sorry.” She tears the order in two. Pike takes a piece. “Lovely. I needed a new gasket.”",
+          "seconds": 5.5,
+          "portraits": [
+            1800000018,
+            1800000020
+          ]
+        },
+        {
+          "type": "sound",
+          "value": "burrwood-splash",
+          "seconds": 0
+        },
+        {
+          "type": "caption",
+          "text": "Loam’s washers hold. The post pipe falls silent. Down at the mill, Pike’s wheel turns and turns.",
+          "seconds": 4.8,
+          "portraits": [
+            1800000023,
+            1800000018
+          ]
+        },
+        {
+          "type": "camera",
+          "x": 81,
+          "y": 123,
+          "seconds": 1.8
+        },
+        {
+          "type": "caption",
+          "text": "A silver ribbon curls around the pier. Minnow slows the whole shoal so the littlest trout can take the lead.",
+          "seconds": 5,
+          "portraits": [
+            1800000026
+          ]
+        },
+        {
+          "type": "caption",
+          "text": "The little one squeaks a note. Eleven others answer. Fenn lets the town bell ring along.",
+          "seconds": 4.8,
+          "portraits": [
+            1800000025,
+            1800000026
+          ]
+        },
+        {
+          "type": "camera",
+          "x": 84,
+          "y": 118,
+          "seconds": 1.2
+        },
+        {
+          "type": "caption",
+          "text": "Cob hangs the postcard over the sorting desk. Rye brings a pie. Mallow hands you the first dry letter of the day.",
+          "seconds": 4.8,
+          "portraits": [
+            1800000022,
+            1800000028,
+            1800000017
+          ]
+        },
+        {
+          "type": "caption",
+          "text": "“Dear friend, we saved you a place.” Eleven names, one tiny bite, and room for yours.",
+          "seconds": 5,
+          "portraits": [
+            1800000017,
+            1800000026
+          ]
+        },
+        {
+          "type": "caption",
+          "text": "<span class=\"dialogue-item\">The End</span> · The river sings again. All twelve home. The dam stands. And the post delivers letters again.",
+          "seconds": 6,
+          "portraits": [
+            1800000019,
+            1800000018,
+            1800000020,
+            1800000017,
+            1800000026,
+            1800000025,
+            1800000023,
+            1800000022
+          ]
+        },
+        {
+          "type": "camera_reset",
+          "seconds": 0.65
         }
       ]
     }

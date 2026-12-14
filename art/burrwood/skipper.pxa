@@ -1,0 +1,867 @@
+PXA 2
+SIZE 48 48
+NAME "Acorn Skipper"
+PAL #21152f #492336 #7a3830 #ad542d #d98032 #f4ad40 #ffda7c #fffac9 #11373d #196345 #419b39 #84c749 #c9ef74 #e76d50 #462a45 #49353c
+LAYER figure "Acorn Skipper" 1 0
+PART fleck 5 5
+SPAN 2 0 5
+SPAN 1 1 565
+SPAN 0 2 56765
+SPAN 1 3 565
+SPAN 2 4 5
+ENDPART
+PART seed 3 3
+SPAN 1 0 0
+SPAN 0 1 070
+SPAN 1 2 0
+ENDPART
+PART dust 2 2
+SPAN 1 0 5
+SPAN 0 1 45
+ENDPART
+PART nut 15 11
+SPAN 3 0 000000000
+SPAN 2 1 03454544430
+SPAN 1 2 0356566554430
+SPAN 1 3 0456666655430
+SPAN 1 4 0456676655430
+SPAN 1 5 0456666655430
+SPAN 1 6 0345666555430
+SPAN 2 7 03455544430
+SPAN 3 8 034444430
+SPAN 4 9 0233320
+SPAN 6 10 000
+ENDPART
+PART cap 17 11
+SPAN 6 0 00000
+SPAN 4 1 003454300
+SPAN 2 2 0035434333200
+SPAN 1 3 034534342321120
+SPAN 1 4 053434232212120
+SPAN 0 5 02334232223221120
+SPAN 0 6 04222232112111220
+SPAN 0 7 03343222333322210
+SPAN 0 8 01222343222333320
+SPAN 1 9 000012222210000
+SPAN 5 10 0000000
+ENDPART
+PART sprout 11 8
+SPAN 6 0 00000
+SPAN 5 1 0CCCC0
+SPAN 4 2 0CBBA90
+SPAN 1 3 0000BAA90
+SPAN 0 4 0BCB09990
+SPAN 0 5 08A99800
+SPAN 1 6 000080
+SPAN 5 7 00
+ENDPART
+PART foot 5 5
+SPAN 2 0 00
+SPAN 1 1 0420
+SPAN 0 2 06520
+SPAN 0 3 03310
+SPAN 1 4 000
+ENDPART
+PART eye 2 4
+SPAN 0 0 00
+SPAN 0 1 70
+SPAN 0 2 00
+SPAN 0 3 00
+ENDPART
+PART wink 3 1
+SPAN 0 0 000
+ENDPART
+PART beak 4 2
+SPAN 1 0 54
+SPAN 1 1 32
+ENDPART
+PART fluff 4 6
+SPAN 1 0 00
+SPAN 0 1 0940
+SPAN 0 2 0BA0
+SPAN 0 3 0A90
+SPAN 0 4 090
+SPAN 1 5 0
+ENDPART
+PART blush 2 1
+SPAN 0 0 DD
+ENDPART
+ANIM death "death" 10
+FRAME death_0 105 CLEAR KEY
+CEL figure
+USE toeL foot 18 27
+USE toeR foot 26 27 FX
+USE torso nut 17 19
+USE eyeL wink 20 23
+USE blushL blush 18 25
+USE eyeR wink 26 23
+USE blushR blush 28 25
+USE bill beak 22 24
+USE armL fluff 15 22
+PIVOT armL 2 0
+ROTATE armL -9
+USE armR fluff 29 22 FX
+PIVOT armR 2 0
+ROTATE armR 9
+USE hat cap 16 10
+PIVOT hat 8 5
+ROTATE hat 22
+USE leaf sprout 19 4
+PIVOT leaf 5 7
+ROTATE leaf 40
+FRAME death_1 105 CLEAR INBETWEEN
+CEL figure
+USE toeL foot 18 30
+PIVOT toeL 2 0
+ROTATE toeL 9
+USE toeR foot 26 30 FX
+PIVOT toeR 2 0
+ROTATE toeR -9
+USE torso nut 17 22
+USE eyeL wink 20 26
+USE blushL blush 18 28
+USE eyeR wink 26 26
+USE blushR blush 28 28
+USE bill beak 22 27
+USE armL fluff 15 25
+PIVOT armL 2 0
+ROTATE armL -9
+USE armR fluff 29 25 FX
+PIVOT armR 2 0
+ROTATE armR 9
+USE hat cap 16 13
+PIVOT hat 8 5
+ROTATE hat 22
+USE leaf sprout 19 7
+PIVOT leaf 5 7
+ROTATE leaf 40
+USE spark-0 fleck 26 20
+USE spark-1 seed 22 22
+USE spark-2 fleck 18 20
+USE spark-3 seed 18 16
+USE spark-4 fleck 22 14
+USE spark-5 seed 26 16
+FRAME death_2 105 CLEAR KEY
+CEL figure
+USE spark-0 fleck 31 20
+USE spark-1 seed 22 24
+USE spark-2 fleck 14 21
+USE spark-3 seed 13 14
+USE spark-4 fleck 22 10
+USE spark-5 seed 30 13
+FRAME death_3 105 CLEAR INBETWEEN
+CEL figure
+USE spark-0 dust 35 21
+USE spark-1 dust 23 27
+USE spark-2 dust 9 22
+USE spark-3 dust 9 11
+USE spark-4 dust 21 5
+USE spark-5 dust 35 10
+ANIM atk_right "atk_right" 10
+FRAME atk_right_0 100 CLEAR KEY
+CEL figure
+USE toeL foot 16 31
+PIVOT toeL 2 0
+ROTATE toeL -15
+USE toeR foot 24 31 FX
+PIVOT toeR 2 0
+ROTATE toeR 15
+USE torso nut 15 23
+USE eyeR eye 26 25
+USE blushR blush 24 29
+USE bill beak 27 28
+USE armL fluff 17 26
+PIVOT armL 2 0
+ROTATE armL -55
+USE hat cap 14 14
+USE leaf sprout 17 8 FX
+PIVOT leaf 5 7
+ROTATE leaf -6
+FRAME atk_right_1 100 CLEAR INBETWEEN
+CEL figure
+USE toeL foot 19 26
+PIVOT toeL 2 0
+ROTATE toeL -25
+USE toeR foot 27 26 FX
+PIVOT toeR 2 0
+ROTATE toeR 25
+USE torso nut 18 18
+USE eyeR eye 29 20
+USE blushR blush 27 24
+USE bill beak 30 23
+USE armL fluff 20 21
+PIVOT armL 2 0
+ROTATE armL -55
+USE hat cap 17 9
+USE leaf sprout 20 3 FX
+PIVOT leaf 5 7
+ROTATE leaf 1
+FRAME atk_right_2 100 CLEAR KEY
+CEL figure
+USE toeL foot 22 30
+PIVOT toeL 2 0
+ROTATE toeL 35
+USE toeR foot 30 30 FX
+PIVOT toeR 2 0
+ROTATE toeR -35
+USE torso nut 21 22
+USE eyeR eye 32 24
+USE blushR blush 30 28
+USE bill beak 33 27
+USE armL fluff 23 25
+PIVOT armL 2 0
+ROTATE armL -55
+USE hat cap 20 13
+USE leaf sprout 23 7 FX
+PIVOT leaf 5 7
+ROTATE leaf 9
+FRAME atk_right_3 100 CLEAR INBETWEEN
+CEL figure
+USE toeL foot 19 29
+PIVOT toeL 2 0
+ROTATE toeL 5
+USE toeR foot 27 29 FX
+PIVOT toeR 2 0
+ROTATE toeR -5
+USE torso nut 18 21
+USE eyeR eye 29 23
+USE blushR blush 27 27
+USE bill beak 30 26
+USE armL fluff 20 24
+PIVOT armL 2 0
+ROTATE armL -55
+USE hat cap 17 12
+USE leaf sprout 20 6 FX
+PIVOT leaf 5 7
+ROTATE leaf 3
+ANIM walk_right "walk_right" 9
+FRAME walk_right_0 115 CLEAR KEY
+CEL figure
+USE toeL foot 18 29
+USE toeR foot 26 29 FX
+USE torso nut 17 21
+USE eyeR eye 28 23
+USE blushR blush 26 27
+USE bill beak 29 26
+USE armL fluff 19 24
+PIVOT armL 2 0
+ROTATE armL -32
+USE hat cap 16 12
+USE leaf sprout 19 6 FX
+PIVOT leaf 5 7
+FRAME walk_right_1 115 CLEAR INBETWEEN
+CEL figure
+USE toeL foot 18 25
+PIVOT toeL 2 0
+ROTATE toeL -32
+USE toeR foot 26 27 FX
+PIVOT toeR 2 0
+ROTATE toeR 32
+USE torso nut 17 18
+USE eyeR eye 28 20
+USE blushR blush 26 24
+USE bill beak 29 23
+USE armL fluff 19 21
+PIVOT armL 2 0
+ROTATE armL -64
+USE hat cap 16 9
+USE leaf sprout 19 3 FX
+PIVOT leaf 5 7
+ROTATE leaf 32
+FRAME walk_right_2 115 CLEAR KEY
+CEL figure
+USE toeL foot 18 29
+USE toeR foot 26 29 FX
+USE torso nut 17 21
+USE eyeR eye 28 23
+USE blushR blush 26 27
+USE bill beak 29 26
+USE armL fluff 19 24
+PIVOT armL 2 0
+ROTATE armL -32
+USE hat cap 16 12
+USE leaf sprout 19 6 FX
+PIVOT leaf 5 7
+FRAME walk_right_3 115 CLEAR INBETWEEN
+CEL figure
+USE toeL foot 18 29
+PIVOT toeL 2 0
+ROTATE toeL 32
+USE toeR foot 26 27 FX
+PIVOT toeR 2 0
+ROTATE toeR -32
+USE torso nut 17 20
+USE eyeR eye 28 22
+USE blushR blush 26 26
+USE bill beak 29 25
+USE armL fluff 19 23
+USE hat cap 16 11
+USE leaf sprout 19 5 FX
+PIVOT leaf 5 7
+ROTATE leaf -32
+ANIM idle_right "idle_right" 5
+FRAME idle_right_0 220 CLEAR KEY
+CEL figure
+USE toeL foot 18 27
+USE toeR foot 26 27 FX
+USE torso nut 17 19
+USE eyeR eye 28 21
+USE blushR blush 26 25
+USE bill beak 29 24
+USE armL fluff 19 22
+PIVOT armL 2 0
+ROTATE armL -9
+USE hat cap 16 10
+USE leaf sprout 19 4 FX
+PIVOT leaf 5 7
+ROTATE leaf -6
+FRAME idle_right_1 220 CLEAR INBETWEEN
+CEL figure
+USE toeL foot 18 26
+PIVOT toeL 2 0
+ROTATE toeL 9
+USE toeR foot 26 26 FX
+PIVOT toeR 2 0
+ROTATE toeR -9
+USE torso nut 17 18
+USE eyeR eye 28 20
+USE blushR blush 26 24
+USE bill beak 29 23
+USE armL fluff 19 21
+PIVOT armL 2 0
+ROTATE armL -9
+USE hat cap 16 9
+USE leaf sprout 19 3 FX
+PIVOT leaf 5 7
+ROTATE leaf 1
+FRAME idle_right_2 220 CLEAR KEY
+CEL figure
+USE toeL foot 18 26
+PIVOT toeL 2 0
+ROTATE toeL -4
+USE toeR foot 26 26 FX
+PIVOT toeR 2 0
+ROTATE toeR 4
+USE torso nut 17 18
+USE eyeR eye 28 20
+USE blushR blush 26 24
+USE bill beak 29 23
+USE armL fluff 19 21
+PIVOT armL 2 0
+ROTATE armL -9
+USE hat cap 16 9
+USE leaf sprout 19 3 FX
+PIVOT leaf 5 7
+ROTATE leaf 9
+FRAME idle_right_3 220 CLEAR INBETWEEN
+CEL figure
+USE toeL foot 18 27
+USE toeR foot 26 27 FX
+USE torso nut 17 19
+USE eyeR wink 28 23
+USE blushR blush 26 25
+USE bill beak 29 24
+USE armL fluff 19 22
+PIVOT armL 2 0
+ROTATE armL -9
+USE hat cap 16 10
+USE leaf sprout 19 4 FX
+PIVOT leaf 5 7
+ROTATE leaf 3
+ANIM atk_up "atk_up" 10
+FRAME atk_up_0 100 CLEAR KEY
+CEL figure
+USE toeL foot 18 36
+PIVOT toeL 2 0
+ROTATE toeL -15
+USE toeR foot 26 36 FX
+PIVOT toeR 2 0
+ROTATE toeR 15
+USE torso nut 17 28
+USE armL fluff 15 31
+PIVOT armL 2 0
+ROTATE armL -55
+USE armR fluff 29 31 FX
+PIVOT armR 2 0
+ROTATE armR 55
+USE hat cap 16 19
+USE leaf sprout 19 13
+PIVOT leaf 5 7
+ROTATE leaf -6
+FRAME atk_up_1 100 CLEAR INBETWEEN
+CEL figure
+USE toeL foot 18 28
+PIVOT toeL 2 0
+ROTATE toeL -25
+USE toeR foot 26 28 FX
+PIVOT toeR 2 0
+ROTATE toeR 25
+USE torso nut 17 20
+USE armL fluff 15 23
+PIVOT armL 2 0
+ROTATE armL -55
+USE armR fluff 29 23 FX
+PIVOT armR 2 0
+ROTATE armR 55
+USE hat cap 16 11
+USE leaf sprout 19 5
+PIVOT leaf 5 7
+ROTATE leaf 1
+FRAME atk_up_2 100 CLEAR KEY
+CEL figure
+USE toeL foot 18 29
+PIVOT toeL 2 0
+ROTATE toeL 35
+USE toeR foot 26 29 FX
+PIVOT toeR 2 0
+ROTATE toeR -35
+USE torso nut 17 21
+USE armL fluff 15 24
+PIVOT armL 2 0
+ROTATE armL -55
+USE armR fluff 29 24 FX
+PIVOT armR 2 0
+ROTATE armR 55
+USE hat cap 16 12
+USE leaf sprout 19 6
+PIVOT leaf 5 7
+ROTATE leaf 9
+FRAME atk_up_3 100 CLEAR INBETWEEN
+CEL figure
+USE toeL foot 18 31
+PIVOT toeL 2 0
+ROTATE toeL 5
+USE toeR foot 26 31 FX
+PIVOT toeR 2 0
+ROTATE toeR -5
+USE torso nut 17 23
+USE armL fluff 15 26
+PIVOT armL 2 0
+ROTATE armL -55
+USE armR fluff 29 26 FX
+PIVOT armR 2 0
+ROTATE armR 55
+USE hat cap 16 14
+USE leaf sprout 19 8
+PIVOT leaf 5 7
+ROTATE leaf 3
+ANIM walk_up "walk_up" 9
+FRAME walk_up_0 115 CLEAR KEY
+CEL figure
+USE toeL foot 18 29
+USE toeR foot 26 29 FX
+USE torso nut 17 21
+USE armL fluff 15 24
+PIVOT armL 2 0
+ROTATE armL -32
+USE armR fluff 29 24 FX
+PIVOT armR 2 0
+ROTATE armR 32
+USE hat cap 16 12
+USE leaf sprout 19 6
+PIVOT leaf 5 7
+FRAME walk_up_1 115 CLEAR INBETWEEN
+CEL figure
+USE toeL foot 19 25
+PIVOT toeL 2 0
+ROTATE toeL -32
+USE toeR foot 27 27 FX
+PIVOT toeR 2 0
+ROTATE toeR 32
+USE torso nut 18 18
+USE armL fluff 16 21
+PIVOT armL 2 0
+ROTATE armL -64
+USE armR fluff 30 21 FX
+PIVOT armR 2 0
+ROTATE armR 64
+USE hat cap 17 9
+USE leaf sprout 20 3
+PIVOT leaf 5 7
+ROTATE leaf 32
+FRAME walk_up_2 115 CLEAR KEY
+CEL figure
+USE toeL foot 18 29
+USE toeR foot 26 29 FX
+USE torso nut 17 21
+USE armL fluff 15 24
+PIVOT armL 2 0
+ROTATE armL -32
+USE armR fluff 29 24 FX
+PIVOT armR 2 0
+ROTATE armR 32
+USE hat cap 16 12
+USE leaf sprout 19 6
+PIVOT leaf 5 7
+FRAME walk_up_3 115 CLEAR INBETWEEN
+CEL figure
+USE toeL foot 17 29
+PIVOT toeL 2 0
+ROTATE toeL 32
+USE toeR foot 25 27 FX
+PIVOT toeR 2 0
+ROTATE toeR -32
+USE torso nut 16 20
+USE armL fluff 14 23
+USE armR fluff 28 23 FX
+USE hat cap 15 11
+USE leaf sprout 18 5
+PIVOT leaf 5 7
+ROTATE leaf -32
+ANIM idle_up "idle_up" 5
+FRAME idle_up_0 220 CLEAR KEY
+CEL figure
+USE toeL foot 18 27
+USE toeR foot 26 27 FX
+USE torso nut 17 19
+USE armL fluff 15 22
+PIVOT armL 2 0
+ROTATE armL -9
+USE armR fluff 29 22 FX
+PIVOT armR 2 0
+ROTATE armR 9
+USE hat cap 16 10
+USE leaf sprout 19 4
+PIVOT leaf 5 7
+ROTATE leaf -6
+FRAME idle_up_1 220 CLEAR INBETWEEN
+CEL figure
+USE toeL foot 18 26
+PIVOT toeL 2 0
+ROTATE toeL 9
+USE toeR foot 26 26 FX
+PIVOT toeR 2 0
+ROTATE toeR -9
+USE torso nut 17 18
+USE armL fluff 15 21
+PIVOT armL 2 0
+ROTATE armL -9
+USE armR fluff 29 21 FX
+PIVOT armR 2 0
+ROTATE armR 9
+USE hat cap 16 9
+USE leaf sprout 19 3
+PIVOT leaf 5 7
+ROTATE leaf 1
+FRAME idle_up_2 220 CLEAR KEY
+CEL figure
+USE toeL foot 18 26
+PIVOT toeL 2 0
+ROTATE toeL -4
+USE toeR foot 26 26 FX
+PIVOT toeR 2 0
+ROTATE toeR 4
+USE torso nut 17 18
+USE armL fluff 15 21
+PIVOT armL 2 0
+ROTATE armL -9
+USE armR fluff 29 21 FX
+PIVOT armR 2 0
+ROTATE armR 9
+USE hat cap 16 9
+USE leaf sprout 19 3
+PIVOT leaf 5 7
+ROTATE leaf 9
+FRAME idle_up_3 220 CLEAR INBETWEEN
+CEL figure
+USE toeL foot 18 27
+USE toeR foot 26 27 FX
+USE torso nut 17 19
+USE armL fluff 15 22
+PIVOT armL 2 0
+ROTATE armL -9
+USE armR fluff 29 22 FX
+PIVOT armR 2 0
+ROTATE armR 9
+USE hat cap 16 10
+USE leaf sprout 19 4
+PIVOT leaf 5 7
+ROTATE leaf 3
+ANIM atk_down "atk_down" 10
+FRAME atk_down_0 100 CLEAR KEY
+CEL figure
+USE toeL foot 18 29
+PIVOT toeL 2 0
+ROTATE toeL -15
+USE toeR foot 26 29 FX
+PIVOT toeR 2 0
+ROTATE toeR 15
+USE torso nut 17 21
+USE eyeL eye 20 23
+USE blushL blush 18 27
+USE eyeR eye 26 23
+USE blushR blush 28 27
+USE bill beak 22 26
+USE armL fluff 15 24
+PIVOT armL 2 0
+ROTATE armL -55
+USE armR fluff 29 24 FX
+PIVOT armR 2 0
+ROTATE armR 55
+USE hat cap 16 12
+USE leaf sprout 19 6
+PIVOT leaf 5 7
+ROTATE leaf -6
+FRAME atk_down_1 100 CLEAR INBETWEEN
+CEL figure
+USE toeL foot 18 27
+PIVOT toeL 2 0
+ROTATE toeL -25
+USE toeR foot 26 27 FX
+PIVOT toeR 2 0
+ROTATE toeR 25
+USE torso nut 17 19
+USE eyeL eye 20 21
+USE blushL blush 18 25
+USE eyeR eye 26 21
+USE blushR blush 28 25
+USE bill beak 22 24
+USE armL fluff 15 22
+PIVOT armL 2 0
+ROTATE armL -55
+USE armR fluff 29 22 FX
+PIVOT armR 2 0
+ROTATE armR 55
+USE hat cap 16 10
+USE leaf sprout 19 4
+PIVOT leaf 5 7
+ROTATE leaf 1
+FRAME atk_down_2 100 CLEAR KEY
+CEL figure
+USE toeL foot 18 34
+PIVOT toeL 2 0
+ROTATE toeL 35
+USE toeR foot 26 34 FX
+PIVOT toeR 2 0
+ROTATE toeR -35
+USE torso nut 17 26
+USE eyeL eye 20 28
+USE blushL blush 18 32
+USE eyeR eye 26 28
+USE blushR blush 28 32
+USE bill beak 22 31
+USE armL fluff 15 29
+PIVOT armL 2 0
+ROTATE armL -55
+USE armR fluff 29 29 FX
+PIVOT armR 2 0
+ROTATE armR 55
+USE hat cap 16 17
+USE leaf sprout 19 11
+PIVOT leaf 5 7
+ROTATE leaf 9
+FRAME atk_down_3 100 CLEAR INBETWEEN
+CEL figure
+USE toeL foot 18 30
+PIVOT toeL 2 0
+ROTATE toeL 5
+USE toeR foot 26 30 FX
+PIVOT toeR 2 0
+ROTATE toeR -5
+USE torso nut 17 22
+USE eyeL eye 20 24
+USE blushL blush 18 28
+USE eyeR eye 26 24
+USE blushR blush 28 28
+USE bill beak 22 27
+USE armL fluff 15 25
+PIVOT armL 2 0
+ROTATE armL -55
+USE armR fluff 29 25 FX
+PIVOT armR 2 0
+ROTATE armR 55
+USE hat cap 16 13
+USE leaf sprout 19 7
+PIVOT leaf 5 7
+ROTATE leaf 3
+ANIM walk_down "walk_down" 9
+FRAME walk_down_0 115 CLEAR KEY
+CEL figure
+USE toeL foot 18 29
+USE toeR foot 26 29 FX
+USE torso nut 17 21
+USE eyeL eye 20 23
+USE blushL blush 18 27
+USE eyeR eye 26 23
+USE blushR blush 28 27
+USE bill beak 22 26
+USE armL fluff 15 24
+PIVOT armL 2 0
+ROTATE armL -32
+USE armR fluff 29 24 FX
+PIVOT armR 2 0
+ROTATE armR 32
+USE hat cap 16 12
+USE leaf sprout 19 6
+PIVOT leaf 5 7
+FRAME walk_down_1 115 CLEAR INBETWEEN
+CEL figure
+USE toeL foot 19 25
+PIVOT toeL 2 0
+ROTATE toeL -32
+USE toeR foot 27 27 FX
+PIVOT toeR 2 0
+ROTATE toeR 32
+USE torso nut 18 18
+USE eyeL eye 21 20
+USE blushL blush 19 24
+USE eyeR eye 27 20
+USE blushR blush 29 24
+USE bill beak 23 23
+USE armL fluff 16 21
+PIVOT armL 2 0
+ROTATE armL -64
+USE armR fluff 30 21 FX
+PIVOT armR 2 0
+ROTATE armR 64
+USE hat cap 17 9
+USE leaf sprout 20 3
+PIVOT leaf 5 7
+ROTATE leaf 32
+FRAME walk_down_2 115 CLEAR KEY
+CEL figure
+USE toeL foot 18 29
+USE toeR foot 26 29 FX
+USE torso nut 17 21
+USE eyeL eye 20 23
+USE blushL blush 18 27
+USE eyeR eye 26 23
+USE blushR blush 28 27
+USE bill beak 22 26
+USE armL fluff 15 24
+PIVOT armL 2 0
+ROTATE armL -32
+USE armR fluff 29 24 FX
+PIVOT armR 2 0
+ROTATE armR 32
+USE hat cap 16 12
+USE leaf sprout 19 6
+PIVOT leaf 5 7
+FRAME walk_down_3 115 CLEAR INBETWEEN
+CEL figure
+USE toeL foot 17 29
+PIVOT toeL 2 0
+ROTATE toeL 32
+USE toeR foot 25 27 FX
+PIVOT toeR 2 0
+ROTATE toeR -32
+USE torso nut 16 20
+USE eyeL eye 19 22
+USE blushL blush 17 26
+USE eyeR eye 25 22
+USE blushR blush 27 26
+USE bill beak 21 25
+USE armL fluff 14 23
+USE armR fluff 28 23 FX
+USE hat cap 15 11
+USE leaf sprout 18 5
+PIVOT leaf 5 7
+ROTATE leaf -32
+ANIM idle_down "idle_down" 5
+FRAME idle_down_0 220 CLEAR KEY
+CEL figure
+USE toeL foot 18 27
+USE toeR foot 26 27 FX
+USE torso nut 17 19
+USE eyeL eye 20 21
+USE blushL blush 18 25
+USE eyeR eye 26 21
+USE blushR blush 28 25
+USE bill beak 22 24
+USE armL fluff 15 22
+PIVOT armL 2 0
+ROTATE armL -9
+USE armR fluff 29 22 FX
+PIVOT armR 2 0
+ROTATE armR 9
+USE hat cap 16 10
+USE leaf sprout 19 4
+PIVOT leaf 5 7
+ROTATE leaf -6
+FRAME idle_down_1 220 CLEAR INBETWEEN
+CEL figure
+USE toeL foot 18 26
+PIVOT toeL 2 0
+ROTATE toeL 9
+USE toeR foot 26 26 FX
+PIVOT toeR 2 0
+ROTATE toeR -9
+USE torso nut 17 18
+USE eyeL eye 20 20
+USE blushL blush 18 24
+USE eyeR eye 26 20
+USE blushR blush 28 24
+USE bill beak 22 23
+USE armL fluff 15 21
+PIVOT armL 2 0
+ROTATE armL -9
+USE armR fluff 29 21 FX
+PIVOT armR 2 0
+ROTATE armR 9
+USE hat cap 16 9
+USE leaf sprout 19 3
+PIVOT leaf 5 7
+ROTATE leaf 1
+FRAME idle_down_2 220 CLEAR KEY
+CEL figure
+USE toeL foot 18 26
+PIVOT toeL 2 0
+ROTATE toeL -4
+USE toeR foot 26 26 FX
+PIVOT toeR 2 0
+ROTATE toeR 4
+USE torso nut 17 18
+USE eyeL eye 20 20
+USE blushL blush 18 24
+USE eyeR eye 26 20
+USE blushR blush 28 24
+USE bill beak 22 23
+USE armL fluff 15 21
+PIVOT armL 2 0
+ROTATE armL -9
+USE armR fluff 29 21 FX
+PIVOT armR 2 0
+ROTATE armR 9
+USE hat cap 16 9
+USE leaf sprout 19 3
+PIVOT leaf 5 7
+ROTATE leaf 9
+FRAME idle_down_3 220 CLEAR INBETWEEN
+CEL figure
+USE toeL foot 18 27
+USE toeR foot 26 27 FX
+USE torso nut 17 19
+USE eyeL wink 20 23
+USE blushL blush 18 25
+USE eyeR wink 26 23
+USE blushR blush 28 25
+USE bill beak 22 24
+USE armL fluff 15 22
+PIVOT armL 2 0
+ROTATE armL -9
+USE armR fluff 29 22 FX
+PIVOT armR 2 0
+ROTATE armR 9
+USE hat cap 16 10
+USE leaf sprout 19 4
+PIVOT leaf 5 7
+ROTATE leaf 3
+BONE toeL figure toeL PARENT torso
+BONE toeR figure toeR PARENT torso
+BONE torso figure torso PARENT -
+BONE eyeL figure eyeL PARENT torso
+BONE blushL figure blushL PARENT torso
+BONE eyeR figure eyeR PARENT torso
+BONE blushR figure blushR PARENT torso
+BONE bill figure bill PARENT torso
+BONE armL figure armL PARENT torso
+BONE armR figure armR PARENT torso
+BONE hat figure hat PARENT torso
+BONE leaf figure leaf PARENT torso
+BONE spark-0 figure spark-0 PARENT torso
+BONE spark-1 figure spark-1 PARENT torso
+BONE spark-2 figure spark-2 PARENT torso
+BONE spark-3 figure spark-3 PARENT torso
+BONE spark-4 figure spark-4 PARENT torso
+BONE spark-5 figure spark-5 PARENT torso
+END

@@ -22,6 +22,30 @@ define(function() {
         hasLocalStorage: function() {
             return Modernizr.localstorage;
         },
+
+        dialogueHistory(mapId, npcId) {
+            const key = 'looperlands.replies.' + JSON.stringify([this.walletId, this.nftId, mapId, npcId]);
+            this.replyHistory ||= new Map();
+            if (this.replyHistory.has(key)) return this.replyHistory.get(key);
+            const persistent = Boolean(this.walletId && this.nftId);
+            let saved;
+            try {
+                if (persistent) saved = JSON.parse(localStorage.getItem(key));
+            } catch (_) { /* Private browsing or a damaged entry. */ }
+            const replies = new Set(Array.isArray(saved) ? saved : []);
+            const history = {
+                has: reply => replies.has(reply),
+                record(reply) {
+                    if (replies.has(reply)) return;
+                    replies.add(reply);
+                    try {
+                        if (persistent) localStorage.setItem(key, JSON.stringify([...replies]));
+                    } catch (_) { /* Keep the in-session checkmark if storage is full. */ }
+                }
+            };
+            this.replyHistory.set(key, history);
+            return history;
+        },
     
         save: function() {
             console.debug("setting dirty");

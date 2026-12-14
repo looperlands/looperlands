@@ -1,0 +1,76 @@
+// A photo identifies the actors and placed sprites drawn in the shutter frame.
+// Only the server translates those instances into quest targets. All placements
+// of the same animated artwork count as one species, wherever it was spotted.
+const Types = require('../../../shared/js/gametypes');
+const names = require('../../../shared/js/altnames');
+const npcTarget = kind => 'npc:' + kind;
+const isSubject = row => row.sprite && !row.hazard && row.attackingMob === undefined;
+const usesCamera = quest => quest?.objectives?.some(o => o.eventType === 'PHOTO_TAKEN');
+
+function catalog(npcs, placements) {
+    const targets = npcs.map(npc => ({id: npcTarget(npc.id), name: npc.name}));
+    const sprites = new Map();
+    for (const row of placements.filter(isSubject)) {
+        if (!sprites.has(row.sprite.image)) sprites.set(row.sprite.image, row.name);
+    }
+    for (const [id, name] of sprites) targets.push({id, name: name + ' (any placement of this sprite)'});
+    return targets;
+}
+
+function supported(worldId) {
+    return require('../worlddefinitions').definitions.quests.some(quest => 'world_' + quest.mapId === worldId && usesCamera(quest));
+}
+
+function nearby(player, ids) {
+    const seen = new Map(), world = player.server;
+    // Bound a wide shot even if a client supplies IDs from a different scene.
+    const close = (x, y) => Math.abs(x - player.x) <= 16 && Math.abs(y - player.y) <= 11;
+    for (const id of ids) {
+        const npc = world.npcs[id];
+        if (npc && close(npc.x, npc.y)) seen.set(npcTarget(npc.kind), names.getName(Types.getKindAsString(npc.kind)));
+    }
+    for (const row of world.placedFx?.rows || []) {
+        if (ids.has('fx:' + row.id) && isSubject(row) &&
+            close(row.x + row.width / 2, row.y + row.height / 2 - row.sprite.frameHeight * row.scale / 32)) {
+            seen.set(row.sprite.image, row.name);
+        }
+    }
+    return seen;
+}
+
+async function record(player, shot, ids) {
+    if (!Number.isSafeInteger(shot) || !Array.isArray(ids) || ids.length > 64 ||
+        !ids.every(id => typeof id === 'string' && /^(?:\d{1,20}|fx:[a-z0-9_-]{1,64})$/i.test(id))) return;
+    const {sessionId, server, playerEventBroker: broker} = player;
+    const session = broker.cache.get(sessionId);
+    if (!session || player.isDead || player.disconnected || 'world_' + session.mapId !== server.id) return;
+    const {questsByID} = require('./quests');
+    const {progress} = require('./objectives');
+    const {isAvailable} = require('../contentavailability');
+    const active = (session.gameData.quests?.IN_PROGRESS || []).map(saved => questsByID[saved.questKey || saved.id])
+        .filter(q => usesCamera(q) && q.mapId === session.mapId && isAvailable(q.availability));
+    if (!active.length) return;
+    const reply = result => {
+        if (!player.disconnected && broker.cache.get(sessionId)?.mapId === session.mapId) player.send([Types.Messages.WORLD_PHOTO, shot, result]);
+    };
+    const seen = nearby(player, new Set(ids));
+    const matches = o => o.eventType === 'PHOTO_TAKEN' && seen.has(o.target);
+    const quest = active.find(q => q.objectives.some(matches)) || active[0];
+    const before = progress(session.gameData, quest);
+    try {
+        if (active.some(q => q.objectives.some(matches))) await broker.photoTaken(new Set(seen.keys()));
+    } catch (error) {
+        console.error('Unable to record photo', error.message);
+        reply({failed: true});
+        return;
+    }
+    const latest = broker.cache.get(sessionId);
+    if (!latest) return;
+    const steps = progress(latest.gameData, quest);
+    const added = steps.filter((o, i) => matches(o) && o.count > before[i].count);
+    const done = steps.filter(o => o.done).length;
+    reply({added: added.map(o => o.photoName || seen.get(o.target)), duplicate: before.some(o => o.done && matches(o)),
+        done, total: steps.length, returnHint: done === steps.length ? quest.returnHint : undefined});
+}
+
+module.exports = {catalog, supported, record};

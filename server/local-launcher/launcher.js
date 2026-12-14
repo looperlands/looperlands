@@ -139,8 +139,13 @@
         const point = map?.checkpoints.find(entry => String(entry.id) === byId('checkpoint').value);
         const x = byId('spawn-x').value, y = byId('spawn-y').value;
         canvas.hidden = true;
-        if (!point || (!x !== !y)) {
-            status.textContent = point ? 'Enter both coordinates' : 'Choose a checkpoint';
+        const resume = byId('checkpoint').value === 'resume';
+        if (resume && !x && !y) {
+            status.textContent = 'The latest checkpoint is read when you start the game.';
+            return;
+        }
+        if ((!point && !resume) || (!x !== !y)) {
+            status.textContent = point || resume ? 'Enter both coordinates' : 'Choose a checkpoint';
             return;
         }
         const location = {mapId: map.id, x: x ? Number(x) : point.x, y: y ? Number(y) : point.y};
@@ -268,12 +273,17 @@
         const points = map?.checkpoints || [];
         const select = byId('checkpoint');
         select.replaceChildren(...points.map(point => option(point.id, `Checkpoint ${point.id}${point.starting ? ' · Starting point' : ''}`)));
-        if (!points.length) select.append(option('', 'No checkpoint available'));
-        const chosen = points.find(point => String(point.id) === String(preferred)) || points.find(point => point.starting) || points[0];
-        select.value = chosen ? String(chosen.id) : '';
+        if (points.length) select.prepend(option('resume', 'Last saved checkpoint'));
+        else select.append(option('', 'No checkpoint available'));
+        const chosen = points.find(point => String(point.id) === String(preferred));
+        select.value = chosen ? String(chosen.id) : points.length ? 'resume' : '';
         checkpointHint();
     }
     function checkpointHint() {
+        if (byId('checkpoint').value === 'resume') {
+            byId('checkpoint-hint').textContent = 'Resume this avatar on this map, or use the starting point on a first visit.';
+            return;
+        }
         const map = catalog.maps.find(item => item.id === byId('map').value);
         const point = map?.checkpoints.find(item => String(item.id) === byId('checkpoint').value);
         byId('checkpoint-hint').replaceChildren(...(point ? ['Map position: ', window.MapLocation.coordinate(map.id, point.x, point.y)] : ['Choose a map with a checkpoint.']));
@@ -338,7 +348,7 @@
         for (const row of Array.isArray(value.startingInventory) ? value.startingInventory : []) progressRow('item', row);
         for (const id of Array.isArray(value.finishedQuests) ? value.finishedQuests : []) progressRow('quest', id);
         byId('map').value = catalog.maps.some(map => map.id === value.mapId) ? value.mapId : catalog.defaults.mapId;
-        checkpoints(value.checkpointId);
+        checkpoints(settings.checkpointId);
         const avatar = catalog.avatars.find(item => item.nftId?.toLowerCase() === String(value.nftId).toLowerCase()) || catalog.avatars.find(item => item.nftId === catalog.defaults.nftId) || catalog.avatars[0];
         avatarPicker.select(avatar);
         const weapon = catalog.weapons.find(item => item.id === value.weaponId) || catalog.weapons.find(item => item.id === catalog.defaults.weaponId) || catalog.weapons[0];

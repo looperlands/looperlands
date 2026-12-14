@@ -4,7 +4,7 @@ Open **Sequences & cutscenes** in the Gameplay group. Choose a map, then create 
 
 ## Build a timeline
 
-Name the sequence and choose its starting event: map entry, entry into a drawn rectangle, quest completion, NPC conversation, mob defeat or trigger activation. Event targets must refer to registered content. Optional requirements use the same inventory, quest, level, kill and trigger checks as **Triggers & events**.
+Name the sequence and choose its starting event: map entry, entry into a drawn rectangle, quest completion, NPC conversation, mob defeat or trigger activation. Event targets must refer to registered content. Optional requirements use the same inventory, quest, level, kill, dialogue choice and trigger checks as **Triggers & events**. To branch on a saved answer, select **Dialogue choice remembered** and enter its choice ID. Use the inverse on the alternative scene so only one plays.
 
 The timeline runs from top to bottom. Select a step to edit it, move it up or down, or remove it. Available steps:
 
@@ -20,6 +20,8 @@ The timeline runs from top to bottom. Select a step to edit it, move it up or do
 Coordinates are absolute map tiles, including camera targets in another scene. Cutscene cameras temporarily use the map bounds; **Follow player again** and playback recovery restore the player's current scene bounds. Select a movement, facing or camera step, then click its target on the staging map. Numeric coordinates provide precise keyboard placement. Area starts use the shared draw, move and resize editor. NPCs referenced by the timeline stay visible and receive movement updates for the initiating player, including outside the normal player visibility range. Normal entity visibility resumes when playback ends or is interrupted.
 
 **Next preview step** simulates the order and targets in the Toolbox. It does not move live NPCs, grant progression, play live audio or activate gates. Use a fresh game session for a functional playtest.
+
+Use **Add NPC portrait** on a caption or dialogue line to display up to eight characters across the top of the panel. Portraits use the NPC’s idle frames and can appear while that NPC is elsewhere. Back restores the previous cast. Reduced motion keeps the portraits still.
 
 ## Playback and recovery
 

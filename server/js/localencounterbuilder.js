@@ -40,7 +40,7 @@ function catalog() {
 function decorate(data, mapId) {
     const {tilewidth: tw, tileheight: th} = data.dimensions;
     const objects = data.objects.map(row => {
-        const p = row.properties, loot = [];
+        const {fixedLevel, ...p} = row.properties, loot = [];
         if (row.kind==='survival') return {
             id:row.id,kind:row.kind,name:row.name,x:row.x/tw,y:row.y/th,width:row.width/tw,height:row.height/th,
             waveSeconds:Number(p.waveSeconds ?? 30),commonMob:p.commonMob || 'goblin',editable:!row.rotation && row.shape==='rectangle'
@@ -52,7 +52,9 @@ function decorate(data, mapId) {
         }
         return {id: row.id, kind: row.kind, name: row.name, x: row.x / tw, y: row.y / th,
             width: row.width / tw, height: row.height / th, mob: row.mob,
-            count: Number(p.nb ?? Object.values(p)[0] ?? 1), loot, lootMode: p.chances === undefined && loot.every(entry => entry.weight === 1) ? 'uniform' : 'weighted',
+            ...(row.kind === 'encounter' && fixedLevel !== undefined && {fixedLevel: Number(fixedLevel)}),
+            count: Number(p.nb ?? Object.values(p)[0] ?? 1),
+            loot, lootMode: p.chances === undefined && loot.every(entry => entry.weight === 1) ? 'uniform' : 'weighted',
             respawnSeconds: Number(p.delay ?? 30), rewardX: Number(p.x ?? row.x / tw), rewardY: Number(p.y ?? row.y / th),
             editable: !row.rotation && (row.kind === 'chest' ? ['point', 'rectangle'].includes(row.shape) : row.shape === 'rectangle')};
     });
@@ -65,7 +67,7 @@ async function readEncounters(root, mapId) {
 function integer(value, min, max, name) {if (!Number.isSafeInteger(value) || value < min || value > max) fail(name + ' must be a whole number from ' + min + ' to ' + max + '.');}
 function validate(root, mapId, row, current, data, builtMap) {
     if (!row || typeof row !== 'object' || Array.isArray(row) || !['chest', 'encounter', 'reward', 'survival'].includes(row.kind)) fail('Choose a chest, encounter or clear-area reward.');
-    if (Object.keys(row).some(k => !['id','kind','name','x','y','width','height','mob','count','loot','lootMode','respawnSeconds','rewardX','rewardY','editable','commonMob','waveSeconds'].includes(k))) fail('Only chest and encounter settings can be edited here.');
+    if (Object.keys(row).some(k => !['id','kind','name','x','y','width','height','mob','count','fixedLevel','loot','lootMode','respawnSeconds','rewardX','rewardY','editable','commonMob','waveSeconds'].includes(k))) fail('Only chest and encounter settings can be edited here.');
     if (current && (current.kind !== row.kind || !current.editable)) fail('Keep the existing object type. Rotated or unsupported shapes must be edited in Tiled.');
     if (typeof row.name !== 'string' || row.name.length > 120 || /[\u0000-\u001f]/.test(row.name)) fail('Use a name of up to 120 characters.');
     const d = data.dimensions;
@@ -87,6 +89,8 @@ function validate(root, mapId, row, current, data, builtMap) {
     } else if (row.kind === 'encounter') {
         if (!Types.isMob(Types.getKindFromString(row.mob))) fail('Choose a registered mob type.');
         integer(row.count, 1, 1000, 'Mob population');properties.nb = String(row.count);
+        if (row.fixedLevel !== undefined) integer(row.fixedLevel, 1, 1000, 'Fixed level');
+        properties.fixedLevel = row.fixedLevel === undefined ? null : String(row.fixedLevel);
     } else {
         if (!Array.isArray(row.loot) || !row.loot.length || row.loot.length > 100) fail('Add 1–100 loot items.');
         if (!['weighted', 'uniform'].includes(row.lootMode)) fail('Choose equal chances or weighted loot.');

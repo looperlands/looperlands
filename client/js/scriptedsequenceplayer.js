@@ -1,4 +1,4 @@
-define(['sequencecaptions'], function (SequenceCaptions) {
+define(['sequencecaptions', '../../shared/js/gametypes'], function (SequenceCaptions, Types) {
     'use strict';
 
     class SequencePlayer {
@@ -92,6 +92,7 @@ define(['sequencecaptions'], function (SequenceCaptions) {
                 case 'speech':
                     this.captions.show({
                         index, text: step.text, seconds: step.seconds, location: this.game.getViewScene?.()?.name,
+                        portraits: step.portraits?.map(kind => this.game.sprites[Types.getKindAsString(Number(kind))]),
                         speaker: step.type === 'speech' && (step.actorState?.[5]?.label || this.game.getEntityById(step.actorId)?.name),
                         shot: this.currentShot()
                     });

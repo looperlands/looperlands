@@ -8,16 +8,16 @@
       "returnToNpc": 1800000017,
       "requiredLevel": 1,
       "level": 2,
-      "startText": "“Three hundred letters for the river. All returned. Our main channel dried up overnight and the council wants Pike’s dam torn down by tea. Could you get his side of it? He’s west by the wheel. Zip saw something on the east bank.”",
-      "inProgressText": "“I need two statements. Ask Pike about the wheel to the west and Zip about the fish to the east. Still missing {{remaining}}.”",
-      "endText": "“A dry wheel and a trout in a tree. That buys Pike a day.” Mallow tears up the demolition order. “Take the teal doors here into Oak Hall. Sedge keeps the old water maps.”",
+      "startText": "“I’m Mallow, the postmaster. Our river vanished last night. Now the post is delivering trout! The council blames Pike’s dam. Will you help me prove what happened? Ask Pike about his wheel west of here, and Zip about the fish to the east.”",
+      "inProgressText": "“I need both witnesses before I can stop the demolition. Take the west road to Pike’s wheel and the east road to Zip by the inn. Bring both stories back here.”",
+      "endText": "“The river’s in the post pipes!” Mallow stamps the order DELAYED. “I’ve bought Pike a day. Here’s my warrant. Go through the teal doors into Oak Hall. Ask Sedge who opened the pipe.”",
       "ordered": false,
       "objectives": [
         {
           "id": "pike",
           "eventType": "NPC_TALKED",
           "target": 1800000018,
-          "label": "Inspect the wheel with Pike at Toothmark Dam, west of the square.",
+          "label": "Go west from Stump Square to Toothmark Dam. Ask Pike to show you the wheel.",
           "requiredChoices": [
             "burr:wheel"
           ]
@@ -26,12 +26,17 @@
           "id": "zip",
           "eventType": "NPC_TALKED",
           "target": 1800000019,
-          "label": "Find out what Zip saw in the oak at Kingfisher Reach, east of the square.",
+          "label": "Follow the road east through Stump Square to Kingfisher Reach. Ask Zip about the fish.",
           "requiredChoices": [
             "burr:trout"
           ]
         }
-      ]
+      ],
+      "returnHint": "Bring both statements to Mallow by the teal doors in Stump Square.",
+      "reward": {
+        "item": 1800000041,
+        "amount": 1
+      }
     },
     {
       "id": "BURR_SKY",
@@ -40,64 +45,89 @@
       "returnToNpc": 1800000020,
       "requiredLevel": 1,
       "level": 4,
-      "startText": "“These pipes once carried letters uphill on water pressure. We sealed them when a pike ate the tax register. Take the east ladder in this room. Ask Tock in the northwest and Cob in the northeast which line reopened.”",
-      "inProgressText": "“East ladder up. North to Tock, then east across the rope bridges to Cob. The southeast mail chute comes straight back here.”",
-      "endText": "“The POST line! I signed the order to reopen it. Somebody sent a whole river through a pipe the width of my hat.” Sedge marks the west stair. “Go down to the cellar, then use its well. Loam will know what to do.”",
+      "startText": "“I’m Sedge. Those pipes carried letters uphill. Now one of our couriers is missing, along with the order that opened the line. Climb the upper-right ladder and head north to Tock in the Rookery. Find out where Cob went.”",
+      "inProgressText": "“Follow the planks north from the Rookery stairs to Tock. Cross Kite Crossing to the east. Find Cob by the yellow roof at Crown Post. Bring me the news.”",
+      "endText": "“That’s my signature. I meant to send the mail uphill, not the river!” Sedge unlocks the stairs. “Take the stairs at the upper left of this hall. Go south to the cellar well. Find Loam below before the nursery floods.”",
       "ordered": false,
       "objectives": [
         {
           "id": "tock",
           "eventType": "NPC_TALKED",
           "target": 1800000021,
-          "label": "Read Tock’s flight log in the northwest Rookery.",
+          "label": "Take the upper-right ladder in Oak Hall. Walk north to Tock at the post tower. Ask about Cob.",
           "requiredChoices": [
             "burr:log"
           ]
         },
         {
+          "id": "crossing",
+          "eventType": "AREA_ENTERED",
+          "target": "Kite Crossing",
+          "label": "Walk east from the Rookery over the high bridges into Kite Crossing."
+        },
+        {
           "id": "cob",
           "eventType": "NPC_TALKED",
           "target": 1800000022,
-          "label": "Work out the delivery route with Cob at Crown Post.",
+          "label": "Find Cob by the yellow-roofed archive in northern Crown Post. Ask for the missing order.",
           "requiredChoices": [
             "burr:route"
           ]
         }
       ],
-      "requiredQuest": "BURR_MAIL"
+      "requiredQuest": "BURR_MAIL",
+      "returnHint": "Walk back across the bridges to the Rookery and down the stairs to Sedge in Oak Hall. The chute south of Cob is a shortcut."
     },
     {
       "id": "BURR_LOCKS",
-      "name": "Three Caps and a Hiccup",
+      "name": "Two Washers Short",
       "npc": 1800000023,
       "returnToNpc": 1800000023,
       "requiredLevel": 1,
       "level": 6,
-      "startText": "“Turn the intake off now and the trapped water floods the nursery. Set BOTH relief wheels first. Pea has the brass one southeast of here. Reed has the green one in the far northeast. Count the big red caps in our southwest room if you get stuck.”",
-      "inProgressText": "“Pea is southeast of here. Then head east and north to Reed. The red caps are southwest. The well west of Pea is out of service.”",
-      "endText": "“Pressure’s steady. But someone’s holding the other end shut from inside. Take the east tunnel, then head south to the well by the pair of green caps.” Loam taps a broken lift lever. “Talk to me again if you fancy a shortcut.”",
-      "ordered": false,
+      "startText": "“Loam, pressure keeper. Rust Mites stripped the seals off both wheels. We can’t shut the post pipe until we fix them. Find Pea at the brass wheel southeast of here. We need two brass washers and a check on Reed’s green wheel.”",
+      "inProgressText": "“Ask Pea at the brass wheel. Defeat two Rust Mites west or east of Pea and pick up two brass washers. Check with Reed in the northeast Spore Warrens, then bring both washers to me.”",
+      "endText": "Loam sends a washer down each pipe. Two clicks. “Pressure’s steady, but someone’s holding the other end shut. Go east, then south to the well by the green caps. Find Rudder below. Ask me about the broken survey lift if you want a side job.”",
+      "ordered": true,
       "objectives": [
         {
           "id": "pea",
           "eventType": "NPC_TALKED",
           "target": 1800000024,
-          "label": "Set the brass wheel with Pea in the lower Moleworks.",
+          "label": "Find Pea at the brass wheel southeast of Loam. Ask where the missing washers went.",
           "requiredChoices": [
             "burr:brass"
           ]
         },
         {
+          "id": "mites",
+          "eventType": "KILL_MOB",
+          "target": 1800000044,
+          "amount": 2,
+          "label": "Defeat two Rust Mites in the passages west or east of Pea. Pick up both brass washers."
+        },
+        {
           "id": "reed",
           "eventType": "NPC_TALKED",
           "target": 1800000030,
-          "label": "Set the other wheel with Reed in the northeast Spore Warrens.",
+          "label": "Show Reed two brass washers at the green wheel in the northeast Spore Warrens. Rust Mites near Pea drop them.",
           "requiredChoices": [
             "burr:green"
           ]
+        },
+        {
+          "id": "washers",
+          "eventType": "DELIVER_ITEM",
+          "target": 1800000042,
+          "amount": 2,
+          "recipient": {
+            "npc": 1800000023
+          },
+          "label": "Bring two brass washers to Loam in the northwest Moleworks. If short, collect more from Rust Mites near Pea."
         }
       ],
-      "requiredQuest": "BURR_SKY"
+      "requiredQuest": "BURR_SKY",
+      "returnHint": "Bring two brass washers to Loam in the northwest Moleworks."
     },
     {
       "id": "BURR_RUN",
@@ -106,16 +136,16 @@
       "returnToNpc": 1800000025,
       "requiredLevel": 1,
       "level": 8,
-      "startText": "“The pipe spat out a dozen little ones. I caught eleven. The twelfth came BACK with a cork in her mouth. Minnow’s at the north wheel. Find out why she won’t let me pull it.”",
+      "startText": "“I’m Rudder, the river pilot. Twelve trout came down the post pipe. I caught eleven. Minnow went back with a cork in her mouth! Head northeast to the north wheel. Ask her why she won’t let me pull it.”",
       "inProgressText": "“North wheel. Ask Minnow about the cork and find a way to send the fry home.”",
-      "endText": "Rudder eases out the cork. Eleven tiny shadows dart past, then a twelfth. “She went back to keep her brothers and sisters out of the mail.” He pins a carved trout to your coat. “East ladder. Come see what you saved.” Rudder fishes out an empty mailbag. “One last round? Ask me about the missing postcard.”",
+      "endText": "Rudder pulls the cork. Twelve little tails flash in the current. He pins a carved trout to your coat. “They’re home! But Pike’s dam is still marked for demolition. Talk to me again for the last chapter, The Twelfth Postcard.”",
       "ordered": false,
       "objectives": [
         {
           "id": "minnow",
           "eventType": "NPC_TALKED",
           "target": 1800000026,
-          "label": "Hear Minnow out at the north wheel, then choose a safe way to release the river.",
+          "label": "Head northeast from Rudder to the north wheel. Hear Minnow’s story and choose how to get her family home.",
           "requiredChoices": [
             "burr:safe"
           ]
@@ -125,7 +155,8 @@
       "reward": {
         "item": 1800000033,
         "amount": 1
-      }
+      },
+      "returnHint": "Go southwest to Rudder at the west wheel in the Siphon. Tell him Minnow’s plan."
     },
     {
       "id": "BURR_PIE",
@@ -143,7 +174,7 @@
           "id": "rye",
           "eventType": "NPC_TALKED",
           "target": 1800000028,
-          "label": "Ask Rye about the bakery complaint.",
+          "label": "Go to the yellow-roofed bakery just east of Oak Hall in Stump Square. Ask Rye about Burr’s pie.",
           "requiredChoices": [
             "burr:brush"
           ]
@@ -152,14 +183,15 @@
           "id": "fruit",
           "eventType": "KILL_MOB",
           "target": 1800000039,
-          "label": "Defeat three Crust Thieves. Look north of Burr or in the southwest berry patch.",
+          "label": "Defeat three Crust Thieves in the berry patches north or southwest of Burr.",
           "amount": 3
         }
       ],
       "reward": {
         "item": 1800000037,
         "amount": 2
-      }
+      },
+      "returnHint": "Take the northwest road from Stump Square to Briarberry. Find Burr next to the pie lift."
     },
     {
       "id": "BURR_BOOT",
@@ -177,7 +209,7 @@
           "id": "sorrel",
           "eventType": "NPC_TALKED",
           "target": 1800000029,
-          "label": "Ask Sorrel at the Dry Sock Inn where the first boot went.",
+          "label": "Enter the Dry Sock Inn behind Zip, east of Stump Square. Ask Sorrel about a left boot.",
           "requiredChoices": [
             "burr:soup"
           ]
@@ -186,7 +218,7 @@
           "id": "quill",
           "eventType": "NPC_TALKED",
           "target": 1800000031,
-          "label": "Ask Quill at the Feather Archive about the second boot.",
+          "label": "Take Oak Hall’s upper-right ladder, then go north and east across the bridges. Ask Quill in the archive behind Cob. See Mallow if the hall is locked.",
           "requiredChoices": [
             "burr:nest"
           ]
@@ -195,7 +227,8 @@
       "reward": {
         "item": 35,
         "amount": 2
-      }
+      },
+      "returnHint": "Return to Brisk on the Heron Steps, northeast of Stump Square. Tell him what happened to both boots."
     },
     {
       "id": "BURR_FLIGHT",
@@ -213,7 +246,7 @@
           "id": "dimple",
           "eventType": "NPC_TALKED",
           "target": 1800000035,
-          "label": "Ask Dimple at the lotus house about the harnesses.",
+          "label": "Follow the road east from Pip to the pink lotus house. Ask Dimple about the six harnesses.",
           "requiredChoices": [
             "burr:sling"
           ]
@@ -223,18 +256,19 @@
           "eventType": "TILE_ACTION",
           "target": "burrDraft",
           "stage": "use",
-          "label": "Release the dandelion seeds by Thimble at Seven Falls."
+          "label": "Go east to Seven Falls. Use the white dandelion beside Thimble on the bridge to test the wind."
         },
         {
           "id": "thimble",
           "eventType": "NPC_TALKED",
           "target": 1800000036,
-          "label": "Work out a place for Thimble on the flight.",
+          "label": "Find Thimble on the bridge at Seven Falls. Offer to fit Dimple’s spare sling.",
           "requiredChoices": [
             "burr:seventh"
           ]
         }
-      ]
+      ],
+      "returnHint": "Walk west from Seven Falls past the lotus house at Sundew Mere. Report to Pip beside the glider in the Flying Yard."
     },
     {
       "id": "BURR_SHIFT",
@@ -245,8 +279,8 @@
       "requiredLevel": 1,
       "level": 6,
       "startText": "“The lift stalls at midnight. Every time I check, there’s a beetle sitting on the brake eating the felt.” Loam sighs. “Clear two Sump Beetles down south and take a bottle of their Fizzcap cordial to Pea. She’s been pulling that lever by hand.”",
-      "inProgressText": "“Two beetles first. Look south of the brass wheel. Save one bottle and speak to Pea at the wheel. Bring her order back here with the bottle so I can sign it out.”",
-      "endText": "Loam files the order and sends the bottle down a pipe. A tiny burp comes back, followed by the clank of a counterweight. “Survey lift’s running. West of Pea to the southeast sump, both ways.”",
+      "inProgressText": "“The beetles are south of the brass wheel. Once Pea has seen the cordial, bring a bottle back to me. If you drank yours, another beetle will have one.”",
+      "endText": "Loam signs the order and sends the bottle down a pipe. A burp comes back, followed by a clank. “The lift works! Our flood bell is still quiet, though. Talk to me again if you’re up for a hunt.”",
       "ordered": true,
       "objectives": [
         {
@@ -254,7 +288,7 @@
           "eventType": "KILL_MOB",
           "target": 1800000040,
           "amount": 2,
-          "label": "Defeat two Sump Beetles south of the brass wheel."
+          "label": "Defeat two Sump Beetles south of Pea’s brass wheel. Save a bottle of Fizzcap cordial."
         },
         {
           "id": "bottle",
@@ -264,9 +298,10 @@
           "recipient": {
             "npc": 1800000024
           },
-          "label": "Show Pea one Fizzcap cordial, then keep it until you report to Loam."
+          "label": "Show Pea the Fizzcap cordial at the brass wheel. Keep one bottle for Loam."
         }
-      ]
+      ],
+      "returnHint": "Take one Fizzcap cordial back to Loam in the northwest Moleworks. If you drank it, collect another from a Sump Beetle."
     },
     {
       "id": "BURR_STAMP",
@@ -276,27 +311,184 @@
       "requiredQuest": "BURR_RUN",
       "requiredLevel": 1,
       "level": 8,
-      "startText": "“Minnow has been waiting at the letter slot all morning.” Rudder shakes the empty bag. “Cross the east ladder into Trout Run, stamp the postcard at the north bypass, then get it to Sedge in Oak Hall. She can still stop the demolition crew.”",
+      "startText": "“A postcard from the nursery! Twelve witnesses who can clear Pike.” Rudder hands you a damp card. “Go east to the ladder. Cross into Trout Run, stamp the card by the turf roof to the north, then take it to Sedge in Oak Hall.”",
       "inProgressText": "“East ladder first. Stamp the card just south of the bypass in northern Trout Run. Take the bypass to the cellar and report to Sedge in Oak Hall.”",
-      "endText": "Sedge holds the card to the light. “Eleven signatures. And a tiny bite where the twelfth should be.” She stamps the order CANCELLED and opens the flood bypass from the cellar. “I owe a beaver an apology.”",
+      "endText": "Sedge counts eleven signatures and a tiny bite. She stamps the order CANCELLED. “I owe Pike an apology. Come with me.” Leave Oak Hall through the south doors for the celebration in Stump Square.",
       "ordered": true,
       "objectives": [
         {
           "id": "ford",
           "eventType": "AREA_ENTERED",
           "target": "Trout Run",
-          "label": "Enter Trout Run by the east ladder in the Siphon."
+          "label": "Take the east ladder in the Siphon to Trout Run."
         },
         {
           "id": "postmark",
           "eventType": "TILE_ACTION",
           "target": "burrStamp",
           "stage": "use",
-          "label": "Stamp the tiny postcard beside the north bypass, then report to Sedge in Oak Hall."
+          "label": "Stamp Minnow’s postcard just south of the bypass ladder in northern Trout Run."
         }
       ],
       "reward": {
         "item": 1800000038,
+        "amount": 2
+      },
+      "returnHint": "Use the north bypass in Trout Run. From the Root Cellar, climb the north ladder to Sedge. Leave Oak Hall by the south doors for the ending."
+    },
+    {
+      "id": "BURR_HUNT",
+      "name": "The Bell in His Belly",
+      "npc": 1800000023,
+      "returnToNpc": 1800000023,
+      "requiredQuest": "BURR_SHIFT",
+      "requiredLevel": 1,
+      "level": 8,
+      "startText": "“Hear that ringing underground? Clatterjaw swallowed the tide gear from our warning bell. You’ll know him by his brass crown. Follow the upper tunnel east into the Spore Warrens. His den is southwest of Reed.”",
+      "inProgressText": "“Clatterjaw lives in the side chamber southwest of Reed. Bring me the tide gear he drops. If you missed it, listen for the ringing and try again.”",
+      "endText": "Loam fits the gear. One low note travels up through the roots. “That’s the first bell my granddad cast. We always thought the second note was an echo.” Somewhere below, a beetle hiccups.",
+      "ordered": true,
+      "objectives": [
+        {
+          "id": "clatterjaw",
+          "eventType": "KILL_MOB",
+          "target": 1800000045,
+          "label": "Defeat Clatterjaw, the crowned beetle in the Spore Warrens southwest of Reed. Pick up the tide gear."
+        },
+        {
+          "id": "gear",
+          "eventType": "DELIVER_ITEM",
+          "target": 1800000043,
+          "recipient": {
+            "npc": 1800000023
+          },
+          "label": "Bring Clatterjaw’s tide gear to Loam in the northwest Moleworks."
+        }
+      ],
+      "reward": {
+        "item": 1800000037,
+        "amount": 3
+      }
+    },
+    {
+      "id": "BURR_FISH",
+      "name": "A Bite for Bobbin",
+      "npc": 1800000054,
+      "returnToNpc": 1800000054,
+      "requiredLevel": 1,
+      "level": 1,
+      "startTool": 1800000055,
+      "startText": "“I’m Bobbin. The postmaster says this creek is empty. Catch one Alder dace so I can prove her wrong. Here, keep my Willow Rod! Stand on the pier, click the water straight below you, then click in the green when a fish bites.”",
+      "inProgressText": "“Stand at the edge of this pier and click the water directly south. Your rod comes out on its own. Wait for a bite, then click when the marker is in the green. I need an Alder dace.”",
+      "endText": "“There’s the little fellow! I’ll tell Mallow the creek still has tenants. You keep the rod and the catch. If anyone asks, that dace was twice as big.”",
+      "ordered": true,
+      "objectives": [
+        {
+          "id": "dace",
+          "eventType": "CATCH_FISH",
+          "target": "alderdace",
+          "label": "Catch an Alder dace at the pier south of Oak Hall in Stump Square. Click the water straight below you, then click in the green when a fish bites."
+        }
+      ],
+      "returnHint": "Show your catch to Bobbin in the straw hat at the Stump Square pier, just south of Oak Hall.",
+      "reward": {
+        "item": 1800000037,
+        "amount": 2
+      }
+    },
+    {
+      "id": "BURR_PHOTOS",
+      "name": "Hold Still, Burrwood!",
+      "npc": 1800000081,
+      "returnToNpc": 1800000081,
+      "requiredLevel": 1,
+      "level": 1,
+      "startText": "“I’m Iris. The little ones at Oak Hall want a book of our wild neighbours. My last roll came out blank. I’d left the lens cap on.”\n\n“Will you take eleven portraits? Try the robin beside me, or the ducks just south of here. Get close and tap the camera. Press X for the full list and where to look.”",
+      "inProgressText": "“We’ve got {{done}} of {{amount}} portraits. Press X for the Journal and look for the empty spots. Get close, keep your subject in the frame and tap the camera. A retake counts too.”",
+      "endText": "“All eleven! Look, Petal’s ears fit on the page this time. The little ones have picked a title. Hold Still, Burrwood!”\n\n“Your name goes on the cover. Take these two jars of Lantern Honey for the walk home.”",
+      "ordered": false,
+      "objectives": [
+        {
+          "id": "butterfly",
+          "eventType": "PHOTO_TAKEN",
+          "target": "/img/map-fx/custom-fc9e7169753cd2ab9b5f2e45f479f6a6.png",
+          "label": "Snap a copper butterfly. Look beside the red mailbox just west of the Oak Hall door.",
+          "photoName": "Copper butterfly"
+        },
+        {
+          "id": "petal",
+          "eventType": "PHOTO_TAKEN",
+          "target": "npc:1800000075",
+          "label": "Photograph Petal, the rabbit in the trees just north of the striped balloon east of Oak Hall.",
+          "photoName": "Petal"
+        },
+        {
+          "id": "alder",
+          "eventType": "PHOTO_TAKEN",
+          "target": "/img/map-fx/custom-92211be49fba29981854db8a2125fce4.png",
+          "label": "Snap an Alder duck family. Try the pond beside Iris, north of Oak Hall.",
+          "photoName": "Alder duck family"
+        },
+        {
+          "id": "conker",
+          "eventType": "PHOTO_TAKEN",
+          "target": "npc:1800000076",
+          "label": "Find Conker the squirrel by the west bank of the upper brook in Briarberry Covert. Take a photo.",
+          "photoName": "Conker"
+        },
+        {
+          "id": "dapple",
+          "eventType": "PHOTO_TAKEN",
+          "target": "npc:1800000077",
+          "label": "Photograph Dapple the fawn among the evergreens east of Heron Steps bridge.",
+          "photoName": "Dapple"
+        },
+        {
+          "id": "bramble",
+          "eventType": "PHOTO_TAKEN",
+          "target": "npc:1800000080",
+          "label": "Look for Bramble the fawn under the red oaks just north of the Dry Sock Inn. Snap a photo.",
+          "photoName": "Bramble"
+        },
+        {
+          "id": "teal",
+          "eventType": "PHOTO_TAKEN",
+          "target": "/img/map-fx/custom-2e68a5eef3c107cccfe0c7d012702026.png",
+          "label": "Photograph a copper teal. Try the pond southwest of the Dry Sock Inn. Wait on the bank or swim closer.",
+          "photoName": "Copper teal"
+        },
+        {
+          "id": "thistle",
+          "eventType": "PHOTO_TAKEN",
+          "target": "npc:1800000079",
+          "label": "Snap Thistle, the rabbit between the trees on the west side of the ferry pond, south of the mill.",
+          "photoName": "Thistle"
+        },
+        {
+          "id": "tumble",
+          "eventType": "PHOTO_TAKEN",
+          "target": "npc:1800000078",
+          "label": "Photograph Tumble the squirrel under the big green oak southwest of Toothmark Dam.",
+          "photoName": "Tumble"
+        },
+        {
+          "id": "robin",
+          "eventType": "PHOTO_TAKEN",
+          "target": "/img/map-fx/custom-b525b1a2c97a45dd89b0ced3109b9c57.png",
+          "label": "Snap a rosebib robin. Look for its red breast in the grass northeast of the striped balloon.",
+          "photoName": "Rosebib robin"
+        },
+        {
+          "id": "hedgehog",
+          "eventType": "PHOTO_TAKEN",
+          "target": "/img/map-fx/custom-4cafb2ac2948869eb3de155be743b1b7.png",
+          "label": "Snap a chestnut hedgehog. Check the grass just east of the bridge south of Oak Hall.",
+          "photoName": "Chestnut hedgehog"
+        }
+      ],
+      "returnHint": "Take all eleven portraits back to Iris in the yellow beret on the north bank of the pond behind Oak Hall.",
+      "reward": {
+        "item": 1800000068,
         "amount": 2
       }
     }

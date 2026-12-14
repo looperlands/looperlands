@@ -14,6 +14,12 @@ Use **Quest builder** in the [Mapmaker Toolbox](mapmaker-toolbox.md) to create c
 
 Saving writes the definition to disk. The running game loads it after the restart; saving alone does not change an active playtest.
 
+For a custom quest with a return NPC, add **Journal directions when ready to report**. Name the person and a landmark. The journal only shows these directions once the player has completed all objectives, made any required choices and still holds the delivery items.
+
+For a fishing quest, select **Catch fish** and a species found in the map’s waters. The objective counts successful catches made during that step. Fish already in the bag and ordinary pickups do not count. A catch stays in the bag.
+
+Use **Permanent tool given at the start** to give the avatar one copy of an inventory tool when the quest begins. The avatar keeps it after reporting back. Talking again while the quest is active replaces a missing tool without giving out duplicates.
+
 ## Edit a bundled quest
 
 1. Expand **Bundled quests** for the selected map and click **Edit quest**. If the button says **Edit in** another map, use it to switch to the map that owns that quest's definition.

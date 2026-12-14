@@ -52,7 +52,8 @@
     }
     const validImage = image => typeof image==='string' && /^\/img\/map-fx\/custom-[a-f0-9]{32}\.png$/.test(image);
     function validateSprite(sprite) {
-        if (!sprite || typeof sprite!=='object' || Array.isArray(sprite) || Object.keys(sprite).some(key=>!['image','frameWidth','frameHeight','columns','frames','fps','renderAbove'].includes(key))) fail('Choose a custom sprite sheet and its frame settings.');
+        if (!sprite || typeof sprite!=='object' || Array.isArray(sprite) || Object.keys(sprite).some(key=>!['image','frameWidth','frameHeight','columns','frames','fps','renderAbove','avoid'].includes(key))) fail('Choose a custom sprite sheet and its frame settings.');
+        if (sprite.avoid !== undefined && !['swim', 'hop', 'scurry'].includes(sprite.avoid)) fail('Choose how the sprite moves away.');
         if (sprite.renderAbove !== undefined && typeof sprite.renderAbove !== 'boolean') fail('Sprite renderAbove must be a boolean.');
         if (!validImage(sprite.image)) fail('Choose an uploaded local effect PNG.');
         number(sprite.frameWidth,1,1024,'Frame width');number(sprite.frameHeight,1,1024,'Frame height');
@@ -69,6 +70,7 @@
             if (!r || Object.keys(r).some(k => !['id','name','effect','x','y','width','height','scale','hue','palette','background','hazard','attackingMob','options','sprite'].includes(k))) fail('Unsupported placed FX field.');
             if (typeof r.id !== 'string' || !/^[a-z][a-z0-9_-]{0,63}$/i.test(r.id) || ids.has(r.id)) fail('FX IDs must be unique.');
             ids.add(r.id);
+            if (r.sprite?.avoid && r.hazard) fail('Only decorative sprites can move away from players.');
             if (typeof r.name !== 'string' || !r.name.trim() || r.name.length > 120 || /[<>\u0000-\u001f]/.test(r.name)) fail('Enter a plain-text FX name.');
             if (r.sprite !== undefined) {
                 validateSprite(r.sprite);

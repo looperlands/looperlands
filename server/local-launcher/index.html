@@ -420,6 +420,8 @@ You only have {{remaining}} blue monsters left to slay!</pre>
             <section id="quest-objectives-section" class="quest-section" aria-labelledby="quest-objectives-heading">
               <div class="quest-editor-heading"><h4 id="quest-objectives-heading">Objectives</h4><button id="quest-add-objective" class="secondary" type="button">Add objective</button></div>
               <label class="checkbox-label"><input id="quest-ordered" type="checkbox" checked> Complete objectives in order</label>
+              <div class="field"><label for="quest-start-tool">Permanent tool given at the start</label><select id="quest-start-tool"></select></div>
+              <div class="field"><label for="quest-return-hint">Journal directions when ready to report</label><input id="quest-return-hint" maxlength="200" placeholder="Where to find the return NPC"></div>
               <p class="field-hint">Delivery must be the last objective, with ordered completion enabled.</p>
               <datalist id="quest-choice-ids"></datalist>
               <div id="quest-choices"></div>

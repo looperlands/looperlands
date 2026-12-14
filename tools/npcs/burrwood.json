@@ -49,11 +49,31 @@
       "reactions": [
         {
           "when": {
+            "questCompleted": "BURR_MAIL"
+          },
+          "lines": {
+            "greeting": [
+              "The petition bought us a day. How’s the search going?"
+            ]
+          }
+        },
+        {
+          "when": {
             "questCompleted": "BURR_RUN"
           },
           "lines": {
             "greeting": [
-              "A postcard from the nursery. Twelve little signatures!"
+              "Rudder needs you at the west wheel. One last postcard can save Pike’s dam!"
+            ]
+          }
+        },
+        {
+          "when": {
+            "questCompleted": "BURR_STAMP"
+          },
+          "lines": {
+            "greeting": [
+              "A letter for you! Twelve tiny signatures and a very big thank you."
             ]
           }
         }
@@ -408,6 +428,222 @@
           "Have a seat while I finish this seam."
         ]
       }
+    },
+    {
+      "key": "burrwood-petal",
+      "label": "Petal the rabbit",
+      "kind": "burrwood_petal",
+      "preset": "patrol",
+      "origin": {
+        "x": 103,
+        "y": 107
+      },
+      "area": {
+        "x": 102,
+        "y": 107,
+        "width": 4,
+        "height": 1
+      },
+      "preserveDialogue": true,
+      "stepMs": 360,
+      "route": [
+        {
+          "x": 102,
+          "y": 107,
+          "waitSeconds": 4
+        },
+        {
+          "x": 105,
+          "y": 107,
+          "waitSeconds": 7
+        },
+        {
+          "x": 103,
+          "y": 107,
+          "waitSeconds": 3
+        }
+      ],
+      "lines": {}
+    },
+    {
+      "key": "burrwood-conker",
+      "label": "Conker the squirrel",
+      "kind": "burrwood_conker",
+      "preset": "patrol",
+      "origin": {
+        "x": 75,
+        "y": 38
+      },
+      "area": {
+        "x": 75,
+        "y": 37,
+        "width": 1,
+        "height": 4
+      },
+      "preserveDialogue": true,
+      "stepMs": 305,
+      "route": [
+        {
+          "x": 75,
+          "y": 37,
+          "waitSeconds": 5
+        },
+        {
+          "x": 75,
+          "y": 40,
+          "waitSeconds": 8
+        },
+        {
+          "x": 75,
+          "y": 38,
+          "waitSeconds": 4
+        }
+      ],
+      "lines": {}
+    },
+    {
+      "key": "burrwood-dapple",
+      "label": "Dapple the fawn",
+      "kind": "burrwood_dapple",
+      "preset": "patrol",
+      "origin": {
+        "x": 140,
+        "y": 36
+      },
+      "area": {
+        "x": 140,
+        "y": 35,
+        "width": 1,
+        "height": 4
+      },
+      "preserveDialogue": true,
+      "stepMs": 515,
+      "route": [
+        {
+          "x": 140,
+          "y": 35,
+          "waitSeconds": 6
+        },
+        {
+          "x": 140,
+          "y": 38,
+          "waitSeconds": 6
+        },
+        {
+          "x": 140,
+          "y": 36,
+          "waitSeconds": 3
+        }
+      ],
+      "lines": {}
+    },
+    {
+      "key": "burrwood-tumble",
+      "label": "Tumble the squirrel",
+      "kind": "burrwood_tumble",
+      "preset": "patrol",
+      "origin": {
+        "x": 10,
+        "y": 156
+      },
+      "area": {
+        "x": 9,
+        "y": 156,
+        "width": 4,
+        "height": 1
+      },
+      "preserveDialogue": true,
+      "stepMs": 305,
+      "route": [
+        {
+          "x": 9,
+          "y": 156,
+          "waitSeconds": 7
+        },
+        {
+          "x": 12,
+          "y": 156,
+          "waitSeconds": 7
+        },
+        {
+          "x": 10,
+          "y": 156,
+          "waitSeconds": 4
+        }
+      ],
+      "lines": {}
+    },
+    {
+      "key": "burrwood-thistle",
+      "label": "Thistle the rabbit",
+      "kind": "burrwood_thistle",
+      "preset": "patrol",
+      "origin": {
+        "x": 34,
+        "y": 143
+      },
+      "area": {
+        "x": 34,
+        "y": 142,
+        "width": 1,
+        "height": 4
+      },
+      "preserveDialogue": true,
+      "stepMs": 360,
+      "route": [
+        {
+          "x": 34,
+          "y": 142,
+          "waitSeconds": 8
+        },
+        {
+          "x": 34,
+          "y": 145,
+          "waitSeconds": 8
+        },
+        {
+          "x": 34,
+          "y": 143,
+          "waitSeconds": 3
+        }
+      ],
+      "lines": {}
+    },
+    {
+      "key": "burrwood-bramble",
+      "label": "Bramble the fawn",
+      "kind": "burrwood_bramble",
+      "preset": "patrol",
+      "origin": {
+        "x": 139,
+        "y": 101
+      },
+      "area": {
+        "x": 138,
+        "y": 101,
+        "width": 3,
+        "height": 1
+      },
+      "preserveDialogue": true,
+      "stepMs": 515,
+      "route": [
+        {
+          "x": 138,
+          "y": 101,
+          "waitSeconds": 9
+        },
+        {
+          "x": 140,
+          "y": 101,
+          "waitSeconds": 6
+        },
+        {
+          "x": 139,
+          "y": 101,
+          "waitSeconds": 4
+        }
+      ],
+      "lines": {}
     }
   ]
 }

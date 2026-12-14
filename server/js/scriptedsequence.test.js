@@ -17,6 +17,48 @@ test('timeline runs in order, restores routines and records one completion per a
     expect(s.world.activateTrigger).toHaveBeenCalledWith('gate');expect(s.actor.definition.route).toBe(original);expect(s.player.sequenceLock).toBeUndefined();expect(s.memory.has('meetingsequence-finished')).toBe(true);expect(s.listeners.size).toBe(0);
     s.director.event(s.player,'SPAWNED');s.tick(100000);expect(s.director.runs.size).toBe(0);
 });
+test.each([
+    ['COMPLETED', 'questKey', ['burr:boat'], 'sail'],
+    ['FINISHED', 'id', ['burr:trickle'], 'swim'],
+    ['COMPLETED', 'questKey', ['burr:boat', 'burr:trickle'], 'sail']
+])('returning to Burrwood plays one ending for %s saves with %s and %j', (status, field, choices, path) => {
+    const {sequences} = require('../../tools/worlds/burrwood.json');
+    const s = setup([]);
+    const gameData = {choices, quests: {[status]: ['BURR_MAIL', 'BURR_RUN', 'BURR_STAMP'].map(id => ({[field]: id}))}};
+    s.world.server.cache.get = () => ({gameData});
+    s.director.definitions = validate(sequences);
+    Object.assign(s.player, {x: 86, y: 116});
+    for (let t = 1000; t < 100000; t += 500) s.tick(t);
+    expect(s.packets.filter(p => p.type === 'start')).toHaveLength(1);
+    expect(s.packets.find(p => p.step?.text?.includes('The End')).step.portraits).toHaveLength(8);
+    expect(s.memory.has('homecoming_' + path + 'sequence-finished')).toBe(true);
+    expect(s.player.sequenceLock).toBeUndefined();
+    s.player.x = 65;
+    s.tick(101000);
+    s.player.x = 86;
+    s.tick(102000);
+    expect(s.director.runs.size).toBe(0);
+});
+
+test('rescuing the family without the postcard gives directions and keeps the celebration for later', () => {
+    const s = setup([]);
+    const quests = {COMPLETED: [{questKey: 'BURR_MAIL'}, {questKey: 'BURR_RUN'}]};
+    s.world.server.cache.get = () => ({gameData: {quests}});
+    s.director.definitions = require('../../tools/worlds/burrwood.json').sequences;
+    Object.assign(s.player, {x: 86, y: 121});
+    s.tick(1000);
+    expect(s.director.runs.get(s.player.id).definition.id).toBe('lastpost');
+    quests.IN_PROGRESS = [{questKey: 'BURR_STAMP'}];
+    expect(s.director.definitions.filter(d => S.inside(s.player, d.when) && s.director.allowed(s.player, d))).toEqual([]);
+});
+
+test('portrait references are limited to registered NPCs on text steps', () => {
+    const {definition} = setup([{type: 'caption', text: 'Hello', seconds: 1, portraits: [22]}]);
+    expect(() => validate([definition], {npcs: [{id: 21}]})).toThrow('NPC portrait');
+    definition.steps[0] = {type: 'wait', seconds: 1, portraits: [21]};
+    expect(() => validate([definition])).toThrow('portraits');
+});
+
 test('finishing the Slime King quest shows one walkable village exit, then returns control', () => {
     const map = require('../maps/world_server_oa.json'), client = require('../../client/maps/world_client_oa.json');
     const gates = map.doors.filter(door => door.tquest === 'OA_QUEST_3' && door.tmap === 'oaoverworld');

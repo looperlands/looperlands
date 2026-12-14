@@ -1,0 +1,1010 @@
+PXA 2
+SIZE 144 96
+NAME "Copper teal"
+PAL #20182d #2f314a #475578 #8e9db5 #d5dacd #fff5cd #226057 #268771 #55bf88 #633141 #a55038 #dc8741 #f8b946 #ffeb75 #4aa9ae #acf0df
+LAYER wakes "Water rings" 1 0
+LAYER birds "Paddlers" 1 0
+PART raft 18 9
+SPAN 8 0 00000000
+SPAN 0 1 00
+SPAN 6 1 00334455BA0
+SPAN 0 2 0400003445555BAA90
+SPAN 0 3 03334445555BBAAA90
+SPAN 1 4 0223344555BA9AA90
+SPAN 1 5 0122233445BAA990
+SPAN 2 6 011222334499990
+SPAN 3 7 0001112229900
+SPAN 6 8 00000000
+ENDPART
+PART wing 11 7
+SPAN 5 0 00000
+SPAN 3 1 00344430
+SPAN 1 2 0034433430
+SPAN 0 3 02333323320
+SPAN 1 4 012622220
+SPAN 2 5 0126550
+SPAN 3 6 00000
+ENDPART
+PART face 15 11
+SPAN 3 0 000000
+SPAN 2 1 06888870
+SPAN 1 2 0687777770
+SPAN 0 3 067877777760
+SPAN 0 4 067778777760
+SPAN 0 5 06777777776000
+SPAN 0 6 06667777760DCC0
+SPAN 1 7 016666660BBB0
+SPAN 2 8 01166660000
+SPAN 3 9 0455540
+SPAN 3 10 0333440
+ENDPART
+PART eye 3 3
+SPAN 0 0 050
+SPAN 0 1 000
+SPAN 0 2 00
+ENDPART
+PART closed 3 3
+SPAN 0 1 000
+ENDPART
+PART front 12 12
+SPAN 3 0 000000
+SPAN 2 1 06888870
+SPAN 1 2 0688777770
+SPAN 0 3 067777777760
+SPAN 0 4 060577775060
+SPAN 0 5 060077770060
+SPAN 0 6 06660DD06660
+SPAN 1 7 010CCCC010
+SPAN 1 8 0660BB0660
+SPAN 2 9 01100110
+SPAN 2 10 04555540
+SPAN 3 11 033330
+ENDPART
+PART rear 12 11
+SPAN 3 0 000000
+SPAN 2 1 06888870
+SPAN 1 2 0688777770
+SPAN 0 3 067877777760
+SPAN 0 4 067777777760
+SPAN 0 5 067777777760
+SPAN 0 6 066677776660
+SPAN 1 7 0166666610
+SPAN 2 8 01111110
+SPAN 2 9 04555540
+SPAN 3 10 033330
+ENDPART
+PART turn 13 9
+SPAN 4 0 00000
+SPAN 2 1 00BAAA900
+SPAN 1 2 03BBAA9AA30
+SPAN 0 3 034BAAA9AA330
+SPAN 0 4 024BBAAA9A420
+SPAN 0 5 012BAA9999210
+SPAN 1 6 01299999110
+SPAN 2 7 011999110
+SPAN 4 8 00000
+ENDPART
+PART duckling 13 9
+SPAN 5 0 00000
+SPAN 4 1 05DDDC0
+SPAN 4 2 0DDDC00
+SPAN 0 3 0
+SPAN 4 3 0CCDC00B0
+SPAN 0 4 0C0005CCBBB0
+SPAN 1 5 0D55DDCBB0
+SPAN 1 6 0CBDCCCBA0
+SPAN 2 7 0BBBBAA0
+SPAN 3 8 000000
+ENDPART
+PART tail 7 6
+SPAN 3 0 00
+SPAN 0 1 00
+SPAN 3 1 0400
+SPAN 0 2 0404440
+SPAN 0 3 0344430
+SPAN 1 4 033320
+SPAN 2 5 0120
+ENDPART
+PART wake 29 5
+SPAN 4 0 EEE
+SPAN 21 0 EEEEE
+SPAN 1 1 EE
+SPAN 26 1 EE
+SPAN 0 2 E
+SPAN 28 2 F
+SPAN 1 3 EE
+SPAN 26 3 EE
+SPAN 3 4 EEFFF
+SPAN 11 4 EE
+SPAN 18 4 EEEEFEE
+ENDPART
+PART tide 28 4
+SPAN 2 0 FEE
+SPAN 21 0 EE
+SPAN 0 1 E
+SPAN 26 1 FE
+SPAN 1 2 EE
+SPAN 24 2 EE
+SPAN 3 3 EEFEE
+SPAN 15 3 EE
+SPAN 20 3 EE
+ENDPART
+PART trail 7 3
+SPAN 0 0 E
+SPAN 4 0 FFF
+SPAN 1 1 EE
+SPAN 3 2 E
+ENDPART
+PART tiny 14 2
+SPAN 0 0 E
+SPAN 12 0 EE
+SPAN 2 1 FE
+SPAN 10 1 EE
+ENDPART
+PART splash 4 3
+SPAN 0 0 F
+SPAN 3 0 E
+SPAN 2 1 F
+SPAN 1 2 E
+ENDPART
+ANIM swim "Pond circuit" 8
+FRAME swim_0 125 CLEAR KEY
+CEL wakes
+USE ring wake 56 26
+USE drift trail 51 25
+CEL birds
+USE body raft 61 20
+USE coverts wing 61 21
+USE head face 69 12
+USE eyes eye 76 15
+FRAME swim_1 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 59 26
+USE drift trail 54 26
+CEL birds
+USE body raft 64 20
+USE coverts wing 64 21
+USE head face 72 12
+USE eyes eye 79 15
+FRAME swim_2 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 62 27
+USE drift trail 57 28
+CEL birds
+USE body raft 67 22
+USE coverts wing 67 23
+USE head face 75 14
+USE eyes eye 82 17
+FRAME swim_3 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 65 27
+USE drift trail 60 26
+CEL birds
+USE body raft 70 22
+USE coverts wing 70 23
+USE head face 78 14
+USE eyes eye 85 17
+FRAME swim_4 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 68 27
+USE drift trail 63 27
+CEL birds
+USE body raft 73 22
+USE coverts wing 73 23
+USE head face 81 14
+USE eyes eye 88 17
+FRAME swim_5 125 CLEAR BREAKDOWN
+CEL wakes
+USE ring tide 70 28
+USE drift trail 65 29
+CEL birds
+USE body raft 75 22
+USE coverts wing 75 23
+USE head face 83 14
+USE eyes eye 90 17
+FRAME swim_6 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 72 29
+USE drift trail 67 28
+CEL birds
+USE body raft 77 23
+USE coverts wing 77 24
+USE head face 85 15
+USE eyes eye 92 18
+FRAME swim_7 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 74 30
+USE drift trail 69 30
+CEL birds
+USE body raft 79 24
+USE coverts wing 79 25
+USE head face 87 16
+USE eyes eye 94 19
+FRAME swim_8 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 77 30
+USE drift trail 72 31
+CEL birds
+USE body raft 82 23
+USE coverts wing 82 24
+USE head face 90 15
+USE eyes eye 97 18
+FRAME swim_9 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 79 31
+USE drift trail 74 30
+CEL birds
+USE body raft 84 24
+USE coverts wing 84 25
+USE head face 92 16
+USE eyes eye 99 19
+FRAME swim_10 125 CLEAR KEY
+CEL wakes
+USE ring wake 81 32
+USE drift trail 76 32
+CEL birds
+USE body raft 86 25
+USE coverts wing 86 26
+USE head face 94 17
+USE eyes eye 101 20
+FRAME swim_11 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 83 33
+USE drift trail 78 34
+CEL birds
+USE body raft 88 27
+USE coverts wing 88 28
+USE head face 96 19
+USE eyes closed 103 22
+FRAME swim_12 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 85 34
+USE drift trail 80 33
+CEL birds
+USE body raft 90 28
+USE coverts wing 90 29
+USE head face 98 20
+USE eyes eye 105 23
+FRAME swim_13 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 87 35
+USE drift trail 82 35
+CEL birds
+USE body raft 92 29
+USE coverts wing 92 30
+USE head face 100 21
+USE eyes eye 107 24
+FRAME swim_14 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 89 36
+USE drift trail 84 37
+CEL birds
+USE body raft 94 31
+USE coverts wing 94 32
+USE head face 102 23
+USE eyes eye 109 26
+FRAME swim_15 125 CLEAR BREAKDOWN
+CEL wakes
+USE ring tide 91 38
+USE drift trail 86 37
+CEL birds
+USE body raft 96 33
+USE coverts wing 96 34
+USE head face 104 25
+USE eyes eye 111 28
+FRAME swim_16 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 93 39
+USE drift trail 88 39
+CEL birds
+USE body raft 98 34
+USE coverts wing 98 35
+USE head face 106 26
+USE eyes eye 113 29
+FRAME swim_17 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 95 40
+USE drift trail 90 41
+CEL birds
+USE body raft 100 35
+USE coverts wing 100 36
+USE head face 108 27
+USE eyes eye 115 30
+FRAME swim_18 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 97 41
+USE drift trail 92 40
+CEL birds
+USE body raft 102 35
+USE coverts wing 102 36
+USE head face 110 27
+USE eyes eye 117 30
+FRAME swim_19 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 99 43
+USE drift trail 94 43
+CEL birds
+USE body raft 104 37
+USE coverts wing 104 38
+USE head face 112 29
+USE eyes eye 119 32
+FRAME swim_20 125 CLEAR KEY
+CEL wakes
+USE ring tide 101 44
+USE drift trail 96 45
+CEL birds
+USE body raft 106 37
+USE coverts wing 106 38
+USE head face 114 29
+USE eyes eye 121 32
+FRAME swim_21 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 102 46
+USE drift trail 97 45
+CEL birds
+USE body raft 107 39
+USE coverts wing 107 40
+USE head face 115 31
+USE eyes eye 122 34
+FRAME swim_22 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 104 47
+USE drift trail 99 47
+CEL birds
+USE body raft 109 40
+USE coverts wing 109 41
+USE head face 117 32
+USE eyes eye 124 35
+FRAME swim_23 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 105 49
+USE drift trail 100 50
+CEL birds
+USE body raft 110 42
+USE coverts wing 110 43
+USE head face 118 34
+USE eyes eye 125 37
+FRAME swim_24 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 106 51
+CEL birds
+USE body turn 114 45
+USE head front 114 36
+FRAME swim_25 125 CLEAR BREAKDOWN
+CEL wakes
+USE ring wake 107 52
+CEL birds
+USE body turn 115 46
+USE head front 115 37
+FRAME swim_26 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 107 54
+CEL birds
+USE body turn 115 49
+USE head front 115 40
+FRAME swim_27 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 107 55
+CEL birds
+USE body turn 115 50
+USE head front 115 41
+FRAME swim_28 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 107 56
+CEL birds
+USE body turn 115 51
+USE head front 115 42
+FRAME swim_29 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 106 58
+CEL birds
+USE body turn 114 53
+USE head front 114 44
+FRAME swim_30 125 CLEAR KEY
+CEL wakes
+USE ring tide 105 59
+USE drift trail 131 58 FX
+CEL birds
+USE body raft 110 53 FX
+USE coverts wing 117 54 FX
+USE head face 105 45 FX
+USE eyes eye 110 48 FX
+FRAME swim_31 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 104 60
+USE drift trail 130 60 FX
+CEL birds
+USE body raft 109 54 FX
+USE coverts wing 116 55 FX
+USE head face 104 46 FX
+USE eyes eye 109 49 FX
+FRAME swim_32 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 103 61
+USE drift trail 129 62 FX
+CEL birds
+USE body raft 108 55 FX
+USE coverts wing 115 56 FX
+USE head face 103 47 FX
+USE eyes eye 108 50 FX
+FRAME swim_33 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 102 62
+USE drift trail 128 61 FX
+CEL birds
+USE body raft 107 55 FX
+USE coverts wing 114 56 FX
+USE head face 102 47 FX
+USE eyes eye 107 50 FX
+FRAME swim_34 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 100 62
+USE drift trail 126 62 FX
+CEL birds
+USE body raft 105 55 FX
+USE coverts wing 112 56 FX
+USE head face 100 47 FX
+USE eyes eye 105 50 FX
+FRAME swim_35 125 CLEAR BREAKDOWN
+CEL wakes
+USE ring wake 99 63
+USE drift trail 125 64 FX
+CEL birds
+USE body raft 104 56 FX
+USE coverts wing 111 57 FX
+USE head face 99 48 FX
+USE eyes eye 104 51 FX
+FRAME swim_36 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 97 63
+USE drift trail 123 62 FX
+CEL birds
+USE body raft 102 57 FX
+USE coverts wing 109 58 FX
+USE head face 97 49 FX
+USE eyes eye 102 52 FX
+FRAME swim_37 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 95 64
+USE drift trail 121 64 FX
+CEL birds
+USE body raft 100 58 FX
+USE coverts wing 107 59 FX
+USE head face 95 50 FX
+USE eyes eye 100 53 FX
+FRAME swim_38 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 94 64
+USE drift trail 120 65 FX
+CEL birds
+USE body raft 99 58 FX
+USE coverts wing 106 59 FX
+USE head face 94 50 FX
+USE eyes eye 99 53 FX
+FRAME swim_39 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 92 64
+USE drift trail 118 63 FX
+CEL birds
+USE body raft 97 59 FX
+USE coverts wing 104 60 FX
+USE head face 92 51 FX
+USE eyes eye 97 54 FX
+FRAME swim_40 125 CLEAR KEY
+CEL wakes
+USE ring wake 90 65
+USE drift trail 116 65 FX
+CEL birds
+USE body raft 95 60 FX
+USE coverts wing 102 61 FX
+USE head face 90 52 FX
+USE eyes eye 95 55 FX
+FRAME swim_41 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 89 65
+USE drift trail 115 66 FX
+CEL birds
+USE body raft 94 60 FX
+USE coverts wing 101 61 FX
+USE head face 89 52 FX
+USE eyes eye 94 55 FX
+FRAME swim_42 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 87 65
+USE drift trail 113 64 FX
+CEL birds
+USE body raft 92 59 FX
+USE coverts wing 99 60 FX
+USE head face 87 51 FX
+USE eyes eye 92 54 FX
+FRAME swim_43 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 85 65
+USE drift trail 111 65 FX
+CEL birds
+USE body raft 90 59 FX
+USE coverts wing 97 60 FX
+USE head face 85 51 FX
+USE eyes eye 90 54 FX
+FRAME swim_44 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 83 66
+USE drift trail 109 67 FX
+CEL birds
+USE body raft 88 60 FX
+USE coverts wing 95 61 FX
+USE head face 83 52 FX
+USE eyes eye 88 55 FX
+FRAME swim_45 125 CLEAR BREAKDOWN
+CEL wakes
+USE ring tide 81 66
+USE drift trail 107 65 FX
+CEL birds
+USE body raft 86 59 FX
+USE coverts wing 93 60 FX
+USE head face 81 51 FX
+USE eyes closed 86 54 FX
+FRAME swim_46 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 79 66
+USE drift trail 105 66 FX
+CEL birds
+USE body raft 84 59 FX
+USE coverts wing 91 60 FX
+USE head face 79 51 FX
+USE eyes eye 84 54 FX
+FRAME swim_47 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 76 66
+USE drift trail 102 67 FX
+CEL birds
+USE body raft 81 59 FX
+USE coverts wing 88 60 FX
+USE head face 76 51 FX
+USE eyes eye 81 54 FX
+FRAME swim_48 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 74 67
+USE drift trail 100 66 FX
+CEL birds
+USE body raft 79 61 FX
+USE coverts wing 86 62 FX
+USE head face 74 53 FX
+USE eyes eye 79 56 FX
+FRAME swim_49 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 71 67
+USE drift trail 97 67 FX
+CEL birds
+USE body raft 76 61 FX
+USE coverts wing 83 62 FX
+USE head face 71 53 FX
+USE eyes eye 76 56 FX
+FRAME swim_50 125 CLEAR KEY
+CEL wakes
+USE ring wake 68 68
+USE drift trail 94 69 FX
+CEL birds
+USE body raft 73 62 FX
+USE coverts wing 80 63 FX
+USE head face 68 54 FX
+USE eyes eye 73 57 FX
+FRAME swim_51 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 65 68
+USE drift trail 91 67 FX
+CEL birds
+USE body raft 70 63 FX
+USE coverts wing 77 64 FX
+USE head face 65 55 FX
+USE eyes eye 70 58 FX
+FRAME swim_52 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 62 68
+USE drift trail 88 68 FX
+CEL birds
+USE body raft 67 63 FX
+USE coverts wing 74 64 FX
+USE head face 62 55 FX
+USE eyes eye 67 58 FX
+FRAME swim_53 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 59 69
+USE drift trail 85 70 FX
+CEL birds
+USE body raft 64 64 FX
+USE coverts wing 71 65 FX
+USE head face 59 56 FX
+USE eyes eye 64 59 FX
+FRAME swim_54 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 55 69
+USE drift trail 81 68 FX
+CEL birds
+USE body raft 60 64 FX
+USE coverts wing 67 65 FX
+USE head face 55 56 FX
+USE eyes eye 60 59 FX
+FRAME swim_55 125 CLEAR BREAKDOWN
+CEL wakes
+USE ring tide 52 69
+USE drift trail 78 69 FX
+CEL birds
+USE body raft 57 63 FX
+USE coverts wing 64 64 FX
+USE head face 52 55 FX
+USE eyes eye 57 58 FX
+FRAME swim_56 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 48 69
+USE drift trail 74 70 FX
+CEL birds
+USE body raft 53 63 FX
+USE coverts wing 60 64 FX
+USE head face 48 55 FX
+USE eyes eye 53 58 FX
+FRAME swim_57 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 44 69
+USE drift trail 70 68 FX
+CEL birds
+USE body raft 49 62 FX
+USE coverts wing 56 63 FX
+USE head face 44 54 FX
+USE eyes eye 49 57 FX
+FRAME swim_58 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 41 69
+USE drift trail 67 69 FX
+CEL birds
+USE body raft 46 62 FX
+USE coverts wing 53 63 FX
+USE head face 41 54 FX
+USE eyes eye 46 57 FX
+FRAME swim_59 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 37 69
+USE drift trail 63 70 FX
+CEL birds
+USE body raft 42 62 FX
+USE coverts wing 49 63 FX
+USE head face 37 54 FX
+USE eyes eye 42 57 FX
+FRAME swim_60 125 CLEAR KEY
+CEL wakes
+USE ring tide 33 69
+USE drift trail 59 68 FX
+CEL birds
+USE body raft 38 62 FX
+USE coverts wing 45 63 FX
+USE head face 33 54 FX
+USE eyes eye 38 57 FX
+FRAME swim_61 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 30 69
+USE drift trail 56 69 FX
+CEL birds
+USE body raft 35 63 FX
+USE coverts wing 42 64 FX
+USE head face 30 55 FX
+USE eyes eye 35 58 FX
+FRAME swim_62 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 27 68
+USE drift trail 53 69 FX
+CEL birds
+USE body raft 32 62 FX
+USE coverts wing 39 63 FX
+USE head face 27 54 FX
+USE eyes eye 32 57 FX
+FRAME swim_63 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 24 68
+USE drift trail 50 67 FX
+CEL birds
+USE body raft 29 63 FX
+USE coverts wing 36 64 FX
+USE head face 24 55 FX
+USE eyes eye 29 58 FX
+FRAME swim_64 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 22 67
+USE drift trail 48 67 FX
+CEL birds
+USE body raft 27 62 FX
+USE coverts wing 34 63 FX
+USE head face 22 54 FX
+USE eyes eye 27 57 FX
+FRAME swim_65 125 CLEAR BREAKDOWN
+CEL wakes
+USE ring wake 20 66
+USE drift trail 46 67 FX
+CEL birds
+USE body raft 25 61 FX
+USE coverts wing 32 62 FX
+USE head face 20 53 FX
+USE eyes eye 25 56 FX
+FRAME swim_66 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 18 65
+USE drift trail 44 64 FX
+CEL birds
+USE body raft 23 60 FX
+USE coverts wing 30 61 FX
+USE head face 18 52 FX
+USE eyes eye 23 55 FX
+FRAME swim_67 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 16 65
+USE drift trail 42 65 FX
+CEL birds
+USE body raft 21 59 FX
+USE fan tail 33 57 FX
+USE coverts wing 28 59 FX
+USE head face 15 53 FX
+USE eyes eye 20 56 FX
+FRAME swim_68 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 14 64
+USE drift trail 40 65 FX
+CEL birds
+USE body raft 19 58 FX
+USE fan tail 31 55 FX
+USE coverts wing 26 58 FX
+USE head face 13 54 FX
+USE eyes eye 18 57 FX
+FRAME swim_69 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 13 63
+USE drift trail 39 62 FX
+USE foam splash 13 60 FX
+CEL birds
+USE body raft 18 57 FX
+USE fan tail 30 52 FX
+USE coverts wing 25 56 FX
+USE head face 11 55 FX
+USE eyes closed 16 58 FX
+FRAME swim_70 125 CLEAR KEY
+CEL wakes
+USE ring tide 12 62
+USE drift trail 38 62 FX
+USE foam splash 12 58 FX
+CEL birds
+USE body raft 17 55 FX
+USE fan tail 29 50 FX
+USE coverts wing 24 53 FX
+FRAME swim_71 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 11 61
+USE drift trail 37 62 FX
+USE foam splash 11 56 FX
+CEL birds
+USE body raft 16 54 FX
+USE fan tail 28 50 FX
+USE coverts wing 23 53 FX
+USE head face 9 52 FX
+USE eyes closed 14 55 FX
+FRAME swim_72 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 11 60
+USE drift trail 37 59 FX
+CEL birds
+USE body raft 16 53 FX
+USE fan tail 28 51 FX
+USE coverts wing 23 53 FX
+USE head face 10 49 FX
+USE eyes eye 15 52 FX
+FRAME swim_73 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 10 59
+CEL birds
+USE body turn 18 53
+USE head rear 18 44
+FRAME swim_74 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 10 58
+CEL birds
+USE body turn 18 52
+USE head rear 18 43
+FRAME swim_75 125 CLEAR BREAKDOWN
+CEL wakes
+USE ring wake 9 57
+CEL birds
+USE body turn 17 51
+USE head rear 17 42
+FRAME swim_76 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 9 56
+CEL birds
+USE body turn 17 51
+USE head rear 17 42
+FRAME swim_77 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 9 55
+CEL birds
+USE body turn 17 50
+USE head rear 17 41
+FRAME swim_78 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 9 54
+CEL birds
+USE body turn 17 49
+USE head rear 17 40
+FRAME swim_79 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 9 52
+CEL birds
+USE body turn 17 46
+USE head rear 17 37
+FRAME swim_80 125 CLEAR KEY
+CEL wakes
+USE ring wake 9 51
+CEL birds
+USE body turn 17 45
+USE head rear 17 36
+FRAME swim_81 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 10 50
+CEL birds
+USE body turn 18 44
+USE head rear 18 35
+FRAME swim_82 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 10 48
+CEL birds
+USE body turn 18 41
+USE head rear 18 32
+FRAME swim_83 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 11 46
+USE drift trail 6 47
+CEL birds
+USE body raft 16 39
+USE coverts wing 16 40
+USE head face 24 31
+USE eyes eye 31 34
+FRAME swim_84 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 12 45
+USE drift trail 7 44
+CEL birds
+USE body raft 17 38
+USE coverts wing 17 39
+USE head face 25 30
+USE eyes eye 32 33
+FRAME swim_85 125 CLEAR BREAKDOWN
+CEL wakes
+USE ring tide 13 43
+USE drift trail 8 43
+CEL birds
+USE body raft 18 37
+USE coverts wing 18 38
+USE head face 26 29
+USE eyes eye 33 32
+FRAME swim_86 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 15 41
+USE drift trail 10 42
+CEL birds
+USE body raft 20 35
+USE coverts wing 20 36
+USE head face 28 27
+USE eyes eye 35 30
+FRAME swim_87 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 16 39
+USE drift trail 11 38
+CEL birds
+USE body raft 21 33
+USE coverts wing 21 34
+USE head face 29 25
+USE eyes eye 36 28
+FRAME swim_88 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 18 37
+USE drift trail 13 37
+CEL birds
+USE body raft 23 32
+USE coverts wing 23 33
+USE head face 31 24
+USE eyes eye 38 27
+FRAME swim_89 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 21 36
+USE drift trail 16 37
+CEL birds
+USE body raft 26 31
+USE coverts wing 26 32
+USE head face 34 23
+USE eyes eye 41 26
+FRAME swim_90 125 CLEAR KEY
+CEL wakes
+USE ring wake 23 34
+USE drift trail 18 33
+CEL birds
+USE body raft 28 29
+USE coverts wing 28 30
+USE head face 36 21
+USE eyes eye 43 24
+FRAME swim_91 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 26 33
+USE drift trail 21 33
+CEL birds
+USE body raft 31 28
+USE coverts wing 31 29
+USE head face 39 20
+USE eyes eye 46 23
+FRAME swim_92 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 29 31
+USE drift trail 24 32
+CEL birds
+USE body raft 34 25
+USE coverts wing 34 26
+USE head face 42 17
+USE eyes eye 49 20
+FRAME swim_93 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 32 30
+USE drift trail 27 29
+CEL birds
+USE body raft 37 24
+USE coverts wing 37 25
+USE head face 45 16
+USE eyes eye 52 19
+FRAME swim_94 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 36 29
+USE drift trail 31 29
+CEL birds
+USE body raft 41 22
+USE coverts wing 41 23
+USE head face 49 14
+USE eyes eye 56 17
+FRAME swim_95 125 CLEAR BREAKDOWN
+CEL wakes
+USE ring tide 39 28
+USE drift trail 34 29
+CEL birds
+USE body raft 44 21
+USE coverts wing 44 22
+USE head face 52 13
+USE eyes eye 59 16
+FRAME swim_96 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 43 27
+USE drift trail 38 26
+CEL birds
+USE body raft 48 20
+USE coverts wing 48 21
+USE head face 56 12
+USE eyes eye 63 15
+FRAME swim_97 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 46 27
+USE drift trail 41 27
+CEL birds
+USE body raft 51 20
+USE coverts wing 51 21
+USE head face 59 12
+USE eyes eye 66 15
+FRAME swim_98 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 50 26
+USE drift trail 45 27
+CEL birds
+USE body raft 55 20
+USE coverts wing 55 21
+USE head face 63 12
+USE eyes eye 70 15
+FRAME swim_99 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 53 26
+USE drift trail 48 25
+CEL birds
+USE body raft 58 20
+USE coverts wing 58 21
+USE head face 66 12
+USE eyes eye 73 15
+END

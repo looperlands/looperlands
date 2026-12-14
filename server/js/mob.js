@@ -7,9 +7,10 @@ var cls = require("./lib/class"),
     Types = require("../../shared/js/gametypes");
 
 module.exports = Mob = Character.extend({
-    init: function(id, kind, x, y) {
+    init: function(id, kind, x, y, fixedLevel) {
         this._super(id, "mob", kind, x, y);
 
+        this.fixedLevel = fixedLevel;
         this.generateLevel();
         this.recalculateStats();
         this.spawningX = x;
@@ -229,9 +230,10 @@ module.exports = Mob = Character.extend({
     generateLevel: function() {
         const deviation = 0.2;
 
-        this.level = Properties.getLevel(this.kind);
-        this.levelOffset = Math.round(Formulas.gaussianRangeRandom(-deviation * this.level, deviation * this.level));
-        this.level += this.levelOffset;
+        const base = Properties.getLevel(this.kind);
+        this.level = this.fixedLevel ?? base + Math.round(Formulas.gaussianRangeRandom(-deviation * base, deviation * base));
+        // Stats scale from the species' base, including on respawn.
+        this.levelOffset = this.level - base;
     },
 
     recalculateStats: function() {

@@ -514,7 +514,7 @@ function captureWorldPhoto(mapId, composite, player) {
             x: Math.round(player.x + tilesize / 2 - view.cameraX) * scale,
             y: Math.round(player.y + tilesize / 4 - view.cameraY) * scale
         } : null;
-        port.postMessage({bitmap, focus}, [bitmap]);
+        port.postMessage({bitmap, focus, subjects: view?.photoSubjects}, [bitmap]);
     } catch (error) {
         port.postMessage(null);
         console.warn('Unable to capture world photo', error);
@@ -742,6 +742,7 @@ function renderFrame(packet) {
     const view = actors && {...filterReadyActors(actors), mapId: packet.mapId, player: packet.player,
         parallaxTime: frameTime, worldTime: packet.worldTime};
     if (view && waterPainter) waterPainter.prepare(view, sprites);
+    if (view && photoRequest?.trackSubjects) view.photoSubjects = [];
     const scale = view?.scale || 1;
     resizeWorkerLayers(scale);
     if (rendererExtensions?.ready?.(packet.extensions, {...view,
@@ -997,7 +998,8 @@ onmessage = (e) => {
         drawWaiters.push(e.ports[0]);
     } else if (e.data.type === 'captureWorldPhoto') {
         photoRequest?.port.close();
-        photoRequest = {port: e.ports[0], mapId: e.data.mapId, expiresAt: e.data.expiresAt, exposure: e.data.longExposure === true ? 200 : 0};
+        photoRequest = {port: e.ports[0], mapId: e.data.mapId, expiresAt: e.data.expiresAt,
+            trackSubjects: e.data.trackSubjects, exposure: e.data.longExposure === true ? 200 : 0};
     } else if (e.data.type === "setTileset") {
         const generation = ++tilesetGeneration;
         const {requestId, src} = e.data;
@@ -1318,7 +1320,8 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
     }
 
     const scenery = composingWorld ? rendererExtensions?.sorted?.(frameExtensions, {
-        ...drawEntitiesData, viewportWidth: canvas.width, viewportHeight: canvas.height
+        ...drawEntitiesData, viewportWidth: canvas.width, viewportHeight: canvas.height,
+        waterArea: id => waterPainter?.byId.get(id)?.area
     }) || [] : [];
     let foreground;
     const foregroundSurface = () => foreground ??= pointForeground(drawEntitiesData, scenery);
@@ -1334,6 +1337,10 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
 
     for (let i = 0; i < entityCount; i++) {
         const entityData = drawEntitiesData.entityData[i];
+        if (drawEntitiesData.photoSubjects && entityData.photoNpc && entityData.drawData.length && entityData.globalAlpha !== 0) {
+            const {id, x, y} = entityData.photoNpc;
+            drawEntitiesData.photoSubjects.push({id, points: [(x - cameraX) * scale, (y - cameraY) * scale]});
+        }
         if (!entityData.groundEffect) drawSceneryUntil(entityData.depthY ?? entityData.translateY / scale + 16);
         ctx.save();
         highCtx.save();
