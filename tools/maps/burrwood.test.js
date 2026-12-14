@@ -189,20 +189,71 @@ test('all seven piers have animated water up to the dry planks, without a perman
     expect(placedFx.map(effect => effect.id).filter(id => /^float\d+$/.test(id))).toEqual([]);
 });
 
-test('outdoor scenes follow Main at midnight, noon and twilight while indoor lighting stays fixed', () => {
+test('outdoor scenes follow the Main clock with slightly darker wooded nights', () => {
     const clock = require('../../client/js/worldtime-worker');
     const daylight = require('../worlds/main.json').atmosphere.find(scene => scene.cycle && scene.dayNight);
     const lightAt = (config, hour) => clock.atmosphereLight(config, clock.previewTime(null, 0, hour));
     for (const scene of client.scenes) {
         const config = atmosphere.find(entry => entry.sceneId === String(scene.id));
         if (scene.weatherExposure === 'outdoor') {
-            for (const hour of [0, 6, 12, 18]) {
-                expect(lightAt(config, hour)).toEqual(lightAt(daylight, hour));
+            expect(lightAt(config, 12)).toEqual(lightAt(daylight, 12));
+            for (const hour of [0, 6, 18, 22]) {
+                const actual = lightAt(config, hour);
+                const reference = lightAt(daylight, hour);
+                expect(actual).toMatchObject({daylight: reference.daylight, color: reference.color});
+                expect(actual.darkness).toBeGreaterThanOrEqual(reference.darkness - Number.EPSILON);
+                expect(actual.darkness - reference.darkness).toBeLessThan(0.05);
             }
         } else {
             expect(lightAt(config, 0)).toEqual(lightAt(config, 12));
         }
     }
+});
+
+test('road lanterns cast warm light above solid posts, leaving the central path open', () => {
+    const art = stamp('Oak road lantern');
+    const post = art[3][0];
+    const lantern = art[1][1];
+    const contains = (cell, id) => [cell].flat().includes(id);
+    const bases = client.data.flatMap((cell, index) => contains(cell, post) ? [index] : []);
+    const forest = bases.filter(index => index < tile(0, 80));
+    expect(forest.filter(index => index % client.width < 86)).toHaveLength(6);
+    expect(forest.filter(index => index % client.width >= 86)).toHaveLength(6);
+    expect(bases.length - forest.length).toBe(12);
+    for (let x = 33; x <= 155; x++) expect(walls.has(tile(x, 118))).toBe(false);
+    expect(client.lightTiles[lantern].color).toEqual({r: 255, g: 182, b: 89});
+    for (const index of bases) {
+        expect(walls.has(index)).toBe(true);
+        expect(client.data[index][0]).toBeLessThanOrEqual(20); // Grass tiles in the Burrwood atlas.
+        expect(contains(client.data[index - 2 * client.width + 1], lantern)).toBe(true);
+    }
+});
+
+test('road lanterns keep villagers visible at their scheduled stops', () => {
+    const lampTiles = new Set(stamp('Oak road lantern').flat());
+    const residents = require('../../server/npc-behaviors/burrwood.json').npcs;
+    for (const npc of residents) {
+        const stops = [npc.origin, ...npc.schedule.phases.flatMap(phase => phase.route)];
+        for (const {x, y} of stops) {
+            const sprite = [client.data[tile(x, y)], client.data[tile(x, y - 1)]].flat();
+            expect(sprite.filter(id => lampTiles.has(id))).toEqual([]);
+        }
+    }
+});
+
+test('Burrwood lights match the campfire placement and existing crystal crowns', () => {
+    const fires = placedFx.filter(row => row.effect === 'fire/campfire');
+    expect(fires).toHaveLength(7);
+    for (const fire of fires) {
+        expect(fire.hazard).toBeNull();
+        expect(fire.y < 110 || fire.y > 125).toBe(true);
+        expect(walls.has(tile(fire.x, fire.y))).toBe(false);
+        expect(client.lights).toContainEqual(expect.objectContaining({
+            x: (fire.x + .5) * 16, y: (fire.y + .5) * 16, animation: 'fire',
+        }));
+    }
+    expect(client.lightTiles[2038].glow.glowColor).toEqual({r: 225, g: 150, b: 251});
+    expect(client.lightTiles[2041].glow.glowColor).toEqual({r: 104, g: 239, b: 205});
 });
 
 test('Burrwood scenes, locations and story cues use dedicated audio', () => {

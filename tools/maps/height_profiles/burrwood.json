@@ -1057,6 +1057,23 @@
       "front": 20,
       "depth": 9,
       "slope": 0.24
+    },
+    {
+      "name": "Oak road lantern",
+      "bounds": [
+        992,
+        2304,
+        1024,
+        2368
+      ],
+      "front": 58,
+      "depth": 6,
+      "slope": 0.45,
+      "raisedAbove": 48,
+      "trunk": [
+        5,
+        14
+      ]
     }
   ]
 }

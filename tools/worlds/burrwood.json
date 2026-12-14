@@ -1883,7 +1883,7 @@
       "sceneId": "1",
       "cycle": true,
       "dayDarkness": 0.05,
-      "nightDarkness": 0.82,
+      "nightDarkness": 0.865,
       "color": "#201832",
       "music": "burrwoodgrove",
       "particles": [
@@ -2045,7 +2045,7 @@
       "sceneId": "2",
       "cycle": true,
       "dayDarkness": 0.05,
-      "nightDarkness": 0.82,
+      "nightDarkness": 0.845,
       "color": "#193352",
       "music": "burrwoodgrove",
       "particles": [
@@ -2201,7 +2201,7 @@
       "sceneId": "3",
       "cycle": true,
       "dayDarkness": 0.05,
-      "nightDarkness": 0.82,
+      "nightDarkness": 0.85,
       "color": "#142439",
       "music": "burrwoodmill",
       "particles": [
@@ -2345,7 +2345,7 @@
       "sceneId": "4",
       "cycle": true,
       "dayDarkness": 0.05,
-      "nightDarkness": 0.82,
+      "nightDarkness": 0.845,
       "color": "#251c39",
       "music": "burrwoodpost",
       "particles": [
@@ -2489,7 +2489,7 @@
       "sceneId": "5",
       "cycle": true,
       "dayDarkness": 0.05,
-      "nightDarkness": 0.82,
+      "nightDarkness": 0.85,
       "color": "#122639",
       "music": "burrwoodmill",
       "particles": [
@@ -2645,7 +2645,7 @@
       "sceneId": "6",
       "cycle": true,
       "dayDarkness": 0.05,
-      "nightDarkness": 0.82,
+      "nightDarkness": 0.855,
       "color": "#142747",
       "music": "burrwoodcanopy",
       "particles": [
@@ -2933,7 +2933,7 @@
       "sceneId": "8",
       "cycle": true,
       "dayDarkness": 0.05,
-      "nightDarkness": 0.82,
+      "nightDarkness": 0.845,
       "color": "#123443",
       "music": "burrwoodcanopy",
       "particles": [
@@ -3645,7 +3645,7 @@
       "sceneId": "205",
       "cycle": true,
       "dayDarkness": 0.05,
-      "nightDarkness": 0.82,
+      "nightDarkness": 0.85,
       "color": "#163f4b",
       "music": "burrwoodgrove",
       "particles": [
@@ -3782,7 +3782,7 @@
       "sceneId": "206",
       "cycle": true,
       "dayDarkness": 0.05,
-      "nightDarkness": 0.82,
+      "nightDarkness": 0.845,
       "color": "#143452",
       "music": "burrwoodflight",
       "particles": [
@@ -3855,7 +3855,7 @@
       "sceneId": "207",
       "cycle": true,
       "dayDarkness": 0.05,
-      "nightDarkness": 0.82,
+      "nightDarkness": 0.85,
       "color": "#391c52",
       "music": "burrwoodcanopy",
       "particles": [
@@ -4887,6 +4887,90 @@
     }
   ],
   "placedFx": [
+    {
+      "id": "briarberry-campfire",
+      "name": "Briarberry campfire",
+      "effect": "fire/campfire",
+      "x": 28,
+      "y": 34,
+      "width": 1,
+      "height": 1,
+      "scale": 0.58,
+      "background": "transparent",
+      "hazard": null
+    },
+    {
+      "id": "north-grove-campfire",
+      "name": "North grove campfire",
+      "effect": "fire/campfire",
+      "x": 58,
+      "y": 15,
+      "width": 1,
+      "height": 1,
+      "scale": 0.58,
+      "background": "transparent",
+      "hazard": null
+    },
+    {
+      "id": "heron-glade-campfire",
+      "name": "Heron glade campfire",
+      "effect": "fire/campfire",
+      "x": 121,
+      "y": 61,
+      "width": 1,
+      "height": 1,
+      "scale": 0.58,
+      "background": "transparent",
+      "hazard": null
+    },
+    {
+      "id": "west-bank-campfire",
+      "name": "West bank campfire",
+      "effect": "fire/campfire",
+      "x": 13,
+      "y": 134,
+      "width": 1,
+      "height": 1,
+      "scale": 0.58,
+      "background": "transparent",
+      "hazard": null
+    },
+    {
+      "id": "kingfisher-woods-campfire",
+      "name": "Kingfisher woods campfire",
+      "effect": "fire/campfire",
+      "x": 145,
+      "y": 97,
+      "width": 1,
+      "height": 1,
+      "scale": 0.58,
+      "background": "transparent",
+      "hazard": null
+    },
+    {
+      "id": "lake-clearing-campfire",
+      "name": "Lake clearing campfire",
+      "effect": "fire/campfire",
+      "x": 94,
+      "y": 81,
+      "width": 1,
+      "height": 1,
+      "scale": 0.58,
+      "background": "transparent",
+      "hazard": null
+    },
+    {
+      "id": "autumn-grove-campfire",
+      "name": "Autumn grove campfire",
+      "effect": "fire/campfire",
+      "x": 130,
+      "y": 132,
+      "width": 1,
+      "height": 1,
+      "scale": 0.58,
+      "background": "transparent",
+      "hazard": null
+    },
     {
       "id": "skipper0",
       "name": "Copper butterfly 1",
