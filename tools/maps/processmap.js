@@ -238,6 +238,19 @@ module.exports = function processMap(json, options) {
                     var tilePropertyId = tileProperties[i].id + 1;
                     const properties = [].concat(property);
                     for (const entry of properties) handleProp(entry, tilePropertyId);
+                    const decoration = properties.find(entry => entry.name === 'terrainDecoration');
+                    if (mode === 'client' && decoration) {
+                        const rule = JSON.parse(decoration.value);
+                        if (!Array.isArray(rule?.on) || !rule.on.length ||
+                            !rule.on.every(id => Number.isInteger(id) && id >= 0 && id < tileset.tilecount) ||
+                            ['rotate', 'mirror'].some(key => key in rule && typeof rule[key] !== 'boolean') ||
+                            ('area' in rule && (!Array.isArray(rule.area) || rule.area.length !== 4 ||
+                                !rule.area.every(Number.isInteger) || rule.area[2] <= 0 || rule.area[3] <= 0)) ||
+                            !Number.isFinite(rule.chance) || rule.chance < 0 || rule.chance > 1) {
+                            throw new Error('Invalid terrainDecoration on tile ' + tileProperties[i].id);
+                        }
+                        (map.terrainDecorations ??= []).push({...rule, tile: tileProperties[i].id});
+                    }
                     if (mode === 'client') {
                         const glow = Lighting.tileGlow(Object.fromEntries(properties.map(entry => [entry.name, entry.value])));
                         if (glow) (map.lightTiles[tilePropertyId] ??= {intensity: 0}).glow = glow;

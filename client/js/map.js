@@ -182,6 +182,7 @@ define(['jquery', 'area', 'mapassets', 'watersurfaces', 'waterreflections'], fun
             this.height = map.height;
             this.tilesize = map.tilesize;
             this.data = map.data;
+            this.terrainDecorations = MapAssets.terrainDecorations(this.mapId, map);
             this.blocking = map.blocking || [];
             this.plateau = map.plateau || [];
             this.musicAreas = map.musicAreas || [];
