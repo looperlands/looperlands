@@ -624,6 +624,16 @@ function drawStaticTerrain(id, tiles, cameraX, cameraY, revision, animation) {
             if (source) tileSources.push(source);
             if (tx + 16 > x && ty + 16 > y && tx < x + buffer.width && ty < y + buffer.height) {
                 drawTile(bufferCtx, tile.tileid, tileset, tile.setW, tile.setH, tile.gridW, tile.cellid, 1, tile.slideOffsetX, tile.slideOffsetY, tile.colorShift, id === 'background' ? frameCutouts : []);
+                if (tile.decoration && !frameTileAppearance.has(tx / tilesize + ',' + ty / tilesize + ',' + (tile.tileid + 1))) {
+                    const {tile: sprite, turns, mirror} = tile.decoration;
+                    bufferCtx.save();
+                    bufferCtx.translate(tx + tilesize / 2, ty + tilesize / 2);
+                    bufferCtx.rotate(turns * Math.PI / 2);
+                    bufferCtx.scale(mirror ? -1 : 1, 1);
+                    bufferCtx.drawImage(tileset, sprite % tile.setW * tilesize, Math.floor(sprite / tile.setW) * tilesize,
+                        tilesize, tilesize, -tilesize / 2, -tilesize / 2, tilesize, tilesize);
+                    bufferCtx.restore();
+                }
             }
         }
         if (cached) cached.canvas.width = cached.canvas.height = 0;
