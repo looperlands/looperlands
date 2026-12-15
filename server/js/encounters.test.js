@@ -44,7 +44,7 @@ test('fixed levels scale the same species per area, including after respawn', ()
     const world = {isValidPosition: () => true, onMobMoveCallback() {}, onMobExitCombatCallback() {},
         getPlayerCount: () => 0, addMob() {}};
     const spawn = level => {
-        const area = new RoamingArea(1, 1, 'burrwood_bellback', 3, 5, 6, 6, world, level);
+        const area = new RoamingArea(1, 1, 'burrwood_fiddlefrond', 3, 5, 6, 6, world, level);
         area.spawnMobs();
         return area.entities[0];
     };
@@ -72,9 +72,16 @@ test('Burrwood rewards require every pack and rearm after a full respawn', () =>
         addMob(mob) {moduleStub.exports.tryAddingMobToChestArea.call(this, mob);}
     };
     const draws = [];
+    const honey = GameTypes.getKindFromString('burrwood_honey');
+    const fern = GameTypes.getKindFromString('burrwood_fiddlefrond');
+    const clearings = [];
     world.chestAreas = map.chestAreas.map(({id, x, y, w, h, tx, ty, i}) => {
         const area = new RewardArea(id, x, y, w, h, tx, ty, i, world);
-        area.onEmpty(() => draws.push(area.id));
+        area.onEmpty(() => {
+            const chest = new ChestEntity(area.id, area.chestX, area.chestY);
+            chest.setItems(area.items);
+            draws.push([area.id, chest.getRandomItem()]);
+        });
         return area;
     });
     for (const {id, nb, type, x, y, width, height, fixedLevel} of map.roamingAreas) {
@@ -83,19 +90,27 @@ test('Burrwood rewards require every pack and rearm after a full respawn', () =>
     for (const area of world.chestAreas) {
         const size = area.entities.length;
         expect(size).toBeGreaterThanOrEqual(4);
+        const fronds = area.entities.filter(mob => mob.kind === fern);
+        if (fronds.length) {
+            expect(area.items).toEqual([honey]);
+            clearings.push([area.chestX, area.chestY, size, fronds.length]);
+        }
         area.setNumberOfEntities(size);
         for (let cycle = 0; cycle < 2; cycle++) {
-            const mobs = [...area.entities];
+            // Save the new species for last to catch early chest unlocks.
+            const mobs = [...area.entities.filter(mob => mob.kind !== fern), ...fronds];
             for (const mob of mobs) {
                 expect(draws).toEqual([]);
                 mob.isDead = true;
                 mob.handleRespawn();
             }
-            expect(draws.splice(0)).toEqual([area.id]);
+            expect(draws.splice(0)).toEqual([[area.id, fronds.length ? honey : expect.any(Number)]]);
             jest.advanceTimersByTime(60000);
             expect(new Set(area.entities)).toEqual(new Set(mobs));
         }
     }
+    expect(clearings).toEqual(expect.arrayContaining([[156, 107, 6, 2], [163, 295, 6, 2], [61, 664, 5, 2]]));
+    expect(clearings).toHaveLength(3);
 });
 
 test('static mobs can belong to overlapping rewards without stealing respawn ownership',()=>{

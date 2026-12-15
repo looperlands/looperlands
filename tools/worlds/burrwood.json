@@ -1054,7 +1054,7 @@
           ]
         },
         "tip": {
-          "text": "East past the Dry Sock Inn, at the end of the road. Follow the Hollow Guard north to the Bellbacks and Thornbucks. Bring friends. Clear all six before they return for Lantern Honey."
+          "text": "East past the Dry Sock Inn, at the end of the road. Bring friends. Clear one Hollow Guard, two Fiddlefronds and three Thornbucks before any return. Look for Lantern Honey between the packs."
         },
         "lift": {
           "text": "Cross the bridge south of the Dry Sock Inn. Follow the road southeast to the copper lift. Four caves down there, all the way to the level 50 Kiln King. He still owes me a pie tin."
@@ -1143,7 +1143,7 @@
               "goto": "story"
             },
             {
-              "text": "What was the bell for?",
+              "text": "Why twelve flags?",
               "goto": "thanks",
               "conditions": [
                 {
@@ -1169,7 +1169,7 @@
           ]
         },
         "tip": {
-          "text": "Start with Mallow under the teal doors at Oak Hall. When the bell rings at seven tonight, I’ll be just east of the doors with Purl and Tansy."
+          "text": "Start with Mallow under the teal doors at Oak Hall. At seven tonight I’ll be at the parcel cart in the west market with Purl and Tansy."
         },
         "story": {
           "text": "We used to set our clocks by the mill. Every dry summer we got August twice.",
@@ -1184,7 +1184,7 @@
           "text": "I wind the big hand first. The little one can manage the stairs."
         },
         "thanks": {
-          "text": "For once we rang it just because we could. Pike made twelve little clappers. You should have heard the row."
+          "text": "Pike cut twelve flags from the old mail sacks. One for each little fish. The smallest flag still has a stamp on it."
         },
         "postcard": {
           "text": "“Rudder has the last piece of evidence at the west wheel in the Siphon. Ask him for The Twelfth Postcard. It has to reach Sedge inside Oak Hall.”"
@@ -1331,7 +1331,7 @@
           ]
         },
         "personal": {
-          "text": "The wind bell rang before we built it. They say the sound came round the tree the long way."
+          "text": "I lost a kite on Tuesday. It came back on Friday with a tiny pair of socks pinned to the string."
         },
         "thanks": {
           "text": "I sewed his dispatch bag shut myself. He woke up inside it."
@@ -1466,7 +1466,7 @@
           ]
         },
         "tip": {
-          "text": "East of Reed, take the far tunnel south. Bring a party. Clear the three Thornbucks, two Bellbacks and the Hollow Guard before they return. A honey chest appears among the glowing caps."
+          "text": "East of Reed, take the far tunnel south. Bring a party. Clear the three Thornbucks, two Fiddlefronds and the Hollow Guard before they return. Lantern Honey appears among the glowing caps."
         },
         "story": {
           "text": "The east tunnel beyond Reed is a dead end. The things that live there like it that way.",
@@ -1481,7 +1481,7 @@
           "text": "The little blue caps grow in rings wherever a miner left a lunch tin."
         },
         "thanks": {
-          "text": "Since you quieted Clatterjaw I can hear the soup again. Yesterday it asked for salt."
+          "text": "Since you found Bogbloom, my soup’s been growing lilies. Yesterday one asked for salt."
         }
       }
     },
@@ -6787,7 +6787,7 @@
         },
         {
           "type": "caption",
-          "text": "The smallest passenger rings a thimble. On the bank, Rudder salutes. “Permission to come home, Captain?”",
+          "text": "The smallest passenger hoists a postage stamp. On the bank, Rudder salutes. “Permission to come home, Captain?”",
           "seconds": 4.8,
           "portraits": [
             1800000026
@@ -7150,7 +7150,7 @@
         },
         {
           "type": "caption",
-          "text": "The little one squeaks a note. Eleven others answer. Fenn lets the town bell ring along.",
+          "text": "One little tail flicks. Eleven more follow. Fenn runs twelve bright flags up the clock tower.",
           "seconds": 4.8,
           "portraits": [
             1800000025,
