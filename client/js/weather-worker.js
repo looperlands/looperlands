@@ -235,7 +235,10 @@
                     windScale: 24, driftX: wind * 24, driftY: -.3, offsetX: 129, offsetY: 53}
             ], weather.windTravel);
         }
-        if (weather.sunrays > .001) sunbeams(ctx, view, time, weather.sunrays);
+        if (weather.sunrays > .001) {
+            if (view.drawForestSunrays) view.drawForestSunrays(ctx, view, time, weather.sunrays, hash);
+            else sunbeams(ctx, view, time, weather.sunrays);
+        }
         if (weather.storm > .001) {
             ctx.fillStyle = 'rgba(25,41,81,' + weather.storm * .18 + ')';
             ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
