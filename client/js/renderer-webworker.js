@@ -35,6 +35,7 @@ let lightEmittingTiles = {};
 let lights = [], frameGlowSources = [];
 let obstacles = [];
 let bodyMap, heightShadows, proxyAtlasRequest, bakedShadowMask;
+let canopySunshafts;
 let outdoorShadowAreas = [];
 let framePointShadows, actorPointShadows;
 let emissiveGlowPass, frameEmissionForeground, frameLightTime;
@@ -572,6 +573,7 @@ function drawWorldEffects(ctx, frame, includeUi) {
         }
         ctx.restore();
     }
+    drawCanopySunshafts(ctx, frame);
     drawEmissiveGlow(ctx, frameGlowSources, view?.cameraX || 0, view?.cameraY || 0,
         {...lightOptions, scene, scale, time: frameLightTime, excludeWorld: true});
     drawWorldEmission(ctx, view);
@@ -588,6 +590,27 @@ function drawWorldEffects(ctx, frame, includeUi) {
     rendererExtensions?.draw('foreground', ctx, extensions, foregroundView);
     drawWorldAmbience(ctx, ambience, view, width, height, clock, scene);
     if (frameWeather) drawSceneWeather(ctx, frameWeatherScene, view, clock, animationClock, frameWeather);
+}
+
+function drawCanopySunshafts(ctx, frame) {
+    const {view, scene, mapId, lightOptions, scale, animationClock} = frame;
+    if (mapId !== 'burrwood' || String(scene?.id) !== '1' || !view || !activeCompositor ||
+        !frameSky?.sun || !heightShadows?.pointFrame || lightOptions?.shadows === false ||
+        lightOptions?.inspectShadowProxies === true) {
+        canopySunshafts = undefined;
+        return;
+    }
+    if (!self.CanopySunshafts) importScripts('canopy-sunshafts-worker.js');
+    const directLight = frameWeather?.directLight ?? 1;
+    if (!self.CanopySunshafts.enabled(mapId, scene, frameSky, lightOptions, true, directLight)) return;
+    canopySunshafts ||= new self.CanopySunshafts.Pass();
+    ctx.save();
+    ctx.scale(scale, scale);
+    clipToScene(ctx, scene, view.cameraX, view.cameraY);
+    ctx.scale(1 / scale, 1 / scale);
+    canopySunshafts.draw(ctx, heightShadows.pointFrame, frameSky, directLight,
+        {scale, animationClock, reducedMotion: view.reducedMotion});
+    ctx.restore();
 }
 
 function resizeWorkerLayers(scale) {
