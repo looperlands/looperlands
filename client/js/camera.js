@@ -16,8 +16,9 @@ define(function() {
         rescale: function() {
             var factor = this.renderer.mobile && !this.renderer.wideView ? 1 : 2;
         
-            this.gridW = 15 * factor;
-            this.gridH = 7 * factor;
+            const frame = this.renderer.cinematicFrame;
+            this.gridW = frame?.w || 15 * factor;
+            this.gridH = frame?.h || 7 * factor;
 
             this.checkBounds();
 

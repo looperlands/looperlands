@@ -214,3 +214,85 @@ test('a timed scene offers no reading controls and leaves movement and shortcuts
     h.key('Escape');
     expect(h.socket.emit).not.toHaveBeenCalled();
 });
+
+const revealShot = {name: 'LINE 07', focus: {x: 28, y: 15}, frame: {w: 56, h: 26},
+    panSeconds: 1.15, holdSeconds: .9, returnSeconds: 1.15};
+
+function revealFixture() {
+    const h = setup();
+    h.game.map = {width: 56, height: 48};
+    Object.assign(h.game.player, {x: 448, y: 496, orientation: 1});
+    h.camera.setPosition.mockImplementation((x, y) => Object.assign(h.camera, {x, y}));
+    h.camera.lookAt.mockImplementation(actor => h.camera.setPosition(
+        actor.x - Math.floor(h.camera.gridW / 2) * 16, actor.y - Math.floor(h.camera.gridH / 2) * 16));
+    h.game.renderer.setCinematicFrame = jest.fn(frame => {
+        h.camera.gridW = frame?.w || 30;
+        h.camera.gridH = frame?.h || 14;
+    });
+    h.camera.lookAt(h.game.player);
+    return h;
+}
+
+test('Line 07 pans to the full facade, holds and returns to the exact original player camera', () => {
+    jest.useFakeTimers({now: 10000});
+    try {
+        const {player, game, camera, socket} = revealFixture();
+        const original = [camera.x, camera.y];
+        expect(player.playReveal(revealShot)).toBe(true);
+        expect(player.locked).toBe(true);
+        expect([camera.gridW, camera.gridH]).toEqual([56, 26]);
+        expect(camera.y).toBe(288);
+        jest.setSystemTime(10575);
+        player.tick(10575);
+        expect(camera.y).toBe(160);
+        jest.setSystemTime(11150);
+        player.tick(11150);
+        expect(camera.y).toBe(32);
+        jest.setSystemTime(12049);
+        player.tick(12049);
+        expect(camera.y).toBe(32);
+        jest.setSystemTime(12050);
+        player.tick(12050);
+        jest.setSystemTime(12625);
+        player.tick(12625);
+        expect(camera.y).toBe(160);
+        jest.setSystemTime(13200);
+        player.tick(13200);
+        expect(player.locked).toBe(false);
+        expect(player.cameraActive).toBe(false);
+        expect([camera.x, camera.y]).toEqual(original);
+        expect([camera.gridW, camera.gridH]).toEqual([30, 14]);
+        expect(game.player.orientation).toBe(1);
+        expect(game.player.stop).not.toHaveBeenCalled();
+        expect(game.player.disengage).not.toHaveBeenCalled();
+        expect(socket.emit).not.toHaveBeenCalled();
+    } finally {jest.useRealTimers();}
+});
+
+test.each(['escape', 'tap', 'disconnect', 'death', 'motion'])('camera restoration is local and immediate on %s', reason => {
+    const {player, game, camera, handlers, socket, key} = revealFixture();
+    const original = [camera.x, camera.y];
+    expect(player.playReveal(revealShot)).toBe(true);
+    const overlay = player.captions.frame;
+    if (reason === 'escape') key('Escape');
+    if (reason === 'tap') player.captions.skip.onclick();
+    if (reason === 'disconnect') handlers.get('disconnect')();
+    if (reason === 'death') game.player.isDead = true;
+    if (reason === 'motion') player.reducedMotion = () => true;
+    player.tick(Date.now());
+    expect(overlay.removed).toBe(true);
+    expect(player.locked).toBe(false);
+    expect(camera.boundsOverride).toBeNull();
+    expect([camera.x, camera.y]).toEqual(original);
+    expect(game.renderer.setCinematicFrame).toHaveBeenLastCalledWith(null);
+    expect(socket.emit).not.toHaveBeenCalled();
+});
+
+test('motion-sensitive players skip the local reveal without its UI or input lock', () => {
+    const {player, game} = revealFixture();
+    player.reducedMotion = () => true;
+    expect(player.playReveal(revealShot)).toBe(false);
+    expect(game.renderer.setCinematicFrame).not.toHaveBeenCalled();
+    expect(player.locked).toBe(false);
+    expect(player.captions).toBeNull();
+});

@@ -82,53 +82,5 @@
       "volume": 0.31,
       "preset": "upload:relay-07-shaft--ce8f4b575b4318f7abd09c6beefe2f21f0b8299a2669fa61a782d999aec441b3.wav"
     }
-  ],
-  "sequences": [
-    {
-      "id": "relay-arrival",
-      "name": "LINE 07   /   LAST STOP",
-      "enabled": true,
-      "cinematic": true,
-      "skippable": true,
-      "repeat": "once",
-      "cooldownSeconds": 60,
-      "when": {
-        "type": "area.entered",
-        "x": 25,
-        "y": 29,
-        "width": 7,
-        "height": 1
-      },
-      "conditions": [],
-      "steps": [
-        {
-          "type": "caption",
-          "text": "The night shift clocked out hours ago. Who started the line?",
-          "seconds": 0.15
-        },
-        {
-          "type": "camera",
-          "x": 28,
-          "y": 14,
-          "seconds": 1.35
-        },
-        {
-          "type": "wait",
-          "seconds": 0.72
-        },
-        {
-          "type": "camera",
-          "x": 28,
-          "y": 19,
-          "seconds": 0.86
-        },
-        {
-          "type": "camera",
-          "x": 28,
-          "y": 29,
-          "seconds": 0.7
-        }
-      ]
-    }
   ]
 }
