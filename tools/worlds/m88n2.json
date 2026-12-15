@@ -932,14 +932,14 @@
   ],
   "weather": {
     "mode": "cycle",
-    "type": "sunrays",
-    "intensity": 0.4,
+    "type": "clear",
+    "intensity": 0,
     "wind": 0.15,
     "transition": 8,
     "sequence": [
       {
-        "type": "sunrays",
-        "intensity": 0.5,
+        "type": "clear",
+        "intensity": 0,
         "duration": 120
       },
       {

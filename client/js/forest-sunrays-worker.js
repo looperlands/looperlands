@@ -121,12 +121,13 @@
             const fade = (.96 - .42 * along) * (1 - ease((along - .62) / .38));
             for (let x = 0; x < width; x++, i += 4) {
                 const across = Math.abs((x + .5) / width * 2 - 1);
-                const edge = 1 - ease((across - .34) / .66);
-                const grain = .975 + .05 * ((x * 13 + y * 37 + x * y * 11) & 15) / 15;
+                // Short pixel bands define the edge without large, repeating teeth.
+                const edge = Math.round((1 - ease((across - .38) / .55)) * 5) / 5;
+                const grain = .94 + .12 * ((x * 13 + y * 37 + x * y * 11) & 15) / 15;
                 data[i] = 255;
                 data[i + 1] = Math.round(212 - 10 * along);
                 data[i + 2] = Math.round(112 - 16 * along);
-                data[i + 3] = Math.round(95 * edge * (1 - across * .78) * fade * grain);
+                data[i + 3] = Math.round(191 * edge * (1 - across * .78) * fade * grain);
             }
         }
         return data;
@@ -199,7 +200,7 @@
             ctx.save();
             const opacity = ctx.globalAlpha;
             ctx.globalCompositeOperation = 'screen';
-            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingEnabled = false;
             for (let i = Math.floor(anchor / spacing); i <= Math.ceil((anchor + nativeWidth + nativeHeight * .5) / spacing); i++) {
                 const ray = beam(i, anchor, nativeHeight, time, hash);
                 ctx.save();
