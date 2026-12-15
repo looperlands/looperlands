@@ -38,6 +38,8 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
                 "bitcorncornsino", "bit_sludgeriver", "bit_portal",
                 // ROBITS MUSIC
                 "ROBITSMAIN1", "MOONBASES", "cclobby", "CCSPOOKY", "CCHAUNTEDBOSS", "CCLIBRARY", "CCMANSION",
+                // RELAY-07 MUSIC
+                "relayfactory", "relaylabs",
             ];
 
             this.soundNames = [

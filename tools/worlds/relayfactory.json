@@ -1,0 +1,285 @@
+{
+  "version": 1,
+  "rules": [],
+  "mechanisms": [
+    {
+      "id": "transfer-span",
+      "name": "Extend the bridge when the crate docks",
+      "match": "all",
+      "inputs": [
+        {
+          "type": "signal",
+          "id": "relay-factory.bridge"
+        }
+      ],
+      "output": {
+        "type": "layer",
+        "id": "Transfer span"
+      }
+    }
+  ],
+  "dialogues": [],
+  "atmosphere": [
+    {
+      "sceneId": "700",
+      "cycle": false,
+      "dayDarkness": 0,
+      "nightDarkness": 0,
+      "color": "#191735",
+      "music": "relayfactory",
+      "particles": [
+        {
+          "type": "embers",
+          "count": 5
+        }
+      ],
+      "parallax": {
+        "layers": [
+          {
+            "image": "/img/parallax/relay-depth.png",
+            "width": 640,
+            "height": 480,
+            "plane": "background",
+            "factorX": 0.39,
+            "factorY": 0.45,
+            "offsetX": 0,
+            "offsetY": 0,
+            "opacity": 1,
+            "nightOpacity": 1,
+            "nightBrightness": 1
+          },
+          {
+            "image": "/img/parallax/relay-trusses.png",
+            "width": 608,
+            "height": 416,
+            "plane": "background",
+            "factorX": 0.7,
+            "factorY": 0.76,
+            "offsetX": 0,
+            "offsetY": 0,
+            "opacity": 1,
+            "nightOpacity": 1,
+            "nightBrightness": 1
+          },
+          {
+            "image": "/img/parallax/relay-wiring.png",
+            "width": 736,
+            "height": 448,
+            "plane": "foreground",
+            "factorX": 1.14,
+            "factorY": 1.09,
+            "offsetX": 33,
+            "offsetY": -22,
+            "opacity": 1,
+            "nightOpacity": 1,
+            "nightBrightness": 1
+          },
+          {
+            "image": "/img/parallax/relay-girders.png",
+            "width": 960,
+            "height": 672,
+            "plane": "foreground",
+            "factorX": 1.29,
+            "factorY": 1.18,
+            "offsetX": 372,
+            "offsetY": -62,
+            "opacity": 1,
+            "nightOpacity": 1,
+            "nightBrightness": 1
+          }
+        ]
+      }
+    }
+  ],
+  "ambientSounds": [
+    {
+      "id": "north-shaft",
+      "name": "Upper works",
+      "preset": "upload:relay-07-shaft--ce8f4b575b4318f7abd09c6beefe2f21f0b8299a2669fa61a782d999aec441b3.wav",
+      "x": 46,
+      "y": 26,
+      "radius": 53,
+      "volume": 0.31
+    },
+    {
+      "id": "east-shaft",
+      "name": "Freight shaft",
+      "preset": "upload:relay-07-shaft--ce8f4b575b4318f7abd09c6beefe2f21f0b8299a2669fa61a782d999aec441b3.wav",
+      "x": 85,
+      "y": 49,
+      "radius": 43,
+      "volume": 0.27
+    },
+    {
+      "id": "west-shaft",
+      "name": "Intake shaft",
+      "preset": "upload:relay-07-shaft--ce8f4b575b4318f7abd09c6beefe2f21f0b8299a2669fa61a782d999aec441b3.wav",
+      "x": 22,
+      "y": 49,
+      "radius": 43,
+      "volume": 0.27
+    },
+    {
+      "id": "lower-shaft",
+      "name": "Lower works",
+      "preset": "upload:relay-07-shaft--ce8f4b575b4318f7abd09c6beefe2f21f0b8299a2669fa61a782d999aec441b3.wav",
+      "x": 39,
+      "y": 97,
+      "radius": 62,
+      "volume": 0.31
+    },
+    {
+      "id": "south-shaft",
+      "name": "Service tunnel",
+      "preset": "upload:relay-07-shaft--ce8f4b575b4318f7abd09c6beefe2f21f0b8299a2669fa61a782d999aec441b3.wav",
+      "x": 84,
+      "y": 103,
+      "radius": 43,
+      "volume": 0.27
+    },
+    {
+      "id": "reactor",
+      "name": "Induction chamber",
+      "preset": "upload:relay-07-reactor--a3e38af508e1b47cbae04eae5bceb386d1d1cae1151c260c27eda81fa93df3d3.wav",
+      "x": 29,
+      "y": 20,
+      "radius": 25,
+      "volume": 0.49
+    },
+    {
+      "id": "pour",
+      "name": "Casting dies",
+      "preset": "upload:relay-07-foundry--8e4556b5cb19f6cf91faff04d7319fd65e6c14a1babfdb9930cdc6ee634e478b.wav",
+      "x": 61,
+      "y": 8,
+      "radius": 21,
+      "volume": 0.39
+    },
+    {
+      "id": "rail",
+      "name": "Sky rail winch",
+      "preset": "upload:relay-07-gantry--c741f9ebe6e2377d143dfada4e43f597d7e65c9b4ed93859d4f82b8640797d90.wav",
+      "x": 88,
+      "y": 21,
+      "radius": 24,
+      "volume": 0.46
+    },
+    {
+      "id": "sentinel",
+      "name": "Assembly automaton",
+      "preset": "upload:relay-07-sentinel--997bfff4a4120f5848df384acf0780d54741dd51bbfbb75b5527aabcf896c260.wav",
+      "x": 56,
+      "y": 39,
+      "radius": 23,
+      "volume": 0.46
+    },
+    {
+      "id": "turbines",
+      "name": "Intake turbines",
+      "preset": "upload:relay-07-vent--18db075610e9b32ecc823241f562e567089ff09f39ad02d0d8787e8db49fe1df.wav",
+      "x": 20,
+      "y": 50,
+      "radius": 24,
+      "volume": 0.37
+    },
+    {
+      "id": "infeed",
+      "name": "Service rollers",
+      "preset": "upload:relay-07-conveyor--905c70c419eadff3e89fbdf30f40bbad01ed46b84367d9aac863b4e21726d7c4.wav",
+      "x": 18,
+      "y": 61,
+      "radius": 17,
+      "volume": 0.36
+    },
+    {
+      "id": "stamp",
+      "name": "Hydraulic press",
+      "preset": "upload:relay-07-press--fdb2292c3584564e79e4d5e49bf5587caa4c5ee77d877a7c0c60a709ac6ca21d.wav",
+      "x": 53,
+      "y": 60,
+      "radius": 23,
+      "volume": 0.45
+    },
+    {
+      "id": "freight",
+      "name": "Freight rollers",
+      "preset": "upload:relay-07-conveyor--905c70c419eadff3e89fbdf30f40bbad01ed46b84367d9aac863b4e21726d7c4.wav",
+      "x": 90,
+      "y": 61,
+      "radius": 22,
+      "volume": 0.38
+    },
+    {
+      "id": "echo",
+      "name": "Echo chamber",
+      "preset": "upload:relay-07-sentinel--997bfff4a4120f5848df384acf0780d54741dd51bbfbb75b5527aabcf896c260.wav",
+      "x": 17,
+      "y": 85,
+      "radius": 25,
+      "volume": 0.36
+    },
+    {
+      "id": "span",
+      "name": "Transfer shaft fans",
+      "preset": "upload:relay-07-vent--18db075610e9b32ecc823241f562e567089ff09f39ad02d0d8787e8db49fe1df.wav",
+      "x": 57,
+      "y": 83,
+      "radius": 22,
+      "volume": 0.29
+    },
+    {
+      "id": "charge",
+      "name": "Charging banks",
+      "preset": "upload:relay-07-reactor--a3e38af508e1b47cbae04eae5bceb386d1d1cae1151c260c27eda81fa93df3d3.wav",
+      "x": 82,
+      "y": 80,
+      "radius": 25,
+      "volume": 0.32
+    },
+    {
+      "id": "scan",
+      "name": "Optical matrix",
+      "preset": "upload:relay-07-optics--f323c883aa0c551a6227a3c413bcbce481efa03f02f81bc0ea366067969f952d.wav",
+      "x": 26,
+      "y": 109,
+      "radius": 25,
+      "volume": 0.35
+    },
+    {
+      "id": "bypass",
+      "name": "Bypass fans",
+      "preset": "upload:relay-07-vent--18db075610e9b32ecc823241f562e567089ff09f39ad02d0d8787e8db49fe1df.wav",
+      "x": 55,
+      "y": 101,
+      "radius": 21,
+      "volume": 0.28
+    },
+    {
+      "id": "routing",
+      "name": "Diverter rollers",
+      "preset": "upload:relay-07-conveyor--905c70c419eadff3e89fbdf30f40bbad01ed46b84367d9aac863b4e21726d7c4.wav",
+      "x": 59,
+      "y": 111,
+      "radius": 19,
+      "volume": 0.32
+    },
+    {
+      "id": "crane",
+      "name": "Cargo trolley",
+      "preset": "upload:relay-07-gantry--c741f9ebe6e2377d143dfada4e43f597d7e65c9b4ed93859d4f82b8640797d90.wav",
+      "x": 86,
+      "y": 105,
+      "radius": 24,
+      "volume": 0.37
+    },
+    {
+      "id": "return",
+      "name": "Return line",
+      "preset": "upload:relay-07-conveyor--905c70c419eadff3e89fbdf30f40bbad01ed46b84367d9aac863b4e21726d7c4.wav",
+      "x": 33,
+      "y": 122,
+      "radius": 21,
+      "volume": 0.22
+    }
+  ]
+}

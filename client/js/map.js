@@ -387,7 +387,7 @@ define(['jquery', 'area', 'mapassets', 'watersurfaces', 'waterreflections'], fun
                     // if layer has collision
                     let tileIndex = this.GridPositionToTileIndex(x - 1, y);
                     let tileType = this.hiddenLayers[layerName][tileIndex];
-                    if (tileType !== null) {
+                    if (tileType !== null && tileType !== undefined) {
                         return (this.collidingTiles[tileType] === true);
                     }
                 }

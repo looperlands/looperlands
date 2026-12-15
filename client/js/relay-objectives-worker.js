@@ -1,0 +1,181 @@
+(function (root, build) {
+    if (typeof module === 'object' && module.exports) module.exports = build();
+    else root.RelayObjectives = build();
+})(typeof self === 'undefined' ? null : self, function () {
+    const two = n => String(n).padStart(2,'0');
+    const on = (x,y,tile) => Math.round(x) === tile[0] && Math.round(y) === tile[1];
+    const distance = (x,y,[a,b]) => Math.hypot(a-x,b-y);
+    const task = total => (n,title,goal,why,how,target) =>
+        ({step:two(n)+' / '+two(total),title,goal,why,how,target});
+    const line = task(6), lab = task(15);
+    const parts = ['chip','coil','crystal'];
+    const rack = ['the cyan switch on the left','the orange switch in the middle','the pink switch on the right'];
+
+    // Guide the player behind a load first. Routing directly onto the crate from
+    // the side would move it away from its intended line of travel.
+    function approach(x,y,load,dx,dy) {
+        const behind = [load[0]-dx,load[1]-dy];
+        return on(x,y,behind) ? load : behind;
+    }
+
+    function power(s,x,y) {
+        const [i,j] = s.cell;
+        if (i !== 78 || j !== 83) {
+            // The two fixed stops split the centre row. Approach the dock from above or below.
+            const across = i !== 78 && (j !== 83 || i > 78) && !(i === 70 && j === 86);
+            const dx = across ? Math.sign(78-i) : 0;
+            const dy = across ? 0 : Math.sign(83-j) || -1;
+            return line(2,'BATTERY DECK','Push the cell onto the cyan IN pad',
+                'The cell feeds the relays that power the crane.',
+                'Go around the two stops. Step on R to reset the cell.',
+                approach(x,y,s.cell,dx,dy));
+        }
+        const bit = [1,2,4].find(n => (s.volts ^ s.target) & n);
+        const tile = [82+4*[1,2,4].indexOf(bit),83];
+        return line(2,'VOLTAGE BANK','Set the relays to '+s.target+' V ('+s.volts+' V now)',
+            'The crane starts at the voltage on its display.',
+            'Step on '+bit+' V to switch it '+(s.volts & bit ? 'off' : 'on')+'. Walk around the other pads.',
+            on(x,y,tile) ? [tile[0],82] : tile);
+    }
+
+    function cargo(s,x,y) {
+        const c = s.cargo;
+        const item = c ? c.item : s.order.find(part => !s.installed.includes(part));
+        const name = parts[item];
+        if (!c) return line(3,'GANTRY CRANE','Step on the '+name+' pad at the crane',
+            'Both parts must be fitted to open the optics bay.',
+            'Use '+rack[item]+' below the rack.',[80+6*item,s.controls.craneRow]);
+        const lane = s.order.indexOf(item);
+        const letter = 'AB'[lane];
+        const tile = [54+lane*8,s.controls.sorterRow];
+        const beside = [tile[0],tile[1]-1];
+        if (c.phase === 'hoist' || c.phase === 'belt') {
+            return line(4,'SORTING LINE','Follow the '+name+' to the sorter',
+                'The load must reach the junction before you can sort it.',
+                'Head west along the belt. Wait for the lane pad to light.',
+                x > 68 ? [69,112] : beside);
+        }
+        if (c.phase === 'return' || (c.phase === 'sort' && c.lane !== lane)) {
+            return line(4,'SORTING LINE','Wait beside lane '+letter+' for the '+name,
+                'The other lane sends this part back to the junction.',
+                'When the part returns, step onto lane '+letter+'.',beside);
+        }
+        if (c.phase === 'wait') return line(4,'SORTING LINE','Send the '+name+' down lane '+letter,
+            'Each arm accepts only the part marked on its pad.',
+            'Step onto '+letter+'. If you are on it, step off and back on.',
+            on(x,y,tile) ? beside : tile);
+        const last = s.installed.length === 1;
+        return line(4,'FITTING ARM','Let the arm fit the '+name,
+            last ? 'This last part restores the link to the optics bay.' : 'The crane waits for the arm to finish its cycle.',
+            last ? 'Head west when the passage opens.' : 'Walk back east for the second part.',
+            last ? [44,111] : [74,110]);
+    }
+
+    function optics(s) {
+        // Follow the live branch from TX. Mirrors on the obstructed branch do not matter.
+        const upper = s.round % 2 === 1;
+        const branch = upper ? [0,1,3,5] : [0,2,4,5];
+        const next = branch.find((k,i) => s.mirrors[k] !== (i < 2 ? !upper : upper));
+        return line(5,'OPTICAL LINK','Guide the beam from TX to RX',
+            'The receiver supplies the echo recorder.',
+            'Step on mirrors to turn the beam along the '+(upper ? 'upper' : 'lower')+' path.',
+            s.controls.mirrors[next] || [16,110]);
+    }
+
+    function echo(s,x,y) {
+        const pads = [[20,82],[20,88]], why = 'Holding both plates together wakes the core.';
+        const held = s.contacts?.find(p => !on(x,y,p) && p[0] === 20 && (p[1] === 82 || p[1] === 88));
+        if (s.echo?.since != null || held) {
+            const occupied = s.echo?.since != null ? s.echo.track.at(-1) : held;
+            const opposite = occupied[1] === 82 ? 1 : 0;
+            return line(6,'ECHO CHAMBER','Stand on plate '+'AB'[opposite],why,
+                held ? 'Stay on the free plate while your teammate holds theirs.' :
+                    'Stay on this plate until your recording reaches the other.',pads[opposite]);
+        }
+        if (s.echo) {
+            const next = y <= 85 ? 0 : 1;
+            return line(6,'ECHO CHAMBER','Record a walk to plate '+'AB'[next],why,
+                'Either plate ends the recording. Then hold the other one.',pads[next]);
+        }
+        return line(6,'ECHO CHAMBER','Start a recording on REC',why,
+            'Walk to a plate after REC, or hold one plate each in co-op.',[32,85]);
+    }
+
+    function factory(s,x,y) {
+        // Stop beside NEW. Stepping on it restarts the factory for the whole group.
+        if (s.awake && s.archiveRead) return line(6,'SHIFT COMPLETE','Archive saved. Explore or replay.',
+            'Channel 07 is safe. The line can run another shift.',
+            'Step on NEW beside the echo plates to replay as a team.',[20,85]);
+        if (s.awake) return line(6,'RESEARCH LIFT','Take the lift to the research labs',
+            'The core is awake. The lab archive is on the next floor.',
+            'Walk east to the bypass. Enter the lift from below.',[43,95]);
+        if (!s.bridge) {
+            // The outside corners of the deck lack standing room. Slide along
+            // the rail to the clear east end before trying to turn the crate.
+            const [i,j] = s.box;
+            const rail = (j === 80 || j === 86) && i >= 55 && i < 59;
+            const dy = rail ? 0 : Math.sign(83-j);
+            return line(1,'TRANSFER SPAN','Push the crate into the gold IN slot',
+                'The bridge leads to the battery deck across the shaft.',
+                rail ? 'Push east along the rail until you can get behind it.' :
+                dy ? 'Line the crate up with IN before pushing it east.' :
+                    'Stand west of the crate and walk into it. R resets it.',
+                approach(x,y,s.box,dy ? 0 : 1,dy));
+        }
+        if (!s.power) return power(s,x,y);
+        if (s.installed.length < 2) return cargo(s,x,y);
+        if (!s.light) return optics(s);
+        return echo(s,x,y);
+    }
+
+    function wardens(s,x,y) {
+        const online = s.rooms.map((room,i) => i).filter(i => !s.units[i].stopped);
+        const nearest = online.reduce((a,b) => distance(x,y,s.rooms[b].center) < distance(x,y,s.rooms[a].center) ? b : a);
+        const {pads} = s.rooms[nearest];
+        const stage = 4-online.length;
+        const why = 'The test bays stay sealed while any Warden is active.';
+        if (nearest === 0) {
+            const pad = s.pressure ? (s.pressure === 1 ? 1 : 0) : (x <= 18 ? 0 : 1);
+            return lab(stage,'CRYOGENICS',s.pressure ? 'Reach the other coolant valve' : 'Stop the Cryo Warden',why,
+                'Fight it or step on both coolant pads within 10 seconds.',pads[pad]);
+        }
+        if (nearest === 1) return lab(stage,'CENTRIFUGE','Stop the Spin Warden',why,
+            'Fight it or step on the clamp pad when it turns green.',pads[0]);
+        const key = s.order[s.code];
+        return lab(stage,'OPTICS LAB','Stop the Optic Warden',why,
+            'Fight it or follow the panel. Step on '+'ABC'[key]+' next.',pads[key]);
+    }
+
+    function bay(s,index,x,y) {
+        const b = s.locks[index], [cx,cy] = b.entry;
+        const inside = Math.abs(x-cx)<7 && y<=cy && y>cy-11;
+        const empty = b.goals.filter(tile => !b.crates.some(p => on(...p,tile)));
+        const has = symbol => b.specials.some(tile => tile[2] === symbol);
+        let how = 'Walk into a crate to push it. The red pad resets the bay.';
+        if (has('=')) how = 'Rest a crate on the violet switch to open the gate.';
+        else if (has('~')) how = 'Crates slide on ice until they hit dry floor or a stop.';
+        else if (has('>') || has('<')) how = 'Push through the striped tile in its marked direction.';
+        const next = s.locks[index+1];
+        return lab(index+5,'TEST BAY '+b.id,
+            b.goals.length === 1 ? 'Push the crate onto the amber socket' :
+                'Fill the amber sockets ('+(b.goals.length-empty.length)+'/'+b.goals.length+')',
+            next ? 'Opens bay '+next.id+'.' : 'Unlocks the archive recording.',
+            how,inside ? empty[0] || b.entry : b.entry);
+    }
+
+    function labs(s,x,y) {
+        if (s.units.some(unit => !unit.stopped)) return wardens(s,x,y);
+        if (!s.secure || s.unlocked === 0) return lab(4,'QUARANTINE','Step on ISOLATE by the lift',
+            'Isolating the Wardens releases the first test bay.',
+            'Return to the console just south of the arrival lift.',s.consoleTile);
+        const next = s.locks.findIndex(b => !b.solved);
+        if (next >= 0) return bay(s,next,x,y);
+        if (!s.archiveRead) return lab(15,'THE ARCHIVE','Play the recording in the archive',
+            'All ten seals are open. Channel 07 is still live.',
+            'Follow the central walkway south and step on PLAY.',s.archive);
+        return lab(15,'RETURN LIFT','Ride the lift back to the factory',
+            'The recording is safe. The test cycle is complete.',
+            'Take the central walkway north, then enter the lift.',[42,45]);
+    }
+    return {factory,labs};
+});

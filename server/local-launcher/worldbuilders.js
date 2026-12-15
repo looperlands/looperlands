@@ -5,7 +5,7 @@
     const el = (tag, text = '', attrs = {}) => Object.assign(document.createElement(tag), {textContent:text, ...attrs});
     const link = (screen, values = {}) => '#' + screen + '/?' + new URLSearchParams(values);
     const clone = value => JSON.parse(JSON.stringify(value));
-    const labels = {events:'Triggers & events',dialogues:'Dialogue tree editor',scenes:'Scene manager'};
+    const labels = {mechanisms:'Mechanisms',events:'Triggers & events',dialogues:'Dialogue tree editor',scenes:'Scene manager'};
     let fieldId = 0;
     async function request(url, body) {const response=await fetchData(url,{signal:AbortSignal.timeout(45000),...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});const value=await response.json();if(!response.ok)throw new Error(value.error||'This authoring request failed. Try again.');return value;}
     function button(parent, label, run, attrs = {}) {const b=el('button',label,{type:'button',...attrs});b.onclick=run;parent.append(b);return b;}
@@ -13,8 +13,8 @@
     function renderText(parent,text) {window.ToolboxDialogueEditor.appendPreview(parent,text||'');}
     function make(tool) {
         const pane=document.getElementById(tool+'-pane');if(!pane)return;
-        const intro=tool==='events'?'Connect game events, conditions and actions. Link a trigger to an entrance to control its gate.':tool==='dialogues'?'Build branching NPC conversations with choices, conditions and quest actions.':'Create map regions and shape their ambience with lighting, weather, parallax and music.';
-        pane.innerHTML=`<header class="pane-heading"><h2>${labels[tool]}</h2><p>${intro} <a href="#documentation/mapmaker-${tool==='scenes'?'atmosphere':tool}">Read the guide</a>${tool==='scenes'?' · <a href="#documentation/mapmaker-visuals">Visual recipes</a>':''}</p></header><div class="world-toolbar"><div class="field"><label for="${tool}-map">Map</label><select id="${tool}-map"></select></div><button type="button" class="world-reload">Reload</button><button type="button" class="world-save primary" disabled>Save ${tool==='events'?'rules':tool==='dialogues'?'conversations':'scenes'}</button><a class="world-build" href="#build">Build this map</a></div><p class="world-status" role="status" aria-live="polite">Choose a map.</p><div class="asset-discard world-discard" hidden><p>Discard the unsaved changes to continue?</p><button type="button" class="world-discard-yes">Discard changes</button><button type="button" class="world-discard-no">Keep editing</button></div><div class="world-workspace" hidden><aside class="world-list-sidebar"><label for="${tool}-search">Search ${tool==='events'?'rules':tool==='dialogues'?'conversations':'scenes'}</label><input id="${tool}-search" type="search" class="world-search"><div class="world-new"></div><div class="world-list" aria-label="${labels[tool]} entries"></div></aside><div class="world-content"></div></div>`;
+        const intro=tool==='mechanisms'?'Connect floor controls or scene signals to a map trigger or a hidden layer.':tool==='events'?'Connect game events, conditions and actions. Link a trigger to an entrance to control its gate.':tool==='dialogues'?'Build branching NPC conversations with choices, conditions and quest actions.':'Create map regions and shape their ambience with lighting, weather, parallax and music.';
+        pane.innerHTML=`<header class="pane-heading"><h2>${labels[tool]}</h2><p>${intro} <a href="#documentation/mapmaker-${tool==='scenes'?'atmosphere':tool==='mechanisms'?'events':tool}">Read the guide</a>${tool==='scenes'?' · <a href="#documentation/mapmaker-visuals">Visual recipes</a>':''}</p></header><div class="world-toolbar"><div class="field"><label for="${tool}-map">Map</label><select id="${tool}-map"></select></div><button type="button" class="world-reload">Reload</button><button type="button" class="world-save primary" disabled>Save ${tool==='mechanisms'?'mechanisms':tool==='events'?'rules':tool==='dialogues'?'conversations':'scenes'}</button><a class="world-build" href="#build">Build this map</a></div><p class="world-status" role="status" aria-live="polite">Choose a map.</p><div class="asset-discard world-discard" hidden><p>Discard the unsaved changes to continue?</p><button type="button" class="world-discard-yes">Discard changes</button><button type="button" class="world-discard-no">Keep editing</button></div><div class="world-workspace" hidden><aside class="world-list-sidebar"><label for="${tool}-search">Search ${tool==='mechanisms'?'mechanisms':tool==='events'?'rules':tool==='dialogues'?'conversations':'scenes'}</label><input id="${tool}-search" type="search" class="world-search"><div class="world-new"></div><div class="world-list" aria-label="${labels[tool]} entries"></div></aside><div class="world-content"></div></div>`;
         const $=selector=>pane.querySelector(selector), state={data:null,selected:-1,node:null,original:'',busy:false,boot:null,loaded:false,sequence:0,simulation:null,setup:{level:1,items:{},kills:{},openQuests:[],completedQuests:[],choices:[],triggers:[]}};
         let pending, atmosphereDraw, sceneCanvas, atmosphereRecenter;
         const draft=()=>JSON.stringify({entries:state.data.entries,...(tool==='scenes'?{weather:state.data.weather??null}:{})});
@@ -56,6 +56,7 @@
         function defaults(spec){return Object.fromEntries(spec.fields.map(f=>[f.key,f.number?(f.min||1):f.free?(state.data.catalog[f.source]?.[0]?.id||'boss-defeated'):f.source?(state.data.catalog[f.source]?.[0]?.id||''):f.multiline?'The path is open.':'']));}
         function addEntry(preset=false){if(!state.data||state.busy)return;
             let row;
+            if(tool==='mechanisms')row={id:unique('mechanism'),name:'New mechanism',match:'all',inputs:[{type:'plate',x:null,y:null}],output:{type:'trigger',id:''}};
             if(tool==='events'){const when={type:'player.killed_mob',options:{mob:state.data.catalog.mobs.find(m=>/boss/i.test(m.name))?.id||state.data.catalog.mobs[0]?.id||''}};row={id:unique('rule'),name:preset?'Boss activates a gate trigger':'New rule',enabled:true,when,conditions:[],actions:preset?[{type:'trigger.activate',options:{trigger:state.data.catalog.doors.find(d=>d.trigger&&!d.inverted)?.trigger||'boss-defeated'}},{type:'send_notification',options:{message:'The boss is defeated.'}}]:[{type:'send_notification',options:{message:'Well done, friend!'}}]};}
             if(tool==='dialogues'){row={id:unique('conversation'),name:'New conversation',npc:state.data.catalog.npcs[0]?.id||'',key:'',start:'welcome',nodes:{welcome:{text:'Hello, friend. How can I help?',options:[{text:'Tell me about this place.',goto:'about',conditions:[]},{text:'Goodbye.',goto:'goodbye',conditions:[]}],actions:[]},about:{text:'There is always something new to discover here.',goto:'welcome',options:[],actions:[]},goodbye:{text:'Safe travels!',options:[],actions:[]}}};}
             if(tool==='scenes'){
@@ -68,12 +69,80 @@
         async function load(mapId){const token=++state.sequence;state.busy=true;controls();status('Loading '+labels[tool].toLowerCase()+'…');try{const data=await request('./api/world-authoring?'+new URLSearchParams({mapId,tool}));if(token!==state.sequence)return;state.data=data;if(tool==='scenes'){await window.ToolboxEnvironment.loadImages();window.MapmakerCanvas.invalidate(mapId);}snapshot();state.selected=tool==='scenes'&&data.entries.length>1?1:data.entries.length?0:-1;state.node=current()?.start;state.simulation=null;$('#'+tool+'-map').value=mapId;$('.world-build').href=link('build',{map:mapId});$('.world-workspace').hidden=false;renderList();renderEditor();status('Loaded '+data.source+' · '+(tool==='scenes'?data.entries.length-1+' scenes':data.entries.length+' local entries')+'.');}catch(error){if(token===state.sequence)status(error.message,true);}finally{if(token===state.sequence){state.busy=false;controls();}}}
         async function boot(){if(state.boot)return state.boot;if(state.loaded)return;state.boot=(async()=>{try{const data=await request('./api/world-authoring');$('#'+tool+'-map').replaceChildren(...data.maps.map(id=>el('option',id,{value:id})));state.loaded=true;await load(window.ToolboxNavigation.params().get('map')||window.ToolboxMapData?.preferred(data.maps[0])||data.maps[0]);}catch(error){state.loaded=false;status(error.message,true);}})().finally(()=>{state.boot=null;});return state.boot;}
         async function save(){if(!state.data||state.busy)return;const form=$('.world-editor-form');if(form&&!form.reportValidity())return;state.busy=true;controls();status('Saving '+state.data.source+'…');try{const result=await request('./api/world-authoring',{mapId:state.data.mapId,tool,revision:state.data.revision,entries:state.data.entries,...(tool==='scenes'?{weather:state.data.weather??null}:{})});state.data=result;snapshot();renderList();renderEditor();status('Saved '+result.source+'. Start a fresh local session to load these changes. Build first if map artwork has changed.');}catch(error){status(error.message,true);}finally{state.busy=false;controls();}}
-        function renderEditor(){atmosphereDraw=null;atmosphereRecenter=null;sceneCanvas?.destroy();sceneCanvas=null;const content=$('.world-content');content.replaceChildren();const row=current();if(!row){content.append(el('h3',tool==='events'?'Create a game rule':tool==='dialogues'?'Create a branching conversation':'Create a scene atmosphere'),el('p',tool==='events'?'Use New rule or the boss preset, then choose When, If and Then blocks.':tool==='dialogues'?'Use New conversation to create connected dialogue nodes. Existing bundled conversations continue until you target the same NPC type or routine.':'Use Add atmosphere override to configure the whole map or a specific scene. Original Tiled settings remain available by removing an override.'));return;}
+        function renderEditor(){atmosphereDraw=null;atmosphereRecenter=null;sceneCanvas?.destroy();sceneCanvas=null;const content=$('.world-content');content.replaceChildren();const row=current();if(!row){content.append(el('h3',tool==='mechanisms'?'Connect your first control':tool==='events'?'Create a game rule':tool==='dialogues'?'Create a branching conversation':'Create a scene atmosphere'),el('p',tool==='mechanisms'?'Choose New mechanism, place a control and select its output.':tool==='events'?'Use New rule or the boss preset, then choose When, If and Then blocks.':tool==='dialogues'?'Use New conversation to create connected dialogue nodes. Existing bundled conversations continue until you target the same NPC type or routine.':'Use Add atmosphere override to configure the whole map or a specific scene. Original Tiled settings remain available by removing an override.'));return;}
             const form=el('form','',{className:'world-editor-form'});form.onsubmit=e=>{e.preventDefault();save();};form.addEventListener('invalid',event=>{for(let node=event.target.parentElement;node&&node!==form;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;},true);content.append(form);
+            if(tool==='mechanisms')renderMechanism(form,row);
             if(tool==='events')renderRule(form,row);if(tool==='dialogues')renderTree(form,row);if(tool==='scenes')renderScene(form,row);
             if(tool==='scenes')return;
-            const remove=el('div','',{className:'world-remove'});button(remove,tool==='events'?'Delete rule':tool==='dialogues'?'Delete conversation':'Remove override',()=>{state.data.entries.splice(state.selected,1);state.selected=Math.min(state.selected,state.data.entries.length-1);state.node=current()?.start;touch();renderEditor();}, {className: 'destructive'});form.append(remove);
+            const remove=el('div','',{className:'world-remove'});button(remove,tool==='mechanisms'?'Delete mechanism':tool==='events'?'Delete rule':tool==='dialogues'?'Delete conversation':'Remove override',()=>{state.data.entries.splice(state.selected,1);state.selected=Math.min(state.selected,state.data.entries.length-1);state.node=current()?.start;touch();renderEditor();}, {className: 'destructive'});form.append(remove);
         }
+        function renderMechanism(form,row) {
+            const catalog=state.data.catalog;
+            const options=ids=>ids.map(id=>({id,name:id}));
+            const setup=section(form,'Connection','Floor controls are shared. Plates stay on while occupied. Switches toggle when the first player steps on.');
+            const basics=grid(setup);
+            field(basics,'Name',row,'name',{maxLength:100});
+            field(basics,'Activate when',row,'match',{choices:[{id:'all',name:'All inputs are on'},{id:'any',name:'Any input is on'}]});
+            const destination=section(form,'Output','Use the same Trigger ID in Doors & portals or Triggers & events. A hidden layer changes the terrain for everyone.');
+            const output=grid(destination);
+            const targets=[{id:'trigger',name:'Map trigger'}];
+            if(catalog.layers.length)targets.push({id:'layer',name:'Hidden layer'});
+            field(output,'Target',row.output,'type',{choices:targets,change:()=>{
+                row.output.id=row.output.type==='layer'?catalog.layers[0]:'';
+                renderEditor();
+            }});
+            if(row.output.type==='layer')field(output,'Layer',row.output,'id',{choices:options(catalog.layers)});
+            else referenceField(output,{key:'id',label:'Trigger ID',source:'triggers',free:true},row.output);
+            const inputs=section(form,'Inputs');
+            const sources=[{id:'plate',name:'Pressure plate'},{id:'switch',name:'Toggle switch'}];
+            if(catalog.signals.length)sources.push({id:'signal',name:'Scene signal'});
+            if(row.output.type==='layer')sources.push({id:'trigger',name:'Map trigger'});
+            const points=[],fields=[];
+            let selected=0;
+            const draw=()=>{
+                const placed=points.filter(p=>Number.isInteger(p.x)&&Number.isInteger(p.y));
+                sceneCanvas?.set({points:placed,selected:placed.indexOf(points[selected]),collisions:true});
+            };
+            function place(i) {
+                selected=i;
+                fields.forEach(({pick},j)=>pick.setAttribute('aria-pressed',String(i===j)));
+                draw();
+            }
+            row.inputs.forEach((input,i)=>{
+                const line=grid(inputs);
+                field(line,'Source '+(i+1),input,'type',{choices:sources,change:()=>{
+                    const type=input.type;
+                    row.inputs[i]=type==='signal'?{type,id:catalog.signals[0]}:type==='trigger'?{type,id:''}:
+                        {type,x:input.x??null,y:input.y??null};
+                    touch();renderEditor();
+                }});
+                if(input.type==='signal')field(line,'Scene signal',input,'id',{choices:options(catalog.signals)});
+                else if(input.type==='trigger')referenceField(line,{key:'id',label:'Trigger ID',source:'triggers',free:true},input);
+                else {
+                    const index=points.length;
+                    points.push(input);
+                    const x=field(line,'Tile X',input,'x',{type:'number',min:1,max:catalog.width-1,update:draw});
+                    const y=field(line,'Tile Y',input,'y',{type:'number',min:1,max:catalog.height-1,update:draw});
+                    window.MapLocation.fields(x,y,()=>state.data.mapId);
+                    const pick=button(line,'Place '+(index+1)+' on map',()=>place(index));
+                    fields.push({x,y,pick});
+                }
+                if(row.inputs.length>1)button(line,'Remove input',()=>{row.inputs.splice(i,1);touch();renderEditor();});
+            });
+            if(row.inputs.length<12)button(inputs,'Add input',()=>{
+                row.inputs.push({type:'plate',x:null,y:null});touch();renderEditor();
+            });
+            if(!points.length)return;
+            const preview=section(form,'Control positions','Choose a control above and click a walkable tile. Red tiles are blocked.');
+            sceneCanvas=window.MapmakerCanvas.attach(preview,state.data.mapId,{onPick:p=>{
+                Object.assign(points[selected],p);
+                fields[selected].x.value=p.x;
+                fields[selected].y.value=p.y;
+                touch();draw();
+            }});
+            place(Math.max(0,points.findIndex(p=>p.x==null||p.y==null)));
+        }
+
         function blocks(parent,rows,vocabulary,kind){const container=el('div','',{className:'world-blocks'});parent.append(container);
             function draw(){container.replaceChildren();rows.forEach((block,index)=>{const wrap=el('div','',{className:'world-block'});wrap.append(el('h4',(kind==='action'?'Action ':'Condition ')+(index+1)));const row=grid(wrap);field(row,'Type',block,'type',{choices:Object.entries(vocabulary).map(([id,s])=>({id,name:s.label})),change:()=>{block.options=defaults(vocabulary[block.type]);draw();}});if(kind==='condition')check(row,'Invert this condition',block,'not');const spec=vocabulary[block.type];if(spec)for(const f of spec.fields){if(f.source)referenceField(row,f,block.options);else if(f.multiline)formatted(row,f.label,block.options,f.key);else field(row,f.label,block.options,f.key,{type:f.number?'number':'text',min:f.min,max:f.max});}const actions=el('div','',{className:'world-inline-actions'});button(actions,'Move up',()=>{[rows[index-1],rows[index]]=[rows[index],rows[index-1]];touch();draw();},{disabled:index===0});button(actions,'Move down',()=>{[rows[index+1],rows[index]]=[rows[index],rows[index+1]];touch();draw();},{disabled:index===rows.length-1});button(actions,'Remove '+kind,()=>{rows.splice(index,1);touch();draw();}, {className: 'destructive'});wrap.append(actions);container.append(wrap);});button(container,'Add '+kind,()=>{const type=Object.keys(vocabulary)[0];rows.push({type,options:defaults(vocabulary[type]),...(kind==='condition'?{not:false}:{})});touch();draw();});}draw();}
         function renderRule(form,rule){const identity=section(form,'Rule');const row=grid(identity);field(row,'Rule ID',rule,'id',{maxLength:64});field(row,'Name',rule,'name',{maxLength:120});check(identity,'Enable this rule',rule,'enabled');
@@ -225,11 +294,15 @@
             };loadCrop();
         }
         $('.world-search').oninput=renderList;$('.world-save').onclick=save;$('.world-reload').onclick=()=>guard(()=>load($('#'+tool+'-map').value));$('#'+tool+'-map').onchange=e=>{const target=e.target.value;e.target.value=state.data?.mapId||target;guard(()=>load(target));};if(tool==='scenes'){const wrap=el('div','',{className:'field'}),select=el('select','',{id:'scene-template',className:'scene-template'});for(const [id,name]of [['blank','Blank scene'],['forest','Forest'],['camp','Night camp'],['cave','Cave']])select.append(el('option',name,{value:id}));wrap.append(el('label','Starting atmosphere',{htmlFor:'scene-template'}),select);$('.world-new').append(wrap);}
-        button($('.world-new'),tool==='events'?'New rule':tool==='dialogues'?'New conversation':'New scene',()=>addEntry());if(tool==='events')button($('.world-new'),'Boss → gate preset',()=>addEntry(true));
+        button($('.world-new'),tool==='mechanisms'?'New mechanism':tool==='events'?'New rule':tool==='dialogues'?'New conversation':'New scene',()=>addEntry());if(tool==='events')button($('.world-new'),'Boss → gate preset',()=>addEntry(true));
         document.addEventListener('toolbox:pane',event=>{if(event.detail===tool)boot();});window.ToolboxNavigation.route(tool,async params=>{
             await boot();
             const open=async()=>{
                 if(params.has('map')&&state.data?.mapId!==params.get('map'))await load(params.get('map'));
+                if(tool==='mechanisms' && params.has('mechanism') && state.data) {
+                    const index=state.data.entries.findIndex(m=>m.id===params.get('mechanism'));
+                    if(index>=0){state.selected=index;renderList();renderEditor();}
+                }
                 if(tool!=='events'||!params.has('interaction')||!state.data)return;
                 const action=state.data.catalog.tileActions.find(a=>a.id===params.get('interaction'));
                 if(!action){status('Save the interaction, then reload this editor to connect it.',true);return;}
@@ -248,5 +321,5 @@
         window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue='';}});
         if(tool==='scenes'){const tick=time=>{atmosphereDraw?.(time);requestAnimationFrame(tick);};requestAnimationFrame(tick);}
     }
-    make('events');make('dialogues');make('scenes');
+    make('mechanisms');make('events');make('dialogues');make('scenes');
 })();

@@ -59,6 +59,7 @@ test('adding scenes preserves collision coordinates and hidden layer gates', () 
     expect(map.isColliding(1.5, 1.5)).toBe(true);
     map.hiddenLayers = {gate: {[map.GridPositionToTileIndex(1, 1)]: 'wall'}};
     map.toggledLayers.gate = true; map.collidingTiles.wall = true;
+    expect(map.isColliding(1, 1)).toBe(true);
     expect(map.isColliding(2, 1)).toBe(true);
     map.collidingTiles.wall = false;
     expect(map.isColliding(2, 1)).toBe(false);

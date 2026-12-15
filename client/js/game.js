@@ -7156,11 +7156,18 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
             },
 
-            removeFromPathingGrid: function (x, y) {
+            setPathingCell: function (x, y, entityId) {
                 const row = this.pathingGrid[y];
-                if (row?.[x] !== undefined) {
-                    row[x] = 0;
+                if (row?.[x] === undefined) return;
+                row[x] = entityId ?? this.map.grid?.[y]?.[x] ?? 0;
+                const visible = this.finalPathingGrid?.[y];
+                if (visible && visible !== row) {
+                    visible[x] = entityId ?? Number(this.map.isColliding(x, y));
                 }
+            },
+
+            removeFromPathingGrid: function (x, y) {
+                this.setPathingCell(x, y);
             },
 
             /**
@@ -7179,7 +7186,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     if (entity.nextGridX >= 0 && entity.nextGridY >= 0) {
                         this.entityGrid[entity.nextGridY][entity.nextGridX][entity.id] = entity;
                         if (!(entity instanceof Player) && !(entity instanceof Mob && entity.isFriendly)) {
-                            this.pathingGrid[entity.nextGridY][entity.nextGridX] = entity.id;
+                            this.setPathingCell(entity.nextGridX, entity.nextGridY, entity.id);
                         }
                     }
                 }
@@ -7212,12 +7219,12 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     if (entity instanceof Character || entity instanceof Chest) {
                         this.entityGrid[y][x][entity.id] = entity;
                         if (!(entity instanceof Player) && !(entity instanceof Mob && entity.isFriendly)) {
-                            this.pathingGrid[y][x] = entity.id;
+                            this.setPathingCell(x, y, entity.id);
                         }
                     }
                     if (entity instanceof Item) {
                         this.itemGrid[y][x][entity.id] = entity;
-                        this.pathingGrid[y][x] = 0;
+                        this.removeFromPathingGrid(x, y);
                     }
 
                     this.addToRenderingGrid(entity, x, y);
@@ -7715,7 +7722,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                         if (self.player.isMovingToLoot()) {
                             self.player.isLootMoving = false;
-                        } else if (!self.player.isAttacking()) {
+                        } else if (!self.player.isAttacking() && !self.worldAmbience?.config?.reportTileSteps) {
                             self.client.sendMove(x, y);
                         }
 
@@ -7773,6 +7780,21 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.player.onStep(function () {
+                        // Pressure plates and pushable objects need the intermediate tiles of click paths too.
+                        const player = self.player;
+                        const scene = self.worldAmbience?.config;
+                        if (scene?.reportTileSteps && player.hasNextStep() && !player.hasChangedItsPath()) {
+                            const blocked = scene.blockedSteps?.some(([x, y, nextX, nextY]) =>
+                                x === player.gridX && y === player.gridY && nextX === player.nextGridX && nextY === player.nextGridY);
+                            if (blocked) {
+                                // End here through the normal arrival callbacks. stop() would take one more step.
+                                player.path = player.path.slice(0, player.step + 1);
+                                player.nextGridX = player.nextGridY = -1;
+                                self.keyboardHandler?.cancelMomentum();
+                            } else if (!player.isAttacking()) {
+                                self.client.sendMove(player.nextGridX, player.nextGridY);
+                            }
+                        }
                         self.beachWaves?.step();
                         self.combatPrototype?.reportPosition();
                         self.map.preloadNearDoors(self.player.gridX, self.player.gridY);
@@ -8553,8 +8575,15 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         if (entity) {
                             currentOrientation = entity.orientation;
 
-                            if (id === self.playerId || entity instanceof Npc) entity.stop();
+                            if (entity instanceof Npc) entity.stop();
                             self.makeCharacterTeleportTo(entity, x, y);
+                            if (id === self.playerId) {
+                                // Teleport must unregister both tiles before cancelPath clears the next tile.
+                                entity.cancelPath();
+                                entity.idle();
+                                self.selectedCellVisible = false;
+                                self.keyboardHandler?.cancelMomentum();
+                            }
                             entity.setOrientation(currentOrientation);
 
                             entity.forEachAttacker(function (attacker) {
@@ -8638,7 +8667,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     self.client.pinballCue = (id, type, note) => self.pinballRoomAudio?.receive(id, type, note);
                     self.client.onSound(self.handleSound);
                     self.client.onMusic(self.handleMusic);
-                    self.client.onLayer(self.handleLayer);
+                    self.client.onLayer(self.handleLayer.bind(self));
                     self.client.onAnimate(self.handleAnimationTrigger);
 
                     self.client.onPopulationChange(function (worldPlayers, totalPlayers) {
@@ -9866,20 +9895,20 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             },
 
             applyToggledLayers: function () {
-                this.finalPathingGrid = _.clone(this.pathingGrid);
-                // Loop over keys of this.hiddenLayers
-                for (var i = 0; i < Object.keys(this.map.hiddenLayers).length; i++) {
-                    let layerName = Object.keys(this.map.hiddenLayers)[i]
-                    if (this.toggledLayers[layerName]) {
-                        for (var j = 0; j < this.map.hiddenLayers[layerName].length; j++) {
-                            let tileType = this.map.hiddenLayers[layerName][j];
-
-                            if (tileType !== null) {
-                                let position = this.map.tileIndexToGridPosition(j)
-                                this.finalPathingGrid[position.y][position.x + 1] = this.map.collidingTiles[tileType]
-                            }
+                // Copy only rows with visible overrides. The base grid keeps terrain and live reservations.
+                this.finalPathingGrid = this.pathingGrid.slice();
+                for (const [name, tiles] of Object.entries(this.map.hiddenLayers)) {
+                    if (!this.toggledLayers[name]) continue;
+                    tiles.forEach((tile, index) => {
+                        if (tile === null || tile === undefined) return;
+                        const x = index % this.map.width, y = Math.floor(index / this.map.width);
+                        const row = this.pathingGrid[y];
+                        if (!row) return;
+                        if (this.finalPathingGrid[y] === row) this.finalPathingGrid[y] = row.slice();
+                        if (row[x] === this.map.grid[y][x]) {
+                            this.finalPathingGrid[y][x] = Number(this.map.isColliding(x, y));
                         }
-                    }
+                    });
                 }
             },
 
@@ -10386,8 +10415,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             },
 
             handleLayer(layer, show) {
-                self.toggledLayers[layer] = show;
-                self.applyToggledLayers()
+                this.toggledLayers[layer] = show;
+                this.applyToggledLayers();
             },
 
             bindTileActionCallbacks() {

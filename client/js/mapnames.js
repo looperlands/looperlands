@@ -14,6 +14,8 @@ define(function () {
         m88n: 'The Nexus',
         m88n2: 'The Nexus',
         bitcorn: 'ARIEL',
-        robits: 'Cyber City'
+        robits: 'Cyber City',
+        relayfactory: 'Relay-07 Works',
+        relaylabs: 'Relay-07 Labs'
     });
 });

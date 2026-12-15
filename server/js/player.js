@@ -195,6 +195,8 @@ module.exports = Player = Character.extend({
             self.setMovementSpeedLimit(playerCache.movementSpeedLimit);
             self.holidayPreview = playerCache.holidayPreview;
             delete playerCache.holidayPreview;
+            self.sceneProgress = playerCache.sceneProgress;
+            delete playerCache.sceneProgress;
             try { await self.server.server.eventEquipment?.register(self); }
             catch (error) { self.connection.close('Event equipment service unavailable. Please reconnect.'); return; }
             if (self.disconnected) {

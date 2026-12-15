@@ -69,6 +69,42 @@ function setup() {
     return {game, actor, modules, callbacks, Types, sandbox};
 }
 
+test('a sparse bridge restores terrain without losing moving entity reservations', () => {
+    const {game, actor, modules, sandbox} = setup();
+    sandbox.isInt = Number.isInteger;
+    vm.runInContext(fs.readFileSync(require.resolve('./map'), 'utf8'), sandbox);
+    const grid = game.pathingGrid.map(row => row.slice());
+    grid[3][0] = grid[3][1] = grid[3][3] = 1;
+    const bridge = [];
+    bridge[24] = bridge[25] = 7;
+    game.map = Object.assign(Object.create(modules.current.prototype), {
+        game, grid, width: 8, height: 8, hiddenLayers: {bridge}, collidingTiles: {},
+    });
+    game.toggledLayers = {};
+    game.initPathingGrid();
+    game.handleLayer('bridge', true);
+    expect(game.map.isColliding(3, 3)).toBe(true);
+    expect(game.finalPathingGrid[3].slice(0, 4)).toEqual([0, 0, 0, 1]);
+    expect(game.pathingGrid[3][1]).toBe(1);
+
+    const mob = actor(8, modules.mob, 2, 3);
+    game.registerEntityPosition(mob);
+    mob.nextGridX = 1;
+    mob.nextGridY = 3;
+    game.registerEntityDualPosition(mob);
+    expect(game.finalPathingGrid[3].slice(1, 3)).toEqual([8, 8]);
+    game.applyToggledLayers();
+    expect(game.finalPathingGrid[3][1]).toBe(8);
+    game.unregisterEntityPosition(mob);
+    expect(game.finalPathingGrid[3].slice(1, 3)).toEqual([0, 0]);
+    game.registerEntityDualPosition(mob);
+
+    game.handleLayer('bridge', false);
+    expect(game.finalPathingGrid[3][1]).toBe(8);
+    game.unregisterEntityPosition(mob);
+    expect(game.finalPathingGrid[3]).toEqual(grid[3]);
+});
+
 test('area entry refreshes known IDs and removes stale mobs from all grids', () => {
     const {game, actor, callbacks} = setup();
     const stale = actor(7), known = actor(8);

@@ -24,7 +24,9 @@
         "oainteriors",
         "shortdestroyers",
         "robits",
-        "rl"
+        "rl",
+        "relayfactory",
+        "relaylabs"
 
     ],
     "map_directory": "./server/maps/",

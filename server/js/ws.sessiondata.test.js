@@ -72,3 +72,34 @@ test('missing quest progress denies access with a single response', async () => 
     expect(r.res.json).toHaveBeenCalledTimes(1);
     expect(r.res.json).toHaveBeenCalledWith(false);
 });
+
+test('only server-owned scene discoveries survive map travel and a retry before joining', async () => {
+    const handlers = {}, cache = new (require('node-cache'))({checkperiod: 0});
+    let player;
+    vm.runInNewContext(source.slice(source.indexOf('        async function newSession('),
+        source.indexOf("        app.get('/session/:sessionId'")), {
+        app: {post: (path, handler) => {handlers[path] = handler;}}, cache, activePlayer: () => player,
+        crypto: require('crypto'), process: {env: {LOOPWORMS_API_KEY: 'test-key'}},
+        dao: {walletHasNFT: async () => true, saveAvatarMapAndCheckpoint: jest.fn()},
+        platformClient: {}, Types: {getKindFromString: () => 1, isBot: () => false}
+    });
+    async function ticket(sessionId, fields) {
+        const handler = handlers[sessionId ? '/session/:sessionId/teleport' : '/session'];
+        const body = {...fields, sceneProgress: {tapes: ['forged']}};
+        const res = {status: jest.fn().mockReturnThis(), send: jest.fn()};
+        await handler({body, params: {sessionId}, headers: {'x-api-key': 'test-key'}}, res);
+        return res.send.mock.calls[0][0].sessionId;
+    }
+    const factory = await ticket(null, {nftId: 'player', walletId: 'wallet', mapId: 'relayfactory', xp: 0});
+    expect(cache.get(factory).sceneProgress).toBeUndefined();
+    const destination = {map: 'relaylabs', x: 42, y: 49};
+    player = {sessionId: 'other', sceneProgress: {tapes: [2]}};
+    const unrelated = await ticket(factory, destination);
+    expect(cache.get(unrelated).sceneProgress).toBeUndefined();
+    player = {sessionId: factory, sceneProgress: {tapes: [0, 3]}};
+    const labs = await ticket(factory, destination);
+    expect(cache.get(labs).sceneProgress).toEqual({tapes: [0, 3]});
+    player = undefined;
+    const retry = await ticket(labs, destination);
+    expect(cache.get(retry).sceneProgress).toEqual({tapes: [0, 3]});
+});

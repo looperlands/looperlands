@@ -327,7 +327,10 @@ WS.socketIOServer = Server.extend({
             const id = crypto.randomBytes(20).toString('hex');
             // this prevents failed logins not being able to login again
             body.isDirty = false;
-            if (!teleport) delete body.holidayPreview;
+            if (!teleport) {
+                delete body.holidayPreview;
+                delete body.sceneProgress;
+            }
             //console.log("New Session", id, body);
             if (body.mapId === undefined) {
                 body.mapId = "main";
@@ -459,6 +462,8 @@ WS.socketIOServer = Server.extend({
             body.avatar = sessionData.avatar;
             const sourcePlayer = activePlayer(sessionId);
             body.holidayPreview = sourcePlayer ? sourcePlayer.holidayPreview : sessionData.holidayPreview;
+            // A retry can use a destination ticket before its player has joined.
+            body.sceneProgress = sourcePlayer?.sessionId === sessionId ? sourcePlayer.sceneProgress : sessionData.sceneProgress;
             delete body.map;
 
             let responseJson = await newSession(body, true);
