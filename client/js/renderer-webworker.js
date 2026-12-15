@@ -1347,8 +1347,8 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
 
     for (let i = 0; i < entityCount; i++) {
         const entityData = drawEntitiesData.entityData[i];
-        if (drawEntitiesData.photoSubjects && entityData.photoNpc && entityData.drawData.length && entityData.globalAlpha !== 0) {
-            const {id, x, y} = entityData.photoNpc;
+        if (drawEntitiesData.photoSubjects && entityData.photoActor && entityData.drawData.length && entityData.globalAlpha !== 0) {
+            const {id, x, y} = entityData.photoActor;
             drawEntitiesData.photoSubjects.push({id, points: [(x - cameraX) * scale, (y - cameraY) * scale]});
         }
         if (!entityData.groundEffect) drawSceneryUntil(entityData.depthY ?? entityData.translateY / scale + 16);

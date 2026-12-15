@@ -99,3 +99,65 @@ test('dialogue completion dispatches the XP and celebration handler exactly once
     expect(registry.completeQuest(one.cache, 'one', 'fixture-kill')).toBe(false);
     expect(one.player.handleCompletedQuests).toHaveBeenCalledTimes(1);
 });
+
+test.each([...require('./burrwood-bestiary').frames])(
+    '%s turn-in grants its own empty photo frame and retains its normal reward',
+    (questId, frame) => {
+        const one = setup();
+        one.session.mapId = 'burrwood';
+        const definition = registry.questsByID[questId];
+        one.session.gameData.choices = definition.objectives.map(step =>
+            'quest-progress:' + encodeURIComponent(questId) + ':' + encodeURIComponent(step.id) + ':1');
+        one.session.gameData.quests.IRIS_PAUSED = [{questKey:questId}];
+        expect(registry.completeQuest(one.cache,'one',questId)).toBe(false);
+        expect(dao.updateResourceBalance).not.toHaveBeenCalled();
+        one.session.gameData.quests.IRIS_PAUSED = [];
+        one.session.gameData.quests.IN_PROGRESS = [{questKey:questId}];
+        expect(registry.completeQuest(one.cache,'one',questId)).toBeTruthy();
+        expect(one.session.gameData.items[frame]).toBe(1);
+        expect(one.session.gameData.items[definition.reward.item]).toBe(definition.reward.amount);
+        expect(dao.updateResourceBalance).toHaveBeenCalledWith('one',frame,1);
+        expect(dao.updateResourceBalance).toHaveBeenCalledWith('one',definition.reward.item,definition.reward.amount);
+        one.cache.set('one',JSON.parse(JSON.stringify(one.cache.get('one'))));
+        expect(registry.completeQuest(one.cache,'one',questId)).toBe(false);
+        expect(dao.updateResourceBalance).toHaveBeenCalledTimes(2);
+        expect(Types.isItem(frame)).toBe(true);
+        const item = Types.mapmakerEntities.find(entry => entry.kind === frame);
+        expect(item.gameplay).toMatchObject({collectable:true,transferable:false});
+        expect(item.gameplay.consumable).toBe(false);
+    }
+);
+
+test.each([...require('./burrwood-bestiary').frames])('%s empty photo frame survives a fresh local platform instance', async (id, frame) => {
+    const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+    const {LocalPlatformClient} = require('../localplatformclient');
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'iris-frame-store-'));
+    const avatar = '0xb69e3e44f58d5399faad29b94108a88dbed79e6a14c676fb202e817ac5697560';
+    const wallet = '0x1e8ab2cc09be581530bb9f3ac94353f6f7412239';
+    try {
+        const first = new LocalPlatformClient({dataDir});
+        first.prepareSession({walletId:wallet,nftId:avatar,xp:1000000,mapId:'burrwood',checkpointId:'1',trait:'rogue'});
+        const definition = registry.questsByID[id];
+        const writes = [], effects = {
+            setQuestStatus: (...args) => {const save = first.setQuestsStatus(...args); writes.push(save); return save;},
+            updateResourceBalance: (nftId,item,quantity) => writes.push(first.storeInventoryTransaction([{nftId,item,amount:quantity}]))
+        };
+        const choices = definition.objectives.map(step => 'quest-progress:' + encodeURIComponent(id) + ':' + encodeURIComponent(step.id) + ':1');
+        const session = {nftId:avatar, mapId:'burrwood',gameData:{choices,quests:{IN_PROGRESS:[{questKey:id}]},items:{}}};
+        const consumer = new PlayerQuestEventConsumer();
+        session.gameData.quests = {IRIS_PAUSED:[{questKey:id}]};
+        expect(consumer.completeQuest(session,id,definition,{effects})).toBe(false);
+        expect(writes).toHaveLength(0);
+        session.gameData.quests = {IN_PROGRESS:[{questKey:id}]};
+        expect(consumer.completeQuest(session,id,definition,{effects})).toBe(true);
+        await Promise.all(writes);
+        const fresh = new LocalPlatformClient({dataDir});
+        const data = await fresh.getGameData(avatar), items = Object.fromEntries(data.items.map(row => [row.item,row.quantity]));
+        expect(items[frame]).toBe(1);
+        expect(items[definition.reward.item]).toBe(definition.reward.amount);
+        expect(data.quests).toEqual([{questKey:id,status:'COMPLETED'}]);
+        session.gameData = {choices,items,quests:{COMPLETED:data.quests}};
+        expect(consumer.completeQuest(session,id,definition,{effects})).toBe(false);
+        expect(writes).toHaveLength(3);
+    } finally {fs.rmSync(dataDir,{recursive:true,force:true});}
+});
