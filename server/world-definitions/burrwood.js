@@ -19,6 +19,7 @@ function register(target) {
             };
         }
     });
+    target.register('burrwood', require('./burrwood-supper'));
     const BurrwoodHouse = require('./burrwood-house');
     target.register('burrwood', {id: 'collection-doors', createScene: world => new BurrwoodHouse(world)});
 }
