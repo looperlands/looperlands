@@ -50,6 +50,17 @@ function actor(id, seed = true) {
     return {player, session, request, submission, balance};
 }
 
+test('the approach from the table to the photo wall is walkable and clear of foreground furniture', () => {
+    const client = require('../../client/maps/world_client_burrwood.json');
+    const {x, y} = wall.tile;
+    for (let row = y; row <= y + 3; row++) {
+        const cell = row * map.width + x;
+        expect(map.collisions).not.toContain(cell);
+        expect(client.collisions).not.toContain(cell);
+        expect([].concat(client.data[cell]).filter(gid => client.high.includes(gid))).toEqual([]);
+    }
+});
+
 test('loopback playtest only, authenticated near the real clubhouse wall, including after an async check', async () => {
     const a = actor(1);
     expect(house.room(a.player.x, a.player.y).name).toBe('The Long Table');
