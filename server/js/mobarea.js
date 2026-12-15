@@ -6,10 +6,11 @@ var Area = require('./area'),
     Utils = require('./utils');
 
 module.exports = MobArea = Area.extend({
-    init: function(id, nb, kind, x, y, width, height, world) {
+    init: function(id, nb, kind, x, y, width, height, world, fixedLevel) {
         this._super(id, x, y, width, height, world);
         this.nb = nb;
         this.kind = kind;
+        this.fixedLevel = fixedLevel;
         this.respawns = [];
         this.setNumberOfEntities(this.nb);
         
@@ -25,7 +26,7 @@ module.exports = MobArea = Area.extend({
     _createMobInsideArea: function() {
         var k = Types.getKindFromString(this.kind),
             pos = this._getRandomPositionInsideArea(),
-            mob = new Mob(Utils.getID(), k, pos.x, pos.y);
+            mob = new Mob(Utils.getID(), k, pos.x, pos.y, this.fixedLevel);
         
         mob.onMove(this.world.onMobMoveCallback.bind(this.world));
         mob.onExitCombat(this.world.onMobExitCombatCallback.bind(this.world));

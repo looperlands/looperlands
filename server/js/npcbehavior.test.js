@@ -31,7 +31,7 @@ function setup(options = {}) {
     const session = {gameData: {quests: {}}};
     const world = {id: 'world_test', npcs, entities: {...npcs, 1: player}, players: {1: player},
         server: {cache: {get: () => session}},
-        map: {isOutOfBounds: (x, y) => x < 1 || y < 1 || x > 19 || y > 19,
+        map: options.map || {isOutOfBounds: (x, y) => x < 1 || y < 1 || x > 19 || y > 19,
             isColliding: (x, y) => blocked.has(x + ',' + y), doors: [],
             getSceneAt: () => ({name: 'Town'})},
         pushToPlayer: jest.fn(), pushToAdjacentGroups: jest.fn(), pushToGroup: jest.fn(),
@@ -45,6 +45,34 @@ function setup(options = {}) {
 
 const chatTexts = world => world.pushToPlayer.mock.calls.map(([, message]) => message.serialize())
     .filter(message => message[0] === Types.Messages.CHAT).map(message => message[2]);
+
+test('residents leave the entry, the hall approach and Bobbin’s fishing pier free', () => {
+    const {npcs} = require('../npc-behaviors/burrwood.json');
+    const stops = npcs.flatMap(npc => [...npc.route, ...npc.schedule.phases.flatMap(phase => phase.route)]);
+    expect(stops.filter(({x, y}) => x >= 77 && x <= 94 && y >= 116 && y <= 122)).toEqual([]);
+});
+
+test.each([
+    [7, 34, 121, 'fenn'], [12, 108, 120, 'purl'], [16, 132, 119, 'tansy'], [20, 71, 120, 'fenn'],
+    [12, 81, 69, 'moss'], [12, 90, 223, 'flit'], [16, 95, 320, 'wick'], [16, 84, 547, 'kip']
+])('Burrwood neighbours meet at hour %i near %i,%i starting with %s', (hour, x, y, speaker) => {
+        const {npcs, conversations} = require('../npc-behaviors/burrwood.json');
+        const map = require('../maps/world_server_burrwood.json');
+        const blocked = new Set(map.collisions);
+        const {world, player, controller, advance, session} = setup({npcs, conversations, map: {
+            doors: map.doors, getSceneAt: () => ({name: 'Stump Square'}),
+            isColliding: (x, y) => blocked.has(y * map.width + x),
+            isOutOfBounds: (x, y) => x < 1 || y < 1 || x >= map.width || y >= map.height
+        }});
+        controller.worldTime = () => hour / 24 * 3600000;
+        Object.assign(player, {x, y});
+        for (let second = 0; second < 180; second++) advance(1000);
+        expect(world.moveNpc).toHaveBeenCalled();
+        const scene = conversations.find(({hours, steps}) => hours[0] <= hour && hour < hours[1] &&
+            steps[0].npc === 'burrwood-' + speaker);
+        expect(chatTexts(world)).toEqual(expect.arrayContaining(scene.steps.map(s => s.text)));
+        expect(session.gameData.quests).toEqual({});
+    });
 
 test('one world controller moves one tile per interval with two connected players', () => {
     const {controller, world, advance, npc, player} = setup();

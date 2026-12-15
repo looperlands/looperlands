@@ -17,6 +17,48 @@ test('timeline runs in order, restores routines and records one completion per a
     expect(s.world.activateTrigger).toHaveBeenCalledWith('gate');expect(s.actor.definition.route).toBe(original);expect(s.player.sequenceLock).toBeUndefined();expect(s.memory.has('meetingsequence-finished')).toBe(true);expect(s.listeners.size).toBe(0);
     s.director.event(s.player,'SPAWNED');s.tick(100000);expect(s.director.runs.size).toBe(0);
 });
+test.each([
+    ['COMPLETED', 'questKey', ['burr:boat'], 'sail'],
+    ['FINISHED', 'id', ['burr:trickle'], 'swim'],
+    ['COMPLETED', 'questKey', ['burr:boat', 'burr:trickle'], 'sail']
+])('returning to Burrwood plays one ending for %s saves with %s and %j', (status, field, choices, path) => {
+    const {sequences} = require('../../tools/worlds/burrwood.json');
+    const s = setup([]);
+    const gameData = {choices, quests: {[status]: ['BURR_MAIL', 'BURR_RUN', 'BURR_STAMP'].map(id => ({[field]: id}))}};
+    s.world.server.cache.get = () => ({gameData});
+    s.director.definitions = validate(sequences);
+    Object.assign(s.player, {x: 86, y: 116});
+    for (let t = 1000; t < 100000; t += 500) s.tick(t);
+    expect(s.packets.filter(p => p.type === 'start')).toHaveLength(1);
+    expect(s.packets.find(p => p.step?.text?.includes('The End')).step.portraits).toHaveLength(8);
+    expect(s.memory.has('homecoming_' + path + 'sequence-finished')).toBe(true);
+    expect(s.player.sequenceLock).toBeUndefined();
+    s.player.x = 65;
+    s.tick(101000);
+    s.player.x = 86;
+    s.tick(102000);
+    expect(s.director.runs.size).toBe(0);
+});
+
+test('rescuing the family without the postcard gives directions and keeps the celebration for later', () => {
+    const s = setup([]);
+    const quests = {COMPLETED: [{questKey: 'BURR_MAIL'}, {questKey: 'BURR_RUN'}]};
+    s.world.server.cache.get = () => ({gameData: {quests}});
+    s.director.definitions = require('../../tools/worlds/burrwood.json').sequences;
+    Object.assign(s.player, {x: 86, y: 121});
+    s.tick(1000);
+    expect(s.director.runs.get(s.player.id).definition.id).toBe('lastpost');
+    quests.IN_PROGRESS = [{questKey: 'BURR_STAMP'}];
+    expect(s.director.definitions.filter(d => S.inside(s.player, d.when) && s.director.allowed(s.player, d))).toEqual([]);
+});
+
+test('portrait references are limited to registered NPCs on text steps', () => {
+    const {definition} = setup([{type: 'caption', text: 'Hello', seconds: 1, portraits: [22]}]);
+    expect(() => validate([definition], {npcs: [{id: 21}]})).toThrow('NPC portrait');
+    definition.steps[0] = {type: 'wait', seconds: 1, portraits: [21]};
+    expect(() => validate([definition])).toThrow('portraits');
+});
+
 test('finishing the Slime King quest shows one walkable village exit, then returns control', () => {
     const map = require('../maps/world_server_oa.json'), client = require('../../client/maps/world_client_oa.json');
     const gates = map.doors.filter(door => door.tquest === 'OA_QUEST_3' && door.tmap === 'oaoverworld');
@@ -106,4 +148,106 @@ test('event matching uses the exact triggering quest, NPC, mob or gate',()=>{
     for(const [type,data,when] of [['QUEST_COMPLETED',{quest:{id:'quest'}},{type:'quest.completed',value:'quest'}],['NPC_TALKED',{npc:{kind:40}},{type:'npc.talked',value:'40'}],['KILL_MOB',{mob:{kind:2}},{type:'player.killed_mob',value:'2'}],['TRIGGER_ACTIVATED',{trigger:'gate'},{type:'trigger.activated',value:'gate'}]]){
         const s=setup([{type:'wait',seconds:1}],{when});s.director.event(s.player,type,data);s.tick(1000);expect(s.director.runs.size).toBe(1);
     }
+});
+
+function readingSession(steps, options) {
+    const s = setup(steps, options);
+    s.player.connection._connection.handshake = {query: {sequenceInput: '1'}};
+    s.tick(1000);
+    return s;
+}
+
+test('cinematic reading pauses only on lines and continues once per matching run and step', () => {
+    const s = readingSession([
+        {type: 'caption', text: 'Listen carefully.', seconds: 2},
+        {type: 'wait', seconds: 3},
+        {type: 'speech', actor: 'host', text: 'Walk in.', seconds: 2},
+        {type: 'trigger_on', value: 'gate', seconds: 0}
+    ]);
+    const runId = s.player.sequenceLock, next = s.listeners.get('sequence-continue');
+    expect(s.packets[0]).toMatchObject({interactive: true, lineCount: 2});
+    next({runId: 'stale', index: 0});
+    next({runId, index: 2});
+    next({runId});
+    s.tick(11000);
+    expect(s.packets.at(-1).type).toBe('heartbeat');
+    expect(s.player.sequenceLock).toBe(runId);
+    expect(s.memory.size).toBe(0);
+    next({runId, index: 0});
+    s.tick(11100);
+    expect(s.packets.at(-1).step.type).toBe('wait');
+    next({runId, index: 1});
+    s.tick(13000);
+    expect(s.world.npcBehavior.speak).not.toHaveBeenCalled();
+    s.tick(14200);
+    next({runId, index: 0});
+    s.tick(20000);
+    expect(s.world.npcBehavior.speak).toHaveBeenCalledTimes(1);
+    expect(s.world.activateTrigger).not.toHaveBeenCalled();
+    next({runId, index: 2});
+    next({runId, index: 2});
+    s.tick(20100);
+    s.tick(20200);
+    expect(s.world.activateTrigger).toHaveBeenCalledTimes(1);
+    expect(s.actor.sceneOwner).toBeUndefined();
+    expect(s.player.sequenceLock).toBeUndefined();
+    expect(s.listeners.size).toBe(0);
+    expect(s.memory.size).toBe(1);
+});
+
+test.each(['skip', 'death', 'disconnect', 'timeout'])('reading releases the scene on %s without running later actions', reason => {
+    const s = readingSession([{type: 'speech', actor: 'host', text: 'Hello', seconds: 1},
+        {type: 'trigger_on', value: 'gate', seconds: 0}]);
+    if (reason === 'skip') s.listeners.get('sequence-skip')({runId: s.player.sequenceLock});
+    if (reason === 'death') s.player.isDead = true;
+    if (reason === 'disconnect') {
+        s.director.forget(s.player);
+        delete s.world.players[s.player.id];
+    }
+    s.tick(332000);
+    expect(s.listeners.size).toBe(0);
+    expect(s.actor.sceneOwner).toBeUndefined();
+    expect(s.player.sequenceLock).toBeUndefined();
+    expect(s.memory.size).toBe(reason === 'skip' ? 1 : 0);
+    expect(s.world.activateTrigger).not.toHaveBeenCalled();
+});
+
+test('non-cinematic playback remains timed, even with a client that supports reading', () => {
+    const s = readingSession([{type: 'caption', text: 'Hello', seconds: 1}], {cinematic: false});
+    expect(s.listeners.has('sequence-continue')).toBe(false);
+    expect(s.player.sequenceLock).toBeUndefined();
+    s.tick(2100);
+    expect(s.packets.at(-1)).toMatchObject({type: 'end', reason: 'completed'});
+});
+
+test('unskippable lines cannot shorten the delay before an action', () => {
+    const s = readingSession([{type: 'caption', text: 'Ready?', seconds: 5},
+        {type: 'trigger_on', value: 'race', seconds: 0}], {skippable: false});
+    const runId = s.player.sequenceLock;
+    s.listeners.get('sequence-skip')({runId});
+    s.listeners.get('sequence-continue')({runId, index: 0});
+    s.tick(5999);
+    expect(s.world.activateTrigger).not.toHaveBeenCalled();
+    s.tick(6000);
+    expect(s.world.activateTrigger).toHaveBeenCalledWith('race');
+});
+
+test('a Burrwood gate stays in view while reading and returns control after one acknowledgement', () => {
+    const {doors} = require('../maps/world_server_burrwood.json');
+    const reveal = questGateReveals(doors).find(row => row.when.value === 'BURR_MAIL');
+    const s = setup([], reveal);
+    s.player.connection._connection.handshake = {query: {sequenceInput: '1'}};
+    s.director.event(s.player, 'QUEST_COMPLETED', {quest: {id: 'BURR_MAIL'}});
+    s.tick(1000);
+    s.tick(1700);
+    expect(s.packets[0]).toMatchObject({interactive: true, lineCount: 1});
+    expect(s.packets.at(-1).step.text).toContain('Oak Hall');
+    s.tick(12000);
+    expect(s.player.sequenceLock).toBeTruthy();
+    s.listeners.get('sequence-continue')({runId: s.player.sequenceLock, index: 1});
+    s.tick(12100);
+    expect(s.packets.at(-1).step.type).toBe('camera_reset');
+    s.tick(12200);
+    expect(s.player.sequenceLock).toBeUndefined();
+    expect(s.world.activateTrigger).not.toHaveBeenCalled();
 });

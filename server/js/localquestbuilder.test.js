@@ -23,6 +23,33 @@ beforeEach(() => {
 });
 afterEach(() => {fs.rmSync(root, {recursive: true, force: true});});
 
+test('a fishing quest requires a real tool and a species present on the selected map', () => {
+    const map = JSON.parse(fs.readFileSync(path.join(root, 'server/maps/world_server_one.json')));
+    map.fishingTiles = {1: 'burrwoodBrook'};
+    write('server/maps/world_server_one.json', map);
+    const catalog = buildCatalog(root, 'one');
+    const quest = {...fixture(), startTool: Types.getKindFromString('burrwood_willowrod'),
+        objectives: [{id: 'fish', eventType: 'CATCH_FISH', target: 'alderdace'}]};
+    expect(() => validateQuests([quest], catalog)).not.toThrow();
+    expect(() => validateQuests([quest], buildCatalog(root, 'two'))).toThrow(/fish/);
+    expect(() => validateQuests([{...quest, startTool: Types.Entities.RAT}], catalog)).toThrow(/tool/);
+});
+
+test('suggests distinct recorded dialogue choices on the selected map and preserves external requirements', () => {
+    const record = choice => ({type: 'record_choice', choice});
+    write('tools/worlds/one.json', {version: 1, dialogues: [{nodes: {
+        start: {options: [{conditions: [{if: 'choice_made', choice: 'external'}]}]},
+        left: {actions: [record('shared'), record('left')]}, right: {actions: [record('shared')]}
+    }}]});
+    const {catalog, revision} = readQuests(root, 'one');
+    expect(catalog.dialogueChoices).toEqual(['left', 'shared']);
+    expect(readQuests(root, 'two').catalog.dialogueChoices).toEqual([]);
+    const quest = {...fixture(), requiredChoices: ['external']};
+    quest.objectives[0].requiredChoices = ['left'];
+    saveQuests(root, {mapId: 'one', revision, quests: [quest]});
+    expect(readQuests(root, 'one').quests).toEqual([quest]);
+});
+
 test('save, reload and delete persist versioned map source while stale saves cannot overwrite newer work', () => {
     const initial = readQuests(root, 'one');
     expect(initial).toMatchObject({quests: [], source: 'tools/quests/one.json', requiresBuild: true});
@@ -64,6 +91,8 @@ test('validation rejects unsupported engine behavior, unsafe template expression
     const catalog = readQuests(root, 'one').catalog;
     const invalid = [
         {...fixture(), rental: 'external-rental'},
+        {...fixture(), returnHint: 'Find the guard.'},
+        {...fixture(), returnToNpc: Types.Entities.GUARD, returnHint: '<b>Guard</b>'},
         {...fixture(), id: 'constructor'},
         {...fixture(), startText: '<script>bad()</script>'},
         {...fixture(), inProgressText: '{{process.exit()}}'},

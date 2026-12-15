@@ -116,7 +116,7 @@
                 try {
                     for (const entry of extension.entries(data[id], view).slice(0, 512)) {
                         if (!Number.isFinite(entry.y) || typeof entry.draw !== 'function') continue;
-                        entries.push({y: entry.y, draw(context) {
+                        entries.push({y: entry.y, renderAbove: entry.renderAbove === true, draw(context) {
                             if (!extensions.has(id)) return;
                             context.save();
                             try {entry.draw(context);}

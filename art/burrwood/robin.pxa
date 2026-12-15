@@ -1,0 +1,294 @@
+PXA 2
+SIZE 24 24
+NAME "Burrwood · Rosebib robin"
+PAL #221830 #412338 #623342 #904946 #bc7050 #e6975a #ffcf82 #fff4bf #a82f39 #ed5634 #ff9240 #fcddb5 #494064 #65658c #9ba4ad #ffffff #666182 #413650
+LAYER fur "Wildlife" 1 0
+PART eye 2 2
+SPAN 0 0 0F
+SPAN 0 1 00
+ENDPART
+PART blink 2 2
+SPAN 0 1 00
+ENDPART
+PART hood 9 7
+SPAN 2 0 GGGGG
+SPAN 1 1 GDDEDDG
+SPAN 0 2 GEDCCCCCG
+SPAN 0 3 HDC99999H
+SPAN 0 4 HC99AAAAH
+SPAN 1 5 H89999H
+SPAN 2 6 H889H
+ENDPART
+PART tail 7 6
+SPAN 0 0 GG
+SPAN 0 1 GDGG
+SPAN 1 2 GCCGG
+SPAN 1 3 HDCCCH
+SPAN 2 4 HCCHH
+SPAN 3 5 HH
+ENDPART
+PART chest 10 8
+SPAN 2 0 GGGGGG
+SPAN 1 1 GCD9999G
+SPAN 0 2 GDCC8999AG
+SPAN 0 3 GCCD88999G
+SPAN 0 4 HDDC6B88H
+SPAN 1 5 HCB7766H
+SPAN 2 6 HH665H
+SPAN 3 7 HHHH
+ENDPART
+PART wing 7 6
+SPAN 2 0 GGGG
+SPAN 1 1 GEDDCG
+SPAN 0 2 GCCEDDG
+SPAN 0 3 HDCCDCH
+SPAN 0 4 HEDCCH
+SPAN 1 5 HHHH
+ENDPART
+PART beak 5 3
+SPAN 0 0 GGG
+SPAN 0 1 GA66G
+SPAN 0 2 HHH
+ENDPART
+PART toe 4 4
+SPAN 0 0 G1
+SPAN 0 1 G3
+SPAN 0 2 H44
+SPAN 0 3 HHHH
+ENDPART
+ANIM idle "Forage" 6
+FRAME rest0 166 CLEAR KEY
+CEL fur
+USE tail tail 2 10
+PIVOT tail 5 4
+USE l toe 10 17
+PIVOT l 0 0
+USE r toe 14 17
+PIVOT r 0 0
+USE chest chest 8 10
+PIVOT chest 6 6
+USE head hood 10 4
+PIVOT head 4 5
+USE beak beak 17 7
+PIVOT beak 0 1
+USE eye eye 15 6
+PIVOT eye 1 1
+USE wing wing 7 10
+PIVOT wing 4 2
+FRAME rest1 166 CLEAR INBETWEEN
+CEL fur
+USE tail tail 2 10
+PIVOT tail 5 4
+ROTATE tail -17
+USE l toe 10 17
+PIVOT l 0 0
+USE r toe 14 17
+PIVOT r 0 0
+USE chest chest 8 10
+PIVOT chest 6 6
+USE head hood 10 4
+PIVOT head 4 5
+USE beak beak 17 7
+PIVOT beak 0 1
+USE eye eye 15 6
+PIVOT eye 1 1
+USE wing wing 7 10
+PIVOT wing 4 2
+FRAME rest2 166 CLEAR INBETWEEN
+CEL fur
+USE tail tail 2 9
+PIVOT tail 5 4
+ROTATE tail -26
+USE l toe 10 17
+PIVOT l 0 0
+USE r toe 14 17
+PIVOT r 0 0
+USE chest chest 8 9
+PIVOT chest 6 6
+USE head hood 10 3
+PIVOT head 4 5
+USE beak beak 17 6
+PIVOT beak 0 1
+USE eye eye 15 5
+PIVOT eye 1 1
+USE wing wing 7 9
+PIVOT wing 4 2
+FRAME rest3 166 CLEAR KEY
+CEL fur
+USE tail tail 2 9
+PIVOT tail 5 4
+ROTATE tail -13
+USE l toe 10 17
+PIVOT l 0 0
+USE r toe 14 17
+PIVOT r 0 0
+USE chest chest 8 9
+PIVOT chest 6 6
+USE head hood 10 3
+PIVOT head 4 5
+USE beak beak 17 6
+PIVOT beak 0 1
+USE eye eye 15 5
+PIVOT eye 1 1
+USE wing wing 7 9
+PIVOT wing 4 2
+FRAME rest4 166 CLEAR INBETWEEN
+CEL fur
+USE tail tail 2 10
+PIVOT tail 5 4
+USE l toe 10 17
+PIVOT l 0 0
+USE r toe 14 17
+PIVOT r 0 0
+USE chest chest 8 10
+PIVOT chest 6 6
+USE head hood 10 4
+PIVOT head 4 5
+USE beak beak 17 7
+PIVOT beak 0 1
+USE eye blink 15 6
+PIVOT eye 1 1
+USE wing wing 7 10
+PIVOT wing 4 2
+FRAME rest5 166 CLEAR INBETWEEN
+CEL fur
+USE tail tail 2 10
+PIVOT tail 5 4
+USE l toe 10 17
+PIVOT l 0 0
+USE r toe 14 17
+PIVOT r 0 0
+USE chest chest 8 10
+PIVOT chest 6 6
+USE head hood 10 4
+PIVOT head 4 5
+USE beak beak 17 7
+PIVOT beak 0 1
+USE eye eye 15 6
+PIVOT eye 1 1
+USE wing wing 7 10
+PIVOT wing 4 2
+FRAME rest6 166 CLEAR KEY
+CEL fur
+USE tail tail 2 10
+PIVOT tail 5 4
+USE l toe 10 17
+PIVOT l 0 0
+USE r toe 14 17
+PIVOT r 0 0
+USE chest chest 8 10
+PIVOT chest 6 6
+USE head hood 11 5
+PIVOT head 4 5
+USE beak beak 18 8
+PIVOT beak 0 1
+ROTATE beak 10
+USE eye eye 16 7
+PIVOT eye 1 1
+USE wing wing 7 10
+PIVOT wing 4 2
+FRAME rest7 166 CLEAR INBETWEEN
+CEL fur
+USE tail tail 2 11
+PIVOT tail 5 4
+ROTATE tail 19
+USE l toe 10 17
+PIVOT l 0 0
+USE r toe 14 17
+PIVOT r 0 0
+USE chest chest 8 11
+PIVOT chest 6 6
+USE head hood 11 8
+PIVOT head 4 5
+USE beak beak 18 12
+PIVOT beak 0 1
+ROTATE beak 30
+USE eye eye 16 10
+PIVOT eye 1 1
+USE wing wing 7 11
+PIVOT wing 4 2
+ROTATE wing 8
+FRAME rest8 166 CLEAR INBETWEEN
+CEL fur
+USE tail tail 2 11
+PIVOT tail 5 4
+ROTATE tail 10
+USE l toe 10 17
+PIVOT l 0 0
+USE r toe 14 17
+PIVOT r 0 0
+USE chest chest 8 11
+PIVOT chest 6 6
+USE head hood 11 7
+PIVOT head 4 5
+USE beak beak 18 11
+PIVOT beak 0 1
+ROTATE beak 20
+USE eye eye 16 9
+PIVOT eye 1 1
+USE wing wing 7 11
+PIVOT wing 4 2
+FRAME rest9 166 CLEAR KEY
+CEL fur
+USE tail tail 2 10
+PIVOT tail 5 4
+USE l toe 10 17
+PIVOT l 0 0
+USE r toe 14 17
+PIVOT r 0 0
+USE chest chest 8 10
+PIVOT chest 6 6
+USE head hood 10 4
+PIVOT head 4 5
+USE beak beak 17 7
+PIVOT beak 0 1
+USE eye eye 15 6
+PIVOT eye 1 1
+USE wing wing 7 10
+PIVOT wing 4 2
+FRAME rest10 166 CLEAR INBETWEEN
+CEL fur
+USE tail tail 2 10
+PIVOT tail 5 4
+ROTATE tail -5
+USE l toe 10 17
+PIVOT l 0 0
+USE r toe 14 17
+PIVOT r 0 0
+USE chest chest 8 10
+PIVOT chest 6 6
+USE head hood 10 4
+PIVOT head 4 5
+USE beak beak 17 7
+PIVOT beak 0 1
+USE eye eye 15 6
+PIVOT eye 1 1
+USE wing wing 7 10
+PIVOT wing 4 2
+FRAME rest11 166 CLEAR INBETWEEN
+CEL fur
+USE tail tail 2 10
+PIVOT tail 5 4
+USE l toe 10 17
+PIVOT l 0 0
+USE r toe 14 17
+PIVOT r 0 0
+USE chest chest 8 10
+PIVOT chest 6 6
+USE head hood 10 4
+PIVOT head 4 5
+USE beak beak 17 7
+PIVOT beak 0 1
+USE eye eye 15 6
+PIVOT eye 1 1
+USE wing wing 7 10
+PIVOT wing 4 2
+BONE tail fur tail PARENT -
+BONE l fur l PARENT -
+BONE r fur r PARENT -
+BONE chest fur chest PARENT -
+BONE head fur head PARENT -
+BONE beak fur beak PARENT -
+BONE eye fur eye PARENT -
+BONE wing fur wing PARENT -
+END

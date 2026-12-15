@@ -75,12 +75,22 @@ function convertMap(destination) {
     const converter=fs.readFileSync(path.resolve(__dirname,'../../tools/maps/tmx2json.py'),'utf8').replace('from lxml import etree','import xml.etree.ElementTree as etree');
     execFileSync('python3',['-c',converter,file,destination]);
 }
+test('clearing an encounter level restores natural rolls and keeps the population', async () => {
+    const data = await add('encounter', {fixedLevel: 39});
+    const row = data.objects.find(r => r.kind === 'encounter');
+    expect(row.fixedLevel).toBe(39);
+    delete row.fixedLevel;
+    const saved = await saveObject(root, {mapId: 'one', revision: data.revision,
+        operation: 'update', objectId: row.id, object: row});
+    expect(saved.objects.find(r => r.id === row.id).count).toBe(3);
+    expect(fs.readFileSync(file, 'utf8')).not.toContain('fixedLevel');
+});
 test('normal TMX converter and production map exporter preserve gameplay fields',async()=>{
-    let data=await add('encounter');data=await add('reward',{},data);data=await add('chest',{x:16,y:12},data);
+    let data=await add('encounter',{fixedLevel:50});data=await add('reward',{},data);data=await add('chest',{x:16,y:12},data);
     const json=path.join(root,'converted.json');convertMap(json);
     const log=jest.spyOn(console,'log').mockImplementation(()=>{});let built;
     try {built=processMap(JSON.parse(fs.readFileSync(json)),{mode:'server'});}finally{log.mockRestore();}
-    expect(built.roamingAreas).toEqual([expect.objectContaining({objectId:30,type:'rat',nb:3,x:6,y:6,width:4,height:3})]);
+    expect(built.roamingAreas).toEqual([expect.objectContaining({objectId:30,type:'rat',nb:3,fixedLevel:50,x:6,y:6,width:4,height:3})]);
     expect(built.chestAreas).toEqual([expect.objectContaining({id:31,tx:12,ty:9,i:[Types.Entities.GOLD,Types.Entities.FLASK],c:{[Types.Entities.GOLD]:.25,[Types.Entities.FLASK]:.75}})]);
     expect(built.staticChests.find(row=>row.objectId===32)).toMatchObject({x:16,y:12,d:75000,c:{[Types.Entities.GOLD]:.25}});
 });
@@ -88,6 +98,7 @@ test.each([
     ['chest',{x:5,y:5},/blocked/],['chest',{x:2,y:3},/Another chest/],['chest',{loot:[]},/loot items/],
     ['chest',{loot:[{item:'missing-item',weight:1}]},/registered loot/],['chest',{loot:[{item:'GOLD',weight:0}]},/weights/],
     ['encounter',{mob:'flask'},/registered mob/],['encounter',{count:0},/population/],['encounter',{width:100},/Width/],
+    ['encounter',{fixedLevel:0},/Fixed level/],['encounter',{fixedLevel:9.5},/Fixed level/],
     ['chest',{x:1.5},/whole number/],['reward',{rewardX:5,rewardY:5},/blocked/]
 ])('rejects invalid %s %j without changing source',async(kind,extra,error)=>{const before=fs.readFileSync(file);await expect(add(kind,extra)).rejects.toThrow(error);expect(fs.readFileSync(file)).toEqual(before);});
 test('stale and simultaneous saves never overwrite a competing change',async()=>{

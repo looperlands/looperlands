@@ -41,6 +41,8 @@ test('progress, inventory, quests, choices and equipment survive an adapter rest
     await expect(restarted.getEquipped(avatar)).resolves.toEqual({weapon});
     await expect(restarted.getInventory(wallet)).resolves.toMatchObject({weapons: [{nftId: weapon, xp: 0}]});
     expect(restarted.readAsset(avatar)).toMatchObject({map: 'duckville', checkpoint: 2});
+    expect(restarted.savedCheckpoint(avatar, 'duckville')).toBe(2);
+    expect(restarted.savedCheckpoint(avatar, 'm88n2')).toBeUndefined();
     const independent = new LocalPlatformClient({dataDir: path.join(dataDir, 'other')});
     await expect(independent.getGameData(avatar)).resolves.toEqual({kills: {}, items: [], quests: [], choices: []});
 });

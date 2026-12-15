@@ -33,12 +33,16 @@ test('visual chest placement saves exact tile and loot, stale save preserves the
     h.stale();h.interaction.keydown({key:'ArrowRight'});await h.nodes['.encounter-save'].onclick();
     expect(h.nodes['.encounter-status'].textContent).toContain('changed in Tiled');expect(h.field('Tile X').value).toBe('9');expect(h.nodes['.encounter-save'].disabled).toBe(false);
 });
-test('draws an encounter, resizes from an outer corner and saves population',async()=>{
+test('draws an encounter, resizes from an outer corner and saves population and level',async()=>{
     const h=await setup();h.button('Draw encounter').onclick();h.interaction.start(h.context(6,7));h.interaction.move(h.context(9,10));h.interaction.end(h.context(9,10),false);
     expect(h.field('Width in tiles').value).toBe('4');
     h.button('Select / move').onclick();h.interaction.start(h.context(10,11));h.interaction.move(h.context(12,13));h.interaction.end(h.context(12,13),false);
+    const level = h.field('Fixed level');
+    expect(level.required).toBe(false);
+    level.value = '28';
+    level.oninput();
     expect(h.field('Width in tiles').value).toBe('6');await h.nodes['.encounter-save'].onclick();
-    expect(h.payloads[0].operations[0].object).toMatchObject({kind:'encounter',x:6,y:7,width:6,height:6,mob:'rat',count:3});
+    expect(h.payloads[0].operations[0].object).toMatchObject({kind:'encounter',x:6,y:7,width:6,height:6,mob:'rat',count:3,fixedLevel:28});
 });
 test('reward chest can be positioned independently and cancelled drag restores its region',async()=>{
     const h=await setup();h.button('Draw reward area').onclick();h.interaction.start(h.context(6,7));h.interaction.end(h.context(9,10),false);

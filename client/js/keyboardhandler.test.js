@@ -513,6 +513,20 @@ test('menu ownership blocks held movement, combat and quick slots together', () 
     expect(handler.movementIsBlocked()).toBe(true);
 });
 
+test('P takes one world photo and ignores held keys, printing shortcuts, chat and open dialogs', () => {
+    const {handler, document} = createMovementGame();
+    const camera = handler.app.christmasPostcards = {available: true, isOpen: () => false, takePhoto: jest.fn()};
+    const key = {key: 'p', code: 'KeyP'};
+    handler.handleKeyDown(key);
+    for (const flags of [{repeat: true}, {ctrlKey: true}, {metaKey: true}, {altKey: true}]) handler.handleKeyDown({...key, ...flags});
+    document.activeElement = {tagName: 'INPUT', closest: () => null};
+    handler.handleKeyDown(key);
+    document.activeElement = null;
+    camera.isOpen = () => true;
+    handler.handleKeyDown(key);
+    expect(camera.takePhoto).toHaveBeenCalledTimes(1);
+});
+
 test('a repeated bag shortcut cannot dismiss or reopen the bag', () => {
     const {handler} = createMovementGame();
     handler.app.toggleInventory = jest.fn();

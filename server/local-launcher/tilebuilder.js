@@ -28,7 +28,17 @@
         const form=el('form');form.onsubmit=e=>{e.preventDefault();save();};content.append(form);const identity=section(form,a.interaction?'Interaction':'Existing definition',a.interaction?'Shared definition · changes apply to every placement. Artwork is configured separately for each map.':Object.hasOwn(data.base,selected)?'Editing creates a saved override. Restoring keeps the original definition.':'Existing map-specific definition.');if(!a.interaction)identity.append(el('p','Action ID: '+selected));
         // Editing the cloned definition leaves untouched bundled content byte-for-byte intact.
         const current=edit();field(identity,'Display name',current,'name',{hint:a.interaction?'Shown in the library, quests and events.':'The action ID remains stable for quests and events.'});
-        if(a.interaction){identity.append(el('p',usageText(selected),{className:'field-hint'}));renderInteraction(form,current);}else if(a.type==='sequence')renderSequence(form,current);else renderFarm(form,current);
+        if (a.type === 'inspect') {
+            const body = section(form,'Inspect scenery','Players can read this as often as they like. It never advances a quest.');
+            field(body,'Nearby prompt',current,'prompt');
+            field(body,'Show',current,'view',{choices:[{id:'text',name:'Reading'},{id:'map',name:'Area map'}],change:render}).value=current.view || 'text';
+            if (current.view === 'map') body.append(el('p','Opens the area map at the player’s position.'));
+            else {
+                field(body,'Text',current,'message',{multiline:true});
+                const preview = section(form, 'Reading preview');
+                preview.append(el('h4',current.name),el('p',current.message));
+            }
+        } else if(a.interaction){identity.append(el('p',usageText(selected),{className:'field-hint'}));renderInteraction(form,current);}else if(a.type==='sequence')renderSequence(form,current);else renderFarm(form,current);
         placements(form);const actions=el('div','',{className:'world-remove'});button(actions,Object.hasOwn(data.base,selected)?'Restore bundled action':a.interaction?'Delete interaction':'Delete action',()=>{if(a.interaction&&usage(selected).some(p=>p.mapId!==data.mapId)){status('Remove this interaction’s placements on the other maps before deleting it.',true);return;}if(!Object.hasOwn(data.base,selected))data.document.placements=data.document.placements.filter(p=>p.action!==selected);delete data.document.actions[selected];editingId=null;editingAction=null;selected=Object.keys(combined())[0];node=action()?.start;touch();render();}, {className: 'destructive'});form.append(actions);organizeEditor(form,a);controls();
     }
     function usage(id){return [...(data.usage?.[id]||[]).filter(p=>p.mapId!==data.mapId),...data.document.placements.filter(p=>p.action===id).map(p=>({mapId:data.mapId,...p}))];}
@@ -37,6 +47,11 @@
         parent.append(el('h3','What can the player do?'),el('p','Choose a starting point. Every template can be changed and reused.'));
         const choices=el('div','',{className:'interaction-templates'});parent.append(choices);
         for(const template of window.InteractionTemplates.templates){const row=el('div','',{className:'interaction-template'});const b=button(row,template.name,()=>{const id='interaction_'+crypto.randomUUID().slice(0,8),a=window.InteractionTemplates.create(template.id);data.document.actions[id]=a;editorView='definition';selected=id;editingId=null;node=a.start;touch();render();});b.append(el('span',template.description));choices.append(row);}
+        button(choices,'Inspect scenery',()=>{
+            const id = unique('inspect');
+            data.document.actions[id] = {type:'inspect',name:'A weathered sign',prompt:'Read sign',message:'Welcome, traveller.'};
+            editorView='definition'; selected=id; editingId=null; node=null; touch(); render();
+        });
         parent.append(el('p','Existing farming stays available on maps that already use it. It keeps its current growth and ownership rules.',{className:'field-hint'}));
     }
     function renderInteraction(form,a){
@@ -46,7 +61,7 @@
     function organizeEditor(form,a){
         const identity=form.firstElementChild;identity.classList.add('tile-identity');
         const tabs=el('div','',{className:'editor-tabs',role:'tablist',ariaLabel:'Interaction workspace'});
-        const panels={};const definitions=a.interaction?'Setup':a.type==='sequence'?'Stages':'Farming compatibility';
+        const panels={};const definitions=a.interaction?'Setup':a.type==='inspect'?'Inspection':a.type==='sequence'?'Stages':'Farming compatibility';
         for(const [key,label]of [['definition',definitions],['placement','Place on map'],['preview',a.interaction?'Test interaction':'Preview']]){
             const id='tile-view-'+key,panel=el('div','',{id,role:'tabpanel',ariaLabel:label,hidden:key!==editorView});panels[key]=panel;
             const tab=button(tabs,label,()=>{editorView=key;for(const b of tabs.children){const active=b===tab;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;}for(const [name,p]of Object.entries(panels))p.hidden=name!==key;map?.draw();},{id:id+'-tab',role:'tab',ariaSelected:String(key===editorView),tabIndex:key===editorView?0:-1});

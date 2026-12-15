@@ -38,10 +38,11 @@ test.each([0, 1])('map loading preserves opening hours for entrance type %s', p 
     }));
     map.width = 100;
     const doors = map._getDoors({doors: [{x: 10, y: 20, tx: 30, ty: 40, p,
-        ttime_range: '22:00-06:00', ttime_message: 'Opens at night.'}]});
+        ttime_range: '22:00-06:00', ttime_message: 'Opens at night.', ttravel_prompt: 'Climb to the roof?'}]});
     const dest = doors[map.GridPositionToTileIndex(10, 20)];
     expect(dest.timeRange).toBe('22:00-06:00');
     expect(dest.time_message).toBe('Opens at night.');
+    expect(dest.travelPrompt).toBe('Climb to the roof?');
     expect(dest.portal).toBe(p === 1);
 });
 
@@ -66,6 +67,22 @@ function entrance(dest, hour = 12) {
     vm.runInNewContext(source.slice(start, end), {self: game, axios, window, Chest: function () {}});
     return {game, axios, window, stop: () => stop(10, 20)};
 }
+
+test('a travel prompt waits for confirmation and rechecks the player position before moving', () => {
+    const {game, stop} = entrance({x: 30, y: 40, travelPrompt: 'Climb?'});
+    game.travelThroughLocalDoor = jest.fn();
+    game.app.confirmTravel = jest.fn();
+    stop();
+    expect(game.app.confirmTravel).toHaveBeenCalledWith('Climb?', expect.any(Function));
+    expect(game.travelThroughLocalDoor).not.toHaveBeenCalled();
+    game.player.gridX++;
+    game.app.confirmTravel.mock.calls[0][1]();
+    expect(game.travelThroughLocalDoor).not.toHaveBeenCalled();
+    game.player.gridX--;
+    stop();
+    game.app.confirmTravel.mock.calls[1][1]();
+    expect(game.travelThroughLocalDoor).toHaveBeenCalledTimes(1);
+});
 
 test('closed hours block cross-map travel and other gate requests with a custom message', () => {
     const {game, axios, stop} = entrance({map: 'main', nft: 'token', timeRange: '22:00-06:00', time_message: 'Closed.'});
@@ -134,6 +151,7 @@ test.each([true, false])('local door travel moves the player under cover and wai
         updatePlateauMode: jest.fn(), audioManager: {playSound: jest.fn(), updateMusic: jest.fn()},
     });
     game.map.getCurrentTrigger = player => player.gridX === 10 ? {id: 'source'} : {id: 'arrival'};
+    game.map.getCurrentCheckpoint = player => player.gridX === 30 ? {id: 8} : undefined;
     const travel = jest.spyOn(game, 'travelThroughLocalDoor');
     stop();
     stop();
@@ -143,6 +161,7 @@ test.each([true, false])('local door travel moves the player under cover and wai
     cover();
     await new Promise(setImmediate);
     expect(game.client.sendTeleport).toHaveBeenCalledWith(30, 40);
+    expect(game.player.lastCheckpoint).toEqual({id: 8});
     expect(game.handleTrigger).toHaveBeenCalledWith({id: 'arrival'}, game.player);
     expect(game.app.isMapTransitionVisible()).toBe(true);
     expect(game.audioManager.playSound.mock.calls).toEqual(portal ? [['teleport']] : []);

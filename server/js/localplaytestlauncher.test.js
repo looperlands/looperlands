@@ -66,6 +66,18 @@ async function start(testCatalog = catalog) {
     return installed;
 }
 
+test('resume reads the current avatar checkpoint at launch, with a safe fallback and explicit overrides', async () => {
+    platform.savedCheckpoint = jest.fn().mockReturnValueOnce(8).mockReturnValueOnce(99);
+    const map = catalog.maps[0];
+    await start({...catalog, maps: [{...map, checkpoints: [...map.checkpoints, {id: 8, x: 14, y: 8}]}]});
+    for (const [checkpointId, expected] of [['resume', '8'], ['resume', '1'], [8, '8']]) {
+        expect((await post({...validSettings, checkpointId})).status).toBe(200);
+        expect(createSession.mock.calls.at(-1)[0].body.checkpointId).toBe(expected);
+    }
+    expect(platform.savedCheckpoint).toHaveBeenCalledWith(avatar, 'm88n2');
+    expect(platform.savedCheckpoint).toHaveBeenCalledTimes(2);
+});
+
 function post(settings = validSettings, headers = {}) {
     return fetch(baseUrl + '/local/api/session', {method: 'POST',
         headers: {'Content-Type': 'application/json', ...headers}, body: JSON.stringify(settings)});
@@ -304,6 +316,13 @@ test('the playtest catalog includes fishing rods and their tool-level limits',()
 });
 test.each([1,2,12,45])('fishing preset level %i matches the game tool XP curve',level=>{
     const xp=require('./localplaytestlauncher').fishingExperienceAtLevel(level);expect(Number.isSafeInteger(xp)).toBe(true);const module={exports:{}};vm.runInNewContext(fs.readFileSync(require.resolve('./formulas'),'utf8'),{module,exports:module.exports,process:{env:{}},require:name=>name==='node-cron'?{schedule:()=>{}}:{}});expect(module.exports.toolLevel(xp)).toBe(level);
+});
+test('maps with a starter rod quest can be played from scratch without automatically receiving a loaner', async () => {
+    const rod = {...catalog.weapons[1], fishingRod: true, maxLevel: 45};
+    await start({...catalog, weapons: [catalog.weapons[0], rod], quests: [{id: 'intro', grantsRod: true, mapId: validSettings.mapId}]});
+    const response = await post({...validSettings, weaponId: 'sword1', weaponLevel: 0});
+    expect(response.status).toBe(200);
+    expect(platform.prepareSession).not.toHaveBeenCalledWith(expect.objectContaining({nftId: weapon}));
 });
 test('fishing sessions prepare rod XP and a supported fishing trait',async()=>{
     const rod={...catalog.weapons[1],fishingRod:true,maxLevel:45};await start({...catalog,weapons:[catalog.weapons[0],rod]});

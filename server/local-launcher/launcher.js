@@ -48,6 +48,125 @@
         sprite.style.display = 'block';
     }
 
+    function thumbnail(item) {
+        const frame = document.createElement('span');
+        frame.className = 'play-thumbnail';
+        frame.innerHTML = '<span class="sprite"></span>';
+        frame.setAttribute('aria-hidden', 'true');
+        preview(frame, item, 'Sprite');
+        return frame;
+    }
+
+    class AvatarGallery {
+        constructor(items) {
+            this.input = byId('avatar-search');
+            this.list = byId('avatar-results');
+            this.items = items;
+            this.pageSize = 12;
+            this.input.addEventListener('input', () => this.filter());
+            this.input.addEventListener('keydown', event => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    if (this.matches.length) this.select(this.matches[this.page * this.pageSize]);
+                }
+            });
+            byId('folk-filter').onclick = () => {
+                this.input.value = this.input.value === 'Woodland Folk' ? '' : 'Woodland Folk';
+                this.filter();
+            };
+            byId('previous-avatars').onclick = () => this.show(this.page - 1);
+            byId('next-avatars').onclick = () => this.show(this.page + 1);
+            byId('shuffle-avatar').onclick = () => {
+                const others = this.matches.filter(item => item !== this.selected);
+                if (others.length) this.select(others[Math.floor(Math.random() * others.length)]);
+            };
+            this.filter();
+        }
+        filter() {
+            const query = this.input.value.trim().toLowerCase();
+            this.matches = this.items.filter(item => [item.name, item.id, item.nftId].some(text => text?.toLowerCase().includes(query)));
+            byId('folk-filter').setAttribute('aria-pressed', String(query === 'woodland folk'));
+            this.show(0);
+        }
+        show(page) {
+            this.page = page;
+            const start = page * this.pageSize, count = this.matches.length;
+            const items = this.matches.slice(start, start + this.pageSize);
+            byId('previous-avatars').disabled = page === 0;
+            byId('next-avatars').disabled = start + items.length >= count;
+            byId('shuffle-avatar').disabled = !count || (count === 1 && items[0] === this.selected);
+            byId('avatar-count').textContent = count ? (start + 1) + '–' + (start + items.length) + ' of ' + count : 'No matches';
+            this.list.replaceChildren();
+            if (!count) this.list.textContent = 'Try a different name or clear the search.';
+            for (const item of items) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.title = item.name;
+                button.setAttribute('aria-label', item.name);
+                button.setAttribute('aria-pressed', String(item === this.selected));
+                const caption = document.createElement('span');
+                caption.textContent = item.name.replace(/^Woodland Folk · /, '').split(' #')[0].split(' · ')[0];
+                button.append(thumbnail(item), caption);
+                button.onclick = () => this.select(item);
+                this.list.append(button);
+            }
+        }
+        select(item, notify = true) {
+            this.selected = item;
+            this.input.setCustomValidity('');
+            if (notify) {
+                byId('avatar-nft').value = item?.nftId || '';
+                byId('avatar-nft').setCustomValidity('');
+            }
+            preview(byId('avatar-preview'), item, 'Avatar');
+            byId('spawn-label').textContent = item?.name || 'Choose an avatar';
+            if (item && !this.matches.includes(item)) {
+                this.input.value = '';
+                this.filter();
+            }
+            const restoreFocus = this.list.contains(document.activeElement);
+            this.show(Math.floor(Math.max(0, this.matches.indexOf(item)) / this.pageSize));
+            if (restoreFocus) this.list.querySelector('[aria-pressed=true]')?.focus({preventScroll: true});
+            if (notify && !fields.disabled) this.input.dispatchEvent(new Event('change', {bubbles: true}));
+        }
+    }
+
+    let sceneRequest;
+    function updateScene() {
+        sceneRequest?.abort();
+        const canvas = byId('spawn-scene'), status = byId('scene-status');
+        const map = catalog.maps.find(entry => entry.id === byId('map').value);
+        const point = map?.checkpoints.find(entry => String(entry.id) === byId('checkpoint').value);
+        const x = byId('spawn-x').value, y = byId('spawn-y').value;
+        canvas.hidden = true;
+        const resume = byId('checkpoint').value === 'resume';
+        if (resume && !x && !y) {
+            status.textContent = 'The latest checkpoint is read when you start the game.';
+            return;
+        }
+        if ((!point && !resume) || (!x !== !y)) {
+            status.textContent = point || resume ? 'Enter both coordinates' : 'Choose a checkpoint';
+            return;
+        }
+        const location = {mapId: map.id, x: x ? Number(x) : point.x, y: y ? Number(y) : point.y};
+        canvas.setAttribute('aria-label', map.id + ' at ' + location.x + ', ' + location.y);
+        status.textContent = 'Loading map…';
+        sceneRequest = new AbortController();
+        const {signal} = sceneRequest;
+        window.MapLocation.render(canvas, location, signal).then(() => {
+            if (signal.aborted) return;
+            canvas.hidden = false;
+            status.textContent = '';
+        }).catch(() => {if (!signal.aborted) status.textContent = 'Map preview unavailable';});
+    }
+    form.addEventListener('change', event => {
+        if (['map', 'checkpoint', 'spawn-x', 'spawn-y'].includes(event.target.id)) updateScene();
+    });
+    form.addEventListener('invalid', event => {
+        const details = event.target.closest('details');
+        if (details) details.open = true;
+    }, true);
+
     class AssetPicker {
         constructor(kind, items, selected) {
             this.kind = kind;
@@ -111,7 +230,7 @@
                 row.setAttribute('aria-selected', 'false');
                 const name = document.createElement('span');
                 name.textContent = item.name;
-                row.append(name);
+                row.append(thumbnail(item), name);
                 if (item.nftId && item.nftId !== item.name) {
                     const identifier = document.createElement('small');
                     identifier.textContent = item.nftId;
@@ -154,12 +273,17 @@
         const points = map?.checkpoints || [];
         const select = byId('checkpoint');
         select.replaceChildren(...points.map(point => option(point.id, `Checkpoint ${point.id}${point.starting ? ' · Starting point' : ''}`)));
-        if (!points.length) select.append(option('', 'No checkpoint available'));
-        const chosen = points.find(point => String(point.id) === String(preferred)) || points.find(point => point.starting) || points[0];
-        select.value = chosen ? String(chosen.id) : '';
+        if (points.length) select.prepend(option('resume', 'Last saved checkpoint'));
+        else select.append(option('', 'No checkpoint available'));
+        const chosen = points.find(point => String(point.id) === String(preferred));
+        select.value = chosen ? String(chosen.id) : points.length ? 'resume' : '';
         checkpointHint();
     }
     function checkpointHint() {
+        if (byId('checkpoint').value === 'resume') {
+            byId('checkpoint-hint').textContent = 'Resume this avatar on this map, or use the starting point on a first visit.';
+            return;
+        }
         const map = catalog.maps.find(item => item.id === byId('map').value);
         const point = map?.checkpoints.find(item => String(item.id) === byId('checkpoint').value);
         byId('checkpoint-hint').replaceChildren(...(point ? ['Map position: ', window.MapLocation.coordinate(map.id, point.x, point.y)] : ['Choose a map with a checkpoint.']));
@@ -224,7 +348,7 @@
         for (const row of Array.isArray(value.startingInventory) ? value.startingInventory : []) progressRow('item', row);
         for (const id of Array.isArray(value.finishedQuests) ? value.finishedQuests : []) progressRow('quest', id);
         byId('map').value = catalog.maps.some(map => map.id === value.mapId) ? value.mapId : catalog.defaults.mapId;
-        checkpoints(value.checkpointId);
+        checkpoints(settings.checkpointId);
         const avatar = catalog.avatars.find(item => item.nftId?.toLowerCase() === String(value.nftId).toLowerCase()) || catalog.avatars.find(item => item.nftId === catalog.defaults.nftId) || catalog.avatars[0];
         avatarPicker.select(avatar);
         const weapon = catalog.weapons.find(item => item.id === value.weaponId) || catalog.weapons.find(item => item.id === catalog.defaults.weaponId) || catalog.weapons[0];
@@ -236,6 +360,7 @@
         byId('trait').value = catalog.traits.includes(value.trait) ? value.trait : catalog.defaults.trait;
         byId('spawn-x').value = Number.isInteger(value.x) && value.x >= 0 ? value.x : '';
         byId('spawn-y').value = Number.isInteger(value.y) && value.y >= 0 ? value.y : '';
+        updateScene();
         byId('advanced-spawn').open = byId('spawn-x').value !== '' || byId('spawn-y').value !== '';
     }
     function settings() {
@@ -288,6 +413,11 @@
             return body;
         } finally {clearTimeout(timer);}
     }
+    const hideTools = byId('hide-test-tools');
+    const hideToolsKey = 'looperlands.localLauncher.hideTestTools.v1';
+    hideTools.checked = readStorage(hideToolsKey, false) === true;
+    hideTools.addEventListener('change', () => writeStorage(hideToolsKey, hideTools.checked));
+
     async function start(event) {
         event.preventDefault(); clearError();
         if (fields.disabled) return;
@@ -313,6 +443,10 @@
             const localDestination = localHosts.includes(destination.hostname) && localHosts.includes(window.location.hostname);
             if (!['http:', 'https:'].includes(destination.protocol) || (destination.hostname !== window.location.hostname && !localDestination)) throw new Error('The server returned a game URL outside this local server.');
             if (gameTab.closed) throw new Error('The game tab was closed. Click Start game to open another one.');
+            if (hideTools.checked) {
+                destination.searchParams.delete('previewClock');
+                destination.searchParams.delete('shadowProxies');
+            }
             gameTab.location.replace(destination.href);
             status.textContent = 'Game opened in a new tab. Your editor stays open here.';
         } catch (error) {
@@ -338,11 +472,7 @@
             byId('trait').replaceChildren(...catalog.traits.map(trait => option(trait, titleCase(trait))));
             byId('avatar-level').max = catalog.maxLevel;
             byId('weapon-level').max = catalog.maxLevel;
-            avatarPicker = new AssetPicker('avatar', catalog.avatars, item => {
-                byId('avatar-nft').value = item?.nftId || '';
-                byId('avatar-nft').setCustomValidity('');
-                preview(byId('avatar-preview'), item, 'Avatar');
-            });
+            avatarPicker = new AvatarGallery(catalog.avatars);
             weaponPicker = new AssetPicker('weapon', catalog.weapons, item => {
                 preview(byId('weapon-preview'), item, 'Weapon');
                 weaponLevelState(item);
@@ -377,7 +507,7 @@
     byId('door-access').addEventListener('change', doorAccessHint);
     byId('add-starting-item').addEventListener('click', () => progressRow('item').focus());
     byId('add-finished-quest').addEventListener('click', () => progressRow('quest').focus());
-    byId('clear-spawn').addEventListener('click', () => {byId('spawn-x').value = ''; byId('spawn-y').value = ''; byId('spawn-x').setCustomValidity(''); byId('spawn-y').setCustomValidity(''); byId('advanced-spawn').open = false; form.dispatchEvent(new Event('change', {bubbles: true}));});
+    byId('clear-spawn').addEventListener('click', () => {byId('spawn-x').value = ''; byId('spawn-y').value = ''; byId('spawn-x').setCustomValidity(''); byId('spawn-y').setCustomValidity(''); byId('advanced-spawn').open = false; updateScene(); form.dispatchEvent(new Event('change', {bubbles: true}));});
     byId('preset-select').addEventListener('change', () => {
         const selected = presets.find(preset => preset.id === byId('preset-select').value);
         byId('preset-load').disabled = !selected;

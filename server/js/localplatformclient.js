@@ -66,6 +66,11 @@ class LocalPlatformClient {
         return state.wallets[key];
     }
 
+    savedCheckpoint(nftId, mapId) {
+        const asset = this.state.assets[nftId];
+        if (asset?.map === mapId) return asset.checkpoint;
+    }
+
     readAsset(nftId) {
         if (!own(this.state.assets, nftId)) this.change(state => {this.asset(state, nftId);});
         return clone(this.state.assets[nftId]);

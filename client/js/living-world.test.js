@@ -232,6 +232,15 @@ function weatherPasses(options = {}, globals) {
     return {state, ctx, ground, emissions, air, postMessage};
 }
 
+test('fallback splashes respect sky cutouts without a height field', () => {
+    const {ctx, air} = weatherPasses({splashes: true, lightning: false});
+    air(1000, {storm: 0, rain: 1});
+    expect(ctx.fillRect).toHaveBeenCalled();
+    ctx.fillRect.mockClear();
+    air(1000, {storm: 0, rain: 1, rainGroundAt: () => false});
+    expect(ctx.fillRect).not.toHaveBeenCalled();
+});
+
 test('ordinary town reflections follow surface wetness after rain, the light setting and the actual time of day', () => {
     const {ground, emissions} = weatherPasses({mapId: 'main', cottage: true, windows: true});
     const footsteps = [{x: 1008, y: 3598, progress: .24}];
@@ -282,6 +291,27 @@ test('puddles outside Town spread over exposed land without crossing blocked til
     ground(1, {sources: {...view.sources, walkable: {columns: 32, cells: new Set()}}});
     ground(1, {ambienceEnabled: false});
     expect(ctx.drawImage).not.toHaveBeenCalled();
+});
+
+test('a raised post cuts through the reflection and wet footsteps without hiding the deck on either side', () => {
+    const {ctx, ground, emissions} = weatherPasses();
+    const bare = ground();
+    const [left, y] = ctx.rect.mock.calls.find(([, , width]) => width >= 8);
+    const x = left + 4;
+    const steps = px => ({footsteps: [{x: px, y, progress: .2}]});
+    expect(emissions(bare, steps(x))).toHaveLength(1);
+    const surface = {x: x - 8, y: y - 3, width: 16, height: 7, face: new Uint8Array(16 * 7)};
+    surface.face[3 * 16 + 8] = 15;
+    ctx.rect.mockClear();
+    const view = ground(1, {rainSurface: surface, rain: 0});
+    const painted = px => ctx.rect.mock.calls.some(([a, row, w]) => y === row && px >= a && px < a + w);
+    expect(painted(x)).toBe(false);
+    expect(emissions(view, steps(x))).toHaveLength(0);
+    for (const px of [x - 1, x + 1]) {
+        expect(painted(px)).toBe(true);
+        expect(emissions(view, steps(px))).toHaveLength(1);
+    }
+    expect(emissions(ground(), steps(x))).toHaveLength(1);
 });
 
 test('settled snow remains visible with motion reduced and spreads only on exposed land', () => {
@@ -440,6 +470,56 @@ test('lava responds independently to heat and currents, and does not follow the 
     expect(material({})).toBeUndefined();
     expect(material({heat: true}, {...view, reducedMotion: true})).toBeUndefined();
     expect(material({currents: true}, {...view, sceneId: '624'})).toBeUndefined();
+});
+
+function grassRenderer() {
+    const registry = createRegistry();
+    worker('living-world-worker', {RendererExtensions: registry});
+    return (state, tiles, options = {}) => {
+        const pixels = [], ctx = {canvas: {width: 128, height: 128}, save() {}, restore() {}, scale() {}, translate() {},
+            fillRect(...rect) {pixels.push(rect);}};
+        registry.draw('ground', ctx, {[state.grassTileIds ? 'living-grass' : 'living-ground']: state}, {
+            mapId: state.mapId, sceneId: '4', cameraX: 0, cameraY: 0, scale: 1, parallaxTime: 500,
+            player: {x: 400, y: 400}, sources: {tiles}, ...options
+        });
+        return pixels;
+    };
+}
+
+test('Burrwood grass bends on open outdoor ground and respects motion and ambience preferences', () => {
+    const {WorldDefinitions} = require('../../server/js/worlddefinitions');
+    const definitions = new WorldDefinitions();
+    require('../../server/world-definitions/burrwood').register(definitions);
+    const map = require('../../server/maps/world_server_burrwood.json');
+    const extensions = id => definitions.create({id, map}).packet().rendererExtensions;
+    expect(extensions('world_main')).toEqual([]);
+    const [ground] = extensions('world_burrwood');
+    expect(ground).toMatchObject({id: 'living-grass', script: 'living-world-worker.js'});
+    const state = ground.data, draw = grassRenderer();
+    const tiles = Array.from({length: 64}, (_, cellid) => ({tileid: 0, cellid, gridW: 8}));
+    const still = draw(state, tiles);
+    expect(still.length).toBeGreaterThan(0);
+    const player = {x: still[0][0] - 4, y: still[0][1] - 15};
+    expect(draw(state, tiles, {player})).not.toEqual(still);
+    expect(draw(state, tiles, {player, reducedMotion: true})).toEqual(draw(state, tiles, {parallaxTime: 4000, reducedMotion: true}));
+    expect(draw(state, tiles, {mapId: 'main'})).toEqual([]);
+    expect(draw(state, tiles, {sceneId: '13'})).toEqual([]);
+    expect(draw(state, tiles, {ambienceEnabled: false})).toEqual([]);
+    expect(draw({...state, grassTileIds: [7]}, tiles)).toEqual([]);
+    // A prop above the grass and a transparent blocker below it must both keep the cell clear.
+    const layer = tileid => tiles.map(tile => ({...tile, tileid}));
+    expect(draw(state, [...tiles, ...layer(1411)])).toEqual([]);
+    expect(draw(state, [...layer(119), ...tiles])).toEqual([]);
+    expect(draw(state, layer(28))).toEqual([]);
+});
+
+test('Main showcase still uses the topmost grass tile in its single forest scene', () => {
+    const draw = grassRenderer(), state = {mapId: 'main', sceneId: 628, foliage: true};
+    const layer = tileid => Array.from({length: 64}, (_, cellid) => ({tileid, cellid, gridW: 8}));
+    const tiles = [...layer(1), ...layer(154)];
+    expect(draw(state, tiles, {sceneId: '628'}).length).toBeGreaterThan(0);
+    expect(draw(state, [...tiles, ...layer(3)], {sceneId: '628'})).toEqual([]);
+    expect(draw(state, tiles, {sceneId: '624'})).toEqual([]);
 });
 
 test('two simultaneous skipping stones emit both impacts once', () => {

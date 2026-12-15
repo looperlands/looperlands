@@ -23,7 +23,7 @@
     }
     const weightedPeriodSeconds = 5 * 60;
     function sample(config, milliseconds, daylight = 1) {
-        const result = {...effects, clearSky: 0, wind: config?.wind || 0, darkness: 0};
+        const result = {...effects, clearSky: 0, wind: config?.wind || 0, darkness: 0, directLight: 1};
         if (!config) return result;
         let phases = [{type: config.type, intensity: config.intensity, weight: 1}];
         if (config.mode === 'weighted' && config.sequence?.length) {
@@ -60,7 +60,12 @@
         result.rain += result.storm;
         result.snow += result.blizzard;
         result.sunrays *= clamp(daylight);
+        const dominant = phases[0].weight > .5 ? phases[0].type : phases[1].type;
+        result.phase = result[dominant] > 0 ? dominant : 'clear';
         result.darkness = result.rain * .13 + result.storm * .12 + result.cloudy * .08 + result.blizzard * .1;
+        // Match the enhanced renderer's warm bounce and rim light to the sky.
+        // Bright gaps in broken clouds let through more sun than a rain front.
+        result.directLight = 1 - clamp(result.rain + result.snow * .9 + result.cloudy * .55);
         const night = Number.isFinite(config.nightOpacity) ? clamp(config.nightOpacity) : .45;
         result.opacity = night + (1 - night) * clamp(daylight);
         return result;
@@ -116,6 +121,12 @@
             field.strength = strength;
             field.paintDirty = true;
         }
+        // A cloud-to-rain transition can change the sky colour at equal density.
+        const rain = Math.round(255 * clamp((weather.rain || 0) * .85 / density));
+        if (field.rain !== rain) {
+            field.rain = rain;
+            field.paintDirty = true;
+        }
         return field;
     }
     function cloudCoverAt(field, worldX, worldY) {
@@ -137,14 +148,16 @@
         }
         if (field.paintDirty) {
             const pixels = field.pixels.data;
+            const rain = field.rain / 255;
+            const red = mix(255, 74, rain), green = mix(216, 125, rain), blue = mix(143, 169, rain);
             for (let i = 0, p = 0; i < field.bank.length; i++, p += 4) {
                 const bank = field.bank[i] / 255;
                 const shade = .48 * smooth((bank - .14) / .82);
                 const sun = .22 * (1 - smooth((bank - .02) / .57));
-                const alpha = shade + sun, warm = sun / alpha;
-                pixels[p] = mix(18, 255, warm);
-                pixels[p + 1] = mix(31, 216, warm);
-                pixels[p + 2] = mix(55, 143, warm);
+                const alpha = shade + sun, gap = sun / alpha;
+                pixels[p] = mix(18, red, gap);
+                pixels[p + 1] = mix(31, green, gap);
+                pixels[p + 2] = mix(55, blue, gap);
                 pixels[p + 3] = alpha * field.strength;
             }
             field.context.putImageData(field.pixels, 0, 0); field.paintDirty = false;
@@ -168,18 +181,22 @@
         ctx.globalCompositeOperation = 'screen';
         const opacity = ctx.globalAlpha * intensity;
         for (let i = start; i <= end; i++) {
-            const origin = i * spacing - anchor + Math.round(hash(i, 2, 8) * 32 + Math.sin(time * .35 + i) * 5);
-            const length = Math.floor(height * (.7 + hash(i, 1, 8) * .3));
+            const phase = hash(i, 2, 8) * 6.28;
+            const sway = Math.sin(time * .35 + phase);
+            const opening = .5 + .5 * Math.sin(time * .6 + phase);
+            const origin = i * spacing - anchor + Math.round(hash(i, 3, 8) * 44 + sway * 7);
+            const breadth = Math.round(12 + hash(i, 4, 8) * 10 + opening * 6);
+            const length = Math.floor(height * (.62 + hash(i, 1, 8) * .27 + opening * .11));
             for (let level = 0; level < 6; level++) {
-                ctx.globalAlpha = opacity * (6 - level) * .038;
+                ctx.globalAlpha = opacity * (6 - level) * (.027 + opening * .023);
                 ctx.fillStyle = level < 3 ? '#ffeb9c' : '#ffe499';
                 ctx.beginPath();
                 const from = 2 * Math.floor(length * level / 12), to = 2 * Math.floor(length * (level + 1) / 12);
                 for (let y = from; y < to; y += 2) {
                     const x = origin - y / 2, fringe = (y / 2 + i) & 3;
-                    ctx.rect(x * scale, y * scale, (19 + fringe) * scale, 2 * scale);
-                    ctx.rect((x + 25) * scale, y * scale, 4 * scale, 2 * scale);
-                    if (level < 4) ctx.rect((x + 39) * scale, y * scale, 9 * scale, 2 * scale);
+                    ctx.rect(x * scale, y * scale, (breadth + fringe) * scale, 2 * scale);
+                    ctx.rect((x + breadth + 6) * scale, y * scale, 4 * scale, 2 * scale);
+                    if (level < 4) ctx.rect((x + breadth + 20) * scale, y * scale, 9 * scale, 2 * scale);
                     if (fringe === 1) ctx.rect((x - 3) * scale, y * scale, scale, scale);
                 }
                 ctx.fill();
@@ -261,6 +278,31 @@
 
     const drivingWind = wind => (wind < 0 ? -1 : 1) * (90 + Math.abs(wind) * 90);
 
+    // Opaque clouds and distant branches painted into Burrwood's Clouds
+    // layer are part of the view below the canopy bridges.
+    function burrwoodBackdrop(gid) {
+        return gid >= 1698 && gid <= 1700 || gid >= 3009 && gid <= 3470 && (gid - 1) % 64 < 14;
+    }
+
+    // A bridge or grass lip can cover just part of a sky cutout. Merge the
+    // 16-bit rows once per retained cell without altering shared tile masks.
+    function rainContacts(mapId, columns) {
+        const cells = new Map();
+        return {
+            add(cell, gid, rows) {
+                if (mapId === 'burrwood' && burrwoodBackdrop(gid)) return;
+                const existing = cells.get(cell);
+                if (!existing) cells.set(cell, rows.slice());
+                else for (let i = 0; i < 16; i++) existing[i] |= rows[i];
+            },
+            has(x, y) {
+                const cell = Math.floor(y / 16) * columns + Math.floor(x / 16);
+                const rows = cells.get(cell);
+                return !rows || Boolean(rows[y % 16] & (1 << (x % 16)));
+            }
+        };
+    }
+
     // Anchor a short flight to its landing pixel. The same world cell and
     // impact time drive both the falling streak and its crown of droplets.
     function surfaceRain(ctx, view, time, weather) {
@@ -298,6 +340,7 @@
                     ctx.moveTo((vx - wind * length) * scale, (vy - speed * length) * scale);
                     ctx.lineTo(vx * scale, vy * scale);
                 } else if (age < .18) {
+                    if (!z && view.rainGroundAt?.(x, y) === false) continue;
                     const t = age / .18, spread = Math.round(1 + t * 4);
                     const lift = Math.round(4 * t * (1 - t) * (z ? 4 : 2));
                     const cx = Math.round(px), cy = Math.round(py);
@@ -319,7 +362,8 @@
         const shiftY = time * velocityY;
         const startX = Math.floor((view.cameraX - shiftX - 20) / cell), startY = Math.floor((view.cameraY - shiftY - 20) / cell);
         const columns = Math.ceil(width / cell), rows = Math.ceil(height / cell);
-        ctx.strokeStyle = 'rgba(183,211,232,' + ((seed ? .16 : .07) + intensity * (seed ? .28 : .16)) + ')'; ctx.lineWidth = Math.max(1, scale * .5);
+        ctx.strokeStyle = 'rgba(183,211,232,' + ((seed ? .16 : .07) + intensity * (seed ? .28 : .16)) + ')';
+        ctx.lineWidth = Math.max(1, scale * (seed ? .85 : .55));
         ctx.beginPath(); let drawn = 0;
         for (let row = startY; row <= startY + rows; row++) for (let col = startX; col <= startX + columns; col++) {
             for (let n = seed; n < seed + count; n++) {
@@ -362,5 +406,5 @@
             }
         }
     }
-    return {sample, draw, sunbeams, prepareCloudLight, cloudCoverAt, drawCloudLight};
+    return {sample, draw, sunbeams, prepareCloudLight, cloudCoverAt, drawCloudLight, rainContacts};
 });

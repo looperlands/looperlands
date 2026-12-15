@@ -30,6 +30,8 @@ test('m88n can spawn and revive before a player has visited a checkpoint', async
     expect(map.startingAreas).toHaveLength(0);
     const checkpoint = map.getCheckpoint(1);
     const position = map.getRandomStartingPosition();
+    expect(map.getCheckpointAt(position.x, position.y)).toBe(checkpoint);
+    expect(map.getCheckpointAt(-1, -1)).toBeUndefined();
     expect(position.x).toBeGreaterThanOrEqual(checkpoint.x);
     expect(position.x).toBeLessThan(checkpoint.x + checkpoint.width);
     expect(position.y).toBeGreaterThanOrEqual(checkpoint.y);

@@ -4,6 +4,7 @@ const source = '/img/parallax/clouds.png';
 function mockContext(canvas) {
     const ctx = {canvas, globalAlpha: 1, filter: 'none'};
     for (const method of ['beginPath', 'rect', 'clip', 'drawImage', 'translate', 'rotate', 'setTransform', 'scale', 'fillRect', 'clearRect']) ctx[method] = jest.fn();
+    ctx.createRadialGradient = jest.fn(() => ({addColorStop: jest.fn()}));
     const stack = [];
     ctx.save = jest.fn(() => stack.push({globalAlpha:ctx.globalAlpha, filter:ctx.filter}));
     ctx.restore = jest.fn(() => Object.assign(ctx, stack.pop()));
@@ -123,6 +124,26 @@ test('fractional camera motion moves opaque canopy and roots continuously on bot
         expect(after[2] - before[2]).toBeCloseTo(-0.2 * 1.13, 8);
         expect(s.ctx.globalAlpha).toBe(1);
     }
+});
+
+test('overlapping crowns reveal the local player and float once without cutting into other layers', async () => {
+    const s = setup(), scene = s.state.scenes[0];
+    const crown = {...s.layer, placed: true, shadowPart: 'crown', width: 96, height: 88, factorX: 1, factorY: 1};
+    scene.layers = [crown, {...crown, offsetY: -10}, {...s.layer, repeatX: false, repeatY: false}];
+    scene.placements = [{x: 215, y: 295}];
+    const view = {...s.view, scale: 2, player: {x: 192, y: 288, float: {x: 232, y: 296}}};
+    await ready(s);
+    s.renderer.foreground(s.ctx, s.state, view);
+    const group = s.ctx.drawImage.mock.calls[0][0].getContext('2d');
+    expect(group.drawImage).toHaveBeenCalledTimes(2);
+    expect(group.createRadialGradient.mock.calls.map(args => args.slice(3))).toEqual([[200,184,60],[264,192,40]]);
+    expect(s.ctx.createRadialGradient).not.toHaveBeenCalled();
+    expect(s.ctx.drawImage).toHaveBeenCalledTimes(2);
+    group.createRadialGradient.mockClear();
+    s.renderer.foreground(s.ctx, s.state, {...view, player: {x: 390, y: 350}});
+    expect(group.createRadialGradient).not.toHaveBeenCalled();
+    s.renderer.foreground(s.ctx, s.state, {...view, player: {x: 192, y: 288}, shadePlacedForeground: jest.fn()});
+    expect(group.createRadialGradient).toHaveBeenCalledTimes(1);
 });
 
 test('cloud light shades adjacent overhead crowns once and keeps distant effects in their original order', async () => {
@@ -273,6 +294,33 @@ test('placed trunks expose world depth and use display scale for actor interleav
     expect(entries).toHaveLength(1); expect(entries[0].y).toBe(350);
     entries[0].draw(s.ctx);
     expect(s.ctx.drawImage.mock.calls[0].slice(1)).toEqual([330, 300, 240, 300]);
+});
+
+test('custom tree artwork casts from the shared placement and leaves unrelated layers clear', async () => {
+    const s = setup();
+    const layer = {placed: true, image: '/img/parallax/custom-oak.png', width: 80, height: 100, plane: 'foreground'};
+    Object.assign(s.state.scenes[0], {
+        id: 1, x: 2, y: 3, placements: [{x: 176, y: 300, scale: 1.5, flipX: true}],
+        layers: [
+            {...layer, plane: 'ground', shadowPart: 'roots'},
+            {...layer, plane: 'entities', shadowPart: 'trunk'},
+            {...layer, shadowPart: 'crown', offsetY: -64},
+            layer,
+            {...layer, shadowPart: 'roots', placed: false},
+            {...layer, shadowPart: 'unknown'}
+        ]
+    });
+    const view = {...s.view, sceneId: 1, viewportWidth: 320, viewportHeight: 240,
+        casterClip: {left: 0, top: 0, right: 320, bottom: 240}};
+    s.renderer.shadowBodies(s.state, view);
+    await flush();
+    const bodies = s.renderer.shadowBodies(s.state, view);
+    expect(bodies).toHaveLength(3);
+    expect(bodies[0]).toMatchObject({receivesOnGround: true, body: {depth: 1, slope: 0}});
+    expect(bodies[1]).toMatchObject({rootX: 208, rootY: 348, body: {slope: 1}});
+    expect(bodies[2]).toMatchObject({y: bodies[1].y - 96, width: 120, height: 150, flipX: true, body: {raised: true}});
+    delete s.state.scenes[0].layers[2].shadowPart;
+    expect(s.renderer.shadowBodies(s.state, view)).toHaveLength(2);
 });
 
 test.each([false, true])('forest roots, trunk and all crowns share their drawn pose (flipped %s)', async flipX => {

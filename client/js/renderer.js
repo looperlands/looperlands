@@ -157,7 +157,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         if (data) resolve(data);
                         else reject(new Error('World photo unavailable'));
                     };
-                    this.worker.postMessage({type: 'captureWorldPhoto', mapId, longExposure, expiresAt: Date.now() + timeout}, [port2]);
+                    this.worker.postMessage({type: 'captureWorldPhoto', mapId, longExposure,
+                        trackSubjects: this.game.client?.supportsPhotoQuests, expiresAt: Date.now() + timeout}, [port2]);
                 });
             },
 
@@ -472,6 +473,9 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 const flipSpriteY = !projectedAnimation && entity.flipSpriteY;
                 let textData = undefined;
                 let entityData = {drawData: [], depthY: worldY + this.tilesize, groundEffect: Types.isFieldEffect(entity.kind)};
+                if (this.game.client?.supportsPhotoQuests && entity instanceof Npc) {
+                    entityData.photoNpc = {id: String(entity.id), x: worldX + 8, y: worldY + 4};
+                }
     
                 var sprite = entity.sprite,
                     shadow = this.game.shadows["small"],
@@ -1180,7 +1184,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 const sprites = this.game.sprites;
                 this.context.save();
                 this.context.scale(this.scale, this.scale);
-                FishingCast.draw(this.context, float, caster, sprites[float.rodName], sprites[float.spriteName],
+                const bobber = sprites['float-' + float.rodName] || sprites[float.spriteName];
+                FishingCast.draw(this.context, float, caster, sprites[float.rodName], bobber,
                     this.tilesize, this.game.currentTime, this.game.app.settings.getReducedMotion());
                 this.context.restore();
             },
@@ -1264,7 +1269,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 this.drawToggledLayers(this.context, false, false);
                 this.drawToggledLayers(this.context, false, true);
 
-                if(this.game.started && !this.game.arcadeSession && !$("#minigame").hasClass("active")) {
+                const worldInput = this.game.started && !this.game.arcadeSession && !this.game.scriptedSequence?.locked && !$("#minigame").hasClass("active");
+                if (worldInput) {
                     this.drawSelectedCell();
                     this.drawTargetCell();
                 }
@@ -1318,8 +1324,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
 
                 this.context.restore();
                 // Overlay UI elements
-                if(this.cursorController.update(this.game.started && !this.game.arcadeSession && !this.mobile && !this.tablet
-                    && !$("#minigame").hasClass("active") && this.game.app.settings.getCursor())){
+                if (this.cursorController.update(worldInput && !this.mobile && !this.tablet && this.game.app.settings.getCursor())) {
                     let cursorData = this.drawCursor();
                     renderData.push(cursorData);
                 }
@@ -1328,11 +1333,13 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
     
                 this.drawDebugInfo();
                 const player = this.game.player;
+                const float = this.game.floats?.[player?.id];
                 const ambience = this.game.worldAmbience.getRenderState();
                 this.worker.postMessage({
                     type: "render", renderData, combatFeedback,
                     enhancedLighting: this.previewEnhancedLighting ?? (this.game.app.settings.getEnhancedLighting?.() !== false),
-                    player: {x: player?.x ?? 0, y: player?.y ?? 0},
+                    player: {x: player?.x ?? 0, y: player?.y ?? 0,
+                        float: float && {x: (float.gridX + .5) * this.tilesize, y: (float.gridY + .5) * this.tilesize}},
                     serverTime: this.game.serverTime,
                     worldTime: this.game.getWorldTime(),
                     previewWeather: this.game.localWorldTimeOverride && this.game.localPreviewWeather,

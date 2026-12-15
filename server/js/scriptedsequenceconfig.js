@@ -18,7 +18,13 @@ function validate(entries,catalog) {
         const point=(p,label)=>{number(p.x,0,(catalog?.width??100000)-1,label+' X',true);number(p.y,0,(catalog?.height??100000)-1,label+' Y',true);};
         if(trigger.area){point(row.when,'Area');number(row.when.width,1,(catalog?.width??100000)-row.when.x,'Area width',true);number(row.when.height,1,(catalog?.height??100000)-row.when.y,'Area height',true);}
         if(!Array.isArray(row.steps)||!row.steps.length||row.steps.length>100)fail('Each sequence needs 1–100 steps.');
-        for(const step of row.steps){fields(step,['type','actor','x','y','text','seconds','value'],'sequence step');const spec=Object.hasOwn(S.steps,step.type)&&S.steps[step.type];if(!spec)fail('Choose a supported step.');number(step.seconds,0,60,'Step duration');
+        for(const step of row.steps){fields(step,['type','actor','x','y','text','seconds','value','portraits'],'sequence step');const spec=Object.hasOwn(S.steps,step.type)&&S.steps[step.type];if(!spec)fail('Choose a supported step.');number(step.seconds,0,60,'Step duration');
+            if (step.portraits !== undefined) {
+                if (!spec.text || !Array.isArray(step.portraits) || step.portraits.length > S.maxPortraits) {
+                    fail('Use up to ' + S.maxPortraits + ' portraits on a caption or dialogue line.');
+                }
+                for (const npc of step.portraits) reference(npc, 'npcs', catalog, 'NPC portrait');
+            }
             if(spec.actor){reference(step.actor,'routines',catalog,'NPC routine');}
             if(spec.point){point(step,'Destination');if(step.type==='move'&&catalog?.collisions?.includes(step.y*catalog.width+step.x))fail('The NPC destination is blocked. Choose a walkable tile.');}
             if(spec.text){Dialogue.validate(step.text,'Step dialogue',2000);if(!step.text?.trim()||/\{\{|\}\}/.test(step.text))fail('Enter dialogue without quest-progress counters.');}

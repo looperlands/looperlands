@@ -90,6 +90,15 @@
             const settings=el('fieldset');settings.append(el('legend','Sprite sheet frames'));
             field(settings,'Frame width (pixels)',row.sprite,'frameWidth',1,1024);field(settings,'Frame height (pixels)',row.sprite,'frameHeight',1,1024);
             field(settings,'Columns',row.sprite,'columns',1,256);field(settings,'Frame count',row.sprite,'frames',1,256);field(settings,'Frames per second',row.sprite,'fps',1,60);form.append(settings);
+            if (!row.hazard) {
+                const label = el('label','When approached'), avoid = el('select');
+                for (const [value, name] of [['','Stay put'],['swim','Paddle away from swimmers'],['hop','Hop away'],['scurry','Scurry away']]) {
+                    avoid.append(el('option', name, {value}));
+                }
+                avoid.value = row.sprite.avoid || '';
+                label.append(avoid); form.append(label);
+                avoid.onchange = () => {if (avoid.value) row.sprite.avoid = avoid.value; else delete row.sprite.avoid; touch();};
+            }
         }
         const grid=el('div','',{className:'asset-field-grid'});form.append(grid);
         field(grid,'Tile X',row,'x',0,data.catalog.width-1);field(grid,'Tile Y',row,'y',0,data.catalog.height-1);
@@ -120,7 +129,7 @@
             preview.onchange=()=>{previewAttacking=preview.checked;restart();editor?.refresh();};
         }else if(!data.catalog.mobs.length)form.append(el('p','Place a mob and build the map to use an attack condition.',{className:'field-hint'}));
         const label=el('label',' Hazard — damage players in this region'),check=el('input','',{type:'checkbox',checked:!!row.hazard});label.prepend(check);form.append(label);
-        check.onchange=()=>{row.hazard=check.checked?{warningMs:1500,activeMs:500,cooldownMs:2500,damage:10,tickMs:500,impactMs:0}:null;renderEditor();restart();touch();};
+        check.onchange=()=>{row.hazard=check.checked?{warningMs:1500,activeMs:500,cooldownMs:2500,damage:10,tickMs:500,impactMs:0}:null;if(row.hazard && row.sprite)delete row.sprite.avoid;renderEditor();restart();touch();};
         if(row.hazard){const h=row.hazard;
             const position=el('select','',{id:'fx-position'});position.append(el('option','Whole region',{value:'fixed'}),el('option','Random within region',{value:'random'}));position.value=h.placement || 'fixed';
             position.onchange=()=>{h.placement=position.value;if(h.placement==='random'){h.areaWidth=Math.min(2,row.width);h.areaHeight=Math.min(2,row.height);}else{delete h.areaWidth;delete h.areaHeight;}renderEditor();restart();touch();};

@@ -1,0 +1,931 @@
+PXA 2
+SIZE 48 48
+NAME "Thornbuck"
+PAL #1a1529 #422136 #703035 #9b4229 #d7662b #ffad3f #ffe791 #fff8cc #172744 #15453b #276544 #409643 #a7d448 #941c39 #ed3742 #ff7763
+LAYER figure "Thornbuck" 1 0
+PART fleck 5 5
+SPAN 2 0 5
+SPAN 1 1 565
+SPAN 0 2 56765
+SPAN 1 3 565
+SPAN 2 4 5
+ENDPART
+PART seed 3 3
+SPAN 1 0 0
+SPAN 0 1 070
+SPAN 1 2 0
+ENDPART
+PART dust 2 2
+SPAN 1 0 5
+SPAN 0 1 45
+ENDPART
+PART pelt 17 11
+SPAN 4 0 000000000
+SPAN 2 1 0045334435400
+SPAN 1 2 055455454454450
+SPAN 1 3 034455344554430
+SPAN 0 4 03453443443535430
+SPAN 0 5 04433456765433330
+SPAN 0 6 04344567676544330
+SPAN 0 7 03334457675443330
+SPAN 1 8 023345676543320
+SPAN 2 9 0223445443220
+SPAN 4 10 000000000
+ENDPART
+PART hoof 4 8
+SPAN 0 0 0000
+SPAN 0 1 0430
+SPAN 0 2 0430
+SPAN 0 3 0320
+SPAN 0 4 0320
+SPAN 0 5 0100
+SPAN 0 6 0880
+SPAN 0 7 0000
+ENDPART
+PART twig 10 13
+SPAN 6 0 00
+SPAN 2 1 00
+SPAN 5 1 060
+SPAN 1 2 060
+SPAN 5 2 050
+SPAN 1 3 0500540
+SPAN 1 4 054540
+SPAN 8 4 00
+SPAN 2 5 0450
+SPAN 7 5 060
+SPAN 0 6 00
+SPAN 3 6 0430540
+SPAN 0 7 050043540
+SPAN 1 8 0553340
+SPAN 2 9 00430
+SPAN 3 10 0430
+SPAN 3 11 0320
+SPAN 4 12 00
+ENDPART
+PART ear 8 6
+SPAN 0 0 0000
+SPAN 0 1 0BCB00
+SPAN 0 2 0ACBBA0
+SPAN 1 3 0A9AB90
+SPAN 2 4 099A90
+SPAN 3 5 0000
+ENDPART
+PART face 15 13
+SPAN 4 0 0000000
+SPAN 2 1 00544344500
+SPAN 1 2 0555433345550
+SPAN 1 3 0444544454440
+SPAN 0 4 033774545477330
+SPAN 0 5 034077646770430
+SPAN 0 6 034007656700430
+SPAN 0 7 034466676664430
+SPAN 1 8 0347677767430
+SPAN 2 9 05770007750
+SPAN 3 10 067010760
+SPAN 4 11 0666660
+SPAN 5 12 00000
+ENDPART
+PART profile 14 11
+SPAN 3 0 0000000
+SPAN 1 1 0045544550
+SPAN 0 2 055455435540
+SPAN 0 3 044444555550
+SPAN 0 4 0344434774450
+SPAN 0 5 0333434076550
+SPAN 0 6 03344300747500
+SPAN 1 7 0333456677670
+SPAN 2 8 043566777000
+SPAN 3 9 03346667610
+SPAN 4 10 000000000
+ENDPART
+PART ruff 13 7
+SPAN 2 0 000000000
+SPAN 0 1 00BBACAACBB00
+SPAN 0 2 0CB9BCEEABB90
+SPAN 1 3 0A99DFFDB90
+SPAN 2 4 0BACECA90
+SPAN 3 5 0900090
+SPAN 4 6 0
+SPAN 8 6 0
+ENDPART
+PART tail 6 6
+SPAN 1 0 00
+SPAN 0 1 06700
+SPAN 0 2 076540
+SPAN 0 3 065430
+SPAN 1 4 05430
+SPAN 2 5 000
+ENDPART
+PART blink 3 3
+SPAN 0 0 443
+SPAN 0 1 334
+SPAN 0 2 445
+ENDPART
+ANIM death "death" 10
+FRAME death_0 105 CLEAR KEY
+CEL figure
+USE hoof0 hoof 17 24
+USE hoof1 hoof 27 24
+USE torso pelt 16 18
+USE antler0 twig 13 3
+USE ear0 ear 11 11
+USE antler1 twig 25 3 FX
+USE ear1 ear 29 11 FX
+USE bib ruff 18 19
+USE head face 17 10
+FRAME death_1 105 CLEAR INBETWEEN
+CEL figure
+USE hoof0 hoof 17 28
+USE hoof1 hoof 27 28
+USE torso pelt 16 25
+USE antler0 twig 13 10
+PIVOT antler0 5 11
+ROTATE antler0 -4
+USE ear0 ear 11 18
+PIVOT ear0 4 3
+ROTATE ear0 -4
+USE antler1 twig 25 10 FX
+PIVOT antler1 5 11
+ROTATE antler1 4
+USE ear1 ear 29 18 FX
+PIVOT ear1 4 3
+ROTATE ear1 4
+USE bib ruff 18 26
+USE head face 17 17
+USE spark-0 fleck 26 20
+USE spark-1 seed 22 22
+USE spark-2 fleck 18 20
+USE spark-3 seed 18 16
+USE spark-4 fleck 22 14
+USE spark-5 seed 26 16
+FRAME death_2 105 CLEAR KEY
+CEL figure
+USE spark-0 fleck 31 20
+USE spark-1 seed 22 24
+USE spark-2 fleck 14 21
+USE spark-3 seed 13 14
+USE spark-4 fleck 22 10
+USE spark-5 seed 30 13
+FRAME death_3 105 CLEAR INBETWEEN
+CEL figure
+USE spark-0 dust 35 21
+USE spark-1 dust 23 27
+USE spark-2 dust 9 22
+USE spark-3 dust 9 11
+USE spark-4 dust 21 5
+USE spark-5 dust 35 10
+ANIM atk_right "atk_right" 10
+FRAME atk_right_0 100 CLEAR KEY
+CEL figure
+USE flag tail 11 17
+PIVOT flag 3 3
+ROTATE flag 32
+USE hoof0 hoof 15 24
+USE hoof1 hoof 25 24
+USE torso pelt 14 18
+USE antler0 twig 14 4
+PIVOT antler0 5 11
+ROTATE antler0 -16
+USE ear0 ear 13 11
+PIVOT ear0 4 3
+ROTATE ear0 16
+USE antler1 twig 22 3 FX
+PIVOT antler1 5 11
+ROTATE antler1 -16
+USE ear1 ear 31 11 FX
+PIVOT ear1 4 3
+ROTATE ear1 -16
+USE bib ruff 20 19
+USE head profile 19 10
+FRAME atk_right_1 100 CLEAR INBETWEEN
+CEL figure
+USE flag tail 14 17
+PIVOT flag 3 3
+ROTATE flag -8
+USE hoof0 hoof 18 24
+USE hoof1 hoof 28 24
+USE torso pelt 17 18
+USE antler0 twig 17 3
+PIVOT antler0 5 11
+ROTATE antler0 4
+USE ear0 ear 16 10
+PIVOT ear0 4 3
+ROTATE ear0 -4
+USE antler1 twig 25 2 FX
+PIVOT antler1 5 11
+ROTATE antler1 4
+USE ear1 ear 34 10 FX
+PIVOT ear1 4 3
+ROTATE ear1 4
+USE bib ruff 23 18
+USE head profile 22 9
+FRAME atk_right_2 100 CLEAR KEY
+CEL figure
+USE flag tail 17 17
+PIVOT flag 3 3
+ROTATE flag -72
+USE hoof0 hoof 21 24
+USE hoof1 hoof 31 24
+USE torso pelt 20 18
+USE antler0 twig 20 7
+PIVOT antler0 5 11
+ROTATE antler0 36
+USE ear0 ear 19 14
+PIVOT ear0 4 3
+ROTATE ear0 -36
+USE antler1 twig 28 6 FX
+PIVOT antler1 5 11
+ROTATE antler1 36
+USE ear1 ear 37 14 FX
+PIVOT ear1 4 3
+ROTATE ear1 36
+USE bib ruff 26 22
+USE head profile 25 13
+FRAME atk_right_3 100 CLEAR INBETWEEN
+CEL figure
+USE flag tail 14 17
+PIVOT flag 3 3
+ROTATE flag -26
+USE hoof0 hoof 18 24
+USE hoof1 hoof 28 24
+USE torso pelt 17 18
+USE antler0 twig 17 5
+PIVOT antler0 5 11
+ROTATE antler0 13
+USE ear0 ear 16 12
+PIVOT ear0 4 3
+ROTATE ear0 -13
+USE antler1 twig 25 4 FX
+PIVOT antler1 5 11
+ROTATE antler1 13
+USE ear1 ear 34 12 FX
+PIVOT ear1 4 3
+ROTATE ear1 13
+USE bib ruff 23 20
+USE head profile 22 11
+ANIM walk_right "walk_right" 9
+FRAME walk_right_0 115 CLEAR KEY
+CEL figure
+USE flag tail 13 17
+USE hoof0 hoof 17 24
+USE hoof1 hoof 27 24
+USE torso pelt 16 18
+USE antler0 twig 16 4
+USE ear0 ear 15 11
+USE antler1 twig 24 3 FX
+USE ear1 ear 33 11 FX
+USE bib ruff 22 19
+USE head profile 21 10
+FRAME walk_right_1 115 CLEAR INBETWEEN
+CEL figure
+USE flag tail 13 16
+PIVOT flag 3 3
+ROTATE flag -8
+USE hoof0 hoof 15 22
+PIVOT hoof0 2 1
+ROTATE hoof0 -16
+USE hoof1 hoof 29 24
+PIVOT hoof1 2 1
+ROTATE hoof1 16
+USE torso pelt 16 17
+USE antler0 twig 16 3
+PIVOT antler0 5 11
+ROTATE antler0 4
+USE ear0 ear 15 10
+PIVOT ear0 4 3
+ROTATE ear0 -4
+USE antler1 twig 24 2 FX
+PIVOT antler1 5 11
+ROTATE antler1 4
+USE ear1 ear 33 10 FX
+PIVOT ear1 4 3
+ROTATE ear1 4
+USE bib ruff 22 18
+USE head profile 21 9
+FRAME walk_right_2 115 CLEAR KEY
+CEL figure
+USE flag tail 13 17
+PIVOT flag 3 3
+ROTATE flag -12
+USE hoof0 hoof 17 24
+USE hoof1 hoof 27 24
+USE torso pelt 16 18
+USE antler0 twig 16 4
+PIVOT antler0 5 11
+ROTATE antler0 6
+USE ear0 ear 15 11
+PIVOT ear0 4 3
+ROTATE ear0 -6
+USE antler1 twig 24 3 FX
+PIVOT antler1 5 11
+ROTATE antler1 6
+USE ear1 ear 33 11 FX
+PIVOT ear1 4 3
+ROTATE ear1 6
+USE bib ruff 22 19
+USE head profile 21 10
+FRAME walk_right_3 115 CLEAR INBETWEEN
+CEL figure
+USE flag tail 13 16
+PIVOT flag 3 3
+ROTATE flag -4
+USE hoof0 hoof 19 24
+PIVOT hoof0 2 1
+ROTATE hoof0 16
+USE hoof1 hoof 25 22
+PIVOT hoof1 2 1
+ROTATE hoof1 -16
+USE torso pelt 16 17
+USE antler0 twig 16 3
+PIVOT antler0 5 11
+ROTATE antler0 2
+USE ear0 ear 15 10
+PIVOT ear0 4 3
+ROTATE ear0 -2
+USE antler1 twig 24 2 FX
+PIVOT antler1 5 11
+ROTATE antler1 2
+USE ear1 ear 33 10 FX
+PIVOT ear1 4 3
+ROTATE ear1 2
+USE bib ruff 22 18
+USE head profile 21 9
+ANIM idle_right "idle_right" 5
+FRAME idle_right_0 220 CLEAR KEY
+CEL figure
+USE flag tail 13 17
+USE hoof0 hoof 17 24
+USE hoof1 hoof 27 24
+USE torso pelt 16 18
+USE antler0 twig 16 4
+USE ear0 ear 15 11
+USE antler1 twig 24 3 FX
+USE ear1 ear 33 11 FX
+USE bib ruff 22 19
+USE head profile 21 10
+FRAME idle_right_1 220 CLEAR INBETWEEN
+CEL figure
+USE flag tail 13 16
+PIVOT flag 3 3
+ROTATE flag -8
+USE hoof0 hoof 17 24
+USE hoof1 hoof 27 24
+USE torso pelt 16 17
+USE antler0 twig 16 3
+PIVOT antler0 5 11
+ROTATE antler0 4
+USE ear0 ear 15 10
+PIVOT ear0 4 3
+ROTATE ear0 -4
+USE antler1 twig 24 2 FX
+PIVOT antler1 5 11
+ROTATE antler1 4
+USE ear1 ear 33 10 FX
+PIVOT ear1 4 3
+ROTATE ear1 4
+USE bib ruff 22 18
+USE head profile 21 9
+FRAME idle_right_2 220 CLEAR KEY
+CEL figure
+USE flag tail 13 16
+PIVOT flag 3 3
+ROTATE flag -12
+USE hoof0 hoof 17 24
+USE hoof1 hoof 27 24
+USE torso pelt 16 17
+USE antler0 twig 16 3
+PIVOT antler0 5 11
+ROTATE antler0 6
+USE ear0 ear 15 10
+PIVOT ear0 4 3
+ROTATE ear0 -6
+USE antler1 twig 24 2 FX
+PIVOT antler1 5 11
+ROTATE antler1 6
+USE ear1 ear 33 10 FX
+PIVOT ear1 4 3
+ROTATE ear1 6
+USE bib ruff 22 18
+USE head profile 21 9
+FRAME idle_right_3 220 CLEAR INBETWEEN
+CEL figure
+USE flag tail 13 17
+PIVOT flag 3 3
+ROTATE flag -4
+USE hoof0 hoof 17 24
+USE hoof1 hoof 27 24
+USE torso pelt 16 18
+USE antler0 twig 16 4
+PIVOT antler0 5 11
+ROTATE antler0 2
+USE ear0 ear 15 11
+PIVOT ear0 4 3
+ROTATE ear0 -2
+USE antler1 twig 24 3 FX
+PIVOT antler1 5 11
+ROTATE antler1 2
+USE ear1 ear 33 11 FX
+PIVOT ear1 4 3
+ROTATE ear1 2
+USE bib ruff 22 19
+USE head profile 21 10
+USE lid0 blink 27 14
+ANIM atk_up "atk_up" 10
+FRAME atk_up_0 100 CLEAR KEY
+CEL figure
+USE hoof0 hoof 17 29
+USE hoof1 hoof 27 29
+USE torso pelt 16 23
+USE flag tail 21 27
+PIVOT flag 3 3
+ROTATE flag 16
+USE antler0 twig 13 8
+PIVOT antler0 5 11
+ROTATE antler0 16
+USE ear0 ear 11 16
+PIVOT ear0 4 3
+ROTATE ear0 16
+USE antler1 twig 25 8 FX
+PIVOT antler1 5 11
+ROTATE antler1 -16
+USE ear1 ear 29 16 FX
+PIVOT ear1 4 3
+ROTATE ear1 -16
+USE head pelt 16 16
+USE bib ruff 18 23
+FRAME atk_up_1 100 CLEAR INBETWEEN
+CEL figure
+USE hoof0 hoof 17 26
+USE hoof1 hoof 27 26
+USE torso pelt 16 20
+USE flag tail 21 24
+PIVOT flag 3 3
+ROTATE flag -4
+USE antler0 twig 13 4
+PIVOT antler0 5 11
+ROTATE antler0 -4
+USE ear0 ear 11 12
+PIVOT ear0 4 3
+ROTATE ear0 -4
+USE antler1 twig 25 4 FX
+PIVOT antler1 5 11
+ROTATE antler1 4
+USE ear1 ear 29 12 FX
+PIVOT ear1 4 3
+ROTATE ear1 4
+USE head pelt 16 12
+USE bib ruff 18 19
+FRAME atk_up_2 100 CLEAR KEY
+CEL figure
+USE hoof0 hoof 17 23
+USE hoof1 hoof 27 23
+USE torso pelt 16 17
+USE flag tail 21 21
+PIVOT flag 3 3
+ROTATE flag -36
+USE antler0 twig 13 5
+PIVOT antler0 5 11
+ROTATE antler0 -36
+USE ear0 ear 11 13
+PIVOT ear0 4 3
+ROTATE ear0 -36
+USE antler1 twig 25 5 FX
+PIVOT antler1 5 11
+ROTATE antler1 36
+USE ear1 ear 29 13 FX
+PIVOT ear1 4 3
+ROTATE ear1 36
+USE head pelt 16 13
+USE bib ruff 18 20
+FRAME atk_up_3 100 CLEAR INBETWEEN
+CEL figure
+USE hoof0 hoof 17 26
+USE hoof1 hoof 27 26
+USE torso pelt 16 20
+USE flag tail 21 24
+PIVOT flag 3 3
+ROTATE flag -13
+USE antler0 twig 13 6
+PIVOT antler0 5 11
+ROTATE antler0 -13
+USE ear0 ear 11 14
+PIVOT ear0 4 3
+ROTATE ear0 -13
+USE antler1 twig 25 6 FX
+PIVOT antler1 5 11
+ROTATE antler1 13
+USE ear1 ear 29 14 FX
+PIVOT ear1 4 3
+ROTATE ear1 13
+USE head pelt 16 14
+USE bib ruff 18 21
+ANIM walk_up "walk_up" 9
+FRAME walk_up_0 115 CLEAR KEY
+CEL figure
+USE hoof0 hoof 17 24
+USE hoof1 hoof 27 24
+USE torso pelt 16 18
+USE flag tail 21 22
+USE antler0 twig 13 3
+USE ear0 ear 11 11
+USE antler1 twig 25 3 FX
+USE ear1 ear 29 11 FX
+USE head pelt 16 11
+USE bib ruff 18 18
+FRAME walk_up_1 115 CLEAR INBETWEEN
+CEL figure
+USE hoof0 hoof 18 22
+PIVOT hoof0 2 1
+ROTATE hoof0 -16
+USE hoof1 hoof 28 24
+PIVOT hoof1 2 1
+ROTATE hoof1 16
+USE torso pelt 17 17
+USE flag tail 22 21
+PIVOT flag 3 3
+ROTATE flag -4
+USE antler0 twig 14 2
+PIVOT antler0 5 11
+ROTATE antler0 -4
+USE ear0 ear 12 10
+PIVOT ear0 4 3
+ROTATE ear0 -4
+USE antler1 twig 26 2 FX
+PIVOT antler1 5 11
+ROTATE antler1 4
+USE ear1 ear 30 10 FX
+PIVOT ear1 4 3
+ROTATE ear1 4
+USE head pelt 17 10
+USE bib ruff 19 17
+FRAME walk_up_2 115 CLEAR KEY
+CEL figure
+USE hoof0 hoof 17 24
+USE hoof1 hoof 27 24
+USE torso pelt 16 18
+USE flag tail 21 22
+PIVOT flag 3 3
+ROTATE flag -6
+USE antler0 twig 13 3
+PIVOT antler0 5 11
+ROTATE antler0 -6
+USE ear0 ear 11 11
+PIVOT ear0 4 3
+ROTATE ear0 -6
+USE antler1 twig 25 3 FX
+PIVOT antler1 5 11
+ROTATE antler1 6
+USE ear1 ear 29 11 FX
+PIVOT ear1 4 3
+ROTATE ear1 6
+USE head pelt 16 11
+USE bib ruff 18 18
+FRAME walk_up_3 115 CLEAR INBETWEEN
+CEL figure
+USE hoof0 hoof 16 24
+PIVOT hoof0 2 1
+ROTATE hoof0 16
+USE hoof1 hoof 26 22
+PIVOT hoof1 2 1
+ROTATE hoof1 -16
+USE torso pelt 15 17
+USE flag tail 20 21
+PIVOT flag 3 3
+ROTATE flag -2
+USE antler0 twig 12 2
+PIVOT antler0 5 11
+ROTATE antler0 -2
+USE ear0 ear 10 10
+PIVOT ear0 4 3
+ROTATE ear0 -2
+USE antler1 twig 24 2 FX
+PIVOT antler1 5 11
+ROTATE antler1 2
+USE ear1 ear 28 10 FX
+PIVOT ear1 4 3
+ROTATE ear1 2
+USE head pelt 15 10
+USE bib ruff 17 17
+ANIM idle_up "idle_up" 5
+FRAME idle_up_0 220 CLEAR KEY
+CEL figure
+USE hoof0 hoof 17 24
+USE hoof1 hoof 27 24
+USE torso pelt 16 18
+USE flag tail 21 22
+USE antler0 twig 13 3
+USE ear0 ear 11 11
+USE antler1 twig 25 3 FX
+USE ear1 ear 29 11 FX
+USE head pelt 16 11
+USE bib ruff 18 18
+FRAME idle_up_1 220 CLEAR INBETWEEN
+CEL figure
+USE hoof0 hoof 17 24
+USE hoof1 hoof 27 24
+USE torso pelt 16 17
+USE flag tail 21 21
+PIVOT flag 3 3
+ROTATE flag -4
+USE antler0 twig 13 2
+PIVOT antler0 5 11
+ROTATE antler0 -4
+USE ear0 ear 11 10
+PIVOT ear0 4 3
+ROTATE ear0 -4
+USE antler1 twig 25 2 FX
+PIVOT antler1 5 11
+ROTATE antler1 4
+USE ear1 ear 29 10 FX
+PIVOT ear1 4 3
+ROTATE ear1 4
+USE head pelt 16 10
+USE bib ruff 18 17
+FRAME idle_up_2 220 CLEAR KEY
+CEL figure
+USE hoof0 hoof 17 24
+USE hoof1 hoof 27 24
+USE torso pelt 16 17
+USE flag tail 21 21
+PIVOT flag 3 3
+ROTATE flag -6
+USE antler0 twig 13 2
+PIVOT antler0 5 11
+ROTATE antler0 -6
+USE ear0 ear 11 10
+PIVOT ear0 4 3
+ROTATE ear0 -6
+USE antler1 twig 25 2 FX
+PIVOT antler1 5 11
+ROTATE antler1 6
+USE ear1 ear 29 10 FX
+PIVOT ear1 4 3
+ROTATE ear1 6
+USE head pelt 16 10
+USE bib ruff 18 17
+FRAME idle_up_3 220 CLEAR INBETWEEN
+CEL figure
+USE hoof0 hoof 17 24
+USE hoof1 hoof 27 24
+USE torso pelt 16 18
+USE flag tail 21 22
+PIVOT flag 3 3
+ROTATE flag -2
+USE antler0 twig 13 3
+PIVOT antler0 5 11
+ROTATE antler0 -2
+USE ear0 ear 11 11
+PIVOT ear0 4 3
+ROTATE ear0 -2
+USE antler1 twig 25 3 FX
+PIVOT antler1 5 11
+ROTATE antler1 2
+USE ear1 ear 29 11 FX
+PIVOT ear1 4 3
+ROTATE ear1 2
+USE head pelt 16 11
+USE bib ruff 18 18
+ANIM atk_down "atk_down" 10
+FRAME atk_down_0 100 CLEAR KEY
+CEL figure
+USE hoof0 hoof 17 22
+USE hoof1 hoof 27 22
+USE torso pelt 16 16
+USE antler0 twig 13 1
+PIVOT antler0 5 11
+ROTATE antler0 16
+USE ear0 ear 11 9
+PIVOT ear0 4 3
+ROTATE ear0 16
+USE antler1 twig 25 1 FX
+PIVOT antler1 5 11
+ROTATE antler1 -16
+USE ear1 ear 29 9 FX
+PIVOT ear1 4 3
+ROTATE ear1 -16
+USE bib ruff 18 17
+USE head face 17 8
+FRAME atk_down_1 100 CLEAR INBETWEEN
+CEL figure
+USE hoof0 hoof 17 25
+USE hoof1 hoof 27 25
+USE torso pelt 16 19
+USE antler0 twig 13 3
+PIVOT antler0 5 11
+ROTATE antler0 -4
+USE ear0 ear 11 11
+PIVOT ear0 4 3
+ROTATE ear0 -4
+USE antler1 twig 25 3 FX
+PIVOT antler1 5 11
+ROTATE antler1 4
+USE ear1 ear 29 11 FX
+PIVOT ear1 4 3
+ROTATE ear1 4
+USE bib ruff 18 19
+USE head face 17 10
+FRAME atk_down_2 100 CLEAR KEY
+CEL figure
+USE hoof0 hoof 17 28
+USE hoof1 hoof 27 28
+USE torso pelt 16 22
+USE antler0 twig 13 10
+PIVOT antler0 5 11
+ROTATE antler0 -36
+USE ear0 ear 11 18
+PIVOT ear0 4 3
+ROTATE ear0 -36
+USE antler1 twig 25 10 FX
+PIVOT antler1 5 11
+ROTATE antler1 36
+USE ear1 ear 29 18 FX
+PIVOT ear1 4 3
+ROTATE ear1 36
+USE bib ruff 18 26
+USE head face 17 17
+FRAME atk_down_3 100 CLEAR INBETWEEN
+CEL figure
+USE hoof0 hoof 17 25
+USE hoof1 hoof 27 25
+USE torso pelt 16 19
+USE antler0 twig 13 5
+PIVOT antler0 5 11
+ROTATE antler0 -13
+USE ear0 ear 11 13
+PIVOT ear0 4 3
+ROTATE ear0 -13
+USE antler1 twig 25 5 FX
+PIVOT antler1 5 11
+ROTATE antler1 13
+USE ear1 ear 29 13 FX
+PIVOT ear1 4 3
+ROTATE ear1 13
+USE bib ruff 18 21
+USE head face 17 12
+ANIM walk_down "walk_down" 9
+FRAME walk_down_0 115 CLEAR KEY
+CEL figure
+USE hoof0 hoof 17 24
+USE hoof1 hoof 27 24
+USE torso pelt 16 18
+USE antler0 twig 13 3
+USE ear0 ear 11 11
+USE antler1 twig 25 3 FX
+USE ear1 ear 29 11 FX
+USE bib ruff 18 19
+USE head face 17 10
+FRAME walk_down_1 115 CLEAR INBETWEEN
+CEL figure
+USE hoof0 hoof 18 22
+PIVOT hoof0 2 1
+ROTATE hoof0 -16
+USE hoof1 hoof 28 24
+PIVOT hoof1 2 1
+ROTATE hoof1 16
+USE torso pelt 17 17
+USE antler0 twig 14 2
+PIVOT antler0 5 11
+ROTATE antler0 -4
+USE ear0 ear 12 10
+PIVOT ear0 4 3
+ROTATE ear0 -4
+USE antler1 twig 26 2 FX
+PIVOT antler1 5 11
+ROTATE antler1 4
+USE ear1 ear 30 10 FX
+PIVOT ear1 4 3
+ROTATE ear1 4
+USE bib ruff 19 18
+USE head face 18 9
+FRAME walk_down_2 115 CLEAR KEY
+CEL figure
+USE hoof0 hoof 17 24
+USE hoof1 hoof 27 24
+USE torso pelt 16 18
+USE antler0 twig 13 3
+PIVOT antler0 5 11
+ROTATE antler0 -6
+USE ear0 ear 11 11
+PIVOT ear0 4 3
+ROTATE ear0 -6
+USE antler1 twig 25 3 FX
+PIVOT antler1 5 11
+ROTATE antler1 6
+USE ear1 ear 29 11 FX
+PIVOT ear1 4 3
+ROTATE ear1 6
+USE bib ruff 18 19
+USE head face 17 10
+FRAME walk_down_3 115 CLEAR INBETWEEN
+CEL figure
+USE hoof0 hoof 16 24
+PIVOT hoof0 2 1
+ROTATE hoof0 16
+USE hoof1 hoof 26 22
+PIVOT hoof1 2 1
+ROTATE hoof1 -16
+USE torso pelt 15 17
+USE antler0 twig 12 2
+PIVOT antler0 5 11
+ROTATE antler0 -2
+USE ear0 ear 10 10
+PIVOT ear0 4 3
+ROTATE ear0 -2
+USE antler1 twig 24 2 FX
+PIVOT antler1 5 11
+ROTATE antler1 2
+USE ear1 ear 28 10 FX
+PIVOT ear1 4 3
+ROTATE ear1 2
+USE bib ruff 17 18
+USE head face 16 9
+ANIM idle_down "idle_down" 5
+FRAME idle_down_0 220 CLEAR KEY
+CEL figure
+USE hoof0 hoof 17 24
+USE hoof1 hoof 27 24
+USE torso pelt 16 18
+USE antler0 twig 13 3
+USE ear0 ear 11 11
+USE antler1 twig 25 3 FX
+USE ear1 ear 29 11 FX
+USE bib ruff 18 19
+USE head face 17 10
+FRAME idle_down_1 220 CLEAR INBETWEEN
+CEL figure
+USE hoof0 hoof 17 24
+USE hoof1 hoof 27 24
+USE torso pelt 16 17
+USE antler0 twig 13 2
+PIVOT antler0 5 11
+ROTATE antler0 -4
+USE ear0 ear 11 10
+PIVOT ear0 4 3
+ROTATE ear0 -4
+USE antler1 twig 25 2 FX
+PIVOT antler1 5 11
+ROTATE antler1 4
+USE ear1 ear 29 10 FX
+PIVOT ear1 4 3
+ROTATE ear1 4
+USE bib ruff 18 18
+USE head face 17 9
+FRAME idle_down_2 220 CLEAR KEY
+CEL figure
+USE hoof0 hoof 17 24
+USE hoof1 hoof 27 24
+USE torso pelt 16 17
+USE antler0 twig 13 2
+PIVOT antler0 5 11
+ROTATE antler0 -6
+USE ear0 ear 11 10
+PIVOT ear0 4 3
+ROTATE ear0 -6
+USE antler1 twig 25 2 FX
+PIVOT antler1 5 11
+ROTATE antler1 6
+USE ear1 ear 29 10 FX
+PIVOT ear1 4 3
+ROTATE ear1 6
+USE bib ruff 18 18
+USE head face 17 9
+FRAME idle_down_3 220 CLEAR INBETWEEN
+CEL figure
+USE hoof0 hoof 17 24
+USE hoof1 hoof 27 24
+USE torso pelt 16 18
+USE antler0 twig 13 3
+PIVOT antler0 5 11
+ROTATE antler0 -2
+USE ear0 ear 11 11
+PIVOT ear0 4 3
+ROTATE ear0 -2
+USE antler1 twig 25 3 FX
+PIVOT antler1 5 11
+ROTATE antler1 2
+USE ear1 ear 29 11 FX
+PIVOT ear1 4 3
+ROTATE ear1 2
+USE bib ruff 18 19
+USE head face 17 10
+USE lid0 blink 20 14
+USE lid1 blink 26 14
+BONE hoof0 figure hoof0 PARENT torso
+BONE hoof1 figure hoof1 PARENT torso
+BONE torso figure torso PARENT -
+BONE antler0 figure antler0 PARENT head
+BONE ear0 figure ear0 PARENT head
+BONE antler1 figure antler1 PARENT head
+BONE ear1 figure ear1 PARENT head
+BONE bib figure bib PARENT torso
+BONE head figure head PARENT torso
+BONE spark-0 figure spark-0 PARENT torso
+BONE spark-1 figure spark-1 PARENT torso
+BONE spark-2 figure spark-2 PARENT torso
+BONE spark-3 figure spark-3 PARENT torso
+BONE spark-4 figure spark-4 PARENT torso
+BONE spark-5 figure spark-5 PARENT torso
+BONE flag figure flag PARENT torso
+BONE lid0 figure lid0 PARENT torso
+BONE lid1 figure lid1 PARENT torso
+END
