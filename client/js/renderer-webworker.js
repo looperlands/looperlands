@@ -34,6 +34,7 @@ let lightEmittingTiles = {};
 let lights = [], frameGlowSources = [];
 let obstacles = [];
 let bodyMap, heightShadows, proxyAtlasRequest, bakedShadowMask;
+let forestSunrays;
 let outdoorShadowAreas = [];
 let framePointShadows, actorPointShadows;
 let emissiveGlowPass, frameEmissionForeground, frameLightTime;
@@ -559,6 +560,7 @@ function drawWorldEffects(ctx, frame, includeUi) {
     rendererExtensions?.draw('foreground', ctx, extensions, foregroundView);
     drawWorldAmbience(ctx, ambience, view, width, height, clock, scene);
     if (frameWeather) drawSceneWeather(ctx, frameWeatherScene, view, clock, animationClock, frameWeather);
+    else if (forestSunrays) forestSunrays.clear();
 }
 
 function resizeWorkerLayers(scale) {
@@ -2275,6 +2277,17 @@ function sampleSceneWeather(scene, view, time, options, config = sceneForecast(s
 
 function drawSceneWeather(context, scene, view, time, animationClock, state = sampleSceneWeather(scene, view, time)) {
     if (!state) return;
-    self.SceneWeather.draw(context, state, {...view,
+    const pointFrame = activeCompositor ? heightShadows?.pointFrame : null;
+    let drawForestSunrays;
+    if (state.sunrays > .001 && view?.mapId === 'main' && String(scene.id) === '628' && pointFrame) {
+        if (!self.ForestSunrays) importScripts('forest-sunrays-worker.js');
+        if (self.ForestSunrays.enabled(view, scene, pointFrame)) {
+            forestSunrays ||= new self.ForestSunrays.Pass();
+            drawForestSunrays = (ctx, weatherView, time, intensity, hash) =>
+                forestSunrays.draw(ctx, weatherView, pointFrame, time, intensity, hash);
+        }
+    }
+    if (!drawForestSunrays && forestSunrays) forestSunrays.clear();
+    self.SceneWeather.draw(context, state, {...view, drawForestSunrays,
         bounds: {x: scene.x * 16, y: scene.y * 16, w: scene.width * 16, h: scene.height * 16}}, animationClock);
 }
