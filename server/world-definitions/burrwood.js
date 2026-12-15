@@ -3,6 +3,7 @@
 const grassTileIds = [0, 3, 7, 10, 112, 115];
 
 function register(target) {
+    target.register('burrwood', {id: 'burrwood-post', createScene: require('./burrwood-post')});
     target.register('burrwood', {id: 'pier-fishing', missingRodHint: 'Ask Bobbin in the straw hat at Stump Square pier for a free Willow Rod.'});
     target.register('burrwood', {id: 'burrwood-residents', npcBehavior: require('../npc-behaviors/burrwood.json'),
         dialogues: require('../js/dialogue/burrwood').dialogues});
