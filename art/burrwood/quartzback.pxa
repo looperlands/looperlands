@@ -38,7 +38,7 @@ SPAN 2 14 0134556666666554310
 SPAN 4 15 012344454443210
 SPAN 6 16 00000000000
 ENDPART
-PART bell 14 16
+PART geode 14 16
 SPAN 7 0 0
 SPAN 6 1 070
 SPAN 5 2 07660
@@ -139,9 +139,9 @@ PIVOT legRa 3 3
 ROTATE legRa 28
 USE tip tail 21 9
 USE torso shell 13 12
-USE bell bell 17 4
-PIVOT bell 7 12
-ROTATE bell -8
+USE geode geode 17 4
+PIVOT geode 7 12
+ROTATE geode -8
 USE head head 18 21
 USE lidL closed 18 26
 USE lidR closed 26 26
@@ -161,7 +161,7 @@ PIVOT legRa 3 3
 ROTATE legRa 28
 USE tip tail 21 12
 USE torso shell 13 15
-USE bell bell 17 7
+USE geode geode 17 7
 USE head head 18 24
 USE lidL closed 18 29
 USE lidR closed 26 29
@@ -198,9 +198,9 @@ USE tip tail 7 21
 PIVOT tip 3 3
 ROTATE tip -70
 USE torso shell 11 13
-USE bell bell 13 5
-PIVOT bell 7 12
-ROTATE bell -8
+USE geode geode 13 5
+PIVOT geode 7 12
+ROTATE geode -8
 USE head snout 24 18
 FRAME atk_right_1 100 CLEAR INBETWEEN
 CEL figure
@@ -212,7 +212,7 @@ USE tip tail 10 20
 PIVOT tip 3 3
 ROTATE tip -70
 USE torso shell 14 12
-USE bell bell 16 4
+USE geode geode 16 4
 USE head snout 29 17
 FRAME atk_right_2 100 CLEAR KEY
 CEL figure
@@ -224,9 +224,9 @@ USE tip tail 13 18
 PIVOT tip 3 3
 ROTATE tip -70
 USE torso shell 17 10
-USE bell bell 19 2
-PIVOT bell 7 12
-ROTATE bell 8
+USE geode geode 19 2
+PIVOT geode 7 12
+ROTATE geode 8
 USE head snout 34 15
 USE mouth jaw 36 22
 FRAME atk_right_3 100 CLEAR INBETWEEN
@@ -239,7 +239,7 @@ USE tip tail 10 19
 PIVOT tip 3 3
 ROTATE tip -70
 USE torso shell 14 11
-USE bell bell 16 3
+USE geode geode 16 3
 USE head snout 30 16
 ANIM walk_right "walk_right" 9
 FRAME walk_right_0 115 CLEAR KEY
@@ -252,9 +252,9 @@ USE tip tail 9 19
 PIVOT tip 3 3
 ROTATE tip -70
 USE torso shell 13 11
-USE bell bell 15 3
-PIVOT bell 7 12
-ROTATE bell -8
+USE geode geode 15 3
+PIVOT geode 7 12
+ROTATE geode -8
 USE head snout 28 16
 FRAME walk_right_1 115 CLEAR INBETWEEN
 CEL figure
@@ -274,7 +274,7 @@ USE tip tail 9 20
 PIVOT tip 3 3
 ROTATE tip -70
 USE torso shell 13 12
-USE bell bell 15 4
+USE geode geode 15 4
 USE head snout 28 17
 FRAME walk_right_2 115 CLEAR KEY
 CEL figure
@@ -286,9 +286,9 @@ USE tip tail 9 19
 PIVOT tip 3 3
 ROTATE tip -70
 USE torso shell 13 11
-USE bell bell 15 3
-PIVOT bell 7 12
-ROTATE bell 8
+USE geode geode 15 3
+PIVOT geode 7 12
+ROTATE geode 8
 USE head snout 28 16
 FRAME walk_right_3 115 CLEAR INBETWEEN
 CEL figure
@@ -308,7 +308,7 @@ USE tip tail 9 20
 PIVOT tip 3 3
 ROTATE tip -70
 USE torso shell 13 12
-USE bell bell 15 4
+USE geode geode 15 4
 USE head snout 28 17
 ANIM idle_right "idle_right" 5
 FRAME idle_right_0 220 CLEAR KEY
@@ -321,9 +321,9 @@ USE tip tail 9 20
 PIVOT tip 3 3
 ROTATE tip -70
 USE torso shell 13 12
-USE bell bell 15 4
-PIVOT bell 7 12
-ROTATE bell -8
+USE geode geode 15 4
+PIVOT geode 7 12
+ROTATE geode -8
 USE head snout 28 17
 FRAME idle_right_1 220 CLEAR INBETWEEN
 CEL figure
@@ -335,7 +335,7 @@ USE tip tail 9 19
 PIVOT tip 3 3
 ROTATE tip -70
 USE torso shell 13 11
-USE bell bell 15 3
+USE geode geode 15 3
 USE head snout 28 16
 FRAME idle_right_2 220 CLEAR KEY
 CEL figure
@@ -347,9 +347,9 @@ USE tip tail 9 19
 PIVOT tip 3 3
 ROTATE tip -70
 USE torso shell 13 11
-USE bell bell 15 3
-PIVOT bell 7 12
-ROTATE bell 8
+USE geode geode 15 3
+PIVOT geode 7 12
+ROTATE geode 8
 USE head snout 28 16
 FRAME idle_right_3 220 CLEAR INBETWEEN
 CEL figure
@@ -361,7 +361,7 @@ USE tip tail 9 20
 PIVOT tip 3 3
 ROTATE tip -70
 USE torso shell 13 12
-USE bell bell 15 4
+USE geode geode 15 4
 USE head snout 28 17
 ANIM atk_up "atk_up" 10
 FRAME atk_up_0 100 CLEAR KEY
@@ -375,9 +375,9 @@ PIVOT tip 3 3
 ROTATE tip 180
 USE head head 18 16
 USE torso shell 13 18
-USE bell bell 17 10
-PIVOT bell 7 12
-ROTATE bell -8
+USE geode geode 17 10
+PIVOT geode 7 12
+ROTATE geode -8
 FRAME atk_up_1 100 CLEAR INBETWEEN
 CEL figure
 USE legLb leg 13 14
@@ -389,7 +389,7 @@ PIVOT tip 3 3
 ROTATE tip 180
 USE head head 18 10
 USE torso shell 13 14
-USE bell bell 17 6
+USE geode geode 17 6
 FRAME atk_up_2 100 CLEAR KEY
 CEL figure
 USE legLb leg 13 11
@@ -401,9 +401,9 @@ PIVOT tip 3 3
 ROTATE tip 180
 USE head head 18 3
 USE torso shell 13 9
-USE bell bell 17 1
-PIVOT bell 7 12
-ROTATE bell 8
+USE geode geode 17 1
+PIVOT geode 7 12
+ROTATE geode 8
 FRAME atk_up_3 100 CLEAR INBETWEEN
 CEL figure
 USE legLb leg 13 14
@@ -415,7 +415,7 @@ PIVOT tip 3 3
 ROTATE tip 180
 USE head head 18 8
 USE torso shell 13 13
-USE bell bell 17 5
+USE geode geode 17 5
 ANIM walk_up "walk_up" 9
 FRAME walk_up_0 115 CLEAR KEY
 CEL figure
@@ -428,9 +428,9 @@ PIVOT tip 3 3
 ROTATE tip 180
 USE head head 18 7
 USE torso shell 13 11
-USE bell bell 17 3
-PIVOT bell 7 12
-ROTATE bell -8
+USE geode geode 17 3
+PIVOT geode 7 12
+ROTATE geode -8
 FRAME walk_up_1 115 CLEAR INBETWEEN
 CEL figure
 USE legLb leg 14 14
@@ -450,7 +450,7 @@ PIVOT tip 3 3
 ROTATE tip 180
 USE head head 19 8
 USE torso shell 14 12
-USE bell bell 18 4
+USE geode geode 18 4
 FRAME walk_up_2 115 CLEAR KEY
 CEL figure
 USE legLb leg 13 12
@@ -462,9 +462,9 @@ PIVOT tip 3 3
 ROTATE tip 180
 USE head head 18 7
 USE torso shell 13 11
-USE bell bell 17 3
-PIVOT bell 7 12
-ROTATE bell 8
+USE geode geode 17 3
+PIVOT geode 7 12
+ROTATE geode 8
 FRAME walk_up_3 115 CLEAR INBETWEEN
 CEL figure
 USE legLb leg 12 10
@@ -484,7 +484,7 @@ PIVOT tip 3 3
 ROTATE tip 180
 USE head head 17 8
 USE torso shell 12 12
-USE bell bell 16 4
+USE geode geode 16 4
 ANIM idle_up "idle_up" 5
 FRAME idle_up_0 220 CLEAR KEY
 CEL figure
@@ -497,9 +497,9 @@ PIVOT tip 3 3
 ROTATE tip 180
 USE head head 18 8
 USE torso shell 13 12
-USE bell bell 17 4
-PIVOT bell 7 12
-ROTATE bell -8
+USE geode geode 17 4
+PIVOT geode 7 12
+ROTATE geode -8
 FRAME idle_up_1 220 CLEAR INBETWEEN
 CEL figure
 USE legLb leg 13 12
@@ -511,7 +511,7 @@ PIVOT tip 3 3
 ROTATE tip 180
 USE head head 18 7
 USE torso shell 13 11
-USE bell bell 17 3
+USE geode geode 17 3
 FRAME idle_up_2 220 CLEAR KEY
 CEL figure
 USE legLb leg 13 12
@@ -523,9 +523,9 @@ PIVOT tip 3 3
 ROTATE tip 180
 USE head head 18 7
 USE torso shell 13 11
-USE bell bell 17 3
-PIVOT bell 7 12
-ROTATE bell 8
+USE geode geode 17 3
+PIVOT geode 7 12
+ROTATE geode 8
 FRAME idle_up_3 220 CLEAR INBETWEEN
 CEL figure
 USE legLb leg 13 12
@@ -537,7 +537,7 @@ PIVOT tip 3 3
 ROTATE tip 180
 USE head head 18 8
 USE torso shell 13 12
-USE bell bell 17 4
+USE geode geode 17 4
 ANIM atk_down "atk_down" 10
 FRAME atk_down_0 100 CLEAR KEY
 CEL figure
@@ -547,9 +547,9 @@ USE legRb leg 29 10 FX
 USE legRa leg 29 20 FX
 USE tip tail 21 8
 USE torso shell 13 11
-USE bell bell 17 3
-PIVOT bell 7 12
-ROTATE bell -8
+USE geode geode 17 3
+PIVOT geode 7 12
+ROTATE geode -8
 USE head head 18 18
 FRAME atk_down_1 100 CLEAR INBETWEEN
 CEL figure
@@ -559,7 +559,7 @@ USE legRb leg 29 13 FX
 USE legRa leg 29 23 FX
 USE tip tail 21 10
 USE torso shell 13 13
-USE bell bell 17 5
+USE geode geode 17 5
 USE head head 18 22
 FRAME atk_down_2 100 CLEAR KEY
 CEL figure
@@ -569,9 +569,9 @@ USE legRb leg 29 16 FX
 USE legRa leg 29 26 FX
 USE tip tail 21 11
 USE torso shell 13 14
-USE bell bell 17 6
-PIVOT bell 7 12
-ROTATE bell 8
+USE geode geode 17 6
+PIVOT geode 7 12
+ROTATE geode 8
 USE head head 18 25
 USE mouth jaw 19 32
 FRAME atk_down_3 100 CLEAR INBETWEEN
@@ -582,7 +582,7 @@ USE legRb leg 29 13 FX
 USE legRa leg 29 23 FX
 USE tip tail 21 9
 USE torso shell 13 12
-USE bell bell 17 4
+USE geode geode 17 4
 USE head head 18 22
 ANIM walk_down "walk_down" 9
 FRAME walk_down_0 115 CLEAR KEY
@@ -593,9 +593,9 @@ USE legRb leg 29 12 FX
 USE legRa leg 29 22 FX
 USE tip tail 21 8
 USE torso shell 13 11
-USE bell bell 17 3
-PIVOT bell 7 12
-ROTATE bell -8
+USE geode geode 17 3
+PIVOT geode 7 12
+ROTATE geode -8
 USE head head 18 20
 FRAME walk_down_1 115 CLEAR INBETWEEN
 CEL figure
@@ -613,7 +613,7 @@ PIVOT legRa 3 3
 ROTATE legRa 24
 USE tip tail 22 9
 USE torso shell 14 12
-USE bell bell 18 4
+USE geode geode 18 4
 USE head head 19 21
 FRAME walk_down_2 115 CLEAR KEY
 CEL figure
@@ -623,9 +623,9 @@ USE legRb leg 29 12 FX
 USE legRa leg 29 22 FX
 USE tip tail 21 8
 USE torso shell 13 11
-USE bell bell 17 3
-PIVOT bell 7 12
-ROTATE bell 8
+USE geode geode 17 3
+PIVOT geode 7 12
+ROTATE geode 8
 USE head head 18 20
 FRAME walk_down_3 115 CLEAR INBETWEEN
 CEL figure
@@ -643,7 +643,7 @@ PIVOT legRa 3 3
 ROTATE legRa -24
 USE tip tail 20 9
 USE torso shell 12 12
-USE bell bell 16 4
+USE geode geode 16 4
 USE head head 17 21
 ANIM idle_down "idle_down" 5
 FRAME idle_down_0 220 CLEAR KEY
@@ -654,9 +654,9 @@ USE legRb leg 29 12 FX
 USE legRa leg 29 22 FX
 USE tip tail 21 9
 USE torso shell 13 12
-USE bell bell 17 4
-PIVOT bell 7 12
-ROTATE bell -8
+USE geode geode 17 4
+PIVOT geode 7 12
+ROTATE geode -8
 USE head head 18 21
 FRAME idle_down_1 220 CLEAR INBETWEEN
 CEL figure
@@ -666,7 +666,7 @@ USE legRb leg 29 12 FX
 USE legRa leg 29 22 FX
 USE tip tail 21 8
 USE torso shell 13 11
-USE bell bell 17 3
+USE geode geode 17 3
 USE head head 18 20
 FRAME idle_down_2 220 CLEAR KEY
 CEL figure
@@ -676,9 +676,9 @@ USE legRb leg 29 12 FX
 USE legRa leg 29 22 FX
 USE tip tail 21 8
 USE torso shell 13 11
-USE bell bell 17 3
-PIVOT bell 7 12
-ROTATE bell 8
+USE geode geode 17 3
+PIVOT geode 7 12
+ROTATE geode 8
 USE head head 18 20
 FRAME idle_down_3 220 CLEAR INBETWEEN
 CEL figure
@@ -688,7 +688,7 @@ USE legRb leg 29 12 FX
 USE legRa leg 29 22 FX
 USE tip tail 21 9
 USE torso shell 13 12
-USE bell bell 17 4
+USE geode geode 17 4
 USE head head 18 21
 BONE legLb figure legLb PARENT torso
 BONE legLa figure legLa PARENT torso
@@ -696,7 +696,7 @@ BONE legRb figure legRb PARENT torso
 BONE legRa figure legRa PARENT torso
 BONE tip figure tip PARENT torso
 BONE torso figure torso PARENT -
-BONE bell figure bell PARENT torso
+BONE geode figure geode PARENT torso
 BONE head figure head PARENT torso
 BONE lidL figure lidL PARENT head
 BONE lidR figure lidR PARENT head

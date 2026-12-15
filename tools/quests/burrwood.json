@@ -280,7 +280,7 @@
       "level": 6,
       "startText": "“The lift stalls at midnight. Every time I check, there’s a beetle sitting on the brake eating the felt.” Loam sighs. “Clear two Sump Beetles down south and take a bottle of their Fizzcap cordial to Pea. She’s been pulling that lever by hand.”",
       "inProgressText": "“The beetles are south of the brass wheel. Once Pea has seen the cordial, bring a bottle back to me. If you drank yours, another beetle will have one.”",
-      "endText": "Loam signs the order and sends the bottle down a pipe. A burp comes back, followed by a clank. “The lift works! Our flood bell is still quiet, though. Talk to me again if you’re up for a hunt.”",
+      "endText": "Loam signs the order and sends the bottle down a pipe. A burp comes back, followed by a clank. “The lift works! Now why is our flood gauge walking away? Talk to me again if you’re up for a hunt.”",
       "ordered": true,
       "objectives": [
         {
@@ -338,22 +338,22 @@
     },
     {
       "id": "BURR_HUNT",
-      "name": "The Bell in His Belly",
+      "name": "The Flood That Grew Feet",
       "npc": 1800000023,
       "returnToNpc": 1800000023,
       "requiredQuest": "BURR_SHIFT",
       "requiredLevel": 1,
       "level": 8,
-      "startText": "“Hear that ringing underground? Clatterjaw swallowed the tide gear from our warning bell. You’ll know him by his brass crown. Follow the upper tunnel east into the Spore Warrens. His den is southwest of Reed.”",
-      "inProgressText": "“Clatterjaw lives in the side chamber southwest of Reed. Bring me the tide gear he drops. If you missed it, listen for the ringing and try again.”",
-      "endText": "Loam fits the gear. One low note travels up through the roots. “That’s the first bell my granddad cast. We always thought the second note was an echo.” Somewhere below, a beetle hiccups.",
+      "startText": "“Our flood gauge sprouted a lily and walked off. Bogbloom was asleep under it! Follow the upper tunnel east into the Spore Warrens. Look for pink gills southwest of Reed. Bring back the tide gear.”",
+      "inProgressText": "“Bogbloom’s lily opens when he lunges. Defeat him in the side chamber southwest of Reed and pick up the tide gear. Missed it? He’ll come back for another nap.”",
+      "endText": "Loam fits the gear. The needle sweeps past DRY and DAMP and stops at FROGS. “Granddad added that one.” Three tiny frogs climb out of the gauge.",
       "ordered": true,
       "objectives": [
         {
           "id": "clatterjaw",
           "eventType": "KILL_MOB",
           "target": 1800000045,
-          "label": "Defeat Clatterjaw, the crowned beetle in the Spore Warrens southwest of Reed. Pick up the tide gear."
+          "label": "Defeat Bogbloom, the lily-backed newt in the Spore Warrens southwest of Reed. Pick up the tide gear."
         },
         {
           "id": "gear",
@@ -362,7 +362,7 @@
           "recipient": {
             "npc": 1800000023
           },
-          "label": "Bring Clatterjaw’s tide gear to Loam in the northwest Moleworks."
+          "label": "Bring Bogbloom’s tide gear to Loam in the northwest Moleworks."
         }
       ],
       "reward": {

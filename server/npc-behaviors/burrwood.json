@@ -327,10 +327,10 @@
           {
             "at": 19,
             "key": "free-time",
-            "activity": "listening to the bells",
+            "activity": "counting the market flags",
             "label": "the west market",
             "location": "outside",
-            "explanation": "Every bell in Burrwood has a name. The little one is called Sorry.",
+            "explanation": "I keep a spare flag for lost passengers. It’s a picture of my boat. On a good day it looks like my boat.",
             "travelling": "heading to the west market",
             "route": [
               {
@@ -470,10 +470,10 @@
           {
             "at": 11,
             "key": "work",
-            "activity": "resetting the market bells",
+            "activity": "untangling the market flags",
             "label": "the west market",
             "location": "outside",
-            "explanation": "The market bell stopped on pie day. I found a raisin in the works.",
+            "explanation": "On pie day the flags got stuck halfway up. I found a raisin in the pulley.",
             "travelling": "heading to the west market",
             "route": [
               {
@@ -1006,7 +1006,7 @@
         ],
         "talk": [
           "Every green stitch marks a storm I got home through.",
-          "The wind bell rang before we built it. They say the sound came round the tree the long way."
+          "I lost a kite on Tuesday. It came back on Friday with a tiny pair of socks pinned to the string."
         ],
         "return": [
           "You’re back! Did my stitches hold?"
@@ -1300,7 +1300,7 @@
             "activity": "checking the night flags",
             "label": "Crown Post",
             "location": "outside",
-            "explanation": "If I can hear the post bell over the wind, it’s safe to go home.",
+            "explanation": "When the post flag hangs straight down, it’s safe to glide home.",
             "travelling": "heading to Crown Post",
             "route": [
               {
@@ -1340,7 +1340,7 @@
           },
           "lines": {
             "greeting": [
-              "Hear that bell? The wind’s carrying it up from the square."
+              "See that red flag? The post is leaving the square."
             ]
           }
         },
@@ -1730,7 +1730,7 @@
           },
           "lines": {
             "greeting": [
-              "Since you quieted Clatterjaw I can hear the soup again. Yesterday it asked for salt."
+              "Since you found Bogbloom, my soup’s been growing lilies. Yesterday one asked for salt."
             ]
           }
         }
@@ -2441,10 +2441,10 @@
           {
             "at": 15,
             "key": "free-time",
-            "activity": "drying the diving bell",
+            "activity": "drying the diving hood",
             "label": "the far bend",
             "location": "outside",
-            "explanation": "It’s a bell. It should ring, not gurgle.",
+            "explanation": "My hood has two earholes. Today it came up with three ears.",
             "travelling": "heading to the far bend",
             "route": [
               {
@@ -2465,7 +2465,7 @@
             "activity": "bringing in the ropes",
             "label": "the Trout Run jetty",
             "location": "outside",
-            "explanation": "Last rope. Last bell. Last one out closes the river.",
+            "explanation": "Last rope. Last float. Last one out closes the river.",
             "travelling": "heading to the Trout Run jetty",
             "route": [
               {
@@ -2589,7 +2589,7 @@
       "steps": [
         {
           "npc": "burrwood-fenn",
-          "text": "The old bell rang twice for fog, three times for a flood."
+          "text": "We used to fly two flags for fog and three for a flood."
         },
         {
           "npc": "burrwood-purl",
@@ -2597,7 +2597,7 @@
         },
         {
           "npc": "burrwood-tansy",
-          "text": "That meant the bell keeper had fallen asleep on the rope."
+          "text": "That meant my washing was dry."
         }
       ]
     },

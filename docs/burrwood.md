@@ -126,15 +126,17 @@ In [Party clearings](Burrwood-Walkthrough.html#party), select a chest to see all
 | --- | --- | --- | --- |
 | Briar picnic, across the bridge south of Pike | 2 Skippers, 2 Crust Thieves | 18, 141 | Lantern Honey |
 | Orchard watch, north of Burr | 3 Post Moths, 2 Gale Moths | 61, 20 | Amberbark Resin |
-| Hollow grove, beyond the inn to the east | 1 Hollow Guard, 2 Bellbacks, 3 Thornbucks | 156, 107 | Lantern Honey |
+| Hollow grove, beyond the inn to the east | 1 Hollow Guard, 2 Fiddlefronds, 3 Thornbucks | 156, 107 | Lantern Honey |
 | Lantern vault, north branch east of Loam | 2 Rust Mites, 3 Sluice Snappers | 51, 271 | Pepperseed Mix |
-| Spore hollow, far east tunnel beyond Reed | 3 Thornbucks, 2 Bellbacks, 1 Hollow Guard | 163, 295 | Lantern Honey |
-| Copper crown, south loop in Copperroot | 2 Thornbucks, 2 Bellbacks, 1 Hollow Guard | 61, 664 | Lantern Honey |
+| Spore hollow, far east tunnel beyond Reed | 3 Thornbucks, 2 Fiddlefronds, 1 Hollow Guard | 163, 295 | Lantern Honey |
+| Copper crown, south loop in Copperroot | 2 Thornbucks, 2 Fiddlefronds, 1 Hollow Guard | 61, 664 | Lantern Honey |
 | Glowcap nest, northeast of the Basin | 2 Thornbucks, 3 Puffcaps, 1 Quartzback | 150, 635 | Pepperseed Mix |
-| The tuning room, southwest of Quartz Choir | 2 Quartzbacks, 2 Chimebats, 1 Hollow Guard | 108, 721 | Amberbark Resin |
+| The prism pool, southwest of Quartz Choir | 2 Quartzbacks, 2 Prismrays, 1 Hollow Guard | 108, 721 | Amberbark Resin |
 | The Last Kiln, western furnace | 2 Cindertails, 2 Kilnclaws, the Kiln King | 18, 704 | Kilnheart Tea |
 
-Look under the luminous mushroom caps for [Puffcaps](../art/burrwood/puffcap.pxa) at levels 22, 27 and 29. [Chimebats](../art/burrwood/chimebat.pxa) patrol Quartz Choir at 32, 34, 37 and 39. In the Last Kiln, look for the curling flame of a [Cindertail](../art/burrwood/cindertail.pxa) at 41, 43 and 48 or the porcelain shell of a [Kilnclaw](../art/burrwood/kilnclaw.pxa) at 44, 47 and 49.
+Watch the curled green tails. A Fiddlefrond springs forward as its fern straightens, scattering pollen at its nose. A Prismray folds its fins above its eyes before diving. In the Spore Warrens, Bogbloom flares its pink gills and opens its lily as it leaps.
+
+Look under the luminous mushroom caps for [Puffcaps](../art/burrwood/puffcap.pxa) at levels 22, 27 and 29. [Prismrays](../art/burrwood/prismray.pxa) patrol Quartz Choir at 32, 34, 37 and 39. In the Last Kiln, look for the curling flame of a [Cindertail](../art/burrwood/cindertail.pxa) at 41, 43 and 48 or the porcelain shell of a [Kilnclaw](../art/burrwood/kilnclaw.pxa) at 44, 47 and 49.
 
 The level 50 Kiln King returns after one minute. Kilnheart Tea adds 50% XP for 90 seconds and shares the XP potion cooldown. Wait three minutes before drinking another cup.
 
@@ -183,7 +185,7 @@ Returning after a restart? If you have the pin alone, ask Rudder for the postcar
 2. **Pie With a Side of Spines** — Speak to Burr at **39, 44**. Defeat three Crust Thieves near **43, 20** or **15, 53** after accepting the job. Enter Rye Bakery at **98, 115**. Ask Rye at **142, 439** about the spines in Burr’s pie. The whistling pie leaves the interview unfinished. Leave via **142, 447** and report to Burr for two Bramble tarts. Ride the pie lift to the bakery and back.
 3. **A Pair of Left Feet** — Accept Brisk’s request at **123, 44**. Enter the inn at **133, 113**. Ask Sorrel at **142, 479** “Have you seen a left boot?” Leave via **142, 488**. Once Oak Hall is open, take its east ladder at **34, 434**. Enter the Feather Archive at **146, 182**. Ask Quill at **85, 479** “Any boots in the post?” Exit at **85, 490**, take the chute at **144, 235** and leave Oak Hall at **28, 450**. Tell Brisk about both boots, then try the return chute in Oak Hall.
 4. **Six Seats for Seven** — Take the balloon at **106, 115** and accept Pip’s request at **36, 546**. Ask Dimple about the six harnesses at **84, 544**. Press **E** on the white dandelion at **130, 544** to release the seeds. If you tried it before accepting, choose “Shake out another” and release the seeds again. Offer to fit the spare sling for Thimble at **133, 544**. Walk west through Sundew Mere, report to Pip and climb the glider stairs at **38, 544**. Count the pups, read the bedtime list at **86, 599** and take the balloon at **99, 600** back to the yard.
-5. **The Bell in His Belly** — Finish The Night Shift, then talk to Loam again at **25, 282**. Look for Clatterjaw’s brass crown in the side chamber southwest of Reed, near **133, 305**. Defeat the boss, pick up the tide gear and deliver it to Loam for three Bramble tarts.
+5. **The Flood That Grew Feet** — Finish The Night Shift, then talk to Loam again at **25, 282**. Look for Bogbloom’s pink gills and water lily in the side chamber southwest of Reed, near **133, 305**. Defeat the boss, pick up the tide gear and deliver it to Loam for three Bramble tarts.
 6. **A Bite for Bobbin** — Meet Bobbin at **79, 121**. Stand at **81, 122** and click **81, 123**. Catch one Alder dace after accepting the job and show it to Bobbin for two Bramble tarts. Relaunch with the same avatar. The rod and fish stay in the bag and you can cast again.
 7. **Hold Still, Burrwood!** — Start the [photo walk](Burrwood-Walkthrough.html#PHOTOS) with Iris at **99, 82**. Take a picture, retake it and check the same entry in the Journal. Rejoin with the same avatar. Finish the eleven portraits and return for two jars of Lantern Honey.
 
@@ -280,9 +282,9 @@ All ten [windsocks](../art/burrwood/windsock.pxa) share a twelve-frame animation
 
 Move the [propeller](../art/burrwood/propeller.pxa) FX with the glider. Export the sixteen 48 × 48 frames in one row. The hub stays at the same point in every frame. The bottom of the sprite sits at the centre of its placement rectangle. For the propeller, place a 3 × 4 region at **37, 542** with scale **1.625**. Keep the tiles behind the rotating blades on the ground layer. The mother bat’s face uses the overhead layer. Set `renderAbove` on the blinking eye sprite so it stays visible over the face. The falls use four frames at 172 ms with a 16-tile horizontal stride. The first three columns are static.
 
-[Tansy](../art/burrwood/tansy.pxa), [Purl](../art/burrwood/purl.pxa) and [Fenn](../art/burrwood/fenn.pxa) use four 32 × 32 frames. Their [daily routines and conversations](../server/npc-behaviors/burrwood.json) load alongside the quest NPCs. [Rust Mite](../art/burrwood/rustmite.pxa) and [Clatterjaw](../art/burrwood/clatterjaw.pxa) use the Sump Beetle layout. [Mallow’s warrant](../art/burrwood/writ.pxa), [brass washer](../art/burrwood/washer.pxa) and [tide gear](../art/burrwood/ratchet.pxa) each use one 16 × 16 frame. Export the three scales to the matching sprite IDs in the [entity registry](../shared/js/mapmakerentities.json).
+[Tansy](../art/burrwood/tansy.pxa), [Purl](../art/burrwood/purl.pxa) and [Fenn](../art/burrwood/fenn.pxa) use four 32 × 32 frames. Their [daily routines and conversations](../server/npc-behaviors/burrwood.json) load alongside the quest NPCs. [Rust Mite](../art/burrwood/rustmite.pxa) and [Bogbloom](../art/burrwood/bogbloom.pxa) use the Sump Beetle layout. [Mallow’s warrant](../art/burrwood/writ.pxa), [brass washer](../art/burrwood/washer.pxa) and [tide gear](../art/burrwood/ratchet.pxa) each use one 16 × 16 frame. Export the three scales to the matching sprite IDs in the [entity registry](../shared/js/mapmakerentities.json).
 
-[Acorn Skipper](../art/burrwood/skipper.pxa), [Post Moth](../art/burrwood/postmoth.pxa), [Gale Moth](../art/burrwood/galemoth.pxa), [Sluice Snapper](../art/burrwood/snapper.pxa), [Bellback](../art/burrwood/bellback.pxa), [Thornbuck](../art/burrwood/thornbuck.pxa) and [Hollow Guard](../art/burrwood/hollowguard.pxa) use the same ten animation rows. Each has four frames per row.
+[Acorn Skipper](../art/burrwood/skipper.pxa), [Post Moth](../art/burrwood/postmoth.pxa), [Gale Moth](../art/burrwood/galemoth.pxa), [Sluice Snapper](../art/burrwood/snapper.pxa), [Fiddlefrond](../art/burrwood/fiddlefrond.pxa), [Thornbuck](../art/burrwood/thornbuck.pxa) and [Hollow Guard](../art/burrwood/hollowguard.pxa) use the same ten animation rows. Each has four frames per row.
 
 The copper lift leads to [Lanternwings](../art/burrwood/lanternwing.pxa), [Quartzbacks](../art/burrwood/quartzback.pxa) and the [Kiln King](../art/burrwood/kilnking.pxa). The [Kilnheart Tea](../art/burrwood/kilntea.pxa) icon marks the final party reward.
 

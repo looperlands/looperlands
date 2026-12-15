@@ -1434,7 +1434,7 @@
       "transferable": false,
       "inventoryDescription": "Tide gear",
       "consumable": false,
-      "effectDescription": "Bring it to Loam to fix the bell."
+      "effectDescription": "Bring it to Loam to fix the flood gauge."
     },
     "client": {
       "showSparks": true
@@ -1514,13 +1514,13 @@
     }
   },
   {
-    "id": "burrwood_clatterjaw",
+    "id": "burrwood_bogbloom",
     "kind": 1800000045,
     "type": "mob",
-    "name": "Clatterjaw",
+    "name": "Bogbloom",
     "builtin": false,
     "sprite": {
-      "id": "burrwood_clatterjaw",
+      "id": "burrwood_bogbloom",
       "width": 48,
       "height": 48,
       "animations": {
@@ -1957,13 +1957,13 @@
     }
   },
   {
-    "id": "burrwood_bellback",
+    "id": "burrwood_fiddlefrond",
     "kind": 1800000053,
     "type": "mob",
-    "name": "Bellback",
+    "name": "Fiddlefrond",
     "builtin": false,
     "sprite": {
-      "id": "burrwood_bellback",
+      "id": "burrwood_fiddlefrond",
       "width": 48,
       "height": 48,
       "animations": {
@@ -2163,7 +2163,7 @@
     "client": {},
     "dialogue": [
       "Every green stitch marks a storm I got home through.",
-      "The wind bell rang before we built it. They say the sound came round the tree the long way."
+      "I lost a kite on Tuesday. It came back on Friday with a tiny pair of socks pinned to the string."
     ]
   },
   {
@@ -3153,13 +3153,13 @@
     }
   },
   {
-    "id": "burrwood_chimebat",
+    "id": "burrwood_prismray",
     "kind": 1800000083,
     "type": "mob",
-    "name": "Chimebat",
+    "name": "Prismray",
     "builtin": false,
     "sprite": {
-      "id": "burrwood_chimebat",
+      "id": "burrwood_prismray",
       "width": 48,
       "height": 48,
       "animations": {
