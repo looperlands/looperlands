@@ -38,6 +38,9 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
                 "bitcorncornsino", "bit_sludgeriver", "bit_portal",
                 // ROBITS MUSIC
                 "ROBITSMAIN1", "MOONBASES", "cclobby", "CCSPOOKY", "CCHAUNTEDBOSS", "CCLIBRARY", "CCMANSION",
+                // RELAY-07 MUSIC
+                "relayfactory", "relaylabs",
+                "burrwoodpost", "burrwoodgrove", "burrwoodmill", "burrwoodcanopy", "burrwoodunder", "burrwoodhearth", "burrwoodflight",
             ];
 
             this.soundNames = [
@@ -48,7 +51,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
                 // BITCORN SOUNDS
                 "honk", "toast-clink",
                 "ufo-coin", "ufo-capture", "ufo-countdown", "postcard-shutter",
-                "chess-tap", "chess-capture", "chess-check", "chess-mate"
+                "chess-tap", "chess-capture", "chess-check", "chess-mate", "burrwood-splash"
             ];
 
 

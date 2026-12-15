@@ -28,5 +28,5 @@
     }
     function inside(p,r) {return p.x>=r.x&&p.y>=r.y&&p.x<r.x+r.width&&p.y<r.y+r.height;}
     function duration(sequence) {return sequence.steps.reduce((sum,step)=>sum+step.seconds,0);}
-    return {steps,triggers,create,matches,inside,duration};
+    return {steps,triggers,create,matches,inside,duration,maxPortraits:8};
 });

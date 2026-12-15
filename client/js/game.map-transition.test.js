@@ -120,6 +120,25 @@ function setup() {
     return {game, app, modules, actor, workers, renderer, audio, sprites, http, $, destination, sandbox};
 }
 
+test('a long click reports checkpoints in order and resumes the same walk past each one', () => {
+    const {game} = setup();
+    const messages = [];
+    game.client.sendMove = (x, y) => messages.push(['move', x, y]);
+    game.client.sendCheck = id => messages.push(['save', id]);
+    game.map.getCurrentCheckpoint = ({gridX}) => {
+        if (gridX === 2 || gridX === 3) return {id: 7};
+        if (gridX === 5) return {id: 9};
+    };
+    const path = [1, 2, 3, 4, 5, 6].map(x => [x, 1]);
+    game.sendPathSegment(path, 0);
+    for (let i = 1; i < path.length; i++) {
+        game.player.gridX = path[i][0];
+        game.updatePlayerCheckpoint();
+        if (game.player.checkpointStep === i) game.sendPathSegment(path, i);
+    }
+    expect(messages).toEqual([['move', 2, 1], ['save', 7], ['move', 5, 1], ['save', 9], ['move', 6, 1]]);
+});
+
 test('pausing portal travel stops movement, held input and map timers before closing focused chat', () => {
     const {game, app, $} = setup();
     const scene = jest.fn(), fish = jest.fn(), keyboard = jest.fn();

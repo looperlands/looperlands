@@ -1,0 +1,260 @@
+{
+  "version": 1,
+  "rules": [],
+  "dialogues": [],
+  "atmosphere": [
+    {
+      "sceneId": "701",
+      "cycle": false,
+      "dayDarkness": 0,
+      "nightDarkness": 0,
+      "color": "#191735",
+      "music": "relaylabs",
+      "particles": [
+        {
+          "type": "embers",
+          "count": 5
+        }
+      ],
+      "parallax": {
+        "layers": [
+          {
+            "image": "/img/parallax/relay-depth.png",
+            "width": 640,
+            "height": 480,
+            "plane": "background",
+            "factorX": 0.39,
+            "factorY": 0.45,
+            "offsetX": 0,
+            "offsetY": 0,
+            "opacity": 1,
+            "nightOpacity": 1,
+            "nightBrightness": 1
+          },
+          {
+            "image": "/img/parallax/relay-trusses.png",
+            "width": 608,
+            "height": 416,
+            "plane": "background",
+            "factorX": 0.7,
+            "factorY": 0.76,
+            "offsetX": 0,
+            "offsetY": 0,
+            "opacity": 1,
+            "nightOpacity": 1,
+            "nightBrightness": 1
+          }
+        ]
+      }
+    }
+  ],
+  "ambientSounds": [
+    {
+      "id": "concourse",
+      "name": "Quarantine lift",
+      "preset": "upload:relay-07-shaft--ce8f4b575b4318f7abd09c6beefe2f21f0b8299a2669fa61a782d999aec441b3.wav",
+      "x": 42,
+      "y": 38,
+      "radius": 37,
+      "volume": 0.27
+    },
+    {
+      "id": "coolant",
+      "name": "Cryogenic pumps",
+      "preset": "upload:relay-07-vent--18db075610e9b32ecc823241f562e567089ff09f39ad02d0d8787e8db49fe1df.wav",
+      "x": 18,
+      "y": 24,
+      "radius": 24,
+      "volume": 0.41
+    },
+    {
+      "id": "centrifuge",
+      "name": "Centrifuge",
+      "preset": "upload:relay-07-reactor--a3e38af508e1b47cbae04eae5bceb386d1d1cae1151c260c27eda81fa93df3d3.wav",
+      "x": 42,
+      "y": 9,
+      "radius": 23,
+      "volume": 0.39
+    },
+    {
+      "id": "laser",
+      "name": "Optics chamber",
+      "preset": "upload:relay-07-optics--f323c883aa0c551a6227a3c413bcbce481efa03f02f81bc0ea366067969f952d.wav",
+      "x": 66,
+      "y": 24,
+      "radius": 24,
+      "volume": 0.36
+    },
+    {
+      "id": "lab-core",
+      "name": "Containment field",
+      "preset": "upload:relay-07-sentinel--997bfff4a4120f5848df384acf0780d54741dd51bbfbb75b5527aabcf896c260.wav",
+      "x": 42,
+      "y": 32,
+      "radius": 14,
+      "volume": 0.32
+    },
+    {
+      "id": "west-wing",
+      "name": "West maintenance shaft",
+      "preset": "upload:relay-07-shaft--ce8f4b575b4318f7abd09c6beefe2f21f0b8299a2669fa61a782d999aec441b3.wav",
+      "x": 16,
+      "y": 73,
+      "radius": 47,
+      "volume": 0.27
+    },
+    {
+      "id": "east-wing",
+      "name": "East maintenance shaft",
+      "preset": "upload:relay-07-shaft--ce8f4b575b4318f7abd09c6beefe2f21f0b8299a2669fa61a782d999aec441b3.wav",
+      "x": 68,
+      "y": 73,
+      "radius": 47,
+      "volume": 0.27
+    },
+    {
+      "id": "west-fans",
+      "name": "West intake",
+      "preset": "upload:relay-07-vent--18db075610e9b32ecc823241f562e567089ff09f39ad02d0d8787e8db49fe1df.wav",
+      "x": 31,
+      "y": 56,
+      "radius": 21,
+      "volume": 0.29
+    },
+    {
+      "id": "east-fans",
+      "name": "East intake",
+      "preset": "upload:relay-07-vent--18db075610e9b32ecc823241f562e567089ff09f39ad02d0d8787e8db49fe1df.wav",
+      "x": 53,
+      "y": 56,
+      "radius": 21,
+      "volume": 0.29
+    },
+    {
+      "id": "test-bank",
+      "name": "Charge coils",
+      "preset": "upload:relay-07-reactor--a3e38af508e1b47cbae04eae5bceb386d1d1cae1151c260c27eda81fa93df3d3.wav",
+      "x": 32,
+      "y": 74,
+      "radius": 19,
+      "volume": 0.24
+    },
+    {
+      "id": "cooling",
+      "name": "Cold storage",
+      "preset": "upload:relay-07-vent--18db075610e9b32ecc823241f562e567089ff09f39ad02d0d8787e8db49fe1df.wav",
+      "x": 53,
+      "y": 74,
+      "radius": 19,
+      "volume": 0.26
+    },
+    {
+      "id": "ducts",
+      "name": "West air ducts",
+      "preset": "upload:relay-07-vent--18db075610e9b32ecc823241f562e567089ff09f39ad02d0d8787e8db49fe1df.wav",
+      "x": 32,
+      "y": 92,
+      "radius": 21,
+      "volume": 0.27
+    },
+    {
+      "id": "coupling",
+      "name": "Compression coils",
+      "preset": "upload:relay-07-reactor--a3e38af508e1b47cbae04eae5bceb386d1d1cae1151c260c27eda81fa93df3d3.wav",
+      "x": 52,
+      "y": 91,
+      "radius": 21,
+      "volume": 0.24
+    },
+    {
+      "id": "vault",
+      "name": "Archive shaft",
+      "preset": "upload:relay-07-shaft--ce8f4b575b4318f7abd09c6beefe2f21f0b8299a2669fa61a782d999aec441b3.wav",
+      "x": 42,
+      "y": 118,
+      "radius": 63,
+      "volume": 0.31
+    },
+    {
+      "id": "west-return",
+      "name": "West return fans",
+      "preset": "upload:relay-07-vent--18db075610e9b32ecc823241f562e567089ff09f39ad02d0d8787e8db49fe1df.wav",
+      "x": 30,
+      "y": 113,
+      "radius": 22,
+      "volume": 0.27
+    },
+    {
+      "id": "east-return",
+      "name": "East return fans",
+      "preset": "upload:relay-07-vent--18db075610e9b32ecc823241f562e567089ff09f39ad02d0d8787e8db49fe1df.wav",
+      "x": 54,
+      "y": 113,
+      "radius": 22,
+      "volume": 0.27
+    },
+    {
+      "id": "archive",
+      "name": "Archive signal",
+      "preset": "upload:relay-07-optics--f323c883aa0c551a6227a3c413bcbce481efa03f02f81bc0ea366067969f952d.wav",
+      "x": 42,
+      "y": 136,
+      "radius": 35,
+      "volume": 0.3
+    },
+    {
+      "id": "scrap-mill",
+      "name": "Scrap Mill",
+      "preset": "upload:relay-07-conveyor--905c70c419eadff3e89fbdf30f40bbad01ed46b84367d9aac863b4e21726d7c4.wav",
+      "x": 104,
+      "y": 18,
+      "radius": 18,
+      "volume": 0.36
+    },
+    {
+      "id": "coil-works",
+      "name": "Coil Works",
+      "preset": "upload:relay-07-reactor--a3e38af508e1b47cbae04eae5bceb386d1d1cae1151c260c27eda81fa93df3d3.wav",
+      "x": 146,
+      "y": 18,
+      "radius": 18,
+      "volume": 0.36
+    },
+    {
+      "id": "press-line",
+      "name": "Press Line",
+      "preset": "upload:relay-07-press--fdb2292c3584564e79e4d5e49bf5587caa4c5ee77d877a7c0c60a709ac6ca21d.wav",
+      "x": 104,
+      "y": 63,
+      "radius": 18,
+      "volume": 0.36
+    },
+    {
+      "id": "prism-vault",
+      "name": "Prism Vault",
+      "preset": "upload:relay-07-optics--f323c883aa0c551a6227a3c413bcbce481efa03f02f81bc0ea366067969f952d.wav",
+      "x": 146,
+      "y": 63,
+      "radius": 18,
+      "volume": 0.36
+    },
+    {
+      "id": "kiln-floor",
+      "name": "Kiln Floor",
+      "preset": "upload:relay-07-foundry--8e4556b5cb19f6cf91faff04d7319fd65e6c14a1babfdb9930cdc6ee634e478b.wav",
+      "x": 104,
+      "y": 107,
+      "radius": 18,
+      "volume": 0.36
+    },
+    {
+      "id": "crown-forge",
+      "name": "Crown Forge",
+      "preset": "upload:relay-07-sentinel--997bfff4a4120f5848df384acf0780d54741dd51bbfbb75b5527aabcf896c260.wav",
+      "x": 146,
+      "y": 107,
+      "radius": 18,
+      "volume": 0.36
+    }
+  ]
+}

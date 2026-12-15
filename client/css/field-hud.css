@@ -82,15 +82,43 @@
     text-align: center;
     grid-template-columns: minmax(0, 1fr);
 }
-#bar-status > * {
-    grid-area: 1 / 1;
+#bar-status > * { grid-area: 1 / 1; }
+#hud-progress {
+    color: #ebd0ba;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
-#hud-progress { color: #ebd0ba; }
-#notifications, #bar-status:has(.showing) #hud-progress { opacity: 0; pointer-events: none; }
-#notifications.showing { opacity: 1; pointer-events: auto; }
+#notifications {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+}
+#notifications.expanded {
+    background: #392531f5;
+    box-shadow: 0 0 0 2px #b4714b, 0 0 0 5px #221626;
+    padding: 8px 14px;
+    pointer-events: none;
+}
+@media (min-width: 801px) {
+    #notifications {
+        position: absolute;
+        inset: auto 0 0;
+        min-height: 100%;
+        align-content: center;
+        box-sizing: border-box;
+        background: linear-gradient(#3c2832 calc(100% - 15 * var(--px)), transparent 0);
+    }
+    #notifications.expanded {
+        inset: auto auto calc(100% + 14px) 50%;
+        transform: translateX(-50%);
+        width: max-content;
+        max-width: min(85vw, calc(300 * var(--px)));
+    }
+}
+#notifications, #bar-status:has(.showing:not(.expanded)) #hud-progress { opacity: 0; pointer-events: none; }
+#notifications.showing { opacity: 1; }
+#notifications.showing:not(.expanded) { pointer-events: auto; }
 #bar-container #emoteMenuToggle {
     right: calc(141 * var(--px));
     width: calc(14 * var(--px));
@@ -298,7 +326,8 @@ body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
     #bar-container #emoteMenuToggle { right: calc(61 * var(--px)); }
     #playercount .people-label, #hud-progress { display: none; }
     #bar-status { top: auto; bottom: calc(100% + 6px); left: 8px; right: 8px; height: auto; pointer-events: none; }
-    #notifications.showing { padding: 4px 8px; background: #301f29ef; pointer-events: none; }
+    #notifications { padding: 4px 8px; background: #301f29ef; }
+    #notifications.showing:not(.expanded) { pointer-events: none; }
     #consumable-hud-anchor:has(+ #bar-container .showing) #consumable-hud { bottom: 36px; }
 }
 @media (prefers-reduced-motion: no-preference) {

@@ -58,9 +58,10 @@
         if (values) choices(input, values);
         else if (key === 'name') Object.assign(input, {type: 'text', maxLength: 100, required: true});
         else Object.assign(input, {type: 'number', min: ['x', 'y'].includes(key) ? 0 : 1, step: 1, required: true});
-        input.value = a[key];
+        input.value = a[key] ?? '';
         input.oninput = () => {
-            a[key] = key === 'paint' ? input.value === 'true' : input.type === 'number' ? input.valueAsNumber : input.value;
+            if (key === 'flow' && !input.value) delete a.flow;
+            else a[key] = key === 'paint' ? input.value === 'true' : input.type === 'number' ? input.valueAsNumber : input.value;
             touch();
         };
         wrap.append(el('label', label, {htmlFor: id}), input); form.append(wrap);
@@ -93,7 +94,10 @@
         if (a.kind === 'pond' || a.kind === 'stream') {
             field(form, a, 'depth', 'At the center', {swim: 'Swim at waist depth', wade: 'Wade in the shallows'});
             field(form, a, 'paint', 'Surface artwork', {false: 'Use existing map art', true: 'Paint a water surface'});
-            if (a.kind === 'stream') field(form, a, 'flow', 'Current', {east: 'East →', west: 'West ←', north: 'North ↑', south: 'South ↓'});
+        }
+        if (a.kind === 'stream' || a.kind === 'ocean') {
+            const directions = {east: 'East →', west: 'West ←', north: 'North ↑', south: 'South ↓'};
+            field(form, a, 'flow', 'Current', a.kind === 'ocean' ? {'': 'No current', ...directions} : directions);
         }
         const help = a.kind === 'ocean' ? 'Pick each water tile used in the area. The highlighted tiles support swimming. Docks and islands stay dry where their artwork covers the water.' :
             a.kind === 'reflection' ? 'Use a box for custom artwork or to adjust an automatic reflection. End it at the base of the object. Its reflection extends south into nearby water.' :

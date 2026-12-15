@@ -1,6 +1,6 @@
 // Native pixel water. Only the visible patch is rasterised, inside the painter's wet mask.
 (function (root) {
-    const {tile} = root.WaterSurfaces;
+    const {tile, currents, currentSpeed} = root.WaterSurfaces;
     const {sin, cos, round, floor} = Math;
     const seed = (x, y) => (Math.imul(x + 97, 7793) ^ Math.imul(y + 83, 13649)) >>> 0;
 
@@ -230,11 +230,15 @@
                 ctx.globalAlpha = 1;
             }
             if (options.refraction !== false) {
+                // Drift the light pattern with the current. Still water keeps its slow ambient drift.
+                const current = currents[area.flow];
+                const driftX = current ? current[0] * currentSpeed : 3;
+                const driftY = current ? current[1] * currentSpeed : -2;
                 this.net ||= lightNet(ctx);
                 ctx.fillStyle = this.net;
                 for (let y = top - top % 2; y < bottom; y += 2) {
-                    const shift = round(2 * sin(.27 * y + t * 2) + 3 * cos(.12 * y - t) + t * 3);
-                    const rise = round(2 * sin(.18 * y + t) - t * 2);
+                    const shift = round(2 * sin(.27 * y + t * 2) + 3 * cos(.12 * y - t) + t * driftX);
+                    const rise = round(2 * sin(.18 * y + t) + t * driftY);
                     ctx.globalAlpha = .32 + .23 * cos(.14 * y + t);
                     ctx.translate(shift, rise);
                     ctx.fillRect(left - shift, y - rise, right - left, 2);

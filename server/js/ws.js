@@ -38,6 +38,7 @@ const Collectables = require('./collectables.js');
 const Properties = require('./properties.js')
 const Types = require("../../shared/js/gametypes");
 const platform = require('./looperlandsplatformclient.js');
+const {canEnterMap} = require('./mapaccess');
 const luckyfunkz = require('../apps/luckyfunkz/luckyfunkz');
 const MinigameController = require('./minigamecontroller.js');
 const DialogueController = require('./dialoguecontroller.js');
@@ -211,6 +212,8 @@ WS.socketIOServer = Server.extend({
 
         require('./fishingareas').installDefinitions(path.resolve(__dirname, '../..'), Lakes);
         this.cache = cache;
+        // World startup, player entry and cooldown ticks share the controller used by the action routes.
+        this.tileActionsController = tileActionsController;
         this.inventoryExchanges = new (require('./inventoryexchanges'))(dao, cache);
         this.activity = new ActivityTracker(platformClient);
         this.fieldGuide = new FieldGuide(cache, () => this.worldsMap || {}, platformClient);
@@ -327,17 +330,19 @@ WS.socketIOServer = Server.extend({
             const id = crypto.randomBytes(20).toString('hex');
             // this prevents failed logins not being able to login again
             body.isDirty = false;
-            if (!teleport) delete body.holidayPreview;
+            if (!teleport) {
+                delete body.holidayPreview;
+                delete body.sceneProgress;
+            }
             //console.log("New Session", id, body);
             if (body.mapId === undefined) {
                 body.mapId = "main";
             }
-            if (body.checkpointId === undefined) {
-                // teleport request
-                if (body.x !== undefined && body.y !== undefined) {
-                    //let checkpoint = self.worldsMap[body.mapId].map.findClosestCheckpoint(body.x, body.y);
-                    await dao.saveAvatarMapAndCheckpoint(body.nftId, body.mapId, 1);
-                }
+            if (body.x !== undefined && body.y !== undefined && (teleport || body.checkpointId === undefined)) {
+                // A map crossing owns its arrival checkpoint. Ordinary coordinate spawns (including
+                // companions) keep their existing spawn semantics.
+                if (teleport) body.checkpointId = self.worldsMap[body.mapId]?.map.getCheckpointAt(body.x, body.y)?.id ?? 1;
+                await dao.saveAvatarMapAndCheckpoint(body.nftId, body.mapId, body.checkpointId ?? 1);
             }
 
             if (body.f2p === true && !teleport) {
@@ -381,6 +386,18 @@ WS.socketIOServer = Server.extend({
             ;
 
             if (this.inventoryExchanges?.isPending(body.nftId)) return res.status(503).json({status: false, error: 'An inventory exchange is finishing. Please retry shortly.'});
+            // A saved checkpoint may outlive collection access. Let the player
+            // sign in on Main without granting access to the saved destination.
+            try {
+                if (!await canEnterMap(body.mapId, body, platformClient)) {
+                    body.mapId = 'main';
+                    body.checkpointId = 1;
+                    delete body.x;
+                    delete body.y;
+                }
+            } catch {
+                return res.status(503).json({error: 'Ownership could not be checked. Please try again.'});
+            }
             await platformClient.prepareSession?.(body);
 
             let nftId = body.nftId.replace("0x", "NFT_");
@@ -437,13 +454,21 @@ WS.socketIOServer = Server.extend({
             }
 
             const body = req.body;
-            if (body.x === undefined || body.y === undefined || body.map === undefined) {
+            if (body.x === undefined || body.y === undefined || typeof body.map !== 'string') {
                 res.status(400).json({
                     status: false,
                     error: "Invalid teleport request",
                     user: null
                 });
                 return;
+            }
+
+            try {
+                if (!await canEnterMap(body.map, sessionData, platformClient, sessionData.mapId)) {
+                    return res.status(403).json({error: 'Collection access required.'});
+                }
+            } catch {
+                return res.status(503).json({error: 'Ownership could not be checked. Please try again.'});
             }
 
             body.nftId = sessionData.nftId;
@@ -459,6 +484,8 @@ WS.socketIOServer = Server.extend({
             body.avatar = sessionData.avatar;
             const sourcePlayer = activePlayer(sessionId);
             body.holidayPreview = sourcePlayer ? sourcePlayer.holidayPreview : sessionData.holidayPreview;
+            // A retry can use a destination ticket before its player has joined.
+            body.sceneProgress = sourcePlayer?.sessionId === sessionId ? sourcePlayer.sceneProgress : sessionData.sceneProgress;
             delete body.map;
 
             let responseJson = await newSession(body, true);
@@ -807,10 +834,21 @@ WS.socketIOServer = Server.extend({
                 if (isPreview(definition)) entry.name += ' (Preview)';
                 entry.mapIds = mapsForQuest(definition);
                 if (!definition.objectives) continue;
-                const progress = require('./quests/objectives').progress(gameData(definition), definition);
-                entry.objectives = progress.map(o => ({id: o.id, label: o.label || o.id, count: o.count, amount: o.amount || 1, done: o.done}));
+                const objectives = require('./quests/objectives');
+                const data = gameData(definition);
+                const progress = objectives.progress(data, definition);
+                entry.objectives = progress.map(o => ({id: o.id, label: o.label || o.id, count: o.count, amount: o.amount || 1,
+                    done: o.done, ...(o.eventType === 'PHOTO_TAKEN' && o.photoName ? {photoName: o.photoName} : {})}));
                 entry.amount = progress.length; entry.progressCount = progress.filter(o => o.done).length;
-                entry.desc = progress.find(o => !o.done)?.label || (entry.status === 'COMPLETED' ? definition.endText : definition.inProgressText) || definition.startText;
+                if (entry.status === 'COMPLETED') {
+                    entry.desc = definition.endText || definition.startText;
+                } else if (definition.returnHint && objectives.ready(data, definition) &&
+                    require('./quests/queststate').hasChoices(data, definition.requiredChoices)) {
+                    entry.readyToReport = true;
+                    entry.desc = definition.returnHint;
+                } else {
+                    entry.desc = progress.find(o => !o.done)?.label || definition.inProgressText || definition.startText;
+                }
             }
             res.status(200).json(availableQuests);
         });

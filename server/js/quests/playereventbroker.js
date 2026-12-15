@@ -8,6 +8,7 @@ class PlayerEventBroker {
     static Events = {
         KILL_MOB: 'KILL_MOB',
         TILE_ACTION: 'TILE_ACTION',
+        PHOTO_TAKEN: 'PHOTO_TAKEN',
         LOOT_ITEM: 'LOOT_ITEM',
         SPAWNED: 'SPAWNED',
         DIED: 'DIED',
@@ -118,7 +119,7 @@ class PlayerEventBroker {
 
         this.player.server.server.fieldGuide?.observe(this.player, options.source || item.fieldGuideSource || 'obtain', kind, amount);
         this.player.server.server.activity?.record(this.player, 'loot', {target: String(kind), quantity: amount});
-        return PlayerEventBroker.dispatchEvent(PlayerEventBroker.Events.LOOT_ITEM, sessionId, this.player, playerCache, { item: item, kind, amount });
+        return PlayerEventBroker.dispatchEvent(PlayerEventBroker.Events.LOOT_ITEM, sessionId, this.player, playerCache, {item, kind, amount, source: options.source});
     }
 
     async killMobEvent(mob) {
@@ -157,6 +158,11 @@ class PlayerEventBroker {
 
     async tileAction(activity) {
         return PlayerEventBroker.dispatchEvent(PlayerEventBroker.Events.TILE_ACTION,this.player.sessionId,this.player,this.cache.get(this.player.sessionId),{activity});
+    }
+
+    photoTaken(photoTargets) {
+        const {sessionId} = this.player;
+        return PlayerEventBroker.dispatchEvent(PlayerEventBroker.Events.PHOTO_TAKEN, sessionId, this.player, this.cache.get(sessionId), {photoTargets});
     }
 
     async spawnEvent(self, checkpointId) {

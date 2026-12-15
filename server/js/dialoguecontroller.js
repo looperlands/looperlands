@@ -60,6 +60,9 @@ class DialogueController {
             let nodeKey = this.determineStartingNode(dialogue, sessionData, npcId);
             let node = dialogue.nodes[nodeKey];
             node = _.clone(node);
+            // Authored replies keep their identity when greetings vary or conditions hide the other choices.
+            // Generated Continue buttons below are just page navigation.
+            if (node.options?.length) node.replyGroup = nodeKey;
             // Authoring forms keep empty lists; the game distinguishes an end/Continue node by their absence.
             if (dialogue.localBuilder) {
                 if (node.options?.length === 0) delete node.options;

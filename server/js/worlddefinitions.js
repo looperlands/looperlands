@@ -26,6 +26,9 @@ class WorldDefinitions {
         for (const listener of this.listeners) listener();
     }
     dialogues(map) {const all=(this.maps.get(map)||[]).flatMap(entry=>entry.dialogues||[]);return [...all.filter(d=>d.localBuilder).sort((a,b)=>Number(!!b.key)-Number(!!a.key)),...all.filter(d=>!d.localBuilder)];}
+    signals(map) {
+        return (this.maps.get(map) || []).flatMap(entry => (entry.signals || []).map(key => entry.id + '.' + key));
+    }
     behavior(map) {
         const sources = (this.maps.get(map) || []).map(entry => entry.npcBehavior).filter(Boolean);
         if (!sources.length) return null;
@@ -33,6 +36,9 @@ class WorldDefinitions {
         if (new Set(keys).size !== keys.length) throw new Error('Duplicate NPC behavior key');
         return {...sources[0], npcs: sources.flatMap(source => source.npcs || []),
             conversations: sources.flatMap(source => source.conversations || [])};
+    }
+    missingRodHint(map) {
+        return this.maps.get(map)?.find(entry => entry.missingRodHint)?.missingRodHint;
     }
     installHttp(app, services) {
         for (const definitions of this.maps.values()) {

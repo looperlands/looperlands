@@ -8,7 +8,7 @@
     const resources = new Set(['map-canvas', 'map-inspector', 'map-validation', 'doors', 'lighting', 'encounters', 'fishing', 'zones', 'npcs', 'quests', 'tile-authoring', 'world-authoring', 'seasons']);
     const bindings = {water:['water-map','.water-reload'],fx:['fx-map','.fx-reload'],ambient:['ambient-map','.ambient-reload'],inspector:['inspector-map','.analysis-refresh'],validator:['validator-map','.analysis-refresh'],doors:['door-map','#door-reload'],
         zones:['zones-map','.zones-reload'],fishing:['fishing-map','.fishing-reload'],lighting:['lighting-map','.lighting-reload'],encounters:['encounter-map','.encounter-reload'],npcs:['npc-map','#npc-reload'],
-        quests:['quest-map','#quest-retry'],tiles:['tiles-map','#tiles-reload'],events:['events-map','.world-reload'],
+        quests:['quest-map','#quest-retry'],tiles:['tiles-map','#tiles-reload'],mechanisms:['mechanisms-map','.world-reload'],events:['events-map','.world-reload'],
         dialogues:['dialogues-map','.world-reload'],scenes:['scenes-map','.world-reload'],sequences:['sequence-map','.sequence-reload'],seasons:['seasons-map','.seasons-reload']};
     let active, building = false, observedBuild, buildWasRunning = false, syncing = false, gameCatalog;
     const stamp = id => versions.get(id) || 0;

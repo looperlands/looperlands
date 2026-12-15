@@ -297,3 +297,18 @@ test('Duckville authoring loads chess chair coordinates without dropping cabinet
     write('tools/worlds/duckville.json', {version: 1, chessChairs: chessChairs.slice(1)});
     expect(() => W.readDocument(root, 'duckville')).toThrow('exactly two chairs');
 });
+
+test('mechanisms round-trip independently, expose door triggers and reject stale edits or collisions',async()=>{
+    write('tools/worlds/one.json',{version:1,rules:[rule()]});
+    const {revision}=await W.readTool(root,'one','mechanisms');
+    const plate={type:'plate',x:4,y:3};
+    const control={id:'plate',name:'Lobby',match:'all',inputs:[plate],output:{type:'trigger',id:'lift'}};
+    const input={mapId:'one',tool:'mechanisms',revision,entries:[control]};
+    const saved=await W.saveTool(root,input);
+    expect(saved.catalog.triggers).toContainEqual({id:'lift',name:'lift'});
+    expect(W.readDocument(root,'one')).toMatchObject({mechanisms:[control],rules:[rule()]});
+    await expect(W.saveTool(root,input)).rejects.toMatchObject({status:409});
+    const file='server/maps/world_server_one.json';
+    write(file,{...JSON.parse(fs.readFileSync(path.join(root,file))),collisions:[64]});
+    await expect(W.saveTool(root,{...input,revision:saved.revision})).rejects.toThrow('walkable');
+});

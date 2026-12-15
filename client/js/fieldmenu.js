@@ -19,6 +19,7 @@ define(function () {
                 if (button && button !== document.activeElement) button.focus({preventScroll: true});
             });
             this.camera = this.root.querySelector('[data-action="camera"]');
+            this.album = this.root.querySelector('[data-action="album"]');
         }
 
         isOpen() { return !this.root.hidden; }
@@ -33,7 +34,7 @@ define(function () {
             this.app.hideWindows();
             this.app.hideChat();
             this.app.progressionCards.closeAll();
-            this.camera.hidden = !this.app.christmasPostcards?.available;
+            this.album.hidden = this.camera.hidden = !this.app.christmasPostcards?.available;
             this.root.hidden = false;
             this.trigger.setAttribute('aria-expanded', 'true');
             const selected = button || this.root.querySelector('button');
@@ -71,6 +72,7 @@ define(function () {
             if (app.menuNavigation.isSuspended() || document.getElementById('dialogue-popup').classList.contains('active')) return;
             if (action === 'menu') return this.toggle();
             if (action === 'camera') return app.christmasPostcards.takePhoto(button);
+            if (action === 'album') return app.christmasPostcards.openAlbum(button);
 
             const fromMenu = this.root.contains(button);
             this.close();

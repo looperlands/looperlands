@@ -206,6 +206,9 @@
       ]
     }
   },
+  "relaygate": {
+    "height": "relaygate.png"
+  },
   "rl": {
     "height": "rl.png",
     "outdoors": {
@@ -264,6 +267,9 @@
         }
       ]
     }
+  },
+  "burrwood": {
+    "height": "burrwood.png"
   },
   "wk": {
     "height": "wk.png",

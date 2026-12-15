@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "rules": [],
+  "dialogues": [],
+  "atmosphere": [
+    {
+      "sceneId": "702",
+      "cycle": false,
+      "dayDarkness": 0,
+      "nightDarkness": 0,
+      "color": "#231543",
+      "music": "relayfactory",
+      "particles": [],
+      "weather": {
+        "mode": "fixed",
+        "type": "rain",
+        "intensity": 0.19,
+        "wind": 0.19,
+        "transition": 4,
+        "nightOpacity": 0.6,
+        "sequence": [
+          {
+            "type": "rain",
+            "duration": 120,
+            "intensity": 0.19
+          }
+        ]
+      },
+      "parallax": {
+        "layers": [
+          {
+            "image": "/img/parallax/relay-harbor.png",
+            "width": 896,
+            "height": 768,
+            "plane": "background",
+            "factorX": 0.66,
+            "factorY": 0.89,
+            "offsetX": 64,
+            "offsetY": 34,
+            "opacity": 1,
+            "nightOpacity": 1,
+            "nightBrightness": 1
+          }
+        ]
+      }
+    }
+  ],
+  "ambientSounds": [
+    {
+      "id": "quay-foundry",
+      "name": "Foundry",
+      "x": 28,
+      "y": 17,
+      "radius": 14,
+      "volume": 0.32,
+      "preset": "upload:relay-07-foundry--8e4556b5cb19f6cf91faff04d7319fd65e6c14a1babfdb9930cdc6ee634e478b.wav"
+    },
+    {
+      "id": "quay-vent",
+      "name": "Vent",
+      "x": 14,
+      "y": 22,
+      "radius": 12,
+      "volume": 0.24,
+      "preset": "upload:relay-07-vent--18db075610e9b32ecc823241f562e567089ff09f39ad02d0d8787e8db49fe1df.wav"
+    },
+    {
+      "id": "quay-gantry",
+      "name": "Gantry",
+      "x": 43,
+      "y": 22,
+      "radius": 13,
+      "volume": 0.29,
+      "preset": "upload:relay-07-gantry--c741f9ebe6e2377d143dfada4e43f597d7e65c9b4ed93859d4f82b8640797d90.wav"
+    },
+    {
+      "id": "quay-shaft",
+      "name": "Shaft",
+      "x": 28,
+      "y": 35,
+      "radius": 12,
+      "volume": 0.31,
+      "preset": "upload:relay-07-shaft--ce8f4b575b4318f7abd09c6beefe2f21f0b8299a2669fa61a782d999aec441b3.wav"
+    }
+  ]
+}

@@ -111,11 +111,12 @@
         sorted(data = {}, view) {
             const entries = [];
             for (const [id, extension] of extensions) {
-                if (extension.layer !== 'entities' || data[id] == null) continue;
+                // One scene can draw the floor and supply depth-sorted objects from the same snapshot.
+                if (typeof extension.entries !== 'function' || data[id] == null) continue;
                 try {
                     for (const entry of extension.entries(data[id], view).slice(0, 512)) {
                         if (!Number.isFinite(entry.y) || typeof entry.draw !== 'function') continue;
-                        entries.push({y: entry.y, draw(context) {
+                        entries.push({y: entry.y, renderAbove: entry.renderAbove === true, draw(context) {
                             if (!extensions.has(id)) return;
                             context.save();
                             try {entry.draw(context);}

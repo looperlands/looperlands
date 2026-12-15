@@ -135,6 +135,19 @@ test('ocean authoring accepts a tile selection and rejects ambiguous or missing 
     for (const tiles of [undefined,[],[4,4],[0],[2.5],['4']]) expect(() => Water.validate([{...ocean,tiles}],map)).toThrow();
 });
 
+test('tile masks can carry a current without changing which cells are wet', () => {
+    const brook = {...ocean, flow:'south'};
+    Water.validate([brook], map);
+    for (const flow of [null, '', 'uphill', ['east']]) expect(() => Water.validate([{...brook, flow}], map)).toThrow();
+    expect(() => Water.validate([{...stream, flow:undefined}], map)).toThrow();
+    expect(() => Water.validate([{...pond, flow:'east'}], map)).toThrow();
+    const tiles = Array(49).fill(4);
+    tiles[1] = [4, 9];
+    const field = new Water.Field([brook], {width:7, data:tiles});
+    expect(field.sample(8,8).area.flow).toBe('south');
+    expect(field.sample(24,8)).toBeNull();
+});
+
 function authoredCoast(id) {
     const client = require('../maps/world_client_' + id + '.json');
     const server = require('../../server/maps/world_server_' + id + '.json');
@@ -276,6 +289,31 @@ test('offscreen scenery is not rasterized when an ocean spans the entire map', (
     painter.drawScenery({}, {x:0,y:0,w:2000,h:2000}, {x:16,y:80,w:200,h:180}, {}, 0, false);
     expect(painter.sources[0].image).toBeNull();
 });
+
+test.each([['east',1,0],['south',0,1],['west',-1,0],['north',0,-1]])(
+    'the %s current stays continuous when the camera tracks it', (flow, dx, dy) => {
+        const self = {WaterSurfaces:Water};
+        vm.runInNewContext(fs.readFileSync(require.resolve('./water-renderer-worker'),'utf8'), {self});
+        const painter = new self.WaterPainter({wet:[],dry:[],sources:[]});
+        const box = {x:0, y:0, w:512, h:512};
+        function flecks(time, screen, camera) {
+            const pixels = new Set();
+            painter.surfaceDetails({fillRect(x,y,w) {
+                for (let i=0; i<w; i++) {
+                    const u = x + i - camera.x, v = y - camera.y;
+                    if (u >= 0 && u < camera.w && v >= 0 && v < camera.h) pixels.add(u + camera.w * v);
+                }
+            }}, {...ocean, flow}, box, screen, 0, time);
+            return pixels;
+        }
+        const start = {x:200, y:200, w:179, h:179};
+        const next = {...start, x:start.x + dx, y:start.y + dy};
+        const visible = flecks(1650, start, start);
+        expect(visible.size).toBeGreaterThan(0);
+        expect(visible).toEqual(flecks(1650, box, start));
+        expect(flecks(1700, next, next)).toEqual(visible);
+    }
+);
 
 test('a swimmer reflects in a short translucent band at the waterline, including during a spawn fade', () => {
     const self = {WaterSurfaces:Water};

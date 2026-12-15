@@ -31,6 +31,26 @@
         return input;
     }
     function grid(parent){const g=el('div','',{className:'asset-field-grid'});parent.append(g);return g;}
+    function editPortraits(section, step) {
+        const npcs = choices('npcs');
+        if (!npcs.length) return;
+        const portraits = step.portraits || [];
+        portraits.forEach((_, index) => {
+            const row = grid(section);
+            field(row, 'Portrait ' + (index + 1), portraits, index, {choices: npcs, entitySource: 'npcs'});
+            button(row, 'Remove portrait', () => {
+                portraits.splice(index, 1);
+                if (!portraits.length) delete step.portraits;
+                touch();
+                renderEditor();
+            });
+        });
+        if (portraits.length < S.maxPortraits) button(section, 'Add NPC portrait', () => {
+            step.portraits = [...portraits, npcs[0][0]];
+            touch();
+            renderEditor();
+        });
+    }
     function choices(source){return (data.catalog[source]||[]).map(row=>[String(row.id),row.name||String(row.id)]);}
     function renderEditor(){fieldSync=[];disposables.forEach(d=>d.destroy());disposables=[];const host=$('.sequence-editor');host.replaceChildren();const row=current();
         if(!row){host.append(el('h3','Tell a story on the map'),el('p','Create a sequence, choose its starting event, then add movement, dialogue and camera steps. NPCs must first have a routine in the NPC editor.'));return;}
@@ -52,6 +72,7 @@
             if(spec.actor){field(section,'NPC routine',selectedStep,'actor',{choices:choices('routines')});const link=el('a','Edit NPC routines',{href:'#npcs/behaviour?map='+encodeURIComponent(data.mapId)});section.append(link);if(!data.catalog.routines.length)section.append(el('p','Add an NPC routine on this map first.',{className:'error'}));}
             if(spec.point){const point=grid(section);field(point,'Target tile X',selectedStep,'x',{number:true,integer:true,max:data.catalog.width-1});field(point,'Target tile Y',selectedStep,'y',{number:true,integer:true,max:data.catalog.height-1});button(section,'Place target on map',()=>{mode='target';mountMap(data.mapId);$('.sequence-map-section').scrollIntoView({block:'center',behavior:'smooth'});});}
             if(spec.text)field(section,'Dialogue',selectedStep,'text',{multiline:true});if(spec.source)field(section,'Audio track',selectedStep,'value',{choices:choices(spec.source)});if(spec.trigger)field(section,'Trigger ID',selectedStep,'value');
+            if (spec.text) editPortraits(section, selectedStep);
             field(section,selectedStep.type==='move'?'Arrival timeout (seconds)':'Wait after step (seconds)',selectedStep,'seconds',{number:true,min:selectedStep.type==='move'?1:0,max:60});
             const actions=el('div','',{className:'world-inline-actions'});button(actions,'Move step up',()=>{[row.steps[stepIndex-1],row.steps[stepIndex]]=[selectedStep,row.steps[stepIndex-1]];stepIndex--;touch();renderEditor();},{disabled:stepIndex===0});button(actions,'Move step down',()=>{[row.steps[stepIndex+1],row.steps[stepIndex]]=[selectedStep,row.steps[stepIndex+1]];stepIndex++;touch();renderEditor();},{disabled:stepIndex===row.steps.length-1});button(actions,'Remove step',()=>{row.steps.splice(stepIndex,1);stepIndex=Math.max(0,stepIndex-1);touch();renderEditor();}, {className: 'destructive'});section.append(actions);
         }

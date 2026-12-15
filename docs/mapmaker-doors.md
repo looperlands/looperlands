@@ -51,6 +51,8 @@ Opening hours are checked before the main condition and again before travel afte
 
 ## Messages and preview
 
+Set **Ask before travelling** to name the destination and request confirmation after entry checks pass. Players can choose **Travel**, **Stay here** or close the prompt. Leave it empty for immediate travel. Web redirects open directly.
+
 Edit the general fallback and the individual NFT, item, quest, collection, trigger and opening-hour failure messages. These use the [shared dialogue editor](mapmaker-dialogues.md#shared-dialogue-editor), with styles, preview and Undo, up to 2000 characters each including markup. They are failure messages, not a greeting shown every time someone enters.
 
 The runtime picks a condition-specific message first, then the **General fallback message**, then its built-in default. Player-level and weapon-level failures use the general fallback or a generated level requirement. Leaving a field blank removes that custom message.

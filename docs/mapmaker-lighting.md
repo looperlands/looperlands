@@ -110,7 +110,7 @@ python3 -m unittest discover -s tools/maps -p 'test_main_height_proxies.py'
 
 The same height data drives shadows and settled snow. Blue in the preview means low, magenta means high, and black means no raised surface. In the actual PNG the green channel encodes height, blue encodes inverted depth and red carries support or overhang information. Keep these files at their native resolution.
 
-OA, OA Dungeon and OA Overworld use the same height atlas with separate outdoor bounds. FHF, WK, Crimsonspace and KBB have independent profiles for their sheets. Their first 105 tile rows share Main’s artwork, including the grass around the boulders. Keep the snow material lookup in sync if this shared area changes. In Lavaland, the snow mask follows opaque cliff pixels and allows snow on exposed dirt and gravel in the same blocked tile. Check the two curved walls around (69, 44) on Main with **Snow** selected. The thin dusting at the edge of a drift does not count towards sliding.
+OA, OA Dungeon and OA Overworld use the same height atlas with separate outdoor bounds. FHF, WK, Crimsonspace and KBB have independent profiles for their sheets. Their first 105 tile rows share Main’s artwork, including the grass around the boulders, except for the [Looporia arch](burrwood.md#main-entrances). Both arch designs use the same ten-frame tile layout. Keep the snow material lookup in sync if this shared area changes. In Lavaland, the snow mask follows opaque cliff pixels and allows snow on exposed dirt and gravel in the same blocked tile. Check the two curved walls around (69, 44) on Main with **Snow** selected. The thin dusting at the edge of a drift does not count towards sliding.
 
 The shadow playtest launcher includes these outdoor examples.
 
@@ -121,7 +121,9 @@ The shadow playtest launcher includes these outdoor examples.
 | Cob’s Farm City | (77, 410) | Snowy town hall, gabled houses and winter trees |
 | Taiko Town | (81, 156) | Park trees, streetlights and signs |
 
-Moving characters use their current sprite frames. In the Forest, the parallax roots, trunk and canopy use their placed drawing positions for shadows. Maps without a registered terrain atlas can still use authored finite lights, moving-character casts and polygon blockers.
+Moving characters use their current sprite frames. Maps without a registered terrain atlas can still use authored finite lights, moving-character casts and polygon blockers.
+
+For custom parallax trees, open **Parallax layers** in the Scene manager and enable **Use sprite placements**. Set **Tree shadow part** to **roots** for the ground layer, **trunk** for the layer among characters and **crown** for each raised canopy. All parts share a placement and cast shadows from their drawn positions, including any sway or mirroring. **Automatic** clears the `shadowPart` override and keeps the built-in Forest tree shadows. Turning off sprite placements clears the override too.
 
 ## Preview, save and playtest
 

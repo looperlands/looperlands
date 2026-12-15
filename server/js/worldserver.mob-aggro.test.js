@@ -39,7 +39,7 @@ function setup() {
     // Keep the actual attack callback: it moves a mob beside its selected target.
     const world = new World('world_test', 10, {cache: {get: () => undefined}});
     Object.assign(world, {
-        map: {getRequiredNFT: () => undefined, getDoorTrigger: () => undefined,
+        map: {getRequiredNFT: () => undefined, getDoorTrigger: () => undefined, getCheckpointAt: () => undefined,
             isOutOfBounds: () => false, isColliding: () => false},
         handleEntityGroupMembership: jest.fn(() => false), pushToAdjacentGroups: jest.fn(),
         pushRelevantEntityListTo: jest.fn(),

@@ -68,7 +68,7 @@ test('AoE damages ordinary targets but cannot farm trainer damage, weapon XP or 
 // Use the actual teleport handler, including its destination/trigger validation.
 test.each([true,false])('door travel ends practice only when the teleport is accepted: %s',allowed=>{
     const {player,world,receive}=setup();
-    Object.assign(world,{map:{getRequiredNFT:()=>undefined,getDoorTrigger:()=>1},
+    Object.assign(world,{map:{getRequiredNFT:()=>undefined,getDoorTrigger:()=>1,getCheckpointAt:()=>undefined},
         checkTriggerActive:()=>allowed,isValidPosition:()=>true,
         combatPrototype:{disable:jest.fn()},handlePlayerVanish:jest.fn(),pushRelevantEntityListTo:jest.fn()});
     Object.assign(player,{x:10,y:10,hitPoints:42,setPosition(x,y){this.x=x;this.y=y;},clearTarget:jest.fn(),broadcast:jest.fn()});
@@ -84,7 +84,7 @@ test.each([true,false])('door travel ends practice only when the teleport is acc
 
 test.each([true,false])('live door travel rebases combat only after destination acceptance: %s',allowed=>{
     const {player,world,receive}=setup();
-    Object.assign(world,{map:{getRequiredNFT:()=>undefined,getDoorTrigger:()=>1},
+    Object.assign(world,{map:{getRequiredNFT:()=>undefined,getDoorTrigger:()=>1,getCheckpointAt:()=>undefined},
         checkTriggerActive:()=>allowed,isValidPosition:()=>true,
         combat:{teleport:jest.fn()},handlePlayerVanish:jest.fn(),pushRelevantEntityListTo:jest.fn()});
     Object.assign(player,{x:10,y:10,hitPoints:42,setPosition(x,y){this.x=x;this.y=y;},clearTarget:jest.fn(),broadcast:jest.fn()});
@@ -100,7 +100,7 @@ test('allow-all local sessions pass server-side NFT and trigger gates', async ()
     try {
         const {player, world, receive} = setup();
         world.server.cache.get = () => ({localDoorAccess: 'allow-all'});
-        Object.assign(world, {map: {getRequiredNFT: () => 'required-nft', getDoorTrigger: () => 'locked'},
+        Object.assign(world, {map: {getRequiredNFT: () => 'required-nft', getDoorTrigger: () => 'locked', getCheckpointAt: () => undefined},
             checkTriggerActive: jest.fn(() => false), isValidPosition: () => true,
             combat: {teleport: jest.fn()}, handlePlayerVanish: jest.fn(), pushRelevantEntityListTo: jest.fn()});
         Object.assign(player, {setPosition: jest.fn(), clearTarget: jest.fn(), broadcast: jest.fn()});

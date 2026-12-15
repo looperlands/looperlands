@@ -14,6 +14,12 @@ Use **Quest builder** in the [Mapmaker Toolbox](mapmaker-toolbox.md) to create c
 
 Saving writes the definition to disk. The running game loads it after the restart; saving alone does not change an active playtest.
 
+For a custom quest with a return NPC, add **Journal directions when ready to report**. Name the person and a landmark. The journal only shows these directions once the player has completed all objectives, made any required choices and still holds the delivery items.
+
+For a fishing quest, select **Catch fish** and a species found in the map’s waters. The objective counts successful catches made during that step. Fish already in the bag and ordinary pickups do not count. A catch stays in the bag.
+
+Use **Permanent tool given at the start** to give the avatar one copy of an inventory tool when the quest begins. The avatar keeps it after reporting back. Talking again while the quest is active replaces a missing tool without giving out duplicates.
+
 ## Edit a bundled quest
 
 1. Expand **Bundled quests** for the selected map and click **Edit quest**. If the button says **Edit in** another map, use it to switch to the map that owns that quest's definition.
@@ -42,6 +48,8 @@ Choose targets from the map's exported NPCs, mobs and areas, or the game's item 
 - **Deliver item:** bring the selected amount of a real inventory item to the chosen NPC or area. This must be the final objective of an ordered quest. The engine checks inventory for the hand-in and removes the delivered items at quest completion.
 
 With **Complete objectives in order** checked, quests progress from top to bottom. **Move up** and **Move down** change that order. An event before its objective becomes active does not count toward a later step. Clear the checkbox for objectives that can be completed independently; delivery objectives require ordering.
+
+Under **Choices required for objective**, click **Add required choice**. Select a saved dialogue choice from this map or type an exact choice ID from another map. Use **Choices required to finish the quest** to apply requirements to the whole quest. Each list requires all its choices. Use **Remove** to drop a requirement. The suggestions come from **Remember a choice** actions in saved dialogue trees. Save quests and reload the editor after changing those trees.
 
 An objective in the quest JSON can also include `"requiredChoices": ["mystery:heard-the-spirit"]`. Its progress stays at zero until the player's dialogue records every listed choice **and** the objective's normal event has happened. This is useful when clicking an NPC opens a conversation but a particular answer actually completes the step. In an ordered quest, later objectives remain blocked until both conditions are met. Earlier saved event counts are retained and become visible when the choices are recorded; a repeated click does not rewrite an already satisfied event count. The builder preserves this optional field when editing other objective settings. Choice IDs follow the same rules as quest-level `requiredChoices` below.
 

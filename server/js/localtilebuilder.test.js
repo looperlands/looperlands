@@ -1,6 +1,31 @@
 const fs=require('fs'),os=require('os'),path=require('path');
 global.Types={};
 const B=require('./localtilebuilder');
+
+test('map boards are local inspections with no reading or stage', () => {
+    const {document} = B.readTool(root, 'one');
+    document.actions.board = {type: 'inspect', name: 'You are here', prompt: 'View map', view: 'map'};
+    document.placements.push({action: 'board', x: 6, y: 6, width: 1, height: 1});
+    expect(() => B.validate(document, B.readMap(root, 'one'))).not.toThrow();
+    expect(B.applyMap({}, document).authoringActions['6.6'].inspection).toEqual({name: 'View map', view: 'map'});
+    document.actions.board.view = 'unlisted';
+    expect(() => B.validate(document, B.readMap(root, 'one'))).toThrow();
+});
+
+test('public inspections survive map authoring and cannot carry rewards or markup', () => {
+    const initial = B.readTool(root, 'one');
+    const entry = {type: 'inspect', name: 'A door', prompt: 'Check the lock', message: 'A rusty key.'};
+    initial.document.actions.lock = entry;
+    initial.document.placements.push({action: 'lock', x: 6, y: 6, width: 1, height: 1});
+    B.save(root, {mapId: 'one', revision: initial.revision, document: initial.document});
+    const loaded = B.document(root, 'one');
+    expect(B.applyMap({}, loaded).authoringActions['6.6']).toEqual({action: 'lock',
+        inspection: {name: entry.prompt, readingTitle: entry.name, message: entry.message}});
+    for (const change of [{rewards: []}, {prompt: '<img>'}, {message: ''}]) {
+        loaded.actions.lock = {...entry, ...change};
+        expect(() => B.validate(loaded, B.readMap(root, 'one'))).toThrow();
+    }
+});
 let root;const stage=(id='work',next='')=>({id,name:'Work',duration:0,waitSeconds:0,level:1,tool:'',quest:'',costs:[],rewards:[],xp:0,tile:0,successChance:1,next,failureNext:'',message:'',failureMessage:'',trigger:''});
 const doc=()=>({version:1,actions:{repair:{type:'sequence',name:'Repair',start:'work',stages:[stage()]}},placements:[{x:3,y:4,width:2,height:1,action:'repair'}]});
 const write=(p,d)=>{fs.mkdirSync(path.dirname(path.join(root,p)),{recursive:true});fs.writeFileSync(path.join(root,p),JSON.stringify(d));};
@@ -99,4 +124,16 @@ test('custom interaction bursts survive shared-library save and do not reset gam
     expect(Templates.runtimeDefinition(action)).toEqual(before);
     action.stageParticles.stages.use.design.glow=100;
     expect(()=>B.validate(data.document,B.readMap(root,'one'))).toThrow('glow');
+});
+
+test('readable interactions have a single unambiguous message to reopen', () => {
+    const document = doc(), map = B.readMap(root, 'one');
+    const letter = document.actions.repair = require('../../shared/js/interactiontemplates').create('blank');
+    letter.interaction.readable = true;
+    expect(() => B.validate(document, map)).toThrow('success message');
+    letter.stages[0].message = 'Dear Pike,';
+    expect(() => B.validate(document, map)).not.toThrow();
+    letter.stages[0].next = 'finish';
+    letter.stages.push(stage('finish'));
+    expect(() => B.validate(document, map)).toThrow('one step');
 });

@@ -81,7 +81,7 @@ class KeyBoardHandler {
         }
 
         // Keyboard shortcuts
-        const shortCuts = 'ezxcvbtmj1234';
+        const shortCuts = 'ezxcvbtmjp1234';
 
         if (shortCuts.indexOf(key) > -1) {
             if(!this.game.started || this.inputHasFocus() || event.repeat || event.metaKey || event.altKey || event.ctrlKey) {
@@ -133,6 +133,9 @@ class KeyBoardHandler {
                     break;
                 case 'm':
                     this.app.toggleMiniMap();
+                    break;
+                case 'p':
+                    if (this.app.christmasPostcards?.available) this.app.christmasPostcards.takePhoto();
                     break;
             }
         }

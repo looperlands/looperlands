@@ -1,4 +1,4 @@
-define(['christmaspostcard-art', 'mapnames', 'memoryhandoff'], function (Art, mapNames, MemoryHandoff) {
+define(['christmaspostcard-art', 'mapnames', 'memoryhandoff', 'photostore', 'photoalbum'], function (Art, mapNames, MemoryHandoff, PhotoStore, PhotoAlbum) {
     const defaultGreeting = 'Warm wishes this Christmas!';
     const preparingExports = 'Preparing downloads…';
     const filename = 'looperlands-christmas-postcard';
@@ -51,6 +51,7 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff'], function (Art, ma
             this.gif = document.getElementById('christmas-postcard-gif');
             this.share = document.getElementById('christmas-postcard-share');
             this.status = document.getElementById('christmas-postcard-status');
+            this.photoResult = document.getElementById('postcard-photo-result');
             this.memory = document.getElementById('postcard-share-memory');
             this.memoryStatus = document.getElementById('postcard-memory-status');
             this.motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -59,11 +60,21 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff'], function (Art, ma
             this.base.height = this.preview.height = Art.height;
             this.listeners = new AbortController();
             const options = {signal: this.listeners.signal};
+            this.album = new PhotoAlbum(document.getElementById('photo-album'), options.signal);
+            this.albumToggle = document.getElementById('postcard-album-toggle');
+            this.albumStatus = document.getElementById('postcard-album-status');
+            this.cameraBody = document.getElementById('postcard-camera-body');
+            this.albumToggle.addEventListener('click', () => {
+                if (this.cameraBody.hidden) this.closeAlbum();
+                else this.openAlbum();
+            }, options);
             this.trigger.addEventListener('click', event => {
                 event.stopPropagation();
                 void this.takePhoto();
             }, options);
-            this.trigger.addEventListener('keydown', event => event.stopPropagation(), options);
+            this.trigger.addEventListener('keydown', event => {
+                if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
+            }, options);
             for (const type of ['click', 'mousemove', 'touchstart', 'keydown']) {
                 this.dialog.addEventListener(type, event => event.stopPropagation(), options);
             }
@@ -147,7 +158,7 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff'], function (Art, ma
             this.available = available;
             this.seasonal = seasonal;
             this.trigger.setAttribute('aria-label', seasonal ? 'Christmas postcard' : 'World camera');
-            this.trigger.title = seasonal ? 'Take a Christmas postcard photo' : 'Take a world photo';
+            this.trigger.title = seasonal ? 'Take a Christmas postcard photo (P)' : 'Take a world photo (P)';
             this.trigger.hidden = !available;
             if (available && seasonal && !this.logoLoad) {
                 this.logoLoad = loadLogo().then(logo => {
@@ -159,6 +170,31 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff'], function (Art, ma
 
         isOpen() {
             return this.dialog.open;
+        }
+
+        openAlbum(opener) {
+            if (opener) {
+                if (!this.available || this.dialog.open) return;
+                this.opener = opener;
+                this.game.keyboardHandler?.handleBlur();
+                this.game.touchListener?.reset();
+                this.dialog.classList.add('postcard-photo-only');
+                this.dialog.showModal();
+            }
+            this.title.textContent = 'Photo album';
+            this.cameraBody.hidden = true;
+            this.albumToggle.hidden = !this.photo;
+            this.albumToggle.textContent = 'Back to shot';
+            this.dialog.scrollTop = 0;
+            this.album.open(this.game.storage, this.saving);
+        }
+
+        closeAlbum() {
+            this.album.close();
+            this.albumToggle.hidden = this.cameraBody.hidden = false;
+            this.albumToggle.textContent = 'Album';
+            this.title.textContent = this.photo?.seasonal ? 'Christmas postcard' : 'World camera';
+            this.dialog.scrollTop = 0;
         }
 
         canCapture() {
@@ -182,7 +218,7 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff'], function (Art, ma
             this.trigger.disabled = true;
             this.viewfinder.classList.add('framing');
             try {
-                const {bitmap: image, focus} = await game.renderer.captureWorldPhoto(map.mapId);
+                const {bitmap: image, focus, subjects} = await game.renderer.captureWorldPhoto(map.mapId);
                 if (game.map !== map || game.sessionId !== sessionId || !this.canCapture() || this.listeners.signal.aborted) {
                     image.close();
                     return;
@@ -206,7 +242,7 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff'], function (Art, ma
                 game.keyboardHandler?.handleBlur();
                 game.touchListener?.reset();
                 this.dialog.showModal();
-                this.updateCard();
+                this.finishCapture(subjects);
                 this.previewStarted = performance.now();
                 if (seasonal) this.animation = requestAnimationFrame(time => this.animate(time));
             } catch (error) {
@@ -231,7 +267,7 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff'], function (Art, ma
             this.retake.disabled = true;
             this.status.textContent = 'Taking a new photo…';
             try {
-                const {bitmap: image, focus} = await game.renderer.captureWorldPhoto(map.mapId, slow);
+                const {bitmap: image, focus, subjects} = await game.renderer.captureWorldPhoto(map.mapId, slow);
                 if (game.map !== map || game.sessionId !== sessionId || !this.canCapture() ||
                     !this.dialog.open || this.photo !== previous || this.listeners.signal.aborted) {
                     image.close();
@@ -241,14 +277,73 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff'], function (Art, ma
                     return;
                 }
                 previous.image.close();
-                this.photo = {...previous, image, focus};
+                this.photo = {...previous, image, focus, place: photoPlace(game, map.mapId)};
                 game.audioManager.playSound('postcard-shutter');
-                this.updateCard();
+                this.finishCapture(subjects);
             } catch (_) {
                 if (this.dialog.open && this.photo === previous) this.status.textContent = 'Retake failed. Your previous photo is still here.';
             } finally {
                 this.retake.disabled = false;
             }
+        }
+
+        finishCapture(subjects) {
+            this.updateCard();
+            this.dialog.scrollTop = 0;
+            this.photoResult.textContent = '';
+            this.photoResult.className = '';
+            const shot = this.shot = (this.shot || 0) + 1;
+            // Freeze the shutter crop before panning, sharing or closing can change the draft.
+            const image = this.draft.image = this.encodeWorldPhoto(this.worldPhotoCanvas());
+            this.albumStatus.textContent = '';
+            this.saving = PhotoStore.save(this.game.storage, this.photo.place, image).catch(() => {
+                if (this.shot === shot && this.photo) {
+                    this.albumStatus.textContent = 'Album save failed. Download the PNG to keep this shot.';
+                }
+            });
+            if (!subjects || !this.game.client?.supportsPhotoQuests) return;
+            this.reportPhoto(subjects);
+        }
+
+        reportPhoto(subjects) {
+            const {image, focus} = this.photo;
+            const [x, y, width, height] = Art.framePhoto(image.width, image.height, focus, this.settings).crop;
+            // Test the lens at shutter time. Panning or exporting an old print is not a new sighting.
+            const framed = subjects.filter(({points}) => {
+                let inside = 0;
+                for (let i = 0; i < points.length; i += 2) {
+                    if (points[i] >= x && points[i] < x + width && points[i + 1] >= y && points[i + 1] < y + height) inside++;
+                }
+                // Each point has two coordinates. Require a quarter of the silhouette.
+                return inside > 0 && inside >= points.length / 2 * .25;
+            });
+            this.game.client.sendWorldPhoto(this.shot, framed.slice(0, 64).map(subject => subject.id));
+        }
+
+        showPhotoResult(shot, result) {
+            if (result.added?.length) this.game.initAchievements?.();
+            if (shot !== this.shot) return;
+            if (result.added?.length) {
+                this.saving = this.saving.then(id => id && PhotoStore.label(id, result.added)).catch(() => {
+                    // A missing caption does not undo a saved picture or a confirmed sighting.
+                });
+            }
+            if (!this.photo || !this.dialog.open) return;
+            if (result.failed) {
+                this.photoResult.textContent = 'Couldn’t save your Journal entry. Try Retake photo.';
+                return;
+            }
+            const count = result.added.length;
+            const heading = count ? (count === 1 ? 'New portrait!' : count + ' new portraits!') :
+                result.duplicate ? 'Already in your journal' : 'No new subject in frame';
+            const progress = result.done + '/' + result.total;
+            this.photoResult.className = count ? 'portrait-added' : '';
+            this.photoResult.textContent = heading + '   ' + progress;
+            const detail = document.createElement('span');
+            detail.textContent = [result.added.join('  •  '), result.returnHint ||
+                (!count && !result.duplicate ? 'Get closer and retake the photo.' : '')].filter(Boolean).join(' — ');
+            if (detail.textContent) this.photoResult.append(detail);
+            if (count) this.game.audioManager?.playSound('achievement');
         }
 
         reducedMotion() {
@@ -340,7 +435,7 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff'], function (Art, ma
         }
 
         async prepareWorldPng(draft) {
-            const blob = await this.encodeWorldPhoto(this.worldPhotoCanvas());
+            const blob = await (draft.image || this.encodeWorldPhoto(this.worldPhotoCanvas()));
             if (this.draft !== draft) return;
             if (blob) {
                 draft.pngUrl = URL.createObjectURL(blob);
@@ -470,10 +565,13 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff'], function (Art, ma
         }
 
         clearDraft() {
+            this.closeAlbum();
+            this.albumStatus.textContent = '';
             cancelAnimationFrame(this.animation);
             this.lastPreview = undefined;
             this.photo?.image.close();
             this.photo = null;
+            this.photoResult.textContent = '';
             this.drag = null;
             this.memoryTransfer?.abort();
             this.memory.disabled = true;

@@ -1,0 +1,568 @@
+PXA 2
+SIZE 48 48
+NAME "Puffcap"
+PAL #221831 #30223f #554474 #8664a0 #ca7db4 #f6b6bd #fff6ad #fffee6 #17413f #1f7862 #42af83 #9ded77 #d0ff88 #de6438 #fcaa46 #73dbdb
+LAYER pose "Puffcap" 1 0
+OUTLINE 0
+PART stem 13 11
+SPAN 0 0 ...5555555...
+SPAN 0 1 ..577776665..
+SPAN 0 2 .57777666554.
+SPAN 0 3 .57776666554.
+SPAN 0 4 5777666665544
+SPAN 0 5 5776666655554
+SPAN 0 6 5666655555544
+SPAN 0 7 4566555555443
+SPAN 0 8 4455555544433
+SPAN 0 9 .34444444333.
+SPAN 0 10 ..233333332..
+ENDPART
+PART cap 28 17
+SPAN 0 0 ............ABBBB..........
+SPAN 0 1 .........ABBCCBBBBAA.......
+SPAN 0 2 .......ABCCC76BBAABBAA.....
+SPAN 0 3 ......ABBCCBBBBAAAABBA.....
+SPAN 0 4 .....ABCBBBBAA9976ABBAA....
+SPAN 0 5 ....ABBB76BAA99966AAABA9...
+SPAN 0 6 ...ABBA6776AA9999AA999AA9...
+SPAN 0 7 ..ABCAA665AA9FF9999999AA9..
+SPAN 0 8 .ABCAAAAA9999F999955999A99.
+SPAN 0 9 ABBA99999FF9999996775999988
+SPAN 0 10 AB9999AA9999988899559998888
+SPAN 0 11 9AAA99999998888889998888882
+SPAN 0 12 89A999988888222288888222221
+SPAN 0 13 28888882222445544222233442.
+SPAN 0 14 .233344554455665555544432..
+SPAN 0 15 ...23344445555444443332....
+SPAN 0 16 ......22333344333322.......
+ENDPART
+PART face 11 7
+SPAN 0 0 22222222222
+SPAN 0 1 21111111112
+SPAN 0 2 11761111671
+SPAN 0 3 11661111661
+SPAN 0 4 11111311111
+SPAN 0 5 .134111431.
+SPAN 0 6 ..1111111..
+ENDPART
+PART profile 7 7
+SPAN 0 0 2222222
+SPAN 0 1 2111112
+SPAN 0 2 1167111
+SPAN 0 3 1166111
+SPAN 0 4 1111111
+SPAN 0 5 143111.
+SPAN 0 6 .1111..
+ENDPART
+PART arm 6 8
+SPAN 0 0 ..54..
+SPAN 0 1 .6654.
+SPAN 0 2 .6554.
+SPAN 0 3 ..554.
+SPAN 0 4 .ABBA.
+SPAN 0 5 ABCCB9
+SPAN 0 6 9ABAA8
+SPAN 0 7 .8988.
+ENDPART
+PART boot 7 5
+SPAN 0 0 ..332..
+SPAN 0 1 .43332.
+SPAN 0 2 9ABAAA8
+SPAN 0 3 ABCBAA8
+SPAN 0 4 8999988
+ENDPART
+PART leaf 8 7
+SPAN 0 0 .......C
+SPAN 0 1 .....CCB
+SPAN 0 2 ...B66BA
+SPAN 0 3 ..CBBBA.
+SPAN 0 4 .BBAAA..
+SPAN 0 5 BA999...
+SPAN 0 6 889.....
+ENDPART
+PART spot 5 5
+SPAN 0 0 ..6..
+SPAN 0 1 .6C6.
+SPAN 0 2 6BCB6
+SPAN 0 3 .6C6.
+SPAN 0 4 ..6..
+ENDPART
+PART dust 5 5
+SPAN 0 0 ..5..
+SPAN 0 1 .565.
+SPAN 0 2 56765
+SPAN 0 3 .565.
+SPAN 0 4 ..5..
+ENDPART
+PART spark 2 2
+SPAN 0 0 C6
+SPAN 0 1 6F
+ENDPART
+ANIM death "death" 10
+FRAME death-0 95 CLEAR KEY
+CEL pose
+USE leg-l boot 17 31
+USE leg-r boot 25 31 FX
+USE body stem 18 21
+USE arm-l arm 13 24
+USE arm-r arm 29 24 FX
+USE face face 19 24
+USE crown cap 10 9
+ROTATE crown 17
+USE frond leaf 24 5
+FRAME death-1 130 CLEAR BREAKDOWN
+CEL pose
+USE leg-l boot 17 34
+USE leg-r boot 25 34 FX
+USE body stem 18 24
+USE arm-l arm 13 28
+USE arm-r arm 29 26 FX
+USE face face 19 27
+USE crown cap 10 12
+ROTATE crown 17
+USE frond leaf 24 8
+ROTATE frond 9
+USE speck0 dust 29 25
+USE speck1 spark 25 33
+USE speck2 dust 16 29
+USE speck3 spark 15 23
+USE speck4 dust 19 16
+USE speck5 spark 28 19
+FRAME death-2 110 CLEAR KEY
+CEL pose
+USE speck0 dust 31 30
+USE speck1 spark 24 38
+USE speck2 dust 12 32
+USE speck3 spark 13 22
+USE speck4 dust 21 15
+USE speck5 spark 32 21
+FRAME death-3 110 CLEAR BREAKDOWN
+CEL pose
+USE speck0 spark 34 38
+USE speck1 spark 21 43
+USE speck2 spark 10 34
+USE speck3 spark 12 20
+USE speck4 spark 25 15
+USE speck5 spark 36 24
+ANIM atk_right "atk_right" 10
+FRAME atk_right-0 135 CLEAR KEY
+CEL pose
+USE leg-l boot 15 32
+USE leg-r boot 23 32 FX
+USE body stem 16 23
+USE arm-l arm 11 26
+USE arm-r arm 27 26 FX
+USE face profile 23 26
+USE crown cap 9 11
+USE frond leaf 22 7
+FRAME atk_right-1 65 CLEAR BREAKDOWN
+CEL pose
+USE leg-l boot 18 32
+USE leg-r boot 26 32 FX
+USE body stem 19 20
+USE arm-l arm 14 24
+USE arm-r arm 30 22 FX
+USE face profile 26 23
+USE crown cap 12 8
+USE frond leaf 25 4
+ROTATE frond 9
+FRAME atk_right-2 90 CLEAR KEY
+CEL pose
+USE leg-l boot 21 32
+USE leg-r boot 29 32 FX
+USE body stem 22 21
+USE arm-l arm 14 21
+ROTATE arm-l 47
+USE arm-r arm 36 21 FX
+ROTATE arm-r -47
+USE face profile 29 24
+USE crown cap 15 9
+USE frond leaf 28 5
+USE spore-l spot 11 17
+USE spore-r spot 40 10
+FRAME atk_right-3 150 CLEAR BREAKDOWN
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 22
+USE arm-l arm 13 24
+USE arm-r arm 29 26 FX
+USE face profile 25 25
+USE crown cap 11 10
+USE frond leaf 24 6
+ROTATE frond -9
+ANIM walk_right "walk_right" 9
+FRAME walk_right-0 108 CLEAR KEY
+CEL pose
+USE leg-l boot 19 32
+USE leg-r boot 23 32 FX
+USE body stem 18 21
+USE arm-l arm 15 24
+ROTATE arm-l 12
+USE arm-r arm 27 24 FX
+ROTATE arm-r -12
+USE face profile 25 24
+USE crown cap 11 9
+ROTATE crown -2
+USE frond leaf 24 5
+FRAME walk_right-1 112 CLEAR BREAKDOWN
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 30 FX
+USE body stem 18 20
+USE arm-l arm 13 24
+USE arm-r arm 29 22 FX
+USE face profile 25 23
+USE crown cap 11 8
+USE frond leaf 24 4
+ROTATE frond 9
+FRAME walk_right-2 108 CLEAR KEY
+CEL pose
+USE leg-l boot 15 32
+USE leg-r boot 27 32 FX
+USE body stem 18 21
+USE arm-l arm 11 24
+ROTATE arm-l -12
+USE arm-r arm 31 24 FX
+ROTATE arm-r 12
+USE face profile 25 24
+USE crown cap 11 9
+ROTATE crown 2
+USE frond leaf 24 5
+FRAME walk_right-3 112 CLEAR BREAKDOWN
+CEL pose
+USE leg-l boot 17 30
+USE leg-r boot 25 32 FX
+USE body stem 18 20
+USE arm-l arm 13 22
+USE arm-r arm 29 24 FX
+USE face profile 25 23
+USE crown cap 11 8
+USE frond leaf 24 4
+ROTATE frond -9
+ANIM idle_right "idle_right" 6
+FRAME idle_right-0 240 CLEAR KEY
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 21
+USE arm-l arm 13 24
+USE arm-r arm 29 24 FX
+USE face profile 25 24
+USE crown cap 11 9
+USE frond leaf 24 5
+FRAME idle_right-1 165 CLEAR BREAKDOWN
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 20
+USE arm-l arm 13 24
+USE arm-r arm 29 22 FX
+USE face profile 25 23
+USE crown cap 11 8
+USE frond leaf 24 4
+ROTATE frond 9
+FRAME idle_right-2 220 CLEAR KEY
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 21
+USE arm-l arm 13 24
+USE arm-r arm 29 24 FX
+USE face profile 25 24
+USE crown cap 11 9
+USE frond leaf 24 5
+FRAME idle_right-3 165 CLEAR BREAKDOWN
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 22
+USE arm-l arm 13 24
+USE arm-r arm 29 26 FX
+USE face profile 25 25
+USE crown cap 11 10
+USE frond leaf 24 6
+ROTATE frond -9
+ANIM atk_up "atk_up" 10
+FRAME atk_up-0 135 CLEAR KEY
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 25
+USE arm-l arm 13 28
+USE arm-r arm 29 28 FX
+USE crown cap 10 13
+USE frond leaf 24 11
+FRAME atk_up-1 65 CLEAR BREAKDOWN
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 19
+USE arm-l arm 13 23
+USE arm-r arm 29 21 FX
+USE crown cap 10 7
+USE frond leaf 24 5
+ROTATE frond 9
+FRAME atk_up-2 90 CLEAR KEY
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 17
+USE arm-l arm 10 17
+ROTATE arm-l 47
+USE arm-r arm 32 17 FX
+ROTATE arm-r -47
+USE crown cap 10 5
+USE frond leaf 24 3
+USE spore-l spot 7 13
+USE spore-r spot 36 6
+FRAME atk_up-3 150 CLEAR BREAKDOWN
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 22
+USE arm-l arm 13 24
+USE arm-r arm 29 26 FX
+USE crown cap 10 10
+USE frond leaf 24 8
+ROTATE frond -9
+ANIM walk_up "walk_up" 9
+FRAME walk_up-0 108 CLEAR KEY
+CEL pose
+USE leg-l boot 17 34
+USE leg-r boot 25 30 FX
+USE body stem 18 21
+USE arm-l arm 13 24
+ROTATE arm-l 12
+USE arm-r arm 29 24 FX
+ROTATE arm-r -12
+USE crown cap 10 9
+ROTATE crown -2
+USE frond leaf 24 5
+FRAME walk_up-1 112 CLEAR BREAKDOWN
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 20
+USE arm-l arm 13 24
+USE arm-r arm 29 22 FX
+USE crown cap 10 8
+USE frond leaf 24 4
+ROTATE frond 9
+FRAME walk_up-2 108 CLEAR KEY
+CEL pose
+USE leg-l boot 17 30
+USE leg-r boot 25 34 FX
+USE body stem 18 21
+USE arm-l arm 13 24
+ROTATE arm-l -12
+USE arm-r arm 29 24 FX
+ROTATE arm-r 12
+USE crown cap 10 9
+ROTATE crown 2
+USE frond leaf 24 5
+FRAME walk_up-3 112 CLEAR BREAKDOWN
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 20
+USE arm-l arm 13 22
+USE arm-r arm 29 24 FX
+USE crown cap 10 8
+USE frond leaf 24 4
+ROTATE frond -9
+ANIM idle_up "idle_up" 6
+FRAME idle_up-0 240 CLEAR KEY
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 21
+USE arm-l arm 13 24
+USE arm-r arm 29 24 FX
+USE crown cap 10 9
+USE frond leaf 24 5
+FRAME idle_up-1 165 CLEAR BREAKDOWN
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 20
+USE arm-l arm 13 24
+USE arm-r arm 29 22 FX
+USE crown cap 10 8
+USE frond leaf 24 4
+ROTATE frond 9
+FRAME idle_up-2 220 CLEAR KEY
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 21
+USE arm-l arm 13 24
+USE arm-r arm 29 24 FX
+USE crown cap 10 9
+USE frond leaf 24 5
+FRAME idle_up-3 165 CLEAR BREAKDOWN
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 22
+USE arm-l arm 13 24
+USE arm-r arm 29 26 FX
+USE crown cap 10 10
+USE frond leaf 24 6
+ROTATE frond -9
+ANIM atk_down "atk_down" 10
+FRAME atk_down-0 135 CLEAR KEY
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 21
+USE arm-l arm 13 24
+USE arm-r arm 29 24 FX
+USE face face 19 24
+USE crown cap 10 9
+USE frond leaf 24 5
+FRAME atk_down-1 65 CLEAR BREAKDOWN
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 21
+USE arm-l arm 13 25
+USE arm-r arm 29 23 FX
+USE face face 19 24
+USE crown cap 10 9
+USE frond leaf 24 5
+ROTATE frond 9
+FRAME atk_down-2 90 CLEAR KEY
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 25
+USE arm-l arm 10 25
+ROTATE arm-l 47
+USE arm-r arm 32 25 FX
+ROTATE arm-r -47
+USE face face 19 28
+USE crown cap 10 13
+USE frond leaf 24 9
+USE spore-l spot 7 21
+USE spore-r spot 36 14
+FRAME atk_down-3 150 CLEAR BREAKDOWN
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 22
+USE arm-l arm 13 24
+USE arm-r arm 29 26 FX
+USE face face 19 25
+USE crown cap 10 10
+USE frond leaf 24 6
+ROTATE frond -9
+ANIM walk_down "walk_down" 9
+FRAME walk_down-0 108 CLEAR KEY
+CEL pose
+USE leg-l boot 17 34
+USE leg-r boot 25 30 FX
+USE body stem 18 21
+USE arm-l arm 13 24
+ROTATE arm-l 12
+USE arm-r arm 29 24 FX
+ROTATE arm-r -12
+USE face face 19 24
+USE crown cap 10 9
+ROTATE crown -2
+USE frond leaf 24 5
+FRAME walk_down-1 112 CLEAR BREAKDOWN
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 20
+USE arm-l arm 13 24
+USE arm-r arm 29 22 FX
+USE face face 19 23
+USE crown cap 10 8
+USE frond leaf 24 4
+ROTATE frond 9
+FRAME walk_down-2 108 CLEAR KEY
+CEL pose
+USE leg-l boot 17 30
+USE leg-r boot 25 34 FX
+USE body stem 18 21
+USE arm-l arm 13 24
+ROTATE arm-l -12
+USE arm-r arm 29 24 FX
+ROTATE arm-r 12
+USE face face 19 24
+USE crown cap 10 9
+ROTATE crown 2
+USE frond leaf 24 5
+FRAME walk_down-3 112 CLEAR BREAKDOWN
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 20
+USE arm-l arm 13 22
+USE arm-r arm 29 24 FX
+USE face face 19 23
+USE crown cap 10 8
+USE frond leaf 24 4
+ROTATE frond -9
+ANIM idle_down "idle_down" 6
+FRAME idle_down-0 240 CLEAR KEY
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 21
+USE arm-l arm 13 24
+USE arm-r arm 29 24 FX
+USE face face 19 24
+USE crown cap 10 9
+USE frond leaf 24 5
+FRAME idle_down-1 165 CLEAR BREAKDOWN
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 20
+USE arm-l arm 13 24
+USE arm-r arm 29 22 FX
+USE face face 19 23
+USE crown cap 10 8
+USE frond leaf 24 4
+ROTATE frond 9
+FRAME idle_down-2 220 CLEAR KEY
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 21
+USE arm-l arm 13 24
+USE arm-r arm 29 24 FX
+USE face face 19 24
+USE crown cap 10 9
+USE frond leaf 24 5
+FRAME idle_down-3 165 CLEAR BREAKDOWN
+CEL pose
+USE leg-l boot 17 32
+USE leg-r boot 25 32 FX
+USE body stem 18 22
+USE arm-l arm 13 24
+USE arm-r arm 29 26 FX
+USE face face 19 25
+USE crown cap 10 10
+USE frond leaf 24 6
+ROTATE frond -9
+BONE leg-l pose leg-l PARENT body NAME "leg-l"
+BONE leg-r pose leg-r PARENT body NAME "leg-r"
+BONE body pose body PARENT - NAME "body"
+BONE arm-l pose arm-l PARENT body NAME "arm-l"
+BONE arm-r pose arm-r PARENT body NAME "arm-r"
+BONE face pose face PARENT body NAME "face"
+BONE crown pose crown PARENT body NAME "crown"
+BONE frond pose frond PARENT crown NAME "frond"
+BONE speck0 pose speck0 PARENT body NAME "speck0"
+BONE speck1 pose speck1 PARENT body NAME "speck1"
+BONE speck2 pose speck2 PARENT body NAME "speck2"
+BONE speck3 pose speck3 PARENT body NAME "speck3"
+BONE speck4 pose speck4 PARENT body NAME "speck4"
+BONE speck5 pose speck5 PARENT body NAME "speck5"
+BONE spore-l pose spore-l PARENT body NAME "spore-l"
+BONE spore-r pose spore-r PARENT body NAME "spore-r"
+END

@@ -22,6 +22,34 @@
 .field-guide .journal-tab[aria-pressed="true"]{background:#533642;color:#fce045;border-bottom:3px solid #d2ba2f}
 .field-guide .journal-tab:hover{background:#68404b}
 .journal-quest-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.journal-quest-detail .journal-step{color:#ffdc84;font-weight:bold;margin:12px 0 4px}
+.journal-step + .journal-description{color:#fff3da;border-left:3px solid #ffdc84;padding-left:10px;margin-top:4px}
+.journal-objectives li{line-height:1.45}
+.journal-portraits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,90px),1fr));gap:6px;padding:4px 4px 6px}
+.journal-quest-detail .journal-portrait-hint{line-height:1.35;min-height:2.7em;margin:4px 0;color:#ffebbe}
+.field-guide .journal-portrait{display:grid;justify-items:center;align-items:center;grid-template-rows:36px 1fr auto;gap:4px;background:#30232d;border:2px solid #865742;color:#f5dcad;padding:6px 3px;line-height:1.22}
+.journal-portrait img{width:53px;height:36px;object-fit:contain;image-rendering:pixelated}
+.journal-portrait strong{font:normal 13px/1.2 GraphicPixel,monospace}
+.journal-portrait span{font:600 11px/1.2 system-ui,sans-serif;color:#d9bd9b}
+.journal-portrait:not(.taken) img{filter:grayscale(.85);opacity:.74}
+.field-guide .journal-portrait.taken{background:#124440;border-color:#629a79}
+.journal-portrait.taken span{color:#b4ffba}
+.field-guide .journal-portrait:is(:hover,[aria-pressed="true"]){border-color:#ffe083;box-shadow:inset 0 0 0 1px #e4a344}
+@media(min-width:651px){
+    .journal-quests:has(.journal-portraits) .journal-quest-list{width:24%}
+    .journal-quests:has(.journal-portraits){gap:14px}
+    .journal-quest-detail:has(.journal-portraits){padding-left:12px}
+    .journal-quest-detail:has(.journal-portraits) h2{display:inline;margin:0 12px 0 0;font-size:18px}
+    .journal-quest-detail:has(.journal-portraits) .journal-step{display:inline;font-size:13px}
+    .field-guide .journal-portrait{grid-template-rows:25px 1fr auto;gap:2px;padding:2px}
+    .journal-portrait img{height:25px}
+    .journal-portrait strong{font-size:12px}
+}
+@media(min-width:651px) and (min-height:541px){
+    .fg-panel:has(.journal-portraits){height:min(710px,100dvh - 60px);padding-top:27px}
+    .fg-panel:has(.journal-portraits) :is(.journal-tabs,.journal-quest-tools){margin-bottom:8px}
+    .fg-panel:has(.journal-portraits) :is(.journal-tab,.fg-button){min-height:36px;padding-block:6px}
+}
 .journal-quest-tools .fg-button[aria-pressed="true"]{outline:2px solid #d2ba2f;outline-offset:1px}
 .journal-quests{display:flex;flex:1;gap:24px;min-height:0;overflow:auto}
 .journal-quest-list{width:40%;display:flex;flex-direction:column;gap:6px;overflow:auto;flex-shrink:0}

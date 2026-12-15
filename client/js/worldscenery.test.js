@@ -1,5 +1,5 @@
 const fs = require('fs'), vm = require('vm');
-function setup(PenguinCrossing) {let scenery; vm.runInNewContext(fs.readFileSync(require.resolve('./worldscenery'), 'utf8'), {define: (_, factory) => {scenery = factory(PenguinCrossing);}}); return scenery;}
+function setup(PenguinCrossing) {let scenery; vm.runInNewContext(fs.readFileSync(require.resolve('./worldscenery'), 'utf8'), {define: (_, factory) => {scenery = factory(PenguinCrossing, require('./relay-audio'));}}); return scenery;}
 test('renderer descriptors load external scripts, reject invalid names and clear removed scenery', () => {
     const scenery = setup(), renderer = {registerExtension: jest.fn(), setExtensionData: jest.fn()};
     scenery.update(renderer, {rendererExtensions: [{id: 'first', script: 'first-worker.js', data: {frame: 1}}, {id: 'second', script: 'second-worker.js', data: {frame: 2}}, {id: 'bad', script: '../escape-worker.js'}]});

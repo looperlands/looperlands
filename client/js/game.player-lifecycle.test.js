@@ -92,7 +92,7 @@ test.each([true, false])('remote SPAWN refreshes the existing avatar in every vi
     expect(game.getEntityById(game.playerId)).toBe(game.player);
 });
 
-function walkingWest(mobile = true, route = [[4, 2], [3, 2]]) {
+function walkingWest(mobile = true, route = [[4, 2], [3, 2]], config) {
     const state = setup(true);
     const {game, player, modules, sandbox} = state;
     game.renderer.mobile = mobile;
@@ -101,12 +101,18 @@ function walkingWest(mobile = true, route = [[4, 2], [3, 2]]) {
     game.registerEntityPosition(player);
     Object.assign(game, {
         getEntityAt: () => null, findVisibleTiles: jest.fn(),
-        isZoningTile: () => false, updatePlayerCheckpoint: jest.fn(),
+        isZoningTile: () => false,
         forNearestEntityAround: () => null, lootItemAt: jest.fn(),
         audioManager: {updateMusic: jest.fn()},
     });
-    Object.assign(game.map, {isDoor: () => false, findNearestActionTileAround: () => null});
+    Object.assign(game.map, {isDoor: () => false, getCurrentCheckpoint: () => null, findNearestActionTileAround: () => null});
     const source = fs.readFileSync(require.resolve('./game'), 'utf8');
+    if (config) {
+        game.worldAmbience = {config};
+        game.client.sendMove = jest.fn();
+        const pathStart = source.indexOf('self.player.onStartPathing(');
+        vm.runInContext(source.slice(pathStart, source.indexOf('self.player.onRooted(', pathStart)), sandbox);
+    }
     const start = source.indexOf('self.player.onBeforeStep(');
     const end = source.indexOf('self.player.onRequestPath(', start);
     vm.runInContext(source.slice(start, end), Object.assign(sandbox, {Chest: function () {}}));
@@ -181,4 +187,70 @@ test('a rejected reroute restores movement and clears the old next-tile registra
     } finally {
         log.mockRestore();
     }
+});
+
+test.each([
+    [{reportTileSteps: true}, [[3, 2], [2, 2]]],
+    [{}, [[2, 2]]],
+])('movement reports intermediate tiles only for scenes that opt in (%j)', (config, expected) => {
+    const {game, player, frame} = walkingWest(false, [[4, 2], [3, 2], [2, 2]], config);
+    expect(game.client.sendMove.mock.calls).toEqual(expected.slice(0, 1));
+    frame(player.moveSpeed);
+    expect(game.client.sendMove.mock.calls).toEqual(expected);
+});
+
+test('a tile-by-tile walk saves the visited checkpoint before sending the next move', () => {
+    const {game, player, frame} = walkingWest(false, [[4, 2], [3, 2], [2, 2]], {reportTileSteps: true});
+    const messages = [];
+    game.map.getCurrentCheckpoint = ({gridX}) => gridX === 3 ? {id: 7} : null;
+    game.client.sendCheck = id => messages.push(['check', id]);
+    game.client.sendMove = (x, y) => messages.push(['move', x, y]);
+    frame(player.moveSpeed);
+    expect(messages).toEqual([['check', 7], ['move', 2, 2]]);
+});
+
+test('blocked steps are directional and do not reserve or move onto a rejected tile', () => {
+    const config = {reportTileSteps: true, blockedSteps: [[4, 2, 3, 2]]};
+    const {game, player, frame} = walkingWest(false, [[4, 2], [3, 2], [2, 2]], config);
+    frame(player.moveSpeed);
+    expect(game.client.sendMove).not.toHaveBeenCalled();
+    expect(player.isMoving()).toBe(false);
+    expect(player.x).toBe(64);
+    expect(game.entityGrid[2][4][player.id]).toBe(player);
+    expect(game.entityGrid[2][3][player.id]).toBeUndefined();
+
+    config.blockedSteps = [[3, 2, 4, 2]];
+    player.followPath([[4, 2], [3, 2]]);
+    expect(game.client.sendMove.mock.calls).toEqual([[3, 2]]);
+});
+
+test.each([false, true])('a new restriction stops the next click or held step (held=%s)', held => {
+    const start = [[4, 2], [3, 2]];
+    const {game, player, frame} = walkingWest(false, held ? start : [...start, [2, 2]], {reportTileSteps: true});
+    if (held) player.onPathContinuation(() => [[3, 2], [2, 2]]);
+    game.worldAmbience.config = {reportTileSteps: true, blockedSteps: [[3, 2, 2, 2]]};
+    frame(3 * player.moveSpeed);
+    expect(game.client.sendMove.mock.calls).toEqual([[3, 2]]);
+    expect(player.isMoving()).toBe(false);
+    expect(player.x).toBe(48);
+    expect(game.renderingGrid[2][3][player.id]).toBe(player);
+    expect(game.entityGrid[2][2][player.id]).toBeUndefined();
+});
+
+test('server correction during a tween cancels motion and clears the old target registration', () => {
+    const {game, player, frame, sandbox} = walkingWest(false, [[4, 2], [3, 2], [2, 2]], {reportTileSteps: true});
+    const source = fs.readFileSync(require.resolve('./game'), 'utf8');
+    const start = source.indexOf('self.client.onPlayerTeleport(');
+    let teleport;
+    game.client.onPlayerTeleport = handler => {teleport = handler;};
+    game.assignBubbleTo = game.resetCamera = jest.fn();
+    vm.runInContext(source.slice(start, source.indexOf('self.client.onDropItem(', start)), sandbox);
+    frame(player.moveSpeed/2);
+    expect(player.x).toBeLessThan(64);
+    teleport(player.id, 4, 2);
+    frame(3 * player.moveSpeed);
+    expect([player.gridX, player.x, player.isMoving()]).toEqual([4, 64, false]);
+    expect(game.entityGrid[2][4][player.id]).toBe(player);
+    expect(game.entityGrid[2][3][player.id]).toBeUndefined();
+    expect(game.client.sendMove.mock.calls).toEqual([[3, 2]]);
 });

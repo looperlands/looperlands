@@ -680,7 +680,7 @@ class DuckvilleTileActionsController {
     }
 
     async loadPersistedPlots(map, world) {
-        if (this.loadedMaps[map]) return;
+        if (this.loadedMaps[map] || !Object.keys(this.stageDefinitions[map] || {}).length) return;
         if (!this.loadingMaps[map]) {
             this.loadingMaps[map] = this.hydratePersistedPlots(map, world)
                 .then(() => { this.loadedMaps[map] = true; })

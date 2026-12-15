@@ -48,6 +48,23 @@ define(['../../shared/js/placedfxconfig', 'new-year-showtime-worker'], function 
                 return {...row,...Config.hitRegion(row,phase.cycle,this.seed),seed:Config.effectSeed(row,phase.cycle,this.seed,epoch),phase};
             });
             const effects=rows.map(row=>({effect:row.effect,sprite:row.sprite,x:(row.x+row.width/2)*16,y:(row.y+row.height/2)*16,scale:row.scale,palette:row.palette,seed:row.seed,options:row.options,hue:row.hue || 0,removeBackdrop:row.background!=='original',time:reduced?200:row.phase.effectMs}));
+            const player = this.game.player;
+            let visitor;
+            if (!reduced && player && !player.isDead && !player.surfPose && effects.some(e => e.sprite?.avoid)) {
+                const x = player.x + 8, y = player.y + 15;
+                const wet = this.game.map?.waterSurfaces?.sample(x, y);
+                // Tile-based water has no area.depth. The sampled depth already caps wading at .3.
+                if (!wet || wet.depth > .3) visitor = {x, y, waterArea: wet?.area.id};
+            }
+            effects.forEach((effect, index) => {
+                if (!effect.sprite) return;
+                effect.id = rows[index].id;
+                if (effect.sprite.avoid && !reduced) {
+                    effect.react = true;
+                    if (visitor && (visitor.waterArea != null) === (effect.sprite.avoid === 'swim') &&
+                        Math.abs(visitor.x - effect.x) < 160 && Math.abs(visitor.y - effect.y) < 160) effect.visitor = visitor;
+                }
+            });
             if(!reduced && this.game.app?.settings?.getCombatEffectsEnabled?.()!==false) for(const h of this.hits) {
                 const appearance=hitAppearance[h.effect];
                 effects.push({effect:h.effect,x:h.x*16+8,y:h.y*16+8,scale:appearance.scale,palette:appearance.palette,seed:h.seed,time:(now-h.started)/appearance.duration*appearance.end});

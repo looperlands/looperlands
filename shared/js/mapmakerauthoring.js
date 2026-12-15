@@ -18,6 +18,7 @@
         'has.looted.item':{label:'Inventory contains',fields:[ref('item','Item','items'),amount]},
         'has.quest.received':{label:'Quest received',fields:[ref('quest','Quest','quests')]},
         'has.quest.completed':{label:'Quest completed',fields:[ref('quest','Quest','quests')]},
+        'has.choice':{label:'Dialogue choice remembered',fields:[text('choice','Choice ID')]},
         'has.level':{label:'Player level at least',fields:[{key:'level',label:'Level',number:true,min:1,max:1000}]},
         'has.trigger.active':{label:'Trigger is active',fields:[{...ref('trigger','Trigger ID','triggers'),free:true}]}
     };
@@ -48,6 +49,7 @@
         if(c.type==='has.looted.item')result=(s.items?.[p.item]||0)>=p.amount;
         if(c.type==='has.quest.received')result=[...(s.openQuests||[]),...(s.completedQuests||[])].includes(p.quest);
         if(c.type==='has.quest.completed')result=(s.completedQuests||[]).includes(p.quest);
+        if(c.type==='has.choice')result=(s.choices||[]).includes(p.choice);
         if(c.type==='has.level')result=(s.level||1)>=p.level;
         if(c.type==='has.trigger.active')result=(s.triggers||[]).includes(p.trigger);
         return c.not?!result:result;

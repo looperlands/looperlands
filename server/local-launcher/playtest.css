@@ -1,0 +1,58 @@
+#playtest-pane {background:#f5f7fa; padding:22px clamp(16px,3vw,48px) 48px; container-type:inline-size}
+#launcher-form {max-width:1280px; margin:auto}
+.play-heading,.play-title,.play-pages,#launcher-form .form-footer {display:flex;align-items:center;gap:12px}
+.play-heading,.play-title {justify-content:space-between}
+.play-heading {margin-bottom:18px}
+.play-heading h1 {font:26px GraphicPixel,monospace;margin:0}
+#launcher-form .form-footer {padding:0;flex-direction:row;flex-wrap:wrap;justify-content:flex-end}
+#form-status {font-size:13px;color:var(--muted)}
+#start-game {min-width:166px;font-size:16px;border-radius:8px;min-height:46px}
+#start-game::before {content:'▶';font-size:12px;margin-right:10px}
+.play-grid {display:grid;grid-template-columns:minmax(0, 2fr) minmax(0, 3fr);gap:20px;align-items:start}
+.play-world,.play-character,#launcher-fields > .form-section,.play-extra {border:1px solid var(--line);border-radius:12px;background:white;min-width:0;box-shadow:0 2px 3px #1e293b06}
+.play-world {overflow:hidden}
+.play-scene {position:relative;display:grid;place-items:center;height:clamp(235px,24cqw,310px);background:#243e3c;overflow:hidden}
+#spawn-scene {position:absolute;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+#avatar-preview {position:relative;display:grid;place-items:center;transform:translateY(-13px) scale(2);filter:drop-shadow(0 2px 0 #1115)}
+#spawn-label,#scene-status:not(:empty) {position:absolute;bottom:14px;max-width:95%;padding:6px 12px;color:white;background:#122231e8;border-radius:6px;font-size:13px;text-align:center}
+#scene-status:not(:empty) {bottom:auto;top:10px}
+.play-controls,.play-character {padding:18px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+#launcher-form .two-columns {grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#launcher-form input,#launcher-form select {border-radius:7px}
+.play-title label {font-size:18px;margin:0}
+.play-title button,.play-pages button {min-height:34px;padding:5px 10px;border-radius:7px}
+.play-pages {gap:6px}
+#avatar-count {margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#avatar-results {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+#avatar-results button {display:grid;justify-items:center;grid-template-columns:minmax(0,1fr);background:#f2f5f8;padding:4px 3px 8px;border:2px solid transparent;border-radius:9px;min-width:0;font-size:12px}
+#avatar-results button:hover {background:#e2ebfa;border-color:#95b9f4}
+#avatar-results button[aria-pressed=true],#folk-filter[aria-pressed=true] {border-color:#2563eb;background:#dfebff;color:#1547a4}
+#avatar-results button > span:last-child {width:100%;overflow:hidden;text-overflow:ellipsis}
+.play-thumbnail {display:grid;place-items:center;width:100%;height:68px;overflow:hidden}
+#weapon-results .play-thumbnail {float:left;width:60px;height:44px;margin-right:12px}
+#weapon-results .asset-option {display:flow-root}
+#launcher-form .form-section {margin-top:16px;padding:18px;gap:16px}
+#launcher-form .section-fields {gap:12px}
+#launcher-form #advanced-spawn {display:block}
+#launcher-form summary {cursor:pointer;font-weight:600}
+.play-extra {margin-top:12px;padding:14px 18px}
+.play-extra[open]>summary {margin-bottom:14px}
+#launcher-form .asset-results {z-index:15}
+@container (max-width:1000px) {
+  #avatar-results {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .play-grid {grid-template-columns:minmax(0, 44fr) minmax(0, 56fr);gap:12px}
+  .play-scene {height:310px}
+  .play-heading {flex-wrap:wrap}
+}
+@container (max-width:720px) {
+  .play-grid {grid-template-columns:minmax(0,1fr)}
+  .play-scene {height:210px}
+  #launcher-form .form-section {grid-template-columns:minmax(0,1fr)}
+  .play-character,.play-controls {padding:12px}
+  #launcher-form .form-footer {justify-content:space-between;width:100%}
+  #launcher-form .form-footer>div:has(#form-status:empty) {display:none}
+  #start-game {min-width:130px}
+  #avatar-results {gap:4px}
+  .play-pages {flex-wrap:wrap}
+  #folk-filter {font-size:12px}
+}

@@ -4,7 +4,7 @@
     if (typeof module === 'object' && module.exports) module.exports = factory;
     else root.createScenerySnow = factory;
 })(typeof self !== 'undefined' ? self : null, function () {
-    const natural = 0, soil = 1, cliff = 2, upright = 3, ledge = 4, steepRoof = 5, shingles = 6;
+    const natural = 0, soil = 1, cliff = 2, upright = 3, ledge = 4, steepRoof = 5, shingles = 6, rimOnly = 7, water = 8;
     let layer, atlas, stamps;
 
     // Main's tilesheet, in native artwork pixels. These details share a single
@@ -57,12 +57,126 @@
         return natural;
     }
 
+    // Relay Quay packs the apron, bridge and platform together at the top
+    // right of its native sheet. Only the luminous paint cuts through snow.
+    function quaySurface(id, x, y, red, green, blue) {
+        if (x < 43 * 16 || x >= 80 * 16 || y >= 13 * 16) return -1;
+        // Distinguish the amber and cyan strips and violet lettering from lamp spill.
+        const strip = (red >= 235 && blue < 130) || (green >= 200 && red < 125);
+        const lettering = red >= 128 && blue > red && red > green;
+        return strip || lettering ? upright : soil;
+    }
+
+    // Tideline crosses the boundary in both directions. Its grass and sand
+    // extend over channel tiles, and its bank faces and foam cut into land.
+    // Only the waterline uses these inks, even where trims share atlas rows.
+    const waterline = new Set([
+        0x322945, 0x73322a, 0x14364a, 0x098e9b, 0x21a5ab, 0x9cf7d5, 0x145772, 0x16747a, 0x4fcab0
+    ]);
+
+    function burrwoodBank(data, start, width) {
+        const tile = new Int8Array(256).fill(-1);
+        const land = [];
+        let shoreline = false;
+        for (let i = 0; i < tile.length; i++) {
+            const p = start + ((i >> 4) * width + i % 16) * 4;
+            if (data[p + 3] < 176) continue;
+            const r = data[p], g = data[p + 1], b = data[p + 2];
+            shoreline ||= waterline.has(r << 16 | g << 8 | b);
+            // Both grass and sand have less blue than the foam and less red
+            // than the steep clay face. Their exact shades vary by palette.
+            if (g >= 110 && b < .75 * g && r < 1.6 * g) {
+                tile[i] = soil;
+                land.push(i);
+            } else tile[i] = water; // Exclude ground snow without clipping a roof or tree overhead.
+        }
+        if (!shoreline) return null;
+        // Fill holes in the stippled grass up to the painted edge. Never
+        // cross the waterline or wrap onto the next row of the tile.
+        function visit(i) {
+            if (tile[i] !== -1) return;
+            tile[i] = soil;
+            land.push(i);
+        }
+        for (const i of land) {
+            if (i % 16) visit(i - 1);
+            if (i % 16 < 15) visit(i + 1);
+            visit(i - 16);
+            visit(i + 16);
+        }
+        return tile;
+    }
+
+    // Thin caps preserve the artwork on open frames and vertical signs.
+    // These are tile-aligned rectangles on the native Burrwood sheet.
+    const burrwoodRims = [
+        [880, 208, 976, 256],                                      // barrels and fish rack
+        [48, 352, 96, 400], [240, 352, 480, 400],                  // sign, wheel and shrubs
+        [160, 416, 224, 432],                                     // pier rails
+        [64, 496, 128, 544], [560, 496, 624, 544], [720, 496, 832, 544], // carts and valve
+        [0, 624, 64, 672], [96, 624, 128, 672], [368, 624, 464, 672], // gauge, mailbox and pointers
+        [224, 752, 384, 880], [656, 752, 832, 816], [912, 752, 976, 816], // ropes, kites and rails
+        [656, 816, 784, 880],                                     // rope ends and telescope
+        [0, 880, 272, 1056], [272, 880, 320, 944],                // glider and windsock
+        [304, 1280, 416, 1408], [704, 1280, 752, 1328]           // basket and thread rack
+    ];
+
+    function burrwoodSurface(id, x, y, red, green, blue) {
+        // Grass lips extend into the sky cutout. Leave the underside bare.
+        if (id >= 1805 && id <= 1837 || id === 1844 || id === 1845 || id === 1847 || id >= 8958 && id <= 8983) {
+            return green > red ? soil : -1;
+        }
+        // Dry floors and the planks of the seven piers continue underneath
+        // props. Keep the two channels and open sky out of the land mask.
+        if (id >= 36 && id <= 42 || id >= 106 && id <= 112) return water;
+        if (id <= 35 || id >= 92 && id <= 98 || id >= 113 && id <= 119 ||
+            id >= 2016 && id <= 2019 || id >= 2080 && id <= 2083) return soil;
+        // Ferns and suspended flags are too narrow to hold a layer of snow.
+        if (x >= 736 && x < 928 && y >= 464 && y < 496 ||
+            x >= 128 && x < 240 && y >= 496 && y < 528 ||
+            x >= 560 && x < 656 && y >= 832 && y < 864) return upright;
+        // All four turf houses share the same arched door and window frames.
+        const firstHouse = x >= 880 && x < 992 && y >= 112 && y < 192;
+        if (firstHouse || (x < 336 && y >= 208 && y < 288)) {
+            const dx = Math.abs((firstHouse ? x - 880 : x % 112) - 56);
+            const row = y - (firstHouse ? 112 : 208);
+            if (dx ** 2 + Math.max(0, 47 - row) ** 2 <= 16 ** 2 ||
+                (dx - 31) ** 2 + Math.max(0, 50 - row) ** 2 <= 9 ** 2) return upright;
+        }
+        // The mill and workshop have long vertical fronts below their eaves.
+        if (x >= 384 && x < 496 && y >= 496 && y < 624 &&
+            (y >= 530 || (x - 440) ** 2 + (y - 521) ** 2 <= 13 ** 2)) return upright;
+        if (x >= 240 && x < 384 && y >= 542 && y < 608) return upright;
+        // The postern and mail tower have inset seals. The sail loft has a
+        // broad roof above a shallow facade with two exposed lamp posts.
+        if (x >= 574 && x < 594 && y >= 226 && y < 242) return upright;
+        if (x >= 464 && x < 560 && y >= 624 && y < 752 &&
+            (y >= 653 || (x - 512) ** 2 + (y - 654) ** 2 <= 17 ** 2)) return upright;
+        if (x >= 480 && x < 656 && y >= 1338 && y < 1424 && (y >= 1350 || green <= red)) return upright;
+        // Seven Falls uses the first frame's silhouette for the rock face.
+        // Its animated stream and the pool below never collect snow.
+        if (x < 304 && y >= 1056 && y < 1280) {
+            return y >= 1220 || blue > red && green > red && blue >= green - 22 ? upright : rimOnly;
+        }
+        // A broad shadow body joins these open frames. Only exposed upper
+        // edges collect snow. Keep the hanging bat and its wings clear.
+        if (x < 304 && y >= 1280 && y < 1456) {
+            if (x >= 60 && x < 244 && y >= 1310 && y < 1410) return upright;
+            return rimOnly;
+        }
+        // Contact shadows leave the substrate intact. The height field
+        // already masks trees and buildings.
+        return -1;
+    }
+
     // Decode the sheet once and cache only the stencils for tiles actually used.
-    function mainMaterials(tileset, mapId) {
+    function tileMaterials(tileset, mapId) {
         if (!tileset?.width || !tileset.height) return;
-        // The classic maps share Main's first 105 tile rows, then diverge.
+        // The first 105 rows share Main's material layout, including the alternate Looporia arch.
         const classic = ['fhf', 'wk', 'crimsonspace', 'kbb'].includes(mapId);
-        if (!classic && mapId !== 'main') return;
+        const burrwood = mapId === 'burrwood';
+        if (!classic && !burrwood && mapId !== 'main' && mapId !== 'relaygate') return;
+        const classify = burrwood ? burrwoodSurface : mapId === 'relaygate' ? quaySurface : mainSurface;
         const width = tileset.width, height = classic ? 105 * 16 : tileset.height;
         const reader = new OffscreenCanvas(width, height).getContext('2d', {willReadFrequently: true});
         reader.drawImage(tileset, 0, 0);
@@ -72,10 +186,16 @@
             if (tiles.has(id)) return tiles.get(id);
             const left = (id - 1) * 16 % width, top = Math.floor((id - 1) * 16 / width) * 16;
             if (top >= height) return unprofiled;
+            if (burrwood && id >= 5828 && id <= 8953) {
+                const bank = burrwoodBank(data, (top * width + left) * 4, width);
+                tiles.set(id, bank);
+                return bank;
+            }
             const tile = new Int8Array(256);
+            const rim = burrwood && burrwoodRims.some(([l, t, r, b]) => left >= l && left < r && top >= t && top < b);
             for (let i = 0; i < 256; i++) {
                 const x = left + i % 16, y = top + (i >> 4), p = (y * width + x) * 4;
-                tile[i] = data[p + 3] >= 176 ? mainSurface(id, x, y, data[p], data[p + 1]) : -1;
+                tile[i] = data[p + 3] < 176 ? -1 : rim ? rimOnly : classify(id, x, y, data[p], data[p + 1], data[p + 2]);
             }
             tiles.set(id, tile);
             return tile;
@@ -92,6 +212,7 @@
             if (!stack) continue;
             for (const id of Array.isArray(stack) ? stack : [stack]) {
                 const tile = stamps(id);
+                if (!tile) continue;
                 for (let dy = 0; dy < 16 && y + dy < height; dy++) {
                     const p = (y + dy) * width + x;
                     for (let dx = 0; dx < 16 && x + dx < width; dx++) {
@@ -119,6 +240,7 @@
             for (let x = left; x < left + width; x++, at++, i++) {
                 const material = surface?.[i], z = face[at];
                 if (material === upright || (!z && material !== cliff)) continue;
+                if (material === rimOnly && face[at - 2 * stride]) continue;
                 // Vertical walls keep y + elevation constant. Broad slopes
                 // accumulate unevenly, with the brightest banks along the rim.
                 const above = face[at - 4 * stride];
@@ -146,7 +268,7 @@
         }
     }
 
-    return function snowSurface(field, x, y, width, height, depth, map, tileset) {
+    return function snowSurface(field, x, y, width, height, depth, map, tileset, animation) {
         const margin = 48;
         const left = Math.floor(x / margin) * margin;
         // Include the row above the crop for cliff rims that cross a cache boundary.
@@ -154,13 +276,19 @@
         const level = Math.round(depth * 16);
         if (atlas !== tileset) {
             atlas = tileset;
-            stamps = mainMaterials(tileset, map?.mapId);
+            stamps = tileMaterials(tileset, map?.mapId);
             layer = null;
         }
         if (!layer || layer.width !== width || layer.height !== height) {
             const canvas = new OffscreenCanvas(width + margin + 16, height + margin + 32);
             const ctx = canvas.getContext('2d');
             layer = {width, height, canvas, ctx, image: ctx.createImageData(canvas.width, canvas.height)};
+        }
+        // A pennant's silhouette changes every frame. Reuse its current pose
+        // above the drifts without invalidating either static snow mask.
+        if (map?.mapId === 'burrwood' && layer.animation !== animation) {
+            layer.animation = animation;
+            layer.animatedProps = animation?.filter(tile => tile.tileid + 1 === 1687);
         }
         const moved = layer.field !== field || layer.left !== left || layer.top !== top;
         if (moved) {

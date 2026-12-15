@@ -24,6 +24,16 @@ function setup() {
     return {menu: new FieldMenu(app), app, key, button, panel};
 }
 
+test('the menu opens the album without firing the shutter', () => {
+    const {app, button, menu} = setup();
+    app.christmasPostcards = {available: true, openAlbum: jest.fn(), takePhoto: jest.fn()};
+    menu.open();
+    button.dataset.action = 'album';
+    menu.activate(button);
+    expect(app.christmasPostcards.openAlbum).toHaveBeenCalledWith(button);
+    expect(app.christmasPostcards.takePhoto).not.toHaveBeenCalled();
+});
+
 test('back restores the selected row only for an action taken from inside the menu', () => {
     const {app, menu, panel, button} = setup();
     menu.open();

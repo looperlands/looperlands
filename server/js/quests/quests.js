@@ -102,6 +102,7 @@ function handleInProgressQuests(npcQuests, sessionData, broker, cache, sessionId
     for (const questID of npcQuests.map(quest => quest.id)) {
         const quest = {...questsByID[questID]};
         if (avatarHasQuest(questID, sessionData.gameData.quests) && !avatarHasCompletedQuest(questID, sessionData.gameData.quests)) {
+            provideTool(sessionData, quest, dao);
             if (quest.objectives) {
                 const progress = objectives.progress(sessionData.gameData, quest);
                 quest.amount = progress.length; quest.done = progress.filter(o => o.done).length; quest.remaining = quest.amount - quest.done;
@@ -205,6 +206,14 @@ function avatarHasCompletedQuest(questId, avatarQuests) {
     return questState.completed({quests: avatarQuests}, questId);
 }
 
+function provideTool(sessionData, quest, effects) {
+    const tool = quest.startTool;
+    if (!tool || sessionData.gameData.items?.[tool] > 0) return;
+    effects.updateResourceBalance(sessionData.nftId, tool, 1);
+    sessionData.gameData.items ??= {};
+    sessionData.gameData.items[tool] = 1;
+}
+
 function startQuest(sessionData, questID, effects) {
     effects.setQuestStatus(sessionData.nftId, questID, STATES.IN_PROGRESS);
     let inProgressQuests = sessionData.gameData.quests[STATES.IN_PROGRESS];
@@ -214,6 +223,7 @@ function startQuest(sessionData, questID, effects) {
     } else {
         sessionData.gameData.quests[STATES.IN_PROGRESS].push(questInCacheFormat);
     }
+    provideTool(sessionData, questsByID[questID], effects);
 }
 
 function completeQuest(questID, sessionData, options = {}) {

@@ -40,6 +40,64 @@ test('roaming mobs keep their owner and reward membership across consecutive cle
         expect(one.area).toBe(roaming);expect(one.chestAreas.has(area)).toBe(true);
     }
 });
+test('fixed levels scale the same species per area, including after respawn', () => {
+    const world = {isValidPosition: () => true, onMobMoveCallback() {}, onMobExitCombatCallback() {},
+        getPlayerCount: () => 0, addMob() {}};
+    const spawn = level => {
+        const area = new RoamingArea(1, 1, 'burrwood_bellback', 3, 5, 6, 6, world, level);
+        area.spawnMobs();
+        return area.entities[0];
+    };
+    const properties = require('./properties');
+    const weak = spawn(5);
+    const strong = spawn(46);
+    expect(weak.level).toBe(5);
+    expect(strong.maxHitPoints).toBeGreaterThan(weak.maxHitPoints);
+    expect(strong.weaponLevel).toBeGreaterThan(weak.weaponLevel);
+    expect(strong.armorLevel).toBeGreaterThan(weak.armorLevel);
+    strong.destroy();
+    jest.advanceTimersByTime(60000);
+    expect(strong.isDead).toBe(false);
+    expect(strong.level).toBe(46);
+    expect(strong.hitPoints).toBe(properties.getHitPoints(strong.kind, 46 - properties.getLevel(strong.kind)));
+    const roll = jest.spyOn(require('./formulas'), 'gaussianRangeRandom').mockReturnValue(1);
+    expect(spawn().level).toBe(properties.getLevel(strong.kind) + 1);
+    expect(roll).toHaveBeenCalledTimes(1);
+});
+
+test('Burrwood rewards require every pack and rearm after a full respawn', () => {
+    const map = require('../maps/world_server_burrwood.json');
+    const world = {
+        isValidPosition: () => true, onMobMoveCallback() {}, onMobExitCombatCallback() {}, getPlayerCount: () => 0,
+        addMob(mob) {moduleStub.exports.tryAddingMobToChestArea.call(this, mob);}
+    };
+    const draws = [];
+    world.chestAreas = map.chestAreas.map(({id, x, y, w, h, tx, ty, i}) => {
+        const area = new RewardArea(id, x, y, w, h, tx, ty, i, world);
+        area.onEmpty(() => draws.push(area.id));
+        return area;
+    });
+    for (const {id, nb, type, x, y, width, height, fixedLevel} of map.roamingAreas) {
+        new RoamingArea(id, nb, type, x, y, width, height, world, fixedLevel).spawnMobs();
+    }
+    for (const area of world.chestAreas) {
+        const size = area.entities.length;
+        expect(size).toBeGreaterThanOrEqual(4);
+        area.setNumberOfEntities(size);
+        for (let cycle = 0; cycle < 2; cycle++) {
+            const mobs = [...area.entities];
+            for (const mob of mobs) {
+                expect(draws).toEqual([]);
+                mob.isDead = true;
+                mob.handleRespawn();
+            }
+            expect(draws.splice(0)).toEqual([area.id]);
+            jest.advanceTimersByTime(60000);
+            expect(new Set(area.entities)).toEqual(new Set(mobs));
+        }
+    }
+});
+
 test('static mobs can belong to overlapping rewards without stealing respawn ownership',()=>{
     const world={chestAreas:[]}, a=new RewardArea(1,1,1,5,5,8,8,[],world), b=new RewardArea(2,1,1,5,5,9,9,[],world), mob=new MobEntity(1,GameTypes.Entities.RAT,3,3);
     world.chestAreas=[a,b];const callbacks=[jest.fn(),jest.fn()];a.onEmpty(callbacks[0]);b.onEmpty(callbacks[1]);

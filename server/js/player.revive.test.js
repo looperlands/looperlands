@@ -4,6 +4,7 @@ const Types = require('../../shared/js/gametypes');
 function setup() {
     let methods;
     const worldClock = {syncPlayer: jest.fn()};
+    const save = jest.fn();
     function PlayerClass() {}
     vm.runInNewContext(fs.readFileSync(require.resolve('./player'), 'utf8'), {
         module: {exports: {}}, process: {env: {}}, console, FormatChecker: function () {}, performance: {now: () => 1000},
@@ -12,6 +13,9 @@ function setup() {
             if (name === '../../shared/js/gametypes') return Types;
             if (name === './format') return {check: () => true};
             if (name === './worldclock') return worldClock;
+            if (name === './dao.js') return {saveAvatarMapAndCheckpoint: save};
+            if (name === './message') return {Teleport: function () {}};
+            if (name === './localdooraccess') return {allowAll: () => false};
             if (name === './quests/playereventbroker.js') return {PlayerEventBroker: function () {this.spawnEvent = jest.fn();}};
             if (name === './looperlandsplatformclient.js') return {LooperLandsPlatformClient: function () {}};
             return {};
@@ -25,8 +29,43 @@ function setup() {
         id: 42, level: 9, weapon: 'same-weapon', resetTimeout: jest.fn(), clearTarget: jest.fn(),
         updatePosition: jest.fn(() => {player.x = 12; player.y = 20;}),
         updateHitPoints: jest.fn(() => {player.hitPoints = 200;}), send: jest.fn(), startFlowPolling: jest.fn().mockResolvedValue()});
-    return {player, world, receive: connection.listen.mock.calls[0][0], connection, worldClock};
+    return {player, world, receive: connection.listen.mock.calls[0][0], connection, worldClock, save};
 }
+
+test('only a valid visit or approved landing updates both the respawn and the reconnect session', async () => {
+    const {player, world, receive, save} = setup();
+    const Checkpoint = require('./checkpoint');
+    const walk = new Checkpoint(7, 4, 5, 2, 2), arrival = new Checkpoint(8, 24, 35, 3, 3);
+    const cache = new Map([[player.sessionId, {nftId: 'local', mapId: 'one', checkpointId: 3}]]);
+    world.server = {cache};
+    world.map = {
+        getCheckpoint: id => id === 7 ? walk : arrival,
+        getCheckpointAt: (x, y) => arrival.contains(x, y) ? arrival : undefined,
+        getDoorTrigger: () => 'gate', getRequiredNFT: () => undefined
+    };
+    world.checkTriggerActive = jest.fn(() => false);
+    world.isValidPosition = () => true;
+    world.handlePlayerVanish = jest.fn();
+    Object.assign(player, {nftId: 'local', mapId: 'one', x: 4, y: 5, broadcast: jest.fn(),
+        setPosition(x, y) {Object.assign(this, {x, y});}});
+    await receive([Types.Messages.CHECK, 7]); // Still dead.
+    player.isDead = false;
+    await receive([Types.Messages.CHECK, 8]); // Outside the claimed zone.
+    expect(save).not.toHaveBeenCalled();
+    await receive([Types.Messages.CHECK, 7]);
+    expect(save).toHaveBeenCalledWith('local', 'one', 7);
+    const ride = () => receive([Types.Messages.TELEPORT, 25, 36]);
+    await ride();
+    expect(player.lastCheckpoint).toBe(walk);
+    expect(cache.get(player.sessionId).checkpointId).toBe(7);
+    world.checkTriggerActive.mockReturnValue(true);
+    await ride();
+    expect(player.lastCheckpoint).toBe(arrival);
+    expect(cache.get(player.sessionId).checkpointId).toBe(8);
+    expect(save).toHaveBeenLastCalledWith('local', 'one', 8);
+    await receive([Types.Messages.CHECK, 8]);
+    expect(save).toHaveBeenCalledTimes(2);
+});
 
 test('dead HELLO revives in the same authenticated session at the server checkpoint exactly once', async () => {
     const {player, world, receive, connection, worldClock} = setup();

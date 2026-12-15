@@ -15,6 +15,7 @@ const TurtleSurfer = require('./turtlesurfer');
 const relayPinballCue = require('./pinball-sound');
 const relayMidway = require('./midway-relay');
 const relaySkippingStone = require('./skipping-stone');
+const photographs = require('./quests/photographs');
 const relayCabinetCue = require('./cabinet-sound');
 const discord = require('./discord.js');
 const gameLog = require('./gameloglore');
@@ -144,6 +145,7 @@ module.exports = Player = Character.extend({
         if (action === Types.Messages.BAND) return self.server.band?.command(self, message[1], message[2], message[3]);
         if (action === Types.Messages.CABINET_CUE) return relayCabinetCue(self, message[1], message[2], message[3]);
         if (action === Types.Messages.SKIPPING_STONE) return relaySkippingStone(self, message[1], message[2]);
+        if (action === Types.Messages.WORLD_PHOTO) return photographs.record(self, message[1], message[2]);
         if (action === Types.Messages.MIDWAY) return relayMidway(self, message[1], message[2], message[3], message[4]);
         if (action === Types.Messages.PINBALL_CUE) return relayPinballCue(self, message[1], message[2], message[3]);
         if (action === Types.Messages.TURTLE_SURF) return TurtleSurfer.command(self, message[1], platformClient);
@@ -195,6 +197,8 @@ module.exports = Player = Character.extend({
             self.setMovementSpeedLimit(playerCache.movementSpeedLimit);
             self.holidayPreview = playerCache.holidayPreview;
             delete playerCache.holidayPreview;
+            self.sceneProgress = playerCache.sceneProgress;
+            delete playerCache.sceneProgress;
             try { await self.server.server.eventEquipment?.register(self); }
             catch (error) { self.connection.close('Event equipment service unavailable. Please reconnect.'); return; }
             if (self.disconnected) {
@@ -615,6 +619,7 @@ module.exports = Player = Character.extend({
             function teleport() {
                 if (_self.server.isValidPosition(x, y)) {
                     _self.setPosition(x, y);
+                    _self.visitCheckpoint(_self.server.map.getCheckpointAt(x, y));
                     // End local practice only after a teleport is authorized and accepted.
                     // Keep the destination and current HP; discard old movement/combo state.
                     if (_self.server.combatPrototype) _self.server.combatPrototype.disable(_self, false);
@@ -661,11 +666,7 @@ module.exports = Player = Character.extend({
             }
         }
         else if (action === Types.Messages.CHECK) {
-            var checkpoint = self.server.map.getCheckpoint(message[1]);
-            if (checkpoint && !self.isDead && checkpoint.contains(self.x,self.y)) {
-                dao.saveAvatarMapAndCheckpoint(self.nftId, self.mapId, checkpoint.id);
-                self.lastCheckpoint = checkpoint;
-            }
+            self.visitCheckpoint(self.server.map.getCheckpoint(message[1]));
         } else if (action === Types.Messages.TRIGGER) {
             var trigger = self.server.triggerAreas[message[1]];
             if (trigger) {
@@ -847,6 +848,18 @@ module.exports = Player = Character.extend({
         }
     },
 
+    visitCheckpoint: function (checkpoint) {
+        if (!checkpoint || this.isDead || this.disconnected || !checkpoint.contains(this.x, this.y)) return;
+        if (this.lastCheckpoint?.id === checkpoint.id) return;
+        const cache = this.server.server.cache;
+        const session = cache.get(this.sessionId);
+        if (!session || session.nftId !== this.nftId || session.mapId !== this.mapId) return;
+        this.lastCheckpoint = checkpoint;
+        session.checkpointId = checkpoint.id;
+        cache.set(this.sessionId, session);
+        dao.saveAvatarMapAndCheckpoint(this.nftId, this.mapId, checkpoint.id);
+    },
+
     revive: function () {
         if (!this.hasEnteredGame || !this.isDead) return false;
         this.clearTarget();
@@ -999,6 +1012,7 @@ module.exports = Player = Character.extend({
             // Optional trailing metadata keeps existing clients compatible.
             const meta = builtAt ? {builtAt, revision: release?.revision} : {};
             if (this.server?.map?.waterSurfaces) meta.skippingStone = true;
+            if (photographs.supported(this.server?.id)) meta.photoQuests = true;
             if (Object.keys(meta).length) message = [...message, meta];
             if (this.avatarAppearance) message = [...message.slice(0, 8), message[8] || null, this.avatarAppearance];
         }
@@ -1080,7 +1094,7 @@ module.exports = Player = Character.extend({
     },
 
     equipWeapon: function (kind) {
-        if (Types.isFishingRod(kind)) {this.equipSpecialItem(kind);return;}
+        if (Types.isSpecialItem(kind)) {this.equipSpecialItem(kind);return;}
         this.fishingWeapon = null;
         this.fishingSpot = null;
         this.weapon = kind;

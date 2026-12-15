@@ -3,7 +3,7 @@
 const dao = require('../dao');
 const availability = require('../contentavailability');
 const questState = require('./queststate');
-const types = ['NPC_TALKED', 'KILL_MOB', 'LOOT_ITEM', 'AREA_ENTERED', 'DELIVER_ITEM', 'TILE_ACTION'];
+const types = ['NPC_TALKED', 'KILL_MOB', 'LOOT_ITEM', 'CATCH_FISH', 'AREA_ENTERED', 'DELIVER_ITEM', 'TILE_ACTION', 'PHOTO_TAKEN'];
 const flag = (q, o, count) => 'quest-progress:' + encodeURIComponent(q.id) + ':' + encodeURIComponent(o.id) + ':' + count;
 const amount = o => o.amount ?? 1;
 function validate(quest) {
@@ -39,11 +39,13 @@ function recipientMatches(recipient, event) {
         event.eventType === 'AREA_ENTERED' && String(event.data.area?.name || event.data.area?.id) === String(recipient.area);
 }
 function matches(o, event) {
+    if (o.eventType === 'CATCH_FISH') return event.eventType === 'LOOT_ITEM' && event.data.source === 'catch' && event.data.kind === o.target;
     if (o.eventType === 'DELIVER_ITEM') return recipientMatches(o.recipient, event) && (event.playerCache.gameData.items?.[o.target] || 0) >= amount(o);
     if (o.eventType !== event.eventType) return false;
     switch (o.eventType) {
         case 'NPC_TALKED': return Number(event.data.npc) === Number(o.target) && (!o.npcKey || event.data.npcKey === o.npcKey);
         case 'AREA_ENTERED': return String(event.data.area?.name || event.data.area?.id) === String(o.target);
+        case 'PHOTO_TAKEN': return event.data.photoTargets.has(o.target);
         case 'TILE_ACTION': return !event.data.activity?.failed && event.data.activity?.action === String(o.target) && (!o.stage || o.stage === event.data.activity.stage);
         case 'LOOT_ITEM': return (event.data.amount ?? 1) > 0 && Number(event.data.kind ?? event.data.item?.kind) === Number(o.target);
         case 'KILL_MOB': {
@@ -60,7 +62,8 @@ async function consume(quest, event, {now, registerChoice = (...args) => dao.reg
         if (o.done) continue;
         if (event.data.allowedObjectives && !event.data.allowedObjectives[quest.id]?.includes(o.id)) continue;
         if (matches(o, event)) {
-            const increment = o.eventType === 'TILE_ACTION' ? (o.countBy === 'quantity' ? event.data.activity.quantity ?? 1 : 1) : o.eventType === 'LOOT_ITEM' ? (event.data.amount || 1) : o.eventType === 'DELIVER_ITEM' ? amount(o) : 1;
+            const increment = o.eventType === 'TILE_ACTION' ? (o.countBy === 'quantity' ? event.data.activity.quantity ?? 1 : 1) :
+                event.eventType === 'LOOT_ITEM' ? (event.data.amount ?? 1) : o.eventType === 'DELIVER_ITEM' ? amount(o) : 1;
             if (increment <= 0) continue;
             // A visit can precede the dialogue choice made during that visit.
             // Keep its durable count without rewriting a satisfied event target

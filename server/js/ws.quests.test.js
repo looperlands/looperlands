@@ -21,8 +21,10 @@ function request(session = true, unavailable = false, objectiveQuest = false, pr
     }, items: {}, mobKills: {rat: 2}}};
     if (objectiveQuest) {
         Object.assign(definitions[1], {inProgressText: 'Tell the witch which suspect is the ghost.', endText: 'The ghost is at rest.',
-            objectives: [{id: 'evidence', eventType: 'NPC_TALKED', target: 1}], requiredChoices: ['identified']});
+            objectives: [{id: 'evidence', eventType: 'NPC_TALKED', target: 1}], requiredChoices: ['identified'],
+            returnToNpc: 1, returnHint: 'Report to the witch at the mill.'});
         data.gameData.choices = ['quest-progress:active:evidence:1'];
+        if (objectiveQuest === 'ready') data.gameData.choices.push('identified');
     }
     if (preview) Object.assign(definitions[1], {name: 'Holiday quest', availabilityEvent: 'christmas',
         availability: {annual: {start: '12-18', end: '12-29'}}});
@@ -68,6 +70,13 @@ test('finished objectives keep the reporting instruction until the quest itself 
     expect(quest).toMatchObject({status: 'IN_PROGRESS', progressCount: 1, amount: 1, desc: 'Tell the witch which suspect is the ghost.'});
 });
 
+
+test('only show return directions after all objectives and the final choice are satisfied', async () => {
+    const route = request(true, false, 'ready');
+    await route.run();
+    const quest = route.res.json.mock.calls[0][0].find(entry => entry.id === 'active');
+    expect(quest).toMatchObject({status: 'IN_PROGRESS', readyToReport: true, desc: 'Report to the witch at the mill.'});
+});
 
 test('the preview journal uses its own date and temporary quest counts', async () => {
     const route = request(true, false, false, {pack: 'christmas', date: Date.UTC(2026, 11, 24),

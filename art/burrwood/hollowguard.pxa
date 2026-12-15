@@ -1,0 +1,672 @@
+PXA 2
+SIZE 48 48
+NAME "Hollow Guard"
+PAL #18142a #302037 #512b38 #7f3934 #b45b2a #ee8b2f #ffcf52 #fff8ae #132337 #273745 #455660 #6e8079 #1b5445 #308c45 #7dbd36 #d4df49
+LAYER figure "Hollow Guard" 1 0
+PART fleck 5 5
+SPAN 2 0 5
+SPAN 1 1 565
+SPAN 0 2 56765
+SPAN 1 3 565
+SPAN 2 4 5
+ENDPART
+PART seed 3 3
+SPAN 1 0 0
+SPAN 0 1 070
+SPAN 1 2 0
+ENDPART
+PART dust 2 2
+SPAN 1 0 5
+SPAN 0 1 45
+ENDPART
+PART trunk 19 14
+SPAN 3 0 0000000000000
+SPAN 2 1 0DDDCC4ECDEEDC0
+SPAN 1 2 0A9CD4345443D9A90
+SPAN 0 3 0B9873334F3334789A0
+SPAN 0 4 0AA8373445433738AA0
+SPAN 0 5 0998333454433338990
+SPAN 0 6 0A934530010354439A0
+SPAN 1 7 08333076760334380
+SPAN 2 8 044017567105440
+SPAN 2 9 033306760333430
+SPAN 2 10 013430013343210
+SPAN 2 11 034233433423320
+SPAN 3 12 0332313231330
+SPAN 4 13 00000000000
+ENDPART
+PART bark 19 10
+SPAN 4 0 00000000000
+SPAN 2 1 00ECDCDDDEEDC00
+SPAN 1 2 0EDCC34F4543CDD90
+SPAN 0 3 0CD4434532334453CD0
+SPAN 0 4 0C343213342342344C0
+SPAN 0 5 0234213232311232430
+SPAN 1 6 03223213221432330
+SPAN 1 7 02413332234321320
+SPAN 2 8 031223133223130
+SPAN 3 9 0000000000000
+ENDPART
+PART crown 17 16
+SPAN 5 0 00
+SPAN 10 0 00
+SPAN 4 1 0FE0
+SPAN 9 1 0ED0
+SPAN 1 2 00
+SPAN 4 2 0ED00EC0
+SPAN 14 2 00
+SPAN 0 3 0FF0DDEDDCC000ED0
+SPAN 0 4 0EDEEFDEEEFDEEDC0
+SPAN 1 5 0DEDD34DCCDDCD0
+SPAN 0 6 0EED43544344443C0
+SPAN 0 7 0D343443532342430
+SPAN 0 8 04322144333411230
+SPAN 0 9 03200001110000230
+SPAN 0 10 03407650005670430
+SPAN 1 11 023560333065320
+SPAN 1 12 032014454410230
+SPAN 2 13 0233431343320
+SPAN 3 14 01133233110
+SPAN 4 15 000000000
+ENDPART
+PART shoulder 9 8
+SPAN 2 0 00000
+SPAN 1 1 0FEEDC0
+SPAN 0 2 0EEDEEDC0
+SPAN 0 3 0DCDBAAC0
+SPAN 0 4 0CBAA9B90
+SPAN 0 5 0AA99AA90
+SPAN 1 6 089AA90
+SPAN 2 7 00000
+ENDPART
+PART fist 8 9
+SPAN 2 0 0000
+SPAN 1 1 054430
+SPAN 0 2 04433430
+SPAN 0 3 03344330
+SPAN 0 4 02332220
+SPAN 0 5 009BBA90
+SPAN 0 6 0AABB990
+SPAN 0 7 09998980
+SPAN 1 8 000000
+ENDPART
+PART root 8 7
+SPAN 2 0 0000
+SPAN 1 1 044330
+SPAN 1 2 033220
+SPAN 0 3 04332340
+SPAN 0 4 03232130
+SPAN 0 5 02321120
+SPAN 0 6 00000000
+ENDPART
+PART eyes 4 2
+SPAN 0 0 0650
+SPAN 0 1 0560
+ENDPART
+PART coal 3 3
+SPAN 1 0 7
+SPAN 0 1 676
+SPAN 1 2 5
+ENDPART
+ANIM death "death" 10
+FRAME death_0 105 CLEAR KEY
+CEL figure
+USE foot0 root 13 26
+USE foot1 root 26 26 FX
+USE torso trunk 15 14
+USE branch1 fist 30 17
+USE moss1 shoulder 30 11 FX
+USE branch0 fist 10 17
+USE moss0 shoulder 10 11
+USE head crown 16 3
+FRAME death_1 105 CLEAR INBETWEEN
+CEL figure
+USE foot0 root 13 30
+USE foot1 root 26 30 FX
+USE torso trunk 15 22
+USE branch1 fist 30 25
+USE moss1 shoulder 30 19 FX
+USE branch0 fist 10 25
+USE moss0 shoulder 10 19
+USE head crown 16 11
+USE spark coal 23 29
+USE spark-0 fleck 26 20
+USE spark-1 seed 22 22
+USE spark-2 fleck 18 20
+USE spark-3 seed 18 16
+USE spark-4 fleck 22 14
+USE spark-5 seed 26 16
+FRAME death_2 105 CLEAR KEY
+CEL figure
+USE spark-0 fleck 31 20
+USE spark-1 seed 22 24
+USE spark-2 fleck 14 21
+USE spark-3 seed 13 14
+USE spark-4 fleck 22 10
+USE spark-5 seed 30 13
+FRAME death_3 105 CLEAR INBETWEEN
+CEL figure
+USE spark-0 dust 35 21
+USE spark-1 dust 23 27
+USE spark-2 dust 9 22
+USE spark-3 dust 9 11
+USE spark-4 dust 21 5
+USE spark-5 dust 35 10
+ANIM atk_right "atk_right" 10
+FRAME atk_right_0 100 CLEAR KEY
+CEL figure
+USE branch1 fist 20 12
+PIVOT branch1 4 2
+ROTATE branch1 15
+USE moss1 shoulder 19 11 FX
+USE foot0 root 11 26
+USE foot1 root 24 26 FX
+USE torso trunk 13 14
+USE branch0 fist 13 12
+PIVOT branch0 4 2
+ROTATE branch0 15
+USE moss0 shoulder 12 11
+USE head crown 18 3
+USE glow0 eyes 21 13
+USE glow1 eyes 28 13
+FRAME atk_right_1 100 CLEAR INBETWEEN
+CEL figure
+USE branch1 fist 20 9
+PIVOT branch1 4 2
+ROTATE branch1 -42
+USE moss1 shoulder 22 9 FX
+USE foot0 root 14 26
+USE foot1 root 27 26 FX
+USE torso trunk 16 14
+USE branch0 fist 13 9
+PIVOT branch0 4 2
+ROTATE branch0 -42
+USE moss0 shoulder 15 9
+USE head crown 21 3
+USE glow0 eyes 24 13
+USE glow1 eyes 31 13
+USE spark coal 24 21
+FRAME atk_right_2 100 CLEAR KEY
+CEL figure
+USE branch1 fist 32 20
+PIVOT branch1 4 2
+ROTATE branch1 60
+USE moss1 shoulder 25 11 FX
+USE foot0 root 17 26
+USE foot1 root 30 26 FX
+USE torso trunk 19 14
+USE branch0 fist 25 20
+PIVOT branch0 4 2
+ROTATE branch0 60
+USE moss0 shoulder 18 11
+USE head crown 24 6
+USE glow0 eyes 27 16
+USE glow1 eyes 34 16
+FRAME atk_right_3 100 CLEAR INBETWEEN
+CEL figure
+USE branch1 fist 25 17
+PIVOT branch1 4 2
+ROTATE branch1 23
+USE moss1 shoulder 22 11 FX
+USE foot0 root 14 26
+USE foot1 root 27 26 FX
+USE torso trunk 16 14
+USE branch0 fist 18 17
+PIVOT branch0 4 2
+ROTATE branch0 23
+USE moss0 shoulder 15 11
+USE head crown 21 3
+USE glow0 eyes 24 13
+USE glow1 eyes 31 13
+ANIM walk_right "walk_right" 9
+FRAME walk_right_0 115 CLEAR KEY
+CEL figure
+USE branch1 fist 21 17
+USE moss1 shoulder 21 11 FX
+USE foot0 root 13 26
+USE foot1 root 26 26 FX
+USE torso trunk 15 14
+USE branch0 fist 14 17
+USE moss0 shoulder 14 11
+USE head crown 20 3
+FRAME walk_right_1 115 CLEAR INBETWEEN
+CEL figure
+USE branch1 fist 21 18
+PIVOT branch1 4 2
+ROTATE branch1 15
+USE moss1 shoulder 21 10 FX
+USE foot0 root 11 24
+PIVOT foot0 4 3
+ROTATE foot0 -10
+USE foot1 root 28 26 FX
+PIVOT foot1 4 3
+ROTATE foot1 10
+USE torso trunk 15 13
+USE branch0 fist 14 14
+PIVOT branch0 4 2
+ROTATE branch0 15
+USE moss0 shoulder 14 10
+USE head crown 20 2
+USE spark coal 23 20
+FRAME walk_right_2 115 CLEAR KEY
+CEL figure
+USE branch1 fist 21 17
+USE moss1 shoulder 21 11 FX
+USE foot0 root 13 26
+USE foot1 root 26 26 FX
+USE torso trunk 15 14
+USE branch0 fist 14 17
+USE moss0 shoulder 14 11
+USE head crown 20 3
+FRAME walk_right_3 115 CLEAR INBETWEEN
+CEL figure
+USE branch1 fist 21 14
+PIVOT branch1 4 2
+ROTATE branch1 -15
+USE moss1 shoulder 21 10 FX
+USE foot0 root 15 26
+PIVOT foot0 4 3
+ROTATE foot0 10
+USE foot1 root 24 24 FX
+PIVOT foot1 4 3
+ROTATE foot1 -10
+USE torso trunk 15 13
+USE branch0 fist 14 18
+PIVOT branch0 4 2
+ROTATE branch0 -15
+USE moss0 shoulder 14 10
+USE head crown 20 2
+ANIM idle_right "idle_right" 5
+FRAME idle_right_0 220 CLEAR KEY
+CEL figure
+USE branch1 fist 21 17
+USE moss1 shoulder 21 11 FX
+USE foot0 root 13 26
+USE foot1 root 26 26 FX
+USE torso trunk 15 14
+USE branch0 fist 14 17
+USE moss0 shoulder 14 11
+USE head crown 20 3
+FRAME idle_right_1 220 CLEAR INBETWEEN
+CEL figure
+USE branch1 fist 21 16
+USE moss1 shoulder 21 10 FX
+USE foot0 root 13 26
+USE foot1 root 26 26 FX
+USE torso trunk 15 13
+USE branch0 fist 14 16
+USE moss0 shoulder 14 10
+USE head crown 20 2
+USE spark coal 23 20
+FRAME idle_right_2 220 CLEAR KEY
+CEL figure
+USE branch1 fist 21 16
+USE moss1 shoulder 21 10 FX
+USE foot0 root 13 26
+USE foot1 root 26 26 FX
+USE torso trunk 15 13
+USE branch0 fist 14 16
+USE moss0 shoulder 14 10
+USE head crown 20 2
+FRAME idle_right_3 220 CLEAR INBETWEEN
+CEL figure
+USE branch1 fist 21 17
+USE moss1 shoulder 21 11 FX
+USE foot0 root 13 26
+USE foot1 root 26 26 FX
+USE torso trunk 15 14
+USE branch0 fist 14 17
+USE moss0 shoulder 14 11
+USE head crown 20 3
+ANIM atk_up "atk_up" 10
+FRAME atk_up_0 100 CLEAR KEY
+CEL figure
+USE foot0 root 13 31
+USE foot1 root 26 31 FX
+USE torso bark 15 22
+USE branch1 fist 31 17
+PIVOT branch1 4 2
+ROTATE branch1 -15
+USE moss1 shoulder 30 16 FX
+USE branch0 fist 9 17
+PIVOT branch0 4 2
+ROTATE branch0 15
+USE moss0 shoulder 10 16
+USE head crown 16 8
+USE back bark 15 14
+FRAME atk_up_1 100 CLEAR INBETWEEN
+CEL figure
+USE foot0 root 13 28
+USE foot1 root 26 28 FX
+USE torso bark 15 19
+USE branch1 fist 28 11
+PIVOT branch1 4 2
+ROTATE branch1 42
+USE moss1 shoulder 30 11 FX
+USE branch0 fist 12 11
+PIVOT branch0 4 2
+ROTATE branch0 -42
+USE moss0 shoulder 10 11
+USE head crown 16 5
+USE back bark 15 11
+FRAME atk_up_2 100 CLEAR KEY
+CEL figure
+USE foot0 root 13 25
+USE foot1 root 26 25 FX
+USE torso bark 15 16
+USE branch1 fist 29 19
+PIVOT branch1 4 2
+ROTATE branch1 -60
+USE moss1 shoulder 30 10 FX
+USE branch0 fist 11 19
+PIVOT branch0 4 2
+ROTATE branch0 60
+USE moss0 shoulder 10 10
+USE head crown 16 5
+USE back bark 15 11
+FRAME atk_up_3 100 CLEAR INBETWEEN
+CEL figure
+USE foot0 root 13 28
+USE foot1 root 26 28 FX
+USE torso bark 15 19
+USE branch1 fist 30 19
+PIVOT branch1 4 2
+ROTATE branch1 -23
+USE moss1 shoulder 30 13 FX
+USE branch0 fist 10 19
+PIVOT branch0 4 2
+ROTATE branch0 23
+USE moss0 shoulder 10 13
+USE head crown 16 5
+USE back bark 15 11
+ANIM walk_up "walk_up" 9
+FRAME walk_up_0 115 CLEAR KEY
+CEL figure
+USE foot0 root 13 26
+USE foot1 root 26 26 FX
+USE torso bark 15 17
+USE branch1 fist 30 17
+USE moss1 shoulder 30 11 FX
+USE branch0 fist 10 17
+USE moss0 shoulder 10 11
+USE head crown 16 3
+USE back bark 15 9
+FRAME walk_up_1 115 CLEAR INBETWEEN
+CEL figure
+USE foot0 root 14 24
+PIVOT foot0 4 3
+ROTATE foot0 -10
+USE foot1 root 27 26 FX
+PIVOT foot1 4 3
+ROTATE foot1 10
+USE torso bark 16 16
+USE branch1 fist 31 18
+PIVOT branch1 4 2
+ROTATE branch1 -15
+USE moss1 shoulder 31 10 FX
+USE branch0 fist 11 14
+PIVOT branch0 4 2
+ROTATE branch0 15
+USE moss0 shoulder 11 10
+USE head crown 17 2
+USE back bark 16 8
+FRAME walk_up_2 115 CLEAR KEY
+CEL figure
+USE foot0 root 13 26
+USE foot1 root 26 26 FX
+USE torso bark 15 17
+USE branch1 fist 30 17
+USE moss1 shoulder 30 11 FX
+USE branch0 fist 10 17
+USE moss0 shoulder 10 11
+USE head crown 16 3
+USE back bark 15 9
+FRAME walk_up_3 115 CLEAR INBETWEEN
+CEL figure
+USE foot0 root 12 26
+PIVOT foot0 4 3
+ROTATE foot0 10
+USE foot1 root 25 24 FX
+PIVOT foot1 4 3
+ROTATE foot1 -10
+USE torso bark 14 16
+USE branch1 fist 29 14
+PIVOT branch1 4 2
+ROTATE branch1 15
+USE moss1 shoulder 29 10 FX
+USE branch0 fist 9 18
+PIVOT branch0 4 2
+ROTATE branch0 -15
+USE moss0 shoulder 9 10
+USE head crown 15 2
+USE back bark 14 8
+ANIM idle_up "idle_up" 5
+FRAME idle_up_0 220 CLEAR KEY
+CEL figure
+USE foot0 root 13 26
+USE foot1 root 26 26 FX
+USE torso bark 15 17
+USE branch1 fist 30 17
+USE moss1 shoulder 30 11 FX
+USE branch0 fist 10 17
+USE moss0 shoulder 10 11
+USE head crown 16 3
+USE back bark 15 9
+FRAME idle_up_1 220 CLEAR INBETWEEN
+CEL figure
+USE foot0 root 13 26
+USE foot1 root 26 26 FX
+USE torso bark 15 16
+USE branch1 fist 30 16
+USE moss1 shoulder 30 10 FX
+USE branch0 fist 10 16
+USE moss0 shoulder 10 10
+USE head crown 16 2
+USE back bark 15 8
+FRAME idle_up_2 220 CLEAR KEY
+CEL figure
+USE foot0 root 13 26
+USE foot1 root 26 26 FX
+USE torso bark 15 16
+USE branch1 fist 30 16
+USE moss1 shoulder 30 10 FX
+USE branch0 fist 10 16
+USE moss0 shoulder 10 10
+USE head crown 16 2
+USE back bark 15 8
+FRAME idle_up_3 220 CLEAR INBETWEEN
+CEL figure
+USE foot0 root 13 26
+USE foot1 root 26 26 FX
+USE torso bark 15 17
+USE branch1 fist 30 17
+USE moss1 shoulder 30 11 FX
+USE branch0 fist 10 17
+USE moss0 shoulder 10 11
+USE head crown 16 3
+USE back bark 15 9
+ANIM atk_down "atk_down" 10
+FRAME atk_down_0 100 CLEAR KEY
+CEL figure
+USE foot0 root 13 24
+USE foot1 root 26 24 FX
+USE torso trunk 15 12
+USE branch1 fist 31 10
+PIVOT branch1 4 2
+ROTATE branch1 -15
+USE moss1 shoulder 30 9 FX
+USE branch0 fist 9 10
+PIVOT branch0 4 2
+ROTATE branch0 15
+USE moss0 shoulder 10 9
+USE head crown 16 1
+USE glow0 eyes 19 11
+USE glow1 eyes 26 11
+FRAME atk_down_1 100 CLEAR INBETWEEN
+CEL figure
+USE foot0 root 13 27
+USE foot1 root 26 27 FX
+USE torso trunk 15 15
+USE branch1 fist 28 10
+PIVOT branch1 4 2
+ROTATE branch1 42
+USE moss1 shoulder 30 10 FX
+USE branch0 fist 12 10
+PIVOT branch0 4 2
+ROTATE branch0 -42
+USE moss0 shoulder 10 10
+USE head crown 16 4
+USE glow0 eyes 19 14
+USE glow1 eyes 26 14
+USE spark coal 23 22
+FRAME atk_down_2 100 CLEAR KEY
+CEL figure
+USE foot0 root 13 30
+USE foot1 root 26 30 FX
+USE torso trunk 15 18
+USE branch1 fist 29 24
+PIVOT branch1 4 2
+ROTATE branch1 -60
+USE moss1 shoulder 30 15 FX
+USE branch0 fist 11 24
+PIVOT branch0 4 2
+ROTATE branch0 60
+USE moss0 shoulder 10 15
+USE head crown 16 10
+USE glow0 eyes 19 20
+USE glow1 eyes 26 20
+FRAME atk_down_3 100 CLEAR INBETWEEN
+CEL figure
+USE foot0 root 13 27
+USE foot1 root 26 27 FX
+USE torso trunk 15 15
+USE branch1 fist 30 18
+PIVOT branch1 4 2
+ROTATE branch1 -23
+USE moss1 shoulder 30 12 FX
+USE branch0 fist 10 18
+PIVOT branch0 4 2
+ROTATE branch0 23
+USE moss0 shoulder 10 12
+USE head crown 16 4
+USE glow0 eyes 19 14
+USE glow1 eyes 26 14
+ANIM walk_down "walk_down" 9
+FRAME walk_down_0 115 CLEAR KEY
+CEL figure
+USE foot0 root 13 26
+USE foot1 root 26 26 FX
+USE torso trunk 15 14
+USE branch1 fist 30 17
+USE moss1 shoulder 30 11 FX
+USE branch0 fist 10 17
+USE moss0 shoulder 10 11
+USE head crown 16 3
+FRAME walk_down_1 115 CLEAR INBETWEEN
+CEL figure
+USE foot0 root 14 24
+PIVOT foot0 4 3
+ROTATE foot0 -10
+USE foot1 root 27 26 FX
+PIVOT foot1 4 3
+ROTATE foot1 10
+USE torso trunk 16 13
+USE branch1 fist 31 18
+PIVOT branch1 4 2
+ROTATE branch1 -15
+USE moss1 shoulder 31 10 FX
+USE branch0 fist 11 14
+PIVOT branch0 4 2
+ROTATE branch0 15
+USE moss0 shoulder 11 10
+USE head crown 17 2
+USE spark coal 24 20
+FRAME walk_down_2 115 CLEAR KEY
+CEL figure
+USE foot0 root 13 26
+USE foot1 root 26 26 FX
+USE torso trunk 15 14
+USE branch1 fist 30 17
+USE moss1 shoulder 30 11 FX
+USE branch0 fist 10 17
+USE moss0 shoulder 10 11
+USE head crown 16 3
+FRAME walk_down_3 115 CLEAR INBETWEEN
+CEL figure
+USE foot0 root 12 26
+PIVOT foot0 4 3
+ROTATE foot0 10
+USE foot1 root 25 24 FX
+PIVOT foot1 4 3
+ROTATE foot1 -10
+USE torso trunk 14 13
+USE branch1 fist 29 14
+PIVOT branch1 4 2
+ROTATE branch1 15
+USE moss1 shoulder 29 10 FX
+USE branch0 fist 9 18
+PIVOT branch0 4 2
+ROTATE branch0 -15
+USE moss0 shoulder 9 10
+USE head crown 15 2
+ANIM idle_down "idle_down" 5
+FRAME idle_down_0 220 CLEAR KEY
+CEL figure
+USE foot0 root 13 26
+USE foot1 root 26 26 FX
+USE torso trunk 15 14
+USE branch1 fist 30 17
+USE moss1 shoulder 30 11 FX
+USE branch0 fist 10 17
+USE moss0 shoulder 10 11
+USE head crown 16 3
+FRAME idle_down_1 220 CLEAR INBETWEEN
+CEL figure
+USE foot0 root 13 26
+USE foot1 root 26 26 FX
+USE torso trunk 15 13
+USE branch1 fist 30 16
+USE moss1 shoulder 30 10 FX
+USE branch0 fist 10 16
+USE moss0 shoulder 10 10
+USE head crown 16 2
+USE spark coal 23 20
+FRAME idle_down_2 220 CLEAR KEY
+CEL figure
+USE foot0 root 13 26
+USE foot1 root 26 26 FX
+USE torso trunk 15 13
+USE branch1 fist 30 16
+USE moss1 shoulder 30 10 FX
+USE branch0 fist 10 16
+USE moss0 shoulder 10 10
+USE head crown 16 2
+FRAME idle_down_3 220 CLEAR INBETWEEN
+CEL figure
+USE foot0 root 13 26
+USE foot1 root 26 26 FX
+USE torso trunk 15 14
+USE branch1 fist 30 17
+USE moss1 shoulder 30 11 FX
+USE branch0 fist 10 17
+USE moss0 shoulder 10 11
+USE head crown 16 3
+BONE foot0 figure foot0 PARENT torso
+BONE foot1 figure foot1 PARENT torso
+BONE torso figure torso PARENT -
+BONE branch1 figure branch1 PARENT torso
+BONE moss1 figure moss1 PARENT torso
+BONE branch0 figure branch0 PARENT torso
+BONE moss0 figure moss0 PARENT torso
+BONE head figure head PARENT torso
+BONE spark figure spark PARENT torso
+BONE spark-0 figure spark-0 PARENT torso
+BONE spark-1 figure spark-1 PARENT torso
+BONE spark-2 figure spark-2 PARENT torso
+BONE spark-3 figure spark-3 PARENT torso
+BONE spark-4 figure spark-4 PARENT torso
+BONE spark-5 figure spark-5 PARENT torso
+BONE glow0 figure glow0 PARENT torso
+BONE glow1 figure glow1 PARENT torso
+BONE back figure back PARENT torso
+END

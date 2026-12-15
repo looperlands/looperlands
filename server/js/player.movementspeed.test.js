@@ -101,7 +101,7 @@ test('map travel copies the saved preference instead of trusting a supplied spee
     const newSession = jest.fn().mockResolvedValue({sessionId: 'new'});
     vm.runInNewContext(source.slice(start, end), {
         app: {post: (_path, fn) => {handler = fn;}}, cache: {get: () => session},
-        activePlayer: () => ({}), newSession
+        canEnterMap: require('./mapaccess').canEnterMap, platformClient: {}, activePlayer: () => ({}), newSession
     });
     const body = {x: 10, y: 20, map: 'duckville', movementSpeedLimit: 1000};
     const res = {status: jest.fn().mockReturnThis(), send: jest.fn()};

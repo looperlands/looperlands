@@ -13,7 +13,7 @@ test.each([undefined, {nftId: '0xavatar', assetType: 'looper', tokenHash: 'origi
         const newSession = jest.fn().mockResolvedValue({sessionId: 'new'});
         vm.runInNewContext(source.slice(start, end), {
             app: {post: (path, fn) => {handler = fn;}}, cache: {get: () => session},
-            activePlayer: () => ({holidayPreview}), newSession
+            canEnterMap: require('./mapaccess').canEnterMap, platformClient: {}, activePlayer: () => ({holidayPreview}), newSession
         });
         const body = {x: 10, y: 20, map: 'duckville', xp: 99999999, holidayPreview: {pack: 'new-year'},
             avatar: {nftId: '0xother', tokenHash: 'forged', options: {canHoldWeapon: true}}};

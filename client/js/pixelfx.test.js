@@ -12,6 +12,50 @@ test('disabling combat effects suppresses cosmetic hits while preserving map war
 test('saved palettes reach the game worker without changing hazard geometry or timing',()=>{const{fx,renderer}=setup(false);fx.receive({type:'map',mapId:'world_main',rows:[{...row,palette:'leaf'}],epoch:0,now:1600});fx.render(renderer);expect(renderer.setExtensionData.mock.calls.findLast(c=>c[0]==='pixel-fx')[1][0]).toMatchObject({palette:'leaf',time:100,x:48,y:64});expect(renderer.setExtensionData.mock.calls.findLast(c=>c[0]==='pixel-fx-tiles')[1][0]).toMatchObject({x:2,y:3,width:2,height:2,phase:{kind:'active'}});});
 
 const rendered=(observer,key)=>observer.renderer.setExtensionData.mock.calls.findLast(call=>call[0]===key)[1];
+
+test('only swimming in reach disturbs a flock, walking disturbs land animals, reduced motion keeps both still', () => {
+    const observer = setup(false);
+    const {game, fx, renderer} = observer;
+    const rows = ['swim','hop'].map((avoid, i) => ({...row, id: 'group' + i, effect: undefined, hazard: null,
+        sprite: {image: '/img/map-fx/custom-' + 'b'.repeat(32) + '.png', frameWidth: 24, frameHeight: 24,
+            columns: 12, frames: 12, fps: 6, avoid}}));
+    game.player = {x: 40, y: 49};
+    fx.receive({type:'map', mapId:'world_main', rows, epoch:0, now:500});
+    const active = () => {
+        fx.render(renderer);
+        return rendered(observer, 'pixel-fx').filter(e => e.visitor).map(e => e.sprite.avoid);
+    };
+    expect(active()).toEqual(['hop']);
+    const wet = {depth: .3, area: {id: 'pond', depth: 'swim'}};
+    game.map = {waterSurfaces: {sample: () => wet}};
+    expect(active()).toEqual([]);
+    wet.depth = 1;
+    expect(active()).toEqual(['swim']);
+    game.app.settings.getReducedMotion = () => true;
+    expect(active()).toEqual([]);
+    expect(() => Config.validate([{...rows[0], hazard: row.hazard}])).toThrow(/decorative/);
+});
+
+test('swimmers reach the ducks in all four Burrwood ponds without sending tile masks every frame', () => {
+    const {Field} = require('./watersurfaces');
+    const world = require('../../tools/worlds/burrwood.json');
+    const map = require('../maps/world_client_burrwood.json');
+    const observer = setup(false);
+    const {game, fx, renderer} = observer;
+    game.mapId = 'burrwood';
+    game.map = {waterSurfaces: new Field(world.waterSurfaces, map)};
+    const rows = world.placedFx.filter(r => r.sprite?.avoid === 'swim');
+    fx.receive({type: 'map', mapId: 'world_burrwood', rows, epoch: 0, now: 0});
+    for (const [id, x, y] of [['pondDucks0', 47, 144], ['pondDucks1', 134, 143],
+        ['pondDucks2', 103, 89], ['pondDucks3', 17, 514]]) {
+        expect(map.collisions).not.toContain(y * map.width + x);
+        game.player = {x: x * 16, y: y * 16};
+        fx.render(renderer);
+        const disturbed = rendered(observer, 'pixel-fx').filter(e => e.visitor);
+        expect(disturbed.map(e => e.id)).toEqual([id]);
+        expect(disturbed[0].visitor).toEqual({x: x * 16 + 8, y: y * 16 + 15, waterArea: expect.any(String)});
+    }
+});
 test.each([
     ['impacts/hit-spark', .4, 'electric', 240, 450],
     ['impacts/crit-hit', .3, undefined, 340, 600],

@@ -24,9 +24,17 @@
         "oainteriors",
         "shortdestroyers",
         "robits",
-        "rl"
+        "rl",
+        "relaygate",
+        "relayfactory",
+        "relaylabs",
+        "burrwood"
 
     ],
+    "entryCollections": {
+        "relayfactory": "Relay-07",
+        "relaylabs": "Relay-07"
+    },
     "map_directory": "./server/maps/",
     "metrics_enabled": false
 }
