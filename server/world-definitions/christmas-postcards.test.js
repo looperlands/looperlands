@@ -30,6 +30,13 @@ test('every map receives the Christmas camera while M88N and Looporia stay dry',
     }
 });
 
+test("Christmas snow skips Zombie Town but still reaches Santa's Island", () => {
+    const preview = {holidayPreview: {date: Date.UTC(2026, 11, 24)}};
+    const {christmasWeather} = createChristmasPostcardScene(root, 'duckville').packet(preview);
+    expect(christmasWeather.outdoorSceneIds).not.toContain('876');
+    expect(christmasWeather.outdoorSceneIds).toContain('742');
+});
+
 test('the holiday preview is per player and preserves outdoor and sheltered scene IDs', () => {
     jest.useFakeTimers().setSystemTime(Date.UTC(2026, 11, 3));
     try {
