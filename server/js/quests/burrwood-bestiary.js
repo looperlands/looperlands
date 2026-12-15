@@ -5,6 +5,9 @@ const id = 'BURR_FIELD_GUIDE';
 const portraitId = 'BURR_PORTRAITS';
 const iris = 1800000081;
 const books = new Set(['BURR_PHOTOS', id, portraitId]);
+const frames = new Map([
+    ['BURR_PHOTOS', 1800000100], [id, 1800000101], [portraitId, 1800000102]
+]);
 function activeBook(data) {
     return (data?.quests?.IN_PROGRESS || []).some(quest => books.has(quest.questKey || quest.id));
 }
@@ -182,7 +185,7 @@ function irisDialogue(books) {
             bookTransition:{id:key, pause:false}, options:[{text:'Back to the books.',goto:'hello'}]};
         nodes[key + '_accept'] = {text: '“It’s yours. The Journal knows what to look for.”',
             actions: [{type: 'handout_quest', quest: key}], options: [{text: 'Show me the other books.', goto: 'hello'}]};
-        nodes[key + '_return'] = {text: book.endText, actions: [{type: 'complete_quest', quest: key}],
+        nodes[key + '_return'] = {text: book.endText + '\n\n“Here’s an empty frame, too. Pick a photograph worthy of it someday.”', actions: [{type: 'complete_quest', quest: key}],
             options: [{text: 'Show me the other books.', goto: 'hello'}]};
         nodes[key + '_hint'] = {text: '“Open your Journal and pick an empty entry. I’ve written where I’d start looking.”',
             options: [{text: 'Back to the books.', goto: 'hello'}]};
@@ -191,4 +194,4 @@ function irisDialogue(books) {
     return {id: 'burrwood_iris_books', name: 'Iris’s three books', npc: iris, start: 'hello', localBuilder: true, nodes};
 }
 
-module.exports = {id, portraitId, books, activeBook, paused, isActive, applyBookChoices, setBookPaused, publicSubjects, questFor, villagePortraits, irisDialogue, targetForMob};
+module.exports = {id, portraitId, books, frames, activeBook, paused, isActive, applyBookChoices, setBookPaused, publicSubjects, questFor, villagePortraits, irisDialogue, targetForMob};

@@ -3373,5 +3373,98 @@
       "aggroRange": 2,
       "isAggressive": true
     }
+  },
+  {
+    "id": "burrwood_iris_frame_wildlife",
+    "kind": 1800000100,
+    "type": "item",
+    "name": "Empty Photo Frame · Wildlife Book",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_iris_frame_wildlife",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "An empty wooden frame from Iris for a photo from the Wildlife Book.",
+      "consumable": false
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_iris_frame_travellers",
+    "kind": 1800000101,
+    "type": "item",
+    "name": "Empty Photo Frame · Traveller’s Guide",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_iris_frame_travellers",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "An empty wooden frame from Iris for a photo from the Traveller’s Guide.",
+      "consumable": false
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_iris_frame_village",
+    "kind": 1800000102,
+    "type": "item",
+    "name": "Empty Photo Frame · Village Album",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_iris_frame_village",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "An empty wooden frame from Iris for a photo from the Village Album.",
+      "consumable": false
+    },
+    "client": {
+      "showSparks": true
+    }
   }
 ]
