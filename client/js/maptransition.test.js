@@ -5,7 +5,7 @@ afterEach(() => jest.useRealTimers());
 
 function fixture() {
     let MapTransition;
-    const maps = [], storages = [], order = [];
+    const maps = [], storages = [], order = [], arrival = jest.fn();
     const nextClient = () => ({disable: jest.fn()});
     const game = {sessionId: 'old', client: nextClient(), renderer: {upscaledRendering: true,
         whenTilesetReady: jest.fn().mockResolvedValue(), whenNextFrameDrawn: jest.fn().mockResolvedValue()},
@@ -26,12 +26,12 @@ function fixture() {
             }, function Storage(sessionId) {
                 this.sessionId = sessionId; this.data = {mapId: 'destination'};
                 this.loadData = (...args) => {order.push('session'); return storageLoad(...args);}; storages.push(this);
-            });
+            }, arrival);
         }, setTimeout, clearTimeout, URL, performance, console: {error: jest.fn(), debug: jest.fn()},
     });
     const transition = game.mapTransition = new MapTransition(game, {http, history,
         location: {href: 'https://game.test/?sessionId=old&test=1#hud'}});
-    return {game, transition, maps, storages, storageLoad, http, history, order};
+    return {game, transition, maps, storages, storageLoad, http, history, order, arrival};
 }
 
 test('travel loads map and session once, updates URL without navigation, and waits for WELCOME', async () => {
@@ -53,6 +53,7 @@ test('travel loads map and session once, updates URL without navigation, and wai
     expect(f.game.started).toBe(true);
     expect(f.game.tick).toHaveBeenCalledTimes(1);
     expect(f.game.app.setMapTransition).toHaveBeenLastCalledWith(false);
+    expect(f.arrival).toHaveBeenCalledTimes(1);
 });
 
 test('a failed map download leaves the old session intact and explicit retry resumes travel', async () => {
@@ -71,7 +72,9 @@ test('a failed map download leaves the old session intact and explicit retry res
 });
 
 test('a fast map waits for black before adoption and for a drawn destination frame before revealing', async () => {
-    const {game, transition, maps} = fixture();
+    const {game, transition, maps, arrival} = fixture();
+    game.mapId = 'main';
+    game.player = {gridX: 60, gridY: 229};
     let cover, draw, reveal;
     game.app.setMapTransition.mockImplementation(active => new Promise(resolve => {
         if (active) cover = resolve;
@@ -92,8 +95,10 @@ test('a fast map waits for black before adoption and for a drawn destination fra
     await turn();
     expect(game.app.setMapTransition).toHaveBeenLastCalledWith(false);
     expect(transition.start({map: 'again'})).toBe(trip);
+    expect(arrival).not.toHaveBeenCalled();
     reveal();
     expect(await trip).toBe(true);
+    expect(arrival).toHaveBeenCalledWith(game, {map: 'main', x: 60, y: 229}, {map: 'destination'});
 });
 
 test('a lost session response rotates its possibly consumed ticket using the still-live original session', async () => {

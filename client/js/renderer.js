@@ -198,9 +198,18 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 if (this.mobile) this.rescale();
             },
 
+            // Scripted establishing shot: keep the HUD and interaction layout,
+            // but give the scene its own native-pixel viewport until reset.
+            setCinematicFrame: function(frame) {
+                this.cinematicFrame = frame;
+                this.canvas.parentElement.classList.toggle('cinematic-framing', !!frame);
+                this.rescale();
+                this.game.visibleTileArea = null;
+            },
+
             rescale: function(factor) {
                 this.scale = this.getScaleFactor();
-                if (this.mobile && this.wideView) this.scale = 1;
+                if (this.cinematicFrame || (this.mobile && this.wideView)) this.scale = 1;
     
                 this.createCamera();
     
