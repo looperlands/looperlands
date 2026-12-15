@@ -17,6 +17,20 @@ function validateSchedule(definition) {
             !point(building.entrance) || !point(building.exit) || !inside(building.entrance, definition.area) ||
             !building.area || !['x', 'y', 'width', 'height'].every(key => Number.isInteger(building.area[key])) ||
             building.area.width < 1 || building.area.height < 1 || !inside(building.exit, building.area)) throw new Error('Invalid NPC building: ' + definition.key);
+        if (building.invitation !== undefined && !plain(building.invitation)) throw new Error('Invalid NPC invitation: ' + definition.key);
+        if ((building.invitation || building.insideLanding !== undefined || building.outsideLanding !== undefined) &&
+            (!point(building.insideLanding) || !point(building.outsideLanding) ||
+                !inside(building.insideLanding, building.area) || !inside(building.outsideLanding, definition.area))) {
+            throw new Error('Invalid NPC door landings: ' + definition.key);
+        }
+        if (building.lines) {
+            for (const [type, lines] of Object.entries(building.lines)) {
+                if (!['greeting', 'return', 'talk', 'hello', 'food', 'story', 'farewell'].includes(type) ||
+                    !Array.isArray(lines) || !lines.length || !lines.every(line => DialogueFormat.isValid(line))) {
+                    throw new Error('Invalid NPC visit dialogue: ' + definition.key);
+                }
+            }
+        }
         keys.add(building.key);
     }
     for (const [i, phase] of phases.entries()) {
@@ -37,7 +51,8 @@ function phaseAt(schedule, time) {
 }
 
 // The clock selects an activity; movement still happens one tile at a time.
-// Only explicit, public, bidirectional doors can connect a routine's areas.
+// A host can explicitly invite a routine through a collection entrance.
+// The way back always has to be public and both landings must match the map.
 class NpcSchedule {
     constructor(behavior, routine) {
         this.behavior = behavior;
@@ -52,8 +67,14 @@ class NpcSchedule {
         for (const building of this.buildings.values()) {
             const entrance = doors.find(d => same(d, building.entrance));
             const exit = doors.find(d => same(d, building.exit));
-            if (!publicDoor(entrance) || !publicDoor(exit) || !same({x: entrance.tx, y: entrance.ty}, building.exit) ||
-                !same({x: exit.tx, y: exit.ty}, building.entrance) ||
+            const arrival = building.insideLanding || building.exit;
+            const departure = building.outsideLanding || building.entrance;
+            const allowed = building.invitation ?
+                entrance?.tcollection === building.invitation && publicDoor({...entrance, tcollection: undefined}) :
+                publicDoor(entrance);
+            if (!allowed || !publicDoor(exit) || !same({x: entrance.tx, y: entrance.ty}, arrival) ||
+                !same({x: exit.tx, y: exit.ty}, departure) ||
+                !behavior.walkable(arrival, true) || !behavior.walkable(departure, true) ||
                 !behavior.walkable(building.entrance, true) || !behavior.walkable(building.exit, true)) throw new Error('NPC schedule needs a public return door: ' + building.key);
             building.entryDoor = entrance;
             building.exitDoor = exit;
@@ -84,20 +105,39 @@ class NpcSchedule {
         if (targetRoom !== this.room) {
             const leaving = this.room !== 'outside';
             const building = this.buildings.get(leaving ? this.room : targetRoom);
-            return {...(leaving ? building.exit : building.entrance), portal: leaving ? building.exitDoor : building.entryDoor,
-                room: leaving ? 'outside' : targetRoom};
+            if (leaving) return {...building.exit, portal: building.exitDoor, room: 'outside'};
+            const entry = {...building.entrance, portal: building.entryDoor, room: targetRoom};
+            // A player returning from an invited visit can occupy the only approach.
+            // Walk to a free neighbour of that landing and use the same validated door.
+            const landing = building.outsideLanding;
+            if (building.invitation && entry.portal.tcollection === building.invitation &&
+                Math.abs(entry.x - landing.x) + Math.abs(entry.y - landing.y) === 1 &&
+                Object.values(this.behavior.world.players).some(player => same(player, landing)) &&
+                this.behavior.walkable(landing) && !this.behavior.occupied(entry, this.routine.npc)) {
+                entry.approach = landing;
+            }
+            return entry;
         }
         return (this.override ? this.routine.definition.route : this.phase.route)[this.routine.waypoint];
     }
 
     cross(destination) {
-        const target = {x: destination.portal.tx, y: destination.portal.ty};
-        if (!this.behavior.walkable(destination, true) || !this.behavior.walkable(target, true) ||
-            this.behavior.occupied(target, this.routine.npc)) return false;
+        let target = {x: destination.portal.tx, y: destination.portal.ty};
+        if (!this.behavior.walkable(destination, true) || !this.behavior.walkable(target, true)) return false;
+        if (this.behavior.occupied(target, this.routine.npc)) {
+            const building = this.buildings.get(this.room === 'outside' ? destination.room : this.room);
+            if (!building.invitation) return false;
+            const area = destination.room === 'outside' ? this.routine.definition.area : building.area;
+            target = [[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy]) => ({x: target.x + dx, y: target.y + dy}))
+                .find(p => inside(p, area) && this.behavior.walkable(p) && !this.behavior.occupied(p, this.routine.npc));
+            if (!target) return false;
+        }
         this.behavior.move(this.routine, target, true);
         this.room = destination.room;
         return true;
     }
+
+    visitLines() {return this.buildings.get(this.room)?.lines;}
 
     routeLength() { return (this.override ? this.routine.definition.route : this.phase.route).length; }
     sleeping() { return !this.override && this.phase?.key === 'sleep' && this.room === this.phase.location; }
@@ -107,7 +147,7 @@ class NpcSchedule {
         if (this.room === 'outside') return this.behavior.findPath(this.routine, destination).length > 0 || same(this.routine.npc, destination);
         const building = this.buildings.get(this.room);
         return (same(this.routine.npc, building.exit) || this.behavior.findPath(this.routine, {...building.exit, portal: building.exitDoor}).length > 0) &&
-            this.behavior.findPath(this.routine, destination, {start: building.entrance, area: this.routine.definition.area}).length > 0;
+            this.behavior.findPath(this.routine, destination, {start: building.outsideLanding || building.entrance, area: this.routine.definition.area}).length > 0;
     }
 
     describe() {

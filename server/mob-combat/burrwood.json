@@ -1,0 +1,10 @@
+{
+  "mobs": {
+    "burrwood_unsent": {
+      "chance": 0.74,
+      "minCooldownMs": 2600,
+      "maxCooldownMs": 4100,
+      "damageMultiplier": 3
+    }
+  }
+}

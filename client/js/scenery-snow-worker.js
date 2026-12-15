@@ -108,7 +108,8 @@
         [224, 752, 384, 880], [656, 752, 832, 816], [912, 752, 976, 816], // ropes, kites and rails
         [656, 816, 784, 880],                                     // rope ends and telescope
         [0, 880, 272, 1056], [272, 880, 320, 944],                // glider and windsock
-        [304, 1280, 416, 1408], [704, 1280, 752, 1328]           // basket and thread rack
+        [304, 1280, 416, 1408], [704, 1280, 752, 1328],          // basket and thread rack
+        [752, 1296, 896, 1408], [304, 2352, 512, 2528]           // clubhouse and Oak Hall rooflines
     ];
 
     function burrwoodSurface(id, x, y, red, green, blue) {

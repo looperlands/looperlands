@@ -1,0 +1,282 @@
+PXA 2
+SIZE 32 32
+NAME "Burrwood · Sloe"
+PAL #23182e #4b2432 #72313e #98503e #c06949 #e39062 #ffd997 #fff6cd #fa8971 #1a2442 #273f66 #4d6897 #849abd #c76a23 #ffb437 #ed5b4a #ffce51 #93512d #eb9233 #fff2cb #ffe29e #2b3c64 #922a3e #ff7652 #d64238
+LAYER figure "Otter ferryman" 1 0
+OUTLINE 0
+PART leg 3 3
+SPAN 0 0 121
+SPAN 0 1 232
+SPAN 0 2 131
+ENDPART
+PART boot 4 3
+SPAN 0 0 1331
+SPAN 0 1 2542
+SPAN 0 2 1111
+ENDPART
+PART coat 10 9
+SPAN 2 0 9AAAA9
+SPAN 1 1 9ABBBBA9
+SPAN 1 2 ABBBBAAA
+SPAN 1 3 BABE7ABA
+SPAN 1 4 ABAAABBA
+SPAN 1 5 ABBCEABA
+SPAN 0 6 AABBBBAABA
+SPAN 0 7 CBABAABABC
+SPAN 0 8 9A9AA99AA9
+ENDPART
+PART sleeve 4 4
+SPAN 1 0 BB
+SPAN 0 1 CBB9
+SPAN 0 2 ABA9
+SPAN 1 3 AA9
+ENDPART
+PART cuff 4 4
+SPAN 0 0 AE9
+SPAN 0 1 5431
+SPAN 0 2 4321
+SPAN 1 3 11
+ENDPART
+PART collar 10 3
+SPAN 0 0 9CCCCCCBB9
+SPAN 0 1 9AABBCCBA9
+SPAN 1 2 99AEAA99
+ENDPART
+PART ear 5 5
+SPAN 2 0 33
+SPAN 1 1 4543
+SPAN 0 2 45332
+SPAN 0 3 43212
+SPAN 1 4 321
+ENDPART
+PART tail 11 7
+SPAN 0 0 5
+SPAN 0 1 45
+SPAN 0 2 3455
+SPAN 1 3 344550
+SPAN 2 4 33444554
+SPAN 3 5 23344443
+SPAN 5 6 222331
+ENDPART
+PART face 14 12
+SPAN 4 0 555555
+SPAN 2 1 5555444444
+SPAN 1 2 554444444443
+SPAN 1 3 544444444443
+SPAN 0 4 34455444455443
+SPAN 0 5 34470444407443
+SPAN 0 6 34400444400443
+SPAN 0 7 34400666600443
+SPAN 0 8 56677000077665
+SPAN 1 9 677770077776
+SPAN 2 10 6771FF1776
+SPAN 4 11 211112
+ENDPART
+PART blink 14 12
+SPAN 4 0 555555
+SPAN 2 1 5555444444
+SPAN 1 2 554444444443
+SPAN 1 3 544444444443
+SPAN 0 4 34455444455443
+SPAN 0 5 34444444444443
+SPAN 0 6 34400444400443
+SPAN 0 7 34466666666443
+SPAN 0 8 56677000077665
+SPAN 1 9 677770077776
+SPAN 2 10 6771FF1776
+SPAN 4 11 211112
+ENDPART
+PART paddle 6 18
+SPAN 3 1 GH
+SPAN 3 2 I4
+SPAN 3 3 I4
+SPAN 3 4 I
+SPAN 3 5 I
+SPAN 3 6 I
+SPAN 3 7 I
+SPAN 3 8 I
+SPAN 3 9 I
+SPAN 3 10 I
+SPAN 2 11 GIH
+SPAN 1 12 GGIH
+SPAN 1 13 GIHI
+SPAN 1 14 GIHI
+SPAN 1 15 GIHI
+SPAN 1 16 HIHH
+ENDPART
+PART hat 17 9
+SPAN 6 1 JJJJJ
+SPAN 4 2 JJJ...JJJ
+SPAN 2 3 JJJK.BGB.KKKK
+SPAN 1 4 JKKJ..LGL..KKKK
+SPAN 1 5 KK..BGLGLGB..KK
+SPAN 3 6 GLL9GGG9LLG
+SPAN 4 7 99LLLLL99
+ENDPART
+PART scarf 13 7
+SPAN 1 0 MMMMMMMMMMM
+SPAN 1 1 MNNOOOOONNM
+SPAN 2 2 MMOOOOOMM
+SPAN 2 3 ON
+SPAN 2 4 OO
+SPAN 2 5 OM
+ENDPART
+PART whiskers 21 3
+SPAN 2 0 66.............66
+SPAN 0 1 77.................77
+SPAN 1 2 66...............66
+ENDPART
+ANIM idle_down "Sound the shallows" 4
+FRAME still0 365 CLEAR KEY
+CEL figure
+USE tail tail 2 18
+PIVOT tail 9 5
+ROTATE tail -4
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE boot-l boot 11 24 FX
+PIVOT boot-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE boot-r boot 17 24
+PIVOT boot-r 1 0
+USE body coat 11 16
+PIVOT body 4 6
+USE arm-r sleeve 20 18 FX
+PIVOT arm-r 1 0
+USE hand-r cuff 21 17 FX
+USE arm-l sleeve 8 18
+PIVOT arm-l 1 0
+USE hand-l cuff 8 21
+PIVOT hand-l 1 0
+USE collar collar 11 17
+PIVOT collar 4 1
+USE ear-r ear 20 10 FX
+USE ear-l ear 7 10
+USE head face 9 6
+PIVOT head 6 10
+USE crest hat 7 2
+USE whiskers whiskers 5 14
+USE knot scarf 9 17
+USE oar paddle 22 10
+PIVOT oar 2 9
+FRAME still1 310 CLEAR KEY
+CEL figure
+USE tail tail 2 17
+PIVOT tail 9 5
+ROTATE tail 2
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE boot-l boot 11 24 FX
+PIVOT boot-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE boot-r boot 17 24
+PIVOT boot-r 1 0
+USE body coat 11 15
+PIVOT body 4 6
+USE arm-r sleeve 20 17 FX
+PIVOT arm-r 1 0
+USE hand-r cuff 21 16 FX
+USE arm-l sleeve 8 17
+PIVOT arm-l 1 0
+USE hand-l cuff 8 20
+PIVOT hand-l 1 0
+USE collar collar 11 16
+PIVOT collar 4 1
+USE ear-r ear 20 9 FX
+USE ear-l ear 7 9
+USE head face 9 5
+PIVOT head 6 10
+USE crest hat 7 1
+USE whiskers whiskers 5 13
+USE knot scarf 9 16
+USE oar paddle 22 9
+PIVOT oar 2 9
+ROTATE oar 4
+FRAME still2 300 CLEAR KEY
+CEL figure
+USE tail tail 2 17
+PIVOT tail 9 5
+ROTATE tail 6
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE boot-l boot 11 24 FX
+PIVOT boot-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE boot-r boot 17 24
+PIVOT boot-r 1 0
+USE body coat 11 15
+PIVOT body 4 6
+USE arm-r sleeve 20 17 FX
+PIVOT arm-r 1 0
+USE hand-r cuff 21 16 FX
+USE arm-l sleeve 8 17
+PIVOT arm-l 1 0
+USE hand-l cuff 8 20
+PIVOT hand-l 1 0
+USE collar collar 11 16
+PIVOT collar 4 1
+USE ear-r ear 21 9 FX
+USE ear-l ear 8 9
+USE head face 10 5
+PIVOT head 6 10
+USE crest hat 8 1
+USE whiskers whiskers 6 13
+USE knot scarf 9 16
+USE oar paddle 22 8
+PIVOT oar 2 9
+ROTATE oar 8
+FRAME still3 165 CLEAR KEY
+CEL figure
+USE tail tail 2 18
+PIVOT tail 9 5
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE boot-l boot 11 24 FX
+PIVOT boot-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE boot-r boot 17 24
+PIVOT boot-r 1 0
+USE body coat 11 16
+PIVOT body 4 6
+USE arm-r sleeve 20 18 FX
+PIVOT arm-r 1 0
+USE hand-r cuff 21 17 FX
+USE arm-l sleeve 8 18
+PIVOT arm-l 1 0
+USE hand-l cuff 8 21
+PIVOT hand-l 1 0
+USE collar collar 11 17
+PIVOT collar 4 1
+USE ear-r ear 20 10 FX
+USE ear-l ear 7 10
+USE head blink 9 6
+PIVOT head 6 10
+USE crest hat 7 2
+USE whiskers whiskers 5 14
+USE knot scarf 9 17
+USE oar paddle 22 9
+PIVOT oar 2 9
+ROTATE oar 3
+BONE tail figure tail PARENT body
+BONE leg-l figure leg-l PARENT body
+BONE boot-l figure boot-l PARENT leg-l
+BONE leg-r figure leg-r PARENT body
+BONE boot-r figure boot-r PARENT leg-r
+BONE body figure body PARENT -
+BONE arm-r figure arm-r PARENT body
+BONE hand-r figure hand-r PARENT arm-r
+BONE arm-l figure arm-l PARENT body
+BONE hand-l figure hand-l PARENT arm-l
+BONE collar figure collar PARENT body
+BONE ear-r figure ear-r PARENT head
+BONE ear-l figure ear-l PARENT head
+BONE head figure head PARENT body
+BONE crest figure crest PARENT head
+BONE whiskers figure whiskers PARENT head
+BONE knot figure knot PARENT body
+BONE oar figure oar PARENT hand-r
+END

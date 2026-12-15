@@ -1,0 +1,273 @@
+PXA 2
+SIZE 32 32
+NAME "Dewdrop"
+PAL #2c1935 #623144 #24472f #4d7835 #8bae39 #c8e856 #ffedc5 #fffbeb #f78f63 #864726 #d78525 #ffc332 #fff177 #547992 #99c8d3 #e4f8e6
+LAYER figure "Woodland Folk" 1 0
+OUTLINE 0
+PART vane 9 15
+SPAN 4 0 9
+SPAN 4 1 B
+SPAN 0 2 B...9..B
+SPAN 0 3 ABBBBBBBC
+SPAN 0 4 B...A..B
+SPAN 4 5 B
+SPAN 4 6 A
+SPAN 4 7 B
+SPAN 3 8 AC9
+SPAN 4 9 A
+SPAN 4 10 B
+SPAN 4 11 9
+SPAN 4 12 B
+SPAN 4 13 9
+SPAN 4 14 A
+ENDPART
+PART cloud 8 5
+SPAN 3 0 FF
+SPAN 2 1 FFFE
+SPAN 1 2 FFEEFE
+SPAN 0 3 FFEFFEEE
+SPAN 0 4 EDEEEDDD
+ENDPART
+PART coat 10 9
+SPAN 2 0 9AAAA9
+SPAN 1 1 9ABBBBA9
+SPAN 1 2 BBBCBBBA
+SPAN 1 3 BBC99CBA
+SPAN 1 4 BB9BC9BA
+SPAN 1 5 B9CBBA9A
+SPAN 0 6 AB9CBBA9BA
+SPAN 0 7 C9BAAAAB9C
+SPAN 0 8 9A999999A9
+ENDPART
+PART cuff 4 4
+SPAN 0 0 BAA
+SPAN 0 1 7651
+SPAN 0 2 5541
+SPAN 1 3 11
+ENDPART
+PART leg 3 3
+SPAN 0 0 121
+SPAN 0 1 232
+SPAN 0 2 131
+ENDPART
+PART boot 4 3
+SPAN 0 0 1331
+SPAN 0 1 2542
+SPAN 0 2 1111
+ENDPART
+PART collar 10 3
+SPAN 0 0 9CCBBBBBC9
+SPAN 0 1 9BBBE7BBB9
+SPAN 1 2 99AEDBA9
+ENDPART
+PART sleeve 4 4
+SPAN 1 0 BB
+SPAN 0 1 CBB9
+SPAN 0 2 ABA9
+SPAN 1 3 AA9
+ENDPART
+PART hood 15 14
+SPAN 6 0 BBB
+SPAN 4 1 CCBBBAA
+SPAN 3 2 CCBBBBBAA
+SPAN 2 3 CBBBAAAABBA
+SPAN 1 4 CBBA999999AAB
+SPAN 1 5 BB9333333329A
+SPAN 0 6 BB933333333329A
+SPAN 0 7 BA333333333329A
+SPAN 0 8 A93333333333329
+SPAN 0 9 A93333333333229
+SPAN 0 10 A93333333333229
+SPAN 1 11 A933333333329
+SPAN 2 12 AA933333399
+SPAN 3 13 A9999999A
+ENDPART
+PART face 15 10
+SPAN 1 0 5554......554
+SPAN 1 1 54733...45543
+SPAN 0 2 453333545433343
+SPAN 0 3 443444444444443
+SPAN 0 4 454444444444443
+SPAN 0 5 488423444324883
+SPAN 0 6 387763333366782
+SPAN 1 7 5777666667663
+SPAN 2 8 57776666643
+SPAN 4 9 311112
+ENDPART
+PART eye 2 3
+SPAN 0 0 70
+SPAN 0 1 00
+SPAN 0 2 00
+ENDPART
+PART lid 3 1
+SPAN 0 0 000
+ENDPART
+PART drawstrings 6 4
+SPAN 1 0 7...7
+SPAN 1 1 7...7
+SPAN 1 2 7...6
+SPAN 1 3 1...1
+ENDPART
+ANIM idle_down "Idle down" 3
+FRAME idle_down_0 450 CLEAR KEY
+CEL figure
+USE vane vane 21 8
+PIVOT vane 4 11
+USE cloud cloud 21 4
+PIVOT cloud 4 4
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE shin-l boot 11 24 FX
+PIVOT shin-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE shin-r boot 17 24
+PIVOT shin-r 1 0
+USE body coat 11 16
+PIVOT body 4 6
+USE collar collar 11 17
+PIVOT collar 4 1
+USE arm-l sleeve 8 18
+PIVOT arm-l 1 0
+USE arm-r sleeve 20 18 FX
+PIVOT arm-r 1 0
+USE rainHat hood 8 3
+PIVOT rainHat 7 11
+USE head face 9 9
+PIVOT head 7 8
+USE eye-0 eye 11 10
+PIVOT eye-0 1 1
+USE eye-1 eye 20 10 FX
+PIVOT eye-1 1 1
+USE lace drawstrings 12 18
+PIVOT lace 3 0
+USE forearm-l cuff 8 21
+PIVOT forearm-l 1 0
+USE forearm-r cuff 22 18 FX
+PIVOT forearm-r 1 0
+FRAME idle_down_1 450 CLEAR BREAKDOWN
+CEL figure
+USE vane vane 21 7
+PIVOT vane 4 11
+USE cloud cloud 21 3
+PIVOT cloud 4 4
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE shin-l boot 11 24 FX
+PIVOT shin-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE shin-r boot 17 24
+PIVOT shin-r 1 0
+USE body coat 11 15
+PIVOT body 4 6
+USE collar collar 11 16
+PIVOT collar 4 1
+USE arm-l sleeve 8 17
+PIVOT arm-l 1 0
+USE arm-r sleeve 20 17 FX
+PIVOT arm-r 1 0
+USE rainHat hood 8 2
+PIVOT rainHat 7 11
+USE head face 9 8
+PIVOT head 7 8
+USE eye-0 eye 11 9
+PIVOT eye-0 1 1
+USE eye-1 eye 20 9 FX
+PIVOT eye-1 1 1
+USE lace drawstrings 12 17
+PIVOT lace 3 0
+USE forearm-l cuff 8 20
+PIVOT forearm-l 1 0
+USE forearm-r cuff 22 17 FX
+PIVOT forearm-r 1 0
+FRAME idle_down_2 180 CLEAR KEY
+CEL figure
+USE vane vane 21 7
+PIVOT vane 4 11
+USE cloud cloud 21 3
+PIVOT cloud 4 4
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE shin-l boot 11 24 FX
+PIVOT shin-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE shin-r boot 17 24
+PIVOT shin-r 1 0
+USE body coat 11 16
+PIVOT body 4 6
+USE collar collar 11 17
+PIVOT collar 4 1
+USE arm-l sleeve 8 18
+PIVOT arm-l 1 0
+USE arm-r sleeve 20 18 FX
+PIVOT arm-r 1 0
+USE rainHat hood 8 3
+PIVOT rainHat 7 11
+USE head face 9 9
+PIVOT head 7 8
+USE eye-0 lid 11 11
+PIVOT eye-0 1 1
+USE eye-1 lid 19 11 FX
+PIVOT eye-1 1 1
+USE lace drawstrings 12 18
+PIVOT lace 3 0
+USE forearm-l cuff 8 21
+PIVOT forearm-l 1 0
+USE forearm-r cuff 22 17 FX
+PIVOT forearm-r 1 0
+FRAME idle_down_3 360 CLEAR INBETWEEN
+CEL figure
+USE vane vane 21 8
+PIVOT vane 4 11
+USE cloud cloud 21 4
+PIVOT cloud 4 4
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE shin-l boot 11 24 FX
+PIVOT shin-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE shin-r boot 17 24
+PIVOT shin-r 1 0
+USE body coat 11 16
+PIVOT body 4 6
+USE collar collar 11 17
+PIVOT collar 4 1
+USE arm-l sleeve 8 18
+PIVOT arm-l 1 0
+USE arm-r sleeve 20 18 FX
+PIVOT arm-r 1 0
+USE rainHat hood 8 3
+PIVOT rainHat 7 11
+USE head face 9 9
+PIVOT head 7 8
+USE eye-0 eye 11 10
+PIVOT eye-0 1 1
+USE eye-1 eye 20 10 FX
+PIVOT eye-1 1 1
+USE lace drawstrings 12 18
+PIVOT lace 3 0
+USE forearm-l cuff 8 20
+PIVOT forearm-l 1 0
+USE forearm-r cuff 22 18 FX
+PIVOT forearm-r 1 0
+BONE vane figure vane PARENT forearm-r
+BONE cloud figure cloud PARENT vane
+BONE leg-l figure leg-l PARENT body
+BONE shin-l figure shin-l PARENT leg-l
+BONE leg-r figure leg-r PARENT body
+BONE shin-r figure shin-r PARENT leg-r
+BONE body figure body PARENT -
+BONE collar figure collar PARENT body
+BONE arm-l figure arm-l PARENT body
+BONE arm-r figure arm-r PARENT body
+BONE rainHat figure rainHat PARENT head
+BONE head figure head PARENT body
+BONE eye-0 figure eye-0 PARENT head
+BONE eye-1 figure eye-1 PARENT head
+BONE lace figure lace PARENT body
+BONE forearm-l figure forearm-l PARENT arm-l
+BONE forearm-r figure forearm-r PARENT arm-r
+END

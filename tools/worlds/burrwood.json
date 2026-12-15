@@ -1876,6 +1876,366 @@
           "text": "The little bird settles down again."
         }
       }
+    },
+    {
+      "id": "burrwood_fernwick",
+      "name": "Fernwick · Lantern tender",
+      "npc": 1800000088,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Fernwick. Mind the wick in my pocket. It’s longer than it looks.",
+          "options": [
+            {
+              "text": "Which lights lead home?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            }
+          ]
+        },
+        "tip": {
+          "text": "Follow the wooden lanterns along the road. At the square, the little door with the acorn is just west of Oak Hall."
+        },
+        "story": {
+          "text": "Before the road had lamps, folk left a jar of fireflies at every turn. One windy night they all went courting at the mill.",
+          "options": [
+            {
+              "text": "How did you get home?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "I followed the smell of Rye’s bread. That’s why my lantern oil has a pinch of cinnamon in it."
+        }
+      }
+    },
+    {
+      "id": "burrwood_nib",
+      "name": "Nib · Ink maker",
+      "npc": 1800000089,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "I’m Nib. If these paws were any bluer I’d have to sign my letters with my elbows.",
+          "options": [
+            {
+              "text": "Where can I write a letter?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            }
+          ]
+        },
+        "tip": {
+          "text": "The writing desk is in the west room of the clubhouse, beside the telescope. Oak Hall handles the post."
+        },
+        "story": {
+          "text": "Burrwood’s first postmark was a thumbprint in blackberry juice. The mice used to lick the dates off.",
+          "options": [
+            {
+              "text": "What do you use now?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "Rainwater and gallnuts, mostly. I still make one little bottle of blackberry ink for my mum."
+        }
+      }
+    },
+    {
+      "id": "burrwood_sloe",
+      "name": "Sloe · River post ferryman",
+      "npc": 1800000090,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Sloe, river post. Purl takes the passengers. I take whatever they forgot to post.",
+          "options": [
+            {
+              "text": "Where does the river post stop?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            }
+          ]
+        },
+        "tip": {
+          "text": "Start at Toothmark Dam, west of the square. Look for the wooden crossing. On a clear day you can see straight down to the old ferry log."
+        },
+        "story": {
+          "text": "Purl once lent me half a walnut to ferry a single stamp. We had to tow it back. The stamp got wet and stuck to the pier.",
+          "options": [
+            {
+              "text": "Did the letter arrive?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "Twice. I took the whole pier board to the door and the tide brought it round again."
+        }
+      }
+    },
+    {
+      "id": "burrwood_hazel",
+      "name": "Hazel · Seed keeper",
+      "npc": 1800000091,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Hazel, keeper of the seed jars. This acorn is older than our oldest door.",
+          "options": [
+            {
+              "text": "Where should I look for trees?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            }
+          ]
+        },
+        "tip": {
+          "text": "Take the road north from Stump Square and follow the western bend toward the mill. The little river bridge is a good place to watch the woods wake up."
+        },
+        "story": {
+          "text": "We plant a tree for every new household. When two saplings grow together, the families have to share a ladder.",
+          "options": [
+            {
+              "text": "Which one is yours?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "The crooked one. I planted it in my coat pocket and forgot about it until spring."
+        }
+      }
+    },
+    {
+      "id": "burrwood_wisp",
+      "name": "Wisp · Star chart maker",
+      "npc": 1800000092,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Wisp. Give my eyes a moment. Daylight puts little holes in everything.",
+          "options": [
+            {
+              "text": "Where can I see the stars?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            }
+          ]
+        },
+        "tip": {
+          "text": "Try the balloon landing east of Oak Hall. When the cloud comes down, I use the telescope in the west room of the clubhouse."
+        },
+        "story": {
+          "text": "There’s a constellation shaped like a bent spoon above the mill. Every winter it dips into the river and comes up one star heavier.",
+          "options": [
+            {
+              "text": "Who named it?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "My sister. She had a spoon and I had a telescope. We swapped for a night. Best soup I ever saw."
+        }
+      }
+    },
+    {
+      "id": "burrwood_clove",
+      "name": "Clove · Spice trader",
+      "npc": 1800000093,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Clove. I can tell which way the wind blows by who sneezes first.",
+          "options": [
+            {
+              "text": "Where can I get something warm?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            }
+          ]
+        },
+        "tip": {
+          "text": "Rye Bakery is by the square. The Dry Sock Inn is farther east. I’d start at the bakery and save room for the walk."
+        },
+        "story": {
+          "text": "The old cook measured pepper by the sneeze. One for soup, two for stew. Nobody ever found out what three was for.",
+          "options": [
+            {
+              "text": "How do you measure it?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "I count the people at the table. Then I add one. Somebody always comes in from the rain."
+        }
+      }
+    },
+    {
+      "id": "burrwood_dewdrop",
+      "name": "Dewdrop · Weather watcher",
+      "npc": 1800000094,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Dewdrop, reporting a fine dry spell under my hat.",
+          "options": [
+            {
+              "text": "Where do you watch the weather?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            }
+          ]
+        },
+        "tip": {
+          "text": "At the balloon landing east of Oak Hall. Watch the ribbons there, then the ripples at the dam. They rarely agree."
+        },
+        "story": {
+          "text": "One summer a cloud caught on the weather vane. For a week it rained on just one cabbage. We needed a cart to bring it in.",
+          "options": [
+            {
+              "text": "Was the forecast right?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "I wrote “local showers”. The farmers framed it."
+        }
+      }
+    },
+    {
+      "id": "burrwood_vellum",
+      "name": "Vellum · Bookbinder",
+      "npc": 1800000095,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Vellum, bookbinder. I can mend a spine, a loose page and most misunderstandings about page numbers.",
+          "options": [
+            {
+              "text": "Where do the books live?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            }
+          ]
+        },
+        "tip": {
+          "text": "There are shelves west of the long table. If you’re looking for the workshop, head west from the square toward Toothmark Dam."
+        },
+        "story": {
+          "text": "The oldest book here has a page for every tree in the wood. Each spring a new leaf grows between the endpapers.",
+          "options": [
+            {
+              "text": "Have you ever lost a page?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "One. It went out the window in autumn. A squirrel sent it back with a very nice drawing of a nut."
+        }
+      }
+    },
+    {
+      "id": "burrwood_mothkin",
+      "name": "Mothkin · Night tailor",
+      "npc": 1800000096,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Call me Mothkin. I patch coats, sails and the occasional hole in the night.",
+          "options": [
+            {
+              "text": "Where do you get your thread?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            }
+          ]
+        },
+        "tip": {
+          "text": "The west market has my favourite spools. My spare wool is by the sofa south of the long table."
+        },
+        "story": {
+          "text": "The first balloon flew with a hundred pockets sewn together. They say you could hear the loose change all the way from the inn.",
+          "options": [
+            {
+              "text": "Did you work on the balloon?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "My first stitch is still up there. A tiny green cross, right where the pilot keeps a spare sock."
+        }
+      }
+    },
+    {
+      "id": "burrwood_peat",
+      "name": "Peat · Mushroom grower",
+      "npc": 1800000097,
+      "start": "hello",
+      "nodes": {
+        "hello": {
+          "text": "Peat. This basket is for mushrooms. The one in my hat came along on its own.",
+          "options": [
+            {
+              "text": "Where do the glowing caps grow?",
+              "goto": "tip"
+            },
+            {
+              "text": "Tell me a local story.",
+              "goto": "story"
+            }
+          ]
+        },
+        "tip": {
+          "text": "Under the clubhouse. Go through the tea room and take the steps south. Look for the green rim beside the first landing."
+        },
+        "story": {
+          "text": "Long before anyone dug steps, the bakers marked the way home with green caps. The trail moved a little farther west every night.",
+          "options": [
+            {
+              "text": "What moved it?",
+              "goto": "personal"
+            }
+          ]
+        },
+        "personal": {
+          "text": "My gran. She needed a reading light and the mushrooms kept having children."
+        }
+      }
     }
   ],
   "atmosphere": [
@@ -4315,6 +4675,686 @@
           }
         ]
       }
+    },
+    {
+      "sceneId": "599",
+      "cycle": false,
+      "dayDarkness": 0.56,
+      "nightDarkness": 0.56,
+      "color": "#1c1432",
+      "music": "burrwoodhearth",
+      "particles": [
+        {
+          "type": "dust",
+          "count": 4
+        }
+      ],
+      "parallax": {
+        "cutoutColors": [
+          [
+            118,
+            200,
+            235
+          ]
+        ],
+        "backgroundColor": "#2f2435",
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-dusk.png",
+            "plane": "background",
+            "width": 384,
+            "height": 192,
+            "opacity": 1,
+            "factorX": 0.39,
+            "factorY": 0.45,
+            "offsetX": 10,
+            "offsetY": 71,
+            "activeSceneOnly": true,
+            "emissionIntensity": 0.64,
+            "illuminationIntensity": 0.46,
+            "illuminationRadius": 32
+          },
+          {
+            "image": "/img/parallax/burrwood-pines.png",
+            "plane": "background",
+            "width": 384,
+            "height": 192,
+            "opacity": 1,
+            "factorX": 0.7,
+            "factorY": 0.76,
+            "offsetX": 0,
+            "offsetY": 127,
+            "activeSceneOnly": true
+          },
+          {
+            "image": "/img/parallax/burrwood-oak.png",
+            "plane": "foreground",
+            "width": 384,
+            "height": 192,
+            "opacity": 1,
+            "factorX": 1.08,
+            "factorY": 1.05,
+            "offsetX": 0,
+            "offsetY": 0,
+            "activeSceneOnly": true,
+            "placed": true,
+            "anchorY": 0,
+            "swayX": 0.7,
+            "swayPeriod": 11,
+            "nightBrightness": 0.6
+          },
+          {
+            "image": "/img/parallax/burrwood-lilac.png",
+            "plane": "foreground",
+            "width": 384,
+            "height": 192,
+            "opacity": 1,
+            "factorX": 1.16,
+            "factorY": 1.1,
+            "offsetX": 4,
+            "offsetY": 3,
+            "activeSceneOnly": true,
+            "placed": true,
+            "anchorY": 0,
+            "swayX": 2.2,
+            "swayY": 1.2,
+            "swayPeriod": 7,
+            "nightBrightness": 0.68
+          },
+          {
+            "image": "/img/parallax/burrwood-bunting.png",
+            "width": 400,
+            "height": 112,
+            "plane": "foreground",
+            "factorX": 1.12,
+            "factorY": 1.1,
+            "offsetX": 550,
+            "offsetY": 281,
+            "activeSceneOnly": true,
+            "repeatX": false,
+            "repeatY": false,
+            "swayX": 1.5,
+            "swayY": 0.75,
+            "swayPeriod": 9,
+            "opacity": 1,
+            "nightBrightness": 0.85
+          },
+          {
+            "image": "/img/parallax/burrwood-pendant.png",
+            "width": 400,
+            "height": 112,
+            "plane": "foreground",
+            "factorX": 1.15,
+            "factorY": 1.09,
+            "offsetX": 495,
+            "offsetY": 252,
+            "activeSceneOnly": true,
+            "repeatX": false,
+            "repeatY": false,
+            "swayX": 1.5,
+            "swayY": 0.75,
+            "swayPeriod": 9,
+            "opacity": 1,
+            "nightBrightness": 0.85
+          },
+          {
+            "image": "/img/parallax/burrwood-letters.png",
+            "width": 244,
+            "height": 80,
+            "plane": "foreground",
+            "factorX": 1.1,
+            "factorY": 1.1,
+            "offsetX": 197,
+            "offsetY": 210,
+            "activeSceneOnly": true,
+            "repeatX": false,
+            "repeatY": false,
+            "swayX": 1,
+            "swayY": 0.75,
+            "swayPeriod": 11,
+            "opacity": 1,
+            "nightBrightness": 0.85
+          },
+          {
+            "image": "/img/parallax/burrwood-petals.png",
+            "width": 244,
+            "height": 80,
+            "plane": "foreground",
+            "factorX": 1.1,
+            "factorY": 1.1,
+            "offsetX": 1063,
+            "offsetY": 268,
+            "activeSceneOnly": true,
+            "repeatX": false,
+            "repeatY": false,
+            "swayX": 1,
+            "swayY": 0.75,
+            "swayPeriod": 11,
+            "opacity": 1,
+            "nightBrightness": 0.85
+          }
+        ],
+        "placements": [
+          {
+            "x": 310,
+            "y": 125,
+            "scale": 0.78,
+            "flipX": true
+          },
+          {
+            "x": 560,
+            "y": 216,
+            "scale": 0.7,
+            "flipX": false
+          },
+          {
+            "x": 825,
+            "y": 216,
+            "scale": 0.7,
+            "flipX": true
+          },
+          {
+            "x": 1080,
+            "y": 187,
+            "scale": 0.79,
+            "flipX": false
+          },
+          {
+            "x": 312,
+            "y": 458,
+            "scale": 0.77,
+            "flipX": false
+          },
+          {
+            "x": 563,
+            "y": 587,
+            "scale": 0.75,
+            "flipX": true
+          },
+          {
+            "x": 820,
+            "y": 587,
+            "scale": 0.75,
+            "flipX": false
+          },
+          {
+            "x": 1078,
+            "y": 681,
+            "scale": 0.59,
+            "flipX": true
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "600",
+      "cycle": false,
+      "dayDarkness": 0.67,
+      "nightDarkness": 0.67,
+      "color": "#1b1541",
+      "music": "burrwoodunder",
+      "particles": [
+        {
+          "type": "mist",
+          "count": 4
+        }
+      ],
+      "parallax": {
+        "cutoutColors": [
+          [
+            23,
+            22,
+            45
+          ],
+          [
+            24,
+            23,
+            46
+          ],
+          [
+            20,
+            19,
+            40
+          ],
+          [
+            36,
+            32,
+            58
+          ],
+          [
+            45,
+            43,
+            69
+          ]
+        ],
+        "backgroundColor": "#15152b",
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-abyss.png",
+            "plane": "background",
+            "width": 384,
+            "height": 256,
+            "opacity": 1,
+            "factorX": 0.36,
+            "factorY": 0.45,
+            "offsetX": 45,
+            "offsetY": 75,
+            "activeSceneOnly": true
+          },
+          {
+            "image": "/img/parallax/burrwood-arches.png",
+            "plane": "background",
+            "width": 384,
+            "height": 256,
+            "opacity": 0.92,
+            "factorX": 0.69,
+            "factorY": 0.72,
+            "offsetX": 17,
+            "offsetY": -14,
+            "activeSceneOnly": true
+          },
+          {
+            "image": "/img/parallax/mist.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.14,
+            "factorX": 0.92,
+            "factorY": 0.92,
+            "driftX": 3,
+            "activeSceneOnly": true
+          },
+          {
+            "image": "/img/parallax/burrwood-spores.png",
+            "width": 320,
+            "height": 192,
+            "plane": "foreground",
+            "opacity": 0.61,
+            "factorX": 1.14,
+            "factorY": 1.12,
+            "driftY": -3,
+            "swayX": 6,
+            "swayPeriod": 8,
+            "activeSceneOnly": true
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "661",
+      "cycle": false,
+      "dayDarkness": 0.65,
+      "nightDarkness": 0.65,
+      "color": "#37182b",
+      "music": "burrwoodunder",
+      "particles": [
+        {
+          "type": "mist",
+          "count": 4
+        }
+      ],
+      "parallax": {
+        "cutoutColors": [
+          [
+            23,
+            22,
+            45
+          ],
+          [
+            24,
+            23,
+            46
+          ],
+          [
+            20,
+            19,
+            40
+          ],
+          [
+            36,
+            32,
+            58
+          ],
+          [
+            45,
+            43,
+            69
+          ]
+        ],
+        "backgroundColor": "#15152b",
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-abyss.png",
+            "plane": "background",
+            "width": 384,
+            "height": 256,
+            "opacity": 1,
+            "factorX": 0.36,
+            "factorY": 0.45,
+            "offsetX": 90,
+            "offsetY": 150,
+            "activeSceneOnly": true
+          },
+          {
+            "image": "/img/parallax/burrwood-arches.png",
+            "plane": "background",
+            "width": 384,
+            "height": 256,
+            "opacity": 0.92,
+            "factorX": 0.69,
+            "factorY": 0.72,
+            "offsetX": -35,
+            "offsetY": 21,
+            "activeSceneOnly": true
+          },
+          {
+            "image": "/img/parallax/mist.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.14,
+            "factorX": 0.92,
+            "factorY": 0.92,
+            "driftX": 3,
+            "activeSceneOnly": true
+          },
+          {
+            "image": "/img/parallax/burrwood-spores.png",
+            "width": 320,
+            "height": 192,
+            "plane": "foreground",
+            "opacity": 0.61,
+            "factorX": 1.14,
+            "factorY": 1.12,
+            "driftY": -3,
+            "swayX": 6,
+            "swayPeriod": 8,
+            "activeSceneOnly": true
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "662",
+      "cycle": false,
+      "dayDarkness": 0.66,
+      "nightDarkness": 0.66,
+      "color": "#082339",
+      "music": "burrwoodunder",
+      "particles": [
+        {
+          "type": "mist",
+          "count": 4
+        }
+      ],
+      "parallax": {
+        "cutoutColors": [
+          [
+            23,
+            22,
+            45
+          ],
+          [
+            24,
+            23,
+            46
+          ],
+          [
+            20,
+            19,
+            40
+          ],
+          [
+            36,
+            32,
+            58
+          ],
+          [
+            45,
+            43,
+            69
+          ]
+        ],
+        "backgroundColor": "#15152b",
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-abyss.png",
+            "plane": "background",
+            "width": 384,
+            "height": 256,
+            "opacity": 1,
+            "factorX": 0.36,
+            "factorY": 0.45,
+            "offsetX": 135,
+            "offsetY": 225,
+            "activeSceneOnly": true
+          },
+          {
+            "image": "/img/parallax/burrwood-arches.png",
+            "plane": "background",
+            "width": 384,
+            "height": 256,
+            "opacity": 0.92,
+            "factorX": 0.69,
+            "factorY": 0.72,
+            "offsetX": -87,
+            "offsetY": 56,
+            "activeSceneOnly": true
+          },
+          {
+            "image": "/img/parallax/mist.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.14,
+            "factorX": 0.92,
+            "factorY": 0.92,
+            "driftX": 3,
+            "activeSceneOnly": true
+          },
+          {
+            "image": "/img/parallax/burrwood-spores.png",
+            "width": 320,
+            "height": 192,
+            "plane": "foreground",
+            "opacity": 0.61,
+            "factorX": 1.14,
+            "factorY": 1.12,
+            "driftY": -3,
+            "swayX": 6,
+            "swayPeriod": 8,
+            "activeSceneOnly": true
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "663",
+      "cycle": false,
+      "dayDarkness": 0.68,
+      "nightDarkness": 0.68,
+      "color": "#29114d",
+      "music": "burrwoodunder",
+      "particles": [
+        {
+          "type": "mist",
+          "count": 4
+        }
+      ],
+      "parallax": {
+        "cutoutColors": [
+          [
+            23,
+            22,
+            45
+          ],
+          [
+            24,
+            23,
+            46
+          ],
+          [
+            20,
+            19,
+            40
+          ],
+          [
+            36,
+            32,
+            58
+          ],
+          [
+            45,
+            43,
+            69
+          ]
+        ],
+        "backgroundColor": "#15152b",
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-abyss.png",
+            "plane": "background",
+            "width": 384,
+            "height": 256,
+            "opacity": 1,
+            "factorX": 0.36,
+            "factorY": 0.45,
+            "offsetX": 180,
+            "offsetY": 300,
+            "activeSceneOnly": true
+          },
+          {
+            "image": "/img/parallax/burrwood-arches.png",
+            "plane": "background",
+            "width": 384,
+            "height": 256,
+            "opacity": 0.92,
+            "factorX": 0.69,
+            "factorY": 0.72,
+            "offsetX": -139,
+            "offsetY": 91,
+            "activeSceneOnly": true
+          },
+          {
+            "image": "/img/parallax/mist.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.14,
+            "factorX": 0.92,
+            "factorY": 0.92,
+            "driftX": 3,
+            "activeSceneOnly": true
+          },
+          {
+            "image": "/img/parallax/burrwood-spores.png",
+            "width": 320,
+            "height": 192,
+            "plane": "foreground",
+            "opacity": 0.61,
+            "factorX": 1.14,
+            "factorY": 1.12,
+            "driftY": -3,
+            "swayX": 6,
+            "swayPeriod": 8,
+            "activeSceneOnly": true
+          }
+        ]
+      }
+    },
+    {
+      "sceneId": "664",
+      "cycle": false,
+      "dayDarkness": 0.69,
+      "nightDarkness": 0.69,
+      "color": "#18122e",
+      "music": "burrwoodunder",
+      "particles": [
+        {
+          "type": "mist",
+          "count": 4
+        }
+      ],
+      "parallax": {
+        "cutoutColors": [
+          [
+            23,
+            22,
+            45
+          ],
+          [
+            24,
+            23,
+            46
+          ],
+          [
+            20,
+            19,
+            40
+          ],
+          [
+            36,
+            32,
+            58
+          ],
+          [
+            45,
+            43,
+            69
+          ]
+        ],
+        "backgroundColor": "#15152b",
+        "layers": [
+          {
+            "image": "/img/parallax/burrwood-abyss.png",
+            "plane": "background",
+            "width": 384,
+            "height": 256,
+            "opacity": 1,
+            "factorX": 0.36,
+            "factorY": 0.45,
+            "offsetX": 225,
+            "offsetY": 375,
+            "activeSceneOnly": true
+          },
+          {
+            "image": "/img/parallax/burrwood-arches.png",
+            "plane": "background",
+            "width": 384,
+            "height": 256,
+            "opacity": 0.92,
+            "factorX": 0.69,
+            "factorY": 0.72,
+            "offsetX": -191,
+            "offsetY": 126,
+            "activeSceneOnly": true
+          },
+          {
+            "image": "/img/parallax/mist.png",
+            "plane": "ground",
+            "width": 512,
+            "height": 384,
+            "opacity": 0.14,
+            "factorX": 0.92,
+            "factorY": 0.92,
+            "driftX": 3,
+            "activeSceneOnly": true
+          },
+          {
+            "image": "/img/parallax/burrwood-spores.png",
+            "width": 320,
+            "height": 192,
+            "plane": "foreground",
+            "opacity": 0.61,
+            "factorX": 1.14,
+            "factorY": 1.12,
+            "driftY": -3,
+            "swayX": 6,
+            "swayPeriod": 8,
+            "activeSceneOnly": true
+          }
+        ]
+      }
     }
   ],
   "weather": {
@@ -4672,6 +5712,33 @@
       "y": 551,
       "radius": 20,
       "volume": 0.36
+    },
+    {
+      "id": "s36",
+      "name": "Letters in the leaves",
+      "preset": "upload:burrwood-letterwood--af85b9a4528fc971c52d0376a9e198d6cf3d365340a9e7d2aa3a39161d06ceba.wav",
+      "x": 150,
+      "y": 877,
+      "radius": 21,
+      "volume": 0.36
+    },
+    {
+      "id": "s37",
+      "name": "The old waterwheel",
+      "preset": "upload:burrwood-old-waterwheel--d94a24082fe8360e0149147b6237efd53a75d95e25e75c366c05e21d7d5032e6.wav",
+      "radius": 18,
+      "volume": 0.4,
+      "x": 128,
+      "y": 822
+    },
+    {
+      "id": "s35",
+      "name": "Long Table fire",
+      "preset": "upload:burrwood-oak-hearth--7519a6bd194814c6dbb01f530cea3433cb3aad0384173f30e7b2c187f676209e.wav",
+      "x": 43,
+      "y": 752,
+      "radius": 14,
+      "volume": 0.47
     }
   ],
   "waterSurfaces": [
@@ -4968,6 +6035,140 @@
       "width": 1,
       "height": 1,
       "scale": 0.58,
+      "background": "transparent",
+      "hazard": null
+    },
+    {
+      "id": "dry-sock-hearth",
+      "name": "Dry Sock hearth",
+      "x": 142,
+      "y": 474,
+      "width": 1,
+      "height": 1,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-1533af668bf38d2171eb01887fd0431f.png",
+        "frameWidth": 32,
+        "frameHeight": 32,
+        "columns": 30,
+        "frames": 30,
+        "fps": 15,
+        "renderAbove": true
+      }
+    },
+    {
+      "id": "rye-bread-oven",
+      "name": "Rye bread oven",
+      "x": 137,
+      "y": 433,
+      "width": 2,
+      "height": 2,
+      "scale": 0.8125,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-1533af668bf38d2171eb01887fd0431f.png",
+        "frameWidth": 32,
+        "frameHeight": 32,
+        "columns": 30,
+        "frames": 30,
+        "fps": 15,
+        "renderAbove": true
+      }
+    },
+    {
+      "id": "west-mantel-candle",
+      "name": "West mantel candle",
+      "effect": "fire/candle",
+      "x": 140,
+      "y": 471,
+      "width": 2,
+      "height": 1,
+      "scale": 0.54,
+      "background": "transparent",
+      "hazard": null
+    },
+    {
+      "id": "east-mantel-candle",
+      "name": "East mantel candle",
+      "effect": "fire/candle",
+      "x": 143,
+      "y": 471,
+      "width": 2,
+      "height": 1,
+      "scale": 0.54,
+      "background": "transparent",
+      "hazard": null
+    },
+    {
+      "id": "workshop-candle",
+      "name": "Workshop candle",
+      "effect": "fire/candle",
+      "x": 27,
+      "y": 471,
+      "width": 1,
+      "height": 1,
+      "scale": 0.54,
+      "background": "transparent",
+      "hazard": null
+    },
+    {
+      "id": "inn-reading-candle",
+      "name": "Inn reading candle",
+      "effect": "fire/candle",
+      "x": 146,
+      "y": 472,
+      "width": 2,
+      "height": 2,
+      "scale": 0.54,
+      "background": "transparent",
+      "hazard": null
+    },
+    {
+      "id": "archive-northwest-reading-candle",
+      "name": "Archive northwest reading candle",
+      "effect": "fire/candle",
+      "x": 74,
+      "y": 472,
+      "width": 2,
+      "height": 2,
+      "scale": 0.54,
+      "background": "transparent",
+      "hazard": null
+    },
+    {
+      "id": "archive-northeast-reading-candle",
+      "name": "Archive northeast reading candle",
+      "effect": "fire/candle",
+      "x": 94,
+      "y": 472,
+      "width": 2,
+      "height": 2,
+      "scale": 0.54,
+      "background": "transparent",
+      "hazard": null
+    },
+    {
+      "id": "archive-southwest-reading-candle",
+      "name": "Archive southwest reading candle",
+      "effect": "fire/candle",
+      "x": 73,
+      "y": 487,
+      "width": 2,
+      "height": 2,
+      "scale": 0.54,
+      "background": "transparent",
+      "hazard": null
+    },
+    {
+      "id": "archive-southeast-reading-candle",
+      "name": "Archive southeast reading candle",
+      "effect": "fire/candle",
+      "x": 94,
+      "y": 487,
+      "width": 2,
+      "height": 2,
+      "scale": 0.54,
       "background": "transparent",
       "hazard": null
     },
@@ -6419,6 +7620,73 @@
         "avoid": "scurry",
         "fps": 5
       }
+    },
+    {
+      "id": "unsent-inkfall",
+      "name": "Inkfall",
+      "effect": "nature/acid-splash",
+      "palette": "shadow",
+      "x": 144,
+      "y": 877,
+      "width": 12,
+      "height": 10,
+      "scale": 0.8,
+      "background": "transparent",
+      "attackingMob": 1800000087,
+      "hazard": {
+        "placement": "random",
+        "areaWidth": 3,
+        "areaHeight": 3,
+        "warningMs": 1500,
+        "activeMs": 300,
+        "impactMs": 300,
+        "damage": 38,
+        "tickMs": 500,
+        "cooldownMs": 2410
+      }
+    },
+    {
+      "id": "long-table-fire",
+      "name": "Long Table fire",
+      "x": 43,
+      "y": 752,
+      "width": 1,
+      "height": 1,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-1533af668bf38d2171eb01887fd0431f.png",
+        "frameWidth": 32,
+        "frameHeight": 32,
+        "columns": 30,
+        "frames": 30,
+        "fps": 15,
+        "renderAbove": true
+      }
+    },
+    {
+      "id": "long-table-west",
+      "name": "Long Table west",
+      "effect": "fire/candle",
+      "x": 41,
+      "y": 749,
+      "width": 2,
+      "height": 1,
+      "scale": 0.54,
+      "background": "transparent",
+      "hazard": null
+    },
+    {
+      "id": "long-table-east",
+      "name": "Long Table east",
+      "effect": "fire/candle",
+      "x": 44,
+      "y": 749,
+      "width": 2,
+      "height": 1,
+      "scale": 0.54,
+      "background": "transparent",
+      "hazard": null
     }
   ],
   "sequences": [

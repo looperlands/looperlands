@@ -907,6 +907,12 @@ WS.socketIOServer = Server.extend({
             } else {
                 const walletId = sessionData.walletId;
                 try {
+                    const world = self.worldsMap[sessionData.mapId];
+                    const access = world?.scenes?.get?.('collection-doors');
+                    if (access?.covers(collectionName)) {
+                        const player = world.getPlayerById(sessionData.entityId);
+                        return res.status(200).json(await access.authorize(player, sessionData, platformClient));
+                    }
                     const result = await platformClient.checkOwnershipOfCollection(collectionName, walletId, sessionData);
                     res.status(200).json(result);
                 } catch {res.status(503).json({error: 'Ownership could not be checked. Please try again.'});}
@@ -1128,6 +1134,7 @@ WS.socketIOServer = Server.extend({
             try {await player.playerEventBroker.npcTalked(npcId, '', npcKey);}
             catch (error) {return res.status(409).json({error: error.message});}
 
+            if (behaviorDialogue?.inWorld) return res.status(202).json({text: behaviorDialogue.text});
             const builderQuest = !dialogueController.findDialogueTree(sessionData.mapId,npcId,npcKey)?.localBuilder && quests.handleMapmakerNPCClick(cache, sessionId, parseInt(npcId));
             if (builderQuest) return res.status(202).json(builderQuest);
 

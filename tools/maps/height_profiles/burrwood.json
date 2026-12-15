@@ -1074,6 +1074,534 @@
         5,
         14
       ]
+    },
+    {
+      "name": "Sock Hearth",
+      "bounds": [
+        320,
+        912,
+        400,
+        992
+      ],
+      "front": 57,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Rye Oven",
+      "bounds": [
+        400,
+        912,
+        464,
+        992
+      ],
+      "front": 57,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Millwright",
+      "bounds": [
+        464,
+        912,
+        576,
+        992
+      ],
+      "front": 57,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Feather Stacks",
+      "bounds": [
+        576,
+        912,
+        640,
+        992
+      ],
+      "front": 57,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Preserves",
+      "bounds": [
+        640,
+        912,
+        704,
+        992
+      ],
+      "front": 57,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Dispatch",
+      "bounds": [
+        704,
+        912,
+        768,
+        992
+      ],
+      "front": 57,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Bread Rack",
+      "bounds": [
+        864,
+        912,
+        928,
+        992
+      ],
+      "front": 57,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Moon Window",
+      "bounds": [
+        768,
+        912,
+        816,
+        992
+      ],
+      "front": 57,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Quilt",
+      "bounds": [
+        816,
+        912,
+        864,
+        976
+      ],
+      "front": 41,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Bay Tree",
+      "bounds": [
+        928,
+        912,
+        976,
+        976
+      ],
+      "front": 41,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Brass Light",
+      "bounds": [
+        976,
+        912,
+        1008,
+        960
+      ],
+      "front": 20,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Parcels",
+      "bounds": [
+        320,
+        992,
+        368,
+        1040
+      ],
+      "front": 20,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Books",
+      "bounds": [
+        368,
+        992,
+        416,
+        1040
+      ],
+      "front": 20,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Orchard Crate",
+      "bounds": [
+        416,
+        992,
+        464,
+        1040
+      ],
+      "front": 20,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Berry Pies",
+      "bounds": [
+        464,
+        992,
+        528,
+        1040
+      ],
+      "front": 20,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Writing Bench",
+      "bounds": [
+        528,
+        992,
+        592,
+        1040
+      ],
+      "front": 20,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Tea Tray",
+      "bounds": [
+        592,
+        992,
+        656,
+        1040
+      ],
+      "front": 20,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Spare Gears",
+      "bounds": [
+        656,
+        992,
+        704,
+        1040
+      ],
+      "front": 20,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Kindling",
+      "bounds": [
+        704,
+        992,
+        752,
+        1040
+      ],
+      "front": 20,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Oak Standard",
+      "bounds": [
+        752,
+        992,
+        800,
+        1056
+      ],
+      "front": 41,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Wheat",
+      "bounds": [
+        800,
+        992,
+        848,
+        1040
+      ],
+      "front": 20,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Footstool",
+      "bounds": [
+        848,
+        992,
+        880,
+        1024
+      ],
+      "front": 13,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Blueprint",
+      "bounds": [
+        880,
+        992,
+        944,
+        1040
+      ],
+      "front": 20,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Flour",
+      "bounds": [
+        944,
+        992,
+        992,
+        1040
+      ],
+      "front": 20,
+      "depth": 12,
+      "slope": 0.3
+    },
+    {
+      "name": "Long Table Table",
+      "bounds": [
+        624,
+        272,
+        912,
+        336
+      ],
+      "front": 43,
+      "depth": 11,
+      "slope": 0.28
+    },
+    {
+      "name": "Long Table Pillar",
+      "bounds": [
+        0,
+        528,
+        32,
+        608
+      ],
+      "front": 54,
+      "depth": 11,
+      "slope": 0.28
+    },
+    {
+      "name": "Long Table Sofa",
+      "bounds": [
+        32,
+        544,
+        128,
+        608
+      ],
+      "front": 43,
+      "depth": 11,
+      "slope": 0.28
+    },
+    {
+      "name": "Long Table Fern",
+      "bounds": [
+        256,
+        288,
+        304,
+        352
+      ],
+      "front": 36,
+      "depth": 11,
+      "slope": 0.28
+    },
+    {
+      "name": "Long Table Orb",
+      "bounds": [
+        304,
+        288,
+        336,
+        352
+      ],
+      "front": 35,
+      "depth": 11,
+      "slope": 0.28
+    },
+    {
+      "name": "Long Table RootLight",
+      "bounds": [
+        544,
+        288,
+        608,
+        352
+      ],
+      "front": 43,
+      "depth": 11,
+      "slope": 0.28
+    },
+    {
+      "name": "Long Table Cards",
+      "bounds": [
+        912,
+        304,
+        992,
+        352
+      ],
+      "front": 33,
+      "depth": 11,
+      "slope": 0.28
+    },
+    {
+      "name": "Long Table Knitting",
+      "bounds": [
+        176,
+        528,
+        240,
+        576
+      ],
+      "front": 35,
+      "depth": 11,
+      "slope": 0.28
+    },
+    {
+      "name": "Long Table Herbs",
+      "bounds": [
+        640,
+        544,
+        736,
+        608
+      ],
+      "front": 48,
+      "depth": 11,
+      "slope": 0.28
+    },
+    {
+      "name": "Long Table Stars",
+      "bounds": [
+        736,
+        544,
+        800,
+        608
+      ],
+      "front": 46,
+      "depth": 11,
+      "slope": 0.28
+    },
+    {
+      "name": "Long Table OakHall",
+      "bounds": [
+        304,
+        2352,
+        512,
+        2528
+      ],
+      "front": 118,
+      "depth": 11,
+      "slope": 0.28
+    },
+    {
+      "name": "Long Table Clubhouse",
+      "bounds": [
+        752,
+        1296,
+        896,
+        1408
+      ],
+      "front": 64,
+      "depth": 11,
+      "slope": 0.28
+    },
+    {
+      "name": "Long Table Plaid",
+      "bounds": [
+        800,
+        544,
+        896,
+        608
+      ],
+      "front": 43,
+      "depth": 11,
+      "slope": 0.28
+    },
+    {
+      "name": "Long Table Heather",
+      "bounds": [
+        896,
+        592,
+        944,
+        656
+      ],
+      "front": 36,
+      "depth": 11,
+      "slope": 0.28
+    },
+    {
+      "name": "Long Table Marigold",
+      "bounds": [
+        944,
+        592,
+        992,
+        656
+      ],
+      "front": 36,
+      "depth": 11,
+      "slope": 0.28
+    },
+    {
+      "name": "Long Table PostOak",
+      "bounds": [
+        704,
+        608,
+        768,
+        688
+      ],
+      "front": 56,
+      "depth": 11,
+      "slope": 0.28
+    },
+    {
+      "name": "Long Table Stele",
+      "bounds": [
+        768,
+        608,
+        816,
+        672
+      ],
+      "front": 42,
+      "depth": 11,
+      "slope": 0.28
+    },
+    {
+      "name": "Long Table Wheel",
+      "bounds": [
+        816,
+        608,
+        864,
+        672
+      ],
+      "front": 43,
+      "depth": 11,
+      "slope": 0.28
+    },
+    {
+      "name": "Long Table Glowfern",
+      "bounds": [
+        0,
+        672,
+        48,
+        736
+      ],
+      "front": 44,
+      "depth": 11,
+      "slope": 0.28
+    },
+    {
+      "name": "Long Table Mailbag",
+      "bounds": [
+        48,
+        672,
+        96,
+        736
+      ],
+      "front": 39,
+      "depth": 11,
+      "slope": 0.28
     }
   ]
 }

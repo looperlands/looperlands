@@ -20,6 +20,13 @@ test('new items receive stable unique kinds, sprite files and matching prepared 
     expect(JSON.parse(fs.readFileSync(path.join(root,'client/sprites/item-moon_shard.json'))).animations.idle).toEqual({row:0,length:1});
     expect(()=>saveAsset(root,{...fixture(),revision:catalog(root).revision})).toThrow('already exists');
 });
+test('high contrast is an opt-in mob display setting that survives reopening', () => {
+    const mob = fixture('mob', 'dusk_owl');
+    mob.client.highContrastName = true;
+    saveAsset(root, mob);
+    expect(readAsset(root, mob.id).client.highContrastName).toBe(true);
+});
+
 test.each(['wade', 'surface', 'airborne'])('mob water pose %s survives save and reopen', waterPose => {
     const input = fixture('mob', 'river_bird');
     input.sprite.waterPose = waterPose;

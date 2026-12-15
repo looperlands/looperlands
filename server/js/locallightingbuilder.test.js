@@ -128,6 +128,19 @@ test('creates missing and self-closing layers, allocates unique IDs, removes obj
     data = await saveObject(root, {mapId: 'empty', operation: 'update', objectId: light.id, revision: data.revision, object: light});
     expect(data.objects).toHaveLength(1);expect(data.objects[0].properties.animation).toBeUndefined();
 });
+test('pulse survives editing and export, unsupported animations leave the light unchanged', async () => {
+    const data = await add('lamp');
+    const lamp = data.objects.find(row => row.name === 'Lamp');
+    const update = (animation, revision) => saveObject(root, {
+        mapId: 'one', operation: 'update', revision, objectId: lamp.id,
+        object: {...lamp, properties: {...lamp.properties, animation}}
+    });
+    const saved = await update('pulse', data.revision);
+    expect(saved.objects.find(row => row.id === lamp.id).properties.animation).toBe('pulse');
+    await expect(update('unsupported', saved.revision)).rejects.toMatchObject({status: 400});
+    expect(exportClient().lights.find(light => String(light.id) === lamp.id).animation).toBe('pulse');
+});
+
 test('new radial, area and polygon objects survive the normal TMX and client exporter', async () => {
     let data = await add('torch');data = await add('area', 'one', data);data = await add('shadow-polygon', 'one', data);
     const edited = data.objects.find(row => row.id === '8');

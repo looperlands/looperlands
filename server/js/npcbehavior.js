@@ -6,6 +6,8 @@ const {NpcSchedule} = require('./npcschedule');
 const {definitions} = require('./worlddefinitions');
 
 const distance = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+const reached = (point, destination) => distance(point, destination) === 0 ||
+    (destination.portal && destination.approach && distance(point, destination.approach) === 1);
 const inside = (point, area) => !area || (point.x >= area.x && point.y >= area.y &&
     point.x < area.x + area.width && point.y < area.y + area.height);
 const pointKey = point => point.x + ',' + point.y;
@@ -87,7 +89,7 @@ class NpcBehavior {
         const parents = new Map([[pointKey(start), null]]);
         for (let index = 0; index < queue.length && index < 2500; index++) {
             const current = queue[index];
-            if (distance(current, destination) === 0) {
+            if (reached(current, destination)) {
                 const route = [];
                 let node = current;
                 while (parents.get(pointKey(node))) {
@@ -140,6 +142,11 @@ class NpcBehavior {
                     variant = type + ':' + index;
                 }
             }
+        }
+        const visit = routine.schedule?.visitLines()?.[type];
+        if (visit) {
+            lines = visit;
+            variant = routine.schedule.room + ':' + type;
         }
         const index = routine.lineIndexes[variant] || 0;
         routine.lineIndexes[variant] = index + 1;
@@ -274,7 +281,7 @@ class NpcBehavior {
 
     advance(routine, time) {
         const destination = routine.schedule?.destination() || routine.definition.route[routine.waypoint];
-        if (distance(routine.npc, destination) === 0) {
+        if (reached(routine.npc, destination)) {
             if (destination.portal) {
                 if (routine.schedule.cross(destination)) routine.path = [];
                 routine.nextStep = time + 1000;
@@ -370,6 +377,9 @@ class NpcBehavior {
             state.near.add(routine.definition.key);
             state.greeted.set(routine.definition.key, time);
         }
+        if (routine.schedule?.visitLines()?.talk) {
+            return {inWorld: true, text: this.line(routine, 'talk', player)};
+        }
         if (routine.definition.preserveDialogue) return null;
         const quests = this.world.server.cache.get(player.sessionId)?.gameData?.quests || {};
         const helped = this.memory.has(this.mapId, routine.definition.key, player, 'helped') ||
@@ -378,6 +388,24 @@ class NpcBehavior {
         if (helped && routine.definition.lines?.quest?.length) return {text: this.line(routine, 'quest', player)};
         const text = this.line(routine, seen ? 'talk' : 'greeting', player) || this.line(routine, 'talk', player);
         return text ? {text} : null;
+    }
+
+    // Respond to a greeting or an invitation to share supper in earshot.
+    // The line comes from the current room and never repeats the player's text.
+    hear(player, text) {
+        const topic = /\b(bye|goodbye|night|goodnight)\b/i.test(text) ? 'farewell' :
+            /\b(hello|hi|hey|hiya|hallo)\b/i.test(text) ? 'hello' :
+            /\b(pie|tea|eat|food|dinner|supper|hungry)\b/i.test(text) ? 'food' :
+            /\b(story|rumour|rumor|dungeon|moth)\b/i.test(text) ? 'story' : null;
+        if (!topic) return;
+        const speaker = [...this.routines.values()].filter(routine =>
+            routine.schedule?.visitLines()?.[topic] && !routine.sceneOwner &&
+            distance(routine.npc, player) <= 6 && this.canSpeak(routine, this.now()))
+            .sort((a, b) => distance(a.npc, player) - distance(b.npc, player))[0];
+        if (speaker) {
+            this.face(speaker, player);
+            this.speak(speaker, this.line(speaker, topic, player));
+        }
     }
 
     react(type, player, data) {

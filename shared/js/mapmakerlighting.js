@@ -4,6 +4,7 @@
     else root.MapmakerLighting = api;
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
+    const animations = Object.freeze({fire: 'Fire flicker', pulse: 'Slow pulse'});
     const glowPropertyNames = ['glowIntensity', 'glowRadius', 'glowColor', 'glowTexture'];
     const propertyNames = ['intensity', 'color', 'radius', 'innerRadius', 'spread', 'innerSpread', 'angle', 'shadow', 'animation', ...glowPropertyNames];
     function glow(properties = {}, round = true) {
@@ -119,5 +120,5 @@
             return {row, distance: Math.hypot(p.x - context.screen.x, p.y - context.screen.y)};
         }).filter(target => target.distance <= 14).sort((a, b) => a.distance - b.distance).map(target => ({row: target.row, kind: 'move'}))[0];
     }
-    return {light, glow, tileGlow, obstacle, preset, propertyNames, glowPropertyNames, position, move, setRadius, hit};
+    return {light, glow, tileGlow, obstacle, preset, animations, propertyNames, glowPropertyNames, position, move, setRadius, hit};
 });

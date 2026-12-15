@@ -1,0 +1,285 @@
+PXA 2
+SIZE 32 32
+NAME "Burrwood · Wisp"
+PAL #25192f #53303a #462e57 #754677 #b57599 #edacbb #ffd68a #fff4cf #fe7965 #332052 #573586 #7753a5 #be86cd #c07a31 #ffc844 #ffc55c #ffce51 #eb9233 #3464a0 #d5faff #65c2e3 #93512d #fff2cb
+LAYER figure "Owl astronomer" 1 0
+OUTLINE 0
+PART leg 3 3
+SPAN 0 0 121
+SPAN 0 1 232
+SPAN 0 2 131
+ENDPART
+PART boot 4 3
+SPAN 0 0 1DD1
+SPAN 0 1 EEEA
+SPAN 0 2 1111
+ENDPART
+PART coat 10 9
+SPAN 2 0 9AAAA9
+SPAN 1 1 9ABBBBA9
+SPAN 1 2 ABBBBAEA
+SPAN 1 3 BBBBAEAA
+SPAN 1 4 BBBADBBA
+SPAN 1 5 BAD11BBA
+SPAN 1 6 DE24442A
+SPAN 0 7 9A235E53A9
+SPAN 0 8 99A2222A99
+ENDPART
+PART sleeve 4 4
+SPAN 1 0 BB
+SPAN 0 1 CBB9
+SPAN 0 2 ABA9
+SPAN 1 3 AA9
+ENDPART
+PART cuff 4 4
+SPAN 0 0 AE9
+SPAN 0 1 5431
+SPAN 0 2 4321
+SPAN 1 3 11
+ENDPART
+PART collar 10 3
+SPAN 0 0 9CCCCCCBB9
+SPAN 0 1 9ABBCCBBA9
+SPAN 1 2 999EA999
+ENDPART
+PART ear 4 6
+SPAN 3 0 4
+SPAN 2 1 54
+SPAN 1 2 544
+SPAN 0 3 5443
+SPAN 0 4 4432
+SPAN 1 5 32
+ENDPART
+PART tail 5 4
+SPAN 3 0 3
+SPAN 1 1 4433
+SPAN 0 2 44333
+SPAN 0 3 3222
+ENDPART
+PART face 14 12
+SPAN 4 0 555555
+SPAN 2 1 5555444444
+SPAN 1 2 554444444443
+SPAN 1 3 547774477743
+SPAN 0 4 34677744777643
+SPAN 0 5 46770766707764
+SPAN 0 6 47700777700774
+SPAN 0 7 477007EE700774
+SPAN 0 8 567776ED677765
+SPAN 1 9 46777DD77764
+SPAN 2 10 4677777764
+SPAN 4 11 211112
+ENDPART
+PART blink 14 12
+SPAN 4 0 555555
+SPAN 2 1 5555444444
+SPAN 1 2 554444444443
+SPAN 1 3 547774477743
+SPAN 0 4 34677744777643
+SPAN 0 5 46777766777764
+SPAN 0 6 47700777700774
+SPAN 0 7 477777EE777774
+SPAN 0 8 567776ED677765
+SPAN 1 9 46777DD77764
+SPAN 2 10 4677777764
+SPAN 4 11 211112
+ENDPART
+PART scope 11 9
+SPAN 7 1 GHG
+SPAN 7 2 GIJ
+SPAN 3 3 HGHHGIK
+SPAN 1 4 GHGHHHHGI
+SPAN 1 5 HLGHLLHGK
+SPAN 4 6 L..LHI
+SPAN 7 7 HHL
+ENDPART
+PART brim 21 11
+SPAN 4 1 BCBGABAAB
+SPAN 3 2 CBAGGGAABABA
+SPAN 2 3 CA..BGABAGABB
+SPAN 2 4 A....9BABAAHGHG
+SPAN 7 5 9AAGHGHBBAA9
+SPAN 6 6 BHGHBAA9999
+SPAN 2 7 H..CABBBB99
+SPAN 2 8 H..BAA99
+SPAN 5 9 99
+ENDPART
+PART star 5 5
+SPAN 2 1 G
+SPAN 1 2 GMG
+SPAN 2 3 G
+ENDPART
+PART cape 10 10
+SPAN 6 1 CCB
+SPAN 5 2 BAA9
+SPAN 4 3 GABA9
+SPAN 3 4 GGGAA
+SPAN 3 5 AGAAG
+SPAN 2 6 BAAAHH
+SPAN 2 7 BAGHAA
+SPAN 1 8 AHH99
+ENDPART
+PART wing 7 9
+SPAN 3 1 54
+SPAN 2 2 554
+SPAN 2 3 544
+SPAN 1 4 5443
+SPAN 1 5 4433
+SPAN 1 6 3332
+SPAN 2 7 32
+ENDPART
+ANIM idle_down "Read the stars" 4
+FRAME still0 365 CLEAR KEY
+CEL figure
+USE tail tail 18 20
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE boot-l boot 11 24 FX
+PIVOT boot-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE boot-r boot 17 24
+PIVOT boot-r 1 0
+USE body coat 11 16
+PIVOT body 4 6
+USE arm-r sleeve 20 18 FX
+PIVOT arm-r 1 0
+USE hand-r wing 20 14
+PIVOT hand-r 2 7
+ROTATE hand-r -5
+USE arm-l sleeve 8 18
+PIVOT arm-l 1 0
+USE hand-l cuff 8 21
+PIVOT hand-l 1 0
+USE collar collar 11 17
+PIVOT collar 4 1
+USE ear-r ear 20 8 FX
+USE ear-l ear 7 8
+USE head face 9 6
+PIVOT head 6 10
+USE hat brim 5 2
+USE spark star 5 10
+USE shawl cape 4 15
+USE telescope scope 20 13
+PIVOT telescope 1 4
+FRAME still1 310 CLEAR KEY
+CEL figure
+USE tail tail 18 20
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE boot-l boot 11 24 FX
+PIVOT boot-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE boot-r boot 17 24
+PIVOT boot-r 1 0
+USE body coat 11 15
+PIVOT body 4 6
+USE arm-r sleeve 20 17 FX
+PIVOT arm-r 1 0
+USE hand-r wing 20 13
+PIVOT hand-r 2 7
+ROTATE hand-r 1
+USE arm-l sleeve 8 17
+PIVOT arm-l 1 0
+USE hand-l cuff 8 20
+PIVOT hand-l 1 0
+USE collar collar 11 16
+PIVOT collar 4 1
+USE ear-r ear 20 7 FX
+USE ear-l ear 7 7
+USE head face 9 5
+PIVOT head 6 10
+USE hat brim 5 1
+USE spark star 4 9
+USE shawl cape 4 14
+USE telescope scope 20 9
+PIVOT telescope 1 4
+ROTATE telescope -6
+FRAME still2 300 CLEAR KEY
+CEL figure
+USE tail tail 18 20
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE boot-l boot 11 24 FX
+PIVOT boot-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE boot-r boot 17 24
+PIVOT boot-r 1 0
+USE body coat 11 15
+PIVOT body 4 6
+USE arm-r sleeve 20 17 FX
+PIVOT arm-r 1 0
+USE hand-r wing 20 12
+PIVOT hand-r 2 7
+ROTATE hand-r 7
+USE arm-l sleeve 8 17
+PIVOT arm-l 1 0
+USE hand-l cuff 8 20
+PIVOT hand-l 1 0
+USE collar collar 11 16
+PIVOT collar 4 1
+USE ear-r ear 21 7 FX
+USE ear-l ear 8 7
+USE head face 10 5
+PIVOT head 6 10
+USE hat brim 6 1
+USE spark star 6 9
+USE shawl cape 4 14
+USE telescope scope 20 8
+PIVOT telescope 1 4
+ROTATE telescope -10
+FRAME still3 165 CLEAR KEY
+CEL figure
+USE tail tail 18 20
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE boot-l boot 11 24 FX
+PIVOT boot-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE boot-r boot 17 24
+PIVOT boot-r 1 0
+USE body coat 11 16
+PIVOT body 4 6
+USE arm-r sleeve 20 18 FX
+PIVOT arm-r 1 0
+USE hand-r wing 20 14
+PIVOT hand-r 2 7
+ROTATE hand-r 5
+USE arm-l sleeve 8 18
+PIVOT arm-l 1 0
+USE hand-l cuff 8 21
+PIVOT hand-l 1 0
+USE collar collar 11 17
+PIVOT collar 4 1
+USE ear-r ear 20 8 FX
+USE ear-l ear 7 8
+USE head blink 9 6
+PIVOT head 6 10
+USE hat brim 5 2
+USE spark star 6 10
+USE shawl cape 4 15
+USE telescope scope 20 12
+PIVOT telescope 1 4
+ROTATE telescope -3
+BONE tail figure tail PARENT body
+BONE leg-l figure leg-l PARENT body
+BONE boot-l figure boot-l PARENT leg-l
+BONE leg-r figure leg-r PARENT body
+BONE boot-r figure boot-r PARENT leg-r
+BONE body figure body PARENT -
+BONE arm-r figure arm-r PARENT body
+BONE hand-r figure hand-r PARENT arm-r
+BONE arm-l figure arm-l PARENT body
+BONE hand-l figure hand-l PARENT arm-l
+BONE collar figure collar PARENT body
+BONE ear-r figure ear-r PARENT head
+BONE ear-l figure ear-l PARENT head
+BONE head figure head PARENT body
+BONE hat figure hat PARENT head
+BONE spark figure spark PARENT hat
+BONE shawl figure shawl PARENT body
+BONE telescope figure telescope PARENT hand-r
+END

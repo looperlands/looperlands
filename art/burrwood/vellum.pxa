@@ -1,0 +1,284 @@
+PXA 2
+SIZE 32 32
+NAME "Vellum"
+PAL #25192f #53303a #8e3927 #c95527 #f18230 #ffa849 #ffd68a #fff4cf #fe7965 #193c36 #306036 #538438 #93c04c #97552f #ffc844 #c03235
+LAYER figure "Woodland Folk" 1 0
+OUTLINE 0
+PART tail 11 11
+SPAN 1 0 77
+SPAN 1 1 7776
+SPAN 0 2 777776
+SPAN 0 3 7766766
+SPAN 0 4 66464654
+SPAN 0 5 645455543
+SPAN 1 6 45554443
+SPAN 1 7 344444443
+SPAN 2 8 344443331
+SPAN 3 9 23333221
+SPAN 5 10 22111
+ENDPART
+PART leg 3 3
+SPAN 0 0 121
+SPAN 0 1 232
+SPAN 0 2 131
+ENDPART
+PART boot 4 3
+SPAN 0 0 1331
+SPAN 0 1 2542
+SPAN 0 2 1111
+ENDPART
+PART coat 10 9
+SPAN 2 0 9AAAA9
+SPAN 1 1 9ABBBBA9
+SPAN 1 2 ABBBBAEA
+SPAN 1 3 BBBBAEAA
+SPAN 1 4 BBBADBBA
+SPAN 1 5 BAD11BBA
+SPAN 1 6 DE24442A
+SPAN 0 7 9A235E53A9
+SPAN 0 8 99A2222A99
+ENDPART
+PART collar 10 3
+SPAN 0 0 9CCCCCCBB9
+SPAN 0 1 9ABBCCBBA9
+SPAN 1 2 999EA999
+ENDPART
+PART sleeve 4 4
+SPAN 1 0 BB
+SPAN 0 1 CBB9
+SPAN 0 2 ABA9
+SPAN 1 3 AA9
+ENDPART
+PART face 14 12
+SPAN 4 0 555555
+SPAN 2 1 5555444444
+SPAN 1 2 555444444443
+SPAN 1 3 544544445443
+SPAN 0 4 34466444466443
+SPAN 0 5 34470444407443
+SPAN 0 6 34400444400443
+SPAN 0 7 68400666600486
+SPAN 0 8 77667700776677
+SPAN 1 9 777777777777
+SPAN 2 10 6677777776
+SPAN 4 11 211112
+ENDPART
+PART blink 14 12
+SPAN 4 0 555555
+SPAN 2 1 5555444444
+SPAN 1 2 555444444443
+SPAN 1 3 544544445443
+SPAN 0 4 34466444466443
+SPAN 0 5 34444444444443
+SPAN 0 6 34400444400443
+SPAN 0 7 68446666664486
+SPAN 0 8 77667700776677
+SPAN 1 9 777777777777
+SPAN 2 10 6677777776
+SPAN 4 11 211112
+ENDPART
+PART ear 6 8
+SPAN 0 0 11
+SPAN 0 1 121
+SPAN 0 2 1441
+SPAN 0 3 14541
+SPAN 0 4 146541
+SPAN 0 5 146834
+SPAN 1 6 43334
+SPAN 1 7 34444
+ENDPART
+PART specs 12 5
+SPAN 1 0 1111..1111
+SPAN 0 1 1....11....1
+SPAN 0 2 1....11....1
+SPAN 0 3 D....DD....D
+SPAN 1 4 1111..1111
+ENDPART
+PART book 7 10
+SPAN 2 0 6666
+SPAN 1 1 67777D
+SPAN 0 2 1111111
+SPAN 0 3 1E111D1
+SPAN 0 4 1D11ED1
+SPAN 0 5 11DEE11
+SPAN 0 6 111E111
+SPAN 0 7 11EE11D
+SPAN 0 8 1D1111D
+SPAN 0 9 1111111
+ENDPART
+PART ribbon 1 5
+SPAN 0 0 F
+SPAN 0 1 F
+SPAN 0 2 F
+SPAN 0 3 F
+SPAN 0 4 1
+ENDPART
+PART cuff 4 4
+SPAN 0 0 AE9
+SPAN 0 1 5431
+SPAN 0 2 4321
+SPAN 1 3 11
+ENDPART
+ANIM idle_down "Idle down" 3
+FRAME idle_down_0 450 CLEAR KEY
+CEL figure
+USE tail tail 3 13
+PIVOT tail 9 9
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE shin-l boot 11 24 FX
+PIVOT shin-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE shin-r boot 17 24
+PIVOT shin-r 1 0
+USE body coat 11 16
+PIVOT body 4 6
+USE collar collar 11 17
+PIVOT collar 4 1
+USE arm-l sleeve 8 18
+PIVOT arm-l 1 0
+USE arm-r sleeve 20 18 FX
+PIVOT arm-r 1 0
+USE ear-l ear 9 3
+PIVOT ear-l 4 7
+USE ear-r ear 17 3 FX
+PIVOT ear-r 1 7
+USE head face 9 6
+PIVOT head 6 10
+USE rims specs 10 10
+PIVOT rims 5 1
+USE folio book 21 14
+PIVOT folio 4 6
+USE mark ribbon 23 21
+PIVOT mark 0 0
+USE forearm-l cuff 8 21
+PIVOT forearm-l 1 0
+USE forearm-r cuff 25 19 FX
+PIVOT forearm-r 1 0
+FRAME idle_down_1 450 CLEAR BREAKDOWN
+CEL figure
+USE tail tail 3 14
+PIVOT tail 9 9
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE shin-l boot 11 24 FX
+PIVOT shin-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE shin-r boot 17 24
+PIVOT shin-r 1 0
+USE body coat 11 15
+PIVOT body 4 6
+USE collar collar 11 16
+PIVOT collar 4 1
+USE arm-l sleeve 8 17
+PIVOT arm-l 1 0
+USE arm-r sleeve 20 17 FX
+PIVOT arm-r 1 0
+USE ear-l ear 9 3
+PIVOT ear-l 4 7
+USE ear-r ear 17 2 FX
+PIVOT ear-r 1 7
+USE head face 9 5
+PIVOT head 6 10
+USE rims specs 10 9
+PIVOT rims 5 1
+USE folio book 21 13
+PIVOT folio 4 6
+USE mark ribbon 23 20
+PIVOT mark 0 0
+USE forearm-l cuff 8 20
+PIVOT forearm-l 1 0
+USE forearm-r cuff 25 18 FX
+PIVOT forearm-r 1 0
+FRAME idle_down_2 180 CLEAR KEY
+CEL figure
+USE tail tail 3 13
+PIVOT tail 9 9
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE shin-l boot 11 24 FX
+PIVOT shin-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE shin-r boot 17 24
+PIVOT shin-r 1 0
+USE body coat 11 16
+PIVOT body 4 6
+USE collar collar 11 17
+PIVOT collar 4 1
+USE arm-l sleeve 8 18
+PIVOT arm-l 1 0
+USE arm-r sleeve 20 18 FX
+PIVOT arm-r 1 0
+USE ear-l ear 9 3
+PIVOT ear-l 4 7
+USE ear-r ear 17 3 FX
+PIVOT ear-r 1 7
+USE head blink 9 6
+PIVOT head 6 10
+USE rims specs 10 10
+PIVOT rims 5 1
+USE folio book 21 13
+PIVOT folio 4 6
+USE mark ribbon 23 20
+PIVOT mark 0 0
+USE forearm-l cuff 8 21
+PIVOT forearm-l 1 0
+USE forearm-r cuff 25 18 FX
+PIVOT forearm-r 1 0
+FRAME idle_down_3 360 CLEAR INBETWEEN
+CEL figure
+USE tail tail 3 12
+PIVOT tail 9 9
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE shin-l boot 11 24 FX
+PIVOT shin-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE shin-r boot 17 24
+PIVOT shin-r 1 0
+USE body coat 11 16
+PIVOT body 4 6
+USE collar collar 11 17
+PIVOT collar 4 1
+USE arm-l sleeve 8 18
+PIVOT arm-l 1 0
+USE arm-r sleeve 20 18 FX
+PIVOT arm-r 1 0
+USE ear-l ear 9 3
+PIVOT ear-l 4 7
+USE ear-r ear 17 3 FX
+PIVOT ear-r 1 7
+USE head face 9 6
+PIVOT head 6 10
+USE rims specs 10 10
+PIVOT rims 5 1
+USE folio book 21 14
+PIVOT folio 4 6
+USE mark ribbon 23 21
+PIVOT mark 0 0
+USE forearm-l cuff 8 20
+PIVOT forearm-l 1 0
+USE forearm-r cuff 25 19 FX
+PIVOT forearm-r 1 0
+BONE tail figure tail PARENT body
+BONE leg-l figure leg-l PARENT body
+BONE shin-l figure shin-l PARENT leg-l
+BONE leg-r figure leg-r PARENT body
+BONE shin-r figure shin-r PARENT leg-r
+BONE body figure body PARENT -
+BONE collar figure collar PARENT body
+BONE arm-l figure arm-l PARENT body
+BONE arm-r figure arm-r PARENT body
+BONE ear-l figure ear-l PARENT head
+BONE ear-r figure ear-r PARENT head
+BONE head figure head PARENT body
+BONE rims figure rims PARENT head
+BONE folio figure folio PARENT forearm-r
+BONE mark figure mark PARENT folio
+BONE forearm-l figure forearm-l PARENT arm-l
+BONE forearm-r figure forearm-r PARENT arm-r
+END
