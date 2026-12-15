@@ -7,25 +7,16 @@ test('all authored examples satisfy the shared contract', () => {
         for (const key of ['dayNight', 'weather', 'parallax']) if (row[key]) expect(E[key](row[key])).toBe(row[key]);
     }}
 });
-test.each(['m88n', 'm88n2'])('%s has clear and cloudy weather without Sunrays', mapId => {
+test.each(['m88n', 'm88n2'])('%s accepts only fair weather in both fixed and cycling forecasts', mapId => {
     const forecast = require('../../tools/worlds/' + mapId + '.json').weather;
     expect(forecast.mode).toBe('cycle');
-    expect(new Set(forecast.sequence.map(phase => phase.type))).toEqual(new Set(['clear', 'cloudy']));
-    for (const type of ['sunrays', 'rain', 'storm', 'fog', 'snow', 'blizzard']) {
+    expect(new Set(forecast.sequence.map(phase => phase.type))).toEqual(new Set(['sunrays', 'clear', 'cloudy']));
+    for (const type of ['rain', 'storm', 'fog', 'snow', 'blizzard']) {
         const fixed = {...forecast, mode: 'fixed', type};
         expect(() => E.weather(fixed, mapId)).toThrow('weather');
         expect(() => E.weather({...forecast, sequence: [{type, intensity: .4, duration: 120}]}, mapId)).toThrow('phase');
         expect(E.weather(fixed, 'main')).toBe(fixed);
     }
-});
-
-test.each(['m88n', 'm88n2'])('%s keeps legacy Sunrays slots as clear at the same duration', mapId => {
-    const fixed = {...E.defaults.weather, mode: 'fixed', type: 'sunrays', intensity: .4};
-    const cloudy = {type: 'cloudy', intensity: .7, duration: 96};
-    const legacy = {...fixed, mode: 'cycle', sequence: [{type: 'sunrays', intensity: .5, duration: 120}, cloudy]};
-    expect(E.forecastForMap(fixed, mapId)).toMatchObject({type: 'clear', intensity: 0});
-    expect(E.forecastForMap(legacy, mapId).sequence).toEqual([{type: 'clear', intensity: 0, duration: 120}, cloudy]);
-    expect(E.forecastForMap(legacy, 'main')).toBe(legacy);
 });
 
 test.each(['oa', 'oaoverworld', 'oadungeon', 'oacity', 'oainteriors', 'oatenkai'])('%s keeps Looporia dry and allows fog', mapId => {

@@ -12,7 +12,7 @@
     const dryWeather = [...fairWeather, 'fog'];
     const looporia = new Set(['oa', 'oaoverworld', 'oadungeon', 'oacity', 'oainteriors', 'oatenkai']);
     function typesForMap(mapId) {
-        if (mapId === 'm88n' || mapId === 'm88n2') return ['clear', 'cloudy'];
+        if (mapId === 'm88n' || mapId === 'm88n2') return fairWeather;
         return looporia.has(mapId) ? dryWeather : types;
     }
     // Older scene exports can bypass authoring validation. Preserve the clock

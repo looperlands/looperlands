@@ -1598,7 +1598,7 @@ test('settled snow paints exposed scenery on both terrain layers and reports wal
     expect(reports()[2].cover.cells.size).toBe(cover.cells.size);
 });
 
-test.each(['m88n', 'm88n2'])('%s keeps clear and cloudy weather through old forecasts, seasons and preview overrides', mapId => {
+test.each(['m88n', 'm88n2'])('%s keeps its fair skies through old forecasts, seasons and preview overrides', mapId => {
     const worker = setup(), api = worker.sandbox;
     api.self.SceneWeather = {...require('./weather-worker'), draw() {}, drawCloudLight() {}};
     const packet = frame();
@@ -1610,18 +1610,13 @@ test.each(['m88n', 'm88n2'])('%s keeps clear and cloudy weather through old fore
     };
     const snow = {type: 'snow', wind: .3, intensity: .7};
     const storm = {...snow, type: 'storm'};
-    const legacy = {...scene, weather: {...weather, type: 'sunrays', sequence: [
-        {type: 'sunrays', intensity: .5, duration: weather.sequence[0].duration}, ...weather.sequence.slice(1)
-    ]}};
-    expect(render({worldTime: 60000})).toMatchObject({sunrays: 0, clearSky: 1});
-    expect(render({worldTime: 60000, scene: legacy})).toMatchObject({sunrays: 0, clearSky: 1});
+    expect(render({worldTime: 60000}).sunrays).toBeGreaterThan(0);
     expect(render({worldTime: 150000}).cloudy).toBeGreaterThan(0);
     const clear = render({});
     expect(clear).toMatchObject({clearSky: 1, rain: 0, snow: 0, fog: 0});
     expect(render({christmasWeather: snow})).toEqual(clear);
     expect(render({extensions: {'seasonal-foreground': {weather: [storm]}}})).toEqual(clear);
     expect(render({previewWeather: 'blizzard'})).toEqual(clear);
-    expect(render({previewWeather: 'sunrays'})).toEqual(clear);
     expect(render({previewWeather: 'cloudy', christmasWeather: snow}).cloudy).toBeGreaterThan(0);
     expect(render({scene: {...scene, weatherExposure: 'indoor'}, previewWeather: 'sunrays'})).toBeUndefined();
 });

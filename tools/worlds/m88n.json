@@ -315,14 +315,14 @@
   ],
   "weather": {
     "mode": "cycle",
-    "type": "clear",
-    "intensity": 0,
+    "type": "sunrays",
+    "intensity": 0.4,
     "wind": 0.15,
     "transition": 8,
     "sequence": [
       {
-        "type": "clear",
-        "intensity": 0,
+        "type": "sunrays",
+        "intensity": 0.5,
         "duration": 120
       },
       {
