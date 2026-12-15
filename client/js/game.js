@@ -1,11 +1,11 @@
 define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animation', 'sprite', 'tile',
         'warrior', 'gameclient', 'audio', 'updater', 'transition', 'combatfeedback', 'toolimpactfeedback',
         'item', 'mob', 'npc', 'player', 'character', 'chest', 'mobs', 'exceptions', 'fieldeffect', 'config', 'float', 'projectile', 'tileactions',
-        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'taiko-band', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', 'cabinet-audio', 'bowling-spectator', '../../shared/js/tilevisibility', 'skipping-stone', 'midway', '../../shared/js/gametypes', '../../shared/js/altnames'],
+        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'taiko-band', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', 'cabinet-audio', 'bowling-spectator', '../../shared/js/tilevisibility', 'skipping-stone', 'midway', 'woodland-access', '../../shared/js/gametypes', '../../shared/js/altnames'],
 
     function (FootstepFeedback, InfoManager, BubbleManager, Renderer, Mapx, Animation, Sprite, AnimatedTile,
               Warrior, GameClient, AudioManager, Updater, Transition, CombatFeedback, ToolImpactFeedback,
-              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, TaikoBand, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, BowlingSpectator, TileVisibility, SkippingStone, Midway) {
+              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, TaikoBand, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, BowlingSpectator, TileVisibility, SkippingStone, Midway, WoodlandAccess) {
         const mainFish = [
             'pennyfin', 'lilyperch', 'millpondkoi', 'bottlefin',
             'brookdarter', 'copperbarbel', 'glasspike',
@@ -7993,24 +7993,26 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                                     _self.doorCheck = false;
                                 });
                             } else if (dest.collection !== undefined) {
-                                var url = '/session/' + self.sessionId + '/ownsNFTCollection/' + dest.collection;
-                                _self.doorCheck = true;
-                                axios.get(url).then(function (response) {
-                                    let walletHasCollection = false;
-
-                                    if (response.data !== undefined) {
-                                        walletHasCollection = response.data;
-                                    }
-                                    if (walletHasCollection === true) {
-                                        checkTrigger()
-                                    } else {
-                                        _self.showNotification(dest.collection_message ? dest.collection_message : (dest.message ? dest.message : "You don't own the required NFT to enter."));
-                                    }
-                                }).catch(function (error) {
-                                    _self.showNotification('Ownership could not be checked. Please try again.');
-                                    console.error("Error while checking ownership of token gate.");
-                                }).finally(function (e) {
-                                    _self.doorCheck = false;
+                                const sessionId = self.sessionId;
+                                const url = '/session/' + sessionId + '/ownsNFTCollection/' + encodeURIComponent(dest.collection);
+                                const lookup = () => axios.get(url, {timeout: 10000}).then(response => response.data);
+                                const stillHere = () => self.map === doorMap && self.player === player && self.sessionId === sessionId &&
+                                    !player.isDead && !self.disconnected && player.gridX === x && player.gridY === y;
+                                self.doorCheck = true;
+                                const clubhouse = WoodlandAccess.isEntrance(doorMap, dest);
+                                if (clubhouse) {
+                                    self.keyboardHandler?.handleBlur();
+                                    self.touchListener?.reset();
+                                }
+                                const access = clubhouse ? WoodlandAccess.check(lookup, stillHere) : lookup();
+                                access.then(allowed => {
+                                    if (!stillHere()) return;
+                                    if (allowed === true) checkTrigger();
+                                    else if (!clubhouse) self.showNotification(dest.collection_message || dest.message || "You don't own the required NFT to enter.");
+                                }).catch(() => {
+                                    if (stillHere()) self.showNotification('Ownership could not be checked. Please try again.');
+                                }).finally(() => {
+                                    if (self.sessionId === sessionId && self.player === player) self.doorCheck = false;
                                 });
                             } else if (dest.http_redirect !== undefined) {
                                 window.open(dest.http_redirect, '_blank');
