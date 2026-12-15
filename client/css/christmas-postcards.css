@@ -417,3 +417,58 @@ body.game #christmas-postcard-button:not([hidden]) {
         left: 8px;
     }
 }
+
+dialog.photo-wall {
+    box-sizing: border-box;
+    margin: auto;
+    width: min(660px, 96vw);
+    max-height: 94dvh;
+    overflow: auto;
+    padding: clamp(10px, 3vw, 24px);
+    border: 4px solid #aa7342;
+    border-radius: 8px;
+    box-shadow: 0 0 0 3px #281922, inset 0 0 0 2px #623d2e;
+    background: #30232a;
+    color: #fff1ce;
+    text-align: center;
+    font: 16px/1.35 system-ui, sans-serif;
+    touch-action: manipulation;
+}
+.photo-wall::backdrop { background: #120e1c99; }
+.photo-wall h2 { font: bold 23px/1.2 Georgia, serif; margin: 0 0 14px; color: #ffda84; outline: none; }
+.photo-wall p { font: inherit; margin: 10px auto; max-width: 46ch; }
+.photo-wall button {
+    background: #305654;
+    border: 1px solid #82aca0;
+    border-radius: 5px;
+    padding: 8px 12px;
+    margin: 4px;
+    min-height: 44px;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+.photo-wall button:hover:enabled { background: #41766a; }
+.photo-wall button:disabled { opacity: .5; cursor: default; }
+.photo-wall button:focus-visible, .photo-wall input:focus-visible { outline: 3px solid #ffda84; outline-offset: 2px; }
+.photo-wall label { display: block; padding: 12px 0; cursor: pointer; }
+.photo-wall input { width: 20px; height: 20px; vertical-align: middle; margin-right: 6px; }
+.photo-wall canvas { position: static; pointer-events: none; display: block; width: min(100%, 368px); image-rendering: pixelated; margin: auto; }
+.wall-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.wall-grid figure, .wall-grid button {
+    margin: 0;
+    background: #75462f;
+    border: 3px ridge #cf904a;
+    padding: 4px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+.wall-grid figure div {
+    aspect-ratio: 184 / 100;
+    background: #291d24 url('../img/3/item-burrwood_iris_frame_wildlife.png') center no-repeat;
+    image-rendering: pixelated;
+}
+.wall-grid figcaption { background: #ffe0a2; color: #46262a; margin-top: 5px; font-weight: bold; }
+@media (max-width: 520px) {
+    .wall-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -1,4 +1,4 @@
-define(['christmaspostcard-art', 'mapnames', 'memoryhandoff', 'photostore', 'photoalbum'], function (Art, mapNames, MemoryHandoff, PhotoStore, PhotoAlbum) {
+define(['christmaspostcard-art', 'mapnames', 'memoryhandoff', 'photostore', 'photoalbum', 'wallprint'], function (Art, mapNames, MemoryHandoff, PhotoStore, PhotoAlbum, WallPrint) {
     const defaultGreeting = 'Warm wishes this Christmas!';
     const preparingExports = 'Preparing downloads…';
     const filename = 'looperlands-christmas-postcard';
@@ -294,7 +294,8 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff', 'photostore', 'pho
             this.photoResult.className = '';
             const shot = this.shot = (this.shot || 0) + 1;
             // Freeze the shutter crop before panning, sharing or closing can change the draft.
-            const image = this.draft.image = this.encodeWorldPhoto(this.worldPhotoCanvas());
+            const picture = this.worldPhotoCanvas();
+            const image = this.draft.image = this.encodeWorldPhoto(picture);
             this.albumStatus.textContent = '';
             this.saving = PhotoStore.save(this.game.storage, this.photo.place, image).catch(() => {
                 if (this.shot === shot && this.photo) {
@@ -302,10 +303,10 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff', 'photostore', 'pho
                 }
             });
             if (!subjects || !this.game.client?.supportsPhotoQuests) return;
-            this.reportPhoto(subjects);
+            this.reportPhoto(subjects, picture);
         }
 
-        reportPhoto(subjects) {
+        reportPhoto(subjects, picture) {
             const {image, focus} = this.photo;
             const [x, y, width, height] = Art.framePhoto(image.width, image.height, focus, this.settings).crop;
             // Test the lens at shutter time. Panning or exporting an old print is not a new sighting.
@@ -321,13 +322,29 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff', 'photostore', 'pho
             // Do not lose the photographer when a crowded frame is capped.
             const ids = framed.filter(subject => subject.id !== ownId).map(subject => subject.id);
             if (framed.some(subject => subject.id === ownId)) ids.unshift(ownId);
-            this.game.client.sendWorldPhoto(this.shot, ids.slice(0, 64));
+            const client = this.game.client, shot = this.shot, framedIds = ids.slice(0, 64);
+            if (!client.photoWall || !window.crypto?.subtle) return client.sendWorldPhoto(shot, framedIds);
+            const saving = this.saving;
+            WallPrint.prepare(picture).then(({pixels, digest}) => {
+                if (client !== this.game.client) return;
+                this.prints ||= new Map();
+                this.prints.set(shot, {saving, pixels});
+                setTimeout(() => this.prints.delete(shot), 30000);
+                client.sendMessage([Types.Messages.WORLD_PHOTO_PRINT, shot, framedIds, digest]);
+            }).catch(() => client.sendWorldPhoto(shot, framedIds));
         }
 
         showPhotoResult(shot, result) {
             if (result.added?.length) this.game.initAchievements?.();
+            const pending = this.prints?.get(shot);
+            this.prints?.delete(shot);
+            if (pending && result.print) {
+                const labelled = pending.saving.then(id => id && PhotoStore.label(id, result.added,
+                    {...result.print, pixels: pending.pixels})).catch(() => {});
+                if (shot === this.shot) this.saving = labelled;
+            }
             if (shot !== this.shot) return;
-            if (result.added?.length) {
+            if (result.added?.length && !result.print) {
                 this.saving = this.saving.then(id => id && PhotoStore.label(id, result.added)).catch(() => {
                     // A missing caption does not undo a saved picture or a confirmed sighting.
                 });

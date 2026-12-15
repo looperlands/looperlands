@@ -1,4 +1,4 @@
-define(['../../shared/js/gametypes'], function () {
+define(['../../shared/js/gametypes', 'photowall'], function (_, PhotoWall) {
     return Class.extend({
         init: function (game) {
             this.game = game;
@@ -10,6 +10,7 @@ define(['../../shared/js/gametypes'], function () {
         destroy: function () {
             if (this.isDisposed) return;
             this.isDisposed = true;
+            this.wall?.close();
             Object.values(this.actionAnimations).forEach(cleanup => cleanup());
             this.actionAnimations = {};
             this.stageDefinitions = {};
@@ -73,7 +74,10 @@ define(['../../shared/js/gametypes'], function () {
             }
 
             if (stage.waiting) {
-                if (stage.view === 'map') {
+                if (stage.view === 'photo-wall') {
+                    this.wall ||= new PhotoWall(this.game);
+                    this.wall.open(tileAction);
+                } else if (stage.view === 'map') {
                     this.game.app.toggleMiniMap();
                 } else if (stage.readingTitle) {
                     this.game.app.showReadingPopup(stage.readingTitle, stage.message);

@@ -85,7 +85,9 @@ Types = {
         BAND: 84,
         MIDWAY: 85,
         SKIPPING_STONE: 86,
-        WORLD_PHOTO: 87
+        WORLD_PHOTO: 87,
+        PHOTO_WALL: 88,
+        WORLD_PHOTO_PRINT: 89
     },
 
     Entities: {

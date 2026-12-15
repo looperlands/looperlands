@@ -48,7 +48,7 @@ function nearby(player, ids) {
     return seen;
 }
 
-async function record(player, shot, ids) {
+async function record(player, shot, ids, certify) {
     if (!Number.isSafeInteger(shot) || !Array.isArray(ids) || ids.length > 64 ||
         !ids.every(id => typeof id === 'string' && /^(?:\d{1,20}|fx:[a-z0-9_-]{1,64})$/i.test(id))) return;
     const {sessionId, server, playerEventBroker: broker} = player;
@@ -79,7 +79,12 @@ async function record(player, shot, ids) {
     const steps = progress(latest.gameData, quest);
     const added = active.flatMap(q => progress(latest.gameData, q).filter((o, i) => matches(o) && o.count > before.get(q.id)[i].count));
     const done = steps.filter(o => o.done).length;
-    reply({added: [...new Set(added.map(o => o.photoName || seen.get(o.target)))], duplicate: [...before.values()].some(list => list.some(o => o.done && matches(o))),
+    let print;
+    if (certify && quest.objectives.some(matches)) {
+        // A missing print receipt must never undo a Journal sighting.
+        try { print = certify(quest.id); } catch { /* Local storage unavailable. */ }
+    }
+    reply({...(print && {print}), added: [...new Set(added.map(o => o.photoName || seen.get(o.target)))], duplicate: [...before.values()].some(list => list.some(o => o.done && matches(o))),
         done, total: steps.length, returnHint: done === steps.length ? quest.returnHint : undefined});
 }
 

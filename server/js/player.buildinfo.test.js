@@ -10,6 +10,7 @@ function setup(manifest, environment = {}) {
         require: name => {
             if (name === '../../shared/js/gametypes') return Types;
             if (name === './quests/photographs') return {supported: id => id === 'world_camera'};
+            if (name === './localphotowall') return {enabled: id => id === 'world_wall', tile: {x: 4, y: 8}};
             if (name === './hotreload') return {current: () => manifest && {manifest}};
             if (name === './looperlandsplatformclient.js') return {LooperLandsPlatformClient: function () {}};
             return {};
@@ -30,6 +31,9 @@ test('only maps with camera objectives opt clients into the shutter message', ()
     player.server = {id: 'world_plain'};
     player.send(welcome);
     expect(player.connection.send).toHaveBeenLastCalledWith(welcome);
+    player.server = {id: 'world_wall'};
+    player.send(welcome);
+    expect(player.connection.send).toHaveBeenLastCalledWith([...welcome, {photoWall: {x: 4, y: 8}}]);
 });
 
 test('welcome appends current HMR release metadata without changing legacy fields or input', () => {

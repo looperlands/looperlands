@@ -15,6 +15,7 @@ const TurtleSurfer = require('./turtlesurfer');
 const relayPinballCue = require('./pinball-sound');
 const relayMidway = require('./midway-relay');
 const relaySkippingStone = require('./skipping-stone');
+const photoWall = require('./localphotowall');
 const photographs = require('./quests/photographs');
 const relayCabinetCue = require('./cabinet-sound');
 const discord = require('./discord.js');
@@ -145,6 +146,10 @@ module.exports = Player = Character.extend({
         if (action === Types.Messages.BAND) return self.server.band?.command(self, message[1], message[2], message[3]);
         if (action === Types.Messages.CABINET_CUE) return relayCabinetCue(self, message[1], message[2], message[3]);
         if (action === Types.Messages.SKIPPING_STONE) return relaySkippingStone(self, message[1], message[2]);
+        if (action === Types.Messages.PHOTO_WALL) return photoWall.command(self, platformClient, message[1], message[2]);
+        if (action === Types.Messages.WORLD_PHOTO_PRINT && photoWall.enabled(self.server.id)) {
+            return photographs.record(self, message[1], message[2], book => photoWall.certify(platformClient, self, book, message[3]));
+        }
         if (action === Types.Messages.WORLD_PHOTO) return photographs.record(self, message[1], message[2]);
         if (action === Types.Messages.MIDWAY) return relayMidway(self, message[1], message[2], message[3], message[4]);
         if (action === Types.Messages.PINBALL_CUE) return relayPinballCue(self, message[1], message[2], message[3]);
@@ -1025,6 +1030,7 @@ module.exports = Player = Character.extend({
             // Optional trailing metadata keeps existing clients compatible.
             const meta = builtAt ? {builtAt, revision: release?.revision} : {};
             if (this.server?.map?.waterSurfaces) meta.skippingStone = true;
+            if (photoWall.enabled(this.server?.id)) meta.photoWall = photoWall.tile;
             if (photographs.supported(this.server?.id)) meta.photoQuests = true;
             if (Object.keys(meta).length) message = [...message, meta];
             if (this.avatarAppearance) message = [...message.slice(0, 8), message[8] || null, this.avatarAppearance];

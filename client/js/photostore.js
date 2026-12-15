@@ -1,5 +1,5 @@
 define(function () {
-    // Keep pixels on this device. The quest server only receives subject IDs.
+    // Keep pixels on this device. The quest server receives subject IDs and, for local wall tests, a print digest.
     function open() {
         return new Promise((resolve, reject) => {
             const request = indexedDB.open('looperlands-photos', 1);
@@ -40,11 +40,11 @@ define(function () {
     }
 
     // A reply may arrive while another shot is encoding. Only label its own print.
-    function label(id, subjects) {
+    function label(id, subjects, print) {
         return transaction('readwrite', store => {
             const photo = store.get(id);
             photo.onsuccess = () => {
-                if (photo.result) store.put({...photo.result, subjects});
+                if (photo.result) store.put({...photo.result, subjects, ...(print && {print})});
             };
             return () => undefined;
         });
@@ -65,5 +65,17 @@ define(function () {
         });
     }
 
-    return {save, label, keys, read};
+    async function prints(storage, book) {
+        const ids = await keys(storage), matches = [], user = owner(storage);
+        for (let i = 0; i < ids.length; i += 12) {
+            for (const record of await read(ids.slice(i, i + 12))) {
+                if (record?.owner === user && record.print?.book === book) {
+                    matches.push({taken: record.taken, subjects: record.subjects, ...record.print});
+                }
+            }
+        }
+        return matches;
+    }
+
+    return {save, label, keys, read, prints};
 });

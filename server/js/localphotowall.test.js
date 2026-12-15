@@ -1,0 +1,120 @@
+global.Types = {};
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const {createHash} = require('node:crypto');
+const {LocalPlatformClient} = require('./localplatformclient');
+const wall = require('./localphotowall');
+const House = require('../world-definitions/burrwood-house');
+const map = require('../maps/world_server_burrwood.json');
+const {frames} = require('./quests/burrwood-bestiary');
+const book = 'BURR_PHOTOS', other = 'BURR_PORTRAITS';
+jest.mock('./dao', () => ({flushPendingWrites: jest.fn()}));
+jest.mock('./quests/quests', () => ({questsByID: {
+    BURR_PHOTOS: {name: 'Wildlife'}, BURR_PORTRAITS: {name: 'Portraits'}
+}}));
+
+let platform, dataDir, house;
+const env = process.env;
+beforeEach(() => {
+    process.env = {...env, NODE_ENV: 'development', LOOPERLANDS_LOCAL_PLAYTEST: '1',
+        LOOPERLANDS_BIND_ADDRESS: '127.0.0.1', WOODLAND_PHOTO_WALL_ENABLED: '1'};
+    dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'photo-wall-'));
+    platform = new LocalPlatformClient({dataDir});
+    house = new House({map: {...map, getSceneAt: (x, y) => map.scenes.find(s => x >= s.x && y >= s.y && x < s.x + s.w && y < s.y + s.h)}});
+});
+afterEach(() => {
+    process.env = env;
+    fs.rmSync(dataDir, {recursive: true, force: true});
+});
+
+function actor(id, seed = true) {
+    const session = {walletId: 'private-' + id, nftId: 'avatar-' + id, title: 'Visitor ' + id, mapId: 'burrwood',
+        localDoorAccess: 'allow-all', gameData: {items: {}}};
+    if (seed) platform.prepareSession({...session, finishedQuests: [book, other],
+        startingInventory: [book, other].map(key => ({item: frames.get(key), amount: 1}))});
+    const cache = new Map([[id, session]]);
+    const player = {...session, sessionId: id, ...wall.tile, y: wall.tile.y + 1, hasEnteredGame: true,
+        isBot: () => false, server: {id: 'world_burrwood', server: {cache}, scenes: new Map([['collection-doors', house]])}};
+    const request = async (...args) => {
+        let reply;
+        await wall.command({...player, send: row => {reply = row[2];}}, platform, 1, args);
+        return reply;
+    };
+    function submission(key = book) {
+        const pixels = Buffer.alloc(184 * 100 * 3, id).toString('base64');
+        const {proof} = wall.certify(platform, session, key, createHash('sha256').update(pixels).digest('hex'));
+        return ['submit', key, proof, pixels, true];
+    }
+    const balance = () => platform.readAsset(session.nftId).items[frames.get(book)];
+    return {player, session, request, submission, balance};
+}
+
+test('loopback playtest only, authenticated near the real clubhouse wall, including after an async check', async () => {
+    const a = actor(1);
+    expect(house.room(a.player.x, a.player.y).name).toBe('The Long Table');
+    expect(map.collisions).not.toContain(a.player.y * map.width + a.player.x);
+    delete process.env.WOODLAND_PHOTO_WALL_ENABLED;
+    expect(await a.request('view')).toBeUndefined();
+    process.env.WOODLAND_PHOTO_WALL_ENABLED = '1';
+    process.env.NODE_ENV = 'production';
+    expect(await a.request('view')).toBeUndefined();
+    process.env.NODE_ENV = 'development';
+    a.session.localDoorAccess = 'local';
+    expect(await a.request('view')).toEqual({error: 'access'});
+    a.session.localDoorAccess = 'allow-all';
+    a.player.x = 74;
+    expect(await a.request('view')).toEqual({error: 'access'});
+    a.player.x = wall.tile.x;
+    house.owns = async () => {a.session.nftId = 'switched'; return true;};
+    expect(await a.request('view')).toEqual({error: 'access'});
+});
+
+test('rejects foreign, altered, wrong-book and unconfirmed prints and incomplete books without charging', async () => {
+    const a = actor(1), b = actor(2);
+    const shot = a.submission();
+    for (const bad of [b.submission(), shot.with(1, other), shot.with(3, b.submission()[3]), shot.with(4, false)]) {
+        expect(await a.request(...bad)).toEqual({error: 'invalid'});
+    }
+    platform.change(state => {state.assets[a.session.nftId].quests = [];});
+    expect(await a.request(...shot)).toEqual({error: 'invalid'});
+    expect(a.balance()).toBe(1);
+    expect(platform.state.wall).toBeUndefined();
+});
+
+test('failed save, competing clicks, login, owner-only removal and lost replies preserve a single debit', async () => {
+    const a = actor(1), b = actor(2), shot = a.submission();
+    jest.spyOn(fs, 'renameSync').mockImplementationOnce(() => {throw Error('storage full');});
+    expect(await a.request(...shot)).toEqual({error: 'unavailable'});
+    expect(a.balance()).toBe(1);
+    const results = await Promise.all([a.request(...shot), a.request(...shot)]);
+    expect(results[0].mine).toEqual({id: 1, position: 1});
+    expect(results[1].mine).toEqual(results[0].mine);
+    expect(a.session.gameData.items[frames.get(book)]).toBe(0);
+    expect(await a.request(...a.submission(other))).toEqual({error: 'active'});
+    expect((await b.request('view')).mine).toBeUndefined();
+    expect(await b.request('withdraw', 1)).toEqual({error: 'invalid'});
+    platform = new LocalPlatformClient({dataDir});
+    const back = actor(1, false);
+    expect((await back.request(...shot)).slots).toHaveLength(1);
+    expect(back.balance()).toBe(0);
+    expect((await back.request('withdraw', 1)).slots).toHaveLength(0);
+    expect((await back.request(...shot)).slots).toHaveLength(0);
+    expect(platform.state.wall[0].pixels).toBeUndefined();
+    expect(back.balance()).toBe(0);
+    expect((await back.request(...back.submission(other))).mine.id).toBe(2);
+});
+
+test('six named slots, 24 FIFO places, no owner IDs and no charge on overflow', async () => {
+    const people = Array.from({length: 31}, (_, i) => actor(i));
+    for (const person of people.slice(0, 30)) await person.request(...person.submission());
+    const last = people[30], view = await last.request('view');
+    expect(view.waitingCount).toBe(24);
+    expect(view.slots.map(slot => slot.label)).toEqual([0,1,2,3,4,5].map(i => 'Visitor ' + i));
+    expect(Object.keys(view.slots[0])).toEqual(['label', 'pixels']);
+    expect(await last.request(...last.submission())).toEqual({error: 'full'});
+    expect(last.balance()).toBe(1);
+    expect((await people[29].request('view')).mine.position).toBe(30);
+    expect((await people[1].request('withdraw', 2)).slots[5].label).toBe('Visitor 6');
+    expect((await last.request(...last.submission())).mine.position).toBe(30);
+});
