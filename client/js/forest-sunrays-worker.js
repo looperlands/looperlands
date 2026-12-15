@@ -11,9 +11,8 @@
     const guard = 96;
     const reach = 120;
 
-    function enabled(view, scene, pointFrame) {
-        return view?.mapId === 'main' && String(scene?.id) === '628' &&
-            scene.weatherExposure === 'outdoor' && pointFrame?.sceneShadows === true &&
+    function canMask(scene, pointFrame) {
+        return scene?.weatherExposure !== 'indoor' && scene?.id != null && pointFrame?.sceneShadows === true &&
             String(pointFrame.terrain?.sceneId) === String(scene.id);
     }
 
@@ -155,8 +154,8 @@
         }
 
         maskFor(pointFrame, view, width, height) {
-            const {cameraX: x, cameraY: y} = view, {sceneId} = pointFrame.terrain;
-            const matches = region => region?.width === width && region.height === height && region.sceneId === sceneId;
+            const {cameraX: x, cameraY: y, mapId} = view, {sceneId} = pointFrame.terrain;
+            const matches = region => region?.width === width && region.height === height && region.sceneId === sceneId && region.mapId === mapId;
             const contains = (region, inset) => x >= region.left + inset && y >= region.top + inset &&
                 x + width <= region.right - inset && y + height <= region.bottom - inset;
             if (this.region && !matches(this.region)) this.clear();
@@ -168,7 +167,7 @@
                 const top = Math.floor(y / step) * step - guard / 2;
                 const w = Math.ceil((width + 2 * guard) / step), h = Math.ceil((height + 2 * guard) / step);
                 this.pending = {left, top, width, height, right: left + w * step,
-                    bottom: top + h * step, sceneId, w, h, work: createHeightMask(pointFrame, left, top, w, h)};
+                    bottom: top + h * step, sceneId, mapId, w, h, work: createHeightMask(pointFrame, left, top, w, h)};
             }
             const {work, w, h, ...region} = this.pending;
             if (!work.advance(deadline, this.now)) return cached;
@@ -189,36 +188,52 @@
             ctx.putImageData(image, 0, 0);
         }
 
-        draw(ctx, view, pointFrame, time, intensity, hash) {
+        drawRibbons(ctx, view, time, intensity, hash) {
             const scale = view.scale || 1, {width, height} = ctx.canvas;
             const nativeWidth = width / scale, nativeHeight = height / scale;
-            const region = this.maskFor(pointFrame, view, nativeWidth, nativeHeight);
-            this.layer = this.surface(this.layer, width, height);
             if (!this.ribbon) {
                 this.ribbon = this.createCanvas(64, 128);
                 this.paint(this.ribbon, ribbonPixels(64, 128));
             }
+            const anchor = view.cameraX * .25 + view.cameraY * .125;
+            ctx.save();
+            const opacity = ctx.globalAlpha;
+            ctx.globalCompositeOperation = 'screen';
+            ctx.imageSmoothingEnabled = true;
+            for (let i = Math.floor(anchor / spacing); i <= Math.ceil((anchor + nativeWidth + nativeHeight * .5) / spacing); i++) {
+                const ray = beam(i, anchor, nativeHeight, time, hash);
+                ctx.save();
+                ctx.transform(scale, 0, -.5 * scale, scale, ray.x * scale, 0);
+                ctx.globalAlpha = opacity * intensity * ray.opacity;
+                ctx.drawImage(this.ribbon, -ray.breadth * .4, 0, ray.breadth, ray.length);
+                ctx.globalAlpha = opacity * intensity * .15;
+                ctx.drawImage(this.ribbon, ray.breadth * .57, 1, Math.max(7, ray.breadth * .31), ray.length * .72);
+                ctx.restore();
+            }
+            ctx.restore();
+        }
+
+        draw(ctx, view, pointFrame, time, intensity, hash) {
+            if (!pointFrame) {
+                if (this.region || this.pending) this.clear();
+                this.drawRibbons(ctx, view, time, intensity, hash);
+                return;
+            }
+            const scale = view.scale || 1, {width, height} = ctx.canvas;
+            const region = this.maskFor(pointFrame, view, width / scale, height / scale);
+            if (!region) {
+                this.drawRibbons(ctx, view, time, intensity, hash);
+                return;
+            }
+            this.layer = this.surface(this.layer, width, height);
             const layer = this.layer.getContext('2d');
             layer.clearRect(0, 0, width, height);
-            const anchor = view.cameraX * .25 + view.cameraY * .125;
+            this.drawRibbons(layer, view, time, intensity, hash);
             layer.save();
-            layer.globalCompositeOperation = 'screen';
+            layer.globalCompositeOperation = 'destination-out';
             layer.imageSmoothingEnabled = true;
-            for (let i = Math.floor(anchor / spacing); i <= Math.ceil((anchor + nativeWidth + nativeHeight * .5) / spacing); i++) {
-                const {x, breadth, length, opacity} = beam(i, anchor, nativeHeight, time, hash);
-                layer.save();
-                layer.transform(scale, 0, -.5 * scale, scale, x * scale, 0);
-                layer.globalAlpha = intensity * opacity;
-                layer.drawImage(this.ribbon, -breadth * .4, 0, breadth, length);
-                layer.globalAlpha = intensity * .15;
-                layer.drawImage(this.ribbon, breadth * .57, 1, Math.max(7, breadth * .31), length * .72);
-                layer.restore();
-            }
-            if (region) {
-                layer.globalCompositeOperation = 'destination-out';
-                layer.drawImage(this.mask, (region.left - view.cameraX) * scale, (region.top - view.cameraY) * scale,
-                    this.mask.width * step * scale, this.mask.height * step * scale);
-            }
+            layer.drawImage(this.mask, (region.left - view.cameraX) * scale, (region.top - view.cameraY) * scale,
+                this.mask.width * step * scale, this.mask.height * step * scale);
             layer.restore();
             ctx.save();
             ctx.globalCompositeOperation = 'screen';
@@ -227,5 +242,5 @@
         }
     }
 
-    return {enabled, heightMask, beam, ribbonPixels, Pass};
+    return {canMask, heightMask, beam, ribbonPixels, Pass};
 });

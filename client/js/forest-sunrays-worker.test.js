@@ -1,4 +1,4 @@
-const {enabled, heightMask, beam, ribbonPixels, Pass} = require('./forest-sunrays-worker');
+const {canMask, heightMask, beam, ribbonPixels, Pass} = require('./forest-sunrays-worker');
 const Weather = require('./weather-worker');
 
 function frame(blocker = 0) {
@@ -14,15 +14,24 @@ function mockCanvas(width, height) {
     return {width, height, getContext: () => context, upload};
 }
 
-test('only Main Enchanted Forest outdoors with native height shadows opts in', () => {
-    const view = {mapId: 'main'}, scene = {id: 628, weatherExposure: 'outdoor'}, pointFrame = frame();
-    expect(enabled(view, scene, pointFrame)).toBe(true);
-    expect(enabled({...view, mapId: 'burrwood'}, scene, pointFrame)).toBe(false);
-    expect(enabled(view, {...scene, id: 629}, pointFrame)).toBe(false);
-    expect(enabled(view, {...scene, weatherExposure: 'indoor'}, pointFrame)).toBe(false);
-    expect(enabled(view, scene, {...pointFrame, sceneShadows: false})).toBe(false);
-    expect(enabled(view, scene, {...pointFrame, terrain: {...pointFrame.terrain, sceneId: 629}})).toBe(false);
-    expect(enabled(view, scene, null)).toBe(false);
+test('any matching outdoor height frame can shade Sunrays, irrespective of the map', () => {
+    const scene = {id: 628, weatherExposure: 'outdoor'}, pointFrame = frame();
+    expect(canMask(scene, pointFrame)).toBe(true);
+    expect(canMask({id: 2020, dn_cycle: true}, {...pointFrame, terrain: {...pointFrame.terrain, sceneId: 2020}})).toBe(true);
+    expect(canMask({id: 1, weatherExposure: 'outdoor'}, {...pointFrame, terrain: {...pointFrame.terrain, sceneId: 1}})).toBe(true);
+    expect(canMask({...scene, weatherExposure: 'indoor'}, pointFrame)).toBe(false);
+    expect(canMask(scene, {...pointFrame, sceneShadows: false})).toBe(false);
+    expect(canMask(scene, {...pointFrame, terrain: {...pointFrame.terrain, sceneId: 629}})).toBe(false);
+    expect(canMask(scene, null)).toBe(false);
+});
+
+test('maps without height shadows still draw the warm ribbons without allocating a mask', () => {
+    const pass = new Pass(mockCanvas, () => 0);
+    pass.drawRibbons = jest.fn();
+    const ctx = {}, view = {mapId: 'm88n'};
+    pass.draw(ctx, view, null, 2, .5, Math.random);
+    expect(pass.drawRibbons).toHaveBeenCalledWith(ctx, view, 2, .5, Math.random);
+    expect(pass.mask).toBeNull();
 });
 
 test('trace dims sheltered air without dimming a sky with no height blockers', () => {
@@ -43,6 +52,8 @@ test('ordinary panning reuses the height mask until the viewport leaves its worl
     expect(pass.mask.upload).toHaveBeenCalledTimes(1);
     expect(pass.maskFor(pointFrame, {cameraX: 224, cameraY: 78}, 180, 130)).not.toBe(first);
     expect(pass.mask.upload).toHaveBeenCalledTimes(2);
+    const current = pass.region;
+    expect(pass.maskFor(pointFrame, {cameraX: 224, cameraY: 78, mapId: 'm88n'}, 180, 130)).not.toBe(current);
     pass.clear();
     expect(pass.mask).toBeNull();
 });

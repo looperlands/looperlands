@@ -2277,15 +2277,14 @@ function sampleSceneWeather(scene, view, time, options, config = sceneForecast(s
 
 function drawSceneWeather(context, scene, view, time, animationClock, state = sampleSceneWeather(scene, view, time)) {
     if (!state) return;
-    const pointFrame = activeCompositor ? heightShadows?.pointFrame : null;
     let drawForestSunrays;
-    if (state.sunrays > .001 && view?.mapId === 'main' && String(scene.id) === '628' && pointFrame) {
+    if (state.sunrays > .001 && scene.weatherExposure !== 'indoor' && typeof OffscreenCanvas === 'function') {
         if (!self.ForestSunrays) importScripts('forest-sunrays-worker.js');
-        if (self.ForestSunrays.enabled(view, scene, pointFrame)) {
-            forestSunrays ||= new self.ForestSunrays.Pass();
-            drawForestSunrays = (ctx, weatherView, time, intensity, hash) =>
-                forestSunrays.draw(ctx, weatherView, pointFrame, time, intensity, hash);
-        }
+        const pointFrame = activeCompositor ? heightShadows?.pointFrame : null;
+        const mask = self.ForestSunrays.canMask(scene, pointFrame) ? pointFrame : null;
+        forestSunrays ||= new self.ForestSunrays.Pass();
+        drawForestSunrays = (ctx, weatherView, time, intensity, hash) =>
+            forestSunrays.draw(ctx, weatherView, mask, time, intensity, hash);
     }
     if (!drawForestSunrays && forestSunrays) forestSunrays.clear();
     self.SceneWeather.draw(context, state, {...view, drawForestSunrays,
