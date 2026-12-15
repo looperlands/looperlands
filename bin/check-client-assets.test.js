@@ -112,6 +112,20 @@ test('production keeps HTML and transitive worker dependencies without listing t
     expect(check().status).toBe(0);
 });
 
+test('production validates and keeps the side-effect import of the postcard GIF worker', () => {
+    const worker = 'js/christmaspostcard-gif-worker.mjs';
+    const art = 'js/christmaspostcard-art.js';
+    write(worker, fs.readFileSync(path.join(__dirname, '../client', worker)));
+    write('js/lib/gifenc/gifenc.mjs');
+    expect(check('--prune-js').stderr).toContain(art);
+
+    write(art);
+    write('js/unused.js');
+    expect(check('--prune-js').status).toBe(0);
+    expect(fs.existsSync(path.join(fixture, art))).toBe(true);
+    expect(fs.existsSync(path.join(fixture, 'js/unused.js'))).toBe(false);
+});
+
 test('production rejects missing worker scripts before deleting anything', () => {
     write('js/taiko-band-worker.js', "importScripts('band-art.js');");
     write('js/unused.js');
