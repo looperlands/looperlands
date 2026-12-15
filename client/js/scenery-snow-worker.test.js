@@ -40,8 +40,8 @@ function landscape(mapId = 'main') {
     }
     function draw(cameraY = 0, depth = 1) {
         const layer = snow(field, 0, cameraY, 128, 96, depth, map, tileset);
-        const {left, top, image, groundAt} = layer;
-        return {groundAt, alpha: (x, y) => image.data[4 * ((y - top) * image.width + x - left) + 3]};
+        const {left, top, image, groundAt, shoreCells} = layer;
+        return {groundAt, shoreCells, alpha: (x, y) => image.data[4 * ((y - top) * image.width + x - left) + 3]};
     }
     return {read, paint, stamp, pixel, slope, draw};
 }
@@ -93,7 +93,10 @@ test('Burrwood follows the painted bank across the channel without covering its 
         if (y < 8) for (let x = edge + 2; x < 16; x++) pixel(id, x, y, 33, 165, 171);
     }
     for (let x = 0; x < 5; x++) pixel(6671, x, 7, 20, 54, 74);
-    const {groundAt} = draw();
+    stamp(2, 0, 39);
+    const {groundAt, shoreCells} = draw();
+    expect(shoreCells.has(1)).toBe(true);
+    expect(shoreCells.has(2)).toBe(false);
     for (let x = 0; x < 32; x++) {
         expect(groundAt(x, 3, x < 16)).toBe(x < 12);
         expect(groundAt(x, 12, x < 16)).toBe(x < 21);
