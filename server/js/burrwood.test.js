@@ -205,6 +205,31 @@ test('Bobbin gives one permanent rod and needs a fresh catch from this map', asy
     expect(data.gameData.items[kind('tart')]).toBe(2);
 });
 
+test('an existing hunt save can turn in its gear once, without another fight', async () => {
+    const {broker, data, giver} = adventure();
+    const state = data.gameData;
+    state.quests.FINISHED = ['BURR_LOCKS', 'BURR_SHIFT'].map(questKey => ({questKey, status: 'FINISHED'}));
+    state.quests.IN_PROGRESS = [{questKey: 'BURR_HUNT', status: 'IN_PROGRESS'}];
+    // This persisted objective key predates the new encounter.
+    state.choices = ['quest-progress:BURR_HUNT:clatterjaw:1'];
+    state.items[kind('ratchet')] = 1;
+    await broker.npcTalked(kind('loam'));
+    expect(giver('loam').text).toContain('FROGS');
+    expect(quests.hasCompletedQuest('BURR_HUNT', data)).toBe(true);
+    expect(giver('loam')).toBe('');
+    expect(state.items[kind('ratchet')]).toBe(0);
+    expect(state.items[kind('tart')]).toBe(3);
+});
+
+test.each(['tansy', 'morel'])('%s describes the full Lantern Honey encounter', async who => {
+    const {talk} = adventure();
+    const {text} = await talk(who, 'tip');
+    expect(text).toMatch(/two Fiddlefronds/);
+    expect(text).toMatch(/three Thornbucks/);
+    expect(text).toMatch(/Hollow Guard/);
+    expect(text).toMatch(/before .*return.*Lantern Honey/);
+});
+
 test.each(['slow', 'raft'])('the %s rescue needs the visits, repairs and a plan, then awards one pin', async answer => {
     const {broker, giver, data, talk} = adventure();
     const begin = (npc, id) => expect(giver(npc).quest.id).toBe(id);
@@ -287,7 +312,7 @@ test.each(['slow', 'raft'])('the %s rescue needs the visits, repairs and a plan,
     await broker.npcTalked(kind('loam'));
     giver('loam');
     expect(quests.hasCompletedQuest('BURR_HUNT', data)).toBe(false);
-    await broker.killMobEvent({kind: kind('clatterjaw')});
+    await broker.killMobEvent({kind: kind('bogbloom')});
     await broker.npcTalked(kind('loam'));
     giver('loam');
     expect(quests.hasCompletedQuest('BURR_HUNT', data)).toBe(false);

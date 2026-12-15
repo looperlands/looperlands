@@ -707,10 +707,23 @@ test('every chapter still opens its landmarks without passing within two tiles o
     }
 });
 
+test('Burrwood preserves the patrol populations, levels and combat IDs', () => {
+    const Types = require('../../shared/js/gametypes');
+    for (const [id, kind, levels] of [
+        ['burrwood_fiddlefrond', 1800000053, [[4, 1], [6, 2], [7, 2], [10, 2], [15, 2], [19, 2], [26, 3]]],
+        ['burrwood_prismray', 1800000083, [[32, 3], [34, 3], [37, 3], [39, 2]]],
+        ['burrwood_bogbloom', 1800000045, [[8, 1]]]
+    ]) {
+        expect(Types.getKindFromString(id)).toBe(kind);
+        const packs = server.roamingAreas.filter(r => r.type === id);
+        expect(packs.map(r => [r.fixedLevel, r.nb]).sort((a, b) => a[0] - b[0])).toEqual(levels);
+    }
+});
+
 test('the deeper cavern species have distinct, complete animation sheets and stay off story routes', () => {
     const registry = require('../../shared/js/mapmakerentities.json');
     const sheets = new Set();
-    for (const id of ['burrwood_puffcap', 'burrwood_chimebat', 'burrwood_cindertail', 'burrwood_kilnclaw']) {
+    for (const id of ['burrwood_puffcap', 'burrwood_prismray', 'burrwood_cindertail', 'burrwood_kilnclaw']) {
         const packs = server.roamingAreas.filter(r => r.type === id);
         expect(packs.length).toBeGreaterThanOrEqual(3);
         expect(packs.every(r => r.y >= 620 && r.fixedLevel > 20)).toBe(true);
@@ -775,7 +788,7 @@ test('the forest, canopy, underground and water routes have walkable patrols of 
         expect(cells.filter(i => !all.has(i) || doors.has(i) || server.staticEntities[i])).toEqual([]);
     }
     expect([...levels].sort((a, b) => a - b)).toEqual(Array.from({length: 50}, (_, i) => i + 1));
-    expect(camps.filter(a => a.type === 'burrwood_clatterjaw')).toMatchObject([{nb: 1}]);
+    expect(camps.filter(a => a.type === 'burrwood_bogbloom')).toMatchObject([{nb: 1}]);
     const caves = explore(chapters.slice(0, 2), avoidStrongMobs);
     for (const [x, y] of [[70, 318], [148, 282], [147, 345]]) expect(caves.has(tile(x, y))).toBe(true);
     expect(explore(chapters, avoidStrongMobs).has(tile(138, 380))).toBe(true);
@@ -882,7 +895,7 @@ test('quest enemies are reachable when their district opens, including the later
         ['burrwood_crustthief', 0, 0, 160, 3],
         ['burrwood_rustmite', 2, 260, 360, 2],
         ['burrwood_sumpbeetle', 2, 260, 360, 2],
-        ['burrwood_clatterjaw', 3, 260, 360, 1],
+        ['burrwood_bogbloom', 3, 260, 360, 1],
         ['burrwood_sumpbeetle', 3, 360, 420, 2, 0, 104],
         ['burrwood_sumpbeetle', 4, 360, 420, 2, 104]
     ]) {

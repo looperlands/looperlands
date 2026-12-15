@@ -95,7 +95,7 @@ for (const [id, stats, multiplier, duration] of [
     });
 }
 
-for (const [enemy, reward] of [['rustmite', 'washer'], ['clatterjaw', 'ratchet']]) {
+for (const [enemy, reward] of [['rustmite', 'washer'], ['bogbloom', 'ratchet']]) {
     test(enemy + ' always drops its quest part and the pickup persists', async t => {
         const session = {nftId: 'avatar-' + enemy, walletId: 'wallet', mapId: 'burrwood', gameData: {items: {}}};
         const {player, world} = enterWorld(session);

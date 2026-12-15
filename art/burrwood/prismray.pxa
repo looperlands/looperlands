@@ -1,0 +1,769 @@
+PXA 2
+SIZE 48 48
+NAME "Prismray"
+PAL #1a1435 #30204c #4a3084 #6954bd #739aef #49dfed #94ffe9 #fffddb #283369 #255da3 #9d55cf #e479e3 #ffb0c0 #ee5e88 #ffa065 #ffe274
+LAYER creature "Pose" 1 0
+OUTLINE 0
+PART petal 4 4
+SPAN 2 0 B
+SPAN 1 1 CB
+SPAN 0 2 BA9
+SPAN 0 3 99
+ENDPART
+PART glint 5 5
+SPAN 2 0 6
+SPAN 2 1 7
+SPAN 0 2 67776
+SPAN 2 3 7
+SPAN 2 4 6
+ENDPART
+PART dew 3 3
+SPAN 1 0 6
+SPAN 0 1 676
+SPAN 1 2 5
+ENDPART
+PART seed 2 2
+SPAN 0 0 56
+SPAN 0 1 45
+ENDPART
+PART wing 18 15
+SPAN 0 0 6
+SPAN 0 1 6566
+SPAN 1 2 6544566
+SPAN 1 3 544335566
+SPAN 2 4 54322345566
+SPAN 2 5 54322A3345566
+SPAN 3 6 443AABAA344559
+SPAN 3 7 943ABCAA2234499
+SPAN 4 8 943BAA22333449
+SPAN 4 9 993AA223334559
+SPAN 5 10 8932224499998
+SPAN 6 11 89244998..88
+SPAN 7 12 894998
+SPAN 8 13 8998
+SPAN 9 14 98
+ENDPART
+PART body 15 15
+SPAN 7 0 6
+SPAN 6 1 656
+SPAN 5 2 65456
+SPAN 4 3 6543456
+SPAN 3 4 654333456
+SPAN 2 5 5543ABA3455
+SPAN 1 6 5533AB7BA3355
+SPAN 1 7 9432ABFBA2349
+SPAN 0 8 893223AAA322398
+SPAN 0 9 892112333211298
+SPAN 1 10 9176011106719
+SPAN 1 11 81ED11111DE18
+SPAN 2 12 88111111188
+SPAN 4 13 8933398
+SPAN 6 14 858
+ENDPART
+PART rear 13 13
+SPAN 6 0 6
+SPAN 5 1 656
+SPAN 4 2 65456
+SPAN 3 3 6543456
+SPAN 2 4 6543A3456
+SPAN 1 5 5543ABA3455
+SPAN 1 6 943ABCBA349
+SPAN 0 7 8932AB7BA2398
+SPAN 0 8 89233ABA33298
+SPAN 1 9 99433A33499
+SPAN 2 10 894333498
+SPAN 3 11 8994998
+SPAN 5 12 858
+ENDPART
+PART side 17 10
+SPAN 4 0 666
+SPAN 3 1 654566
+SPAN 2 2 65434456
+SPAN 1 3 5543AB34556
+SPAN 0 4 9433ABCBA44556
+SPAN 0 5 89323ABA3223455
+SPAN 1 6 892333211112449
+SPAN 2 7 88992117611199
+SPAN 3 8 8899116511898
+SPAN 6 9 88999888
+ENDPART
+PART tail 5 10
+SPAN 3 0 88
+SPAN 3 1 95
+SPAN 3 2 56
+SPAN 2 3 95
+SPAN 2 4 54
+SPAN 1 5 95
+SPAN 1 6 54
+SPAN 0 7 95
+SPAN 0 8 5
+SPAN 0 9 6
+ENDPART
+PART flare 5 5
+SPAN 2 0 6
+SPAN 1 1 676
+SPAN 0 2 67576
+SPAN 1 3 656
+SPAN 2 4 5
+ENDPART
+ANIM death "death" 10
+FRAME death-0 105 CLEAR KEY
+CEL creature
+USE tail-l tail 17 12
+PIVOT tail-l 4 0
+ROTATE tail-l 18
+USE tail-r tail 26 12 FX
+PIVOT tail-r 0 0
+ROTATE tail-r -18
+USE wing-l wing 5 13
+PIVOT wing-l 17 8
+ROTATE wing-l -42
+USE wing-r wing 25 13 FX
+PIVOT wing-r 0 8
+ROTATE wing-r 42
+USE body body 17 14
+PIVOT body 7 7
+FRAME death-1 105 CLEAR BREAKDOWN
+CEL creature
+USE tail-l tail 17 18
+PIVOT tail-l 4 0
+ROTATE tail-l 28
+USE tail-r tail 26 18 FX
+PIVOT tail-r 0 0
+ROTATE tail-r -28
+USE wing-l wing 5 19
+PIVOT wing-l 17 8
+ROTATE wing-l 44
+USE wing-r wing 25 19 FX
+PIVOT wing-r 0 8
+ROTATE wing-r -44
+USE body body 17 20
+PIVOT body 7 7
+FRAME death-2 95 CLEAR KEY
+CEL creature
+USE p0 glint 30 21
+ROTATE p0 30
+USE p1 petal 29 27
+ROTATE p1 90
+USE p2 glint 21 30
+ROTATE p2 150
+USE p3 petal 14 27
+ROTATE p3 210
+USE p4 glint 15 21
+ROTATE p4 270
+USE p5 petal 23 18
+ROTATE p5 330
+USE core glint 22 23
+FRAME death-3 135 CLEAR INBETWEEN
+CEL creature
+USE p0 seed 36 22
+ROTATE p0 45
+USE p1 petal 35 32
+ROTATE p1 105
+USE p2 seed 21 36
+ROTATE p2 165
+USE p3 petal 8 30
+ROTATE p3 225
+USE p4 seed 9 20
+ROTATE p4 285
+USE p5 petal 23 16
+ROTATE p5 345
+ANIM atk_right "atk_right" 10
+FRAME atk_right-0 130 CLEAR KEY
+CEL creature
+USE tail-l tail 10 24
+PIVOT tail-l 4 0
+ROTATE tail-l 56
+USE tail-r tail 10 26 FX
+PIVOT tail-r 0 0
+ROTATE tail-r 56
+USE wing-l wing 3 12
+PIVOT wing-l 17 8
+ROTATE wing-l 5
+USE wing-r wing 7 17
+PIVOT wing-r 17 8
+ROTATE wing-r 36
+USE body side 13 18
+PIVOT body 7 7
+FRAME atk_right-1 65 CLEAR BREAKDOWN
+CEL creature
+USE tail-l tail 15 24
+PIVOT tail-l 4 0
+ROTATE tail-l 56
+USE tail-r tail 15 26 FX
+PIVOT tail-r 0 0
+ROTATE tail-r 56
+USE wing-l wing 8 12
+PIVOT wing-l 17 8
+ROTATE wing-l -60
+USE wing-r wing 12 17
+PIVOT wing-r 17 8
+ROTATE wing-r -29
+USE body side 18 18
+PIVOT body 7 7
+USE ray0 dew 35 17
+USE ray1 flare 38 22
+USE ray2 dew 35 27
+FRAME atk_right-2 85 CLEAR KEY
+CEL creature
+USE tail-l tail 18 24
+PIVOT tail-l 4 0
+ROTATE tail-l 56
+USE tail-r tail 18 26 FX
+PIVOT tail-r 0 0
+ROTATE tail-r 56
+USE wing-l wing 11 12
+PIVOT wing-l 17 8
+ROTATE wing-l -30
+USE wing-r wing 15 17
+PIVOT wing-r 17 8
+ROTATE wing-r 1
+USE body side 21 18
+PIVOT body 7 7
+USE ray0 dew 38 17
+USE ray1 flare 41 22
+USE ray2 dew 38 27
+FRAME atk_right-3 140 CLEAR INBETWEEN
+CEL creature
+USE tail-l tail 13 24
+PIVOT tail-l 4 0
+ROTATE tail-l 56
+USE tail-r tail 13 26 FX
+PIVOT tail-r 0 0
+ROTATE tail-r 56
+USE wing-l wing 6 12
+PIVOT wing-l 17 8
+ROTATE wing-l -11
+USE wing-r wing 10 17
+PIVOT wing-r 17 8
+ROTATE wing-r 20
+USE body side 16 18
+PIVOT body 7 7
+ANIM walk_right "walk_right" 9
+FRAME walk_right-0 105 CLEAR KEY
+CEL creature
+USE tail-l tail 13 23
+PIVOT tail-l 4 0
+ROTATE tail-l 56
+USE tail-r tail 13 25 FX
+PIVOT tail-r 0 0
+ROTATE tail-r 56
+USE wing-l wing 6 11
+PIVOT wing-l 17 8
+ROTATE wing-l -5
+USE wing-r wing 10 16
+PIVOT wing-r 17 8
+ROTATE wing-r 26
+USE body side 16 17
+PIVOT body 7 7
+FRAME walk_right-1 105 CLEAR BREAKDOWN
+CEL creature
+USE tail-l tail 13 22
+PIVOT tail-l 4 0
+ROTATE tail-l 56
+USE tail-r tail 13 24 FX
+PIVOT tail-r 0 0
+ROTATE tail-r 56
+USE wing-l wing 6 10
+PIVOT wing-l 17 8
+ROTATE wing-l -43
+USE wing-r wing 10 15
+PIVOT wing-r 17 8
+ROTATE wing-r -12
+USE body side 16 16
+PIVOT body 7 7
+FRAME walk_right-2 105 CLEAR KEY
+CEL creature
+USE tail-l tail 13 25
+PIVOT tail-l 4 0
+ROTATE tail-l 56
+USE tail-r tail 13 27 FX
+PIVOT tail-r 0 0
+ROTATE tail-r 56
+USE wing-l wing 6 13
+PIVOT wing-l 17 8
+ROTATE wing-l -75
+USE wing-r wing 10 18
+PIVOT wing-r 17 8
+ROTATE wing-r -44
+USE body side 16 19
+PIVOT body 7 7
+FRAME walk_right-3 105 CLEAR INBETWEEN
+CEL creature
+USE tail-l tail 13 26
+PIVOT tail-l 4 0
+ROTATE tail-l 56
+USE tail-r tail 13 28 FX
+PIVOT tail-r 0 0
+ROTATE tail-r 56
+USE wing-l wing 6 14
+PIVOT wing-l 17 8
+ROTATE wing-l -47
+USE wing-r wing 10 19
+PIVOT wing-r 17 8
+ROTATE wing-r -16
+USE body side 16 20
+PIVOT body 7 7
+ANIM idle_right "idle_right" 5
+FRAME idle_right-0 230 CLEAR KEY
+CEL creature
+USE tail-l tail 13 24
+PIVOT tail-l 4 0
+ROTATE tail-l 56
+USE tail-r tail 13 26 FX
+PIVOT tail-r 0 0
+ROTATE tail-r 56
+USE wing-l wing 6 12
+PIVOT wing-l 17 8
+ROTATE wing-l -21
+USE wing-r wing 10 17
+PIVOT wing-r 17 8
+ROTATE wing-r 10
+USE body side 16 18
+PIVOT body 7 7
+FRAME idle_right-1 195 CLEAR BREAKDOWN
+CEL creature
+USE tail-l tail 13 23
+PIVOT tail-l 4 0
+ROTATE tail-l 56
+USE tail-r tail 13 25 FX
+PIVOT tail-r 0 0
+ROTATE tail-r 56
+USE wing-l wing 6 11
+PIVOT wing-l 17 8
+ROTATE wing-l -35
+USE wing-r wing 10 16
+PIVOT wing-r 17 8
+ROTATE wing-r -4
+USE body side 16 17
+PIVOT body 7 7
+FRAME idle_right-2 205 CLEAR KEY
+CEL creature
+USE tail-l tail 13 24
+PIVOT tail-l 4 0
+ROTATE tail-l 56
+USE tail-r tail 13 26 FX
+PIVOT tail-r 0 0
+ROTATE tail-r 56
+USE wing-l wing 6 12
+PIVOT wing-l 17 8
+ROTATE wing-l -57
+USE wing-r wing 10 17
+PIVOT wing-r 17 8
+ROTATE wing-r -26
+USE body side 16 18
+PIVOT body 7 7
+FRAME idle_right-3 190 CLEAR INBETWEEN
+CEL creature
+USE tail-l tail 13 25
+PIVOT tail-l 4 0
+ROTATE tail-l 56
+USE tail-r tail 13 27 FX
+PIVOT tail-r 0 0
+ROTATE tail-r 56
+USE wing-l wing 6 13
+PIVOT wing-l 17 8
+ROTATE wing-l -37
+USE wing-r wing 10 18
+PIVOT wing-r 17 8
+ROTATE wing-r -6
+USE body side 16 19
+PIVOT body 7 7
+ANIM atk_up "atk_up" 10
+FRAME atk_up-0 130 CLEAR KEY
+CEL creature
+USE tail-l tail 17 30
+PIVOT tail-l 4 0
+USE tail-r tail 26 30 FX
+PIVOT tail-r 0 0
+USE wing-l wing 5 18
+PIVOT wing-l 17 8
+ROTATE wing-l 40
+USE wing-r wing 25 18 FX
+PIVOT wing-r 0 8
+ROTATE wing-r -40
+USE body rear 18 19
+PIVOT body 7 7
+FRAME atk_up-1 65 CLEAR BREAKDOWN
+CEL creature
+USE tail-l tail 17 25
+PIVOT tail-l 4 0
+ROTATE tail-l -10
+USE tail-r tail 26 25 FX
+PIVOT tail-r 0 0
+ROTATE tail-r 10
+USE wing-l wing 5 13
+PIVOT wing-l 17 8
+ROTATE wing-l -25
+USE wing-r wing 25 13 FX
+PIVOT wing-r 0 8
+ROTATE wing-r 25
+USE body rear 18 14
+PIVOT body 7 7
+USE ray0 dew 16 11
+USE ray1 flare 22 8
+USE ray2 dew 28 11
+FRAME atk_up-2 85 CLEAR KEY
+CEL creature
+USE tail-l tail 17 22
+PIVOT tail-l 4 0
+ROTATE tail-l -16
+USE tail-r tail 26 22 FX
+PIVOT tail-r 0 0
+ROTATE tail-r 16
+USE wing-l wing 5 10
+PIVOT wing-l 17 8
+ROTATE wing-l 5
+USE wing-r wing 25 10 FX
+PIVOT wing-r 0 8
+ROTATE wing-r -5
+USE body rear 18 11
+PIVOT body 7 7
+USE ray0 dew 16 8
+USE ray1 flare 22 5
+USE ray2 dew 28 8
+FRAME atk_up-3 140 CLEAR INBETWEEN
+CEL creature
+USE tail-l tail 17 27
+PIVOT tail-l 4 0
+ROTATE tail-l -5
+USE tail-r tail 26 27 FX
+PIVOT tail-r 0 0
+ROTATE tail-r 5
+USE wing-l wing 5 15
+PIVOT wing-l 17 8
+ROTATE wing-l 24
+USE wing-r wing 25 15 FX
+PIVOT wing-r 0 8
+ROTATE wing-r -24
+USE body rear 18 16
+PIVOT body 7 7
+ANIM walk_up "walk_up" 9
+FRAME walk_up-0 105 CLEAR KEY
+CEL creature
+USE tail-l tail 17 26
+PIVOT tail-l 4 0
+USE tail-r tail 26 26 FX
+PIVOT tail-r 0 0
+USE wing-l wing 5 14
+PIVOT wing-l 17 8
+ROTATE wing-l 30
+USE wing-r wing 25 14 FX
+PIVOT wing-r 0 8
+ROTATE wing-r -30
+USE body rear 18 15
+PIVOT body 7 7
+FRAME walk_up-1 105 CLEAR BREAKDOWN
+CEL creature
+USE tail-l tail 17 25
+PIVOT tail-l 4 0
+ROTATE tail-l -10
+USE tail-r tail 26 25 FX
+PIVOT tail-r 0 0
+ROTATE tail-r 10
+USE wing-l wing 5 13
+PIVOT wing-l 17 8
+ROTATE wing-l -8
+USE wing-r wing 25 13 FX
+PIVOT wing-r 0 8
+ROTATE wing-r 8
+USE body rear 18 14
+PIVOT body 7 7
+FRAME walk_up-2 105 CLEAR KEY
+CEL creature
+USE tail-l tail 17 28
+PIVOT tail-l 4 0
+ROTATE tail-l -16
+USE tail-r tail 26 28 FX
+PIVOT tail-r 0 0
+ROTATE tail-r 16
+USE wing-l wing 5 16
+PIVOT wing-l 17 8
+ROTATE wing-l -40
+USE wing-r wing 25 16 FX
+PIVOT wing-r 0 8
+ROTATE wing-r 40
+USE body rear 18 17
+PIVOT body 7 7
+FRAME walk_up-3 105 CLEAR INBETWEEN
+CEL creature
+USE tail-l tail 17 29
+PIVOT tail-l 4 0
+ROTATE tail-l -5
+USE tail-r tail 26 29 FX
+PIVOT tail-r 0 0
+ROTATE tail-r 5
+USE wing-l wing 5 17
+PIVOT wing-l 17 8
+ROTATE wing-l -12
+USE wing-r wing 25 17 FX
+PIVOT wing-r 0 8
+ROTATE wing-r 12
+USE body rear 18 18
+PIVOT body 7 7
+ANIM idle_up "idle_up" 5
+FRAME idle_up-0 230 CLEAR KEY
+CEL creature
+USE tail-l tail 17 27
+PIVOT tail-l 4 0
+USE tail-r tail 26 27 FX
+PIVOT tail-r 0 0
+USE wing-l wing 5 15
+PIVOT wing-l 17 8
+ROTATE wing-l 14
+USE wing-r wing 25 15 FX
+PIVOT wing-r 0 8
+ROTATE wing-r -14
+USE body rear 18 16
+PIVOT body 7 7
+FRAME idle_up-1 195 CLEAR BREAKDOWN
+CEL creature
+USE tail-l tail 17 26
+PIVOT tail-l 4 0
+ROTATE tail-l -10
+USE tail-r tail 26 26 FX
+PIVOT tail-r 0 0
+ROTATE tail-r 10
+USE wing-l wing 5 14
+PIVOT wing-l 17 8
+USE wing-r wing 25 14 FX
+PIVOT wing-r 0 8
+USE body rear 18 15
+PIVOT body 7 7
+FRAME idle_up-2 205 CLEAR KEY
+CEL creature
+USE tail-l tail 17 27
+PIVOT tail-l 4 0
+ROTATE tail-l -16
+USE tail-r tail 26 27 FX
+PIVOT tail-r 0 0
+ROTATE tail-r 16
+USE wing-l wing 5 15
+PIVOT wing-l 17 8
+ROTATE wing-l -22
+USE wing-r wing 25 15 FX
+PIVOT wing-r 0 8
+ROTATE wing-r 22
+USE body rear 18 16
+PIVOT body 7 7
+FRAME idle_up-3 190 CLEAR INBETWEEN
+CEL creature
+USE tail-l tail 17 28
+PIVOT tail-l 4 0
+ROTATE tail-l -5
+USE tail-r tail 26 28 FX
+PIVOT tail-r 0 0
+ROTATE tail-r 5
+USE wing-l wing 5 16
+PIVOT wing-l 17 8
+ROTATE wing-l -2
+USE wing-r wing 25 16 FX
+PIVOT wing-r 0 8
+ROTATE wing-r 2
+USE body rear 18 17
+PIVOT body 7 7
+ANIM atk_down "atk_down" 10
+FRAME atk_down-0 130 CLEAR KEY
+CEL creature
+USE tail-l tail 17 11
+PIVOT tail-l 4 0
+ROTATE tail-l 18
+USE tail-r tail 26 11 FX
+PIVOT tail-r 0 0
+ROTATE tail-r -18
+USE wing-l wing 5 12
+PIVOT wing-l 17 8
+ROTATE wing-l 40
+USE wing-r wing 25 12 FX
+PIVOT wing-r 0 8
+ROTATE wing-r -40
+USE body body 17 13
+PIVOT body 7 7
+FRAME atk_down-1 65 CLEAR BREAKDOWN
+CEL creature
+USE tail-l tail 17 16
+PIVOT tail-l 4 0
+ROTATE tail-l 28
+USE tail-r tail 26 16 FX
+PIVOT tail-r 0 0
+ROTATE tail-r -28
+USE wing-l wing 5 17
+PIVOT wing-l 17 8
+ROTATE wing-l -25
+USE wing-r wing 25 17 FX
+PIVOT wing-r 0 8
+ROTATE wing-r 25
+USE body body 17 18
+PIVOT body 7 7
+USE ray0 dew 16 33
+USE ray1 flare 22 36
+USE ray2 dew 28 33
+FRAME atk_down-2 85 CLEAR KEY
+CEL creature
+USE tail-l tail 17 19
+PIVOT tail-l 4 0
+ROTATE tail-l 12
+USE tail-r tail 26 19 FX
+PIVOT tail-r 0 0
+ROTATE tail-r -12
+USE wing-l wing 5 20
+PIVOT wing-l 17 8
+ROTATE wing-l 5
+USE wing-r wing 25 20 FX
+PIVOT wing-r 0 8
+ROTATE wing-r -5
+USE body body 17 21
+PIVOT body 7 7
+USE ray0 dew 16 36
+USE ray1 flare 22 39
+USE ray2 dew 28 36
+FRAME atk_down-3 140 CLEAR INBETWEEN
+CEL creature
+USE tail-l tail 17 14
+PIVOT tail-l 4 0
+ROTATE tail-l 4
+USE tail-r tail 26 14 FX
+PIVOT tail-r 0 0
+ROTATE tail-r -4
+USE wing-l wing 5 15
+PIVOT wing-l 17 8
+ROTATE wing-l 24
+USE wing-r wing 25 15 FX
+PIVOT wing-r 0 8
+ROTATE wing-r -24
+USE body body 17 16
+PIVOT body 7 7
+ANIM walk_down "walk_down" 9
+FRAME walk_down-0 105 CLEAR KEY
+CEL creature
+USE tail-l tail 17 13
+PIVOT tail-l 4 0
+ROTATE tail-l 18
+USE tail-r tail 26 13 FX
+PIVOT tail-r 0 0
+ROTATE tail-r -18
+USE wing-l wing 5 14
+PIVOT wing-l 17 8
+ROTATE wing-l 30
+USE wing-r wing 25 14 FX
+PIVOT wing-r 0 8
+ROTATE wing-r -30
+USE body body 17 15
+PIVOT body 7 7
+FRAME walk_down-1 105 CLEAR BREAKDOWN
+CEL creature
+USE tail-l tail 17 12
+PIVOT tail-l 4 0
+ROTATE tail-l 28
+USE tail-r tail 26 12 FX
+PIVOT tail-r 0 0
+ROTATE tail-r -28
+USE wing-l wing 5 13
+PIVOT wing-l 17 8
+ROTATE wing-l -8
+USE wing-r wing 25 13 FX
+PIVOT wing-r 0 8
+ROTATE wing-r 8
+USE body body 17 14
+PIVOT body 7 7
+FRAME walk_down-2 105 CLEAR KEY
+CEL creature
+USE tail-l tail 17 15
+PIVOT tail-l 4 0
+ROTATE tail-l 12
+USE tail-r tail 26 15 FX
+PIVOT tail-r 0 0
+ROTATE tail-r -12
+USE wing-l wing 5 16
+PIVOT wing-l 17 8
+ROTATE wing-l -40
+USE wing-r wing 25 16 FX
+PIVOT wing-r 0 8
+ROTATE wing-r 40
+USE body body 17 17
+PIVOT body 7 7
+FRAME walk_down-3 105 CLEAR INBETWEEN
+CEL creature
+USE tail-l tail 17 16
+PIVOT tail-l 4 0
+ROTATE tail-l 4
+USE tail-r tail 26 16 FX
+PIVOT tail-r 0 0
+ROTATE tail-r -4
+USE wing-l wing 5 17
+PIVOT wing-l 17 8
+ROTATE wing-l -12
+USE wing-r wing 25 17 FX
+PIVOT wing-r 0 8
+ROTATE wing-r 12
+USE body body 17 18
+PIVOT body 7 7
+ANIM idle_down "idle_down" 5
+FRAME idle_down-0 230 CLEAR KEY
+CEL creature
+USE tail-l tail 17 14
+PIVOT tail-l 4 0
+ROTATE tail-l 18
+USE tail-r tail 26 14 FX
+PIVOT tail-r 0 0
+ROTATE tail-r -18
+USE wing-l wing 5 15
+PIVOT wing-l 17 8
+ROTATE wing-l 14
+USE wing-r wing 25 15 FX
+PIVOT wing-r 0 8
+ROTATE wing-r -14
+USE body body 17 16
+PIVOT body 7 7
+FRAME idle_down-1 195 CLEAR BREAKDOWN
+CEL creature
+USE tail-l tail 17 13
+PIVOT tail-l 4 0
+ROTATE tail-l 28
+USE tail-r tail 26 13 FX
+PIVOT tail-r 0 0
+ROTATE tail-r -28
+USE wing-l wing 5 14
+PIVOT wing-l 17 8
+USE wing-r wing 25 14 FX
+PIVOT wing-r 0 8
+USE body body 17 15
+PIVOT body 7 7
+FRAME idle_down-2 205 CLEAR KEY
+CEL creature
+USE tail-l tail 17 14
+PIVOT tail-l 4 0
+ROTATE tail-l 12
+USE tail-r tail 26 14 FX
+PIVOT tail-r 0 0
+ROTATE tail-r -12
+USE wing-l wing 5 15
+PIVOT wing-l 17 8
+ROTATE wing-l -22
+USE wing-r wing 25 15 FX
+PIVOT wing-r 0 8
+ROTATE wing-r 22
+USE body body 17 16
+PIVOT body 7 7
+FRAME idle_down-3 190 CLEAR INBETWEEN
+CEL creature
+USE tail-l tail 17 15
+PIVOT tail-l 4 0
+ROTATE tail-l 4
+USE tail-r tail 26 15 FX
+PIVOT tail-r 0 0
+ROTATE tail-r -4
+USE wing-l wing 5 16
+PIVOT wing-l 17 8
+ROTATE wing-l -2
+USE wing-r wing 25 16 FX
+PIVOT wing-r 0 8
+ROTATE wing-r 2
+USE body body 17 17
+PIVOT body 7 7
+BONE tail-l creature tail-l PARENT body
+BONE tail-r creature tail-r PARENT body
+BONE wing-l creature wing-l PARENT body
+BONE wing-r creature wing-r PARENT body
+BONE body creature body PARENT -
+END
