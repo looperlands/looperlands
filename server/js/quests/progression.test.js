@@ -37,7 +37,7 @@ test('return quests show progress independently and require a personal completed
     expect(one.talk(40).text).toEqual(['1 left.', 'Patrol 1/2.']);
     expect(two.talk(40).text).toEqual(['2 left.', 'Patrol 0/2.']);
     await one.broker.killMobEvent({kind: Types.Entities.RAT});
-    expect(one.talk(40).text).toBe('Gate checked.');
+    expect(one.talk(40)).toEqual({text: 'Gate checked.', questCompleted: true});
     expect(one.player.handleCompletedQuests).toHaveBeenCalledTimes(1);
     expect(registry.hasCompletedQuest('fixture-kill', one.session)).toBe(true);
     expect(registry.hasCompletedQuest('fixture-kill', two.session)).toBe(false);
@@ -60,7 +60,7 @@ test('a different return NPC cannot hand out or finish the report early', async 
     expect(one.talk(42)).toBe('');
     expect(one.talk(41).text).toBe('3 remain.');
     for (let n = 0; n < 3; n++) await one.broker.killMobEvent({kind: Types.Entities.RAT});
-    expect(one.talk(42).text).toBe('Report received.');
+    expect(one.talk(42)).toEqual({text: 'Report received.', questCompleted: true});
     expect(registry.hasCompletedQuest('fixture-return', one.session)).toBe(true);
 });
 test('level and prerequisite indicators change only for the eligible character', () => {

@@ -181,7 +181,16 @@ test('supper guests respond on the map, then return to their outside routines', 
     expect(visitor.schedule.visitLines().food).toContain(chatTexts(world).at(-1));
     expect(controller.interact(player, visitor.npc.kind, visitor.npc.id)).toMatchObject({inWorld: true, text: expect.any(String)});
     expect(session.gameData.quests).toEqual({});
+    const seat = {x: visitor.npc.x, y: visitor.npc.y};
     hour = 22;
+    // The change of shift must wait for the last reader, even beyond the initial pause.
+    for (let i = 0; i < 8; i++) {
+        controller.listen(player, visitor.npc.id);
+        for (let j = 0; j < 4; j++) step();
+        expect(visitor.npc).toMatchObject(seat);
+        expect(visitor.schedule.room).toBe('long-table');
+    }
+    controller.listen(player, visitor.npc.id, false);
     for (let i = 0; i < 120; i++) step();
     expect(served()).toBeNull();
     expect(visitor.schedule.room).toBe('outside');

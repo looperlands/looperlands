@@ -50,8 +50,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         return this.started && !this.player.isDead && npc && Math.abs(npc.gridX - this.player.gridX) + Math.abs(npc.gridY - this.player.gridY) <= 5;
                     },
                     listen: (id, active) => {
+                        app.questCelebration?.setPaused(active, 'dialogue');
                         const npc = this.getEntityById(id);
-                        if (!npc) return;
+                        if (!npc?.behaviorControlled) return;
                         fetch('/session/' + this.sessionId + '/npc/' + npc.kind + '/listen?entityId=' + npc.id,
                             {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({active})}).catch(() => {});
                     },
@@ -9436,6 +9437,14 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
             },
 
+            showNpcLine: function (npc, message) {
+                const onDismiss = this.conversationHold.start(npc.id);
+                npc.hasTalked();
+                this.createBubble(npc.id, message, undefined, {dialogue: true, onDismiss});
+                this.assignBubbleTo(npc);
+                this.audioManager.playSound("npc");
+            },
+
             checkForQuests: function (npc) {
                 const self = this, player = this.player, map = this.map, sessionId = this.sessionId;
                 const isCurrent = () => self.player === player && self.map === map && self.sessionId === sessionId &&
@@ -9446,10 +9455,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 let url = '/session/' + self.sessionId + '/npc/' + npc.kind + '?entityId=' + npc.id;
                 if (npc.thoughts.length > 0) {
                     let message = npc.thoughts.shift()
-                    npc.hasTalked();
-                    self.createBubble(npc.id, message, undefined, {dialogue: true});
-                    self.assignBubbleTo(npc);
-                    self.audioManager.playSound("npc");
+                    self.showNpcLine(npc, message);
 
                     if (npc.thoughts.length === 0 && npc.thoughtsClearedCallback) {
                         setTimeout(() => {
@@ -9464,6 +9470,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
                 axios.get(url).then(function (response) {
                     if (!isCurrent()) return;
+                    if (response.data?.questCompleted) {
+                        self.destroyBubble(npc.id);
+                        if (self.conversationHold.npc === npc.id) self.conversationHold.stop();
+                        return;
+                    }
                     if (response.data !== "") {
                         if (response.data?.holidayPreviewQuestChanged) self.initAchievements();
                         const reward = response.data?.holidayPreviewReward;
@@ -9490,7 +9501,6 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             return;
                         }
 
-                        self.conversationHold.stop();
                         let messages;
                         if (_.isObject(response.data)) {
                             messages = (!_.isArray(response.data.text) ? [response.data.text] : response.data.text);
@@ -9514,34 +9524,30 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                                 }, 1500);
                             }
                         }
-                        npc.hasTalked();
-                        self.createBubble(npc.id, message, undefined, {dialogue: true});
-                        self.assignBubbleTo(npc);
-                        self.audioManager.playSound("npc");
+                        self.showNpcLine(npc, message);
                     } else {
-                        self.conversationHold.stop();
-                        msg = npc.talk(self.storage.walletId);
+                        const msg = npc.talk(self.storage.walletId);
                         self.previousClickPosition = {};
                         if (msg) {
                             if (msg.startsWith("/openShop")) {
+                                self.conversationHold.stop();
                                 let shop = msg.split(" ");
                                 shop.shift();
                                 let shopId = shop.shift();
                                 let shopName = shop.join(" ");
                                 self.app.openShop(shopId, shopName)
                             } else {
-                                npc.hasTalked();
-                                self.createBubble(npc.id, msg, undefined, {dialogue: true});
-                                self.assignBubbleTo(npc);
-                                self.audioManager.playSound("npc");
+                                self.showNpcLine(npc, msg);
                             }
                         } else {
                             self.destroyBubble(npc.id);
+                            self.conversationHold.stop();
                             self.audioManager.playSound("npc-end");
                         }
                     }
                 }).catch(function (error) {
                     if (!isCurrent()) return;
+                    if (self.conversationHold.npc === npc.id) self.conversationHold.stop();
                     console.error("Error while checking for quests.", error);
                 });
             },

@@ -105,6 +105,13 @@ function handleHandoutQuests(npcQuests, sessionData, cache, sessionId) {
     return null;
 }
 
+function reportCompletion(quest, broker, cache, sessionId, sessionData) {
+    broker.player.handleCompletedQuests([quest]);
+    cache.set(sessionId, sessionData);
+    // QUEST_COMPLETE carries the story and rewards together. Keep text for older clients.
+    return {text: quest.endText, questCompleted: true};
+}
+
 function handleInProgressQuests(npcQuests, sessionData, broker, cache, sessionId) {
     if (!npcQuests) return null;
 
@@ -118,9 +125,7 @@ function handleInProgressQuests(npcQuests, sessionData, broker, cache, sessionId
             }
             const isCompleted = quest.objectives ? objectives.ready(sessionData.gameData, quest) : eventConsumer.completionCheckers[quest.eventType](quest, sessionData);
             if (isCompleted && (!quest.returnToNpc || quest.returnToNpc === quest.npc) && completeQuest(questID, sessionData, {player: broker?.player})) {
-                broker.player.handleCompletedQuests([quest]);
-                cache.set(sessionId, sessionData);
-                return { text: quest.endText };
+                return reportCompletion(quest, broker, cache, sessionId, sessionData);
             } else {
                 if(quest.inProgressText) {
                     if(Array.isArray(quest.inProgressText)) {
@@ -165,9 +170,7 @@ function handleReturnToNpcQuests(quests, sessionData, npcId, cache, sessionId, b
             }
             const isCompleted = quest.objectives ? objectives.ready(sessionData.gameData, quest) : eventConsumer.completionCheckers[quest.eventType](quest, sessionData);
                 if (isCompleted && completeQuest(questID, sessionData, {player: broker?.player})) {
-                    broker.player.handleCompletedQuests([quest]);
-                    cache.set(sessionId, sessionData);
-                    return { text: quest.endText };
+                    return reportCompletion(quest, broker, cache, sessionId, sessionData);
                 }
             }
         }

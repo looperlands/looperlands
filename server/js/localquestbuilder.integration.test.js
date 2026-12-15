@@ -42,7 +42,7 @@ test('a persisted builder quest is handed out, advanced only on its map, returne
         await broker.killMobEvent({kind: Types.Entities.RAT});
         expect(require('./quests/objectives').progress(cache.get('player').gameData, engine.questsByID.BUILDER_RUNTIME)[0].done).toBe(true);
         expect(player.handleCompletedQuests).not.toHaveBeenCalled();
-        expect(engine.handleMapmakerNPCClick(cache, 'player', Types.Entities.GUARD)).toEqual({text: 'A safe road.'});
+        expect(engine.handleMapmakerNPCClick(cache, 'player', Types.Entities.GUARD)).toEqual({text: 'A safe road.', questCompleted: true});
         expect(engine.hasCompletedQuest('BUILDER_RUNTIME', data)).toBe(true);
         expect(data.gameData.items[Types.Entities.GOLD]).toBe(2);
         expect(engine.handleMapmakerNPCClick(cache, 'player', Types.Entities.GUARD)).toBe('');
@@ -82,7 +82,7 @@ test('a built-in override retains lifetime progress and original handout/return 
         const broker = new PlayerEventBroker(player); broker.setPlayer(player);
         expect(engine.handleMapmakerNPCClick(cache, 'legacy-player', Types.Entities.KING)).toBe('');
         expect(engine.handleNPCClick(cache, 'legacy-player', Types.Entities.KING)).toMatchObject({quest: effective, text: before.startText});
-        expect(engine.handleNPCClick(cache, 'legacy-player', Types.Entities.KING)).toEqual({text: before.endText});
+        expect(engine.handleNPCClick(cache, 'legacy-player', Types.Entities.KING)).toEqual({text: before.endText, questCompleted: true});
         expect(engine.hasCompletedQuest(source.id, data)).toBe(true); expect(data.gameData.items[Types.Entities.GOLD]).toBe(2);
         expect(engine.questsByID.LANTERN_BASKET).toMatchObject({name: 'A local picnic', target: 'FLOW', dialogueOnly: true});
         expect(engine.handleMapmakerNPCClick(cache, 'legacy-player', Types.Entities.VILLAGER)).toBe('');
