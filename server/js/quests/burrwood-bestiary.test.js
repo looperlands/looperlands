@@ -1,3 +1,5 @@
+global.Types = {};
+
 const {id, publicSubjects, questFor, villagePortraits, irisDialogue, activeBook} = require('./burrwood-bestiary');
 const {nearby} = require('./photographs');
 const {consume, progress} = require('./objectives');
@@ -6,9 +8,13 @@ const map = require('../../maps/world_server_burrwood.json');
 const wildlife = require('../../../tools/quests/burrwood.json').quests.find(q => q.id === 'BURR_PHOTOS');
 const spawn = (type, x, y) => ({type, x, y, width: 1, height: 1, nb: 1});
 
-test('each shipped hostile species has a reachable public habitat, including the Last Kiln boss', () => {
+test('the field guide covers all public species and excludes the two Woodland Folk bosses', () => {
     const targets = publicSubjects(map).map(step => step.target);
-    expect(targets.sort()).toEqual([...new Set(map.roamingAreas.map(row => 'mob:' + row.type))].sort());
+    const species = new Set(map.roamingAreas.map(row => 'mob:' + row.type));
+    for (const boss of ['mob:burrwood_velvetmatriarch', 'mob:burrwood_unsent']) {
+        expect(species.delete(boss)).toBe(true);
+    }
+    expect(targets.sort()).toEqual([...species].sort());
     expect(targets).toContain('mob:burrwood_kilnking');
 });
 
@@ -16,9 +22,9 @@ test('wallet gates exclude unique private enemies; public quest doors and replac
     const fixture = {width: 5, height: 3, collisions: [2, 7, 12], doors: [
         {x: 1, y: 1, tx: 3, ty: 1, tcollection: 'holders'}
     ], scenes: [{x: 0, y: 0, w: 5, h: 3, name: 'Caves'}], roamingAreas: [
-        spawn('burrwood_bellback',0,1), spawn('burrwood_quartzback',3,1), spawn('burrwood_petal',0,0)
+        spawn('burrwood_fiddlefrond',0,1), spawn('burrwood_quartzback',3,1), spawn('burrwood_petal',0,0)
     ]};
-    expect(publicSubjects(fixture,[0,1]).map(o=>o.id)).toEqual(['burrwood_bellback']);
+    expect(publicSubjects(fixture,[0,1]).map(o=>o.id)).toEqual(['burrwood_fiddlefrond']);
     fixture.doors[0] = {x: 1, y: 1, tx: 3, ty: 1, tquest: 'BURR_STAMP'};
     fixture.roamingAreas[0].type = 'burrwood_rustmite';
     expect(publicSubjects(fixture,[0,1]).map(o=>o.id)).toEqual(['burrwood_quartzback','burrwood_rustmite']);
@@ -29,7 +35,8 @@ test('all books are offered initially; an existing wildlife book occupies the on
     expect(tree.nodes.hello.options.map(o=>o.goto)).toEqual(['BURR_PHOTOS',id,'BURR_PORTRAITS']);
     expect(tree.nodes[id].options[0].conditions).toContainEqual({if_not:'iris_book_active'});
     expect(wildlife.objectives).toHaveLength(11);
-    expect(residents.objectives).toHaveLength(34);
+    expect(residents.objectives).toHaveLength(44);
+    expect(residents.objectives.map(o => o.photoName)).toEqual(expect.arrayContaining(['Fernwick', 'Peat', 'Clove']));
     expect(residents.objectives.some(o => o.photoName === 'Petal')).toBe(false);
     expect(activeBook({quests:{IN_PROGRESS:[{questKey:'BURR_PHOTOS'}]}})).toBe(true);
     expect(activeBook({quests:{FINISHED:[{questKey:'BURR_PHOTOS'}]}})).toBe(false);

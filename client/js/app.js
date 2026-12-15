@@ -648,8 +648,8 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             });
             if (this.dialogueText.isTyping) playerChoicePopup.attr('tabindex', '-1').focus();
             else playerChoicePopup.find('.choice.selected').focus();
-            playerChoicePopup.find('#close-dialogue-popup').off('click.dialogue').on('click.dialogue', function(e) {
-                self.closeChoicesPopup();
+            playerChoicePopup.find('#close-dialogue-popup').off('click.dialogue').on('click.dialogue', e => {
+                this.closeChoicesPopup();
                 e.preventDefault();
                 e.stopImmediatePropagation();
             });

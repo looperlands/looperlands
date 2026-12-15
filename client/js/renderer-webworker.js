@@ -91,6 +91,13 @@ function transformObstacles(obstacles) {
     return transformedObstacles;
 }
 
+// A full cycle takes 4.8 seconds. Seed by map position so nearby lights breathe
+// independently and the same emitter keeps its phase at every preview zoom.
+function pulseBrightness(source, time) {
+    const phase = (source.x * 1.7 + source.y * 2.3) / tilesize;
+    return .66 + .34 * Math.sin(time * Math.PI / 2400 + phase);
+}
+
 function fireAnimation(lightSource, time) {
     // A flame changes over real time. Several rates give each emitter its own
     // irregular rhythm, independent of frame rate and the day/night slider.
@@ -1804,7 +1811,11 @@ function drawEmissiveGlow(ctx, sources, cameraX, cameraY, options = {}) {
     const time = options.time ?? performance.now();
     const animated = options.dynamicLights !== false && options.reducedMotion !== true;
     const emitters = visible.map(source => {
-        if (!animated || source.animation !== 'fire') return source;
+        if (!animated) return source;
+        if (source.animation === 'pulse') {
+            return {...source, glowIntensity: source.glowIntensity * pulseBrightness(source, time)};
+        }
+        if (source.animation !== 'fire') return source;
         const flame = {...source};
         fireAnimation(flame, time);
         // Emission is independent of ordinary intensity: an existing tile light
@@ -1913,6 +1924,9 @@ function updateAnimatedLightSource(lightSource, time) {
         lightSource.animation(lightSource, time);
     } else {
         switch (lightSource.animation) {
+            case 'pulse':
+                lightSource.intensity = (lightSource.intensity ?? 1) * pulseBrightness(lightSource, time);
+                break;
             case 'fire':
                 fireAnimation(lightSource, time);
                 break;

@@ -5,6 +5,10 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
         // Map art uses 16px tiles; fade idle enemy labels between four and eight tiles.
         const MOB_NAME_FADE_START = 64;
         const MOB_NAME_FADE_END = 128;
+        const CONTRAST_HP_COLORS = {
+            green: '#a3ffdb', forestgreen: '#98efab', greenyellow: '#ccff77', yellow: '#ffef86',
+            orange: '#ffbe6b', orangered: '#ff956e', red: '#ff787c', black: '#ffc0cb'
+        };
 
         var Renderer = Class.extend({
             init: function(game, canvas, background, foreground) {
@@ -892,6 +896,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     if (distanceOpacity === 0) return textData;
                     let color = (entity.id === this.game.playerId) ? "#fcda5c" : this.getHpIndicatorColor(entity);
                     let opacity = (entity.id === this.game.playerId || entity.attackingMode || entity.followingMode || entity.inCombat) ? 1.0 : 0.5;
+                    const contrast = entity instanceof Mob && entity.highContrastName;
                     let entityData = entity.name;
                     
                     let renderThisText = (entity.id === this.game.playerId) ? this.game.app.settings.getRenderMyText() : this.game.app.settings.getRenderText();
@@ -909,8 +914,9 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         "y": (entity.y + oy) * this.scale,
                         "pixelAligned": true,
                         "centered": true,
-                        "color": color,
-                        "globalAlpha": opacity * distanceOpacity
+                        "color": contrast ? CONTRAST_HP_COLORS[color] || '#fff5d5' : color,
+                        "globalAlpha": (contrast ? 1 : opacity) * distanceOpacity,
+                        ...(contrast ? {strokeColor: '#110e23', fontSize: [0, 10, 16, 23][this.scale]} : {})
                     });
     
                     if (entity.title !== undefined && (!(entity instanceof Player) || entity.title !== entity.name)) {

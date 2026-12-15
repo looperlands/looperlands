@@ -17,6 +17,10 @@ define(['penguincrossing'], function (PenguinCrossing) {
                         game.penguinCrossing = new PenguinCrossing(game, renderer);
                     }
                     game.penguinCrossing.place(extension);
+                } else if (extension.alignStart && Number.isFinite(extension.data?.startedAt) && Number.isFinite(config.serverTime)) {
+                    // Carry the elapsed time across scenes without trusting the player's wall clock.
+                    const elapsed = Math.max(0, config.serverTime - extension.data.startedAt);
+                    renderer.setExtensionData(extension.id, {...extension.data, startedAt: Date.now() - elapsed});
                 } else renderer.setExtensionData(extension.id, extension.data);
                 active.add(extension.id);
             }

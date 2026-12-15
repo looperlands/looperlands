@@ -3,6 +3,7 @@
 const grassTileIds = [0, 3, 7, 10, 112, 115];
 
 function register(target) {
+    target.register('burrwood', {id: 'burrwood-post', createScene: require('./burrwood-post')});
     const {questFor, villagePortraits, irisDialogue} = require('../js/quests/burrwood-bestiary');
     const map = require('../maps/world_server_burrwood.json');
     const wildlife = require('../../tools/quests/burrwood.json').quests.find(quest => quest.id === 'BURR_PHOTOS');
@@ -24,6 +25,9 @@ function register(target) {
             };
         }
     });
+    target.register('burrwood', require('./burrwood-sluice'));
+    const BurrwoodHouse = require('./burrwood-house');
+    target.register('burrwood', {id: 'collection-doors', createScene: world => new BurrwoodHouse(world)});
 }
 
 module.exports = {register};

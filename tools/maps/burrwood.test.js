@@ -54,7 +54,8 @@ test('placed oaks keep a matching canopy and rooted native-size layers inside th
         ['burrwood-boughs-0.png', 'burrwood-boughs-1.png'],
         ['burrwood-boughs-3.png', 'burrwood-boughs-2.png']
     ]);
-    const groves = atmosphere.filter(entry => entry.parallax?.placements?.length);
+    const groves = atmosphere.filter(entry => entry.parallax?.placements?.length &&
+        client.scenes.find(s => String(s.id) === entry.sceneId)?.weatherExposure === 'outdoor');
     expect(groves.length).toBeGreaterThan(0);
     for (const {sceneId, parallax} of groves) {
         const scene = client.scenes.find(s => String(s.id) === sceneId);
@@ -159,6 +160,22 @@ test('every writing desk has its own note within reach directly in front of the 
     expect(new Set(notes).size).toBe(notes.length);
 });
 
+test('interior furniture leaves every open floor tile reachable from the village', () => {
+    const reachable = explore([...chapters, 'BURR_FLIGHT']);
+    const rooms = server.scenes.filter(scene => scene.y >= 420 && scene.y < 500);
+    expect(rooms).toHaveLength(6);
+    const isolated = [];
+    for (const room of rooms) {
+        for (let y = room.y; y < room.y + room.h; y++) {
+            for (let x = room.x; x < room.x + room.w; x++) {
+                const cell = tile(x, y);
+                if (!walls.has(cell) && !reachable.has(cell)) isolated.push({room: room.name, x, y});
+            }
+        }
+    }
+    expect(isolated).toEqual([]);
+});
+
 test('the passage between the roost and its striped balloon stays open', () => {
     for (const [x, y] of [[96,594],[96,595],[96,596],[96,597],[96,598],[96,599],[95,599],[94,599],[93,599]]) {
         expect([walls.has(tile(x, y)), client.collisions.includes(tile(x, y))]).toEqual([false, false]);
@@ -254,6 +271,54 @@ test('Burrwood lights match the campfire placement and existing crystal crowns',
     }
     expect(client.lightTiles[2038].glow.glowColor).toEqual({r: 225, g: 150, b: 251});
     expect(client.lightTiles[2041].glow.glowColor).toEqual({r: 104, g: 239, b: 205});
+});
+
+test('each indoor flame is decorative, visible and lit at its wick or firebox', () => {
+    const {validate} = require('../../shared/js/placedfxconfig');
+    const fires = placedFx.filter(row => ['dry-sock-hearth', 'rye-bread-oven', 'long-table-fire'].includes(row.id));
+    expect(fires).toHaveLength(3);
+    require('../../server/js/localfxassets').validateSprites(path.resolve(__dirname, '../..'), fires);
+    for (const fire of fires) {
+        expect(fire.sprite).toMatchObject({renderAbove: true, frames: 30, fps: 15});
+        expect(fire.sprite.image).toBe(fires[0].sprite.image);
+    }
+    const flames = fires.concat(placedFx.filter(row => row.effect === 'fire/candle' && ((row.y >= 420 && row.y < 500) || row.y >= 732)));
+    validate(flames, client);
+    const anchors = flames.map(row => ({
+        effect: row.sprite ? row.id : row.effect,
+        x: (row.x + row.width / 2) * client.tilesize,
+        y: (row.y + row.height / 2) * client.tilesize,
+    }));
+    // Native-pixel offsets from the top left of each furniture stamp.
+    const expected = [];
+    for (const [name, candles, fire] of [
+        ['Sock Hearth', [[16, 24], [64, 24]], ['dry-sock-hearth', 40, 72]],
+        ['Rye Oven', [], ['rye-bread-oven', 32, 64]],
+        ['Millwright', [[40, 56]]],
+        ['Books', [[16, 16]]],
+    ]) {
+        const first = stamp(name)[0][0];
+        client.data.forEach((stack, index) => {
+            if (![].concat(stack).includes(first)) return;
+            const x = index % client.width * client.tilesize;
+            const y = Math.floor(index / client.width) * client.tilesize;
+            for (const [dx, dy] of candles) expected.push({effect: 'fire/candle', x: x + dx, y: y + dy});
+            if (fire) expected.push({effect: y >= 732 * client.tilesize ? 'long-table-fire' : fire[0], x: x + fire[1], y: y + fire[2]});
+        });
+    }
+    expect(expected).toHaveLength(13);
+    expect(anchors).toHaveLength(expected.length);
+    expect(anchors).toEqual(expect.arrayContaining(expected));
+    expect(flames.every(row => row.hazard === null)).toBe(true);
+    for (const {x, y} of anchors) {
+        const lightY = y - 12;
+        const lights = client.lights.filter(light => light.x === x && light.y === lightY && light.animation === 'fire');
+        expect(lights).toHaveLength(1);
+        expect(lights[0].intensity).toBeGreaterThan(0);
+        expect(lights[0].glowIntensity).toBeGreaterThan(0);
+        const stack = client.data[tile(Math.floor(x / client.tilesize), Math.floor(lightY / client.tilesize))];
+        expect([].concat(stack).filter(id => client.high.includes(id))).toEqual([]);
+    }
 });
 
 test('Burrwood scenes, locations and story cues use dedicated audio', () => {
@@ -513,6 +578,8 @@ test('each chapter opens on foot, including shortcuts, without bypassing the nex
         burrwood_tansy: 0, burrwood_purl: 0, burrwood_fenn: 0, burrwood_bobbin: 0, burrwood_iris: 0,
         burrwood_moss: 0, burrwood_rill: 0, burrwood_flit: 1, burrwood_spool: 1,
         burrwood_wick: 2, burrwood_morel: 2, burrwood_del: 3, burrwood_bram: 4, burrwood_kip: 0, burrwood_oona: 0,
+        burrwood_fernwick: 0, burrwood_nib: 0, burrwood_sloe: 0, burrwood_hazel: 0, burrwood_wisp: 0,
+        burrwood_clove: 0, burrwood_dewdrop: 0, burrwood_vellum: 0, burrwood_mothkin: 0, burrwood_peat: 0,
         burrwood_petal: 0, burrwood_thistle: 0, burrwood_conker: 0, burrwood_tumble: 0, burrwood_dapple: 0, burrwood_bramble: 0
     });
     expect(stage(tile(86, 134))).toBe(0);
@@ -711,7 +778,7 @@ test('Burrwood preserves the patrol populations, levels and combat IDs', () => {
     const Types = require('../../shared/js/gametypes');
     for (const [id, kind, levels] of [
         ['burrwood_fiddlefrond', 1800000053, [[4, 1], [6, 2], [7, 2], [10, 2], [15, 2], [19, 2], [26, 3]]],
-        ['burrwood_prismray', 1800000083, [[32, 3], [34, 3], [37, 3], [39, 2]]],
+        ['burrwood_prismray', 1800000083, [[22, 3], [26, 2], [32, 3], [34, 3], [37, 3], [39, 2]]],
         ['burrwood_bogbloom', 1800000045, [[8, 1]]]
     ]) {
         expect(Types.getKindFromString(id)).toBe(kind);
@@ -740,7 +807,8 @@ test('the deeper cavern species have distinct, complete animation sheets and sta
 });
 
 test('the optional lift and all four caverns work without story unlocks or raid clears', () => {
-    const lifts = server.doors.filter(d => d.y >= 620 || d.ty >= 620);
+    const cavern = y => y >= 620 && y < 732;
+    const lifts = server.doors.filter(d => cavern(d.y) || cavern(d.ty));
     expect(lifts).toHaveLength(2);
     for (const lift of lifts) {
         expect(lift.ttravel_prompt).toBeTruthy();
@@ -752,10 +820,10 @@ test('the optional lift and all four caverns work without story unlocks or raid 
         expect([].concat(client.data[base]).some(gid => client.high.includes(gid))).toBe(false);
     }
     const open = explore([]);
-    const raids = server.chestAreas.filter(area => area.y >= 620);
+    const raids = server.chestAreas.filter(area => cavern(area.y));
     expect(raids).toHaveLength(4);
-    const deep = server.roamingAreas.filter(c => c.y >= 620);
-    expect(deep).toEqual(server.roamingAreas.filter(c => c.fixedLevel >= 12));
+    const deep = server.roamingAreas.filter(c => cavern(c.y));
+    expect(deep).toEqual(server.roamingAreas.filter(c => c.fixedLevel >= 12 && c.y < 732));
     const guarded = deep.filter(c => raids.some(r => c.x >= r.x && c.x < r.x + r.w && c.y >= r.y && c.y < r.y + r.h));
     const solo = explore([], avoidPatrols(guarded, 3));
     for (const d of lifts) expect(solo.has(tile(d.x, d.y))).toBe(true);
@@ -854,9 +922,9 @@ test('forest and tunnel routes have separate training packs and whole, repeatabl
     for (const chest of server.staticChests) expect(new Set(chest.i).size).toBeGreaterThan(1);
 });
 
-test('the north trail, spare cellar door and Seven Falls express no longer interrupt walks', () => {
+test('the north trail and Seven Falls express no longer interrupt walks', () => {
     const onFoot = explore(chapters);
-    for (const [x, y] of [[37, 40], [26, 184], [74, 115], [85, 448], [152, 539]]) {
+    for (const [x, y] of [[37, 40], [26, 184], [85, 448], [152, 539]]) {
         expect(doors.has(tile(x, y))).toBe(false);
         const approach = y === 448 ? y - 1 : y + 1;
         expect(onFoot.has(tile(x, approach))).toBe(true);
@@ -955,4 +1023,178 @@ test('the mill reflection crosses the ripples and bank trims without painting th
     for (const [x, y] of [[18, 117], [21, 119], [24, 121], [26, 122]]) {
         expect(wet(x, y)).toBe(false);
     }
+});
+
+test('the clubhouse has connected rooms, two collection checks and unrestricted exits', () => {
+    const clubhouse = d => (d.y >= 732 || d.ty >= 732) && d.y < 792 && d.ty < 792;
+    const crossings = server.doors.filter(clubhouse);
+    expect(crossings).toHaveLength(4);
+    expect(client.doors.filter(clubhouse)).toEqual(crossings);
+    const reachable = explore([]);
+    for (const [x, y, tx, ty, id, gated] of [
+        [74, 115, 43, 767, 45, true], [43, 768, 74, 116, 46, false],
+        [67, 771, 100, 770, 47, true], [100, 768, 67, 770, 48, false],
+    ]) {
+        const door = doors.get(tile(x, y));
+        expect(door).toMatchObject({tx, ty});
+        expect(door.tcollection).toBe(gated ? 'Woodland Folk' : undefined);
+        expect(door.ttravel_prompt).toBeFalsy();
+        expect(reachable.has(tile(x, y))).toBe(true);
+        expect(doors.has(tile(tx, ty))).toBe(false);
+        const cp = server.checkpoints.find(p => p.id === id);
+        expect(tx >= cp.x && tx < cp.x + cp.w && ty >= cp.y && ty < cp.y + cp.h).toBe(true);
+        for (let j = 0; j < cp.h; j++) for (let i = 0; i < cp.w; i++) {
+            expect(reachable.has(tile(cp.x + i, cp.y + j))).toBe(true);
+        }
+    }
+    const arena = server.chestAreas.find(area => area.y >= 732);
+    expect(reachable.has(tile(arena.tx, arena.ty))).toBe(true);
+    const enemies = server.roamingAreas.filter(area => area.y >= 732);
+    expect(enemies.every(area => reachable.has(tile(area.x, area.y)))).toBe(true);
+    expect(enemies.find(area => area.type === 'burrwood_velvetmatriarch')).toMatchObject({nb: 1, fixedLevel: 14});
+    for (const [x, y] of [[19, 758], [42, 756], [47, 761], [68, 755], [32, 768]]) {
+        expect(reachable.has(tile(x, y))).toBe(true);
+    }
+});
+
+test('the supper room frames the view with slower forest layers and nearer moving branches', () => {
+    const house = client.scenes.find(s => s.name === 'The Long Table');
+    const {parallax} = atmosphere.find(a => a.sceneId === String(house.id));
+    expect(parallax.placements.length).toBeGreaterThan(0);
+    // Each pane must be clear all the way through to the scene background.
+    for (const x of [33, 52, 61]) {
+        const pane = [].concat(client.data[tile(x, x === 61 ? 747 : 750)]).filter(gid => gid !== 120);
+        expect(pane).toHaveLength(1);
+    }
+    for (const [plane, near] of [['background', false], ['foreground', true]]) {
+        const layers = parallax.layers.filter(layer => layer.plane === plane);
+        expect(new Set(layers.map(l => l.factorX)).size).toBeGreaterThanOrEqual(2);
+        for (const layer of layers) {
+            expect(near ? layer.factorX > 1 : layer.factorX < 1).toBe(true);
+            const png = fs.readFileSync(path.join(__dirname, '../../client', layer.image));
+            expect([layer.width, layer.height]).toEqual([png.readUInt32BE(16), png.readUInt32BE(20)]);
+        }
+    }
+});
+
+test.each(['Fern', 'Marigold', 'Heather', 'RootLight', 'Orb'])('%s covers a player behind its solid base', name => {
+    const rows = stamp('Long Table ' + name);
+    expect(rows).toHaveLength(4);
+    expect(rows.slice(0, -1).flat().every(gid => client.high.includes(gid))).toBe(true);
+    const base = rows.at(-1);
+    expect(base.some(gid => client.high.includes(gid))).toBe(false);
+    const anchors = client.data.flatMap((stack, i) => [].concat(stack).includes(base[0]) ? [i] : []);
+    expect(anchors.length).toBeGreaterThan(0);
+    for (const cell of anchors) {
+        expect(base.every((gid, dx) => walls.has(cell + dx) && [].concat(client.data[cell + dx]).includes(gid))).toBe(true);
+    }
+});
+
+test.each([['Clubhouse', 74], ['OakHall', 86]])('%s leaves a lit, visible doorway under its roof', (name, x) => {
+    const rows = stamp('Long Table ' + name);
+    const left = x - Math.floor(rows[0].length / 2);
+    const sheet = fs.readFileSync(path.join(__dirname, '../../client/img/1/tilesheet_burrwood.png'));
+    expect(Math.max(...rows.flat())).toBeLessThanOrEqual(client.tilesetColumns * sheet.readUInt32BE(20) / client.tilesize);
+    rows.forEach((row, dy) => {
+        const y = 116 - rows.length + dy;
+        expect(row.every((gid, dx) => [].concat(client.data[tile(left + dx, y)]).includes(gid))).toBe(true);
+        expect(row.every(gid => client.high.includes(gid) === (y < 114))).toBe(true);
+    });
+    for (const y of [114, 115]) {
+        expect([].concat(client.data[tile(x, y)]).some(gid => client.high.includes(gid))).toBe(false);
+    }
+    const panes = rows.flat().filter(gid => client.lightTiles[gid]?.glow?.glowTexture === 'burrwood-window');
+    expect(panes.length).toBeGreaterThanOrEqual(2);
+    expect(client.lights.some(light => light.x === (x + .5) * client.tilesize &&
+        light.y === 115.5 * client.tilesize && light.intensity > 0)).toBe(true);
+});
+
+const inBounds = (area, x, y) => x >= area.x && x < area.x + area.w && y >= area.y && y < area.y + area.h;
+const lowerFloors = server.scenes.filter(s => s.y >= 792).sort((a, b) => a.y - b.y || a.x - b.x);
+
+test('the four lower floors have walkable stairs in both directions and separate parallax depth', () => {
+    const stairs = server.doors.filter(d => d.y >= 792 || d.ty >= 792);
+    expect(stairs).toHaveLength(8);
+    expect(lowerFloors).toHaveLength(4);
+    const open = explore([]);
+    const checkStair = (from, to, checkpoint, gate) => {
+        const door = stairs.find(d => inBounds(from, d.x, d.y) && inBounds(to, d.tx, d.ty));
+        expect(door).toBeDefined();
+        expect(door.tcollection).toBe(gate);
+        expect(door.tmap || door.ttravel_prompt || door.tquest).toBeFalsy();
+        expect(open.has(tile(door.x, door.y))).toBe(true);
+        const landing = server.checkpoints.find(cp => cp.id === checkpoint);
+        expect(inBounds(landing, door.tx, door.ty)).toBe(true);
+    };
+    let previous = server.scenes.find(s => s.id === 600);
+    lowerFloors.forEach((floor, i) => {
+        checkStair(previous, floor, 49 + 2 * i, 'Woodland Folk');
+        checkStair(floor, previous, 50 + 2 * i, undefined);
+        expect(floor.weatherExposure).toBe('indoor');
+        const scene = atmosphere.find(a => a.sceneId === String(floor.id));
+        expect(scene.cycle).toBe(false);
+        expect(new Set(scene.parallax.layers.map(layer => layer.factorX)).size).toBeGreaterThan(1);
+        previous = floor;
+    });
+});
+
+test('the Unsent guards the final chest and warns before a strike with room to dodge', () => {
+    const Types = require('../../shared/js/gametypes');
+    const fx = require('../../shared/js/placedfxconfig');
+    const bosses = server.roamingAreas.filter(r => r.type === 'burrwood_unsent');
+    expect(bosses).toMatchObject([{nb: 1, fixedLevel: 34}]);
+    const [boss] = bosses;
+    const final = lowerFloors.at(-1);
+    expect(inBounds(final, boss.x, boss.y)).toBe(true);
+    const arena = server.chestAreas.find(a => inBounds(a, boss.x, boss.y));
+    const escorts = server.roamingAreas.filter(r => r !== boss && inBounds(arena, r.x, r.y));
+    expect(escorts.length).toBeGreaterThanOrEqual(2);
+    const kind = Types.getKindFromString(boss.type);
+    expect(kind).toBe(1800000087);
+    const field = placedFx.find(row => row.attackingMob === kind && row.hazard);
+    expect(field).toBeDefined();
+    fx.validate([field], client);
+    expect(fx.phase(field, 0).kind).toBe('warning');
+    expect(inBounds(arena, field.x + field.width / 2, field.y + field.height / 2)).toBe(true);
+    const {placement, areaWidth, areaHeight} = field.hazard;
+    expect(placement).toBe('random');
+    expect(areaWidth).toBeLessThan(field.width);
+    expect(areaHeight).toBeLessThan(field.height);
+    // Even the largest possible overlap must leave reachable floor inside the field.
+    const open = explore([]);
+    let walkable = 0;
+    for (let x = field.x; x < field.x + field.width; x++) {
+        for (let y = field.y; y < field.y + field.height; y++) {
+            if (inBounds(arena, x, y) && open.has(tile(x, y))) walkable++;
+        }
+    }
+    expect(walkable).toBeGreaterThan(areaWidth * areaHeight);
+});
+
+test('dungeon glows follow the artwork and replace the crystal tile defaults at their exact anchors', () => {
+    const fern = stamp('Long Table Glowfern')[0][0];
+    const stamps = new Map([
+        [876, ['jade-rim', 32, 32]], [880, ['lilac-rim', 32, 32]],
+        [2037, ['crystal-violet', 24, 13]], [2040, ['crystal-teal', 24, 13]], [fern, ['crystal-fern', 24, 32]]
+    ]);
+    const seen = new Set();
+    for (const scene of server.scenes.filter(s => s.id === 600 || s.y >= 792)) {
+        const {parallax} = atmosphere.find(a => a.sceneId === String(scene.id));
+        expect(parallax.cutoutColors.length).toBeGreaterThan(0);
+        for (let y = scene.y; y < scene.y + scene.h; y++) for (let x = scene.x; x < scene.x + scene.w; x++) {
+            for (const gid of [].concat(client.data[tile(x, y)])) {
+                if (!stamps.has(gid)) continue;
+                seen.add(gid);
+                const [texture, dx, dy] = stamps.get(gid);
+                const matches = client.lights.filter(l => l.x === x * 16 + dx && l.y === y * 16 + dy && l.glowIntensity > 0);
+                expect(matches).toHaveLength(1);
+                const [light] = matches;
+                expect(light.glowTexture).toBe('burrwood-' + texture);
+                if (texture.startsWith('crystal-')) expect(light.animation).toBe('pulse');
+                const png = fs.readFileSync(path.join(__dirname, '../../client/img/lighting', light.glowTexture + '.png'));
+                expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([light.glowRadius * 2, light.glowRadius * 2]);
+            }
+        }
+    }
+    expect(seen).toEqual(new Set(stamps.keys()));
 });

@@ -487,6 +487,7 @@ function grassRenderer() {
 }
 
 test('Burrwood grass bends on open outdoor ground and respects motion and ambience preferences', () => {
+    global.Types = {};
     const {WorldDefinitions} = require('../../server/js/worlddefinitions');
     const definitions = new WorldDefinitions();
     require('../../server/world-definitions/burrwood').register(definitions);

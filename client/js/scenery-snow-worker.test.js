@@ -4,7 +4,7 @@ const vm = require('vm');
 function landscape(mapId = 'main') {
     // Use the native sheet layout with just the pixels used in the test.
     const columns = mapId === 'burrwood' ? 64 : 20;
-    const tileset = {width: columns * 16, height: mapId === 'burrwood' ? 2256 : 2608};
+    const tileset = {width: columns * 16, height: mapId === 'burrwood' ? 2592 : 2608};
     const rgba = new Uint8ClampedArray(tileset.width * tileset.height * 4);
     const read = jest.fn(() => ({data: rgba}));
     const paint = jest.fn();
@@ -111,6 +111,18 @@ test('Burrwood keeps snow on roof turf and the top of a wheel, off the door and 
     expect(alpha(8, 7)).toBe(0);
     expect(alpha(24, 8)).toBe(0);
     expect(alpha(33, 8)).toBeGreaterThan(0);
+});
+
+test('snow caps the clubhouse and Oak Hall without blanketing the dormers', () => {
+    const {draw, slope, stamp} = landscape('burrwood');
+    stamp(0, 0, 5236); // clubhouse roof
+    stamp(1, 0, 9434); // Oak Hall crown
+    slope(0, 0, 32, 16);
+    const {alpha} = draw();
+    for (const x of [8, 24]) {
+        expect(alpha(x, 0)).toBeGreaterThan(0);
+        expect(alpha(x, 7)).toBe(0);
+    }
 });
 
 test('Burrwood distinguishes exposed rims from the glider face, hanging bat and moving water', () => {

@@ -705,6 +705,29 @@ test('fire pulses smoothly around authored settings, stays local to each source 
     expect(base).toEqual({x:100,y:200,radius:4,intensity:0.8,animation:'fire'});
 });
 
+test('pulsing light and glow brighten together without moving the source or its shadows', () => {
+    const worker = setup(), output = new worker.Canvas(160, 100);
+    const source = Object.freeze({x: 40, y: 48, radius: 5, intensity: .8, glowIntensity: .6, animation: 'pulse'});
+    const values = [];
+    let opacity;
+    output.ctx.drawImage.mockImplementation(() => {opacity = output.ctx.globalAlpha;});
+    for (let time = 0; time <= 4800; time += 200) {
+        const light = worker.updateAnimatedLightSource(source, time);
+        expect(light).toMatchObject({x: 40, y: 48, radius: 5});
+        output.ctx.globalAlpha = 1;
+        worker.sandbox.drawEmissiveGlow(output.ctx, [source], 0, 0, {time});
+        expect(opacity / source.glowIntensity).toBeCloseTo(light.intensity / source.intensity);
+        values.push(light.intensity);
+    }
+    expect(values.at(-1)).toBeCloseTo(values[0]);
+    expect(Math.max(...values) - Math.min(...values)).toBeGreaterThan(.4);
+    expect(Math.min(...values)).toBeGreaterThan(0);
+    expect(Math.max(...values)).toBeLessThanOrEqual(source.intensity);
+    expect(worker.updateAnimatedLightSource({...source, x: 56}, 0).intensity).not.toBeCloseTo(values[0]);
+    worker.options(true, true, false);
+    expect(worker.updateAnimatedLightSource(source, 0)).toBe(source);
+});
+
 test('daylight sets a white floor for colored point lights and fire keeps a white-hot center at night', () => {
     const worker = setup(), target = worker.canvases.lighting.ctx;
     worker.setPlayer({x: 99999, y: 99999});
@@ -1397,10 +1420,10 @@ test('emission clips to the selected scene and scales authored pixels in the map
     expect(output.ctx.drawImage.mock.lastCall.slice(1)).toEqual([0, 0, 32, 32, 6, 8, 8, 8]);
 });
 
-test('glow-only fire animates opacity independently and motion preferences freeze it without disabling emission', () => {
+test.each(['fire', 'pulse'])('glow-only %s respects motion preferences without disabling emission', animation => {
     const worker = setup(), output = new worker.Canvas(160, 100), alpha = [];
     output.ctx.drawImage.mockImplementation(() => alpha.push(output.ctx.globalAlpha));
-    const source = {x: 40, y: 40, intensity: 0, shadow: 0, glowIntensity: .3, animation: 'fire'};
+    const source = {x: 40, y: 40, intensity: 0, shadow: 0, glowIntensity: .3, animation};
     for (const time of [0, 500]) {
         output.ctx.globalAlpha = 1;
         worker.sandbox.drawEmissiveGlow(output.ctx, [source], 0, 0, {time});

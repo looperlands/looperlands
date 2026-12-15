@@ -3375,6 +3375,409 @@
     }
   },
   {
+    "id": "burrwood_velvetmatriarch",
+    "kind": 1800000086,
+    "type": "mob",
+    "name": "Velvet Matriarch",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_velvetmatriarch",
+      "width": 80,
+      "height": 80,
+      "animations": {
+        "death": {
+          "length": 4,
+          "row": 0
+        },
+        "atk_right": {
+          "length": 4,
+          "row": 1
+        },
+        "walk_right": {
+          "length": 4,
+          "row": 2
+        },
+        "idle_right": {
+          "length": 4,
+          "row": 3
+        },
+        "atk_up": {
+          "length": 4,
+          "row": 4
+        },
+        "walk_up": {
+          "length": 4,
+          "row": 5
+        },
+        "idle_up": {
+          "length": 4,
+          "row": 6
+        },
+        "atk_down": {
+          "length": 4,
+          "row": 7
+        },
+        "walk_down": {
+          "length": 4,
+          "row": 8
+        },
+        "idle_down": {
+          "length": 4,
+          "row": 9
+        }
+      },
+      "offset_x": -32,
+      "offset_y": -40
+    },
+    "gameplay": {
+      "level": 14,
+      "respawnDelay": 60000,
+      "hpMod": 3.1,
+      "armorMod": 1.04,
+      "weaponMod": 0.94,
+      "drops": {}
+    },
+    "client": {
+      "moveSpeed": 335,
+      "idleSpeed": 175,
+      "atkSpeed": 100,
+      "aggroRange": 4,
+      "isAggressive": true
+    }
+  },
+  {
+    "id": "burrwood_unsent",
+    "kind": 1800000087,
+    "type": "mob",
+    "name": "The Unsent",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_unsent",
+      "width": 96,
+      "height": 96,
+      "animations": {
+        "death": {
+          "length": 4,
+          "row": 0
+        },
+        "atk_right": {
+          "length": 4,
+          "row": 1
+        },
+        "walk_right": {
+          "length": 4,
+          "row": 2
+        },
+        "idle_right": {
+          "length": 4,
+          "row": 3
+        },
+        "atk_up": {
+          "length": 4,
+          "row": 4
+        },
+        "walk_up": {
+          "length": 4,
+          "row": 5
+        },
+        "idle_up": {
+          "length": 4,
+          "row": 6
+        },
+        "atk_down": {
+          "length": 4,
+          "row": 7
+        },
+        "walk_down": {
+          "length": 4,
+          "row": 8
+        },
+        "idle_down": {
+          "length": 4,
+          "row": 9
+        }
+      },
+      "offset_x": -40,
+      "offset_y": -64
+    },
+    "gameplay": {
+      "level": 34,
+      "respawnDelay": 60000,
+      "hpMod": 3.2,
+      "armorMod": 1.04,
+      "weaponMod": 0.85,
+      "drops": {}
+    },
+    "client": {
+      "moveSpeed": 360,
+      "idleSpeed": 175,
+      "atkSpeed": 100,
+      "aggroRange": 4,
+      "isAggressive": true,
+      "highContrastName": true
+    }
+  },
+  {
+    "id": "burrwood_fernwick",
+    "kind": 1800000088,
+    "type": "npc",
+    "name": "Fernwick",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_fernwick",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "Before the road had lamps, folk left a jar of fireflies at every turn. One windy night they all went courting at the mill.",
+      "I followed the smell of Rye’s bread. That’s why my lantern oil has a pinch of cinnamon in it."
+    ]
+  },
+  {
+    "id": "burrwood_nib",
+    "kind": 1800000089,
+    "type": "npc",
+    "name": "Nib",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_nib",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "Burrwood’s first postmark was a thumbprint in blackberry juice. The mice used to lick the dates off.",
+      "Rainwater and gallnuts, mostly. I still make one little bottle of blackberry ink for my mum."
+    ]
+  },
+  {
+    "id": "burrwood_sloe",
+    "kind": 1800000090,
+    "type": "npc",
+    "name": "Sloe",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_sloe",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "Purl once lent me half a walnut to ferry a single stamp. We had to tow it back. The stamp got wet and stuck to the pier.",
+      "Twice. I took the whole pier board to the door and the tide brought it round again."
+    ]
+  },
+  {
+    "id": "burrwood_hazel",
+    "kind": 1800000091,
+    "type": "npc",
+    "name": "Hazel",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_hazel",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "We plant a tree for every new household. When two saplings grow together, the families have to share a ladder.",
+      "The crooked one. I planted it in my coat pocket and forgot about it until spring."
+    ]
+  },
+  {
+    "id": "burrwood_wisp",
+    "kind": 1800000092,
+    "type": "npc",
+    "name": "Wisp",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_wisp",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "There’s a constellation shaped like a bent spoon above the mill. Every winter it dips into the river and comes up one star heavier.",
+      "My sister. She had a spoon and I had a telescope. We swapped for a night. Best soup I ever saw."
+    ]
+  },
+  {
+    "id": "burrwood_clove",
+    "kind": 1800000093,
+    "type": "npc",
+    "name": "Clove",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_clove",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "The old cook measured pepper by the sneeze. One for soup, two for stew. Nobody ever found out what three was for.",
+      "I count the people at the table. Then I add one. Somebody always comes in from the rain."
+    ]
+  },
+  {
+    "id": "burrwood_dewdrop",
+    "kind": 1800000094,
+    "type": "npc",
+    "name": "Dewdrop",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_dewdrop",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "One summer a cloud caught on the weather vane. For a week it rained on just one cabbage. We needed a cart to bring it in.",
+      "I wrote “local showers”. The farmers framed it."
+    ]
+  },
+  {
+    "id": "burrwood_vellum",
+    "kind": 1800000095,
+    "type": "npc",
+    "name": "Vellum",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_vellum",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "The oldest book here has a page for every tree in the wood. Each spring a new leaf grows between the endpapers.",
+      "One. It went out the window in autumn. A squirrel sent it back with a very nice drawing of a nut."
+    ]
+  },
+  {
+    "id": "burrwood_mothkin",
+    "kind": 1800000096,
+    "type": "npc",
+    "name": "Mothkin",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_mothkin",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "The first balloon flew with a hundred pockets sewn together. They say you could hear the loose change all the way from the inn.",
+      "My first stitch is still up there. A tiny green cross, right where the pilot keeps a spare sock."
+    ]
+  },
+  {
+    "id": "burrwood_peat",
+    "kind": 1800000097,
+    "type": "npc",
+    "name": "Peat",
+    "builtin": false,
+    "sprite": {
+      "id": "burrwood_peat",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "Long before anyone dug steps, the bakers marked the way home with green caps. The trail moved a little farther west every night.",
+      "My gran. She needed a reading light and the mushrooms kept having children."
+    ]
+  },
+  {
     "id": "burrwood_iris_frame_wildlife",
     "kind": 1800000100,
     "type": "item",

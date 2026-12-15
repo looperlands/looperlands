@@ -1,5 +1,5 @@
 
-define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation'], function($, App, ClientUpdates, FieldMenu, MenuNavigation) {
+define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'objective-guide', 'burrwood-guide'], function($, App, ClientUpdates, FieldMenu, MenuNavigation, ObjectiveGuide, BurrwoodGuide) {
     var app, game;
 
     var initApp = function() {
@@ -367,6 +367,7 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation'], functi
                     app.fieldMenu = new FieldMenu(app);
                     app.menuNavigation = new MenuNavigation(app, game);
                     game.keyboardHandler = new KeyBoardHandler(game, app);
+                    game.objectiveGuide = new ObjectiveGuide(game, {burrwood: BurrwoodGuide}, document.getElementById('objective-guide'));
                     game.touchListener = new TouchListener(game);
                     game.gamepadListener = new GamePadListener(game);
                 }

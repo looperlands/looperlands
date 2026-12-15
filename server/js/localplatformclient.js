@@ -111,6 +111,8 @@ class LocalPlatformClient {
     async createOrUpdateGameServer() {}
     async takeGameServerOffline() {}
     async checkOwnership(nft, wallet, session) {return require('./localdooraccess').checkOwnership('nft', nft, wallet, session);}
+    async holdsLooper(collection, wallet) {return require('./localdooraccess').holdsLooper(collection, wallet);}
+
     async checkOwnershipOfCollection(collection, wallet, session) {return require('./localdooraccess').checkOwnership('collection', collection, wallet, session);}
 
     async getNFT(nftId) {

@@ -7340,6 +7340,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     this.updater.update();
                     if (this.movementSpeedLimitSync) this.flushMovementSpeedLimit();
                     this.scriptedSequence?.tick(this.currentTime);
+                    this.objectiveGuide?.update();
                     this.turtleSurfer?.render();
                     if (this.arcadeSession?.updateView) this.arcadeSession.updateView(this.currentTime);
                     else if (this.penguinCrossing?.active) this.penguinCrossing.updateView();
@@ -8735,6 +8736,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.client.onQuestComplete(function (questName, endText, xpReward, medal, reward) {
+                        self.objectiveGuide?.clear();
                         self.app.growth?.firstQuestCompleted();
                         console.log("Completed Quest!", questName, endText, xpReward, medal);
                         self.showQuestCompleteNotification(questName, endText, xpReward, medal, reward);
@@ -9060,8 +9062,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 const sprite = this.sprites[visualName] || this.loadSprite(visualName, appearance.tokenHash, 'looper', appearance.nftId);
                 if (sprite.hasShadow === undefined) sprite.hasShadow = Types.hasShadow(identity);
                 this.sprites[visualName] = sprite;
+                // Travel stops the old world, but the destination receives WELCOME before the transition ends.
                 const current = () => entity.avatarAppearanceRequest === request && this.sessionId === sessionId && this.map === map &&
-                    !this.isStopped && !this.mapTransition?.active && (entity === this.player || this.getEntityById(entity.id) === entity);
+                    !this.isStopped && (entity === this.player || this.getEntityById(entity.id) === entity);
                 const apply = loaded => {
                     if (!current()) {
                         if (entity.avatarAppearanceRequest === request) this.cancelAvatarAppearance(entity);
@@ -9119,8 +9122,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         request.revealTimer = setTimeout(reveal, anticipation);
                     } else reveal();
                 };
-                if (sprite.whenImageLoaded) sprite.whenImageLoaded().then(apply);
-                else apply(true);
+                // Use the cached player form before the first frame. Remote spawns register after this call.
+                if (!sprite.whenImageLoaded || (entity === this.player && sprite.imageLoaded)) apply(true);
+                else sprite.whenImageLoaded().then(apply);
             },
 
             clearPendingEntityAttack: function (id) {
@@ -9435,6 +9439,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 const isCurrent = () => self.player === player && self.map === map && self.sessionId === sessionId &&
                     !self.mapTransition?.active && self.getEntityById(npc.id) === npc;
                 if (!isCurrent()) return;
+                this.objectiveGuide?.clear();
                 npc.dialogueUntil = Date.now() + 20000;
                 let url = '/session/' + self.sessionId + '/npc/' + npc.kind + '?entityId=' + npc.id;
                 if (npc.thoughts.length > 0) {

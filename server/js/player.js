@@ -158,6 +158,10 @@ module.exports = Player = Character.extend({
         if (self.turtleRide && ![Types.Messages.WHO, Types.Messages.ZONE, Types.Messages.HURT,
             Types.Messages.CHAT, Types.Messages.CHAT_SEND, Types.Messages.CHAT_SYNC].includes(action)) return;
 
+        const doors = self.server.scenes?.get?.('collection-doors');
+        if (doors && [Types.Messages.MOVE, Types.Messages.LOOTMOVE, Types.Messages.SUMMON_FOLLOW].includes(action) &&
+            !doors.canWalk(self, message[1], message[2])) return;
+
         if (action === Types.Messages.HELLO) {
             if (self.entering || self.server.server.clientReloads?.rebooting) return;
             self.entering = true;
@@ -224,6 +228,11 @@ module.exports = Player = Character.extend({
                 self.updatePosition();
             }
 
+            if (doors) {
+                await doors.checkSpawn(self, playerCache, platformClient);
+                if (self.disconnected) return;
+            }
+
             if (resumeState) {
                 try {self.server.server.clientReloads.complete(self); delete playerCache.resumeState;}
                 catch (error) {connection.close('Client reload could not be completed. Please reconnect.'); return;}
@@ -285,6 +294,7 @@ module.exports = Player = Character.extend({
             if (msg && msg !== "") {
                 if (self.server.server?.socialChat) {
                     if (self.server.server.socialChat.send(self, 'world', '', message[1])) {
+                        self.server.npcBehavior?.hear?.(self, msg);
                         self.broadcastToZone(new Messages.Chat(self, msg), false);
                     }
                 } else {
@@ -300,6 +310,7 @@ module.exports = Player = Character.extend({
             const [type, channel, target, text, requestId] = message;
             const sent = self.server.server.socialChat.send(self, channel, target, text, requestId.slice(0, 80));
             if (sent && channel !== 'direct') {
+                if (channel === 'world') self.server.npcBehavior?.hear?.(self, text);
                 self.broadcastToZone(new Messages.Chat(self, Utils.sanitize(text.slice(0, Types.MAX_CHAT_LENGTH))), false);
             }
         }
@@ -634,6 +645,10 @@ module.exports = Player = Character.extend({
 
             const playerSession = self.server.server.cache.get(self.sessionId);
             const allowAllDoors = require('./localdooraccess').allowAll(playerSession);
+            if (doors && !allowAllDoors && !doors.canTeleport(self, x, y)) {
+                self.send(new Messages.Teleport(self).serialize());
+                return;
+            }
             let triggerActive = true;
             if (requiredTrigger !== undefined && !allowAllDoors) {
                 triggerActive = self.server.checkTriggerActive(requiredTrigger);
