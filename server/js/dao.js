@@ -450,6 +450,7 @@ const loadAvatarGameData = async function (avatarId, retry) {
     }, {});
 
     let choices = responseData.choices;
+    require('./quests/burrwood-bestiary').applyBookChoices({quests, choices});
 
     return {
       mobKills: mobKills,

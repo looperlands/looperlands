@@ -1,4 +1,5 @@
 const dao = require('../dao.js');
+const {books: irisBooks, isActive: isIrisBookActive, activeBook} = require('./burrwood-bestiary');
 const questState = require('./queststate');
 const Formulas = require('../formulas.js');
 
@@ -65,7 +66,15 @@ exports.newQuest = function (cache, sessionId, questID, options) {
     return msgText;
 }
 
+exports.readyToReport = function (questId, sessionData) {
+    const definition = questsByID[questId], data = sessionData?.gameData;
+    return Boolean(definition?.objectives && (!irisBooks.has(questId) || isIrisBookActive(data, questId)) && avatarHasQuest(questId, data?.quests) &&
+        !avatarHasCompletedQuest(questId, data.quests) && onMap(definition, sessionData) &&
+        availability.isAvailable(definition.availability) && objectives.ready(data, definition));
+};
+
 exports.completeQuest = function (cache, sessionId, questID, options = {}) {
+    if (irisBooks.has(questID) && !isIrisBookActive(cache.get(sessionId)?.gameData, questID)) return false;
     if (avatarHasCompletedQuest(questID, cache.get(sessionId).gameData.quests)) {
         return false;
     }
@@ -172,6 +181,8 @@ function handoutQuest(questID, sessionData, {now, effects = dao} = {}) {
     if (_.isEmpty(newQuest) || !onMap(newQuest, sessionData) || !availability.isAvailable(newQuest.availability, now)) {
         return "";
     }
+
+    if (irisBooks.has(questID) && activeBook(sessionData.gameData)) return '';
 
     if (newQuest.requiredQuest && !avatarHasCompletedQuest(newQuest.requiredQuest, sessionData.gameData.quests)) {
         return "";

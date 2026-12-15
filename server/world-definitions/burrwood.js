@@ -3,6 +3,11 @@
 const grassTileIds = [0, 3, 7, 10, 112, 115];
 
 function register(target) {
+    const {questFor, villagePortraits, irisDialogue} = require('../js/quests/burrwood-bestiary');
+    const map = require('../maps/world_server_burrwood.json');
+    const wildlife = require('../../tools/quests/burrwood.json').quests.find(quest => quest.id === 'BURR_PHOTOS');
+    const additionalBooks = [questFor(map), villagePortraits(map, wildlife)];
+    target.register('burrwood', {id: 'iris-photo-books', quests: additionalBooks, dialogues: [irisDialogue([wildlife, ...additionalBooks])]});
     target.register('burrwood', {id: 'pier-fishing', missingRodHint: 'Ask Bobbin in the straw hat at Stump Square pier for a free Willow Rod.'});
     target.register('burrwood', {id: 'burrwood-residents', npcBehavior: require('../npc-behaviors/burrwood.json'),
         dialogues: require('../js/dialogue/burrwood').dialogues});

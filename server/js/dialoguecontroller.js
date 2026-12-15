@@ -45,6 +45,30 @@ class DialogueController {
         }
     }
 
+    async commitBookTransition(mapId, npcId, cache, sessionId, npcKey) {
+        if (mapId !== 'burrwood' || Number(npcId) !== 1800000081) return true;
+        const session = cache.get(sessionId), dialogue = this.findDialogueTree(mapId, npcId, npcKey);
+        if (dialogue?.id !== 'burrwood_iris_books' || session?.currentNpcKey !== npcKey) return true;
+        const transition = dialogue.nodes[session.currentNode]?.bookTransition;
+        if (!transition || session.irisTransitionCommitted === session.currentNode) return true;
+        const changed = await require('./quests/burrwood-bestiary').setBookPaused(
+            cache, sessionId, transition.id, transition.pause, dao.registerChoice);
+        if (!changed) {
+            const latest = cache.get(sessionId);
+            if (latest) {
+                latest.currentNode = null;
+                latest.dialogueTransitions = [];
+                cache.set(sessionId, latest);
+            }
+            return false;
+        }
+        // Render the success line once. Afterwards normal node navigation resumes.
+        const latest = cache.get(sessionId);
+        latest.irisTransitionCommitted = latest.currentNode;
+        cache.set(sessionId, latest);
+        return true;
+    }
+
     processDialogueTree(mapId, npcId, cache, sessionId, npcKey) {
         try {
             const dialogue = this.findDialogueTree(mapId, npcId, npcKey);
@@ -58,6 +82,7 @@ class DialogueController {
             sessionData.currentDialogueAvailability = window;
             if (sessionData.currentNpcKey !== npcKey) { sessionData.currentNode = null; sessionData.currentNpcKey = npcKey; }
             let nodeKey = this.determineStartingNode(dialogue, sessionData, npcId);
+            if (nodeKey !== sessionData.irisTransitionCommitted) delete sessionData.irisTransitionCommitted;
             let node = dialogue.nodes[nodeKey];
             node = _.clone(node);
             // Authored replies keep their identity when greetings vary or conditions hide the other choices.
@@ -274,6 +299,18 @@ class DialogueController {
             case 'open_quest':
             case 'quest_open':
                 result = this.checkQuestIsOpen(condition.quest, sessionData);
+                break;
+            case 'iris_book_paused':
+                result = require('./quests/burrwood-bestiary').paused(sessionData.gameData, condition.quest);
+                break;
+            case 'iris_this_book_active':
+                result = require('./quests/burrwood-bestiary').isActive(sessionData.gameData, condition.quest);
+                break;
+            case 'iris_book_active':
+                result = require('./quests/burrwood-bestiary').activeBook(sessionData.gameData);
+                break;
+            case 'quest_ready':
+                result = quests.readyToReport(condition.quest, sessionData);
                 break;
             case 'completed_quest':
             case 'quest_completed':

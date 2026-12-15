@@ -317,7 +317,11 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff', 'photostore', 'pho
                 // Each point has two coordinates. Require a quarter of the silhouette.
                 return inside > 0 && inside >= points.length / 2 * .25;
             });
-            this.game.client.sendWorldPhoto(this.shot, framed.slice(0, 64).map(subject => subject.id));
+            const ownId = this.game.player && String(this.game.player.id);
+            // Do not lose the photographer when a crowded frame is capped.
+            const ids = framed.filter(subject => subject.id !== ownId).map(subject => subject.id);
+            if (framed.some(subject => subject.id === ownId)) ids.unshift(ownId);
+            this.game.client.sendWorldPhoto(this.shot, ids.slice(0, 64));
         }
 
         showPhotoResult(shot, result) {

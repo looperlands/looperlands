@@ -42,8 +42,11 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
             const image = node('img');
             image.alt = '';
             image.addEventListener('error', () => {image.hidden = true;}, {once: true});
-            image.src = 'img/quest-photos/' + encodeURIComponent(quest.id) + '/' + encodeURIComponent(step.id) + '.png';
-            card.append(image, node('strong', '', step.photoName), node('span', '', step.done ? '✓ Taken' : 'To find'));
+            if (!['BURR_FIELD_GUIDE', 'BURR_PORTRAITS'].includes(quest.id)) {
+                image.src = 'img/quest-photos/' + encodeURIComponent(quest.id) + '/' + encodeURIComponent(step.id) + '.png';
+                card.append(image);
+            }
+            card.append(node('strong', '', step.photoName), node('span', '', step.done ? '✓ Taken' : 'To find'));
             cards.push(card);
             grid.append(card);
         }

@@ -473,8 +473,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 const flipSpriteY = !projectedAnimation && entity.flipSpriteY;
                 let textData = undefined;
                 let entityData = {drawData: [], depthY: worldY + this.tilesize, groundEffect: Types.isFieldEffect(entity.kind)};
-                if (this.game.client?.supportsPhotoQuests && entity instanceof Npc) {
-                    entityData.photoNpc = {id: String(entity.id), x: worldX + 8, y: worldY + 4};
+                if (this.game.client?.supportsPhotoQuests && (entity instanceof Npc || Types.isMob(entity.kind) || entity === this.game.player)) {
+                    entityData.photoActor = {id: String(entity.id), x: worldX + 8, y: worldY + 4};
                 }
     
                 var sprite = entity.sprite,

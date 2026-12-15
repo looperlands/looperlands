@@ -1132,6 +1132,9 @@ WS.socketIOServer = Server.extend({
             if (builderQuest) return res.status(202).json(builderQuest);
 
             if (dialogueController.hasDialogueTree(sessionData.mapId, npcId, npcKey)) {
+                if (!await dialogueController.commitBookTransition(sessionData.mapId, npcId, cache, sessionId, npcKey)) {
+                    return res.status(202).json({text: '“I couldn’t save your place. Your book hasn’t changed. Let’s try again.”'});
+                }
                 let node = dialogueController.processDialogueTree(sessionData.mapId, npcId, cache, sessionId, npcKey)
                 if (node) {
                     res.status(202).json(node)
