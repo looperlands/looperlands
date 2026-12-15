@@ -42,6 +42,42 @@ test('initial form hydration is silent and preserves identity, weapon and attack
     expect(game.worldFx.evolve).not.toHaveBeenCalled();
 });
 
+test('a cached level 10 form is ready for the first destination frame during travel', () => {
+    const {game, appearance} = setup();
+    const evolved = appearance(10, 'evolved', false);
+    const sprite = {name: 'NFT_avatar__form_evolved', imageLoaded: true, whenImageLoaded: () => Promise.resolve(true)};
+    game.sprites[sprite.name] = sprite;
+    // WELCOME arrives before MapTransition can uncover the destination.
+    game.mapTransition = {active: true};
+    game.isStopped = false;
+    game.applyAvatarAppearance(game.player, evolved);
+
+    expect(game.player.sprite).toBe(sprite);
+    expect(game.player.spriteName).toBe('NFT_avatar');
+    expect(game.player.canHoldWeapon).toBe(false);
+    expect(game.worldFx.evolve).not.toHaveBeenCalled();
+    expect(game.app.showEvolutionNotification).not.toHaveBeenCalled();
+});
+
+test('artwork finishing under the transition cover applies only in the running world', async () => {
+    const {game, player, appearance, loaded} = setup();
+    const departing = game.player;
+    game.applyAvatarAppearance(departing, appearance(10, 'evolved'));
+    game.mapTransition = {active: true};
+    game.isStopped = true;
+    await loaded();
+    expect(departing.sprite.name).toBe('base');
+
+    game.sessionId = 'destination';
+    game.map = {};
+    game.player = player(2);
+    game.isStopped = false;
+    game.applyAvatarAppearance(game.player, appearance(10, 'evolved'));
+    await loaded();
+    expect(game.player.sprite.name).toBe('NFT_avatar__form_evolved');
+    expect(game.worldFx.evolve).not.toHaveBeenCalled();
+});
+
 test('a runtime evolution celebrates once after artwork is ready and updates the portrait', async () => {
     const {game, appearance, loaded, pending} = setup();
     game.applyAvatarAppearance(game.player, appearance()); await loaded();
