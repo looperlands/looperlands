@@ -36,7 +36,9 @@ test('the gallery goes under the crane and conduits, behind the reactor and acro
     }
     for (let x = 44; x < 68; x++) {
         expect(blocked.has(index(x,42))).toBe(false);
-        for (const y of [39,44]) expect(blocked.has(index(x,y))).toBe(true);
+        expect(blocked.has(index(x,39))).toBe(true);
+        // The narrow break on the south rail leads to the station exit.
+        expect(blocked.has(index(x,44))).toBe(x!==64);
     }
     const scene = world.atmosphere.find(row => String(server.scenes[0].id) === row.sceneId);
     const foreground = scene.parallax.layers.filter(layer => layer.plane === 'foreground');

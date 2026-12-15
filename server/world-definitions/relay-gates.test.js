@@ -64,6 +64,15 @@ test('quarantine seals every staircase, then the ten bays and archive unlock in 
     const hall = visit(map,closed,landing);
     expect(hall([42,50])).toBe(true);
     expect(hall([42,64])).toBe(false);
+    // The combat wing can be used during quarantine, with no route around the stairs.
+    for (const y of [23,68,112]) {
+        for (const x of [116,134]) {
+            expect(hall([x,y])).toBe(true);
+            expect(denied(closed,null,[x,y],map)).toBe(false);
+        }
+    }
+    expect(rooms.filter(r=>hall(r.entry))).toHaveLength(0);
+    expect(hall([42,137])).toBe(false);
     expect(openBays(false,rooms)).toBe(0);
     for (let i=0; i<=rooms.length; i++) {
         const reached = visit(map,labGates(true,rooms),landing);

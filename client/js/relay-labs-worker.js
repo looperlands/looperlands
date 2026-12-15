@@ -146,6 +146,17 @@
         const x=view.player.x/16, y=view.player.y/16;
         const w=ctx.canvas.width/view.scale, h=ctx.canvas.height/view.scale;
         ctx.scale(view.scale,view.scale);
+        if (state.dungeon) {
+            const {room,cleared}=state.dungeon;
+            const score=room ? room.total-room.targets.length : cleared.filter(Boolean).length;
+            const total=room ? room.total : cleared.length;
+            const label=room ? 'BOTS' : 'HALLS';
+            self.RelayGuide.panel(ctx,state,view,{
+                text:score===total ? 'CLEAR' : label+' '+score+'/'+total,
+                color:score===total ? mint : amber,keep:true
+            });
+            return;
+        }
         const offline=state.units.filter(u=>u.stopped).length;
         const cleared=state.locks.filter(r=>r.solved).length;
         const room=state.locks.find(b=>Math.abs(x-b.entry[0])<8 && y<=b.entry[1]+2 && y>b.entry[1]-12);

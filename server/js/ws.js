@@ -38,6 +38,7 @@ const Collectables = require('./collectables.js');
 const Properties = require('./properties.js')
 const Types = require("../../shared/js/gametypes");
 const platform = require('./looperlandsplatformclient.js');
+const {canEnterMap} = require('./mapaccess');
 const luckyfunkz = require('../apps/luckyfunkz/luckyfunkz');
 const MinigameController = require('./minigamecontroller.js');
 const DialogueController = require('./dialoguecontroller.js');
@@ -384,6 +385,18 @@ WS.socketIOServer = Server.extend({
             ;
 
             if (this.inventoryExchanges?.isPending(body.nftId)) return res.status(503).json({status: false, error: 'An inventory exchange is finishing. Please retry shortly.'});
+            // A saved checkpoint may outlive collection access. Let the player
+            // sign in on Main without granting access to the saved destination.
+            try {
+                if (!await canEnterMap(body.mapId, body, platformClient)) {
+                    body.mapId = 'main';
+                    body.checkpointId = 1;
+                    delete body.x;
+                    delete body.y;
+                }
+            } catch {
+                return res.status(503).json({error: 'Ownership could not be checked. Please try again.'});
+            }
             await platformClient.prepareSession?.(body);
 
             let nftId = body.nftId.replace("0x", "NFT_");
@@ -440,13 +453,21 @@ WS.socketIOServer = Server.extend({
             }
 
             const body = req.body;
-            if (body.x === undefined || body.y === undefined || body.map === undefined) {
+            if (body.x === undefined || body.y === undefined || typeof body.map !== 'string') {
                 res.status(400).json({
                     status: false,
                     error: "Invalid teleport request",
                     user: null
                 });
                 return;
+            }
+
+            try {
+                if (!await canEnterMap(body.map, sessionData, platformClient, sessionData.mapId)) {
+                    return res.status(403).json({error: 'Collection access required.'});
+                }
+            } catch {
+                return res.status(503).json({error: 'Ownership could not be checked. Please try again.'});
             }
 
             body.nftId = sessionData.nftId;

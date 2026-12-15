@@ -97,7 +97,7 @@ if (!self.RelayObjectives) importScripts('relay-objectives-worker.js');
     function visibility(s,task,view) {
         const now=view.parallaxTime ?? 0;
         const guide=!!s.guide;
-        const key=task.step+task.title+(s.secure ? '' : task.goal);
+        const key=task.step+task.title+(s.secure || s.dungeon ? '' : task.goal);
         const {x,y}=view.player;
         if (!notice || notice.key!==key || (guide && !notice.guide) || now<notice.start) {
             notice={key,guide,x,y,start:now,until:now+(guide ? 7000 : 3600)};
@@ -212,8 +212,9 @@ if (!self.RelayObjectives) importScripts('relay-objectives-worker.js');
             }
             if (footer) text(status.text,u+10,row,status.color,inner);
             if (ticks) {
-                const spacing=Math.floor(inner/s.locks.length);
-                s.locks.forEach((b,i)=>box(u+10+spacing*i,v+h-8,spacing-3,3,b.solved ? mint : '#705360'));
+                const completed=s.dungeon ? s.dungeon.cleared : s.locks.map(b=>b.solved);
+                const spacing=Math.floor(inner/completed.length);
+                completed.forEach((done,i)=>box(u+10+spacing*i,v+h-8,spacing-3,3,done ? mint : '#705360'));
             }
         }
         ctx.restore();

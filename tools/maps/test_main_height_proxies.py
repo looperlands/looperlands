@@ -49,7 +49,7 @@ class HeightProxyAtlasTest(unittest.TestCase):
         for map_id, spawn in [('m88n', (92, 140)), ('cobsfarm', (24, 484)), ('cobsfarmcity', (77, 410)),
                               ('taikotown', (81, 156)), ('m88n2', (40, 251)), ('oa', (73, 80)),
                               ('oacity', (92, 145)), ('bitcorn', (76, 239)), ('rl', (94, 412)),
-                              ('robits', (65, 257)), ('shortdestroyers', (31, 10)),
+                              ('robits', (65, 257)), ('shortdestroyers', (31, 10)), ('relaygate', (28, 31)),
                               ('fhf', (49, 218)), ('wk', (49, 218)), ('crimsonspace', (49, 218)), ('kbb', (49, 218))]:
             with self.subTest(map_id=map_id), Image.open(ROOT / f'client/img/1/tilesheet_{map_id}.png') as artwork:
                 world = json.loads((ROOT / f'client/maps/world_client_{map_id}.json').read_text())

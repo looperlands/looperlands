@@ -105,3 +105,14 @@ test('the return lift ends the tour and leaves replay optional', () => {
     s.archiveRead=true;
     expect(check(factory(s,19,85))).toEqual([52,83]);
 });
+
+test('the optional sweep targets a nearby unswept patrol and returns to the labs after the last hall', () => {
+    const room={name:'Crown Forge',number:6,total:17,targets:[[146,104],[151,115]]};
+    const dungeon={room,next:[116,23],cleared:Array(6).fill(false)};
+    expect(check(labs({dungeon},151,112))).toEqual([151,115]);
+    dungeon.room.targets=[];
+    expect(labs({dungeon},151,112).target).toEqual([116,23]);
+    dungeon.next=undefined;
+    dungeon.cleared.fill(true);
+    expect(check(labs({dungeon},151,112))).toEqual([76,48]);
+});

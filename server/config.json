@@ -25,10 +25,15 @@
         "shortdestroyers",
         "robits",
         "rl",
+        "relaygate",
         "relayfactory",
         "relaylabs"
 
     ],
+    "entryCollections": {
+        "relayfactory": "Relay-07",
+        "relaylabs": "Relay-07"
+    },
     "map_directory": "./server/maps/",
     "metrics_enabled": false
 }

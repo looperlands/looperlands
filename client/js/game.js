@@ -1,11 +1,11 @@
 define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animation', 'sprite', 'tile',
         'warrior', 'gameclient', 'audio', 'updater', 'transition', 'combatfeedback', 'toolimpactfeedback',
         'item', 'mob', 'npc', 'player', 'character', 'chest', 'mobs', 'exceptions', 'fieldeffect', 'config', 'float', 'projectile', 'tileactions',
-        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'taiko-band', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', 'cabinet-audio', 'bowling-spectator', '../../shared/js/tilevisibility', 'skipping-stone', 'midway', '../../shared/js/gametypes', '../../shared/js/altnames'],
+        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'taiko-band', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', 'cabinet-audio', 'bowling-spectator', '../../shared/js/tilevisibility', 'skipping-stone', 'midway', 'relay-access', '../../shared/js/gametypes', '../../shared/js/altnames'],
 
     function (FootstepFeedback, InfoManager, BubbleManager, Renderer, Mapx, Animation, Sprite, AnimatedTile,
               Warrior, GameClient, AudioManager, Updater, Transition, CombatFeedback, ToolImpactFeedback,
-              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, TaikoBand, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, BowlingSpectator, TileVisibility, SkippingStone, Midway) {
+              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, TaikoBand, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, BowlingSpectator, TileVisibility, SkippingStone, Midway, RelayAccess) {
         const mainFish = [
             'pennyfin', 'lilyperch', 'millpondkoi', 'bottlefin',
             'brookdarter', 'copperbarbel', 'glasspike',
@@ -6499,6 +6499,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.scriptedSequence?.destroy();
                 this.client.dispose();
                 this.tileActions.destroy();
+                this.pendingTileAction = null;
                 for (const entity of Object.values(this.entities)) {
                     entity.cancelPath?.();
                     entity.stopBlinking?.();
@@ -7857,10 +7858,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             const nearestAction = self.map.findNearestActionTileAround(self.player.gridX, self.player.gridY, 1);
                             if (nearestAction) {
                                 const requestId = ++self.tileActionStageRequestId;
-                                const immediateStage = nearestAction.action === 'event_board' ? {name: 'View events'} : self.tileActions.getImmediateStage(nearestAction);
-                                self.showTileActionBubble(nearestAction, immediateStage);
+                                const local = self.localTileAction(nearestAction);
+                                if (local) return self.showTileActionBubble(nearestAction, local);
+                                self.showTileActionBubble(nearestAction, self.tileActions.getImmediateStage(nearestAction));
 
-                                self.getTileActionStage(nearestAction).then((actionStage) => {
+                                self.tileActions.findCurrentStage(nearestAction).then((actionStage) => {
                                     if (requestId !== self.tileActionStageRequestId || !self.isNearTileAction(nearestAction)) {
                                         return;
                                     }
@@ -7894,6 +7896,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         self.selectedCellVisible = false;
 
                         if (!self.keyboardMovement) self.lootItemAt(x, y);
+
+                        const action = self.pendingTileAction;
+                        self.pendingTileAction = null;
+                        if (action && action.gridX === x && action.gridY + 1 === y) self.runTileAction(action);
 
                         if (!self.player.hasTarget() && self.map.isDoor(x, y)) {
                             var dest = self.map.getDoorDestination(x, y);
@@ -7988,25 +7994,28 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                                     _self.doorCheck = false;
                                 });
                             } else if (dest.collection !== undefined) {
-                                var url = '/session/' + self.sessionId + '/ownsNFTCollection/' + dest.collection;
-                                _self.doorCheck = true;
-                                axios.get(url).then(function (response) {
-                                    let walletHasCollection = false;
-
-                                    if (response.data !== undefined) {
-                                        walletHasCollection = response.data;
-                                    }
-                                    if (walletHasCollection === true) {
-                                        checkTrigger()
-                                    } else {
-                                        _self.showNotification(dest.collection_message ? dest.collection_message : (dest.message ? dest.message : "You don't own the required NFT to enter."));
-                                    }
-                                }).catch(function (error) {
-                                    _self.showNotification('Ownership could not be checked. Please try again.');
-                                    console.error("Error while checking ownership of token gate.");
-                                }).finally(function (e) {
-                                    _self.doorCheck = false;
-                                });
+                                const sessionId = self.sessionId;
+                                const url = '/session/' + sessionId + '/ownsNFTCollection/' + encodeURIComponent(dest.collection);
+                                const lookup = () => axios.get(url, {timeout: 10000}).then(response => response.data);
+                                const stillHere = () => self.map === doorMap && self.player === player && self.sessionId === sessionId &&
+                                    !player.isDead && !self.disconnected && player.gridX === x && player.gridY === y;
+                                self.doorCheck = true;
+                                let access;
+                                if (dest.collection === 'Relay-07' && dest.map === 'relayfactory') {
+                                    self.keyboardHandler?.handleBlur();
+                                    self.touchListener?.reset();
+                                    access = RelayAccess.check(lookup, stillHere);
+                                } else {
+                                    access = lookup().then(owns => {
+                                        if (!owns && stillHere()) self.showNotification(dest.collection_message || dest.message || "You don't own the required NFT to enter.");
+                                        return owns === true;
+                                    });
+                                }
+                                access.then(allowed => {
+                                    if (allowed && stillHere()) checkTrigger();
+                                }).catch(() => {
+                                    if (stillHere()) self.showNotification('Ownership could not be checked. Please try again.');
+                                }).finally(() => { self.doorCheck = false; });
                             } else if (dest.http_redirect !== undefined) {
                                 window.open(dest.http_redirect, '_blank');
                             } else if (dest.level !== undefined ) {
@@ -9359,9 +9368,19 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }, 1000)
             },
 
-            getTileActionStage: function (action) {
-                if (action?.action === 'event_board') return Promise.resolve({name: 'View events'});
-                return this.tileActions.findCurrentStage(action);
+            localTileAction: function (action) {
+                if (action?.action === 'event_board') {
+                    return {name: 'View events', open: () => this.app.eventBoard?.open()};
+                }
+                if (action?.action === 'relay_kiosk') {
+                    return {name: 'Buy Relay-07', bubbleOffsetY: 14, open: () => {
+                        if (this.doorCheck || this.player.isDead || !this.isNearTileAction(action)) return;
+                        this.keyboardHandler.handleBlur();
+                        this.touchListener?.reset();
+                        this.doorCheck = true;
+                        RelayAccess.openKiosk().finally(() => { this.doorCheck = false; });
+                    }};
+                }
             },
 
             getInteractionPrompt: function (label, action) {
@@ -9391,18 +9410,16 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.createBubble(action.id, msg, () => {
                     return this.isNearTileAction(action);
                 });
-                this.assignBubbleTo(action, -24);
+                this.assignBubbleTo(action, stage.bubbleOffsetY ?? -24);
                 this.lastActionBubbleId = action.id;
             },
 
             runTileAction: function (action) {
-                if (action?.action === 'event_board') {
-                    this.app.eventBoard?.open();
-                    return;
-                }
+                const local = this.localTileAction(action);
+                if (local) return local.open();
                 const self = this, tileActions = this.tileActions;
                 if (this.lastActionBubbleId) this.destroyBubble(this.lastActionBubbleId);
-                this.getTileActionStage(action)
+                tileActions.findCurrentStage(action)
                     .then((stage) => {
                         if (self.tileActions !== tileActions) return;
                         return tileActions.executeStage(action, stage);
@@ -10043,6 +10060,17 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
 
                 self.lastClick = now;
+
+                this.pendingTileAction = null;
+                if (!pos.keyboard && this.mapId === 'relaygate' && this.started && this.player && !this.player.isDead && !this.doorCheck) {
+                    const kiosk = RelayAccess.kioskAt(this.map, pos.x, pos.y);
+                    if (kiosk) {
+                        this.previousClickPosition = {};
+                        if (this.isNearTileAction(kiosk)) return this.runTileAction(kiosk);
+                        this.pendingTileAction = kiosk;
+                        return this.makePlayerGoTo(kiosk.gridX, kiosk.gridY + 1);
+                    }
+                }
 
                 if (pos.x === this.previousClickPosition.x
                     && pos.y === this.previousClickPosition.y) {

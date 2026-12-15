@@ -609,7 +609,7 @@
   },
   {
     "id": "relaycryo",
-    "kind": 1800000017,
+    "kind": 1800000700,
     "type": "mob",
     "name": "Cryo Warden",
     "builtin": false,
@@ -712,7 +712,7 @@
   },
   {
     "id": "relayspin",
-    "kind": 1800000018,
+    "kind": 1800000701,
     "type": "mob",
     "name": "Spin Warden",
     "builtin": false,
@@ -815,7 +815,7 @@
   },
   {
     "id": "relayoptic",
-    "kind": 1800000019,
+    "kind": 1800000702,
     "type": "mob",
     "name": "Optic Warden",
     "builtin": false,
@@ -918,7 +918,7 @@
   },
   {
     "id": "relaymite",
-    "kind": 1800000020,
+    "kind": 1800000703,
     "type": "mob",
     "name": "Scrap Mite",
     "builtin": false,
@@ -1021,7 +1021,7 @@
   },
   {
     "id": "relayloader",
-    "kind": 1800000021,
+    "kind": 1800000704,
     "type": "mob",
     "name": "Forge Loader",
     "builtin": false,
@@ -1124,7 +1124,7 @@
   },
   {
     "id": "relaywisp",
-    "kind": 1800000022,
+    "kind": 1800000705,
     "type": "mob",
     "name": "Prism Wisp",
     "builtin": false,
@@ -1219,6 +1219,418 @@
     },
     "client": {
       "moveSpeed": 191,
+      "idleSpeed": 170,
+      "atkSpeed": 95,
+      "aggroRange": 3,
+      "isAggressive": true
+    }
+  },
+  {
+    "id": "relaygrinder",
+    "kind": 1800000706,
+    "type": "mob",
+    "name": "Scrap Grinder",
+    "builtin": false,
+    "sprite": {
+      "id": "relaygrinder",
+      "width": 48,
+      "height": 48,
+      "offset_x": -16,
+      "offset_y": -16,
+      "hasShadow": false,
+      "animations": {
+        "death": {
+          "length": 8,
+          "row": 0,
+          "speed": 90
+        },
+        "atk_right": {
+          "length": 6,
+          "row": 1,
+          "speed": [
+            110,
+            110,
+            75,
+            90,
+            85,
+            110
+          ]
+        },
+        "walk_right": {
+          "length": 8,
+          "row": 2,
+          "speed": 78
+        },
+        "idle_right": {
+          "length": 6,
+          "row": 3,
+          "speed": 170
+        },
+        "atk_up": {
+          "length": 6,
+          "row": 4,
+          "speed": [
+            110,
+            110,
+            75,
+            90,
+            85,
+            110
+          ]
+        },
+        "walk_up": {
+          "length": 8,
+          "row": 5,
+          "speed": 78
+        },
+        "idle_up": {
+          "length": 6,
+          "row": 6,
+          "speed": 170
+        },
+        "atk_down": {
+          "length": 6,
+          "row": 7,
+          "speed": [
+            110,
+            110,
+            75,
+            90,
+            85,
+            110
+          ]
+        },
+        "walk_down": {
+          "length": 8,
+          "row": 8,
+          "speed": 78
+        },
+        "idle_down": {
+          "length": 6,
+          "row": 9,
+          "speed": 170
+        }
+      }
+    },
+    "gameplay": {
+      "level": 4,
+      "respawnDelay": 18000,
+      "hpMod": 0.64,
+      "armorMod": 0.55,
+      "weaponMod": 0.68,
+      "drops": {}
+    },
+    "client": {
+      "moveSpeed": 208,
+      "idleSpeed": 170,
+      "atkSpeed": 95,
+      "aggroRange": 2,
+      "isAggressive": true
+    }
+  },
+  {
+    "id": "relaycoil",
+    "kind": 1800000707,
+    "type": "mob",
+    "name": "Coil Stalker",
+    "builtin": false,
+    "sprite": {
+      "id": "relaycoil",
+      "width": 48,
+      "height": 48,
+      "offset_x": -16,
+      "offset_y": -16,
+      "hasShadow": false,
+      "animations": {
+        "death": {
+          "length": 8,
+          "row": 0,
+          "speed": 90
+        },
+        "atk_right": {
+          "length": 6,
+          "row": 1,
+          "speed": [
+            110,
+            110,
+            75,
+            90,
+            85,
+            110
+          ]
+        },
+        "walk_right": {
+          "length": 8,
+          "row": 2,
+          "speed": 78
+        },
+        "idle_right": {
+          "length": 6,
+          "row": 3,
+          "speed": 170
+        },
+        "atk_up": {
+          "length": 6,
+          "row": 4,
+          "speed": [
+            110,
+            110,
+            75,
+            90,
+            85,
+            110
+          ]
+        },
+        "walk_up": {
+          "length": 8,
+          "row": 5,
+          "speed": 78
+        },
+        "idle_up": {
+          "length": 6,
+          "row": 6,
+          "speed": 170
+        },
+        "atk_down": {
+          "length": 6,
+          "row": 7,
+          "speed": [
+            110,
+            110,
+            75,
+            90,
+            85,
+            110
+          ]
+        },
+        "walk_down": {
+          "length": 8,
+          "row": 8,
+          "speed": 78
+        },
+        "idle_down": {
+          "length": 6,
+          "row": 9,
+          "speed": 170
+        }
+      }
+    },
+    "gameplay": {
+      "level": 9,
+      "respawnDelay": 24000,
+      "hpMod": 0.58,
+      "armorMod": 0.6,
+      "weaponMod": 0.8,
+      "drops": {}
+    },
+    "client": {
+      "moveSpeed": 145,
+      "idleSpeed": 170,
+      "atkSpeed": 95,
+      "aggroRange": 3,
+      "isAggressive": true
+    }
+  },
+  {
+    "id": "relaykiln",
+    "kind": 1800000708,
+    "type": "mob",
+    "name": "Kiln Brute",
+    "builtin": false,
+    "sprite": {
+      "id": "relaykiln",
+      "width": 48,
+      "height": 48,
+      "offset_x": -16,
+      "offset_y": -16,
+      "hasShadow": false,
+      "animations": {
+        "death": {
+          "length": 8,
+          "row": 0,
+          "speed": 90
+        },
+        "atk_right": {
+          "length": 6,
+          "row": 1,
+          "speed": [
+            110,
+            110,
+            75,
+            90,
+            85,
+            110
+          ]
+        },
+        "walk_right": {
+          "length": 8,
+          "row": 2,
+          "speed": 78
+        },
+        "idle_right": {
+          "length": 6,
+          "row": 3,
+          "speed": 170
+        },
+        "atk_up": {
+          "length": 6,
+          "row": 4,
+          "speed": [
+            110,
+            110,
+            75,
+            90,
+            85,
+            110
+          ]
+        },
+        "walk_up": {
+          "length": 8,
+          "row": 5,
+          "speed": 78
+        },
+        "idle_up": {
+          "length": 6,
+          "row": 6,
+          "speed": 170
+        },
+        "atk_down": {
+          "length": 6,
+          "row": 7,
+          "speed": [
+            110,
+            110,
+            75,
+            90,
+            85,
+            110
+          ]
+        },
+        "walk_down": {
+          "length": 8,
+          "row": 8,
+          "speed": 78
+        },
+        "idle_down": {
+          "length": 6,
+          "row": 9,
+          "speed": 170
+        }
+      }
+    },
+    "gameplay": {
+      "level": 17,
+      "respawnDelay": 39000,
+      "hpMod": 1.05,
+      "armorMod": 0.88,
+      "weaponMod": 0.84,
+      "drops": {}
+    },
+    "client": {
+      "moveSpeed": 340,
+      "idleSpeed": 170,
+      "atkSpeed": 95,
+      "aggroRange": 2,
+      "isAggressive": true
+    }
+  },
+  {
+    "id": "relaycrown",
+    "kind": 1800000709,
+    "type": "mob",
+    "name": "Crown Engine",
+    "builtin": false,
+    "sprite": {
+      "id": "relaycrown",
+      "width": 48,
+      "height": 48,
+      "offset_x": -16,
+      "offset_y": -16,
+      "hasShadow": false,
+      "animations": {
+        "death": {
+          "length": 8,
+          "row": 0,
+          "speed": 90
+        },
+        "atk_right": {
+          "length": 6,
+          "row": 1,
+          "speed": [
+            110,
+            110,
+            75,
+            90,
+            85,
+            110
+          ]
+        },
+        "walk_right": {
+          "length": 8,
+          "row": 2,
+          "speed": 78
+        },
+        "idle_right": {
+          "length": 6,
+          "row": 3,
+          "speed": 170
+        },
+        "atk_up": {
+          "length": 6,
+          "row": 4,
+          "speed": [
+            110,
+            110,
+            75,
+            90,
+            85,
+            110
+          ]
+        },
+        "walk_up": {
+          "length": 8,
+          "row": 5,
+          "speed": 78
+        },
+        "idle_up": {
+          "length": 6,
+          "row": 6,
+          "speed": 170
+        },
+        "atk_down": {
+          "length": 6,
+          "row": 7,
+          "speed": [
+            110,
+            110,
+            75,
+            90,
+            85,
+            110
+          ]
+        },
+        "walk_down": {
+          "length": 8,
+          "row": 8,
+          "speed": 78
+        },
+        "idle_down": {
+          "length": 6,
+          "row": 9,
+          "speed": 170
+        }
+      }
+    },
+    "gameplay": {
+      "level": 21,
+      "respawnDelay": 75000,
+      "hpMod": 1.35,
+      "armorMod": 0.88,
+      "weaponMod": 0.98,
+      "drops": {}
+    },
+    "client": {
+      "moveSpeed": 248,
       "idleSpeed": 170,
       "atkSpeed": 95,
       "aggroRange": 3,

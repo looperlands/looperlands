@@ -57,12 +57,23 @@
         return natural;
     }
 
+    // Relay Quay packs the apron, bridge and platform together at the top
+    // right of its native sheet. Only the luminous paint cuts through snow.
+    function quaySurface(id, x, y, red, green, blue) {
+        if (x < 43 * 16 || x >= 80 * 16 || y >= 13 * 16) return -1;
+        // Distinguish the amber and cyan strips and violet lettering from lamp spill.
+        const strip = (red >= 235 && blue < 130) || (green >= 200 && red < 125);
+        const lettering = red >= 128 && blue > red && red > green;
+        return strip || lettering ? upright : soil;
+    }
+
     // Decode the sheet once and cache only the stencils for tiles actually used.
-    function mainMaterials(tileset, mapId) {
+    function artMaterials(tileset, mapId) {
         if (!tileset?.width || !tileset.height) return;
         // The classic maps share Main's first 105 tile rows, then diverge.
         const classic = ['fhf', 'wk', 'crimsonspace', 'kbb'].includes(mapId);
-        if (!classic && mapId !== 'main') return;
+        const sample = mapId === 'relaygate' ? quaySurface : classic || mapId === 'main' ? mainSurface : null;
+        if (!sample) return;
         const width = tileset.width, height = classic ? 105 * 16 : tileset.height;
         const reader = new OffscreenCanvas(width, height).getContext('2d', {willReadFrequently: true});
         reader.drawImage(tileset, 0, 0);
@@ -75,7 +86,7 @@
             const tile = new Int8Array(256);
             for (let i = 0; i < 256; i++) {
                 const x = left + i % 16, y = top + (i >> 4), p = (y * width + x) * 4;
-                tile[i] = data[p + 3] >= 176 ? mainSurface(id, x, y, data[p], data[p + 1]) : -1;
+                tile[i] = data[p + 3] >= 176 ? sample(id, x, y, data[p], data[p + 1], data[p + 2]) : -1;
             }
             tiles.set(id, tile);
             return tile;
@@ -154,7 +165,7 @@
         const level = Math.round(depth * 16);
         if (atlas !== tileset) {
             atlas = tileset;
-            stamps = mainMaterials(tileset, map?.mapId);
+            stamps = artMaterials(tileset, map?.mapId);
             layer = null;
         }
         if (!layer || layer.width !== width || layer.height !== height) {

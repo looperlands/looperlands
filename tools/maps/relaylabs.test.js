@@ -32,7 +32,8 @@ test('the start reaches every lab, board and checkpoint on foot without triggeri
     const map = {...server, checkpoints:starts, collisions:[...server.collisions,...entrances]};
     const floor = grid(map), connected = reachable(map,floor,'relaylabs');
     expect(connected.count+floor.blocked.size).toBe(server.width*server.height);
-    const landings = [[42,47],[18,34],[42,21],[66,34],[42,32],...boards.map(b => b.entry),[42,138]];
+    const landings = [[42,47],[18,34],[42,21],[66,34],[42,32],...boards.map(b => b.entry),[42,138],
+        [125,48],[116,23],[134,23],[116,68],[134,68],[116,112],[134,112]];
     expect(server.checkpoints).toHaveLength(landings.length);
     expect(new Set(server.checkpoints.map(cp => cp.id)).size).toBe(landings.length);
     for (const [x,y] of landings) {
@@ -98,25 +99,34 @@ test('the lab minimap covers the native world pixel dimensions', () => {
 test('lab patrols stay on separate walkable patches outside the switches and safe landing paths', () => {
     const roster = require('../../shared/js/mapmakerentities.json');
     const visited = new Set();
-    const counts = lab.rooms.map(()=>({}));
+    const decks = [
+        ...lab.rooms.map(({center})=>({center,w:10,h:7})),
+        ...[23,68,112].flatMap(y=>[104,146].map(x=>({center:[x,y],w:13,h:10})))
+    ];
+    const counts = decks.map(()=>({}));
     const controls = [...server.checkpoints.map(({x,y})=>[x,y]),...lab.rooms.flatMap(room=>room.pads)];
     for (const {x,y,width,height,type,nb} of server.roamingAreas) {
         expect(nb).toBe(1);
         expect(roster.find(entry=>entry.id===type)?.type).toBe('mob');
-        const i = lab.rooms.findIndex(room => Math.abs(room.center[0]-x)<=10 && Math.abs(room.center[1]-y)<=7);
+        const i = decks.findIndex(({center:[cx,cy],w,h})=>Math.abs(cx-x)<=w && Math.abs(cy-y)<=h);
         expect(i).toBeGreaterThanOrEqual(0);
-        const [cx,cy] = lab.rooms[i].center;
+        const {center:[cx,cy],w,h} = decks[i];
         counts[i][type] = (counts[i][type] || 0)+nb;
         for (let a=x;a<x+width;a++) for (let b=y;b<y+height;b++) {
             expect(terrain.walkable({x:a,y:b})).toBe(true);
-            expect(Math.abs(a-cx)).toBeLessThanOrEqual(10);
-            expect(Math.abs(b-cy)).toBeLessThanOrEqual(7);
+            expect(Math.abs(a-cx)).toBeLessThanOrEqual(w);
+            expect(Math.abs(b-cy)).toBeLessThanOrEqual(h);
             expect(controls).not.toContainEqual([a,b]);
             expect(visited.has(a+','+b)).toBe(false);
             visited.add(a+','+b);
         }
     }
-    expect(counts).toEqual([{relaymite:4},{relaymite:2,relayloader:2},{relayloader:2,relaywisp:3}]);
+    expect(counts).toEqual([
+        {relaymite:4},{relaymite:2,relayloader:2},{relayloader:2,relaywisp:3},
+        {relaygrinder:8,relaymite:4},{relaymite:6,relaycoil:7},
+        {relaycoil:5,relayloader:9},{relayloader:6,relaywisp:9},
+        {relaywisp:7,relaykiln:9},{relaywisp:7,relaykiln:9,relaycrown:1}
+    ]);
     const scene=createScene({players:{},map:{mobAreas:server.roamingAreas}});
     expect(scene.packet().rendererExtensions[0].data.levels).toEqual([6,10,14]);
 });

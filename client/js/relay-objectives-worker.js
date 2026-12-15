@@ -163,7 +163,26 @@
             how,inside ? empty[0] || b.entry : b.entry);
     }
 
+    function hunt({room,cleared,next},x,y) {
+        const sweep = task(cleared.length);
+        const done = cleared.filter(Boolean).length;
+        if (!next) return sweep(done,'SWEEP COMPLETE','All six halls cleared',
+            'The line starts another run in 90 seconds.',
+            'Keep fighting for XP or take the west bridge to the labs.',[76,48]);
+        if (!room) return sweep(done,'EAST WORKS','Choose a hall by level',
+            'Hunt in any order. The west bridge leads back to the labs.',
+            'The trail leads to the first unfinished hall.',next);
+        if (!room.targets.length) return sweep(room.number,'HALL CLEAR','Choose another hall',
+            'The crew has beaten every unit here once.',
+            'Respawns still give XP. Head back to the gallery.',next);
+        const target = room.targets.reduce((a,b)=>distance(x,y,a)<=distance(x,y,b) ? a : b);
+        return sweep(room.number,room.name.toUpperCase(),'Defeat each robot once',
+            'Each patrol counts once per sweep for the whole team.',
+            'Tab to target. Space to attack. Follow dots to a patrol.',target);
+    }
+
     function labs(s,x,y) {
+        if (s.dungeon) return hunt(s.dungeon,x,y);
         if (s.units.some(unit => !unit.stopped)) return wardens(s,x,y);
         if (!s.secure || s.unlocked === 0) return lab(4,'QUARANTINE','Step on ISOLATE by the lift',
             'Isolating the Wardens releases the first test bay.',

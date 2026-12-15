@@ -210,3 +210,25 @@ test('leaving a lab releases pursuit for the departing player only, even when cr
     scene.tick();
     expect(player.haters).toEqual({optics});
 });
+
+test('the east gallery releases attackers at the threshold without affecting the team or lab locks', () => {
+    const grinder = {spawningX:113,spawningY:20};
+    const runner = {x:117,y:23,haters:{grinder},hasEnteredGame:true,isBot:()=>false};
+    const teammate = {...runner,x:114,haters:{grinder}};
+    const releasePlayerAggro = (p,match) => {
+        for(const [id,mob] of Object.entries(p.haters)) if(match(mob)) delete p.haters[id];
+    };
+    const scene = createScene({players:[runner,teammate],releasePlayerAggro,
+        mobAreas:[{x:113,y:20,entities:[grinder]}]},()=>0);
+    scene.tick();
+    expect(runner.haters).toEqual({grinder});
+    runner.x++;
+    scene.tick();
+    expect(runner.haters).toEqual({});
+    expect(teammate.haters).toEqual({grinder});
+    const data = p=>scene.packet(p).rendererExtensions[0].data;
+    expect(data(runner).dungeon.room).toBeUndefined();
+    expect(data(teammate).dungeon.room.name).toBe('Scrap Mill');
+    expect(data(teammate).unlocked).toBe(0);
+    expect(data({x:42,y:47}).dungeon).toBeUndefined();
+});

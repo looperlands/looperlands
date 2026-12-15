@@ -3,7 +3,8 @@ const vm = require('vm');
 
 function landscape(mapId = 'main') {
     // Use the native sheet layout with just the pixels used in the test.
-    const tileset = {width: 320, height: 2608};
+    const columns = mapId === 'relaygate' ? 80 : 20;
+    const tileset = {width: columns * 16, height: mapId === 'relaygate' ? 320 : 2608};
     const rgba = new Uint8ClampedArray(tileset.width * tileset.height * 4);
     const read = jest.fn(() => ({data: rgba}));
     const paint = jest.fn();
@@ -19,13 +20,13 @@ function landscape(mapId = 'main') {
     const snow = self.createScenerySnow();
     const map = {mapId, width: 16, data: []};
     const field = {x: 0, y: -64, width: 256, face: new Uint8Array(256 * 256)};
-    function stamp(col, row, id, red = 120, green = 75, draw = () => true) {
+    function stamp(col, row, id, red = 120, green = 75, draw = () => true, blue = 55) {
         const cell = row * map.width + col;
         (map.data[cell] ||= []).push(id);
-        const left = (id - 1) % 20 * 16;
-        const top = Math.floor((id - 1) / 20) * 16;
+        const left = (id - 1) % columns * 16;
+        const top = Math.floor((id - 1) / columns) * 16;
         for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-            if (draw(x, y)) rgba.set([red, green, 55, 255], ((top + y) * tileset.width + left + x) * 4);
+            if (draw(x, y)) rgba.set([red, green, blue, 255], ((top + y) * tileset.width + left + x) * 4);
         }
     }
     function slope(x, y, width, height) {
@@ -41,6 +42,28 @@ function landscape(mapId = 'main') {
     }
     return {read, paint, stamp, slope, draw};
 }
+
+test('snow reaches exposed quay paving under solid props but misses the lights, vertical faces and water', () => {
+    const {draw, stamp, slope} = landscape('relaygate');
+    stamp(0, 0, 44, 64, 59);
+    stamp(0, 0, 1361, 25, 30, x => x >= 6 && x < 10);
+    slope(6, 0, 4, 16);
+    stamp(1, 0, 45, 70, 220);
+    stamp(2, 0, 46, 245, 100);
+    stamp(3, 0, 43);
+    stamp(4, 0, 44 + 13 * 80);
+    stamp(5, 0, 47, 225, 178, undefined, 141); // reflected lantern light
+    stamp(6, 0, 48, 171, 142, undefined, 202); // platform lettering
+    const {groundAt} = draw();
+    expect(groundAt(2, 7, false)).toBe(true);
+    expect(groundAt(7, 7, true)).toBe(false);
+    expect(groundAt(23, 7, true)).toBe(false);
+    expect(groundAt(39, 7, true)).toBe(false);
+    expect(groundAt(55, 7, false)).toBe(false);
+    expect(groundAt(71, 7, false)).toBe(false);
+    expect(groundAt(87, 7, true)).toBe(true);
+    expect(groundAt(103, 7, true)).toBe(false);
+});
 
 test('the windmill catches snow on its upper rail without filling the lattice or hub', () => {
     const {draw, slope, stamp, read, paint} = landscape();

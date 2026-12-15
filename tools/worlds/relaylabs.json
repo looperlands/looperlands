@@ -201,6 +201,60 @@
       "y": 136,
       "radius": 35,
       "volume": 0.3
+    },
+    {
+      "id": "scrap-mill",
+      "name": "Scrap Mill",
+      "preset": "upload:relay-07-conveyor--905c70c419eadff3e89fbdf30f40bbad01ed46b84367d9aac863b4e21726d7c4.wav",
+      "x": 104,
+      "y": 18,
+      "radius": 18,
+      "volume": 0.36
+    },
+    {
+      "id": "coil-works",
+      "name": "Coil Works",
+      "preset": "upload:relay-07-reactor--a3e38af508e1b47cbae04eae5bceb386d1d1cae1151c260c27eda81fa93df3d3.wav",
+      "x": 146,
+      "y": 18,
+      "radius": 18,
+      "volume": 0.36
+    },
+    {
+      "id": "press-line",
+      "name": "Press Line",
+      "preset": "upload:relay-07-press--fdb2292c3584564e79e4d5e49bf5587caa4c5ee77d877a7c0c60a709ac6ca21d.wav",
+      "x": 104,
+      "y": 63,
+      "radius": 18,
+      "volume": 0.36
+    },
+    {
+      "id": "prism-vault",
+      "name": "Prism Vault",
+      "preset": "upload:relay-07-optics--f323c883aa0c551a6227a3c413bcbce481efa03f02f81bc0ea366067969f952d.wav",
+      "x": 146,
+      "y": 63,
+      "radius": 18,
+      "volume": 0.36
+    },
+    {
+      "id": "kiln-floor",
+      "name": "Kiln Floor",
+      "preset": "upload:relay-07-foundry--8e4556b5cb19f6cf91faff04d7319fd65e6c14a1babfdb9930cdc6ee634e478b.wav",
+      "x": 104,
+      "y": 107,
+      "radius": 18,
+      "volume": 0.36
+    },
+    {
+      "id": "crown-forge",
+      "name": "Crown Forge",
+      "preset": "upload:relay-07-sentinel--997bfff4a4120f5848df384acf0780d54741dd51bbfbb75b5527aabcf896c260.wav",
+      "x": 146,
+      "y": 107,
+      "radius": 18,
+      "volume": 0.36
     }
   ]
 }

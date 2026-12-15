@@ -1,0 +1,81 @@
+{
+  "id": "relaykiln",
+  "width": 48,
+  "height": 48,
+  "offset_x": -16,
+  "offset_y": -16,
+  "hasShadow": false,
+  "animations": {
+    "death": {
+      "length": 8,
+      "row": 0,
+      "speed": 90
+    },
+    "atk_right": {
+      "length": 6,
+      "row": 1,
+      "speed": [
+        110,
+        110,
+        75,
+        90,
+        85,
+        110
+      ]
+    },
+    "walk_right": {
+      "length": 8,
+      "row": 2,
+      "speed": 78
+    },
+    "idle_right": {
+      "length": 6,
+      "row": 3,
+      "speed": 170
+    },
+    "atk_up": {
+      "length": 6,
+      "row": 4,
+      "speed": [
+        110,
+        110,
+        75,
+        90,
+        85,
+        110
+      ]
+    },
+    "walk_up": {
+      "length": 8,
+      "row": 5,
+      "speed": 78
+    },
+    "idle_up": {
+      "length": 6,
+      "row": 6,
+      "speed": 170
+    },
+    "atk_down": {
+      "length": 6,
+      "row": 7,
+      "speed": [
+        110,
+        110,
+        75,
+        90,
+        85,
+        110
+      ]
+    },
+    "walk_down": {
+      "length": 8,
+      "row": 8,
+      "speed": 78
+    },
+    "idle_down": {
+      "length": 6,
+      "row": 9,
+      "speed": 170
+    }
+  }
+}

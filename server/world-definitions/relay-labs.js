@@ -1,3 +1,4 @@
+const {createDungeon, hallAt} = require('./relay-dungeon');
 const {labGates, openBays, blockedSteps, denied} = require('./relay-gates');
 const {returnToFloor} = require('./relay-correction');
 const {createWardens} = require('./relay-wardens');
@@ -49,6 +50,7 @@ function patrolLevels(areas) {
 }
 
 function createScene(world, clock = Date.now, wardens) {
+    const dungeon=createDungeon(world.mobAreas || []);
     const levels=patrolLevels(world.map?.mobAreas);
     let state = begin(1,clock());
     wardens?.spawn(state.units);
@@ -102,6 +104,7 @@ function createScene(world, clock = Date.now, wardens) {
 
     function tick() {
         const now = clock();
+        dungeon.tick(now);
         if (state.expires && now >= state.expires) state.pressure = state.expires = 0;
         const points = state.units.map((unit,i) => {
             if (!unit.stopped && now >= unit.until) {
@@ -151,6 +154,8 @@ function createScene(world, clock = Date.now, wardens) {
             // Other teammates can continue fighting the same pack.
             if (moved && player.haters && Object.keys(player.haters).length) {
                 world.releasePlayerAggro(player,mob => {
+                    const hall=hallAt(mob.spawningX,mob.spawningY);
+                    if (hall) return hallAt(player.x,player.y)!==hall;
                     const home=rooms.find(room=>inLab(room,mob.spawningX,mob.spawningY));
                     return home && !inLab(home,player.x,player.y);
                 });
@@ -196,7 +201,7 @@ function createScene(world, clock = Date.now, wardens) {
             const script = 'relay-labs-worker.js';
             const gates = labGates(state.secure,locks.state);
             return {reportTileSteps:true, blockedSteps:locks.blockedSteps(previous.get(player)).concat(blockedSteps(gates)), rendererExtensions:[
-                {id:'relay-labs',script,data:{...state,levels,contacts,gates,unlocked:openBays(state.secure,locks.state),locks:locks.state}},
+                {id:'relay-labs',script,data:{...state,dungeon:dungeon.packet(player),levels,contacts,gates,unlocked:openBays(state.secure,locks.state),locks:locks.state}},
                 {id:'relay-labs-status',script,data:true}
             ]};
         }
