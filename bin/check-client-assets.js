@@ -50,12 +50,10 @@ function checkRuntimeDependencies(directory, documentDir = buildDir) {
 
 function checkScript(file, documentDir) {
     const source = fs.readFileSync(file, 'utf8');
-    if (file.endsWith('.mjs') && documentDir !== buildDir) {
+    if (file.endsWith('.mjs')) {
         for (const statement of acorn.parse(source, {ecmaVersion: 'latest', sourceType: 'module'}).body) {
             if (statement.source) checkAsset(statement.source.value, path.dirname(file));
         }
-    } else if (file.endsWith('.mjs')) {
-        for (const dependency of source.matchAll(/\bfrom\s*(["'])([^"']+)\1/g)) checkAsset(dependency[2], path.dirname(file));
     }
     // Worker URLs resolve from the document; importScripts resolves from the worker.
     for (const worker of source.matchAll(/new\s+(?:Shared)?Worker\s*\(\s*(["'])([^"']+)\1\s*[,)]/g)) {
