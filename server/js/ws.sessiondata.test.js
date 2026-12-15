@@ -73,12 +73,13 @@ test('missing quest progress denies access with a single response', async () => 
     expect(r.res.json).toHaveBeenCalledWith(false);
 });
 
-function sessionRoutes(checkOwnershipOfCollection, activePlayer = () => undefined) {
+function sessionRoutes(checkOwnershipOfCollection, activePlayer = () => undefined, worldsMap = {}) {
     const handlers = {}, cache = new (require('node-cache'))({checkperiod: 0});
     const saveAvatarMapAndCheckpoint = jest.fn();
     vm.runInNewContext(source.slice(source.indexOf('        async function newSession('),
         source.indexOf("        app.get('/session/:sessionId'")), {
         app: {post: (path, handler) => {handlers[path] = handler;}}, cache, activePlayer,
+        self: {worldsMap},
         crypto: require('crypto'), process: {env: {LOOPWORMS_API_KEY: 'test-key'}},
         dao: {walletHasNFT: async () => true, saveAvatarMapAndCheckpoint},
         canEnterMap: require('./mapaccess').canEnterMap, platformClient: {checkOwnershipOfCollection},
@@ -105,12 +106,19 @@ test('expired collection access returns a saved character to Main without reusin
 
 test('the station and return metro stay open even when the ownership service is unavailable', async () => {
     const lookup = jest.fn().mockRejectedValue(new Error('offline'));
-    const {request, cache} = sessionRoutes(lookup);
+    const getCheckpointAt = jest.fn().mockReturnValue({id: 7});
+    const {request, cache, saveAvatarMapAndCheckpoint} = sessionRoutes(lookup, undefined, {
+        relaygate: {map: {getCheckpointAt}}
+    });
     cache.set('origin', {mapId: 'main', walletId: 'guest', nftId: 'player'});
     const station = await request('origin', {map: 'relaygate', x: 28, y: 31});
     expect(station.status).toHaveBeenCalledWith(200);
+    expect(getCheckpointAt).toHaveBeenCalledWith(28, 31);
+    expect(saveAvatarMapAndCheckpoint).toHaveBeenNthCalledWith(1, 'player', 'relaygate', 7);
+    expect(cache.get(station.send.mock.calls[0][0].sessionId).checkpointId).toBe(7);
     const home = await request(station.send.mock.calls[0][0].sessionId, {map: 'main', x: 60, y: 231});
     expect(home.status).toHaveBeenCalledWith(200);
+    expect(saveAvatarMapAndCheckpoint).toHaveBeenNthCalledWith(2, 'player', 'main', 1);
     expect(lookup).not.toHaveBeenCalled();
 });
 
