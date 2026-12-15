@@ -7340,6 +7340,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     this.updater.update();
                     if (this.movementSpeedLimitSync) this.flushMovementSpeedLimit();
                     this.scriptedSequence?.tick(this.currentTime);
+                    this.objectiveGuide?.update();
                     this.turtleSurfer?.render();
                     if (this.arcadeSession?.updateView) this.arcadeSession.updateView(this.currentTime);
                     else if (this.penguinCrossing?.active) this.penguinCrossing.updateView();
@@ -8735,6 +8736,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.client.onQuestComplete(function (questName, endText, xpReward, medal, reward) {
+                        self.objectiveGuide?.clear();
                         self.app.growth?.firstQuestCompleted();
                         console.log("Completed Quest!", questName, endText, xpReward, medal);
                         self.showQuestCompleteNotification(questName, endText, xpReward, medal, reward);
@@ -9437,6 +9439,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 const isCurrent = () => self.player === player && self.map === map && self.sessionId === sessionId &&
                     !self.mapTransition?.active && self.getEntityById(npc.id) === npc;
                 if (!isCurrent()) return;
+                this.objectiveGuide?.clear();
                 npc.dialogueUntil = Date.now() + 20000;
                 let url = '/session/' + self.sessionId + '/npc/' + npc.kind + '?entityId=' + npc.id;
                 if (npc.thoughts.length > 0) {
