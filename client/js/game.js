@@ -7781,6 +7781,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.player.onStep(function () {
+                        // The server checks our current tile. Report a checkpoint before moving off it.
+                        self.updatePlayerCheckpoint();
                         // Pressure plates and pushable objects need the intermediate tiles of click paths too.
                         const player = self.player;
                         const scene = self.worldAmbience?.config;
@@ -7828,8 +7830,6 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                                 }
                             }
                         });
-
-                        self.updatePlayerCheckpoint();
 
                         if (!self.player.isDead) {
                             self.audioManager.updateMusic();

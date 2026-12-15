@@ -101,11 +101,11 @@ function walkingWest(mobile = true, route = [[4, 2], [3, 2]], config) {
     game.registerEntityPosition(player);
     Object.assign(game, {
         getEntityAt: () => null, findVisibleTiles: jest.fn(),
-        isZoningTile: () => false, updatePlayerCheckpoint: jest.fn(),
+        isZoningTile: () => false,
         forNearestEntityAround: () => null, lootItemAt: jest.fn(),
         audioManager: {updateMusic: jest.fn()},
     });
-    Object.assign(game.map, {isDoor: () => false, findNearestActionTileAround: () => null});
+    Object.assign(game.map, {isDoor: () => false, getCurrentCheckpoint: () => null, findNearestActionTileAround: () => null});
     const source = fs.readFileSync(require.resolve('./game'), 'utf8');
     if (config) {
         game.worldAmbience = {config};
@@ -197,6 +197,16 @@ test.each([
     expect(game.client.sendMove.mock.calls).toEqual(expected.slice(0, 1));
     frame(player.moveSpeed);
     expect(game.client.sendMove.mock.calls).toEqual(expected);
+});
+
+test('a tile-by-tile walk saves the visited checkpoint before sending the next move', () => {
+    const {game, player, frame} = walkingWest(false, [[4, 2], [3, 2], [2, 2]], {reportTileSteps: true});
+    const messages = [];
+    game.map.getCurrentCheckpoint = ({gridX}) => gridX === 3 ? {id: 7} : null;
+    game.client.sendCheck = id => messages.push(['check', id]);
+    game.client.sendMove = (x, y) => messages.push(['move', x, y]);
+    frame(player.moveSpeed);
+    expect(messages).toEqual([['check', 7], ['move', 2, 2]]);
 });
 
 test('blocked steps are directional and do not reserve or move onto a rejected tile', () => {
