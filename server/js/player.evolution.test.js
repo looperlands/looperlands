@@ -33,7 +33,7 @@ function setup() {
             if (name === './worldclock') return {syncPlayer: jest.fn()};
             if (name === './hotreload') return {};
             if (name === './quests/photographs') return {supported: () => false};
-            if (name === './localphotowall') return {enabled: () => false};
+            if (name === './photowall') return {enabled: () => false};
             if (name === './eventequipment') return {effectiveLevel: () => 999};
             if (name === './looperlandsplatformclient.js') return {LooperLandsPlatformClient: function () {}};
             return {};

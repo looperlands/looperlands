@@ -1,5 +1,5 @@
 define(function () {
-    // Keep pixels on this device. The quest server receives subject IDs and, for local wall tests, a print digest.
+    // Keep pixels on this device. The quest server receives subject IDs and, for wall-enabled sessions, a print digest.
     function open() {
         return new Promise((resolve, reject) => {
             const request = indexedDB.open('looperlands-photos', 1);

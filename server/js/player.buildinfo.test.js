@@ -10,7 +10,7 @@ function setup(manifest, environment = {}) {
         require: name => {
             if (name === '../../shared/js/gametypes') return Types;
             if (name === './quests/photographs') return {supported: id => id === 'world_camera'};
-            if (name === './localphotowall') return {enabled: id => id === 'world_wall', tile: {x: 4, y: 8}};
+            if (name === './photowall') return {enabled: id => id === 'world_wall', tile: {x: 4, y: 8}};
             if (name === './hotreload') return {current: () => manifest && {manifest}};
             if (name === './looperlandsplatformclient.js') return {LooperLandsPlatformClient: function () {}};
             return {};

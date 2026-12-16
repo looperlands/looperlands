@@ -36,6 +36,14 @@ class LooperLandsPlatformClient {
         this.nftDataRequests = new Map();
     }
 
+    async photoWall(request, {wallGrant}) {
+        const response = await this.client.post('/api/game/woodland-photo-wall', {...request, grant: wallGrant}, {
+            timeout: 9000, maxRedirects: 0, maxContentLength: 500000,
+            validateStatus: status => [200, 403, 404, 409, 422, 503].includes(status)
+        });
+        return response.data;
+    }
+
     async createOrUpdateGameServer(hostname, port, name) {
         if (!this.platformDefined || process.env.NODE_ENV !== "production") {
             console.log("Not registering this gameserver");

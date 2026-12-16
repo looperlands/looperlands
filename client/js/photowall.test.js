@@ -30,9 +30,13 @@ test('the room display never competes with the dialog and ignores late prints af
     expect(renderer.worker.postMessage).toHaveBeenCalledWith({type: 'wallPrints', images: [bitmap]}, [bitmap]);
     expect(renderer.setExtensionData).toHaveBeenLastCalledWith('photo-wall', tile);
     wall.syncDisplay(renderer, client, 1);
+    expect(renderer.worker.postMessage).toHaveBeenCalledTimes(1);
+    client.wallDisplayReply(-2, {error: 'access'});
+    expect(renderer.setExtensionData).toHaveBeenLastCalledWith('photo-wall', null);
+    wall.syncDisplay(renderer, client, 2);
     const pending = client.wallDisplayReply;
     wall.syncDisplay(renderer, client, undefined);
-    pending(-2, {prints: ['withdrawn']});
+    pending(-3, {prints: ['withdrawn']});
     expect(drawImage).toHaveBeenCalledTimes(1);
     expect(client.wallReply).not.toHaveBeenCalled();
     expect(renderer.setExtensionData).toHaveBeenLastCalledWith('photo-wall', null);

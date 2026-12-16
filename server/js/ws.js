@@ -455,6 +455,8 @@ WS.socketIOServer = Server.extend({
             body.f2p = sessionData.f2p;
             body.trait = sessionData.trait;
             body.localDoorAccess = sessionData.localDoorAccess;
+            // A map crossing must never accept a wall grant from the browser.
+            body.wallGrant = sessionData.wallGrant;
             body.movementSpeedLimit = sessionData.movementSpeedLimit;
             // The browser can request a destination, never a different avatar form.
             body.avatar = sessionData.avatar;

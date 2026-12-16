@@ -2,7 +2,8 @@
 const {isLocalPlaytest} = require('./localplaytest');
 const tile = {x: 39, y: 752};
 
-function enabled(world) {
+function enabled(world, hasGrant) {
+    if (process.env.NODE_ENV === 'production') return world === 'world_burrwood' && hasGrant === true;
     return world === 'world_burrwood' && isLocalPlaytest() && process.env.LOOPERLANDS_BIND_ADDRESS === '127.0.0.1' &&
         process.env.WOODLAND_PHOTO_WALL_ENABLED === '1';
 }

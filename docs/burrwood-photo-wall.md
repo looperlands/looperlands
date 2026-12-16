@@ -6,7 +6,7 @@ Build and start [Mapmaker](../RUN-NATIVE-README.md) with the documented developm
 settings, including `LOOPERLANDS_LOCAL_PLAYTEST=1` and `LOOPERLANDS_BIND_ADDRESS=127.0.0.1`.
 Add `WOODLAND_PHOTO_WALL_ENABLED=1` before starting the server. Use an isolated
 `LOOPERLANDS_LOCAL_DATA_DIR` and synthetic test identities and photos only.
-The wall is disabled by default and unavailable in production.
+The local wall is disabled by default. Production uses a signed Platform session.
 
 1. In Playtest choose Burrwood, a Woodland Folk avatar and local door access
    **Allow all**, or a test wallet in `BURRWOOD_LOCAL_HOLDERS`. Keep the same
@@ -26,7 +26,7 @@ The wall is disabled by default and unavailable in production.
 
 The camera sends a digest of a 184 × 100 RGB print alongside visible subject IDs.
 The server checks nearby subjects against the active book and signs the digest
-with the local wallet, avatar and book. The original and the candidate print stay
+with the wallet, avatar and book. The original and the candidate print stay
 in the browser until confirmation. Only the print is submitted. The wall returns
 the six visible prints, their labels, the waiting count and the caller's own
 position. It sends no external media links. Positions 7–30 wait in FIFO order.
@@ -43,12 +43,30 @@ Use one local server per data directory. The local launcher can impersonate test
 wallets and the test camera supplies the digest. This cannot authenticate real
 media or prove the origin of the pixels against a modified client.
 
-[Platform #65](https://github.com/balkshamster/looperlands-platform/pull/65)
-provides the signed wallet wall and queue contract. It requires a pre-approved
-media UUID. There is no live integration in this playtest. Before enabling a
-live version, the platform needs trusted private print provisioning, member-only
-image retrieval, a signed game identity handoff, atomic book/frame validation and
-debit with the acceptance receipt, and an owner lookup for queued or withdrawn
-entries after reconnect. Keep wallet proof, finalized membership checks and former
-member withdrawal on the platform. Define moderation and retention including
-deletion on withdrawal. Public Memories cannot be used for this.
+## Production
+
+1. Deploy Platform with both wall migrations, then deploy Game to all servers.
+   Follow the [Platform rollout guide](https://github.com/balkshamster/looperlands-platform/blob/main/docs/burrwood-photo-wall-api.md).
+   Each game server needs its existing Platform API token with game data read
+   and inventory write access. Servers that exchange camera receipts must share
+   that key. The game reads the wall grant from the trusted session handoff.
+2. After staging verification and review of the sharing and moderation limits,
+   enable `WOODLAND_PHOTO_WALL_ENABLED=1` on the **Platform web service**.
+   The production game ignores its local playtest flag. Set the Platform flag
+   to 0 to disable the wall without discarding spent-frame receipts.
+3. Sign in again on Base with a Woodland Folk holder wallet and a persistent
+   Looper avatar. Free and shared event avatars receive no wall grant. Use a
+   fresh signed session after eight hours. Platform verifies current access
+   before returning any images. Keep the same browser and origin for the album.
+4. Follow steps 2–4 above with a new photo. Check the visible prints with a
+   second member, then withdraw and verify that the frame stays spent. On
+   another server the room refreshes on a one-minute cycle. A non-member
+   must receive no pixels. Local and older unsigned photos remain private.
+
+The game signs a digest supplied by the browser after checking nearby matching
+subjects for the active book. A modified client can submit other pixels.
+Consenting prints can appear immediately without pre-moderation. Platform
+retains the print and avatar label until withdrawal or operator removal.
+The signed wallet endpoint allows former holders to withdraw as well.
+There is no public image URL. Refer to the Platform guide for operator removal
+and the retained receipt data.

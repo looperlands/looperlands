@@ -8,18 +8,18 @@ test.each([undefined, {nftId: '0xavatar', assetType: 'looper', tokenHash: 'origi
         const start = source.indexOf("        app.post('/session/:sessionId/teleport'");
         const end = source.indexOf("        app.get('/session/:sessionId'", start);
         let handler;
-        const session = {nftId: '0xavatar', walletId: 'wallet', xp: 450, avatar};
+        const session = {nftId: '0xavatar', walletId: 'wallet', xp: 450, avatar, wallGrant: avatar && 'trusted'};
         const holidayPreview = avatar && {pack: 'christmas', session: {gameData: {choices: ['test-clue']}}};
         const newSession = jest.fn().mockResolvedValue({sessionId: 'new'});
         vm.runInNewContext(source.slice(start, end), {
             app: {post: (path, fn) => {handler = fn;}}, cache: {get: () => session},
             activePlayer: () => ({holidayPreview}), newSession
         });
-        const body = {x: 10, y: 20, map: 'duckville', xp: 99999999, holidayPreview: {pack: 'new-year'},
+        const body = {x: 10, y: 20, map: 'duckville', wallGrant: 'forged', xp: 99999999, holidayPreview: {pack: 'new-year'},
             avatar: {nftId: '0xother', tokenHash: 'forged', options: {canHoldWeapon: true}}};
         const res = {status: jest.fn().mockReturnThis(), send: jest.fn()};
         await handler({params: {sessionId: 'old'}, body}, res);
-        expect(newSession).toHaveBeenCalledWith(expect.objectContaining({nftId: '0xavatar', xp: 450, avatar, holidayPreview}), true);
+        expect(newSession).toHaveBeenCalledWith(expect.objectContaining({nftId: '0xavatar', xp: 450, avatar, holidayPreview, wallGrant: session.wallGrant}), true);
         expect(res.status).toHaveBeenCalledWith(200);
         expect(session.avatar).toBe(avatar);
     });

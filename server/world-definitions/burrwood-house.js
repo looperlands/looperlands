@@ -1,6 +1,6 @@
 const {isLocalPlaytest} = require('../js/localplaytest');
 
-const photoWall = require('../js/localphotowallroom');
+const photoWall = require('../js/photowallroom');
 const {allowAll} = require('../js/localdooraccess');
 
 const {woodlandKey} = require('../js/looperholdings');
@@ -81,8 +81,10 @@ class BurrwoodHouse {
     }
 
     packet(player) {
-        if (player && photoWall.enabled(this.world.id) && photoWall.inRoom(player, this)) {
-            return {photoWallRevision: this.photoWallRevision || 0};
+        if (player && photoWall.enabled(this.world.id, player.hasWallGrant) && photoWall.inRoom(player, this)) {
+            // Other game servers and wallet withdrawals share the same wall.
+            const refresh = player.hasWallGrant ? Math.floor(Date.now() / 60000) : 0;
+            return {photoWallRevision: refresh + (this.photoWallRevision || 0)};
         }
         if (this.glowUntil > Date.now() && player && this.world.map.getSceneAt(player.x, player.y)?.id === 4) {
             return {rendererExtensions: [{id: 'burrwood-roots', script: 'burrwood-roots-worker.js',
