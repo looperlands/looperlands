@@ -275,7 +275,7 @@ Use a local playtest with `previewClock=1` in the session URL. At **27, 116** be
 - **Clear** should show the open wooden wheel and spray around a stationary axle. **Sunrays** should add shifting shafts in daylight. At midnight they should disappear.
 - **Cloudy** cools the scene and softens shadows. **Rain** should show streaks and larger drops even at night. **Snow** should drift at different speeds. Reduced motion suppresses moving precipitation.
 - Enter Pike’s workshop at **33, 113**. The room should stay dry and free of sunbeams. **Default weather** should show **Sheltered** inside.
-- Back outside, select **Default weather** and hold noon for 4 minutes 40 seconds. The forecast should cycle through clear, sunrays, clouds, rain, clouds and snow, starting at any phase. **Resume clock** releases the time slider. Select default weather separately to clear a preset.
+- Back outside, select **Default weather** and hold noon. Each phase lasts 5 minutes 36 seconds to 12 minutes, including a 20-second fade. The full 56-minute cycle runs through clear, sunrays, clouds, rain, clouds and snow. You can join at any point in the cycle. **Resume clock** releases the time slider. Select default weather separately to clear a preset.
 - Watch the green FPS counter while walking the bridge from **86, 121** toward the return arch. Stop short of **86, 134**. Where available, switch between **WebGL2** and **Canvas** and repeat at the same time and weather.
 
 ## Editing the world

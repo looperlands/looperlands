@@ -1013,12 +1013,13 @@ test('the mill wheel uses one world pixel per source pixel and clears the high l
     }
 });
 
-test('the changing forecast is the only source of sun shafts in Burrwood', () => {
+test('Burrwood weather settles for at least five minutes per phase and controls the sun shafts', () => {
     const {weather} = require('../worlds/burrwood.json');
     const renderer = require('../../client/js/weather-worker');
     let elapsed = 0;
     const phases = new Set();
     for (const phase of weather.sequence) {
+        expect(phase.duration - weather.transition).toBeGreaterThanOrEqual(5 * 60);
         const t = (elapsed + phase.duration / 2) * 1000;
         const day = renderer.sample(weather, t, 1);
         expect(day.phase).toBe(phase.type);
