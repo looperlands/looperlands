@@ -1,4 +1,4 @@
-define(['jquery', 'animation', 'sprites'], function ($, Animation, sprites) {
+define(['jquery', 'animation', 'sprites', '../../shared/js/woodland-folk'], function ($, Animation, sprites, WoodlandFolk) {
 
 	const groundAnchorWorkers = new WeakMap();
 	let nextGroundAnchorRequestId = 0;
@@ -92,6 +92,9 @@ define(['jquery', 'animation', 'sprites'], function ($, Animation, sprites) {
 			switch (assetType) {
 				case "looper":
 					template = sprites["clotharmor"];
+					if (WoodlandFolk.isTokenHash(tokenHash)) {
+						template = {...template, weaponGrip: "woodland"};
+					}
 					break;
 				case "weapon":
 					template = sprites["redsword"];
@@ -145,6 +148,7 @@ define(['jquery', 'animation', 'sprites'], function ($, Animation, sprites) {
 			this.id = id === undefined ? data.id : id;
 			this.filepath = this.filepath === undefined ? this.baseImageURL + this.scale + "/" + this.id + ".png" : this.filepath;
 			this.animationData = data.animations;
+			this.weaponGrip = data.weaponGrip;
 			this.width = data.width;
 			this.height = data.height;
 			this.offsetX = (data.offset_x !== undefined) ? data.offset_x : -16;
@@ -281,6 +285,7 @@ define(['jquery', 'animation', 'sprites'], function ($, Animation, sprites) {
 				ctx.putImageData(spriteData, 0, 0);
 
 				this.whiteSprite = {
+					weaponGrip: this.weaponGrip,
 					image: canvas,
 					isLoaded: true,
 					offsetX: this.offsetX,
@@ -364,6 +369,7 @@ define(['jquery', 'animation', 'sprites'], function ($, Animation, sprites) {
 			ctx.putImageData(finalData, 0, 0);
 
 			this.silhouetteSprite = {
+				weaponGrip: this.weaponGrip,
 				id: this.name + "_hl",
 				name: this.name + "_silhouette",
 				image: canvas,
