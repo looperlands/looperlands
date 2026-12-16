@@ -290,7 +290,7 @@ The [native atlas](../client/img/1/tilesheet_burrwood.png) is 64 tiles across. T
 
 | Stamp | First GID | Size in tiles |
 | --- | --- | --- |
-| Ground materials | 1–119 | 7 variants per material |
+| Ground materials | 1–119 | 7 variants per material, wrapping at column 64 |
 | Oaks and maples | 121, then 449–499 in steps of 5 | 5 × 6 |
 | First turf house | 504 | 7 × 5 |
 | Oak Hall | 854 | 13 × 9 |
@@ -299,7 +299,9 @@ The [native atlas](../client/img/1/tilesheet_burrwood.png) is 64 tiles across. T
 | Cider, drying rack and shelf | 888, 891, 894 | 3 × 3 |
 | Desk, direction sign, ladder and lift | 1409, 1412, 1415, 1418 | 3 × 3 |
 | Brass and green valves | 1424, 2030 | 3 × 3 |
+| Flowering shrubs | 1427, 1429, 1431, 1433, 1435, 1437 | 2 × 2 each |
 | Ripples, flame, pennant and glowing caps | 1679, 1683, 1687, 1691 | 4 frames each |
+| Water lilies | 1899–1902 | 1 × 1 each |
 | Roadside ferns | 1903, 1905, 1907, 1909, 1911, 1913 | 2 × 2 each |
 | Apple, parcel and bread wagons | 1989, 2020, 2033 | 4 × 3 |
 | Bunting, workshop and mill | 1993, 2000, 2009 | 7 × 2, 9 × 7, 7 × 8 |
@@ -316,6 +318,29 @@ The [native atlas](../client/img/1/tilesheet_burrwood.png) is 64 tiles across. T
 | Flight basket and sail loft | 5140, 5151 | 7 × 8, 11 × 9 |
 | Cattails and thread rack | 5162, 5165 | 3 × 3 |
 | Pie lift | 5532 | 3 × 3 |
+
+### Terrain and foliage in Pixel Studio
+
+Draw at 1× on a 16-pixel grid. Replace the entire destination rectangle, including transparent pixels. In the table below each row of a ground sheet holds seven 16 × 16 variants. Count GIDs across the atlas row break for the moss strip starting at 64. Leave the sky key, chasm and boardwalk at 43–56 and 92–98 intact.
+
+| Source | Destination in the native atlas |
+| --- | --- |
+| [Meadow](../art/burrwood/meadow.pxa) | Rows start at GIDs 1, 8 and 113 |
+| [Trails](../art/burrwood/trails.pxa) | Rows start at 15, 22 and 29 |
+| [Pond water](../art/burrwood/pond-water.pxa) | Rows start at 36 and 106 |
+| [Caverns](../art/burrwood/caverns.pxa) | Rows start at 57, 64 and 71 |
+| [Cellars](../art/burrwood/cellars.pxa) | Rows start at 78, 85 and 99 |
+| [Banks and borders](../art/burrwood/banks-and-borders.pxa) | Copy the top 1024 × 800 pixels to GID 5825 and the first 240 × 16 pixels of the last row to 5170 |
+| [Stump Square](../art/burrwood/stump-square.pxa) | Read the first three rows of four 80 × 96 trees left to right. Start at 121, then 449 through 499 in steps of five. Convert shadow keys `#171831`, `#181932` and `#191a33` to `#171831` at alpha 34, 54 and 87 respectively |
+| [Toadstools](../art/burrwood/toadstools.pxa) | 256 × 64 at 872. Set `#15122c` to alpha 127 |
+| [Flowering shrubs](../art/burrwood/flowering-shrubs.pxa) | 192 × 32 at 1427. Set `#171831` to alpha 74 |
+| [Ripples](../art/burrwood/ripples.pxa) | Four 16 × 16 frames at 1679, 240 ms each, no spacing |
+| [Water lilies](../art/burrwood/water-lilies.pxa) | 64 × 16 at 1899 |
+| [Cattails](../art/burrwood/cattails.pxa) | 48 × 48 at 5162 |
+
+On the **Tideline** layer, fill grass and sand all the way to the clay edge when painting over water. Keep the open water transparent so ripples can move underneath. The [snow mask](../client/js/scenery-snow-worker.js) uses the waterline palette to distinguish banks from other trims. Check the bends at **128, 76**, **130, 75** and **132, 74** in both Clear and Snow after changing these colors.
+
+[Seven Falls](../art/burrwood/seven-falls.pxa) has four 304 × 224 frames at 172 ms. Copy the full first frame to GID 4225. For each local tile `(x, y)`, look up `gid = 4225 + x + 64 * y` in the client map's `animated` table. Only cells with `slideAmount` 256 have space for more frames. For those cells copy the same tile from frames 1–3 to `gid + 16 * frame`. Whole-frame pastes would overwrite the static columns.
 
 ### Pixel Studio exports
 

@@ -1002,16 +1002,27 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
             // A traversable pond or ocean tile still isn't dry land.
             walkableTerrain: function(tiles) {
                 const map = this.game.map, land = new Set(), banks = new Set();
-                const include = cell => {
+                const bankTiles = [], trim = map.waterTrim;
+                const include = (cell, tile) => {
                     const x = cell % map.width, y = Math.floor(cell / map.width);
-                    if (land.has(cell) || banks.has(cell) || map.grid?.[y]?.[x] == null) return;
-                    if (map.waterSurfaces?.sample(x * 16 + 8, y * 16 + 8)) return;
+                    if (land.has(cell) || map.grid?.[y]?.[x] == null) return;
+                    const water = map.waterSurfaces?.sample(x * 16 + 8, y * 16 + 8);
+                    if (water) {
+                        // Keep every trim in stack order. Only painted soil can
+                        // catch snow here, even when the channel is traversable.
+                        if (trim && tile && water.area.kind === 'ocean' &&
+                            tile.tileid + 1 >= trim.first && tile.tileid + 1 <= trim.last) {
+                            banks.add(cell);
+                            bankTiles.push(tile);
+                        }
+                        return;
+                    }
                     // A blocked bank can expose dry ground around the obstacle.
                     // It may catch snow, but never admits a puddle or a slide.
                     if (map.grid[y][x] === 0) land.add(cell);
                     else banks.add(cell);
                 };
-                for (const {cellid} of tiles) include(cellid);
+                for (const tile of tiles) include(tile.cellid, tile);
                 // Entire beaches can be one-frame tiles on the animation layer.
                 // Moving props can expose soil (e.g. swaying flowers), but
                 // exclude the whole tile from puddles and sliding.
@@ -1020,7 +1031,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 for (const tile of animated) if (tile.frames !== 1) {
                     if (land.delete(tile.index)) banks.add(tile.index);
                 }
-                return {columns: map.width, cells: land, banks};
+                return {columns: map.width, cells: land, banks, bankTiles};
             },
 
             // Match animation snapshots to the static layer that owns their
@@ -1252,7 +1263,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     this.worker.postMessage({"type": "setLights", "lights": this.game.map.lights})
                     const map = this.game.map;
                     this.worker.postMessage({type: 'setObstacles', obstacles: map.shadows,
-                        bodyMap: map.shadowProfile ? {mapId: map.mapId, width: map.width, data: map.data, profile: map.shadowProfile} : null});
+                        bodyMap: map.shadowProfile ? {mapId: map.mapId, width: map.width, data: map.data,
+                            profile: map.shadowProfile, waterTrim: map.waterTrim} : null});
                     this.worker.postMessage({"type": "setLightEmittingTiles", "lightEmittingTiles": this.game.map.lightTiles})
                     this.syncedLights = true;
                 }

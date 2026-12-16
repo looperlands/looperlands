@@ -828,6 +828,40 @@ test('the retained ground mask skips blocked tiles, mapped water and absent terr
     expect(renderer.worker.postMessage).toHaveBeenCalledTimes(1);
 });
 
+test('painted banks cover moving water and admit pixel snow without turning a channel into land', () => {
+    const renderer = mainRenderer(), map = renderer.game.map;
+    const {Field} = require('./watersurfaces');
+    const stacks = [[120, 36, 7167], [38, 6932], [40], [2, 6887]];
+    map.grid = [[1, 0, 0, 0]];
+    map.waterTrim = {first: 5828, last: 8953};
+    map.waterSurfaces = new Field([{kind: 'ocean', tiles: [7167, 6932, 40], x: 0, y: 0, width: 4, height: 1}],
+        {width: map.width, data: stacks});
+    const tiles = stacks.flatMap((stack, cellid) => stack.map(gid => ({tileid: gid - 1, cellid, gridW: map.width, setW: 64})));
+    const walkable = renderer.walkableTerrain(tiles);
+    expect([...walkable.cells]).toEqual([3]);
+    expect([...walkable.banks]).toEqual([0, 1]);
+    expect(walkable.bankTiles.map(tile => tile.tileid + 1)).toEqual([7167, 6932]);
+
+    const worker = setup(), packet = retainTerrain(worker, frame());
+    const water = {};
+    worker.sandbox.self.WaterPainter = class {
+        prepare() {}
+        ground(ctx) {ctx.drawImage(water, 0, 0);}
+    };
+    worker.send({type: 'setWaterSurfaces', wet: map.waterSurfaces.wet});
+    worker.send({type: 'setTerrain', id: 'background', revision: 1, tiles, walkable});
+    worker.send(packet);
+    const draws = worker.canvases.entities.ctx.drawImage.mock.calls;
+    const start = draws.findIndex(([source]) => source === water);
+    expect(start).toBeGreaterThan(-1);
+    // The two cached bank sprites go back at their original world positions.
+    const restored = draws.slice(start + 1, start + 3).map(([sprite, x, y]) => {
+        const [, sx, sy] = sprite.ctx.drawImage.mock.calls[0];
+        return {gid: 1 + sx / 16 + sy / 16 * 64, x, y};
+    });
+    expect(restored).toEqual([{gid: 7167, x: 0, y: 0}, {gid: 6932, x: 16, y: 0}]);
+});
+
 test('a beach made only of one-frame animation tiles accepts weather on dry sand', () => {
     const renderer = mainRenderer();
     const map = renderer.game.map;

@@ -61,7 +61,7 @@
     // extend over channel tiles, and its bank faces and foam cut into land.
     // Only the waterline uses these inks, even where trims share atlas rows.
     const waterline = new Set([
-        0x322945, 0x73322a, 0x14364a, 0x098e9b, 0x21a5ab, 0x9cf7d5, 0x145772, 0x16747a, 0x4fcab0
+        0x432433, 0x73322a, 0x123948, 0x0b8d9f, 0x18adad, 0xa8f7da, 0x16747a, 0x4fcab0
     ]);
 
     function burrwoodBank(data, start, width) {
@@ -161,7 +161,7 @@
     }
 
     // Decode the sheet once and cache only the stencils for tiles actually used.
-    function tileMaterials(tileset, mapId) {
+    function tileMaterials(tileset, mapId, trim) {
         if (!tileset?.width || !tileset.height) return;
         // The first 105 rows share Main's material layout, including the alternate Looporia arch.
         const classic = ['fhf', 'wk', 'crimsonspace', 'kbb'].includes(mapId);
@@ -177,7 +177,7 @@
             if (tiles.has(id)) return tiles.get(id);
             const left = (id - 1) * 16 % width, top = Math.floor((id - 1) * 16 / width) * 16;
             if (top >= height) return unprofiled;
-            if (burrwood && id >= 5828 && id <= 8953) {
+            if (burrwood && trim && id >= trim.first && id <= trim.last) {
                 const bank = burrwoodBank(data, (top * width + left) * 4, width);
                 tiles.set(id, bank);
                 return bank;
@@ -267,7 +267,7 @@
         const level = Math.round(depth * 16);
         if (atlas !== tileset) {
             atlas = tileset;
-            stamps = tileMaterials(tileset, map?.mapId);
+            stamps = tileMaterials(tileset, map?.mapId, map?.waterTrim);
             layer = null;
         }
         if (!layer || layer.width !== width || layer.height !== height) {
