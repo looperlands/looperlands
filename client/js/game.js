@@ -12,7 +12,15 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             'sunskipjack', 'coralbream', 'stormray', 'lanterneel', 'tidecrown',
             'emberguppy', 'obsidiankoi', 'cinderpuffer', 'magmamanta', 'calderawyrm'
         ];
-        const burrwoodFish = ['alderdace', 'foxfin', 'reedloach', 'plumgill', 'rootskulker', 'rainbowchar'];
+        const burrwoodFish = [
+            'alderdace', 'foxfin', 'reedloach', 'plumgill', 'rootskulker',
+            'rainbowchar', 'acornchub', 'quillfin', 'waxseal', 'sunletter',
+            'briarbarb', 'kingfisherdart', 'willowveil', 'mudbutton', 'catkinperch',
+            'sundewgoby', 'ribbonroach', 'lanternbelly', 'damrunner', 'lotuscrown',
+            'pebblebull', 'mistfin', 'copperwhisker', 'echoeel', 'spraywing',
+            'fallwarden', 'fishpetition', 'oddsock', 'ponddecoy', 'snapdentures',
+            'riverwater', 'tinyfiddle', 'royalplunger'
+        ];
         const vendingMachineLakes = new Set(['m88nDreamPond3', 'mrmchipmachine', 'mrmsodamachine']);
 
         function tileClipScene(game) {

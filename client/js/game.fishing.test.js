@@ -646,3 +646,19 @@ test('a vending machine cast still needs an aligned target one or two tiles away
     game.player.gridY = 491;
     expect(game.canFish(62, 488, false)).toBe(false);
 });
+
+test('Burrwood catches resolve to a sprite at every client scale', () => {
+    const {game} = setup();
+    const {fishingAreas} = require('../maps/world_client_burrwood.json');
+    const species = new Set(fishingAreas.flatMap(area => area.fish.map(row => row.item)));
+    game.sprites = {};
+    for (const id of species) game.sprites[id] = require('../sprites/' + id + '.json');
+    game.initFish();
+    for (const id of species) {
+        expect(game.fish[id]).toMatchObject({id, width: 16, height: 16});
+        for (const scale of [1, 2, 3]) {
+            const png = fs.readFileSync(require.resolve('../img/' + scale + '/' + id + '.png'));
+            expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([16 * scale, 16 * scale]);
+        }
+    }
+});

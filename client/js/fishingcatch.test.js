@@ -149,3 +149,16 @@ test.each([['right',442,292,900,600],['left',842,292,900,600],['above',162,442,3
     expect(cx-82).toBeGreaterThanOrEqual(0);expect(cx+82).toBeLessThanOrEqual(width);
     expect(cy-120).toBeGreaterThanOrEqual(0);expect(cy+120).toBeLessThanOrEqual(height);
 });
+
+test('odd catches show their punchline and preserve double rewards without calling them fish', () => {
+    const {ui} = setup();
+    ui.show({...receipt, name:'False teeth', fish:'snapdentures', rarity:'uncommon'});
+    expect(text(ui.root)).toEqual(expect.arrayContaining(['False teeth', 'They bit first.', '×2', '+150 XP']));
+    expect(text(ui.root)).not.toContain('×2 fish');
+});
+
+test('the joke survives when catch cards are off', () => {
+    const {ui, app} = setup({cards:false});
+    ui.show({...receipt, name:'Royal plunger', fish:'royalplunger', quantity:1});
+    expect(app.game.showNotification).toHaveBeenCalledWith('Caught Royal plunger — Heir to the throne. · +150 XP');
+});
