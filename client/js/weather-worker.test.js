@@ -45,6 +45,29 @@ test('rain moves smoothly at fractional coordinates, stays bounded, and respects
     ctx.moveTo.mockClear();Weather.draw(ctx, state, {...view, reducedMotion: true}, 5000);expect(ctx.moveTo).not.toHaveBeenCalled();
     Weather.draw(ctx, state, {...view, enabled: false}, 5000);expect(ctx.moveTo).not.toHaveBeenCalled();
 });
+test('rain batches near and distant streaks and still covers a large viewport at a server epoch', () => {
+    const ctx = context(), layers = [];
+    ctx.canvas = {width: 2560, height: 1440};
+    ctx.stroke.mockImplementation(() => layers.push(ctx.lineWidth));
+    Weather.draw(ctx, {rain: 1, wind: -.8}, {cameraX: 1200, cameraY: 3550, scale: 2}, 1794960000000);
+    expect(layers).toHaveLength(2);
+    expect(layers[1]).toBeGreaterThan(layers[0]);
+    expect(ctx.moveTo.mock.calls.length).toBeLessThanOrEqual(600);
+    expect(ctx.moveTo.mock.calls.some(([x, y]) => x > 2200 && y > 1140 && x < 2560 && y < 1440)).toBe(true);
+    expect(ctx.lineTo.mock.calls.every(([x, y], i) => x < ctx.moveTo.mock.calls[i][0] && y > ctx.moveTo.mock.calls[i][1])).toBe(true);
+});
+
+test('the canopy opens and closes in daylight, freezes for reduced motion and is absent after dusk', () => {
+    function canopy(time, reducedMotion, daylight = 1) {
+        const ctx = context();
+        const state = Weather.sample(config, 25000, daylight);
+        Weather.draw(ctx, state, {cameraX: 19, cameraY: 35, scale: 2, reducedMotion}, time);
+        return ctx.rect.mock.calls.map(([, , width]) => width);
+    }
+    expect(canopy(4200, false)).not.toEqual(canopy(1700, false));
+    expect(canopy(4200, true)).toEqual(canopy(1700, true));
+    expect(canopy(4200, false, 0)).toHaveLength(0);
+});
 test('sunrays remain visible at distant map coordinates', () => {
     const ctx = context();Weather.draw(ctx, {sunrays: .8, rain: 0, wind: .2}, {cameraX: 7000, cameraY: 9000, scale: 2}, 0);
     const xs = ctx.rect.mock.calls.map(call => call[0]);expect(xs.some(x => x >= 0 && x < 1280)).toBe(true);
@@ -222,6 +245,14 @@ test('cloud motion reuses a small color raster with cool shade and sunlit gaps',
         expect(put).toHaveBeenCalledTimes(1);
         expect(destination.drawImage.mock.calls[1][1]).toBeGreaterThan(firstX);
         expect(destination.imageSmoothingEnabled).toBe(true);
+        // Same density and position. Only the weather type changes.
+        const rainy = Weather.prepareCloudLight(viewport, {rain: 1, wind: brokenClouds.wind}, 1, 40, false);
+        Weather.drawCloudLight(destination, rainy, viewport.x, viewport.y);
+        expect(mockCanvas).toHaveBeenCalledTimes(1);
+        expect(put).toHaveBeenCalledTimes(2);
+        for (let i = 0; i < pixels.length; i += 4) {
+            if (pixels[i] >= pixels[i + 2]) throw new Error('warm sunlight leaked through the rain');
+        }
     } finally {
         if (oldCanvas) global.OffscreenCanvas = oldCanvas; else delete global.OffscreenCanvas;
     }
@@ -321,6 +352,43 @@ test('weighted wind carries cloud and mist banks and shifts snow without resetti
         }
     });
     jest.dontMock('./parallax-renderer-worker');
+});
+
+test('a narrow plank catches rain above a cloud without filling the sky next to it', () => {
+    const empty = new Uint16Array(16), cloud = new Uint16Array(16).fill(0xffff);
+    const bridge = new Uint16Array(16).fill(3);
+    const field = Weather.rainContacts('burrwood', 20);
+    field.add(21, 43, empty);
+    field.add(22, 43, empty);
+    field.add(21, 1699, cloud);
+    field.add(21, 3046, bridge);
+    field.add(22, 3012, cloud);
+    expect(field.has(17, 18)).toBe(true);
+    expect(field.has(18, 18)).toBe(false);
+    expect(field.has(33, 18)).toBe(false);
+    expect(field.has(49, 18)).toBe(true);
+    const other = Weather.rainContacts('other', 20);
+    other.add(21, 43, empty);
+    other.add(21, 1699, cloud);
+    expect(other.has(18, 18)).toBe(true);
+});
+
+test('rain falls through sky cutouts but still splashes on the ground and elevated surfaces', () => {
+    const field = {x: 0, y: 0, width: 720, face: new Uint8Array(720 * 500)};
+    function rain(rainGroundAt) {
+        const ctx = context();
+        ctx.canvas = {width: 320, height: 180};
+        const view = {scale: 1, cameraX: 120, cameraY: 100, rainSurface: field, rainGroundAt};
+        Weather.draw(ctx, {rain: 1, wind: 0}, view, 1794960000000);
+        return ctx;
+    }
+    const ground = rain(), sky = rain(() => false);
+    expect(ground.fillRect).toHaveBeenCalled();
+    expect(sky.fillRect).not.toHaveBeenCalled();
+    expect(sky.lineTo).toHaveBeenCalled();
+    expect(sky.lineTo.mock.calls).toEqual(ground.lineTo.mock.calls);
+    field.face.fill(60);
+    expect(rain(() => false).fillRect).toHaveBeenCalled();
 });
 
 test('rain lands on exposed tops, skips vertical faces and respects reduced motion', () => {

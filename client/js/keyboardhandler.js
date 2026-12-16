@@ -81,13 +81,16 @@ class KeyBoardHandler {
         }
 
         // Keyboard shortcuts
-        const shortCuts = 'ezxcvbtmj1234';
+        const shortCuts = 'ezxcvbtmjph1234';
 
         if (shortCuts.indexOf(key) > -1) {
             if(!this.game.started || this.inputHasFocus() || event.repeat || event.metaKey || event.altKey || event.ctrlKey) {
                 return;
             }
             switch (key) {
+                case 'h':
+                    if (!event.isComposing && !event.defaultPrevented) this.game.objectiveGuide?.toggle();
+                    break;
                 case 'j':
                     this.app.fieldGuide?.open();
                     break;
@@ -133,6 +136,9 @@ class KeyBoardHandler {
                     break;
                 case 'm':
                     this.app.toggleMiniMap();
+                    break;
+                case 'p':
+                    if (this.app.christmasPostcards?.available) this.app.christmasPostcards.takePhoto();
                     break;
             }
         }

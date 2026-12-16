@@ -169,6 +169,7 @@ function saveAsset(root, input) {
         for (const key of ['hpMod','armorMod','weaponMod']) gameplay[key]=number(input.gameplay?.[key],0.01,100,key);
         for (const [key,min,max] of [['moveSpeed',50,2000],['idleSpeed',16,10000],['atkSpeed',16,10000],['aggroRange',0,20]]) client[key]=integer(input.client?.[key],min,max,key);
         client.isAggressive=input.client?.isAggressive===true;
+        if (input.client?.highContrastName === true) client.highContrastName = true;
         const drops=input.gameplay?.drops || {};
         if (!drops || typeof drops!=='object' || Array.isArray(drops) || Object.keys(drops).length>30) fail('Drops must be an object with at most 30 item IDs.');
         let total=0;

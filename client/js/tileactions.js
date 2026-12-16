@@ -1,4 +1,4 @@
-define(['../../shared/js/gametypes'], function () {
+define(['../../shared/js/gametypes', 'photowall'], function (_, PhotoWall) {
     return Class.extend({
         init: function (game) {
             this.game = game;
@@ -10,6 +10,7 @@ define(['../../shared/js/gametypes'], function () {
         destroy: function () {
             if (this.isDisposed) return;
             this.isDisposed = true;
+            this.wall?.close();
             Object.values(this.actionAnimations).forEach(cleanup => cleanup());
             this.actionAnimations = {};
             this.stageDefinitions = {};
@@ -28,6 +29,7 @@ define(['../../shared/js/gametypes'], function () {
 
         findCurrentStage: function (tileAction) {
             if (this.isDisposed) return Promise.resolve();
+            if (tileAction.inspection) return Promise.resolve(this.getImmediateStage(tileAction));
             const context = this.captureContext();
             const url = '/session/' + this.game.sessionId + '/tileStage';
             return axios.post(url, {map: this.game.mapId, tileAction: tileAction})
@@ -44,6 +46,7 @@ define(['../../shared/js/gametypes'], function () {
         },
 
         getImmediateStage: function (tileAction) {
+            if (tileAction.inspection) return {...tileAction.inspection, waiting: true};
             const cachedStage = this.stageDefinitions[this.getTileActionKey(tileAction)];
             if (cachedStage) {
                 return cachedStage;
@@ -71,7 +74,14 @@ define(['../../shared/js/gametypes'], function () {
             }
 
             if (stage.waiting) {
-                if (stage.message) {
+                if (stage.view === 'photo-wall') {
+                    this.wall ||= new PhotoWall(this.game);
+                    this.wall.open(tileAction);
+                } else if (stage.view === 'map') {
+                    this.game.app.toggleMiniMap();
+                } else if (stage.readingTitle) {
+                    this.game.app.showReadingPopup(stage.readingTitle, stage.message);
+                } else if (stage.message) {
                     this.game.showNotification(stage.message);
                 }
                 this.cacheStage(tileAction, null);
@@ -127,7 +137,9 @@ define(['../../shared/js/gametypes'], function () {
                                     this.game.showNotification(response.data.message);
                                 }
                             } else {
-                                this.cacheStage(tileAction, null);
+                                if (response.data?.readingTitle) {
+                                    this.game.app.showReadingPopup(response.data.readingTitle, response.data.message);
+                                }
                                 this.refreshInventory();
                             }
                             return response;

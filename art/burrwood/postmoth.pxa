@@ -1,0 +1,910 @@
+PXA 2
+SIZE 48 48
+NAME "Post Moth"
+PAL #21172e #422842 #874238 #c76432 #e89a35 #ffc552 #ffe68a #ffffcc #193456 #25647e #349a9d #62ceaf #b9fadc #8d253c #e34632 #fff4bd
+LAYER figure "Post Moth" 1 0
+PART fleck 5 5
+SPAN 2 0 5
+SPAN 1 1 565
+SPAN 0 2 56765
+SPAN 1 3 565
+SPAN 2 4 5
+ENDPART
+PART seed 3 3
+SPAN 1 0 0
+SPAN 0 1 070
+SPAN 1 2 0
+ENDPART
+PART dust 2 2
+SPAN 1 0 5
+SPAN 0 1 45
+ENDPART
+PART wing 15 16
+SPAN 1 0 000000
+SPAN 0 1 0CCCBBB00
+SPAN 0 2 0CBBA8AAA00
+SPAN 0 3 0CA8768BBA90
+SPAN 0 4 0B875658ABA90
+SPAN 0 5 0A8654589AA90
+SPAN 0 6 0A88588889AA0
+SPAN 1 7 088899AB8990
+SPAN 2 8 0888BA99880
+SPAN 3 9 0889998880
+SPAN 3 10 0BB880880
+SPAN 2 11 0BCBA9800
+SPAN 2 12 0B855890
+SPAN 2 13 0A86580
+SPAN 2 14 09A880
+SPAN 3 15 0000
+ENDPART
+PART body 11 13
+SPAN 3 0 00000
+SPAN 2 1 0556550
+SPAN 1 2 056777650
+SPAN 0 3 05777777750
+SPAN 0 4 05676767650
+SPAN 1 5 057666750
+SPAN 1 6 046555640
+SPAN 2 7 0433340
+SPAN 2 8 0355530
+SPAN 2 9 0233320
+SPAN 3 10 05550
+SPAN 4 11 030
+SPAN 5 12 0
+ENDPART
+PART head 11 8
+SPAN 2 0 0000000
+SPAN 1 1 075656650
+SPAN 0 2 06667667660
+SPAN 0 3 05777777750
+SPAN 0 4 05776667750
+SPAN 0 5 03667576630
+SPAN 1 6 044555440
+SPAN 2 7 0000000
+ENDPART
+PART eye 3 4
+SPAN 0 0 000
+SPAN 0 1 070
+SPAN 0 2 000
+SPAN 0 3 080
+ENDPART
+PART wink 3 1
+SPAN 0 0 000
+ENDPART
+PART crest 5 5
+SPAN 2 0 0
+SPAN 1 1 0E0
+SPAN 0 2 0EFE0
+SPAN 1 3 0D0
+SPAN 2 4 0
+ENDPART
+PART feeler 5 6
+SPAN 0 0 00
+SPAN 0 1 050
+SPAN 1 2 040
+SPAN 2 3 01
+SPAN 3 4 00
+SPAN 4 5 0
+ENDPART
+PART mail 9 6
+SPAN 0 0 000000000
+SPAN 0 1 073777370
+SPAN 0 2 077333770
+SPAN 0 3 0777E7770
+SPAN 0 4 066666660
+SPAN 0 5 000000000
+ENDPART
+PART foot 3 3
+SPAN 2 0 0
+SPAN 1 1 00
+SPAN 0 2 00
+ENDPART
+ANIM death "death" 10
+FRAME death_0 105 CLEAR KEY
+CEL figure
+USE wingL wing 9 15
+PIVOT wingL 14 9
+ROTATE wingL -32
+USE wingR wing 24 15 FX
+PIVOT wingR 0 9
+ROTATE wingR 32
+USE hornL feeler 18 16
+PIVOT hornL 4 5
+USE legL foot 19 29
+USE hornR feeler 26 16 FX
+PIVOT hornR 0 5
+USE legR foot 27 29 FX
+USE torso body 19 21
+USE head head 19 20
+USE eyeL wink 20 24
+USE eyeR wink 26 24
+USE letter mail 20 27
+FRAME death_1 105 CLEAR INBETWEEN
+CEL figure
+USE wingL wing 9 19
+PIVOT wingL 14 9
+ROTATE wingL -32
+USE wingR wing 24 19 FX
+PIVOT wingR 0 9
+ROTATE wingR 32
+USE hornL feeler 18 20
+PIVOT hornL 4 5
+ROTATE hornL -4
+USE legL foot 19 34
+USE hornR feeler 26 20 FX
+PIVOT hornR 0 5
+ROTATE hornR 4
+USE legR foot 27 34 FX
+USE torso body 19 25
+USE head head 19 24
+USE eyeL wink 20 28
+USE eyeR wink 26 28
+USE letter mail 20 31
+USE spark-0 fleck 26 20
+USE spark-1 seed 22 22
+USE spark-2 fleck 18 20
+USE spark-3 seed 18 16
+USE spark-4 fleck 22 14
+USE spark-5 seed 26 16
+FRAME death_2 105 CLEAR KEY
+CEL figure
+USE spark-0 fleck 31 20
+USE spark-1 seed 22 24
+USE spark-2 fleck 14 21
+USE spark-3 seed 13 14
+USE spark-4 fleck 22 10
+USE spark-5 seed 30 13
+FRAME death_3 105 CLEAR INBETWEEN
+CEL figure
+USE spark-0 dust 35 21
+USE spark-1 dust 23 27
+USE spark-2 dust 9 22
+USE spark-3 dust 9 11
+USE spark-4 dust 21 5
+USE spark-5 dust 35 10
+ANIM atk_right "atk_right" 10
+FRAME atk_right_0 100 CLEAR KEY
+CEL figure
+USE wingL wing 7 10
+PIVOT wingL 14 9
+USE hornL feeler 21 11
+PIVOT hornL 4 5
+ROTATE hornL -30
+USE legL foot 17 24
+USE hornR feeler 29 11 FX
+PIVOT hornR 0 5
+ROTATE hornR 30
+USE legR foot 25 24 FX
+USE torso body 17 16
+USE fin wing 7 9
+PIVOT fin 14 10
+ROTATE fin 20
+USE head head 22 15
+USE eyeR eye 28 17
+USE letter mail 22 22
+PIVOT letter 4 3
+ROTATE letter 12
+FRAME atk_right_1 100 CLEAR INBETWEEN
+CEL figure
+USE wingL wing 10 9
+PIVOT wingL 14 9
+ROTATE wingL 30
+USE hornL feeler 24 10
+PIVOT hornL 4 5
+ROTATE hornL -30
+USE legL foot 20 24
+USE hornR feeler 32 10 FX
+PIVOT hornR 0 5
+ROTATE hornR 30
+USE legR foot 28 24 FX
+USE torso body 20 15
+USE fin wing 10 8
+PIVOT fin 14 10
+ROTATE fin 38
+USE head head 25 14
+USE eyeR wink 31 18
+USE letter mail 25 21
+PIVOT letter 4 3
+ROTATE letter 12
+FRAME atk_right_2 100 CLEAR KEY
+CEL figure
+USE wingL wing 15 13
+PIVOT wingL 14 9
+ROTATE wingL -28
+USE hornL feeler 29 14
+PIVOT hornL 4 5
+ROTATE hornL -30
+USE legL foot 25 27
+USE hornR feeler 37 14 FX
+PIVOT hornR 0 5
+ROTATE hornR 30
+USE legR foot 33 27 FX
+USE torso body 25 19
+USE fin wing 15 12
+PIVOT fin 14 10
+ROTATE fin 3
+USE head head 30 18
+USE eyeR eye 36 20
+USE letter mail 30 25
+PIVOT letter 4 3
+ROTATE letter 12
+FRAME atk_right_3 100 CLEAR INBETWEEN
+CEL figure
+USE wingL wing 10 12
+PIVOT wingL 14 9
+ROTATE wingL 12
+USE hornL feeler 24 13
+PIVOT hornL 4 5
+ROTATE hornL -30
+USE legL foot 20 27
+USE hornR feeler 32 13 FX
+PIVOT hornR 0 5
+ROTATE hornR 30
+USE legR foot 28 27 FX
+USE torso body 20 18
+USE fin wing 10 11
+PIVOT fin 14 10
+ROTATE fin 27
+USE head head 25 17
+USE eyeR eye 31 19
+USE letter mail 25 24
+PIVOT letter 4 3
+ROTATE letter 12
+ANIM walk_right "walk_right" 9
+FRAME walk_right_0 115 CLEAR KEY
+CEL figure
+USE wingL wing 9 12
+PIVOT wingL 14 9
+USE hornL feeler 23 13
+PIVOT hornL 4 5
+USE legL foot 19 26
+USE hornR feeler 31 13 FX
+PIVOT hornR 0 5
+USE legR foot 27 26 FX
+USE torso body 19 18
+USE fin wing 9 11
+PIVOT fin 14 10
+ROTATE fin 20
+USE head head 24 17
+USE eyeR eye 30 19
+USE letter mail 24 24
+PIVOT letter 4 3
+ROTATE letter 12
+FRAME walk_right_1 115 CLEAR INBETWEEN
+CEL figure
+USE wingL wing 9 10
+PIVOT wingL 14 9
+ROTATE wingL 33
+USE hornL feeler 23 11
+PIVOT hornL 4 5
+ROTATE hornL -4
+USE legL foot 19 25
+USE hornR feeler 31 11 FX
+PIVOT hornR 0 5
+ROTATE hornR 4
+USE legR foot 27 25 FX
+USE torso body 19 16
+USE fin wing 9 9
+PIVOT fin 14 10
+ROTATE fin 39
+USE head head 24 15
+USE eyeR eye 30 17
+USE letter mail 24 22
+PIVOT letter 4 3
+ROTATE letter 12
+FRAME walk_right_2 115 CLEAR KEY
+CEL figure
+USE wingL wing 9 9
+PIVOT wingL 14 9
+ROTATE wingL 7
+USE hornL feeler 23 10
+PIVOT hornL 4 5
+ROTATE hornL -8
+USE legL foot 19 23
+USE hornR feeler 31 10 FX
+PIVOT hornR 0 5
+ROTATE hornR 8
+USE legR foot 27 23 FX
+USE torso body 19 15
+USE fin wing 9 8
+PIVOT fin 14 10
+ROTATE fin 24
+USE head head 24 14
+USE eyeR eye 30 16
+USE letter mail 24 21
+PIVOT letter 4 3
+ROTATE letter 12
+FRAME walk_right_3 115 CLEAR INBETWEEN
+CEL figure
+USE wingL wing 9 11
+PIVOT wingL 14 9
+ROTATE wingL -21
+USE hornL feeler 23 12
+PIVOT hornL 4 5
+ROTATE hornL -12
+USE legL foot 19 26
+USE hornR feeler 31 12 FX
+PIVOT hornR 0 5
+ROTATE hornR 12
+USE legR foot 27 26 FX
+USE torso body 19 17
+USE fin wing 9 10
+PIVOT fin 14 10
+ROTATE fin 7
+USE head head 24 16
+USE eyeR eye 30 18
+USE letter mail 24 23
+PIVOT letter 4 3
+ROTATE letter 12
+ANIM idle_right "idle_right" 6
+FRAME idle_right_0 155 CLEAR KEY
+CEL figure
+USE wingL wing 9 12
+PIVOT wingL 14 9
+USE hornL feeler 23 13
+PIVOT hornL 4 5
+USE legL foot 19 26
+USE hornR feeler 31 13 FX
+PIVOT hornR 0 5
+USE legR foot 27 26 FX
+USE torso body 19 18
+USE fin wing 9 11
+PIVOT fin 14 10
+ROTATE fin 20
+USE head head 24 17
+USE eyeR eye 30 19
+USE letter mail 24 24
+PIVOT letter 4 3
+ROTATE letter 12
+FRAME idle_right_1 155 CLEAR INBETWEEN
+CEL figure
+USE wingL wing 9 10
+PIVOT wingL 14 9
+ROTATE wingL 33
+USE hornL feeler 23 11
+PIVOT hornL 4 5
+ROTATE hornL -4
+USE legL foot 19 25
+USE hornR feeler 31 11 FX
+PIVOT hornR 0 5
+ROTATE hornR 4
+USE legR foot 27 25 FX
+USE torso body 19 16
+USE fin wing 9 9
+PIVOT fin 14 10
+ROTATE fin 39
+USE head head 24 15
+USE eyeR eye 30 17
+USE letter mail 24 22
+PIVOT letter 4 3
+ROTATE letter 12
+FRAME idle_right_2 155 CLEAR KEY
+CEL figure
+USE wingL wing 9 9
+PIVOT wingL 14 9
+ROTATE wingL 7
+USE hornL feeler 23 10
+PIVOT hornL 4 5
+ROTATE hornL -8
+USE legL foot 19 23
+USE hornR feeler 31 10 FX
+PIVOT hornR 0 5
+ROTATE hornR 8
+USE legR foot 27 23 FX
+USE torso body 19 15
+USE fin wing 9 8
+PIVOT fin 14 10
+ROTATE fin 24
+USE head head 24 14
+USE eyeR eye 30 16
+USE letter mail 24 21
+PIVOT letter 4 3
+ROTATE letter 12
+FRAME idle_right_3 155 CLEAR INBETWEEN
+CEL figure
+USE wingL wing 9 11
+PIVOT wingL 14 9
+ROTATE wingL -21
+USE hornL feeler 23 12
+PIVOT hornL 4 5
+ROTATE hornL -12
+USE legL foot 19 26
+USE hornR feeler 31 12 FX
+PIVOT hornR 0 5
+ROTATE hornR 12
+USE legR foot 27 26 FX
+USE torso body 19 17
+USE fin wing 9 10
+PIVOT fin 14 10
+ROTATE fin 7
+USE head head 24 16
+USE eyeR eye 30 18
+USE letter mail 24 23
+PIVOT letter 4 3
+ROTATE letter 12
+ANIM atk_up "atk_up" 10
+FRAME atk_up_0 100 CLEAR KEY
+CEL figure
+USE wingL wing 9 12
+PIVOT wingL 14 9
+USE wingR wing 24 12 FX
+PIVOT wingR 0 9
+USE hornL feeler 18 8
+PIVOT hornL 4 5
+ROTATE hornL -30
+USE legL foot 19 26
+USE hornR feeler 26 8 FX
+PIVOT hornR 0 5
+ROTATE hornR 30
+USE legR foot 27 26 FX
+USE torso body 19 18
+USE head head 19 12
+USE crest crest 22 19
+FRAME atk_up_1 100 CLEAR INBETWEEN
+CEL figure
+USE wingL wing 9 8
+PIVOT wingL 14 9
+ROTATE wingL 30
+USE wingR wing 24 8 FX
+PIVOT wingR 0 9
+ROTATE wingR -30
+USE hornL feeler 18 4
+PIVOT hornL 4 5
+ROTATE hornL -30
+USE legL foot 19 23
+USE hornR feeler 26 4 FX
+PIVOT hornR 0 5
+ROTATE hornR 30
+USE legR foot 27 23 FX
+USE torso body 19 14
+USE head head 19 8
+USE crest crest 22 15
+FRAME atk_up_2 100 CLEAR KEY
+CEL figure
+USE wingL wing 9 7
+PIVOT wingL 14 9
+ROTATE wingL -28
+USE wingR wing 24 7 FX
+PIVOT wingR 0 9
+ROTATE wingR 28
+USE hornL feeler 18 3
+PIVOT hornL 4 5
+ROTATE hornL -30
+USE legL foot 19 21
+USE hornR feeler 26 3 FX
+PIVOT hornR 0 5
+ROTATE hornR 30
+USE legR foot 27 21 FX
+USE torso body 19 13
+USE head head 19 7
+USE crest crest 22 14
+FRAME atk_up_3 100 CLEAR INBETWEEN
+CEL figure
+USE wingL wing 9 11
+PIVOT wingL 14 9
+ROTATE wingL 12
+USE wingR wing 24 11 FX
+PIVOT wingR 0 9
+ROTATE wingR -12
+USE hornL feeler 18 7
+PIVOT hornL 4 5
+ROTATE hornL -30
+USE legL foot 19 26
+USE hornR feeler 26 7 FX
+PIVOT hornR 0 5
+ROTATE hornR 30
+USE legR foot 27 26 FX
+USE torso body 19 17
+USE head head 19 11
+USE crest crest 22 18
+ANIM walk_up "walk_up" 9
+FRAME walk_up_0 115 CLEAR KEY
+CEL figure
+USE wingL wing 9 12
+PIVOT wingL 14 9
+USE wingR wing 24 12 FX
+PIVOT wingR 0 9
+USE hornL feeler 18 8
+PIVOT hornL 4 5
+USE legL foot 19 26
+USE hornR feeler 26 8 FX
+PIVOT hornR 0 5
+USE legR foot 27 26 FX
+USE torso body 19 18
+USE head head 19 12
+USE crest crest 22 19
+FRAME walk_up_1 115 CLEAR INBETWEEN
+CEL figure
+USE wingL wing 10 10
+PIVOT wingL 14 9
+ROTATE wingL 33
+USE wingR wing 25 10 FX
+PIVOT wingR 0 9
+ROTATE wingR -33
+USE hornL feeler 19 6
+PIVOT hornL 4 5
+ROTATE hornL -4
+USE legL foot 20 25
+USE hornR feeler 27 6 FX
+PIVOT hornR 0 5
+ROTATE hornR 4
+USE legR foot 28 25 FX
+USE torso body 20 16
+USE head head 20 10
+USE crest crest 23 17
+FRAME walk_up_2 115 CLEAR KEY
+CEL figure
+USE wingL wing 9 9
+PIVOT wingL 14 9
+ROTATE wingL 7
+USE wingR wing 24 9 FX
+PIVOT wingR 0 9
+ROTATE wingR -7
+USE hornL feeler 18 5
+PIVOT hornL 4 5
+ROTATE hornL -8
+USE legL foot 19 23
+USE hornR feeler 26 5 FX
+PIVOT hornR 0 5
+ROTATE hornR 8
+USE legR foot 27 23 FX
+USE torso body 19 15
+USE head head 19 9
+USE crest crest 22 16
+FRAME walk_up_3 115 CLEAR INBETWEEN
+CEL figure
+USE wingL wing 8 11
+PIVOT wingL 14 9
+ROTATE wingL -21
+USE wingR wing 23 11 FX
+PIVOT wingR 0 9
+ROTATE wingR 21
+USE hornL feeler 17 7
+PIVOT hornL 4 5
+ROTATE hornL -12
+USE legL foot 18 26
+USE hornR feeler 25 7 FX
+PIVOT hornR 0 5
+ROTATE hornR 12
+USE legR foot 26 26 FX
+USE torso body 18 17
+USE head head 18 11
+USE crest crest 21 18
+ANIM idle_up "idle_up" 6
+FRAME idle_up_0 155 CLEAR KEY
+CEL figure
+USE wingL wing 9 12
+PIVOT wingL 14 9
+USE wingR wing 24 12 FX
+PIVOT wingR 0 9
+USE hornL feeler 18 8
+PIVOT hornL 4 5
+USE legL foot 19 26
+USE hornR feeler 26 8 FX
+PIVOT hornR 0 5
+USE legR foot 27 26 FX
+USE torso body 19 18
+USE head head 19 12
+USE crest crest 22 19
+FRAME idle_up_1 155 CLEAR INBETWEEN
+CEL figure
+USE wingL wing 9 10
+PIVOT wingL 14 9
+ROTATE wingL 33
+USE wingR wing 24 10 FX
+PIVOT wingR 0 9
+ROTATE wingR -33
+USE hornL feeler 18 6
+PIVOT hornL 4 5
+ROTATE hornL -4
+USE legL foot 19 25
+USE hornR feeler 26 6 FX
+PIVOT hornR 0 5
+ROTATE hornR 4
+USE legR foot 27 25 FX
+USE torso body 19 16
+USE head head 19 10
+USE crest crest 22 17
+FRAME idle_up_2 155 CLEAR KEY
+CEL figure
+USE wingL wing 9 9
+PIVOT wingL 14 9
+ROTATE wingL 7
+USE wingR wing 24 9 FX
+PIVOT wingR 0 9
+ROTATE wingR -7
+USE hornL feeler 18 5
+PIVOT hornL 4 5
+ROTATE hornL -8
+USE legL foot 19 23
+USE hornR feeler 26 5 FX
+PIVOT hornR 0 5
+ROTATE hornR 8
+USE legR foot 27 23 FX
+USE torso body 19 15
+USE head head 19 9
+USE crest crest 22 16
+FRAME idle_up_3 155 CLEAR INBETWEEN
+CEL figure
+USE wingL wing 9 11
+PIVOT wingL 14 9
+ROTATE wingL -21
+USE wingR wing 24 11 FX
+PIVOT wingR 0 9
+ROTATE wingR 21
+USE hornL feeler 18 7
+PIVOT hornL 4 5
+ROTATE hornL -12
+USE legL foot 19 26
+USE hornR feeler 26 7 FX
+PIVOT hornR 0 5
+ROTATE hornR 12
+USE legR foot 27 26 FX
+USE torso body 19 17
+USE head head 19 11
+USE crest crest 22 18
+ANIM atk_down "atk_down" 10
+FRAME atk_down_0 100 CLEAR KEY
+CEL figure
+USE wingL wing 9 8
+PIVOT wingL 14 9
+USE wingR wing 24 8 FX
+PIVOT wingR 0 9
+USE hornL feeler 18 9
+PIVOT hornL 4 5
+ROTATE hornL -30
+USE legL foot 19 22
+USE hornR feeler 26 9 FX
+PIVOT hornR 0 5
+ROTATE hornR 30
+USE legR foot 27 22 FX
+USE torso body 19 14
+USE head head 19 13
+USE eyeL eye 20 15
+USE eyeR eye 26 15
+USE letter mail 20 20
+FRAME atk_down_1 100 CLEAR INBETWEEN
+CEL figure
+USE wingL wing 9 10
+PIVOT wingL 14 9
+ROTATE wingL 30
+USE wingR wing 24 10 FX
+PIVOT wingR 0 9
+ROTATE wingR -30
+USE hornL feeler 18 11
+PIVOT hornL 4 5
+ROTATE hornL -30
+USE legL foot 19 25
+USE hornR feeler 26 11 FX
+PIVOT hornR 0 5
+ROTATE hornR 30
+USE legR foot 27 25 FX
+USE torso body 19 16
+USE head head 19 15
+USE eyeL wink 20 19
+USE eyeR wink 26 19
+USE letter mail 20 22
+FRAME atk_down_2 100 CLEAR KEY
+CEL figure
+USE wingL wing 9 19
+PIVOT wingL 14 9
+ROTATE wingL -28
+USE wingR wing 24 19 FX
+PIVOT wingR 0 9
+ROTATE wingR 28
+USE hornL feeler 18 20
+PIVOT hornL 4 5
+ROTATE hornL -30
+USE legL foot 19 33
+USE hornR feeler 26 20 FX
+PIVOT hornR 0 5
+ROTATE hornR 30
+USE legR foot 27 33 FX
+USE torso body 19 25
+USE head head 19 24
+USE eyeL eye 20 26
+USE eyeR eye 26 26
+USE letter mail 20 31
+FRAME atk_down_3 100 CLEAR INBETWEEN
+CEL figure
+USE wingL wing 9 13
+PIVOT wingL 14 9
+ROTATE wingL 12
+USE wingR wing 24 13 FX
+PIVOT wingR 0 9
+ROTATE wingR -12
+USE hornL feeler 18 14
+PIVOT hornL 4 5
+ROTATE hornL -30
+USE legL foot 19 28
+USE hornR feeler 26 14 FX
+PIVOT hornR 0 5
+ROTATE hornR 30
+USE legR foot 27 28 FX
+USE torso body 19 19
+USE head head 19 18
+USE eyeL eye 20 20
+USE eyeR eye 26 20
+USE letter mail 20 25
+ANIM walk_down "walk_down" 9
+FRAME walk_down_0 115 CLEAR KEY
+CEL figure
+USE wingL wing 9 12
+PIVOT wingL 14 9
+USE wingR wing 24 12 FX
+PIVOT wingR 0 9
+USE hornL feeler 18 13
+PIVOT hornL 4 5
+USE legL foot 19 26
+USE hornR feeler 26 13 FX
+PIVOT hornR 0 5
+USE legR foot 27 26 FX
+USE torso body 19 18
+USE head head 19 17
+USE eyeL eye 20 19
+USE eyeR eye 26 19
+USE letter mail 20 24
+FRAME walk_down_1 115 CLEAR INBETWEEN
+CEL figure
+USE wingL wing 10 10
+PIVOT wingL 14 9
+ROTATE wingL 33
+USE wingR wing 25 10 FX
+PIVOT wingR 0 9
+ROTATE wingR -33
+USE hornL feeler 19 11
+PIVOT hornL 4 5
+ROTATE hornL -4
+USE legL foot 20 25
+USE hornR feeler 27 11 FX
+PIVOT hornR 0 5
+ROTATE hornR 4
+USE legR foot 28 25 FX
+USE torso body 20 16
+USE head head 20 15
+USE eyeL eye 21 17
+USE eyeR eye 27 17
+USE letter mail 21 22
+FRAME walk_down_2 115 CLEAR KEY
+CEL figure
+USE wingL wing 9 9
+PIVOT wingL 14 9
+ROTATE wingL 7
+USE wingR wing 24 9 FX
+PIVOT wingR 0 9
+ROTATE wingR -7
+USE hornL feeler 18 10
+PIVOT hornL 4 5
+ROTATE hornL -8
+USE legL foot 19 23
+USE hornR feeler 26 10 FX
+PIVOT hornR 0 5
+ROTATE hornR 8
+USE legR foot 27 23 FX
+USE torso body 19 15
+USE head head 19 14
+USE eyeL eye 20 16
+USE eyeR eye 26 16
+USE letter mail 20 21
+FRAME walk_down_3 115 CLEAR INBETWEEN
+CEL figure
+USE wingL wing 8 11
+PIVOT wingL 14 9
+ROTATE wingL -21
+USE wingR wing 23 11 FX
+PIVOT wingR 0 9
+ROTATE wingR 21
+USE hornL feeler 17 12
+PIVOT hornL 4 5
+ROTATE hornL -12
+USE legL foot 18 26
+USE hornR feeler 25 12 FX
+PIVOT hornR 0 5
+ROTATE hornR 12
+USE legR foot 26 26 FX
+USE torso body 18 17
+USE head head 18 16
+USE eyeL eye 19 18
+USE eyeR eye 25 18
+USE letter mail 19 23
+ANIM idle_down "idle_down" 6
+FRAME idle_down_0 155 CLEAR KEY
+CEL figure
+USE wingL wing 9 12
+PIVOT wingL 14 9
+USE wingR wing 24 12 FX
+PIVOT wingR 0 9
+USE hornL feeler 18 13
+PIVOT hornL 4 5
+USE legL foot 19 26
+USE hornR feeler 26 13 FX
+PIVOT hornR 0 5
+USE legR foot 27 26 FX
+USE torso body 19 18
+USE head head 19 17
+USE eyeL eye 20 19
+USE eyeR eye 26 19
+USE letter mail 20 24
+FRAME idle_down_1 155 CLEAR INBETWEEN
+CEL figure
+USE wingL wing 9 10
+PIVOT wingL 14 9
+ROTATE wingL 33
+USE wingR wing 24 10 FX
+PIVOT wingR 0 9
+ROTATE wingR -33
+USE hornL feeler 18 11
+PIVOT hornL 4 5
+ROTATE hornL -4
+USE legL foot 19 25
+USE hornR feeler 26 11 FX
+PIVOT hornR 0 5
+ROTATE hornR 4
+USE legR foot 27 25 FX
+USE torso body 19 16
+USE head head 19 15
+USE eyeL eye 20 17
+USE eyeR eye 26 17
+USE letter mail 20 22
+FRAME idle_down_2 155 CLEAR KEY
+CEL figure
+USE wingL wing 9 9
+PIVOT wingL 14 9
+ROTATE wingL 7
+USE wingR wing 24 9 FX
+PIVOT wingR 0 9
+ROTATE wingR -7
+USE hornL feeler 18 10
+PIVOT hornL 4 5
+ROTATE hornL -8
+USE legL foot 19 23
+USE hornR feeler 26 10 FX
+PIVOT hornR 0 5
+ROTATE hornR 8
+USE legR foot 27 23 FX
+USE torso body 19 15
+USE head head 19 14
+USE eyeL eye 20 16
+USE eyeR eye 26 16
+USE letter mail 20 21
+FRAME idle_down_3 155 CLEAR INBETWEEN
+CEL figure
+USE wingL wing 9 11
+PIVOT wingL 14 9
+ROTATE wingL -21
+USE wingR wing 24 11 FX
+PIVOT wingR 0 9
+ROTATE wingR 21
+USE hornL feeler 18 12
+PIVOT hornL 4 5
+ROTATE hornL -12
+USE legL foot 19 26
+USE hornR feeler 26 12 FX
+PIVOT hornR 0 5
+ROTATE hornR 12
+USE legR foot 27 26 FX
+USE torso body 19 17
+USE head head 19 16
+USE eyeL eye 20 18
+USE eyeR eye 26 18
+USE letter mail 20 23
+BONE wingL figure wingL PARENT torso
+BONE wingR figure wingR PARENT torso
+BONE hornL figure hornL PARENT torso
+BONE legL figure legL PARENT torso
+BONE hornR figure hornR PARENT torso
+BONE legR figure legR PARENT torso
+BONE torso figure torso PARENT -
+BONE head figure head PARENT torso
+BONE eyeL figure eyeL PARENT head
+BONE eyeR figure eyeR PARENT head
+BONE letter figure letter PARENT torso
+BONE spark-0 figure spark-0 PARENT torso
+BONE spark-1 figure spark-1 PARENT torso
+BONE spark-2 figure spark-2 PARENT torso
+BONE spark-3 figure spark-3 PARENT torso
+BONE spark-4 figure spark-4 PARENT torso
+BONE spark-5 figure spark-5 PARENT torso
+BONE fin figure fin PARENT torso
+BONE crest figure crest PARENT torso
+END

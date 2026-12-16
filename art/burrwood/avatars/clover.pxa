@@ -1,0 +1,836 @@
+PXA 2
+SIZE 32 32
+NAME "Burrwood · Clover · Oak Hall courier"
+PAL #25192f #53303a #8e3927 #c95527 #f18230 #ffa849 #ffd68a #fff4cf #fe7965 #143345 #0d6565 #13978a #6bddb1 #c07a31 #ffc844 #c03235
+LAYER figure "Clover · Oak Hall courier" 1 0
+OUTLINE 0
+
+PART ear 6 8
+SPAN 0 0 11
+SPAN 0 1 121
+SPAN 0 2 1441
+SPAN 0 3 14541
+SPAN 0 4 146541
+SPAN 0 5 146834
+SPAN 1 6 43334
+SPAN 1 7 34444
+ENDPART
+
+PART ear-back 6 8
+SPAN 0 0 11
+SPAN 0 1 121
+SPAN 0 2 1341
+SPAN 0 3 14441
+SPAN 0 4 144441
+SPAN 0 5 144444
+SPAN 1 6 43344
+SPAN 1 7 34444
+ENDPART
+
+PART face 14 12
+SPAN 4 0 555555
+SPAN 2 1 5555444444
+SPAN 1 2 555444444443
+SPAN 1 3 544544445443
+SPAN 0 4 34466444466443
+SPAN 0 5 34470444407443
+SPAN 0 6 34400444400443
+SPAN 0 7 68400666600486
+SPAN 0 8 77667700776677
+SPAN 1 9 777777777777
+SPAN 2 10 6677777776
+SPAN 4 11 211112
+ENDPART
+
+PART nape 14 12
+SPAN 4 0 555555
+SPAN 2 1 5555444444
+SPAN 1 2 555444444443
+SPAN 1 3 544444444443
+SPAN 0 4 34444444444443
+SPAN 0 5 34444444444443
+SPAN 0 6 34444444444433
+SPAN 0 7 63444444444436
+SPAN 0 8 66344334433466
+SPAN 1 9 663333333366
+SPAN 2 10 2633222232
+SPAN 4 11 211112
+ENDPART
+
+PART profile 15 12
+SPAN 4 0 55555
+SPAN 2 1 555544444
+SPAN 1 2 55544444443
+SPAN 1 3 54444444543
+SPAN 0 4 344444446643
+SPAN 0 5 344444447043
+SPAN 0 6 344444440043
+SPAN 0 7 633446680066611
+SPAN 0 8 766667777777700
+SPAN 1 9 777777777776
+SPAN 2 10 667777776
+SPAN 4 11 211112
+ENDPART
+
+PART tail 11 11
+SPAN 1 0 77
+SPAN 1 1 7776
+SPAN 0 2 777776
+SPAN 0 3 7766766
+SPAN 0 4 66464654
+SPAN 0 5 645455543
+SPAN 1 6 45554443
+SPAN 1 7 344444443
+SPAN 2 8 344443331
+SPAN 3 9 23333221
+SPAN 5 10 22111
+ENDPART
+
+PART collar 10 3
+SPAN 0 0 9CCCCCCBB9
+SPAN 0 1 9ABBCCBBA9
+SPAN 1 2 999EA999
+ENDPART
+
+PART coat 10 9
+SPAN 2 0 9AAAA9
+SPAN 1 1 9ABBBBA9
+SPAN 1 2 ABBBBAEA
+SPAN 1 3 BBBBAEAA
+SPAN 1 4 BBBADBBA
+SPAN 1 5 BAD11BBA
+SPAN 1 6 DE24442A
+SPAN 0 7 9A235E53A9
+SPAN 0 8 99A2222A99
+ENDPART
+
+PART back 10 9
+SPAN 2 0 9AAAA9
+SPAN 1 1 9ABBBBA9
+SPAN 1 2 AEBBBBAA
+SPAN 1 3 BADBBBAA
+SPAN 1 4 ABADBBBA
+SPAN 1 5 BBBBADBA
+SPAN 1 6 BBBBBAEA
+SPAN 0 7 9AAAAAAAD9
+SPAN 0 8 9999999999
+ENDPART
+
+PART side 9 9
+SPAN 2 0 9AAA9
+SPAN 1 1 9ABBBBA
+SPAN 1 2 AABBBAA
+SPAN 1 3 ABBBBAA
+SPAN 1 4 AABBBAA
+SPAN 1 5 2AAABBA
+SPAN 1 6 3222ABB
+SPAN 0 7 93432AAA9
+SPAN 0 8 922299999
+ENDPART
+
+PART pack 9 7
+SPAN 2 0 22222
+SPAN 1 1 2577752
+SPAN 0 2 24D777D32
+SPAN 0 3 237FFF732
+SPAN 0 4 2377F7732
+SPAN 1 5 2333332
+SPAN 2 6 11111
+ENDPART
+
+PART leg 3 3
+SPAN 0 0 121
+SPAN 0 1 232
+SPAN 0 2 131
+ENDPART
+
+PART boot 4 3
+SPAN 0 0 1331
+SPAN 0 1 2542
+SPAN 0 2 1111
+ENDPART
+
+PART toe 5 3
+SPAN 1 0 132
+SPAN 1 1 3442
+SPAN 0 2 11111
+ENDPART
+
+PART sole 4 3
+SPAN 0 0 1111
+SPAN 0 1 1221
+SPAN 0 2 1111
+ENDPART
+
+PART sleeve 4 4
+SPAN 1 0 BB
+SPAN 0 1 CBB9
+SPAN 0 2 ABA9
+SPAN 1 3 AA9
+ENDPART
+
+PART cuff 4 4
+SPAN 0 0 AE9
+SPAN 0 1 5431
+SPAN 0 2 4321
+SPAN 1 3 11
+ENDPART
+
+PART fist 4 4
+SPAN 0 0 443
+SPAN 0 1 5543
+SPAN 0 2 5432
+SPAN 0 3 331
+ENDPART
+
+ANIM atk_right "Attack right" 10
+FRAME atk_right_0 115 CLEAR KEY
+CEL figure
+USE tail tail 2 13
+PIVOT tail 9 9
+USE arm-l sleeve 18 18
+PIVOT arm-l 1 0
+USE forearm-l cuff 20 19
+PIVOT forearm-l 1 0
+USE leg-l leg 13 22
+PIVOT leg-l 1 0
+USE shin-l toe 11 24
+PIVOT shin-l 1 0
+USE leg-r leg 16 22
+PIVOT leg-r 1 0
+USE shin-r toe 15 24
+PIVOT shin-r 1 0
+USE body side 11 16
+PIVOT body 4 6
+USE collar collar 10 17
+PIVOT collar 4 1
+USE satchel pack 8 18
+PIVOT satchel 4 1
+USE arm-r sleeve 10 18 FX
+PIVOT arm-r 1 0
+USE forearm-r cuff 9 20
+PIVOT forearm-r 1 0
+USE ear-r ear 16 4 FX
+PIVOT ear-r 1 7
+USE head profile 9 6
+PIVOT head 6 10
+USE ear-l ear 9 3
+PIVOT ear-l 4 7
+FRAME atk_right_1 65 FROM atk_right_0 BREAKDOWN
+CEL figure
+AT tail 2 12
+AT arm-l 17 17
+AT forearm-l 19 18
+AT shin-r 16 24
+AT body 11 15
+AT collar 10 16
+AT satchel 8 17
+AT arm-r 13 16
+AT forearm-r 14 15
+AT ear-r 16 3
+AT head 9 5
+AT ear-l 9 2
+FRAME atk_right_2 55 FROM atk_right_1 KEY
+CEL figure
+AT tail 5 14
+AT arm-l 15 18
+AT forearm-l 13 20
+AT leg-l 14 22
+AT shin-l 10 24
+AT leg-r 19 22
+AT shin-r 18 24
+AT body 14 16
+AT collar 13 17
+AT satchel 11 18
+AT arm-r 22 18
+SWAP forearm-r fist
+AT forearm-r 26 18
+AT ear-r 20 4
+AT head 13 6
+AT ear-l 13 4
+FRAME atk_right_3 80 FROM atk_right_2 BREAKDOWN
+CEL figure
+AT tail 4 14
+AT forearm-l 14 21
+AT shin-l 11 24
+AT leg-r 18 22
+AT body 13 16
+AT collar 12 17
+AT satchel 10 18
+AT arm-r 20 19
+AT forearm-r 23 20
+AT ear-r 18 4
+AT head 11 6
+AT ear-l 11 4
+FRAME atk_right_4 150 FROM atk_right_3 KEY
+CEL figure
+AT tail 3 13
+AT arm-l 16 17
+AT forearm-l 18 19
+AT leg-l 13 22
+AT leg-r 17 22
+AT shin-r 16 24
+AT body 12 15
+AT collar 11 16
+AT satchel 9 17
+AT arm-r 15 18
+SWAP forearm-r cuff
+AT forearm-r 17 19
+AT ear-r 17 3
+AT head 10 5
+AT ear-l 10 2
+
+ANIM walk_right "Walk right" 10
+FRAME walk_right_0 110 CLEAR KEY
+CEL figure
+USE tail tail 3 13
+PIVOT tail 9 9
+USE arm-l sleeve 18 17
+PIVOT arm-l 1 0
+USE forearm-l cuff 20 19
+PIVOT forearm-l 1 0
+USE leg-l leg 17 22
+PIVOT leg-l 1 0
+USE shin-l toe 18 24
+PIVOT shin-l 1 0
+USE leg-r leg 14 22
+PIVOT leg-r 1 0
+USE shin-r toe 10 24
+PIVOT shin-r 1 0
+USE body side 12 15
+PIVOT body 4 6
+USE collar collar 11 16
+PIVOT collar 4 1
+USE satchel pack 9 17
+PIVOT satchel 4 1
+USE arm-r sleeve 10 17 FX
+PIVOT arm-r 1 0
+USE forearm-r cuff 8 19
+PIVOT forearm-r 1 0
+USE ear-r ear 17 3 FX
+PIVOT ear-r 1 7
+USE head profile 10 5
+PIVOT head 6 10
+USE ear-l ear 10 2
+PIVOT ear-l 4 7
+FRAME walk_right_1 90 FROM walk_right_0 BREAKDOWN
+CEL figure
+AT tail 3 12
+AT arm-l 16 18
+AT forearm-l 16 21
+AT leg-l 14 22
+AT shin-l 13 24
+AT leg-r 16 20
+AT shin-r 15 22
+AT body 12 16
+AT collar 11 17
+AT satchel 9 18
+AT arm-r 12 18
+AT forearm-r 12 21
+AT ear-r 17 4
+AT head 10 6
+FRAME walk_right_2 110 FROM walk_right_1 KEY
+CEL figure
+AT tail 3 13
+AT arm-l 14 17
+AT forearm-l 12 19
+AT leg-l 13 22
+AT shin-l 10 24
+AT leg-r 18 22
+AT shin-r 18 24
+AT body 12 15
+AT collar 11 16
+AT satchel 9 17
+AT arm-r 14 17
+AT forearm-r 16 19
+AT ear-r 17 3
+AT head 10 5
+FRAME walk_right_3 90 FROM walk_right_2 BREAKDOWN
+CEL figure
+AT tail 3 14
+AT arm-l 16 18
+AT forearm-l 16 21
+AT leg-l 14 20
+AT shin-l 13 22
+AT leg-r 16 22
+AT shin-r 15 24
+AT body 12 16
+AT collar 11 17
+AT satchel 9 18
+AT arm-r 12 18
+AT forearm-r 12 21
+AT ear-r 17 4
+AT head 10 6
+AT ear-l 10 4
+
+ANIM idle_right "Idle right" 2
+FRAME idle_right_0 450 CLEAR KEY
+CEL figure
+USE tail tail 3 13
+PIVOT tail 9 9
+USE arm-l sleeve 16 18
+PIVOT arm-l 1 0
+USE forearm-l cuff 18 20
+PIVOT forearm-l 1 0
+USE leg-l leg 14 22
+PIVOT leg-l 1 0
+USE shin-l toe 12 24
+PIVOT shin-l 1 0
+USE leg-r leg 16 22
+PIVOT leg-r 1 0
+USE shin-r toe 15 24
+PIVOT shin-r 1 0
+USE body side 12 16
+PIVOT body 4 6
+USE collar collar 11 17
+PIVOT collar 4 1
+USE satchel pack 9 18
+PIVOT satchel 4 1
+USE arm-r sleeve 12 18 FX
+PIVOT arm-r 1 0
+USE forearm-r cuff 13 21
+PIVOT forearm-r 1 0
+USE ear-r ear 17 4 FX
+PIVOT ear-r 1 7
+USE head profile 10 6
+PIVOT head 6 10
+USE ear-l ear 10 3
+PIVOT ear-l 4 7
+FRAME idle_right_1 450 FROM idle_right_0 BREAKDOWN
+CEL figure
+AT tail 3 14
+AT arm-l 16 17
+AT forearm-l 18 19
+AT body 12 15
+AT collar 11 16
+AT satchel 9 17
+AT arm-r 12 17
+AT forearm-r 13 20
+AT ear-r 17 3
+AT head 10 5
+
+ANIM atk_up "Attack up" 10
+FRAME atk_up_0 115 CLEAR KEY
+CEL figure
+USE arm-l sleeve 7 18
+PIVOT arm-l 1 0
+USE forearm-l cuff 9 20
+PIVOT forearm-l 1 0
+USE arm-r sleeve 19 18 FX
+PIVOT arm-r 1 0
+USE forearm-r cuff 19 20 FX
+PIVOT forearm-r 1 0
+USE leg-l leg 11 22
+PIVOT leg-l 1 0
+USE shin-l boot 10 24 FX
+PIVOT shin-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE shin-r boot 18 24
+PIVOT shin-r 1 0
+USE body back 10 16
+PIVOT body 4 6
+USE tail tail 2 13
+PIVOT tail 9 9
+USE collar collar 10 17
+PIVOT collar 4 1
+USE satchel pack 12 18
+PIVOT satchel 4 1
+USE ear-r ear-back 16 3 FX
+PIVOT ear-r 1 7
+USE ear-l ear-back 8 3
+PIVOT ear-l 4 7
+USE head nape 8 6
+PIVOT head 6 10
+FRAME atk_up_1 65 FROM atk_up_0 BREAKDOWN
+CEL figure
+AT arm-l 8 17
+AT forearm-l 8 19
+AT arm-r 21 16
+AT forearm-r 22 16
+AT leg-l 12 22
+AT leg-r 19 22
+AT body 11 15
+AT tail 3 12
+AT collar 11 16
+AT satchel 13 17
+AT ear-r 17 2
+AT ear-l 9 2
+AT head 9 5
+FRAME atk_up_2 55 FROM atk_up_1 KEY
+CEL figure
+AT arm-l 9 18
+AT forearm-l 7 19
+AT arm-r 23 14
+SWAP forearm-r fist
+AT forearm-r 24 11
+AT body 12 16
+AT tail 4 14
+AT collar 12 17
+AT satchel 14 18
+AT ear-r 18 3
+AT ear-l 10 4
+AT head 10 6
+FRAME atk_up_3 80 FROM atk_up_2 BREAKDOWN
+CEL figure
+AT forearm-l 8 19
+AT arm-r 22 16
+AT forearm-r 24 13
+FRAME atk_up_4 150 FROM atk_up_3 KEY
+CEL figure
+AT arm-l 8 17
+AT arm-r 19 17
+SWAP forearm-r cuff
+AT forearm-r 21 18
+AT body 11 15
+AT tail 3 13
+AT collar 11 16
+AT satchel 13 17
+AT ear-r 17 2
+AT ear-l 9 2
+AT head 9 5
+
+ANIM walk_up "Walk up" 10
+FRAME walk_up_0 110 CLEAR KEY
+CEL figure
+USE arm-l sleeve 8 17
+PIVOT arm-l 1 0
+USE forearm-l cuff 9 21
+PIVOT forearm-l 1 0
+USE arm-r sleeve 20 16 FX
+PIVOT arm-r 1 0
+USE forearm-r cuff 20 19 FX
+PIVOT forearm-r 1 0
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE shin-l boot 10 24 FX
+PIVOT shin-l 1 0
+USE leg-r leg 18 20
+PIVOT leg-r 1 0
+USE shin-r sole 17 22
+PIVOT shin-r 1 0
+USE body back 11 15
+PIVOT body 4 6
+USE tail tail 3 13
+PIVOT tail 9 9
+USE collar collar 11 16
+PIVOT collar 4 1
+USE satchel pack 13 17
+PIVOT satchel 4 1
+USE ear-r ear-back 17 2 FX
+PIVOT ear-r 1 7
+USE ear-l ear-back 9 2
+PIVOT ear-l 4 7
+USE head nape 9 5
+PIVOT head 6 10
+FRAME walk_up_1 90 FROM walk_up_0 BREAKDOWN
+CEL figure
+AT arm-l 7 18
+AT forearm-l 7 21
+AT arm-r 19 18
+AT forearm-r 19 21
+AT shin-l 11 24
+AT leg-r 18 21
+SWAP shin-r boot
+AT shin-r 17 23
+AT body 10 16
+AT tail 2 12
+AT collar 10 17
+AT satchel 12 18
+AT ear-r 16 3
+AT ear-l 8 2
+AT head 8 6
+FRAME walk_up_2 110 FROM walk_up_1 KEY
+CEL figure
+AT arm-l 8 16
+AT forearm-l 8 19
+AT arm-r 20 17
+AT leg-l 12 20
+SWAP shin-l sole
+AT shin-l 11 22
+AT leg-r 19 22
+AT shin-r 18 24
+AT body 11 15
+AT tail 3 13
+AT collar 11 16
+AT satchel 13 17
+AT ear-r 17 2
+AT ear-l 9 2
+AT head 9 5
+FRAME walk_up_3 90 FROM walk_up_2 BREAKDOWN
+CEL figure
+AT arm-l 9 18
+AT forearm-l 9 21
+AT arm-r 21 18
+AT forearm-r 21 21
+AT leg-l 13 21
+SWAP shin-l boot
+AT shin-l 11 23
+AT shin-r 17 24
+AT body 12 16
+AT tail 4 14
+AT collar 12 17
+AT satchel 14 18
+AT ear-r 18 3
+AT ear-l 10 4
+AT head 10 6
+
+ANIM idle_up "Idle up" 2
+FRAME idle_up_0 450 CLEAR KEY
+CEL figure
+USE arm-l sleeve 8 18
+PIVOT arm-l 1 0
+USE forearm-l cuff 8 21
+PIVOT forearm-l 1 0
+USE arm-r sleeve 20 18 FX
+PIVOT arm-r 1 0
+USE forearm-r cuff 20 21 FX
+PIVOT forearm-r 1 0
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE shin-l boot 11 24 FX
+PIVOT shin-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE shin-r boot 17 24
+PIVOT shin-r 1 0
+USE body back 11 16
+PIVOT body 4 6
+USE tail tail 3 13
+PIVOT tail 9 9
+USE collar collar 11 17
+PIVOT collar 4 1
+USE satchel pack 13 18
+PIVOT satchel 4 1
+USE ear-r ear-back 17 3 FX
+PIVOT ear-r 1 7
+USE ear-l ear-back 9 3
+PIVOT ear-l 4 7
+USE head nape 9 6
+PIVOT head 6 10
+FRAME idle_up_1 450 FROM idle_up_0 BREAKDOWN
+CEL figure
+AT arm-l 8 17
+AT forearm-l 8 20
+AT arm-r 20 17
+AT forearm-r 20 20
+AT body 11 15
+AT tail 3 14
+AT collar 11 16
+AT satchel 13 17
+AT ear-r 17 2
+AT head 9 5
+
+ANIM atk_down "Attack down" 10
+FRAME atk_down_0 115 CLEAR KEY
+CEL figure
+USE tail tail 2 13
+PIVOT tail 9 9
+USE leg-l leg 11 22
+PIVOT leg-l 1 0
+USE shin-l boot 10 24 FX
+PIVOT shin-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE shin-r boot 18 24
+PIVOT shin-r 1 0
+USE body coat 10 16
+PIVOT body 4 6
+USE arm-r sleeve 19 18 FX
+PIVOT arm-r 1 0
+USE forearm-r cuff 17 20 FX
+PIVOT forearm-r 1 0
+USE arm-l sleeve 7 18
+PIVOT arm-l 1 0
+USE forearm-l cuff 5 17
+PIVOT forearm-l 1 0
+USE collar collar 10 17
+PIVOT collar 4 1
+USE ear-r ear 16 3 FX
+PIVOT ear-r 1 7
+USE ear-l ear 8 3
+PIVOT ear-l 4 7
+USE head face 8 6
+PIVOT head 6 10
+FRAME atk_down_1 65 FROM atk_down_0 BREAKDOWN
+CEL figure
+AT tail 3 12
+AT leg-l 12 22
+AT leg-r 19 22
+AT body 11 15
+AT arm-r 20 17
+AT forearm-r 20 19
+AT arm-l 7 17
+AT forearm-l 5 18
+AT collar 11 16
+AT ear-r 17 2
+AT ear-l 9 2
+AT head 9 5
+FRAME atk_down_2 55 FROM atk_down_1 KEY
+CEL figure
+AT tail 4 14
+AT body 12 16
+AT arm-r 21 18
+AT forearm-r 23 19
+AT arm-l 10 20
+SWAP forearm-l fist
+AT forearm-l 10 23
+AT collar 12 17
+AT ear-r 18 3
+AT ear-l 10 4
+AT head 10 6
+FRAME atk_down_3 80 FROM atk_down_2 BREAKDOWN
+CEL figure
+AT forearm-r 22 19
+AT arm-l 11 20
+AT forearm-l 13 23
+FRAME atk_down_4 150 FROM atk_down_3 KEY
+CEL figure
+AT tail 3 13
+AT body 11 15
+AT arm-r 20 17
+AT forearm-r 20 19
+AT arm-l 9 17
+SWAP forearm-l cuff
+AT forearm-l 8 19
+AT collar 11 16
+AT ear-r 17 2
+AT ear-l 9 2
+AT head 9 5
+
+ANIM walk_down "Walk down" 10
+FRAME walk_down_0 110 CLEAR KEY
+CEL figure
+USE tail tail 3 13
+PIVOT tail 9 9
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE shin-l boot 10 24 FX
+PIVOT shin-l 1 0
+USE leg-r leg 18 20
+PIVOT leg-r 1 0
+USE shin-r boot 17 22
+PIVOT shin-r 1 0
+USE body coat 11 15
+PIVOT body 4 6
+USE arm-r sleeve 20 16 FX
+PIVOT arm-r 1 0
+USE forearm-r cuff 20 19 FX
+PIVOT forearm-r 1 0
+USE arm-l sleeve 8 17
+PIVOT arm-l 1 0
+USE forearm-l cuff 9 21
+PIVOT forearm-l 1 0
+USE collar collar 11 16
+PIVOT collar 4 1
+USE ear-r ear 17 2 FX
+PIVOT ear-r 1 7
+USE ear-l ear 9 2
+PIVOT ear-l 4 7
+USE head face 9 5
+PIVOT head 6 10
+FRAME walk_down_1 90 FROM walk_down_0 BREAKDOWN
+CEL figure
+AT tail 2 12
+AT shin-l 11 24
+AT leg-r 18 21
+AT shin-r 17 23
+AT body 10 16
+AT arm-r 19 18
+AT forearm-r 19 21
+AT arm-l 7 18
+AT forearm-l 7 21
+AT collar 10 17
+AT ear-r 16 3
+AT ear-l 8 2
+AT head 8 6
+FRAME walk_down_2 110 FROM walk_down_1 KEY
+CEL figure
+AT tail 3 13
+AT leg-l 12 20
+AT shin-l 11 22
+AT leg-r 19 22
+AT shin-r 18 24
+AT body 11 15
+AT arm-r 20 17
+AT arm-l 8 16
+AT forearm-l 8 19
+AT collar 11 16
+AT ear-r 17 2
+AT ear-l 9 2
+AT head 9 5
+FRAME walk_down_3 90 FROM walk_down_2 BREAKDOWN
+CEL figure
+AT tail 4 14
+AT leg-l 13 21
+AT shin-l 11 23
+AT shin-r 17 24
+AT body 12 16
+AT arm-r 21 18
+AT forearm-r 21 21
+AT arm-l 9 18
+AT forearm-l 9 21
+AT collar 12 17
+AT ear-r 18 3
+AT ear-l 10 4
+AT head 10 6
+
+ANIM idle_down "Idle down" 2
+FRAME idle_down_0 450 CLEAR KEY
+CEL figure
+USE tail tail 3 13
+PIVOT tail 9 9
+USE leg-l leg 12 22
+PIVOT leg-l 1 0
+USE shin-l boot 11 24 FX
+PIVOT shin-l 1 0
+USE leg-r leg 18 22
+PIVOT leg-r 1 0
+USE shin-r boot 17 24
+PIVOT shin-r 1 0
+USE body coat 11 16
+PIVOT body 4 6
+USE arm-r sleeve 20 18 FX
+PIVOT arm-r 1 0
+USE forearm-r cuff 20 21 FX
+PIVOT forearm-r 1 0
+USE arm-l sleeve 8 18
+PIVOT arm-l 1 0
+USE forearm-l cuff 8 21
+PIVOT forearm-l 1 0
+USE collar collar 11 17
+PIVOT collar 4 1
+USE ear-r ear 17 3 FX
+PIVOT ear-r 1 7
+USE ear-l ear 9 3
+PIVOT ear-l 4 7
+USE head face 9 6
+PIVOT head 6 10
+FRAME idle_down_1 450 FROM idle_down_0 BREAKDOWN
+CEL figure
+AT tail 3 14
+AT body 11 15
+AT arm-r 20 17
+AT forearm-r 20 20
+AT arm-l 8 17
+AT forearm-l 8 20
+AT collar 11 16
+AT ear-r 17 2
+AT head 9 5
+
+BONE body figure body PARENT -
+BONE collar figure collar PARENT body
+BONE satchel figure satchel PARENT body
+BONE arm-r figure arm-r PARENT body
+BONE forearm-r figure forearm-r PARENT arm-r
+BONE head figure head PARENT body
+BONE ear-l figure ear-l PARENT head
+BONE tail figure tail PARENT body
+BONE arm-l figure arm-l PARENT body
+BONE forearm-l figure forearm-l PARENT arm-l
+BONE leg-l figure leg-l PARENT body
+BONE shin-l figure shin-l PARENT leg-l
+BONE leg-r figure leg-r PARENT body
+BONE shin-r figure shin-r PARENT leg-r
+BONE ear-r figure ear-r PARENT head
+END

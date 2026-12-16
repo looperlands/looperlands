@@ -1,0 +1,1343 @@
+PXA 2
+SIZE 48 48
+NAME "Crust Thief"
+PAL #22182d #fff8d6 #ffe6aa #cdb4a0 #746379 #998c94 #8d2146 #4d4159 #d62f54 #36263f #100f1e #602937 #ffca60 #c96432 #ff6053 #501947 #24583c #5ca432 #97432c #d95b9a #7e3282 #f59242
+LAYER figure "Crust Thief" 1 0
+PART ears 8 7
+SPAN 2 0 000
+SPAN 1 1 01230
+SPAN 1 2 034530
+SPAN 1 3 056640
+SPAN 1 4 0768740
+SPAN 2 5 099074
+SPAN 3 6 00
+ENDPART
+PART rear-ear 8 7
+SPAN 2 0 000
+SPAN 1 1 02350
+SPAN 1 2 035440
+SPAN 1 3 054470
+SPAN 1 4 0477790
+SPAN 2 5 099074
+SPAN 3 6 00
+ENDPART
+PART mask 21 16
+SPAN 7 0 0000000
+SPAN 5 1 00322322300
+SPAN 3 2 003533555335300
+SPAN 2 3 03535353535353530
+SPAN 1 4 0455353534353535540
+SPAN 1 5 0732223353533222370
+SPAN 1 6 0479993355533999740
+SPAN 1 7 079AA993535399AA970
+SPAN 0 8 0499AAA9443449AAA9940
+SPAN 0 9 079AAAA9521259AAAA970
+SPAN 0 10 099AAA972111279AAA990
+SPAN 1 11 0399733220223379930
+SPAN 1 12 0235332221222335320
+SPAN 2 13 07322222B22222370
+SPAN 4 14 0443333333440
+SPAN 6 15 000000000
+ENDPART
+PART back 21 16
+SPAN 7 0 0000000
+SPAN 5 1 00322322300
+SPAN 3 2 003533555335300
+SPAN 2 3 03535353535353530
+SPAN 1 4 0455353534353535540
+SPAN 1 5 0453345535355433540
+SPAN 1 6 0755545545455455570
+SPAN 1 7 0754434443444344570
+SPAN 0 8 045745445444544547540
+SPAN 0 9 074744744747447447470
+SPAN 0 10 074474774474477474470
+SPAN 1 11 0744744794974474470
+SPAN 1 12 0477947747477497740
+SPAN 2 13 07794779797749770
+SPAN 4 14 0999777779990
+SPAN 6 15 000000000
+ENDPART
+PART profile 21 16
+SPAN 7 0 000000
+SPAN 5 1 0033223300
+SPAN 3 2 0033555335350
+SPAN 2 3 03553535533550
+SPAN 1 4 0453353533444540
+SPAN 1 5 05545444332222330
+SPAN 1 6 044454799AAAA9940
+SPAN 1 7 04547799AAAAAA990
+SPAN 0 8 04774799AAAAAAA9400
+SPAN 0 9 0449979AAAAAA99222000
+SPAN 0 10 07993379AAAA9532219A0
+SPAN 1 11 0772334999422222B000
+SPAN 1 12 044423355332BBBBB0
+SPAN 2 13 0044332222222330
+SPAN 4 14 0044333333300
+SPAN 6 15 000000000
+ENDPART
+PART eyes 10 3
+SPAN 0 0 11......11
+SPAN 0 1 1A......1A
+SPAN 0 2 CD......CD
+ENDPART
+PART eye 3 3
+SPAN 0 0 11
+SPAN 0 1 1AA
+SPAN 0 2 CD
+ENDPART
+PART blink 10 2
+SPAN 0 1 CC......CC
+ENDPART
+PART shut 3 2
+SPAN 0 1 CC
+ENDPART
+PART nose 5 4
+SPAN 1 0 4AA
+SPAN 1 1 AAA
+SPAN 2 2 0
+SPAN 1 3 B0B
+ENDPART
+PART dizzy 11 3
+SPAN 0 0 2.2.....2.2
+SPAN 1 1 2.......2
+SPAN 0 2 2.2.....2.2
+ENDPART
+PART tail 15 15
+SPAN 4 0 0000
+SPAN 2 1 0033330
+SPAN 1 2 047553250
+SPAN 1 3 0974453540
+SPAN 0 4 07900744440
+SPAN 0 5 09945097790
+SPAN 0 6 07433350990
+SPAN 1 7 0443555440
+SPAN 1 8 0944477970
+SPAN 2 9 0999077400
+SPAN 3 10 09744453300
+SPAN 4 11 04453555470
+SPAN 5 12 0974447790
+SPAN 6 13 00999990
+SPAN 8 14 00000
+ENDPART
+PART coat 17 12
+SPAN 5 0 0000000
+SPAN 3 1 00977777900
+SPAN 2 2 0477533357740
+SPAN 1 3 049745323547940
+SPAN 1 4 079954333459970
+SPAN 1 5 094947434749490
+SPAN 0 6 09479947474997490
+SPAN 0 7 07477947474977470
+SPAN 1 8 097799747997790
+SPAN 1 9 099797444797990
+SPAN 2 10 0999999999990
+SPAN 3 11 00000000000
+ENDPART
+PART kerchief 17 7
+SPAN 1 0 06666666666660
+SPAN 0 1 088EE88866666F60
+SPAN 1 2 06888866FF680
+SPAN 2 3 00666FF006680
+SPAN 4 4 0000...06600
+SPAN 11 5 080
+SPAN 12 6 0
+ENDPART
+PART foot 7 6
+SPAN 1 0 0000
+SPAN 1 1 07940
+SPAN 1 2 097990
+SPAN 0 3 0447990
+SPAN 0 4 0779990
+SPAN 1 5 00000
+ENDPART
+PART paw 6 6
+SPAN 1 0 0000
+SPAN 0 1 047790
+SPAN 0 2 079940
+SPAN 0 3 097990
+SPAN 1 4 0990
+SPAN 2 5 00
+ENDPART
+PART berrypie 11 8
+SPAN 5 0 0GH0
+SPAN 3 1 000F00
+SPAN 1 2 002IJFK00
+SPAN 0 3 0LCC88CLCC0
+SPAN 0 4 0DLLLCLLCD0
+SPAN 1 5 0LIDLDDLI0
+SPAN 2 6 0BBBBB00
+SPAN 3 7 00000
+ENDPART
+PART forearm 7 5
+SPAN 1 0 00000
+SPAN 0 1 0447790
+SPAN 0 2 0779990
+SPAN 1 3 099900
+SPAN 1 4 00000
+ENDPART
+PART claw 7 6
+SPAN 4 0 0
+SPAN 1 1 000400
+SPAN 0 2 0477920
+SPAN 0 3 0797900
+SPAN 1 4 099920
+SPAN 2 5 000.0
+ENDPART
+PART whisk 9 6
+SPAN 7 0 21
+SPAN 6 1 22
+SPAN 4 2 221
+SPAN 1 3 LCC22
+SPAN 0 4 CCC22
+SPAN 2 5 LL
+ENDPART
+PART puff 14 8
+SPAN 4 0 221122
+SPAN 2 1 2211111222
+SPAN 1 2 211122111112
+SPAN 0 3 21221221121112
+SPAN 0 4 21112222111122
+SPAN 1 5 222C11221122
+SPAN 3 6 2C22211C2
+SPAN 5 7 CCCCC
+ENDPART
+PART wisp 7 4
+SPAN 2 0 1112
+SPAN 1 1 112
+SPAN 1 2 12C
+SPAN 2 3 2CC
+ENDPART
+PART star 5 5
+SPAN 2 0 2
+SPAN 1 1 2C2
+SPAN 0 2 2C1C2
+SPAN 1 3 2C2
+SPAN 2 4 2
+ENDPART
+PART glint 3 3
+SPAN 1 0 L
+SPAN 0 1 C2C
+SPAN 1 2 L
+ENDPART
+ANIM death "death" 10
+FRAME death_0 100 CLEAR KEY
+CEL figure
+USE tail tail 6 12
+PIVOT tail 13 12
+ROTATE tail -14
+USE foot-l foot 17 24
+PIVOT foot-l 3 5
+USE foot-r foot 25 24 FX
+PIVOT foot-r 3 5
+USE torso coat 16 16
+PIVOT torso 8 7
+USE scarf kerchief 16 19
+PIVOT scarf 8 2
+ROTATE scarf -2
+USE ear-l ears 13 3
+PIVOT ear-l 4 5
+USE ear-r ears 28 3 FX
+PIVOT ear-r 3 5
+USE head mask 14 5
+PIVOT head 10 10
+ROTATE head -5
+USE eyes dizzy 19 12
+USE nose nose 22 15
+PIVOT nose 2 1
+USE pastry berrypie 19 21
+PIVOT pastry 5 4
+ROTATE pastry 30
+USE hand-l paw 16 22
+PIVOT hand-l 3 2
+USE hand-r paw 27 22 FX
+PIVOT hand-r 2 2
+FRAME death_1 100 CLEAR INBETWEEN
+CEL figure
+USE tail tail 6 17
+PIVOT tail 13 12
+ROTATE tail 7
+USE foot-l foot 17 25
+PIVOT foot-l 3 5
+USE foot-r foot 25 25 FX
+PIVOT foot-r 3 5
+USE torso coat 16 21
+PIVOT torso 8 7
+USE scarf kerchief 16 24
+PIVOT scarf 8 2
+ROTATE scarf 5
+USE ear-l ears 13 10
+PIVOT ear-l 4 5
+ROTATE ear-l 12
+USE ear-r ears 28 10 FX
+PIVOT ear-r 3 5
+ROTATE ear-r -12
+USE head mask 14 12
+PIVOT head 10 10
+ROTATE head 8
+USE eyes dizzy 19 19
+USE nose nose 22 22
+PIVOT nose 2 1
+USE pastry berrypie 19 26
+PIVOT pastry 5 4
+ROTATE pastry 30
+USE hand-l paw 16 27
+PIVOT hand-l 3 2
+USE hand-r paw 27 27 FX
+PIVOT hand-r 2 2
+FRAME death_2 100 CLEAR KEY
+CEL figure
+USE dust1 star 12 15
+PIVOT dust1 2 2
+USE dust2 star 31 19
+PIVOT dust2 2 2
+USE dust3 star 26 12
+PIVOT dust3 2 2
+USE dust4 star 17 23
+PIVOT dust4 2 2
+USE cloud-l puff 12 20
+PIVOT cloud-l 7 4
+USE cloud-r puff 23 21 FX
+PIVOT cloud-r 6 4
+USE cloud-m puff 16 16
+PIVOT cloud-m 7 4
+FRAME death_3 100 CLEAR INBETWEEN
+CEL figure
+USE dust1 glint 8 12
+PIVOT dust1 1 1
+USE dust2 glint 37 18
+PIVOT dust2 1 1
+USE dust3 glint 29 8
+PIVOT dust3 1 1
+USE dust4 glint 16 24
+PIVOT dust4 1 1
+USE curl-1 wisp 14 15
+PIVOT curl-1 3 2
+USE curl-2 wisp 27 18 FX
+PIVOT curl-2 3 2
+ANIM atk_right "atk_right" 10
+FRAME atk_right_0 105 CLEAR KEY
+CEL figure
+USE tail tail 4 14
+PIVOT tail 13 12
+ROTATE tail -28
+USE foot-l foot 17 25
+PIVOT foot-l 3 5
+USE foot-r foot 23 25
+PIVOT foot-r 3 5
+USE torso coat 15 18
+PIVOT torso 8 7
+USE scarf kerchief 15 21 FX
+PIVOT scarf 8 2
+ROTATE scarf 4
+USE ear-l ears 15 5
+PIVOT ear-l 4 5
+USE ear-r rear-ear 26 5 FX
+PIVOT ear-r 3 5
+USE head profile 15 7
+PIVOT head 10 10
+USE eyes eye 26 14
+USE pastry berrypie 24 22
+PIVOT pastry 5 4
+USE hand-l paw 21 24
+PIVOT hand-l 3 2
+USE hand-r paw 32 23 FX
+PIVOT hand-r 2 2
+FRAME atk_right_1 105 CLEAR INBETWEEN
+CEL figure
+USE tail tail 4 15
+PIVOT tail 13 12
+ROTATE tail -35
+USE foot-l foot 17 25
+PIVOT foot-l 3 5
+USE foot-r foot 23 25
+PIVOT foot-r 3 5
+USE torso coat 15 19
+PIVOT torso 8 7
+USE scarf kerchief 15 22 FX
+PIVOT scarf 8 2
+ROTATE scarf 4
+USE ear-l ears 15 6
+PIVOT ear-l 4 5
+USE ear-r rear-ear 26 6 FX
+PIVOT ear-r 3 5
+USE head profile 15 8
+PIVOT head 10 10
+USE eyes eye 26 15
+USE pastry berrypie 24 23
+PIVOT pastry 5 4
+USE hand-l paw 21 25
+PIVOT hand-l 3 2
+USE hand-r paw 31 24 FX
+PIVOT hand-r 2 2
+FRAME atk_right_2 105 CLEAR KEY
+CEL figure
+USE tail tail 8 12
+PIVOT tail 13 12
+ROTATE tail -13
+USE foot-l foot 21 22
+PIVOT foot-l 3 5
+USE foot-r foot 27 22
+PIVOT foot-r 3 5
+USE torso coat 19 16
+PIVOT torso 8 7
+USE scarf kerchief 19 19 FX
+PIVOT scarf 8 2
+ROTATE scarf 4
+USE ear-l ears 19 3
+PIVOT ear-l 4 5
+USE ear-r rear-ear 30 3 FX
+PIVOT ear-r 3 5
+USE head profile 19 5
+PIVOT head 10 10
+USE eyes eye 30 12
+USE pastry berrypie 27 20
+PIVOT pastry 5 4
+USE hand-l paw 25 22
+PIVOT hand-l 3 2
+USE sleeve forearm 34 21
+PIVOT sleeve 3 2
+USE hand-r claw 38 20
+PIVOT hand-r 3 3
+USE swoosh whisk 39 18
+PIVOT swoosh 4 2
+ROTATE swoosh 78
+USE crumb glint 43 12
+PIVOT crumb 1 1
+FRAME atk_right_3 105 CLEAR INBETWEEN
+CEL figure
+USE tail tail 7 14
+PIVOT tail 13 12
+ROTATE tail -20
+USE foot-l foot 20 25
+PIVOT foot-l 3 5
+USE foot-r foot 26 25
+PIVOT foot-r 3 5
+USE torso coat 18 18
+PIVOT torso 8 7
+USE scarf kerchief 18 21 FX
+PIVOT scarf 8 2
+ROTATE scarf 4
+USE ear-l ears 18 5
+PIVOT ear-l 4 5
+USE ear-r rear-ear 29 5 FX
+PIVOT ear-r 3 5
+USE head profile 18 7
+PIVOT head 10 10
+USE eyes eye 29 14
+USE pastry berrypie 26 22
+PIVOT pastry 5 4
+USE hand-l paw 24 24
+PIVOT hand-l 3 2
+USE sleeve forearm 33 23
+PIVOT sleeve 3 2
+USE hand-r claw 35 22
+PIVOT hand-r 3 3
+ANIM walk_right "walk_right" 9
+FRAME walk_right_0 115 CLEAR KEY
+CEL figure
+USE tail tail 5 14
+PIVOT tail 13 12
+ROTATE tail -30
+USE foot-l foot 22 24
+PIVOT foot-l 3 5
+ROTATE foot-l 8
+USE foot-r foot 20 25
+PIVOT foot-r 3 5
+ROTATE foot-r -8
+USE torso coat 16 18
+PIVOT torso 8 7
+USE scarf kerchief 16 21 FX
+PIVOT scarf 8 2
+ROTATE scarf 4
+USE ear-l ears 16 5
+PIVOT ear-l 4 5
+USE ear-r rear-ear 27 5 FX
+PIVOT ear-r 3 5
+USE head profile 16 7
+PIVOT head 10 10
+USE eyes eye 27 14
+USE pastry berrypie 25 22
+PIVOT pastry 5 4
+ROTATE pastry -6
+USE hand-l paw 22 24
+PIVOT hand-l 3 2
+USE hand-r paw 33 23 FX
+PIVOT hand-r 2 2
+FRAME walk_right_1 115 CLEAR INBETWEEN
+CEL figure
+USE tail tail 5 13
+PIVOT tail 13 12
+ROTATE tail -24
+USE foot-l foot 20 25
+PIVOT foot-l 3 5
+USE foot-r foot 22 23
+PIVOT foot-r 3 5
+USE torso coat 16 17
+PIVOT torso 8 7
+USE scarf kerchief 16 20 FX
+PIVOT scarf 8 2
+ROTATE scarf 4
+USE ear-l ears 16 4
+PIVOT ear-l 4 5
+USE ear-r rear-ear 27 4 FX
+PIVOT ear-r 3 5
+USE head profile 16 6
+PIVOT head 10 10
+USE eyes eye 27 13
+USE pastry berrypie 25 21
+PIVOT pastry 5 4
+USE hand-l paw 22 23
+PIVOT hand-l 3 2
+USE hand-r paw 33 22 FX
+PIVOT hand-r 2 2
+FRAME walk_right_2 115 CLEAR KEY
+CEL figure
+USE tail tail 5 14
+PIVOT tail 13 12
+ROTATE tail -18
+USE foot-l foot 18 25
+PIVOT foot-l 3 5
+ROTATE foot-l -8
+USE foot-r foot 24 24
+PIVOT foot-r 3 5
+ROTATE foot-r 8
+USE torso coat 16 18
+PIVOT torso 8 7
+USE scarf kerchief 16 21 FX
+PIVOT scarf 8 2
+ROTATE scarf 4
+USE ear-l ears 16 5
+PIVOT ear-l 4 5
+USE ear-r rear-ear 27 5 FX
+PIVOT ear-r 3 5
+USE head profile 16 7
+PIVOT head 10 10
+USE eyes eye 27 14
+USE pastry berrypie 25 22
+PIVOT pastry 5 4
+ROTATE pastry 6
+USE hand-l paw 22 24
+PIVOT hand-l 3 2
+USE hand-r paw 33 23 FX
+PIVOT hand-r 2 2
+FRAME walk_right_3 115 CLEAR INBETWEEN
+CEL figure
+USE tail tail 5 13
+PIVOT tail 13 12
+ROTATE tail -24
+USE foot-l foot 20 23
+PIVOT foot-l 3 5
+USE foot-r foot 22 25
+PIVOT foot-r 3 5
+USE torso coat 16 17
+PIVOT torso 8 7
+USE scarf kerchief 16 20 FX
+PIVOT scarf 8 2
+ROTATE scarf 4
+USE ear-l ears 16 4
+PIVOT ear-l 4 5
+USE ear-r rear-ear 27 4 FX
+PIVOT ear-r 3 5
+USE head profile 16 6
+PIVOT head 10 10
+USE eyes eye 27 13
+USE pastry berrypie 25 21
+PIVOT pastry 5 4
+USE hand-l paw 22 23
+PIVOT hand-l 3 2
+USE hand-r paw 33 22 FX
+PIVOT hand-r 2 2
+ANIM idle_right "idle_right" 2
+FRAME idle_right_0 450 CLEAR KEY
+CEL figure
+USE tail tail 5 14
+PIVOT tail 13 12
+ROTATE tail -24
+USE foot-l foot 18 25
+PIVOT foot-l 3 5
+USE foot-r foot 24 25
+PIVOT foot-r 3 5
+USE torso coat 16 18
+PIVOT torso 8 7
+USE scarf kerchief 16 21 FX
+PIVOT scarf 8 2
+ROTATE scarf 4
+USE ear-l ears 16 5
+PIVOT ear-l 4 5
+USE ear-r rear-ear 27 5 FX
+PIVOT ear-r 3 5
+USE head profile 16 7
+PIVOT head 10 10
+USE eyes eye 27 14
+USE pastry berrypie 25 22
+PIVOT pastry 5 4
+USE hand-l paw 22 24
+PIVOT hand-l 3 2
+USE hand-r paw 33 23 FX
+PIVOT hand-r 2 2
+FRAME idle_right_1 450 CLEAR INBETWEEN
+CEL figure
+USE tail tail 5 14
+PIVOT tail 13 12
+ROTATE tail -20
+USE foot-l foot 18 25
+PIVOT foot-l 3 5
+USE foot-r foot 24 25
+PIVOT foot-r 3 5
+USE torso coat 16 18
+PIVOT torso 8 7
+USE scarf kerchief 16 21 FX
+PIVOT scarf 8 2
+ROTATE scarf 4
+USE ear-l ears 16 4
+PIVOT ear-l 4 5
+USE ear-r rear-ear 27 5 FX
+PIVOT ear-r 3 5
+USE head profile 16 7
+PIVOT head 10 10
+USE eyes eye 27 14
+USE pastry berrypie 25 21
+PIVOT pastry 5 4
+USE hand-l paw 22 23
+PIVOT hand-l 3 2
+USE hand-r paw 33 22 FX
+PIVOT hand-r 2 2
+FRAME idle_right_2 450 CLEAR KEY
+CEL figure
+USE tail tail 5 15
+PIVOT tail 13 12
+ROTATE tail -24
+USE foot-l foot 18 25
+PIVOT foot-l 3 5
+USE foot-r foot 24 25
+PIVOT foot-r 3 5
+USE torso coat 16 19
+PIVOT torso 8 7
+USE scarf kerchief 16 22 FX
+PIVOT scarf 8 2
+ROTATE scarf 4
+USE ear-l ears 16 6
+PIVOT ear-l 4 5
+USE ear-r rear-ear 27 6 FX
+PIVOT ear-r 3 5
+USE head profile 16 8
+PIVOT head 10 10
+USE eyes shut 27 15
+USE pastry berrypie 25 23
+PIVOT pastry 5 4
+USE hand-l paw 22 25
+PIVOT hand-l 3 2
+USE hand-r paw 33 24 FX
+PIVOT hand-r 2 2
+FRAME idle_right_3 450 CLEAR INBETWEEN
+CEL figure
+USE tail tail 5 15
+PIVOT tail 13 12
+ROTATE tail -28
+USE foot-l foot 18 25
+PIVOT foot-l 3 5
+USE foot-r foot 24 25
+PIVOT foot-r 3 5
+USE torso coat 16 19
+PIVOT torso 8 7
+USE scarf kerchief 16 22 FX
+PIVOT scarf 8 2
+ROTATE scarf 4
+USE ear-l ears 16 5
+PIVOT ear-l 4 5
+USE ear-r rear-ear 27 5 FX
+PIVOT ear-r 3 5
+USE head profile 16 7
+PIVOT head 10 10
+USE eyes eye 27 14
+USE pastry berrypie 25 23
+PIVOT pastry 5 4
+USE hand-l paw 22 25
+PIVOT hand-l 3 2
+USE hand-r paw 33 24 FX
+PIVOT hand-r 2 2
+ANIM atk_up "atk_up" 10
+FRAME atk_up_0 105 CLEAR KEY
+CEL figure
+USE foot-l foot 17 26
+PIVOT foot-l 3 5
+USE foot-r foot 25 26 FX
+PIVOT foot-r 3 5
+USE torso coat 16 19
+PIVOT torso 8 7
+USE hand-l paw 14 23 FX
+PIVOT hand-l 2 2
+USE hand-r paw 29 23
+PIVOT hand-r 3 2
+USE scarf kerchief 16 22
+PIVOT scarf 8 2
+ROTATE scarf -1
+USE ear-l rear-ear 13 6
+PIVOT ear-l 4 5
+USE ear-r rear-ear 28 6 FX
+PIVOT ear-r 3 5
+USE head back 14 8
+PIVOT head 10 10
+USE tail tail 10 16
+PIVOT tail 13 12
+ROTATE tail -38
+FRAME atk_up_1 105 CLEAR INBETWEEN
+CEL figure
+USE foot-l foot 17 26
+PIVOT foot-l 3 5
+USE foot-r foot 25 26 FX
+PIVOT foot-r 3 5
+USE torso coat 16 20
+PIVOT torso 8 7
+USE hand-l paw 14 26 FX
+PIVOT hand-l 2 2
+USE hand-r paw 29 26
+PIVOT hand-r 3 2
+USE scarf kerchief 16 23
+PIVOT scarf 8 2
+ROTATE scarf -3
+USE ear-l rear-ear 13 7
+PIVOT ear-l 4 5
+USE ear-r rear-ear 28 7 FX
+PIVOT ear-r 3 5
+USE head back 14 9
+PIVOT head 10 10
+USE tail tail 10 17
+PIVOT tail 13 12
+ROTATE tail -45
+FRAME atk_up_2 105 CLEAR KEY
+CEL figure
+USE foot-l foot 17 19
+PIVOT foot-l 3 5
+USE foot-r foot 25 19 FX
+PIVOT foot-r 3 5
+USE torso coat 16 15
+PIVOT torso 8 7
+USE hand-l claw 13 12 FX
+PIVOT hand-l 3 3
+ROTATE hand-l -90
+USE hand-r claw 29 12
+PIVOT hand-r 3 3
+ROTATE hand-r -90
+USE scarf kerchief 16 18
+PIVOT scarf 8 2
+ROTATE scarf 3
+USE ear-l rear-ear 13 2
+PIVOT ear-l 4 5
+USE ear-r rear-ear 28 2 FX
+PIVOT ear-r 3 5
+USE head back 14 4
+PIVOT head 10 10
+USE tail tail 10 12
+PIVOT tail 13 12
+ROTATE tail -23
+USE sleeve forearm 30 13
+PIVOT sleeve 3 2
+ROTATE sleeve -44
+USE swipe claw 33 9
+PIVOT swipe 3 3
+ROTATE swipe -90
+USE swoosh whisk 32 6
+PIVOT swoosh 4 2
+ROTATE swoosh 180
+USE crumb glint 39 10
+PIVOT crumb 1 1
+FRAME atk_up_3 105 CLEAR INBETWEEN
+CEL figure
+USE foot-l foot 17 23
+PIVOT foot-l 3 5
+USE foot-r foot 25 23 FX
+PIVOT foot-r 3 5
+USE torso coat 16 16
+PIVOT torso 8 7
+USE hand-l claw 13 17 FX
+PIVOT hand-l 3 3
+ROTATE hand-l -90
+USE hand-r claw 29 17
+PIVOT hand-r 3 3
+ROTATE hand-r -90
+USE scarf kerchief 16 19
+PIVOT scarf 8 2
+ROTATE scarf 1
+USE ear-l rear-ear 13 3
+PIVOT ear-l 4 5
+USE ear-r rear-ear 28 3 FX
+PIVOT ear-r 3 5
+USE head back 14 5
+PIVOT head 10 10
+USE tail tail 10 13
+PIVOT tail 13 12
+ROTATE tail -30
+USE sleeve forearm 30 14
+PIVOT sleeve 3 2
+ROTATE sleeve -44
+USE swipe claw 33 12
+PIVOT swipe 3 3
+ROTATE swipe -90
+ANIM walk_up "walk_up" 9
+FRAME walk_up_0 115 CLEAR KEY
+CEL figure
+USE foot-l foot 16 24
+PIVOT foot-l 3 5
+USE foot-r foot 24 25 FX
+PIVOT foot-r 3 5
+USE torso coat 15 18
+PIVOT torso 8 7
+USE hand-l paw 13 22 FX
+PIVOT hand-l 2 2
+USE hand-r paw 28 22
+PIVOT hand-r 3 2
+USE scarf kerchief 15 21
+PIVOT scarf 8 2
+ROTATE scarf -2
+USE ear-l rear-ear 12 5
+PIVOT ear-l 4 5
+USE ear-r rear-ear 27 5 FX
+PIVOT ear-r 3 5
+USE head back 13 7
+PIVOT head 10 10
+USE tail tail 9 15
+PIVOT tail 13 12
+ROTATE tail -40
+FRAME walk_up_1 115 CLEAR INBETWEEN
+CEL figure
+USE foot-l foot 17 25
+PIVOT foot-l 3 5
+USE foot-r foot 25 23 FX
+PIVOT foot-r 3 5
+USE torso coat 16 17
+PIVOT torso 8 7
+USE hand-l paw 14 21 FX
+PIVOT hand-l 2 2
+USE hand-r paw 29 21
+PIVOT hand-r 3 2
+USE scarf kerchief 16 20
+PIVOT scarf 8 2
+USE ear-l rear-ear 13 4
+PIVOT ear-l 4 5
+USE ear-r rear-ear 28 4 FX
+PIVOT ear-r 3 5
+USE head back 14 6
+PIVOT head 10 10
+USE tail tail 10 14
+PIVOT tail 13 12
+ROTATE tail -34
+FRAME walk_up_2 115 CLEAR KEY
+CEL figure
+USE foot-l foot 18 25
+PIVOT foot-l 3 5
+USE foot-r foot 26 24 FX
+PIVOT foot-r 3 5
+USE torso coat 17 18
+PIVOT torso 8 7
+USE hand-l paw 15 22 FX
+PIVOT hand-l 2 2
+USE hand-r paw 30 22
+PIVOT hand-r 3 2
+USE scarf kerchief 17 21
+PIVOT scarf 8 2
+ROTATE scarf 2
+USE ear-l rear-ear 14 5
+PIVOT ear-l 4 5
+USE ear-r rear-ear 29 5 FX
+PIVOT ear-r 3 5
+USE head back 15 7
+PIVOT head 10 10
+USE tail tail 11 15
+PIVOT tail 13 12
+ROTATE tail -28
+FRAME walk_up_3 115 CLEAR INBETWEEN
+CEL figure
+USE foot-l foot 17 23
+PIVOT foot-l 3 5
+USE foot-r foot 25 25 FX
+PIVOT foot-r 3 5
+USE torso coat 16 17
+PIVOT torso 8 7
+USE hand-l paw 14 21 FX
+PIVOT hand-l 2 2
+USE hand-r paw 29 21
+PIVOT hand-r 3 2
+USE scarf kerchief 16 20
+PIVOT scarf 8 2
+USE ear-l rear-ear 13 4
+PIVOT ear-l 4 5
+USE ear-r rear-ear 28 4 FX
+PIVOT ear-r 3 5
+USE head back 14 6
+PIVOT head 10 10
+USE tail tail 10 14
+PIVOT tail 13 12
+ROTATE tail -34
+ANIM idle_up "idle_up" 2
+FRAME idle_up_0 450 CLEAR KEY
+CEL figure
+USE foot-l foot 17 25
+PIVOT foot-l 3 5
+USE foot-r foot 25 25 FX
+PIVOT foot-r 3 5
+USE torso coat 16 18
+PIVOT torso 8 7
+USE hand-l paw 14 22 FX
+PIVOT hand-l 2 2
+USE hand-r paw 29 22
+PIVOT hand-r 3 2
+USE scarf kerchief 16 21
+PIVOT scarf 8 2
+USE ear-l rear-ear 13 5
+PIVOT ear-l 4 5
+USE ear-r rear-ear 28 5 FX
+PIVOT ear-r 3 5
+USE head back 14 7
+PIVOT head 10 10
+USE tail tail 10 15
+PIVOT tail 13 12
+ROTATE tail -34
+FRAME idle_up_1 450 CLEAR INBETWEEN
+CEL figure
+USE foot-l foot 17 25
+PIVOT foot-l 3 5
+USE foot-r foot 25 25 FX
+PIVOT foot-r 3 5
+USE torso coat 16 18
+PIVOT torso 8 7
+USE hand-l paw 14 22 FX
+PIVOT hand-l 2 2
+USE hand-r paw 29 22
+PIVOT hand-r 3 2
+USE scarf kerchief 16 21
+PIVOT scarf 8 2
+ROTATE scarf 1
+USE ear-l rear-ear 13 4
+PIVOT ear-l 4 5
+USE ear-r rear-ear 28 5 FX
+PIVOT ear-r 3 5
+USE head back 14 7
+PIVOT head 10 10
+USE tail tail 10 15
+PIVOT tail 13 12
+ROTATE tail -30
+FRAME idle_up_2 450 CLEAR KEY
+CEL figure
+USE foot-l foot 17 25
+PIVOT foot-l 3 5
+USE foot-r foot 25 25 FX
+PIVOT foot-r 3 5
+USE torso coat 16 19
+PIVOT torso 8 7
+USE hand-l paw 14 23 FX
+PIVOT hand-l 2 2
+USE hand-r paw 29 23
+PIVOT hand-r 3 2
+USE scarf kerchief 16 22
+PIVOT scarf 8 2
+USE ear-l rear-ear 13 6
+PIVOT ear-l 4 5
+USE ear-r rear-ear 28 6 FX
+PIVOT ear-r 3 5
+USE head back 14 8
+PIVOT head 10 10
+USE tail tail 10 16
+PIVOT tail 13 12
+ROTATE tail -34
+FRAME idle_up_3 450 CLEAR INBETWEEN
+CEL figure
+USE foot-l foot 17 25
+PIVOT foot-l 3 5
+USE foot-r foot 25 25 FX
+PIVOT foot-r 3 5
+USE torso coat 16 19
+PIVOT torso 8 7
+USE hand-l paw 14 23 FX
+PIVOT hand-l 2 2
+USE hand-r paw 29 23
+PIVOT hand-r 3 2
+USE scarf kerchief 16 22
+PIVOT scarf 8 2
+ROTATE scarf -1
+USE ear-l rear-ear 13 5
+PIVOT ear-l 4 5
+USE ear-r rear-ear 28 5 FX
+PIVOT ear-r 3 5
+USE head back 14 7
+PIVOT head 10 10
+USE tail tail 10 16
+PIVOT tail 13 12
+ROTATE tail -38
+ANIM atk_down "atk_down" 10
+FRAME atk_down_0 105 CLEAR KEY
+CEL figure
+USE tail tail 6 13
+PIVOT tail 13 12
+ROTATE tail -12
+USE foot-l foot 17 24
+PIVOT foot-l 3 5
+USE foot-r foot 25 24 FX
+PIVOT foot-r 3 5
+USE torso coat 16 17
+PIVOT torso 8 7
+USE scarf kerchief 16 20
+PIVOT scarf 8 2
+ROTATE scarf -1
+USE ear-l ears 13 4
+PIVOT ear-l 4 5
+USE ear-r ears 28 4 FX
+PIVOT ear-r 3 5
+USE head mask 14 6
+PIVOT head 10 10
+USE eyes eyes 19 13
+USE nose nose 22 16
+PIVOT nose 2 1
+USE pastry berrypie 19 21
+PIVOT pastry 5 4
+USE hand-l paw 16 23
+PIVOT hand-l 3 2
+USE hand-r paw 27 23 FX
+PIVOT hand-r 2 2
+FRAME atk_down_1 105 CLEAR INBETWEEN
+CEL figure
+USE tail tail 6 14
+PIVOT tail 13 12
+ROTATE tail -19
+USE foot-l foot 17 24
+PIVOT foot-l 3 5
+USE foot-r foot 25 24 FX
+PIVOT foot-r 3 5
+USE torso coat 16 18
+PIVOT torso 8 7
+USE scarf kerchief 16 21
+PIVOT scarf 8 2
+ROTATE scarf -3
+USE ear-l ears 13 5
+PIVOT ear-l 4 5
+USE ear-r ears 28 5 FX
+PIVOT ear-r 3 5
+USE head mask 14 7
+PIVOT head 10 10
+USE eyes eyes 19 14
+USE nose nose 22 17
+PIVOT nose 2 1
+USE pastry berrypie 19 22
+PIVOT pastry 5 4
+USE hand-l paw 16 24
+PIVOT hand-l 3 2
+USE hand-r paw 27 23 FX
+PIVOT hand-r 2 2
+FRAME atk_down_2 105 CLEAR KEY
+CEL figure
+USE tail tail 6 15
+PIVOT tail 13 12
+ROTATE tail 3
+USE foot-l foot 17 25
+PIVOT foot-l 3 5
+USE foot-r foot 25 25 FX
+PIVOT foot-r 3 5
+USE torso coat 16 19
+PIVOT torso 8 7
+USE scarf kerchief 16 22
+PIVOT scarf 8 2
+ROTATE scarf 3
+USE ear-l ears 13 6
+PIVOT ear-l 4 5
+USE ear-r ears 28 6 FX
+PIVOT ear-r 3 5
+USE head mask 14 8
+PIVOT head 10 10
+USE eyes eyes 19 15
+USE nose nose 22 18
+PIVOT nose 2 1
+USE pastry berrypie 19 23
+PIVOT pastry 5 4
+USE hand-l paw 16 25
+PIVOT hand-l 3 2
+USE sleeve forearm 25 26
+PIVOT sleeve 3 2
+ROTATE sleeve 48
+USE hand-r claw 29 27
+PIVOT hand-r 3 3
+ROTATE hand-r 80
+USE swoosh whisk 28 32
+PIVOT swoosh 4 2
+USE crumb glint 39 30
+PIVOT crumb 1 1
+FRAME atk_down_3 105 CLEAR INBETWEEN
+CEL figure
+USE tail tail 6 16
+PIVOT tail 13 12
+ROTATE tail -4
+USE foot-l foot 17 27
+PIVOT foot-l 3 5
+USE foot-r foot 25 27 FX
+PIVOT foot-r 3 5
+USE torso coat 16 20
+PIVOT torso 8 7
+USE scarf kerchief 16 23
+PIVOT scarf 8 2
+ROTATE scarf 1
+USE ear-l ears 13 7
+PIVOT ear-l 4 5
+USE ear-r ears 28 7 FX
+PIVOT ear-r 3 5
+USE head mask 14 9
+PIVOT head 10 10
+USE eyes eyes 19 16
+USE nose nose 22 19
+PIVOT nose 2 1
+USE pastry berrypie 19 24
+PIVOT pastry 5 4
+USE hand-l paw 16 26
+PIVOT hand-l 3 2
+USE sleeve forearm 25 27
+PIVOT sleeve 3 2
+ROTATE sleeve 48
+USE hand-r claw 29 26
+PIVOT hand-r 3 3
+ROTATE hand-r 80
+ANIM walk_down "walk_down" 9
+FRAME walk_down_0 115 CLEAR KEY
+CEL figure
+USE tail tail 5 14
+PIVOT tail 13 12
+ROTATE tail -14
+USE foot-l foot 16 24
+PIVOT foot-l 3 5
+USE foot-r foot 24 25 FX
+PIVOT foot-r 3 5
+USE torso coat 15 18
+PIVOT torso 8 7
+USE scarf kerchief 15 21
+PIVOT scarf 8 2
+ROTATE scarf -2
+USE ear-l ears 12 5
+PIVOT ear-l 4 5
+USE ear-r ears 27 5 FX
+PIVOT ear-r 3 5
+USE head mask 13 7
+PIVOT head 10 10
+USE eyes eyes 18 14
+USE nose nose 21 17
+PIVOT nose 2 1
+USE pastry berrypie 18 22
+PIVOT pastry 5 4
+ROTATE pastry -6
+USE hand-l paw 15 24
+PIVOT hand-l 3 2
+USE hand-r paw 26 24 FX
+PIVOT hand-r 2 2
+FRAME walk_down_1 115 CLEAR INBETWEEN
+CEL figure
+USE tail tail 6 13
+PIVOT tail 13 12
+ROTATE tail -8
+USE foot-l foot 17 25
+PIVOT foot-l 3 5
+USE foot-r foot 25 23 FX
+PIVOT foot-r 3 5
+USE torso coat 16 17
+PIVOT torso 8 7
+USE scarf kerchief 16 20
+PIVOT scarf 8 2
+USE ear-l ears 13 4
+PIVOT ear-l 4 5
+USE ear-r ears 28 4 FX
+PIVOT ear-r 3 5
+USE head mask 14 6
+PIVOT head 10 10
+USE eyes eyes 19 13
+USE nose nose 22 16
+PIVOT nose 2 1
+USE pastry berrypie 19 21
+PIVOT pastry 5 4
+USE hand-l paw 16 23
+PIVOT hand-l 3 2
+USE hand-r paw 27 23 FX
+PIVOT hand-r 2 2
+FRAME walk_down_2 115 CLEAR KEY
+CEL figure
+USE tail tail 7 14
+PIVOT tail 13 12
+ROTATE tail -2
+USE foot-l foot 18 25
+PIVOT foot-l 3 5
+USE foot-r foot 26 24 FX
+PIVOT foot-r 3 5
+USE torso coat 17 18
+PIVOT torso 8 7
+USE scarf kerchief 17 21
+PIVOT scarf 8 2
+ROTATE scarf 2
+USE ear-l ears 14 5
+PIVOT ear-l 4 5
+USE ear-r ears 29 5 FX
+PIVOT ear-r 3 5
+USE head mask 15 7
+PIVOT head 10 10
+USE eyes eyes 20 14
+USE nose nose 23 17
+PIVOT nose 2 1
+USE pastry berrypie 20 22
+PIVOT pastry 5 4
+ROTATE pastry 6
+USE hand-l paw 17 24
+PIVOT hand-l 3 2
+USE hand-r paw 28 24 FX
+PIVOT hand-r 2 2
+FRAME walk_down_3 115 CLEAR INBETWEEN
+CEL figure
+USE tail tail 6 13
+PIVOT tail 13 12
+ROTATE tail -8
+USE foot-l foot 17 23
+PIVOT foot-l 3 5
+USE foot-r foot 25 25 FX
+PIVOT foot-r 3 5
+USE torso coat 16 17
+PIVOT torso 8 7
+USE scarf kerchief 16 20
+PIVOT scarf 8 2
+USE ear-l ears 13 4
+PIVOT ear-l 4 5
+USE ear-r ears 28 4 FX
+PIVOT ear-r 3 5
+USE head mask 14 6
+PIVOT head 10 10
+USE eyes eyes 19 13
+USE nose nose 22 16
+PIVOT nose 2 1
+USE pastry berrypie 19 21
+PIVOT pastry 5 4
+USE hand-l paw 16 23
+PIVOT hand-l 3 2
+USE hand-r paw 27 23 FX
+PIVOT hand-r 2 2
+ANIM idle_down "idle_down" 2
+FRAME idle_down_0 450 CLEAR KEY
+CEL figure
+USE tail tail 6 14
+PIVOT tail 13 12
+ROTATE tail -8
+USE foot-l foot 17 25
+PIVOT foot-l 3 5
+USE foot-r foot 25 25 FX
+PIVOT foot-r 3 5
+USE torso coat 16 18
+PIVOT torso 8 7
+USE scarf kerchief 16 21
+PIVOT scarf 8 2
+USE ear-l ears 13 5
+PIVOT ear-l 4 5
+USE ear-r ears 28 5 FX
+PIVOT ear-r 3 5
+USE head mask 14 7
+PIVOT head 10 10
+USE eyes eyes 19 14
+USE nose nose 22 17
+PIVOT nose 2 1
+USE pastry berrypie 19 22
+PIVOT pastry 5 4
+USE hand-l paw 16 24
+PIVOT hand-l 3 2
+USE hand-r paw 27 24 FX
+PIVOT hand-r 2 2
+FRAME idle_down_1 450 CLEAR INBETWEEN
+CEL figure
+USE tail tail 6 14
+PIVOT tail 13 12
+ROTATE tail -4
+USE foot-l foot 17 25
+PIVOT foot-l 3 5
+USE foot-r foot 25 25 FX
+PIVOT foot-r 3 5
+USE torso coat 16 18
+PIVOT torso 8 7
+USE scarf kerchief 16 21
+PIVOT scarf 8 2
+ROTATE scarf 1
+USE ear-l ears 13 4
+PIVOT ear-l 4 5
+USE ear-r ears 28 5 FX
+PIVOT ear-r 3 5
+USE head mask 14 7
+PIVOT head 10 10
+USE eyes eyes 19 14
+USE nose nose 22 17
+PIVOT nose 2 1
+USE pastry berrypie 19 21
+PIVOT pastry 5 4
+USE hand-l paw 16 23
+PIVOT hand-l 3 2
+USE hand-r paw 27 23 FX
+PIVOT hand-r 2 2
+FRAME idle_down_2 450 CLEAR KEY
+CEL figure
+USE tail tail 6 15
+PIVOT tail 13 12
+ROTATE tail -8
+USE foot-l foot 17 25
+PIVOT foot-l 3 5
+USE foot-r foot 25 25 FX
+PIVOT foot-r 3 5
+USE torso coat 16 19
+PIVOT torso 8 7
+USE scarf kerchief 16 22
+PIVOT scarf 8 2
+USE ear-l ears 13 6
+PIVOT ear-l 4 5
+USE ear-r ears 28 6 FX
+PIVOT ear-r 3 5
+USE head mask 14 8
+PIVOT head 10 10
+USE eyes blink 19 15
+USE nose nose 22 18
+PIVOT nose 2 1
+USE pastry berrypie 19 23
+PIVOT pastry 5 4
+USE hand-l paw 16 25
+PIVOT hand-l 3 2
+USE hand-r paw 27 25 FX
+PIVOT hand-r 2 2
+FRAME idle_down_3 450 CLEAR INBETWEEN
+CEL figure
+USE tail tail 6 15
+PIVOT tail 13 12
+ROTATE tail -12
+USE foot-l foot 17 25
+PIVOT foot-l 3 5
+USE foot-r foot 25 25 FX
+PIVOT foot-r 3 5
+USE torso coat 16 19
+PIVOT torso 8 7
+USE scarf kerchief 16 22
+PIVOT scarf 8 2
+ROTATE scarf -1
+USE ear-l ears 13 5
+PIVOT ear-l 4 5
+USE ear-r ears 28 5 FX
+PIVOT ear-r 3 5
+USE head mask 14 7
+PIVOT head 10 10
+USE eyes eyes 19 14
+USE nose nose 22 17
+PIVOT nose 2 1
+USE pastry berrypie 19 23
+PIVOT pastry 5 4
+USE hand-l paw 16 25
+PIVOT hand-l 3 2
+USE hand-r paw 27 25 FX
+PIVOT hand-r 2 2
+BONE tail figure tail PARENT torso
+BONE foot-l figure foot-l PARENT torso
+BONE foot-r figure foot-r PARENT torso
+BONE torso figure torso PARENT -
+BONE scarf figure scarf PARENT torso
+BONE ear-l figure ear-l PARENT head
+BONE ear-r figure ear-r PARENT head
+BONE head figure head PARENT torso
+BONE eyes figure eyes PARENT head
+BONE nose figure nose PARENT head
+BONE pastry figure pastry PARENT torso
+BONE hand-l figure hand-l PARENT torso
+BONE hand-r figure hand-r PARENT torso
+BONE sleeve figure sleeve PARENT torso
+BONE swipe figure swipe PARENT torso
+END

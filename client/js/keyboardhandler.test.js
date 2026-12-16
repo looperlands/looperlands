@@ -513,6 +513,20 @@ test('menu ownership blocks held movement, combat and quick slots together', () 
     expect(handler.movementIsBlocked()).toBe(true);
 });
 
+test('P takes one world photo and ignores held keys, printing shortcuts, chat and open dialogs', () => {
+    const {handler, document} = createMovementGame();
+    const camera = handler.app.christmasPostcards = {available: true, isOpen: () => false, takePhoto: jest.fn()};
+    const key = {key: 'p', code: 'KeyP'};
+    handler.handleKeyDown(key);
+    for (const flags of [{repeat: true}, {ctrlKey: true}, {metaKey: true}, {altKey: true}]) handler.handleKeyDown({...key, ...flags});
+    document.activeElement = {tagName: 'INPUT', closest: () => null};
+    handler.handleKeyDown(key);
+    document.activeElement = null;
+    camera.isOpen = () => true;
+    handler.handleKeyDown(key);
+    expect(camera.takePhoto).toHaveBeenCalledTimes(1);
+});
+
 test('a repeated bag shortcut cannot dismiss or reopen the bag', () => {
     const {handler} = createMovementGame();
     handler.app.toggleInventory = jest.fn();
@@ -542,4 +556,20 @@ test('equipping gear releases movement even when the browser keeps the closed in
     inventory.getClientRects = () => [];
     handler.handleKeyDown({key: 'd', code: 'KeyD'});
     expect(game.click).toHaveBeenCalledWith({x: 3, y: 2, keyboard: true});
+});
+
+test('H only toggles optional help during play, never for chat, a modal, IME or key repeat', () => {
+    const {handler, game, document, requestPath, sendMove} = createMovementGame();
+    game.objectiveGuide = {toggle: jest.fn()};
+    const press = flags => handler.handleKeyDown({key: 'h', code: 'KeyH', ...flags});
+    press();
+    for (const flags of [{repeat:true}, {ctrlKey:true}, {metaKey:true}, {altKey:true}, {isComposing:true}, {defaultPrevented:true}]) press(flags);
+    document.activeElement = {tagName: 'INPUT'};
+    press();
+    document.activeElement = null;
+    handler.app.menuNavigation = {activePanel: () => ({id: 'inventory'}), isSuspended: () => false};
+    press();
+    expect(game.objectiveGuide.toggle).toHaveBeenCalledTimes(1);
+    expect(requestPath).not.toHaveBeenCalled();
+    expect(sendMove).not.toHaveBeenCalled();
 });

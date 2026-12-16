@@ -15,6 +15,8 @@ const TurtleSurfer = require('./turtlesurfer');
 const relayPinballCue = require('./pinball-sound');
 const relayMidway = require('./midway-relay');
 const relaySkippingStone = require('./skipping-stone');
+const photoWall = require('./localphotowall');
+const photographs = require('./quests/photographs');
 const relayCabinetCue = require('./cabinet-sound');
 const discord = require('./discord.js');
 const gameLog = require('./gameloglore');
@@ -144,6 +146,11 @@ module.exports = Player = Character.extend({
         if (action === Types.Messages.BAND) return self.server.band?.command(self, message[1], message[2], message[3]);
         if (action === Types.Messages.CABINET_CUE) return relayCabinetCue(self, message[1], message[2], message[3]);
         if (action === Types.Messages.SKIPPING_STONE) return relaySkippingStone(self, message[1], message[2]);
+        if (action === Types.Messages.PHOTO_WALL) return photoWall.command(self, platformClient, message[1], message[2]);
+        if (action === Types.Messages.WORLD_PHOTO_PRINT && photoWall.enabled(self.server.id)) {
+            return photographs.record(self, message[1], message[2], book => photoWall.certify(platformClient, self, book, message[3]));
+        }
+        if (action === Types.Messages.WORLD_PHOTO) return photographs.record(self, message[1], message[2]);
         if (action === Types.Messages.MIDWAY) return relayMidway(self, message[1], message[2], message[3], message[4]);
         if (action === Types.Messages.PINBALL_CUE) return relayPinballCue(self, message[1], message[2], message[3]);
         if (action === Types.Messages.TURTLE_SURF) return TurtleSurfer.command(self, message[1], platformClient);
@@ -155,6 +162,10 @@ module.exports = Player = Character.extend({
         }
         if (self.turtleRide && ![Types.Messages.WHO, Types.Messages.ZONE, Types.Messages.HURT,
             Types.Messages.CHAT, Types.Messages.CHAT_SEND, Types.Messages.CHAT_SYNC].includes(action)) return;
+
+        const doors = self.server.scenes?.get?.('collection-doors');
+        if (doors && [Types.Messages.MOVE, Types.Messages.LOOTMOVE, Types.Messages.SUMMON_FOLLOW].includes(action) &&
+            !doors.canWalk(self, message[1], message[2])) return;
 
         if (action === Types.Messages.HELLO) {
             if (self.entering || self.server.server.clientReloads?.rebooting) return;
@@ -222,6 +233,11 @@ module.exports = Player = Character.extend({
                 self.updatePosition();
             }
 
+            if (doors) {
+                await doors.checkSpawn(self, playerCache, platformClient);
+                if (self.disconnected) return;
+            }
+
             if (resumeState) {
                 try {self.server.server.clientReloads.complete(self); delete playerCache.resumeState;}
                 catch (error) {connection.close('Client reload could not be completed. Please reconnect.'); return;}
@@ -283,6 +299,7 @@ module.exports = Player = Character.extend({
             if (msg && msg !== "") {
                 if (self.server.server?.socialChat) {
                     if (self.server.server.socialChat.send(self, 'world', '', message[1])) {
+                        self.server.npcBehavior?.hear?.(self, msg);
                         self.broadcastToZone(new Messages.Chat(self, msg), false);
                     }
                 } else {
@@ -298,6 +315,7 @@ module.exports = Player = Character.extend({
             const [type, channel, target, text, requestId] = message;
             const sent = self.server.server.socialChat.send(self, channel, target, text, requestId.slice(0, 80));
             if (sent && channel !== 'direct') {
+                if (channel === 'world') self.server.npcBehavior?.hear?.(self, text);
                 self.broadcastToZone(new Messages.Chat(self, Utils.sanitize(text.slice(0, Types.MAX_CHAT_LENGTH))), false);
             }
         }
@@ -615,6 +633,7 @@ module.exports = Player = Character.extend({
             function teleport() {
                 if (_self.server.isValidPosition(x, y)) {
                     _self.setPosition(x, y);
+                    _self.visitCheckpoint(_self.server.map.getCheckpointAt(x, y));
                     // End local practice only after a teleport is authorized and accepted.
                     // Keep the destination and current HP; discard old movement/combo state.
                     if (_self.server.combatPrototype) _self.server.combatPrototype.disable(_self, false);
@@ -631,6 +650,10 @@ module.exports = Player = Character.extend({
 
             const playerSession = self.server.server.cache.get(self.sessionId);
             const allowAllDoors = require('./localdooraccess').allowAll(playerSession);
+            if (doors && !allowAllDoors && !doors.canTeleport(self, x, y)) {
+                self.send(new Messages.Teleport(self).serialize());
+                return;
+            }
             let triggerActive = true;
             if (requiredTrigger !== undefined && !allowAllDoors) {
                 triggerActive = self.server.checkTriggerActive(requiredTrigger);
@@ -661,11 +684,7 @@ module.exports = Player = Character.extend({
             }
         }
         else if (action === Types.Messages.CHECK) {
-            var checkpoint = self.server.map.getCheckpoint(message[1]);
-            if (checkpoint && !self.isDead && checkpoint.contains(self.x,self.y)) {
-                dao.saveAvatarMapAndCheckpoint(self.nftId, self.mapId, checkpoint.id);
-                self.lastCheckpoint = checkpoint;
-            }
+            self.visitCheckpoint(self.server.map.getCheckpoint(message[1]));
         } else if (action === Types.Messages.TRIGGER) {
             var trigger = self.server.triggerAreas[message[1]];
             if (trigger) {
@@ -847,6 +866,18 @@ module.exports = Player = Character.extend({
         }
     },
 
+    visitCheckpoint: function (checkpoint) {
+        if (!checkpoint || this.isDead || this.disconnected || !checkpoint.contains(this.x, this.y)) return;
+        if (this.lastCheckpoint?.id === checkpoint.id) return;
+        const cache = this.server.server.cache;
+        const session = cache.get(this.sessionId);
+        if (!session || session.nftId !== this.nftId || session.mapId !== this.mapId) return;
+        this.lastCheckpoint = checkpoint;
+        session.checkpointId = checkpoint.id;
+        cache.set(this.sessionId, session);
+        dao.saveAvatarMapAndCheckpoint(this.nftId, this.mapId, checkpoint.id);
+    },
+
     revive: function () {
         if (!this.hasEnteredGame || !this.isDead) return false;
         this.clearTarget();
@@ -999,6 +1030,8 @@ module.exports = Player = Character.extend({
             // Optional trailing metadata keeps existing clients compatible.
             const meta = builtAt ? {builtAt, revision: release?.revision} : {};
             if (this.server?.map?.waterSurfaces) meta.skippingStone = true;
+            if (photoWall.enabled(this.server?.id)) meta.photoWall = photoWall.tile;
+            if (photographs.supported(this.server?.id)) meta.photoQuests = true;
             if (Object.keys(meta).length) message = [...message, meta];
             if (this.avatarAppearance) message = [...message.slice(0, 8), message[8] || null, this.avatarAppearance];
         }
@@ -1080,7 +1113,7 @@ module.exports = Player = Character.extend({
     },
 
     equipWeapon: function (kind) {
-        if (Types.isFishingRod(kind)) {this.equipSpecialItem(kind);return;}
+        if (Types.isSpecialItem(kind)) {this.equipSpecialItem(kind);return;}
         this.fishingWeapon = null;
         this.fishingSpot = null;
         this.weapon = kind;

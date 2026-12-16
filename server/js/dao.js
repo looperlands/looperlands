@@ -449,7 +449,9 @@ const loadAvatarGameData = async function (avatarId, retry) {
       return avatarQuests;
     }, {});
 
-    let choices = responseData.choices;
+    // An empty choices collection can arrive as {}. Quest consumers expect a list.
+    const choices = Array.isArray(responseData.choices) ? responseData.choices : [];
+    require('./quests/burrwood-bestiary').applyBookChoices({quests, choices});
 
     return {
       mobKills: mobKills,

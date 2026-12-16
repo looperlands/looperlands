@@ -66,9 +66,25 @@ class LocalPlatformClient {
         return state.wallets[key];
     }
 
+    savedCheckpoint(nftId, mapId) {
+        const asset = this.state.assets[nftId];
+        if (asset?.map === mapId) return asset.checkpoint;
+    }
+
     readAsset(nftId) {
         if (!own(this.state.assets, nftId)) this.change(state => {this.asset(state, nftId);});
         return clone(this.state.assets[nftId]);
+    }
+
+    unusedAsset(candidates) {
+        return candidates.find(row => row.nftId && !own(this.state.assets, row.nftId));
+    }
+
+    seedTestCharacter(nftId, {quests, choices, items}) {
+        this.change(state => {
+            if (own(state.assets, nftId)) throw failure('test_character_in_use');
+            Object.assign(this.asset(state, nftId), {quests, choices, items});
+        });
     }
 
     prepareSession(body) {
@@ -106,6 +122,8 @@ class LocalPlatformClient {
     async createOrUpdateGameServer() {}
     async takeGameServerOffline() {}
     async checkOwnership(nft, wallet, session) {return require('./localdooraccess').checkOwnership('nft', nft, wallet, session);}
+    async holdsLooper(collection, wallet) {return require('./localdooraccess').holdsLooper(collection, wallet);}
+
     async checkOwnershipOfCollection(collection, wallet, session) {return require('./localdooraccess').checkOwnership('collection', collection, wallet, session);}
 
     async getNFT(nftId) {

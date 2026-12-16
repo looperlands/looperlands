@@ -222,3 +222,17 @@ test('shutdown waits for accepted gameplay facts before draining the durable out
     expect(client.recordFieldGuide).toHaveBeenCalledWith('avatar', [flag('guppy', 'completed')]);
     expect(store.facts('avatar')).toEqual([]);
 });
+
+test.each([
+    ['bellback', 'Fiddlefrond'], ['chimebat', 'Prismray'], ['clatterjaw', 'Bogbloom']
+])('Burrwood keeps existing %s discoveries and defeats under the new name', (previous, name) => {
+    const makeEntry = require('./fieldguidemapcatalog').entryFactory(Types, Lakes, require('./properties'));
+    const sprite = 'burrwood_' + name.toLowerCase();
+    const entry = makeEntry(sprite);
+    expect(entry.target).toBe(sprite);
+    for (const state of ['discovered', 'completed']) {
+        const facts = new Set([flag('burrwood_' + previous, state)]);
+        const guide = project({entries: [entry]}, facts);
+        expect(guide.entries).toMatchObject([{name, sprite, state}]);
+    }
+});

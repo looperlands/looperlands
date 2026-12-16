@@ -33,6 +33,11 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             this.handlers[Types.Messages.PIANO] = data => this.pianoEvent?.(data[1]);
             this.handlers[Types.Messages.CABINET_CUE] = data => this.cabinetCue?.(data[1], data[2], data[3]);
             this.handlers[Types.Messages.SKIPPING_STONE] = data => this.skippingStone?.(...data.slice(1));
+            this.handlers[Types.Messages.PHOTO_WALL] = data => {
+                if (data[1] < 0) this.wallDisplayReply?.(data[1], data[2]);
+                else this.wallReply?.(data[1], data[2]);
+            };
+            this.handlers[Types.Messages.WORLD_PHOTO] = data => this.photoResult?.(data[1], data[2]);
             this.handlers[Types.Messages.MIDWAY] = data => this.midway?.(data[1], data[2], data[3], data[4], data[5]);
             this.handlers[Types.Messages.PINBALL_CUE] = data => this.pinballCue?.(data[1], data[2], data[3]);
             this.handlers[Types.Messages.BEACH_WAVES] = data => this.beachState?.(data[1]);
@@ -136,7 +141,7 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
              console.log(url);
 
              
-            const connection = this.connection = io(url, {'force new connection':true, query : "mapId=" + this.mapId});
+            const connection = this.connection = io(url, {'force new connection':true, query: {mapId: this.mapId, sequenceInput: this.sequencePlayer ? 1 : 0}});
             const current = () => !self.isDisposed && self.connection === connection;
             self.sequencePlayer?.connect(connection);
             connection.on('connection', function(socket){
@@ -210,6 +215,10 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             if (this.supportsSkippingStone) this.sendMessage([Types.Messages.SKIPPING_STONE, x, y]);
         },
 
+        sendWorldPhoto: function(shot, subjects) {
+            if (this.supportsPhotoQuests) this.sendMessage([Types.Messages.WORLD_PHOTO, shot, subjects]);
+        },
+
         sendMessage: function(json) {
             if (this.sequencePlayer?.locked && ![Types.Messages.CHAT,Types.Messages.WHO,Types.Messages.ZONE,Types.Messages.HURT].includes(Number(json[0]))) return;
             if(!this.isDisposed && this.connection?.connected) {
@@ -274,6 +283,8 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
     
         receiveWelcome: function(data) {
             this.supportsSkippingStone = data[8]?.skippingStone === true;
+            this.photoWall = data[8]?.photoWall;
+            this.supportsPhotoQuests = data[8]?.photoQuests === true;
             var id = data[1],
                 name = data[2],
                 x = data[3],

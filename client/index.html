@@ -61,6 +61,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
         <link rel="stylesheet" href="css/penguin-crossing.css" type="text/css">
         <link rel="stylesheet" href="css/achievements.css" type="text/css">
 		<link rel="stylesheet" href="css/dialogue.css" type="text/css">
+        <link rel="stylesheet" href="css/cutscene.css" type="text/css">
         <link rel="stylesheet" href="css/death.css" type="text/css">
 		<link rel="stylesheet" href="css/selection-popup.css" type="text/css">
         <link rel="stylesheet" href="css/field-panels.css">
@@ -244,6 +245,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 								<tr><th scope="row">Journal and quests</th><td>X</td><td>Back</td></tr>
 								<tr><th scope="row">Field Guide</th><td>J</td><td>Journal → Field Guide</td></tr>
 								<tr><th scope="row">Map</th><td>M</td><td>Press right stick</td></tr>
+								<tr><th scope="row">Take a photo</th><td>P</td><td>Menu → Camera</td></tr>
 								<tr><th scope="row">Chat</th><td>Enter</td><td>Menu → Chat</td></tr>
 								<tr><th scope="row">Settings</th><td>C</td><td>Menu → Settings</td></tr>
 								<tr><th scope="row">Show names</th><td>Hold Ctrl</td><td>—</td></tr>
@@ -265,9 +267,12 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 						<button class="close" type="button" aria-label="Close map">×</button>
 					</header>
 					<div class="panelContent" tabindex="0" role="region" aria-label="Area map">
-						<img alt="Area map">
-						<div class="playerDot" id="playerDot">
-							<span class="playerLabel">You</span>
+						<div class="area-map-region">
+							<img alt="Area map">
+							<div class="area-map-pins"></div>
+							<div class="playerDot" id="playerDot">
+								<span class="playerLabel">You</span>
+							</div>
 						</div>
 						<p role="status" hidden>No map available for this area.</p>
 					</div>
@@ -520,7 +525,11 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                     </div>
     			</div>
                 <button id="christmas-postcard-button" type="button" aria-label="World camera"
-                    aria-haspopup="dialog" title="Take a world photo" hidden></button>
+                    aria-haspopup="dialog" aria-keyshortcuts="P" title="Take a world photo (P)" hidden></button>
+                <div id="objective-guide" hidden>
+                    <select aria-label="Quest to follow" hidden></select>
+                    <span role="status"></span>
+                </div>
                 <div id="shadow-preview">
                     <time id="time"></time>
                     <div id="shadow-preview-clock" hidden>
@@ -608,9 +617,11 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                     <button type="button" data-action="character">Character<kbd>B</kbd></button>
                     <button type="button" data-action="inventory">Inventory<kbd data-pad="Y">Z</kbd></button>
                     <button type="button" data-action="journal">Journal<kbd data-pad="Back">X</kbd></button>
+                    <button type="button" data-action="hints" aria-keyshortcuts="H" aria-pressed="false" hidden><span>Show hints</span><kbd>H</kbd></button>
                     <button type="button" data-action="map">Map<kbd data-pad="R3">M</kbd></button>
                     <button type="button" data-action="chat">Chat<kbd>Enter</kbd></button>
-                    <button type="button" data-action="camera" aria-haspopup="dialog" hidden>Camera</button>
+                    <button type="button" data-action="camera" aria-haspopup="dialog" hidden>Camera<kbd>P</kbd></button>
+                    <button type="button" data-action="album" aria-haspopup="dialog" hidden>Photo album</button>
                     <hr>
                     <button type="button" data-action="settings">Settings<kbd>C</kbd></button>
                     <button type="button" data-action="controls">Controls</button>
@@ -883,10 +894,27 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                 <img src="img/common/christmas-postcard-camera.png" alt="" width="44" height="44">
                 <h2 id="christmas-postcard-title">Christmas postcard</h2>
             </div>
+            <button type="button" id="postcard-album-toggle" aria-controls="photo-album">Album</button>
             <form method="dialog">
                 <button class="postcard-close" type="submit" aria-label="Back to the world" autofocus>×</button>
             </form>
         </header>
+        <section id="photo-album" hidden>
+            <div class="album-info"><span role="status"></span><span>Saved in this browser</span></div>
+            <figure hidden>
+                <img class="album-print" alt="">
+                <figcaption></figcaption>
+                <div class="album-browse">
+                    <button class="album-previous" type="button" aria-label="Previous photo">‹</button>
+                    <div class="album-strip" role="group" aria-label="Photos"></div>
+                    <button class="album-next" type="button" aria-label="Next photo">›</button>
+                </div>
+                <div class="postcard-actions"><a download>Download PNG</a></div>
+            </figure>
+        </section>
+        <div id="postcard-camera-body">
+        <div id="postcard-photo-result" role="status" aria-live="polite" aria-atomic="true"></div>
+        <div id="postcard-album-status" role="status"></div>
         <canvas id="christmas-postcard-preview" role="img" aria-label="Your Christmas postcard preview"></canvas>
         <fieldset class="postcard-lens" aria-describedby="postcard-lens-help">
             <legend>Photo controls</legend>
@@ -956,6 +984,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
         </div>
         <p id="christmas-postcard-status" role="status"></p>
         <p id="postcard-memory-status" role="status"></p>
+        </div>
     </dialog>
 </body>
 </html>

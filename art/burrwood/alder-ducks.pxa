@@ -1,0 +1,1411 @@
+PXA 2
+SIZE 144 96
+NAME "Alder duck and ducklings"
+PAL #20182d #2f314a #475578 #8e9db5 #d5dacd #fff5cd #226057 #268771 #55bf88 #633141 #a55038 #dc8741 #f8b946 #ffeb75 #4aa9ae #acf0df #965235 #50313f #ad632f
+LAYER wakes "Water rings" 1 0
+LAYER birds "Paddlers" 1 0
+PART raft 18 9
+SPAN 8 0 GGGGGGGG
+SPAN 0 1 GG
+SPAN 6 1 GGBBCC55BAG
+SPAN 0 2 GCGGGGBCC5555BAA9G
+SPAN 0 3 GBBBCCC5555BBAAA9G
+SPAN 1 4 H99BBCC555BA9AA9H
+SPAN 1 5 H1999BBCC5BAA99H
+SPAN 2 6 H11999BBCC9999H
+SPAN 3 7 HHH11199999HH
+SPAN 6 8 HHHHHHHH
+ENDPART
+PART wing 11 7
+SPAN 5 0 GGGGG
+SPAN 3 1 GGBCCCBG
+SPAN 1 2 GGBCCBBCBG
+SPAN 0 3 H9BBBB9BB9H
+SPAN 1 4 H1999999H
+SPAN 2 5 H19955H
+SPAN 3 6 HHHHH
+ENDPART
+PART face 15 11
+SPAN 3 0 GGGGGG
+SPAN 2 1 G9CCCCAG
+SPAN 1 2 G9CAAAAAAG
+SPAN 0 3 G9ACAAAAAA9G
+SPAN 0 4 G9AAACAAAA9G
+SPAN 0 5 H9AAAAAAAA9HHH
+SPAN 0 6 H999AAAAA90DCCH
+SPAN 1 7 H19999990BBBH
+SPAN 2 8 H119999HHHH
+SPAN 3 9 HC555CH
+SPAN 3 10 HBBBCCH
+ENDPART
+PART eye 3 3
+SPAN 0 0 050
+SPAN 0 1 000
+SPAN 0 2 00
+ENDPART
+PART closed 3 3
+SPAN 0 1 000
+ENDPART
+PART front 12 12
+SPAN 3 0 GGGGGG
+SPAN 2 1 G9CCCCAG
+SPAN 1 2 G9CCAAAAAG
+SPAN 0 3 G9AAAAAAAA9G
+SPAN 0 4 G905AAAA509G
+SPAN 0 5 H900AAAA009H
+SPAN 0 6 H9990DD0999H
+SPAN 1 7 H10CCCC01H
+SPAN 1 8 H990BB099H
+SPAN 2 9 H11HH11H
+SPAN 2 10 HC5555CH
+SPAN 3 11 HBBBBH
+ENDPART
+PART rear 12 11
+SPAN 3 0 GGGGGG
+SPAN 2 1 G9CCCCAG
+SPAN 1 2 G9CCAAAAAG
+SPAN 0 3 G9ACAAAAAA9G
+SPAN 0 4 G9AAAAAAAA9G
+SPAN 0 5 H9AAAAAAAA9H
+SPAN 0 6 H999AAAA999H
+SPAN 1 7 H19999991H
+SPAN 2 8 H111111H
+SPAN 2 9 HC5555CH
+SPAN 3 10 HBBBBH
+ENDPART
+PART turn 13 9
+SPAN 4 0 GGGGG
+SPAN 2 1 GGBAAA9GG
+SPAN 1 2 GBBBAA9AABG
+SPAN 0 3 GBCBAAA9AABBG
+SPAN 0 4 H9CBBAAA9AC9H
+SPAN 0 5 H19BAA999991H
+SPAN 1 6 H199999911H
+SPAN 2 7 H1199911H
+SPAN 4 8 HHHHH
+ENDPART
+PART duckling 13 9
+SPAN 5 0 IIIII
+SPAN 4 1 I5DDDCI
+SPAN 4 2 IDDDC0I
+SPAN 0 3 I
+SPAN 4 3 ICCDC0IBI
+SPAN 0 4 HCHHH5CCBBBH
+SPAN 1 5 HD55DDCBBH
+SPAN 1 6 HCBDCCCBAH
+SPAN 2 7 HBBBBAAH
+SPAN 3 8 HHHHHH
+ENDPART
+PART tail 7 6
+SPAN 3 0 GG
+SPAN 0 1 GG
+SPAN 3 1 G4GG
+SPAN 0 2 G40444G
+SPAN 0 3 H34443H
+SPAN 1 4 H3332H
+SPAN 2 5 H12H
+ENDPART
+PART wake 29 5
+SPAN 4 0 EEE
+SPAN 21 0 EEEEE
+SPAN 1 1 EE
+SPAN 26 1 EE
+SPAN 0 2 E
+SPAN 28 2 F
+SPAN 1 3 EE
+SPAN 26 3 EE
+SPAN 3 4 EEFFF
+SPAN 11 4 EE
+SPAN 18 4 EEEEFEE
+ENDPART
+PART tide 28 4
+SPAN 2 0 FEE
+SPAN 21 0 EE
+SPAN 0 1 E
+SPAN 26 1 FE
+SPAN 1 2 EE
+SPAN 24 2 EE
+SPAN 3 3 EEFEE
+SPAN 15 3 EE
+SPAN 20 3 EE
+ENDPART
+PART trail 7 3
+SPAN 0 0 E
+SPAN 4 0 FFF
+SPAN 1 1 EE
+SPAN 3 2 E
+ENDPART
+PART tiny 14 2
+SPAN 0 0 E
+SPAN 12 0 EE
+SPAN 2 1 FE
+SPAN 10 1 EE
+ENDPART
+PART splash 4 3
+SPAN 0 0 F
+SPAN 3 0 E
+SPAN 2 1 F
+SPAN 1 2 E
+ENDPART
+ANIM swim "Pond circuit" 8
+FRAME swim_0 125 CLEAR KEY
+CEL wakes
+USE ring wake 104 55
+USE ripple1 tiny 102 43
+USE ripple2 tiny 90 31
+CEL birds
+USE chick2 duckling 91 24
+USE chick1 duckling 103 36
+USE body turn 112 49
+USE head front 112 40
+FRAME swim_1 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 104 57
+USE ripple1 tiny 103 45
+USE ripple2 tiny 91 31
+CEL birds
+USE chick2 duckling 92 23
+USE chick1 duckling 104 38
+USE body turn 112 51
+USE head front 112 42
+FRAME swim_2 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 103 58
+USE ripple1 tiny 105 47
+USE ripple2 tiny 93 32
+CEL birds
+USE chick2 duckling 94 24
+USE chick1 duckling 106 40
+USE body turn 111 53
+USE head front 111 44
+FRAME swim_3 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 102 60
+USE drift trail 128 59 FX
+USE ripple1 tiny 106 49
+USE ripple2 tiny 94 33
+CEL birds
+USE chick2 duckling 95 25
+USE chick1 duckling 107 41
+USE body raft 107 55 FX
+USE coverts wing 114 56 FX
+USE head face 102 47 FX
+USE eyes eye 107 50 FX
+FRAME swim_4 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 102 61
+USE drift trail 128 61 FX
+USE ripple1 tiny 107 52
+USE ripple2 tiny 95 34
+CEL birds
+USE chick2 duckling 96 25
+USE chick1 duckling 108 44
+USE body raft 107 56 FX
+USE coverts wing 114 57 FX
+USE head face 102 48 FX
+USE eyes eye 107 51 FX
+FRAME swim_5 125 CLEAR BREAKDOWN
+CEL wakes
+USE ring tide 100 62
+USE drift trail 126 63 FX
+USE ripple1 tiny 109 54
+USE ripple2 tiny 96 35
+CEL birds
+USE chick2 duckling 97 26
+USE chick1 duckling 110 46
+USE body raft 105 56 FX
+USE coverts wing 112 57 FX
+USE head face 100 48 FX
+USE eyes eye 105 51 FX
+FRAME swim_6 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 99 63
+USE drift trail 125 62 FX
+USE ripple1 tiny 110 56
+USE ripple2 tiny 97 37
+CEL birds
+USE chick2 duckling 98 28
+USE chick1 duckling 111 47
+USE body raft 104 57 FX
+USE coverts wing 111 58 FX
+USE head face 99 49 FX
+USE eyes eye 104 52 FX
+FRAME swim_7 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 98 64
+USE drift trail 124 64 FX
+USE ripple1 tiny 110 58
+USE ripple2 tiny 99 39
+CEL birds
+USE chick2 duckling 100 31
+USE chick1 duckling 111 49
+USE body raft 103 58 FX
+USE coverts wing 110 59 FX
+USE head face 98 50 FX
+USE eyes eye 103 53 FX
+FRAME swim_8 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 96 65
+USE drift trail 122 66 FX
+USE ripple1 tiny 111 60 FX
+USE ripple2 tiny 100 42
+CEL birds
+USE chick2 duckling 101 34
+USE chick1 duckling 112 51 FX
+USE body raft 101 58 FX
+USE coverts wing 108 59 FX
+USE head face 96 50 FX
+USE eyes eye 101 53 FX
+FRAME swim_9 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 95 65
+USE drift trail 121 64 FX
+USE ripple1 tiny 111 61 FX
+USE ripple2 tiny 101 44
+CEL birds
+USE chick2 duckling 102 36
+USE chick1 duckling 112 53 FX
+USE body raft 100 58 FX
+USE coverts wing 107 59 FX
+USE head face 95 50 FX
+USE eyes eye 100 53 FX
+FRAME swim_10 125 CLEAR KEY
+CEL wakes
+USE ring wake 93 66
+USE drift trail 119 66 FX
+USE ripple1 tiny 111 63 FX
+USE ripple2 tiny 103 47
+CEL birds
+USE chick2 duckling 104 40
+USE chick1 duckling 112 55 FX
+USE body raft 98 59 FX
+USE coverts wing 105 60 FX
+USE head face 93 51 FX
+USE eyes eye 98 54 FX
+FRAME swim_11 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 92 66
+USE drift trail 118 67 FX
+USE ripple1 tiny 111 64 FX
+USE ripple2 tiny 104 49
+CEL birds
+USE chick2 duckling 105 42
+USE chick1 duckling 112 56 FX
+USE body raft 97 60 FX
+USE coverts wing 104 61 FX
+USE head face 92 52 FX
+USE eyes closed 97 55 FX
+FRAME swim_12 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 90 67
+USE drift trail 116 66 FX
+USE ripple1 tiny 110 65 FX
+USE ripple2 tiny 106 52
+CEL birds
+USE chick2 duckling 107 45
+USE chick1 duckling 111 58 FX
+USE body raft 95 61 FX
+USE coverts wing 102 62 FX
+USE head face 90 53 FX
+USE eyes eye 95 56 FX
+FRAME swim_13 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 88 67
+USE drift trail 114 67 FX
+USE ripple1 tiny 109 66 FX
+USE ripple2 tiny 107 55
+CEL birds
+USE chick2 duckling 108 47
+USE chick1 duckling 110 59 FX
+USE body raft 93 61 FX
+USE coverts wing 100 62 FX
+USE head face 88 53 FX
+USE eyes eye 93 56 FX
+FRAME swim_14 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 87 67
+USE drift trail 113 68 FX
+USE ripple1 tiny 108 66 FX
+USE ripple2 tiny 109 57
+CEL birds
+USE chick2 duckling 110 49
+USE chick1 duckling 109 59 FX
+USE body raft 92 62 FX
+USE coverts wing 99 63 FX
+USE head face 87 54 FX
+USE eyes eye 92 57 FX
+FRAME swim_15 125 CLEAR BREAKDOWN
+CEL wakes
+USE ring tide 85 68
+USE drift trail 111 67 FX
+USE ripple1 tiny 107 66 FX
+USE ripple2 tiny 110 60
+CEL birds
+USE chick2 duckling 111 52
+USE chick1 duckling 108 58 FX
+USE body raft 90 63 FX
+USE coverts wing 97 64 FX
+USE head face 85 55 FX
+USE eyes eye 90 58 FX
+FRAME swim_16 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 83 68
+USE drift trail 109 68 FX
+USE ripple1 tiny 105 67 FX
+USE ripple2 tiny 111 61
+CEL birds
+USE chick2 duckling 112 52
+USE chick1 duckling 106 59 FX
+USE body raft 88 63 FX
+USE coverts wing 95 64 FX
+USE head face 83 55 FX
+USE eyes eye 88 58 FX
+FRAME swim_17 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 81 68
+USE drift trail 107 69 FX
+USE ripple1 tiny 103 67 FX
+USE ripple2 tiny 111 63 FX
+CEL birds
+USE chick2 duckling 112 54 FX
+USE chick1 duckling 104 59 FX
+USE body raft 86 63 FX
+USE coverts wing 93 64 FX
+USE head face 81 55 FX
+USE eyes eye 86 58 FX
+FRAME swim_18 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 80 68
+USE drift trail 106 67 FX
+USE ripple1 tiny 101 67 FX
+USE ripple2 tiny 112 64 FX
+CEL birds
+USE chick2 duckling 113 55 FX
+USE chick1 duckling 102 58 FX
+USE body raft 85 62 FX
+USE coverts wing 92 63 FX
+USE head face 80 54 FX
+USE eyes eye 85 57 FX
+FRAME swim_19 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 77 69
+USE drift trail 103 69 FX
+USE ripple1 tiny 100 67 FX
+USE ripple2 tiny 112 65 FX
+CEL birds
+USE chick2 duckling 113 57 FX
+USE chick1 duckling 101 58 FX
+USE body raft 82 63 FX
+USE coverts wing 89 64 FX
+USE head face 77 55 FX
+USE eyes eye 82 58 FX
+FRAME swim_20 125 CLEAR KEY
+CEL wakes
+USE ring tide 75 69
+USE drift trail 101 70 FX
+USE ripple1 tiny 98 68 FX
+USE ripple2 tiny 111 66 FX
+CEL birds
+USE chick2 duckling 112 58 FX
+USE chick1 duckling 99 59 FX
+USE body raft 80 62 FX
+USE coverts wing 87 63 FX
+USE head face 75 54 FX
+USE eyes eye 80 57 FX
+FRAME swim_21 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 73 70
+USE drift trail 99 69 FX
+USE ripple1 tiny 96 68 FX
+USE ripple2 tiny 111 66 FX
+CEL birds
+USE chick2 duckling 112 58 FX
+USE chick1 duckling 97 60 FX
+USE body raft 78 63 FX
+USE fan tail 90 62 FX
+USE coverts wing 85 63 FX
+USE head face 72 57 FX
+USE eyes eye 77 60 FX
+FRAME swim_22 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 71 70
+USE drift trail 97 70 FX
+USE ripple1 tiny 93 68 FX
+USE ripple2 tiny 110 66 FX
+CEL birds
+USE chick2 duckling 111 59 FX
+USE chick1 duckling 94 60 FX
+USE body raft 76 63 FX
+USE fan tail 88 61 FX
+USE coverts wing 83 63 FX
+USE head face 70 59 FX
+USE eyes eye 75 62 FX
+FRAME swim_23 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 68 71
+USE drift trail 94 72 FX
+USE foam splash 68 66 FX
+USE ripple1 tiny 91 69 FX
+USE ripple2 tiny 108 66 FX
+CEL birds
+USE chick2 duckling 109 59 FX
+USE chick1 duckling 92 61 FX
+USE body raft 73 64 FX
+USE fan tail 85 60 FX
+USE coverts wing 80 63 FX
+USE head face 66 62 FX
+USE eyes closed 71 65 FX
+FRAME swim_24 125 CLEAR KEY
+CEL wakes
+USE ring wake 65 71
+USE drift trail 91 70 FX
+USE foam splash 65 68 FX
+USE ripple1 tiny 89 69 FX
+USE ripple2 tiny 107 66 FX
+CEL birds
+USE chick2 duckling 108 59 FX
+USE chick1 duckling 90 62 FX
+USE body raft 70 65 FX
+USE fan tail 82 59 FX
+USE coverts wing 77 63 FX
+FRAME swim_25 125 CLEAR BREAKDOWN
+CEL wakes
+USE ring wake 62 71
+USE drift trail 88 71 FX
+USE foam splash 62 67 FX
+USE ripple1 tiny 87 70 FX
+USE ripple2 tiny 105 66 FX
+CEL birds
+USE chick2 duckling 106 58 FX
+USE chick1 duckling 88 63 FX
+USE body raft 67 65 FX
+USE fan tail 79 60 FX
+USE coverts wing 74 64 FX
+USE head face 60 63 FX
+USE eyes closed 65 66 FX
+FRAME swim_26 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 59 72
+USE drift trail 85 73 FX
+USE ripple1 tiny 85 71 FX
+USE ripple2 tiny 103 66 FX
+CEL birds
+USE chick2 duckling 104 58 FX
+USE chick1 duckling 86 64 FX
+USE body raft 64 67 FX
+USE fan tail 76 63 FX
+USE coverts wing 71 67 FX
+USE head face 58 63 FX
+USE eyes eye 63 66 FX
+FRAME swim_27 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 55 72
+USE drift trail 81 71 FX
+USE ripple1 tiny 83 72 FX
+USE ripple2 tiny 101 65 FX
+CEL birds
+USE chick2 duckling 102 57 FX
+USE chick1 duckling 84 64 FX
+USE body raft 60 67 FX
+USE fan tail 72 64 FX
+USE coverts wing 67 67 FX
+USE head face 54 61 FX
+USE eyes eye 59 64 FX
+FRAME swim_28 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 52 72
+USE drift trail 78 72 FX
+USE ripple1 tiny 81 73 FX
+USE ripple2 tiny 98 66 FX
+CEL birds
+USE chick2 duckling 99 57 FX
+USE chick1 duckling 82 65 FX
+USE body raft 57 67 FX
+USE coverts wing 64 68 FX
+USE head face 52 59 FX
+USE eyes eye 57 62 FX
+FRAME swim_29 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 49 72
+USE drift trail 75 73 FX
+USE ripple1 tiny 79 74 FX
+USE ripple2 tiny 96 66 FX
+CEL birds
+USE chick2 duckling 97 57 FX
+USE chick1 duckling 80 66 FX
+USE body raft 54 67 FX
+USE coverts wing 61 68 FX
+USE head face 49 59 FX
+USE eyes eye 54 62 FX
+FRAME swim_30 125 CLEAR KEY
+CEL wakes
+USE ring tide 45 72
+USE drift trail 71 71 FX
+USE ripple1 tiny 77 74 FX
+USE ripple2 tiny 93 66 FX
+CEL birds
+USE chick2 duckling 94 57 FX
+USE chick1 duckling 78 65 FX
+USE body raft 50 66 FX
+USE coverts wing 57 67 FX
+USE head face 45 58 FX
+USE eyes eye 50 61 FX
+FRAME swim_31 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 42 72
+USE drift trail 68 72 FX
+USE ripple1 tiny 75 75 FX
+USE ripple2 tiny 91 67 FX
+CEL birds
+USE chick2 duckling 92 59 FX
+USE body raft 47 66 FX
+USE coverts wing 54 67 FX
+USE head face 42 58 FX
+USE eyes eye 47 61 FX
+USE chick1 duckling 76 66 FX
+FRAME swim_32 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 38 72
+USE drift trail 64 73 FX
+USE ripple1 tiny 72 76 FX
+USE ripple2 tiny 89 68 FX
+CEL birds
+USE chick2 duckling 90 60 FX
+USE body raft 43 66 FX
+USE coverts wing 50 67 FX
+USE head face 38 58 FX
+USE eyes eye 43 61 FX
+USE chick1 duckling 73 67 FX
+FRAME swim_33 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 35 72
+USE drift trail 61 71 FX
+USE ripple1 tiny 69 76 FX
+USE ripple2 tiny 86 69 FX
+CEL birds
+USE chick2 duckling 87 61 FX
+USE body raft 40 65 FX
+USE coverts wing 47 66 FX
+USE head face 35 57 FX
+USE eyes eye 40 60 FX
+USE chick1 duckling 70 68 FX
+FRAME swim_34 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 32 71
+USE drift trail 58 71 FX
+USE ripple1 tiny 67 77 FX
+USE ripple2 tiny 84 70 FX
+CEL birds
+USE chick2 duckling 85 63 FX
+USE body raft 37 64 FX
+USE coverts wing 44 65 FX
+USE head face 32 56 FX
+USE eyes eye 37 59 FX
+USE chick1 duckling 68 69 FX
+FRAME swim_35 125 CLEAR BREAKDOWN
+CEL wakes
+USE ring wake 29 70
+USE drift trail 55 71 FX
+USE ripple1 tiny 64 77 FX
+USE ripple2 tiny 82 72 FX
+CEL birds
+USE chick2 duckling 83 65 FX
+USE body raft 34 63 FX
+USE coverts wing 41 64 FX
+USE head face 29 55 FX
+USE eyes eye 34 58 FX
+USE chick1 duckling 65 70 FX
+FRAME swim_36 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 26 70
+USE drift trail 52 69 FX
+USE ripple1 tiny 61 77 FX
+USE ripple2 tiny 80 73 FX
+CEL birds
+USE body raft 31 64 FX
+USE coverts wing 38 65 FX
+USE head face 26 56 FX
+USE eyes eye 31 59 FX
+USE chick2 duckling 81 66 FX
+USE chick1 duckling 62 70 FX
+FRAME swim_37 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 24 69
+USE drift trail 50 69 FX
+USE ripple1 tiny 58 76 FX
+USE ripple2 tiny 78 74 FX
+CEL birds
+USE body raft 29 63 FX
+USE coverts wing 36 64 FX
+USE head face 24 55 FX
+USE eyes eye 29 58 FX
+USE chick2 duckling 79 66 FX
+USE chick1 duckling 59 69 FX
+FRAME swim_38 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 22 68
+USE drift trail 48 69 FX
+USE ripple1 tiny 54 76 FX
+USE ripple2 tiny 76 76 FX
+CEL birds
+USE body raft 27 62 FX
+USE coverts wing 34 63 FX
+USE head face 22 54 FX
+USE eyes eye 27 57 FX
+USE chick2 duckling 77 68 FX
+USE chick1 duckling 55 69 FX
+FRAME swim_39 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 20 67
+USE drift trail 46 66 FX
+USE ripple1 tiny 51 75 FX
+USE ripple2 tiny 74 77 FX
+CEL birds
+USE body raft 25 62 FX
+USE coverts wing 32 63 FX
+USE head face 20 54 FX
+USE eyes eye 25 57 FX
+USE chick2 duckling 75 68 FX
+USE chick1 duckling 52 67 FX
+FRAME swim_40 125 CLEAR KEY
+CEL wakes
+USE ring wake 19 66
+USE drift trail 45 66 FX
+USE ripple1 tiny 47 75 FX
+USE ripple2 tiny 72 78 FX
+CEL birds
+USE body raft 24 61 FX
+USE coverts wing 31 62 FX
+USE head face 19 53 FX
+USE eyes eye 24 56 FX
+USE chick2 duckling 73 69 FX
+USE chick1 duckling 48 67 FX
+FRAME swim_41 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 17 65
+USE drift trail 43 66 FX
+USE ripple1 tiny 44 74 FX
+USE ripple2 tiny 70 78 FX
+CEL birds
+USE body raft 22 60 FX
+USE coverts wing 29 61 FX
+USE head face 17 52 FX
+USE eyes eye 22 55 FX
+USE chick2 duckling 71 69 FX
+USE chick1 duckling 45 65 FX
+FRAME swim_42 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 16 64
+USE drift trail 42 63 FX
+USE ripple1 tiny 41 73 FX
+USE ripple2 tiny 68 79 FX
+CEL birds
+USE body raft 21 58 FX
+USE coverts wing 28 59 FX
+USE head face 16 50 FX
+USE eyes eye 21 53 FX
+USE chick2 duckling 69 70 FX
+USE chick1 duckling 42 64 FX
+FRAME swim_43 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 15 63
+USE drift trail 41 63 FX
+USE ripple1 tiny 38 72 FX
+USE ripple2 tiny 65 79 FX
+CEL birds
+USE body raft 20 57 FX
+USE coverts wing 27 58 FX
+USE head face 15 49 FX
+USE eyes eye 20 52 FX
+USE chick2 duckling 66 71 FX
+USE chick1 duckling 39 63 FX
+FRAME swim_44 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 14 62
+USE drift trail 40 63 FX
+USE ripple1 tiny 35 71 FX
+USE ripple2 tiny 62 78 FX
+CEL birds
+USE body raft 19 56 FX
+USE coverts wing 26 57 FX
+USE head face 14 48 FX
+USE eyes eye 19 51 FX
+USE chick2 duckling 63 70 FX
+USE chick1 duckling 36 62 FX
+FRAME swim_45 125 CLEAR BREAKDOWN
+CEL wakes
+USE ring tide 14 61
+USE drift trail 40 60 FX
+USE ripple1 tiny 32 70 FX
+USE ripple2 tiny 59 78 FX
+CEL birds
+USE body raft 19 54 FX
+USE coverts wing 26 55 FX
+USE head face 14 46 FX
+USE eyes closed 19 49 FX
+USE chick2 duckling 60 71 FX
+USE chick1 duckling 33 62 FX
+FRAME swim_46 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 13 60
+USE ripple1 tiny 29 69 FX
+USE ripple2 tiny 56 77 FX
+CEL birds
+USE body turn 21 53
+USE head rear 21 44
+USE chick2 duckling 57 70 FX
+USE chick1 duckling 30 61 FX
+FRAME swim_47 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 13 59
+USE ripple1 tiny 27 68 FX
+USE ripple2 tiny 53 76 FX
+CEL birds
+USE body turn 21 52
+USE head rear 21 43
+USE chick2 duckling 54 69 FX
+USE chick1 duckling 28 61 FX
+FRAME swim_48 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 12 58
+USE ripple1 tiny 25 68 FX
+USE ripple2 tiny 50 75 FX
+CEL birds
+USE body turn 20 52
+USE head rear 20 43
+USE chick2 duckling 51 68 FX
+USE chick1 duckling 26 61 FX
+FRAME swim_49 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 12 56
+USE ripple1 tiny 23 67 FX
+USE ripple2 tiny 46 73 FX
+CEL birds
+USE body turn 20 50
+USE head rear 20 41
+USE chick2 duckling 47 65 FX
+USE chick1 duckling 24 60 FX
+FRAME swim_50 125 CLEAR KEY
+CEL wakes
+USE ring wake 12 55
+USE ripple1 tiny 22 67 FX
+USE ripple2 tiny 43 72 FX
+CEL birds
+USE body turn 20 49
+USE head rear 20 40
+USE chick2 duckling 44 64 FX
+USE chick1 duckling 23 60 FX
+FRAME swim_51 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 12 54
+USE ripple1 tiny 21 66 FX
+USE ripple2 tiny 39 71 FX
+CEL birds
+USE body turn 20 49
+USE head rear 20 40
+USE chick2 duckling 40 62 FX
+USE chick1 duckling 22 58 FX
+FRAME swim_52 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 12 52
+USE ripple1 tiny 20 65 FX
+USE ripple2 tiny 36 69 FX
+CEL birds
+USE body turn 20 47
+USE head rear 20 38
+USE chick2 duckling 37 60 FX
+USE chick1 duckling 21 57 FX
+FRAME swim_53 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 12 51
+USE ripple1 tiny 19 65 FX
+USE ripple2 tiny 33 68 FX
+CEL birds
+USE body turn 20 46
+USE head rear 20 37
+USE chick2 duckling 34 59 FX
+USE chick1 duckling 20 56 FX
+FRAME swim_54 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 13 49
+USE ripple1 tiny 19 64 FX
+USE ripple2 tiny 30 67 FX
+CEL birds
+USE body turn 21 44
+USE head rear 21 35
+USE chick2 duckling 31 58 FX
+USE chick1 duckling 20 55 FX
+FRAME swim_55 125 CLEAR BREAKDOWN
+CEL wakes
+USE ring tide 13 47
+USE ripple1 tiny 19 64 FX
+USE ripple2 tiny 27 67 FX
+CEL birds
+USE body turn 21 41
+USE head rear 21 32
+USE chick2 duckling 28 59 FX
+USE chick1 duckling 20 55 FX
+FRAME swim_56 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 14 45
+USE drift trail 9 46
+USE ripple1 tiny 19 63 FX
+USE ripple2 tiny 25 66 FX
+CEL birds
+USE body raft 19 39
+USE coverts wing 19 40
+USE head face 27 31
+USE eyes eye 34 34
+USE chick2 duckling 26 58 FX
+USE chick1 duckling 20 54 FX
+FRAME swim_57 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 15 44
+USE drift trail 10 43
+USE ripple1 tiny 19 62 FX
+USE ripple2 tiny 22 66 FX
+CEL birds
+USE body raft 20 37
+USE coverts wing 20 38
+USE head face 28 29
+USE eyes eye 35 32
+USE chick2 duckling 23 59 FX
+USE chick1 duckling 20 54 FX
+FRAME swim_58 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 16 42
+USE drift trail 11 42
+USE ripple1 tiny 19 60 FX
+USE ripple2 tiny 21 66 FX
+CEL birds
+USE body raft 21 35
+USE coverts wing 21 36
+USE head face 29 27
+USE eyes eye 36 30
+USE chick2 duckling 22 59 FX
+USE chick1 duckling 20 52 FX
+FRAME swim_59 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 17 40
+USE drift trail 12 41
+USE ripple1 tiny 19 59
+USE ripple2 tiny 19 66 FX
+CEL birds
+USE body raft 22 33
+USE coverts wing 22 34
+USE head face 30 25
+USE eyes eye 37 28
+USE chick2 duckling 20 59 FX
+USE chick1 duckling 20 52
+FRAME swim_60 125 CLEAR KEY
+CEL wakes
+USE ring tide 19 38
+USE drift trail 14 37
+USE ripple1 tiny 20 57
+USE ripple2 tiny 18 65 FX
+CEL birds
+USE body raft 24 31
+USE coverts wing 24 32
+USE head face 32 23
+USE eyes eye 39 26
+USE chick2 duckling 19 58 FX
+USE chick1 duckling 21 50
+FRAME swim_61 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 21 36
+USE drift trail 16 36
+USE ripple1 tiny 20 56
+USE ripple2 tiny 18 65 FX
+CEL birds
+USE body raft 26 30
+USE coverts wing 26 31
+USE head face 34 22
+USE eyes eye 41 25
+USE chick2 duckling 19 57 FX
+USE chick1 duckling 21 49
+FRAME swim_62 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 23 34
+USE drift trail 18 35
+USE ripple1 tiny 21 54
+USE ripple2 tiny 17 65 FX
+CEL birds
+USE body raft 28 28
+USE coverts wing 28 29
+USE head face 36 20
+USE eyes eye 43 23
+USE chick2 duckling 18 57 FX
+USE chick1 duckling 22 47
+FRAME swim_63 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 25 32
+USE drift trail 20 31
+USE ripple1 tiny 22 51
+USE ripple2 tiny 17 65 FX
+CEL birds
+USE body raft 30 27
+USE coverts wing 30 28
+USE head face 38 19
+USE eyes eye 45 22
+USE chick2 duckling 18 56 FX
+USE chick1 duckling 23 43
+FRAME swim_64 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 28 30
+USE drift trail 23 30
+USE ripple1 tiny 22 49
+USE ripple2 tiny 18 64 FX
+CEL birds
+USE body raft 33 25
+USE coverts wing 33 26
+USE head face 41 17
+USE eyes eye 48 20
+USE chick2 duckling 19 55 FX
+USE chick1 duckling 23 41
+FRAME swim_65 125 CLEAR BREAKDOWN
+CEL wakes
+USE ring wake 31 29
+USE drift trail 26 30
+USE ripple1 tiny 23 47
+USE ripple2 tiny 18 64 FX
+CEL birds
+USE body raft 36 24
+USE coverts wing 36 25
+USE head face 44 16
+USE eyes eye 51 19
+USE chick2 duckling 19 55 FX
+USE chick1 duckling 24 38
+FRAME swim_66 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 34 27
+USE drift trail 29 26
+USE ripple1 tiny 24 44
+USE ripple2 tiny 19 63 FX
+CEL birds
+USE body raft 39 22
+USE coverts wing 39 23
+USE head face 47 14
+USE eyes eye 54 17
+USE chick2 duckling 20 54 FX
+USE chick1 duckling 25 35
+FRAME swim_67 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 37 26
+USE drift trail 32 26
+USE ripple1 tiny 25 42
+USE ripple2 tiny 19 61
+CEL birds
+USE body raft 42 20
+USE coverts wing 42 21
+USE head face 50 12
+USE eyes eye 57 15
+USE chick2 duckling 20 53
+USE chick1 duckling 26 33
+FRAME swim_68 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 40 25
+USE drift trail 35 26
+USE ripple1 tiny 27 39
+USE ripple2 tiny 20 60
+CEL birds
+USE body raft 45 19
+USE coverts wing 45 20
+USE head face 53 11
+USE eyes eye 60 14
+USE chick2 duckling 21 52
+USE chick1 duckling 28 31
+FRAME swim_69 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 44 24
+USE drift trail 39 23
+USE ripple1 tiny 28 37
+USE ripple2 tiny 21 58
+CEL birds
+USE body raft 49 18
+USE coverts wing 49 19
+USE head face 57 10
+USE eyes eye 64 13
+USE chick2 duckling 22 51
+USE chick1 duckling 29 29
+FRAME swim_70 125 CLEAR KEY
+CEL wakes
+USE ring tide 47 24
+USE drift trail 42 24
+USE ripple1 tiny 30 35
+USE ripple2 tiny 22 55
+CEL birds
+USE body raft 52 17
+USE coverts wing 52 18
+USE head face 60 9
+USE eyes eye 67 12
+USE chick2 duckling 23 48
+USE chick1 duckling 31 27
+FRAME swim_71 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 50 23
+USE drift trail 45 24
+USE ripple1 tiny 32 33
+USE ripple2 tiny 23 53
+CEL birds
+USE body raft 55 16
+USE coverts wing 55 17
+USE head face 63 8
+USE eyes eye 70 11
+USE chick2 duckling 24 46
+USE chick1 duckling 33 26
+FRAME swim_72 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 53 23
+USE drift trail 48 22
+USE ripple1 tiny 34 32
+USE ripple2 tiny 24 50
+CEL birds
+USE body raft 58 16
+USE coverts wing 58 17
+USE head face 66 8
+USE eyes eye 73 11
+USE chick2 duckling 25 43
+USE chick1 duckling 35 25
+FRAME swim_73 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 56 23
+USE drift trail 51 23
+USE ripple1 tiny 36 30
+USE ripple2 tiny 25 47
+CEL birds
+USE body raft 61 17
+USE coverts wing 61 18
+USE head face 69 9
+USE eyes eye 76 12
+USE chick2 duckling 26 39
+USE chick1 duckling 37 23
+FRAME swim_74 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 59 23
+USE drift trail 54 24
+USE ripple1 tiny 39 29
+USE ripple2 tiny 25 44
+CEL birds
+USE body raft 64 17
+USE coverts wing 64 18
+USE head face 72 9
+USE eyes eye 79 12
+USE chick2 duckling 26 36
+USE chick1 duckling 40 21
+FRAME swim_75 125 CLEAR BREAKDOWN
+CEL wakes
+USE ring wake 62 24
+USE drift trail 57 23
+USE ripple1 tiny 42 28
+USE ripple2 tiny 26 41
+CEL birds
+USE body raft 67 18
+USE coverts wing 67 19
+USE head face 75 10
+USE eyes eye 82 13
+USE chick2 duckling 27 32
+USE chick1 duckling 43 20
+FRAME swim_76 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 65 24
+USE drift trail 60 24
+USE ripple1 tiny 45 28
+USE ripple2 tiny 27 38
+CEL birds
+USE body raft 70 19
+USE coverts wing 70 20
+USE head face 78 11
+USE eyes eye 85 14
+USE chick2 duckling 28 29
+USE chick1 duckling 46 20
+FRAME swim_77 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 67 25
+USE drift trail 62 26
+USE ripple1 tiny 48 27
+USE ripple2 tiny 28 36
+CEL birds
+USE chick1 duckling 49 18
+USE body raft 72 20
+USE coverts wing 72 21
+USE head face 80 12
+USE eyes eye 87 15
+USE chick2 duckling 29 27
+FRAME swim_78 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 69 25
+USE drift trail 64 24
+USE ripple1 tiny 52 27
+USE ripple2 tiny 30 34
+CEL birds
+USE chick1 duckling 53 18
+USE body raft 74 20
+USE coverts wing 74 21
+USE head face 82 12
+USE eyes eye 89 15
+USE chick2 duckling 31 26
+FRAME swim_79 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 71 26
+USE drift trail 66 26
+USE ripple1 tiny 55 27
+USE ripple2 tiny 31 32
+CEL birds
+USE chick1 duckling 56 18
+USE body raft 76 20
+USE coverts wing 76 21
+USE head face 84 12
+USE eyes closed 91 15
+USE chick2 duckling 32 24
+FRAME swim_80 125 CLEAR KEY
+CEL wakes
+USE ring wake 73 27
+USE drift trail 68 28
+USE ripple1 tiny 59 28
+USE ripple2 tiny 33 30
+CEL birds
+USE chick1 duckling 60 20
+USE body raft 78 21
+USE coverts wing 78 22
+USE head face 86 13
+USE eyes eye 93 16
+USE chick2 duckling 34 22
+FRAME swim_81 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 75 28
+USE drift trail 70 27
+USE ripple1 tiny 62 28
+USE ripple2 tiny 35 29
+CEL birds
+USE chick2 duckling 36 22
+USE chick1 duckling 63 20
+USE body raft 80 22
+USE coverts wing 80 23
+USE head face 88 14
+USE eyes eye 95 17
+FRAME swim_82 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 77 28
+USE drift trail 72 28
+USE ripple1 tiny 65 28
+USE ripple2 tiny 37 28
+CEL birds
+USE chick2 duckling 38 21
+USE chick1 duckling 66 20
+USE body raft 82 21
+USE coverts wing 82 22
+USE head face 90 13
+USE eyes eye 97 16
+FRAME swim_83 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 79 29
+USE drift trail 74 30
+USE ripple1 tiny 68 29
+USE ripple2 tiny 40 28
+CEL birds
+USE chick2 duckling 41 21
+USE chick1 duckling 69 22
+USE body raft 84 22
+USE coverts wing 84 23
+USE head face 92 14
+USE eyes eye 99 17
+FRAME swim_84 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 81 31
+USE drift trail 76 30
+USE ripple1 tiny 71 29
+USE ripple2 tiny 43 27
+CEL birds
+USE chick2 duckling 44 19
+USE chick1 duckling 72 22
+USE body raft 86 24
+USE coverts wing 86 25
+USE head face 94 16
+USE eyes eye 101 19
+FRAME swim_85 125 CLEAR BREAKDOWN
+CEL wakes
+USE ring tide 83 32
+USE drift trail 78 32
+USE ripple1 tiny 74 29
+USE ripple2 tiny 46 27
+CEL birds
+USE chick2 duckling 47 19
+USE chick1 duckling 75 22
+USE body raft 88 26
+USE coverts wing 88 27
+USE head face 96 18
+USE eyes eye 103 21
+FRAME swim_86 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 85 33
+USE drift trail 80 34
+USE ripple1 tiny 77 30
+USE ripple2 tiny 50 28
+CEL birds
+USE chick2 duckling 51 20
+USE chick1 duckling 78 22
+USE body raft 90 27
+USE coverts wing 90 28
+USE head face 98 19
+USE eyes eye 105 22
+FRAME swim_87 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 87 34
+USE drift trail 82 33
+USE ripple1 tiny 79 30
+USE ripple2 tiny 53 28
+CEL birds
+USE chick2 duckling 54 19
+USE chick1 duckling 80 22
+USE body raft 92 28
+USE coverts wing 92 29
+USE head face 100 20
+USE eyes eye 107 23
+FRAME swim_88 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 89 35
+USE drift trail 84 35
+USE ripple1 tiny 82 30
+USE ripple2 tiny 57 29
+CEL birds
+USE chick2 duckling 58 20
+USE chick1 duckling 83 22
+USE body raft 94 30
+USE coverts wing 94 31
+USE head face 102 22
+USE eyes eye 109 25
+FRAME swim_89 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 91 37
+USE drift trail 86 38
+USE ripple1 tiny 84 31
+USE ripple2 tiny 60 29
+CEL birds
+USE chick2 duckling 61 20
+USE chick1 duckling 85 22
+USE body raft 96 32
+USE coverts wing 96 33
+USE head face 104 24
+USE eyes eye 111 27
+FRAME swim_90 125 CLEAR KEY
+CEL wakes
+USE ring wake 93 38
+USE drift trail 88 37
+USE ripple1 tiny 86 31
+USE ripple2 tiny 64 30
+CEL birds
+USE chick2 duckling 65 22
+USE chick1 duckling 87 22
+USE body raft 98 33
+USE coverts wing 98 34
+USE head face 106 25
+USE eyes eye 113 28
+FRAME swim_91 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 95 40
+USE drift trail 90 40
+USE ripple1 tiny 87 32
+USE ripple2 tiny 68 30
+CEL birds
+USE chick2 duckling 69 22
+USE chick1 duckling 88 23
+USE body raft 100 35
+USE coverts wing 100 36
+USE head face 108 27
+USE eyes eye 115 30
+FRAME swim_92 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 96 41
+USE drift trail 91 42
+USE ripple1 tiny 89 32
+USE ripple2 tiny 71 31
+CEL birds
+USE chick2 duckling 72 23
+USE chick1 duckling 90 24
+USE body raft 101 35
+USE coverts wing 101 36
+USE head face 109 27
+USE eyes eye 116 30
+FRAME swim_93 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 98 43
+USE drift trail 93 42
+USE ripple1 tiny 91 33
+USE ripple2 tiny 74 31
+CEL birds
+USE chick2 duckling 75 24
+USE chick1 duckling 92 25
+USE body raft 103 37
+USE coverts wing 103 38
+USE head face 111 29
+USE eyes eye 118 32
+FRAME swim_94 125 CLEAR INBETWEEN
+CEL wakes
+USE ring tide 100 45
+USE drift trail 95 45
+USE ripple1 tiny 92 34
+USE ripple2 tiny 77 31
+CEL birds
+USE chick2 duckling 78 24
+USE chick1 duckling 93 26
+USE body raft 105 38
+USE coverts wing 105 39
+USE head face 113 30
+USE eyes eye 120 33
+FRAME swim_95 125 CLEAR BREAKDOWN
+CEL wakes
+USE ring tide 101 46
+USE drift trail 96 47
+USE ripple1 tiny 94 35
+USE ripple2 tiny 80 31
+CEL birds
+USE chick2 duckling 81 24
+USE chick1 duckling 95 28
+USE body raft 106 39
+USE coverts wing 106 40
+USE head face 114 31
+USE eyes eye 121 34
+FRAME swim_96 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 102 48
+USE drift trail 97 47
+USE ripple1 tiny 95 36
+USE ripple2 tiny 83 31
+CEL birds
+USE chick2 duckling 84 23
+USE chick1 duckling 96 29
+USE body raft 107 41
+USE coverts wing 107 42
+USE head face 115 33
+USE eyes eye 122 36
+FRAME swim_97 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 103 50
+USE ripple1 tiny 97 38
+USE ripple2 tiny 85 31
+CEL birds
+USE chick2 duckling 86 23
+USE chick1 duckling 98 31
+USE body turn 111 43
+USE head front 111 34
+FRAME swim_98 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 104 52
+USE ripple1 tiny 98 39
+USE ripple2 tiny 87 31
+CEL birds
+USE chick2 duckling 88 23
+USE chick1 duckling 99 31
+USE body turn 112 46
+USE head front 112 37
+FRAME swim_99 125 CLEAR INBETWEEN
+CEL wakes
+USE ring wake 104 53
+USE ripple1 tiny 100 41
+USE ripple2 tiny 89 31
+CEL birds
+USE chick2 duckling 90 22
+USE chick1 duckling 101 33
+USE body turn 112 47
+USE head front 112 38
+END

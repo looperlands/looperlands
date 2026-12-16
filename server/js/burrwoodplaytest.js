@@ -1,0 +1,100 @@
+// Local-only fixtures. Stage IDs select authored setups, never client-supplied quest flags.
+const {flag} = require('./quests/objectives');
+const {books, questFor, villagePortraits} = require('./quests/burrwood-bestiary');
+const map = require('../maps/world_server_burrwood.json');
+const {quests} = require('../../tools/quests/burrwood.json');
+const wildlife = quests.find(q => q.id === 'BURR_PHOTOS');
+const jobs = [...quests, questFor(map), villagePortraits(map, wildlife)];
+const byId = Object.fromEntries(jobs.map(q => [q.id, q]));
+const stages = [];
+function add(group, id, label, x, y, check, setup = {}) {
+    stages.push({group, id, label, x, y, check, ...setup});
+}
+const story = 'River mystery';
+add(story, 'start', 'Stump Square', 86, 121, 'Toggle hints with H or the menu. Follow the postmarks to Mallow.');
+add(story, 'witnesses', 'Two witnesses', 59, 118, 'Cross west into Toothmark Dam. The trail should continue to Pike.', {quest: 'BURR_MAIL'});
+add(story, 'east', 'One witness left', 113, 118, 'Cross into Kingfisher Reach and ask Zip about the fish.', {quest: 'BURR_MAIL', steps: 1});
+add(story, 'report', 'Mallow’s warrant', 87, 120, 'Hand in both statements. Follow the next clue through the teal doors.', {quest: 'BURR_MAIL', report: true});
+add(story, 'hall', 'Oak Hall', 86, 118, 'Walk through the unlocked doors. Check that the trail continues to Sedge.', {finished: ['BURR_MAIL']});
+add(story, 'sky', 'The Rookery', 28, 437, 'Take the upper-right ladder. Follow the trail north to Tock.', {quest: 'BURR_SKY'});
+add(story, 'crossing', 'Kite Crossing', 58, 206, 'Enter Kite Crossing. The next clue should point toward Cob.', {quest: 'BURR_SKY', steps: 1});
+add(story, 'chute', 'Mail chute', 144, 237, 'Ride the chute and report to Sedge. Check the west stair.', {quest: 'BURR_SKY', report: true});
+add(story, 'cellar', 'Root Cellar', 85, 439, 'Use the well and follow the trail to Loam.', {finished: ['BURR_SKY']});
+add(story, 'locks', 'Two Washers Short', 29, 284, 'Ask Pea about the washers. Follow the trail to the Rust Mites.', {quest: 'BURR_LOCKS'});
+add(story, 'mites', 'Rust Mites', 62, 318, 'Defeat two mites, pick up two washers and visit Reed.', {quest: 'BURR_LOCKS', steps: 1});
+add(story, 'reed', 'Green wheel', 145, 284, 'Show Reed the washers. Follow the trail back to Loam.', {quest: 'BURR_LOCKS', steps: 2});
+add(story, 'gauge', 'Pressure gauge', 28, 283, 'Give Loam the washers. Watch the pressure gauge settle.', {quest: 'BURR_LOCKS', steps: 3});
+add(story, 'run', 'The Siphon', 25, 392, 'Choose Minnow’s rescue plan. Return to Rudder.', {quest: 'BURR_RUN'});
+add(story, 'stamp', 'Trout Run', 80, 391, 'Take the east ladder. Stamp the postcard near the north bypass.', {quest: 'BURR_STAMP'});
+add(story, 'bypass', 'Postcard delivery', 136, 381, 'Use the bypass and report to Sedge in Oak Hall.', {quest: 'BURR_STAMP', report: true});
+for (const boat of [false, true]) {
+    add(story, boat ? 'boat' : 'swim', boat ? 'A captain’s welcome' : 'The river sings again', 28, 447,
+        'Leave through the south doors and watch the homecoming.', {finished: ['BURR_STAMP'], boat});
+}
+
+const side = 'Side stories';
+add(side, 'pie', 'Pie With a Side of Spines', 42, 44, 'Follow the route to Rye Bakery, then hunt Crust Thieves.', {quest: 'BURR_PIE'});
+add(side, 'boots', 'A Pair of Left Feet', 132, 116, 'Ask Sorrel about the boot, then find Quill in the archive.', {quest: 'BURR_BOOT', finished: ['BURR_MAIL']});
+add(side, 'flight', 'Six Seats for Seven', 40, 546, 'Talk to Dimple, test the wind and visit Thimble.', {quest: 'BURR_FLIGHT'});
+add(side, 'draft', 'Seven Falls', 127, 544, 'Press E beside the white dandelion, then talk to Thimble.', {quest: 'BURR_FLIGHT', steps: 1});
+add(side, 'shift', 'The Night Shift', 66, 331, 'Hunt Sump Beetles and save one cordial for the hand-in.', {quest: 'BURR_SHIFT'});
+add(side, 'hunt', 'The Flood That Grew Feet', 124, 306, 'Defeat Bogbloom, collect the gear and return to Loam.', {quest: 'BURR_HUNT'});
+add(side, 'fish', 'A Bite for Bobbin', 81, 121, 'Use the supplied rod at the pier. Catch an Alder dace for Bobbin.', {quest: 'BURR_FISH'});
+add(side, 'parallel', 'Multiple active quests', 86, 121, 'Use the quest picker to switch between Pike and the fishing pier.', {quest: 'BURR_MAIL', second: 'BURR_FISH'});
+
+const photos = 'Iris’s photo books';
+add(photos, 'iris', 'Choose a book', 99, 85, 'Talk to Iris, choose a book, then pause or resume it.');
+for (const id of books) {
+    const job = byId[id];
+    add(photos, id, job.name, 99, 85, 'Follow the first subject. Take a photo with P and check the next clue.', {quest: id, finished: ['BURR_STAMP']});
+    add(photos, id + '-return', 'Hand in · ' + job.name, 99, 85, 'Give the completed book to Iris and check the frame reward.', {quest: id, report: true, finished: ['BURR_STAMP']});
+}
+
+const world = 'Village and dungeons';
+add(world, 'petal', 'Wildlife patrol', 103, 109, 'Watch Petal hop north of the balloon. Block the trail and step aside.');
+add(world, 'supper', 'The Long Table', 46, 762, 'Wait for Tansy to reach the table. Watch the pie arrive and the lamp light.', {time: '19:31'});
+add(world, 'copper', 'Copperroot', 10, 650, 'Explore the public cavern route and check the return lift.');
+for (const [id, label, x, y] of [
+    ['moth', 'Under the Table', 100, 770], ['post', 'Lost Post', 12, 833], ['mill', 'Dewmill', 153, 806],
+    ['choir', 'Amethyst Choir', 12, 878], ['letters', 'The Letterwood', 97, 895]
+]) add(world, id, label, x, y, 'Check the floor entrance, encounter, chest and exit.');
+
+function progressFor(stage) {
+    const rows = [], choices = new Set(), items = {};
+    function prepare(id, complete) {
+        const q = byId[id];
+        if (!q || rows.some(row => row.questKey === id)) return;
+        prepare(q.requiredQuest, true);
+        rows.push({questKey: id, status: complete ? 'COMPLETED' : 'IN_PROGRESS'});
+        const count = complete || stage.report ? q.objectives.length : stage.steps || 0;
+        for (const step of q.objectives.slice(0, count)) {
+            choices.add(flag(q, step, step.amount || 1));
+            for (const key of step.requiredChoices || []) choices.add(key);
+        }
+        if (q.startTool) items[q.startTool] = 1;
+        if (complete && q.reward) items[q.reward.item] = (items[q.reward.item] || 0) + q.reward.amount;
+        if (!complete) {
+            const delivery = q.objectives.find(step => step.eventType === 'DELIVER_ITEM');
+            const hunt = q.objectives.findIndex(step => step.eventType === 'KILL_MOB');
+            if (delivery && hunt >= 0 && count > hunt) items[delivery.target] = delivery.amount || 1;
+        }
+    }
+    for (const id of stage.finished || []) prepare(id, true);
+    prepare(stage.quest, false);
+    prepare(stage.second, false);
+    if (stage.boat) choices.add('burr:boat');
+    return {quests: rows, choices: [...choices], items};
+}
+
+// A separate local wallet keeps the player's ordinary session and inventory intact.
+function settingsFor(stage, catalog, platform) {
+    const avatar = platform.unusedAsset(catalog.avatars);
+    const weapon = platform.unusedAsset(catalog.weapons.filter(row => !row.fishingRod));
+    if (!avatar || !weapon) throw new Error('No unused local test characters or weapons are available.');
+    return {...catalog.defaults, walletId: '0x' + 'b'.repeat(40), nftId: avatar.nftId, weaponId: weapon.id,
+        mapId: 'burrwood', checkpointId: 1, level: 45, weaponLevel: 40, title: 'Burrwood tester',
+        x: stage.x, y: stage.y, timeOfDay: stage.time || '11:00',
+        localDoorAccess: stage.y >= 732 ? 'allow-all' : 'local'};
+}
+
+module.exports = {stages, progressFor, settingsFor};

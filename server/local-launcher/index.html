@@ -7,6 +7,7 @@
   <title>Mapmaker Toolbox · LooperLands</title>
   <link rel="stylesheet" href="./dialogue-presentation.css?v=dialogue-preview-1">
   <link rel="stylesheet" href="./launcher.css?v=grouped-navigation-1">
+  <link rel="stylesheet" href="./playtest.css">
   <script src="./toolboxnavigation.js" defer></script>
   <script src="./mapdata.js" defer></script>
   <script src="./objectdrafts.js" defer></script>
@@ -143,118 +144,76 @@
 
     <form id="launcher-form" aria-busy="true">
       <fieldset id="launcher-fields" disabled>
-        <div class="presets" aria-label="Saved setups">
-          <div class="preset-group">
-            <label for="preset-select">Saved setup</label>
-            <div class="inline-controls">
-              <select id="preset-select"><option value="">Choose a setup</option></select>
-              <button id="preset-load" type="button" class="secondary" disabled>Load</button>
-              <button id="preset-delete" type="button" class="text-button destructive" disabled>Delete</button>
-            </div>
-          </div>
-          <div class="preset-group">
-            <label for="preset-name">Setup name</label>
-            <div class="inline-controls">
-              <input id="preset-name" type="text" maxlength="60" placeholder="Name this setup" autocomplete="off">
-              <button id="preset-save" type="button" class="secondary" disabled>Save</button>
-            </div>
+        <div class="play-heading">
+          <h1>Playtest</h1>
+          <div class="form-footer">
+            <div><p id="form-status" role="status" aria-live="polite"></p></div>
+            <a href="./burrwood.html">Burrwood test suite</a>
+            <label class="checkbox-label"><input id="hide-test-tools" type="checkbox"> Hide test tools</label>
+            <button aria-label="Start game" id="start-game" class="primary" type="submit">Start game</button>
           </div>
         </div>
-
-        <section class="form-section" aria-labelledby="map-heading">
-          <div class="section-heading"><h2 id="map-heading">Map</h2><p>Where to start.</p></div>
-          <div class="section-fields two-columns">
-            <div class="field">
-              <label for="map">Map</label>
-              <select id="map" name="mapId" required></select>
+        <div class="play-grid">
+          <section class="play-world" aria-label="Starting location">
+            <div class="play-scene">
+              <canvas id="spawn-scene" width="208" height="208" aria-label="Spawn preview"></canvas>
+              <div id="avatar-preview" role="img"><span class="sprite"></span></div>
+              <strong id="spawn-label"></strong>
+              <span id="scene-status" role="status"></span>
             </div>
-            <div class="field">
-              <label for="checkpoint">Checkpoint</label>
-              <select id="checkpoint" name="checkpointId" required aria-describedby="checkpoint-hint"></select>
-              <span id="checkpoint-hint" class="field-hint"></span>
-            </div>
-            <div class="field">
-              <label for="time-of-day">Time of day</label>
-              <input id="time-of-day" name="timeOfDay" type="time" step="60" aria-describedby="time-of-day-hint">
-              <span id="time-of-day-hint" class="field-hint">Optional game time. Leave blank to keep the current clock. Time keeps advancing and applies to all local players.</span>
-            </div>
-          </div>
-        </section>
-
-        <section class="form-section" aria-labelledby="player-heading">
-          <div class="section-heading"><h2 id="player-heading">Player</h2><p>Your avatar and level.</p></div>
-          <div class="section-fields">
-            <div class="asset-row">
-              <div class="field asset-picker" id="avatar-picker">
-                <label for="avatar-search">Avatar</label>
-                <div class="search-control">
-                  <input id="avatar-search" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="avatar-results" aria-describedby="avatar-hint" autocomplete="off" placeholder="Search avatars by name or NFT ID">
-                  <button type="button" class="browse-button">Browse</button>
+            <div class="play-controls">
+              <div class="two-columns">
+                <div class="field">
+                  <label for="map">Map</label>
+                  <select id="map" name="mapId" required></select>
                 </div>
-                <div id="avatar-results" class="asset-results" role="listbox" aria-label="Avatars" hidden></div>
-                <span id="avatar-hint" class="field-hint">Choose an avatar included in the game.</span>
+                <div class="field">
+                  <label for="time-of-day">Time of day</label>
+                  <input id="time-of-day" name="timeOfDay" type="time" step="60" aria-describedby="time-of-day-hint">
+                  <span id="time-of-day-hint" class="field-hint">Shared local clock</span>
+                </div>
               </div>
-              <div id="avatar-preview" class="sprite-stage" role="img" aria-label="No avatar selected"><span class="sprite"></span></div>
-            </div>
-            <div class="field">
-              <label for="avatar-nft">Avatar NFT ID</label>
-              <input id="avatar-nft" name="nftId" class="address" type="text" required spellcheck="false" autocomplete="off" placeholder="0x…" aria-describedby="nft-hint">
-              <span id="nft-hint" class="field-hint">You can also paste a bundled avatar’s NFT ID.</span>
-            </div>
-            <div class="two-columns">
               <div class="field">
-                <label for="avatar-level">Avatar level</label>
-                <input id="avatar-level" name="level" type="number" min="1" step="1" inputmode="numeric" required>
+                <label for="checkpoint">Checkpoint</label>
+                <select id="checkpoint" name="checkpointId" required aria-describedby="checkpoint-hint"></select>
+                <span id="checkpoint-hint" class="field-hint"></span>
               </div>
+              <details id="advanced-spawn" class="section-fields">
+                <summary>Set a custom spawn position</summary>
+                <p class="field-hint">Leave both empty to use the checkpoint. Coordinates use map tiles.</p>
+                <div class="two-columns">
+                  <div class="field"><label for="spawn-x">X coordinate</label><input id="spawn-x" name="x" type="number" min="0" step="1" inputmode="numeric"></div>
+                  <div class="field"><label for="spawn-y">Y coordinate</label><input id="spawn-y" name="y" type="number" min="0" step="1" inputmode="numeric"></div>
+                </div>
+                <button id="clear-spawn" type="button" class="text-button">Use checkpoint instead</button>
+              </details>
+            </div>
+          </section>
+          <section class="play-character" aria-label="Player">
+            <div class="play-title">
+              <h2><label for="avatar-search">Avatar</label></h2>
+              <button type="button" class="secondary" id="shuffle-avatar">Random avatar</button>
+            </div>
+            <input id="avatar-search" type="search" autocomplete="off" placeholder="Search by name, collection or NFT ID" aria-controls="avatar-results">
+            <div class="play-pages">
+              <button type="button" id="folk-filter" aria-pressed="false">Woodland Folk</button>
+              <span id="avatar-count" role="status"></span>
+              <button type="button" id="previous-avatars" aria-label="Previous avatars">←</button>
+              <button type="button" id="next-avatars" aria-label="Next avatars">→</button>
+            </div>
+            <div id="avatar-results" aria-label="Avatar gallery" role="group"></div>
+            <div class="two-columns">
               <div class="field">
                 <label for="display-name">Display name</label>
                 <input id="display-name" name="title" type="text" maxlength="24" autocomplete="off" placeholder="Local player">
               </div>
+              <div class="field">
+                <label for="avatar-level">Avatar level</label>
+                <input id="avatar-level" name="level" type="number" min="1" step="1" inputmode="numeric" required>
+              </div>
             </div>
-            <div class="field">
-              <label for="wallet">Wallet address</label>
-              <input id="wallet" name="walletId" class="address" type="text" required spellcheck="false" autocomplete="off" placeholder="0x…" aria-describedby="wallet-hint">
-              <span id="wallet-hint" class="field-hint">Any wallet can play locally. No connection or signature needed.</span>
-            </div>
-          </div>
-        </section>
-
-        <section class="form-section" aria-labelledby="door-access-heading">
-          <div class="section-heading"><h2 id="door-access-heading">Door access</h2><p>Choose what to test.</p></div>
-          <div class="section-fields">
-            <div class="field">
-              <label for="door-access">Access mode</label>
-              <select id="door-access" name="localDoorAccess" aria-describedby="door-access-hint">
-                <option value="local">Local progress</option>
-                <option value="live">Real ownership checks</option>
-                <option value="allow-all">Allow all doors</option>
-              </select>
-              <span id="door-access-hint" class="field-hint"></span>
-              <span class="field-hint">Player progress stays on this computer in every mode.</span>
-            </div>
-          </div>
-        </section>
-
-        <section class="form-section" aria-labelledby="progress-heading">
-          <div class="section-heading"><h2 id="progress-heading">Starting progress</h2><p>Prepare a test scenario.</p></div>
-          <div class="section-fields">
-            <div class="field">
-              <span>Inventory items</span>
-              <div id="starting-inventory"></div>
-              <datalist id="starting-item-options"></datalist>
-              <button id="add-starting-item" type="button" class="secondary">Add item</button>
-              <span class="field-hint">Set amounts for selected items. Other saved inventory stays as it is.</span>
-            </div>
-            <div class="field">
-              <span>Finished quests</span>
-              <div id="finished-quests"></div>
-              <datalist id="finished-quest-options"></datalist>
-              <button id="add-finished-quest" type="button" class="secondary">Add finished quest</button>
-              <span class="field-hint">Mark selected quests as finished without granting rewards. Other quest progress is kept.</span>
-            </div>
-          </div>
-        </section>
-
+          </section>
+        </div>
         <section class="form-section" aria-labelledby="equipment-heading">
           <div class="section-heading"><h2 id="equipment-heading">Equipment</h2><p>Set up your loadout.</p></div>
           <div class="section-fields">
@@ -283,24 +242,78 @@
             </div>
           </div>
         </section>
-
-        <section class="form-section advanced-section" aria-label="Advanced spawn settings">
-          <div class="section-heading"><h2>Spawn</h2><p>Optional position override.</p></div>
-          <details id="advanced-spawn" class="section-fields">
-            <summary>Set a custom spawn position</summary>
-            <p class="field-hint">Leave both empty to use the checkpoint. Coordinates use map tiles.</p>
-            <div class="two-columns">
-              <div class="field"><label for="spawn-x">X coordinate</label><input id="spawn-x" name="x" type="number" min="0" step="1" inputmode="numeric"></div>
-              <div class="field"><label for="spawn-y">Y coordinate</label><input id="spawn-y" name="y" type="number" min="0" step="1" inputmode="numeric"></div>
+        <details class="play-extra">
+          <summary>Saved setups</summary>
+          <div class="presets" aria-label="Saved setups">
+            <div class="preset-group">
+              <label for="preset-select">Saved setup</label>
+              <div class="inline-controls">
+                <select id="preset-select"><option value="">Choose a setup</option></select>
+                <button id="preset-load" type="button" class="secondary" disabled>Load</button>
+                <button id="preset-delete" type="button" class="text-button destructive" disabled>Delete</button>
+              </div>
             </div>
-            <button id="clear-spawn" type="button" class="text-button">Use checkpoint instead</button>
-          </details>
-        </section>
-
-        <footer class="form-footer">
-          <div><p id="form-status" role="status" aria-live="polite">Your progress stays on this computer.</p><p class="footer-hint">The game opens in a new tab. Your last settings are remembered automatically.</p></div>
-          <button id="start-game" class="primary" type="submit">Start game</button>
-        </footer>
+            <div class="preset-group">
+              <label for="preset-name">Setup name</label>
+              <div class="inline-controls">
+                <input id="preset-name" type="text" maxlength="60" placeholder="Name this setup" autocomplete="off">
+                <button id="preset-save" type="button" class="secondary" disabled>Save</button>
+              </div>
+            </div>
+          </div>
+        </details>
+        <details class="play-extra">
+          <summary>Wallet and avatar ID</summary>
+          <div class="two-columns">
+            <div class="field">
+              <label for="wallet">Wallet address</label>
+              <input id="wallet" name="walletId" class="address" type="text" required spellcheck="false" autocomplete="off" placeholder="0x…" aria-describedby="wallet-hint">
+              <span id="wallet-hint" class="field-hint">Any wallet can play locally. No connection or signature needed.</span>
+            </div>
+            <div class="field">
+              <label for="avatar-nft">Avatar NFT ID</label>
+              <input id="avatar-nft" name="nftId" class="address" type="text" required spellcheck="false" autocomplete="off" placeholder="0x…" aria-describedby="nft-hint">
+              <span id="nft-hint" class="field-hint">You can also paste a bundled avatar’s NFT ID.</span>
+            </div>
+          </div>
+        </details>
+        <details class="play-extra">
+          <summary>Door access, inventory and quests</summary>
+          <section class="form-section" aria-labelledby="door-access-heading">
+            <div class="section-heading"><h2 id="door-access-heading">Door access</h2><p>Choose what to test.</p></div>
+            <div class="section-fields">
+              <div class="field">
+                <label for="door-access">Access mode</label>
+                <select id="door-access" name="localDoorAccess" aria-describedby="door-access-hint">
+                  <option value="local">Local progress</option>
+                  <option value="live">Real ownership checks</option>
+                  <option value="allow-all">Allow all doors</option>
+                </select>
+                <span id="door-access-hint" class="field-hint"></span>
+                <span class="field-hint">Player progress stays on this computer in every mode.</span>
+              </div>
+            </div>
+          </section>
+          <section class="form-section" aria-labelledby="progress-heading">
+            <div class="section-heading"><h2 id="progress-heading">Starting progress</h2><p>Prepare a test scenario.</p></div>
+            <div class="section-fields">
+              <div class="field">
+                <span>Inventory items</span>
+                <div id="starting-inventory"></div>
+                <datalist id="starting-item-options"></datalist>
+                <button id="add-starting-item" type="button" class="secondary">Add item</button>
+                <span class="field-hint">Set amounts for selected items. Other saved inventory stays as it is.</span>
+              </div>
+              <div class="field">
+                <span>Finished quests</span>
+                <div id="finished-quests"></div>
+                <datalist id="finished-quest-options"></datalist>
+                <button id="add-finished-quest" type="button" class="secondary">Add finished quest</button>
+                <span class="field-hint">Mark selected quests as finished without granting rewards. Other quest progress is kept.</span>
+              </div>
+            </div>
+          </section>
+        </details>
       </fieldset>
     </form>
     </section>
@@ -408,7 +421,11 @@ You only have {{remaining}} blue monsters left to slay!</pre>
             <section id="quest-objectives-section" class="quest-section" aria-labelledby="quest-objectives-heading">
               <div class="quest-editor-heading"><h4 id="quest-objectives-heading">Objectives</h4><button id="quest-add-objective" class="secondary" type="button">Add objective</button></div>
               <label class="checkbox-label"><input id="quest-ordered" type="checkbox" checked> Complete objectives in order</label>
+              <div class="field"><label for="quest-start-tool">Permanent tool given at the start</label><select id="quest-start-tool"></select></div>
+              <div class="field"><label for="quest-return-hint">Journal directions when ready to report</label><input id="quest-return-hint" maxlength="200" placeholder="Where to find the return NPC"></div>
               <p class="field-hint">Delivery must be the last objective, with ordered completion enabled.</p>
+              <datalist id="quest-choice-ids"></datalist>
+              <div id="quest-choices"></div>
               <div id="quest-objectives"></div>
             </section>
             <section id="quest-legacy-section" class="quest-section" aria-labelledby="quest-legacy-heading" hidden>

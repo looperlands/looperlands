@@ -237,9 +237,43 @@ body:is([data-menu-input=keyboard], [data-menu-input=gamepad])
 #instructions a { color: var(--field-gold); text-underline-offset: 3px; }
 #canvasborder #miniMap { width: min(820px, 100% - 40px); }
 #canvasborder #miniMap .panelContent { padding: 0; position: relative; overflow-x: hidden; }
-#miniMap .panelContent img { display: block; width: 100%; }
+#miniMap .area-map-region { position: relative; overflow: hidden; width: 100%; }
+#miniMap .area-map-region > img { display: block; position: absolute; max-width: none; max-height: none; }
+#miniMap :is(.area-name, .area-giver) {
+    position: absolute;
+    white-space: nowrap;
+    pointer-events: none;
+    font: 15px/1.1 GraphicPixel, monospace;
+    color: #fff3cc;
+    text-shadow: 0 2px 1px #201528, 0 0 3px #201528, 0 0 5px #201528;
+}
+#miniMap .area-name {
+    translate: -50% -50%;
+    background: #1c182750;
+    padding: 3px 8px;
+    border-radius: 4px;
+}
+#miniMap .area-giver {
+    translate: -12px -100%;
+    display: flex;
+    gap: 3px;
+    align-items: center;
+    padding: 1px 5px 1px 0;
+    border: 1px solid #efbc66;
+    background: #2a1c2a;
+    box-shadow: 0 2px #271828;
+    color: #ffde8a;
+    font-size: 13px;
+}
+#miniMap .area-giver.left { translate: calc(-100% + 12px) 0; flex-direction: row-reverse; padding: 1px 0 1px 5px; }
+#miniMap .area-giver i { width: 22px; height: 22px; background-size: 88px 22px; image-rendering: pixelated; }
+#miniMap .playerDot.label-below .playerLabel { top: 16px; }
+@media (max-width: 650px) {
+    #miniMap .area-name { font-size: 11px; padding: 2px; }
+    #miniMap .area-giver { font-size: 11px; }
+}
 #canvasborder #miniMap:has(.map-unavailable) { width: min(390px, 100% - 40px); }
-#miniMap .map-unavailable :is(img, .playerDot) { display: none; }
+#miniMap .map-unavailable .area-map-region { display: none; }
 #miniMap .playerDot {
     position: absolute;
     width: 10px;
@@ -395,3 +429,60 @@ body:is([data-menu-input=keyboard], [data-menu-input=gamepad])
 @keyframes field-window-enter {
     from { opacity: 0; translate: 0 6px; }
 }
+
+dialog.woodland-pass {
+    width: min(390px, 92vw);
+    max-height: 92dvh;
+    box-sizing: border-box;
+    overflow: auto;
+    margin: auto;
+    padding: 0 0 16px;
+    background: var(--field-panel);
+    border: 7px solid transparent;
+    border-image: var(--field-frame);
+    color: var(--field-text);
+    text-align: center;
+    font: 16px/1.4 GraphicPixel, monospace;
+}
+.woodland-pass::backdrop { background: #100d1cb3; }
+.woodland-pass .woodland-portraits {
+    display: flex;
+    align-items: end;
+    justify-content: center;
+    height: clamp(72px, 23vh, 118px);
+    image-rendering: pixelated;
+    background: url(../img/parallax/burrwood-pines.png) center 62% / cover,
+                url(../img/parallax/burrwood-dusk.png) center 58% / cover;
+    border-bottom: 3px solid #975b35;
+}
+.woodland-portraits i {
+    width: 96px;
+    height: 96px;
+    background-position: left bottom;
+    background-size: 480px 864px;
+    filter: drop-shadow(0 3px 1px #201126);
+}
+.woodland-portraits i:first-child { background-image: url(../img/1/NFT_d1a05f63845528bbce37671940a706c05af4faeaf2775a25ffb446e253fccda4.png); }
+.woodland-portraits i:nth-child(2) { background-image: url(../img/1/NFT_22655eecd4562b1f8245787499a7ee2bdfd3b5e270fed3584bd3fadcdf4d5f4f.png); }
+.woodland-portraits i:last-child { background-image: url(../img/1/NFT_33ac5e2db1593cbf6f55d44314113970f5370fb6f943e380d4a7cd533269f4db.png); }
+.woodland-pass h2 { font: var(--field-title); margin: 14px 0 8px; color: var(--field-gold); }
+.woodland-pass p { font: inherit; margin: 0 18px 16px; }
+.woodland-pass .woodland-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.woodland-pass button, .woodland-pass a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10px;
+    min-height: 44px;
+    box-sizing: border-box;
+    background: var(--field-active);
+    border: 2px solid #aa7454;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    text-decoration: none;
+}
+.woodland-pass a { background: #26574b; border-color: #83b084; }
+.woodland-pass > button { position: absolute; z-index: 1; top: 0; right: 0; width: 44px; font-size: 24px; }
+.woodland-pass :is(button, a):hover { filter: brightness(1.2); }
+.woodland-pass :focus-visible { outline: 2px solid var(--field-gold); outline-offset: -4px; }

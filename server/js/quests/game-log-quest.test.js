@@ -58,7 +58,7 @@ test('a return quest does not post after an objective stage, only after the retu
     await PlayerEventBroker.dispatchEvent('KILL_MOB', player.sessionId, player, cache.get('test'), {});
     expect(discord.sendGameLogCard).not.toHaveBeenCalled();
     expect(dao.setQuestStatus).not.toHaveBeenCalled();
-    expect(quests.handleNPCClick(cache, 'test', 42)).toEqual({text: 'Back!'});
+    expect(quests.handleNPCClick(cache, 'test', 42)).toEqual({text: 'Back!', questCompleted: true});
     await flush();
     expect(discord.sendGameLogCard).toHaveBeenCalledWith(expect.objectContaining({questName: 'Defeat the Ogre Leader'}));
 });

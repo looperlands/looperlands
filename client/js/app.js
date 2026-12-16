@@ -1,9 +1,8 @@
-define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consumablehud', 'healthbarfeedback', 'dialoguetext', 'fieldguide', 'playername', 'questcelebration', 'progressioncards', 'equipmenticon', 'cardartwork', '../../shared/js/dialogueformat', 'growthanalytics', 'fishingcatch', 'worldtime-worker', 'diagonalwipe', 'christmaspostcards', 'inventoryview'], function ($, Storage, SocialChat, EventBoard, PointsStore, ConsumableHud, HealthBarFeedback, DialogueText, FieldGuide, PlayerName, QuestCelebration, ProgressionCards, EquipmentIcon, CardArtwork, DialogueFormat, GrowthAnalytics, FishingCatch, WorldTime, playDiagonalWipe, ChristmasPostcards, InventoryView) {
+define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consumablehud', 'healthbarfeedback', 'dialoguetext', 'fieldguide', 'playername', 'questcelebration', 'progressioncards', 'equipmenticon', 'cardartwork', '../../shared/js/dialogueformat', 'growthanalytics', 'fishingcatch', 'worldtime-worker', 'diagonalwipe', 'christmaspostcards', 'inventoryview', 'areamap'], function ($, Storage, SocialChat, EventBoard, PointsStore, ConsumableHud, HealthBarFeedback, DialogueText, FieldGuide, PlayerName, QuestCelebration, ProgressionCards, EquipmentIcon, CardArtwork, DialogueFormat, GrowthAnalytics, FishingCatch, WorldTime, playDiagonalWipe, ChristmasPostcards, InventoryView, AreaMap) {
 
     var App = Class.extend({
         init: function () {
             this.growth = GrowthAnalytics;
-            this.takenDialogueChoices = new Set();
 
             const urlParams = new URLSearchParams(window.location.search);
             const sessionId = urlParams.get('sessionId');
@@ -472,6 +471,11 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
         },
 
         showNewQuestPopup(quest) {
+            if (quest.objectives?.length) {
+                // The giver is still speaking. Leave their introduction visible.
+                this.showMessage(quest.name + ' · Open the Journal [X] for directions.');
+                return;
+            }
             let newQuestPopup = $('#new-achievement-popup');
             newQuestPopup.find('#new-achievement-name').text(quest.name);
 
@@ -491,12 +495,36 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             newQuestPopup.removeClass("hidden");
         },
 
-        dialogueChoiceKey(npcId, dialogue, option) {
-            return JSON.stringify([this.game.mapId, npcId, dialogue.text, option.goto, option.text]);
+        showChoicesPopup(npcId, dialogue) {
+            const npc = this.game.getEntityById?.(npcId);
+            const question = dialogue.replyGroup ?? dialogue.text;
+            const history = dialogue.replyGroup != null || dialogue.options.length > 1
+                ? this.storage.dialogueHistory(this.game.mapId, npcId) : null;
+            const reply = option => JSON.stringify([question, option.goto, option.text]);
+            this.showDialoguePopup(dialogue, {
+                npc,
+                isTaken: option => history?.has(reply(option)) ?? false,
+                onChoice: option => {
+                    this.game.makeChoice(npcId, option.goto, () => history?.record(reply(option)));
+                    setTimeout(this.initResourcesDisplay.bind(this), 1000);
+                    setTimeout(this.initResourcesDisplay.bind(this), 10000);
+                }
+            });
         },
 
-        showChoicesPopup(npcId, dialogue) {
-            let self = this;
+        showReadingPopup(title, text) {
+            this.showDialoguePopup({text, options: [{text: 'Close'}]}, {readingTitle: title});
+        },
+
+        confirmTravel(prompt, travel) {
+            const leave = {text: 'Travel'};
+            this.showDialoguePopup({text: prompt, options: [leave, {text: 'Stay here'}]}, {
+                readingTitle: 'Travel',
+                onChoice: option => {if (option === leave) travel();}
+            });
+        },
+
+        showDialoguePopup(dialogue, {npc, onChoice, readingTitle, isTaken}) {
             let playerChoicePopup = $('#dialogue-popup');
             this.dialogueText?.cancel();
             if (!playerChoicePopup.hasClass('active')) {
@@ -510,9 +538,10 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 }
                 this.previousDialogueFocus = document.activeElement;
             }
-            const npc = this.game.getEntityById?.(npcId);
-            playerChoicePopup.find('#dialogue-speaker').text(npc?.name || 'Conversation');
-            playerChoicePopup.attr({'aria-hidden': 'false', 'aria-label': npc?.name ? 'Conversation with ' + npc.name : 'Conversation'});
+            playerChoicePopup.find('#dialogue-speaker').text(readingTitle || npc?.name || 'Conversation');
+            playerChoicePopup.attr({'aria-hidden': 'false', 'aria-label': readingTitle || (npc?.name ? 'Conversation with ' + npc.name : 'Conversation')});
+            playerChoicePopup.toggleClass('reading', !!readingTitle);
+            playerChoicePopup.find('#close-dialogue-popup').attr('aria-label', readingTitle ? 'Close' : 'Close conversation');
             let avatarDiv = playerChoicePopup.find('#avatar');
             const setPortraitFrames = (rest, talking) => {
                 avatarDiv[0].style.setProperty('--dialogue-rest-position', rest);
@@ -559,7 +588,12 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             });
             
             const question = playerChoicePopup.find('#question');
-            question.html(Array.isArray(dialogue.text) ? dialogue.text.join('<br><br>') : dialogue.text);
+            if (readingTitle) {
+                question.empty();
+                DialogueFormat.append(question[0], dialogue.text);
+            } else {
+                question.html(Array.isArray(dialogue.text) ? dialogue.text.join('<br><br>') : dialogue.text);
+            }
             playerChoicePopup.find('#choices').empty();
 
             for (let i = 0; i < dialogue.options.length; i++) {
@@ -567,18 +601,14 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
 
                 let choice = $('<button type="button" class="choice" disabled></button>').html(option.text);
                 DialogueText.presentInstant(choice[0]);
-                const key = this.dialogueChoiceKey(npcId, dialogue, option);
-                if (dialogue.options.length > 1 && this.takenDialogueChoices.has(key)) {
+                if (isTaken?.(option)) {
                     choice.prepend('<span class="choice-taken" role="img" aria-label="Previously chosen" title="Previously chosen"></span>');
                 }
                 choice.click((e) => {
-                    this.closeChoicesPopup();
-                    this.game.makeChoice(npcId, option.goto, () => {
-                        if (dialogue.options.length > 1) this.takenDialogueChoices.add(key);
-                    });
-
-                    setTimeout(self.initResourcesDisplay.bind(self), 1000);
-                    setTimeout(self.initResourcesDisplay.bind(self), 10000);
+                    // A reply continues the same conversation while the next line loads.
+                    if (npc && onChoice) this.hideChoicesPopup();
+                    else this.closeChoicesPopup();
+                    onChoice?.(option);
 
                     e.stopImmediatePropagation();
                     e.preventDefault();
@@ -600,6 +630,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                     if (wasFocused) playerChoicePopup.find('.choice.selected').focus();
                 }
             });
+            if (readingTitle) this.dialogueText.finish();
             reveal.off('click.dialogue').on('click.dialogue', event => {
                 this.dialogueText.finish();
                 event.preventDefault(); event.stopImmediatePropagation();
@@ -619,8 +650,8 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             });
             if (this.dialogueText.isTyping) playerChoicePopup.attr('tabindex', '-1').focus();
             else playerChoicePopup.find('.choice.selected').focus();
-            playerChoicePopup.find('#close-dialogue-popup').off('click.dialogue').on('click.dialogue', function(e) {
-                self.closeChoicesPopup();
+            playerChoicePopup.find('#close-dialogue-popup').off('click.dialogue').on('click.dialogue', e => {
+                this.closeChoicesPopup();
                 e.preventDefault();
                 e.stopImmediatePropagation();
             });
@@ -707,8 +738,12 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
         },
 
         closeChoicesPopup() {
-            this.dialogueText?.cancel();
             this.game?.conversationHold?.stop();
+            this.hideChoicesPopup();
+        },
+
+        hideChoicesPopup() {
+            this.dialogueText?.cancel();
             let playerChoicePopup = $('#dialogue-popup');
             playerChoicePopup.addClass('hidden').removeClass('active');
             document.getElementById('dialogue-popup')?.setAttribute('aria-hidden', 'true');
@@ -1376,31 +1411,12 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             const mapImage = document.querySelector('#miniMap .panelContent img');
             const panelContent = document.querySelector('#miniMap .panelContent');
         
-            // Function to apply coordinates
             const applyCoordinates = () => {
                 if (!mapImage.naturalWidth || !mapImage.naturalHeight) return;
-                const playerX = this.game.player.x;
-                const playerY = this.game.player.y;
-                const naturalWidth = mapImage.naturalWidth;
-                const naturalHeight = mapImage.naturalHeight;
-                const clientWidth = mapImage.clientWidth;
-                const clientHeight = mapImage.clientHeight;
-        
-                // Calculate the scale factor
-                const scaleX = clientWidth / naturalWidth;
-                const scaleY = clientHeight / naturalHeight;
-        
-                // Calculate the scaled player position
-                const scaledPlayerX = playerX * scaleX;
-                const scaledPlayerY = playerY * scaleY;
-        
-                // Set the player's position on the map
-                playerDot.style.left = scaledPlayerX + 'px';
-                playerDot.style.top = scaledPlayerY + 'px';
-        
-                // Scroll the panel to the player's Y position
-                panelContent.scrollTop = scaledPlayerY - panelContent.clientHeight / 2 + playerDot.clientHeight / 2;
-            }
+                const {map, player} = this.game;
+                if (!map || !player) return;
+                AreaMap.position(this.game.mapId, map, player, panelContent, mapImage, playerDot);
+            };
 
             if (justUpdateDot) {
                 applyCoordinates();
@@ -1714,7 +1730,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
 
         showMessage: function (message) {
             const node = document.getElementById('notifications');
-            node.classList.remove('dialogue-text', 'dialogue-instant');
+            node.classList.remove('dialogue-text', 'dialogue-instant', 'expanded');
             // Notifications can include player names and server errors. Keep arbitrary text literal.
             if (/<span\b/i.test(message) && DialogueFormat.isValid(message, 10000)) {
                 node.replaceChildren();
@@ -1723,11 +1739,12 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             } else node.textContent = message;
             node.title = node.textContent;
             node.classList.add('showing');
+            if (node.scrollHeight > node.parentElement?.clientHeight) node.classList.add('expanded');
             clearTimeout(this.messageTimer);
             this.messageTimer = setTimeout(() => {
                 node.classList.remove('showing');
                 node.removeAttribute('title');
-            }, 5000);
+            }, Math.max(5000, Math.min(15000, node.title.length * 80)));
         },
 
         showAnnouncement: function(message, timeToShow) {

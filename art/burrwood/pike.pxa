@@ -1,0 +1,505 @@
+PXA 2
+SIZE 32 32
+NAME "Pike · Toothmark Dam"
+PAL #22182d #130f1f #482133 #783831 #aa552d #d77b39 #f9a957 #ffce79 #ffe7a8 #fffbe1 #f04c30 #973733 #d95531 #32324c #506083 #246265 #56a580
+LAYER keeper "Dam keeper" 1 0
+PART paddle 13 11
+SPAN 6 0 0
+SPAN 2 1 000045000
+SPAN 1 2 05565535040
+SPAN 1 3 063535535340
+SPAN 0 4 0545424542450
+SPAN 0 5 0532353235330
+SPAN 0 6 0445323452330
+SPAN 1 7 03424333420
+SPAN 1 8 02233233220
+SPAN 2 9 000023000
+SPAN 6 10 0
+ENDPART
+PART boot 6 4
+SPAN 0 0 022220
+SPAN 0 1 043320
+SPAN 0 2 232220
+SPAN 0 3 000000
+ENDPART
+PART waistcoat 15 10
+SPAN 5 0 00000
+SPAN 2 1 00033333000
+SPAN 1 2 0222256522220
+SPAN 1 3 0GG5207325GF0
+SPAN 1 4 0FF68233276F0
+SPAN 1 5 0F34333334320
+SPAN 1 6 0234455544320
+SPAN 1 7 0222337633220
+SPAN 2 8 00002220000
+SPAN 6 9 00
+ENDPART
+PART mittL 5 7
+SPAN 1 0 000
+SPAN 1 1 0450
+SPAN 0 2 05640
+SPAN 0 3 05430
+SPAN 0 4 04320
+SPAN 1 5 030
+SPAN 2 6 0
+ENDPART
+PART mittR 5 7
+SPAN 1 0 000
+SPAN 0 1 0440
+SPAN 0 2 05430
+SPAN 0 3 04320
+SPAN 0 4 04320
+SPAN 1 5 030
+SPAN 2 6 0
+ENDPART
+PART face 19 14
+SPAN 3 0 0000000000000
+SPAN 2 1 043333333333340
+SPAN 1 2 05332333333233320
+SPAN 1 3 04543333333333320
+SPAN 1 4 06555455555444330
+SPAN 0 5 0555444556554444330
+SPAN 0 6 0644444556554444430
+SPAN 0 7 0553444567654444330
+SPAN 0 8 045554480E084445430
+SPAN 0 9 04AC88880008888CA30
+SPAN 1 10 07798870007888720
+SPAN 1 11 0587780959087750
+SPAN 3 12 0356074706530
+SPAN 4 13 00000000000
+ENDPART
+PART eyes 11 4
+SPAN 0 0 191.....191
+SPAN 0 1 111.....111
+SPAN 0 2 111.....111
+SPAN 0 3 1D1.....1D1
+ENDPART
+PART blink 11 4
+SPAN 0 2 111.....111
+ENDPART
+PART cap 18 8
+SPAN 2 0 0000000000000
+SPAN 2 1 05C6788874BB0
+SPAN 1 2 05C4399A9833B30
+SPAN 0 3 00544378887233200
+SPAN 0 4 060233333322222230
+SPAN 0 5 050055554444433320
+SPAN 0 6 030000000000000000
+SPAN 1 7 0
+ENDPART
+PART incisors 4 3
+SPAN 0 0 0880
+SPAN 0 1 0770
+SPAN 1 2 00
+ENDPART
+PART satchel 7 8
+SPAN 5 0 22
+SPAN 4 1 25
+SPAN 3 2 25
+SPAN 2 3 25
+SPAN 1 4 25333
+SPAN 0 5 2545542
+SPAN 1 6 324432
+SPAN 1 7 232222
+ENDPART
+PART roundEar 6 6
+SPAN 2 0 00
+SPAN 1 1 0550
+SPAN 0 2 054340
+SPAN 0 3 043230
+SPAN 1 4 0320
+SPAN 2 5 00
+ENDPART
+PART profile 17 14
+SPAN 5 0 000000
+SPAN 3 1 0066665500
+SPAN 2 2 066655555550
+SPAN 1 3 06655555555540
+SPAN 1 4 06555555555540
+SPAN 0 5 065555555555540
+SPAN 0 6 055555555666540
+SPAN 0 7 055555555666540
+SPAN 0 8 0455555566777770
+SPAN 0 9 04554556778888800
+SPAN 1 10 004455778888740
+SPAN 3 11 0344777774990
+SPAN 4 12 00333330000
+SPAN 6 13 00000
+ENDPART
+PART nape 17 14
+SPAN 5 0 0000000
+SPAN 3 1 00566666500
+SPAN 2 2 0666665555550
+SPAN 1 3 066665555555540
+SPAN 1 4 066555565555540
+SPAN 0 5 06555555565555540
+SPAN 0 6 05555565555555540
+SPAN 0 7 05555555555555440
+SPAN 0 8 04554555455554540
+SPAN 0 9 04455444544554440
+SPAN 1 10 044445444444430
+SPAN 2 11 0344444444330
+SPAN 3 12 00333333300
+SPAN 5 13 0000000
+ENDPART
+PART watch 2 3
+SPAN 0 0 70
+SPAN 0 1 00
+SPAN 0 2 00
+ENDPART
+PART blinkSide 3 1
+SPAN 0 0 000
+ENDPART
+PART coatBack 13 11
+SPAN 3 0 0000000
+SPAN 2 1 0FGGGGGF0
+SPAN 1 2 0FG6GGG6GF0
+SPAN 0 3 0F666GGGGGFF0
+SPAN 0 4 0F6GGGFGGGFF0
+SPAN 0 5 0FGGFGGGFFF20
+SPAN 0 6 0FGFGGFGFFF20
+SPAN 0 7 02FFFFFFFFF20
+SPAN 0 8 02FG2FFF2GF20
+SPAN 0 9 0222222222220
+SPAN 1 10 00000000000
+ENDPART
+PART coatSide 11 11
+SPAN 3 0 000000
+SPAN 2 1 0FGGGGF0
+SPAN 1 2 0FG666GGF0
+SPAN 1 3 0F6GGGGF20
+SPAN 0 4 0FGFGGFGG20
+SPAN 0 5 0FGGGFFFF20
+SPAN 0 6 0FGFFF2FG20
+SPAN 0 7 02FFFFGFF20
+SPAN 0 8 02FG22FFF20
+SPAN 0 9 02222222220
+SPAN 1 10 000000000
+ENDPART
+PART swing 6 9
+SPAN 2 0 00
+SPAN 1 1 0GG0
+SPAN 0 2 06GGF0
+SPAN 0 3 0GGFF0
+SPAN 0 4 0FFF20
+SPAN 0 5 026520
+SPAN 0 6 054210
+SPAN 1 7 0210
+SPAN 2 8 00
+ENDPART
+PART farToe 7 7
+SPAN 2 0 00
+SPAN 1 1 0330
+SPAN 1 2 0330
+SPAN 1 3 04340
+SPAN 0 4 0344430
+SPAN 0 5 0111110
+SPAN 1 6 00000
+ENDPART
+PART stride 6 7
+SPAN 2 0 00
+SPAN 1 1 0330
+SPAN 1 2 0440
+SPAN 0 3 046540
+SPAN 0 4 035430
+SPAN 0 5 011110
+SPAN 1 6 0000
+ENDPART
+PART strideToe 7 7
+SPAN 2 0 00
+SPAN 1 1 0330
+SPAN 1 2 0440
+SPAN 1 3 04540
+SPAN 0 4 0456540
+SPAN 0 5 0333310
+SPAN 1 6 00000
+ENDPART
+PART strideHeel 6 6
+SPAN 2 0 00
+SPAN 1 1 0330
+SPAN 0 2 034430
+SPAN 0 3 014310
+SPAN 0 4 011110
+SPAN 1 5 0000
+ENDPART
+ANIM idle_down "On watch" 2
+FRAME rest 450 CLEAR KEY
+CEL keeper
+USE tail paddle 1 17
+PIVOT tail 10 5
+USE foot-l boot 10 25
+PIVOT foot-l 3 0
+USE foot-r boot 18 25
+PIVOT foot-r 2 0
+USE torso waistcoat 9 18
+PIVOT torso 7 5
+USE arm-l mittL 7 19
+PIVOT arm-l 3 1
+USE arm-r mittR 21 19
+PIVOT arm-r 1 1
+USE head face 7 7
+PIVOT head 9 12
+USE eyes eyes 11 12
+PIVOT eyes 5 1
+USE hat cap 8 3
+PIVOT hat 8 6
+FRAME still 450 FROM rest INBETWEEN
+FRAME nod 450 FROM rest KEY
+CEL keeper
+AT hat 8 4
+AT head 7 8
+AT eyes 11 13
+FRAME wink 450 FROM rest INBETWEEN
+CEL keeper
+SWAP eyes blink
+ANIM idle_up "idle up" 4
+FRAME idle_up0 300 CLEAR KEY
+CEL keeper
+USE stepFar stride 16 22
+USE stepNear stride 9 22
+USE torso coatBack 9 17
+USE strap satchel 12 19
+USE farArm swing 19 19 FX
+USE nearArm swing 7 19
+USE tail paddle 5 17
+PIVOT tail 10 5
+USE smallEar roundEar 7 9
+USE otherEar roundEar 19 9
+USE head nape 7 9
+USE hat cap 7 3
+PIVOT hat 8 6
+FRAME idle_up1 300 FROM idle_up0 BREAKDOWN
+CEL keeper
+AT tail 5 16
+FRAME idle_up2 300 FROM idle_up0 KEY
+CEL keeper
+AT torso 9 18
+AT strap 12 20
+AT farArm 19 20
+AT nearArm 7 20
+AT tail 5 18
+AT smallEar 7 10
+AT otherEar 19 10
+AT head 7 10
+AT hat 7 4
+FRAME idle_up3 160 FROM idle_up0 BREAKDOWN
+CEL keeper
+ANIM idle_right "idle right" 4
+FRAME idle_right0 300 CLEAR KEY
+CEL keeper
+USE tail paddle 1 17
+PIVOT tail 10 5
+USE stepFar farToe 11 22
+USE stepNear strideToe 11 22
+USE farArm swing 17 19
+USE torso coatSide 10 17
+USE smallEar roundEar 9 9
+USE head profile 8 9
+USE profileEye watch 19 15
+USE tooth incisors 21 19
+USE hat cap 9 3
+PIVOT hat 8 6
+USE nearArm swing 13 18
+FRAME idle_right1 300 FROM idle_right0 BREAKDOWN
+CEL keeper
+AT tail 1 16
+AT stepNear 13 22
+FRAME idle_right2 300 FROM idle_right0 KEY
+CEL keeper
+AT tail 1 18
+AT farArm 17 20
+AT torso 10 18
+AT smallEar 9 10
+AT head 8 10
+AT profileEye 19 16
+AT tooth 21 20
+AT hat 9 4
+AT nearArm 13 19
+FRAME idle_right3 160 FROM idle_right0 BREAKDOWN
+CEL keeper
+AT stepFar 13 22
+SWAP profileEye blinkSide
+AT profileEye 19 16
+ANIM walk_down "walk down" 10
+FRAME walk_down0 100 CLEAR KEY
+CEL keeper
+USE tail paddle 1 17
+PIVOT tail 10 5
+USE stepFar stride 16 22
+USE stepNear stride 9 20
+USE torso waistcoat 9 18
+PIVOT torso 7 5
+USE arm-l mittL 7 20
+PIVOT arm-l 3 1
+ROTATE arm-l 3
+USE arm-r mittR 21 18
+PIVOT arm-r 1 1
+ROTATE arm-r 3
+USE head face 7 7
+PIVOT head 9 12
+USE eyes eyes 11 12
+PIVOT eyes 5 1
+USE hat cap 8 3
+PIVOT hat 8 6
+FRAME walk_down1 100 FROM walk_down0 BREAKDOWN
+CEL keeper
+ROTATE tail -5
+AT stepNear 9 22
+AT torso 9 17
+AT arm-l 7 18
+ROTATE arm-l 0
+ROTATE arm-r 0
+AT head 7 6
+AT eyes 11 11
+AT hat 8 2
+FRAME walk_down2 100 FROM walk_down0 KEY
+CEL keeper
+AT stepFar 16 20
+AT stepNear 9 22
+AT arm-l 7 18
+ROTATE arm-l -3
+AT arm-r 21 20
+ROTATE arm-r -3
+FRAME walk_down3 100 FROM walk_down0 BREAKDOWN
+CEL keeper
+AT tail 1 15
+ROTATE tail 5
+AT stepNear 9 22
+AT torso 9 17
+AT arm-l 7 18
+ROTATE arm-l 0
+ROTATE arm-r 0
+AT head 7 6
+AT eyes 11 11
+AT hat 8 2
+ANIM walk_up "walk up" 10
+FRAME walk_up0 100 CLEAR KEY
+CEL keeper
+USE stepFar stride 16 22
+USE stepNear stride 9 20
+USE torso coatBack 9 17
+USE strap satchel 12 19
+USE farArm swing 19 18 FX
+ROTATE farArm 4
+USE nearArm swing 7 20
+ROTATE nearArm 4
+USE tail paddle 5 17
+PIVOT tail 10 5
+USE smallEar roundEar 7 9
+USE otherEar roundEar 19 9
+USE head nape 7 9
+USE hat cap 7 3
+PIVOT hat 8 6
+FRAME walk_up1 100 FROM walk_up0 BREAKDOWN
+CEL keeper
+AT stepNear 9 22
+AT torso 9 16
+AT strap 12 18
+ROTATE farArm 0
+AT nearArm 7 18
+ROTATE nearArm 0
+ROTATE tail -5
+AT smallEar 7 8
+AT otherEar 19 8
+AT head 7 8
+AT hat 7 2
+FRAME walk_up2 100 FROM walk_up0 KEY
+CEL keeper
+AT stepFar 16 20
+AT stepNear 9 22
+AT farArm 19 20
+ROTATE farArm -4
+AT nearArm 7 18
+ROTATE nearArm -4
+FRAME walk_up3 100 FROM walk_up0 BREAKDOWN
+CEL keeper
+AT stepNear 9 22
+AT torso 9 16
+AT strap 12 18
+ROTATE farArm 0
+AT nearArm 7 18
+ROTATE nearArm 0
+AT tail 5 15
+ROTATE tail 5
+AT smallEar 7 8
+AT otherEar 19 8
+AT head 7 8
+AT hat 7 2
+ANIM walk_right "walk right" 10
+FRAME walk_right0 100 CLEAR KEY
+CEL keeper
+USE tail paddle 1 17
+PIVOT tail 10 5
+USE stepFar farToe 14 22
+USE stepNear strideToe 8 22
+USE farArm swing 15 19
+ROTATE farArm 17
+USE torso coatSide 10 17
+USE smallEar roundEar 9 9
+USE head profile 8 9
+USE profileEye watch 19 15
+USE tooth incisors 21 19
+USE hat cap 9 3
+PIVOT hat 8 6
+USE nearArm swing 15 19
+ROTATE nearArm -25
+FRAME walk_right1 100 FROM walk_right0 BREAKDOWN
+CEL keeper
+ROTATE tail -5
+AT stepFar 11 22
+SWAP stepNear strideHeel
+AT stepNear 14 21
+AT farArm 17 18
+ROTATE farArm 0
+AT torso 10 16
+AT smallEar 9 8
+AT head 8 8
+AT profileEye 19 14
+AT tooth 21 18
+AT hat 9 2
+AT nearArm 13 17
+ROTATE nearArm 0
+FRAME walk_right2 100 FROM walk_right0 KEY
+CEL keeper
+AT stepFar 8 22
+AT stepNear 14 22
+AT farArm 19 19
+ROTATE farArm -17
+AT nearArm 11 19
+ROTATE nearArm 25
+FRAME walk_right3 100 FROM walk_right0 BREAKDOWN
+CEL keeper
+AT tail 1 15
+ROTATE tail 5
+SWAP stepFar strideHeel
+AT stepFar 14 21
+AT stepNear 11 22
+AT farArm 17 18
+ROTATE farArm 0
+AT torso 10 16
+AT smallEar 9 8
+AT head 8 8
+AT profileEye 19 14
+AT tooth 21 18
+AT hat 9 2
+AT nearArm 13 17
+ROTATE nearArm 0
+BONE tail keeper tail PARENT torso
+BONE foot-l keeper foot-l PARENT torso
+BONE foot-r keeper foot-r PARENT torso
+BONE torso keeper torso PARENT -
+BONE arm-l keeper arm-l PARENT torso
+BONE arm-r keeper arm-r PARENT torso
+BONE head keeper head PARENT torso
+BONE eyes keeper eyes PARENT head
+BONE hat keeper hat PARENT head
+BONE stride-stepFar keeper stepFar PARENT torso
+BONE stride-stepNear keeper stepNear PARENT torso
+BONE stride-strap keeper strap PARENT torso
+BONE stride-farArm keeper farArm PARENT torso
+BONE stride-nearArm keeper nearArm PARENT torso
+BONE stride-smallEar keeper smallEar PARENT torso
+BONE stride-otherEar keeper otherEar PARENT torso
+BONE stride-profileEye keeper profileEye PARENT torso
+BONE stride-tooth keeper tooth PARENT torso
+END

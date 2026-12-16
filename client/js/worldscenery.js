@@ -1,5 +1,5 @@
 // Composition root for world scenery features; Renderer remains content-agnostic.
-define(['penguincrossing'], function (PenguinCrossing) {
+define(['penguincrossing', 'photowall'], function (PenguinCrossing, PhotoWall) {
     return {
         attach(renderer) {
             if (!this.renderers) this.renderers = new WeakMap();
@@ -7,6 +7,7 @@ define(['penguincrossing'], function (PenguinCrossing) {
         },
         update(renderer, config, game) {
             this.attach(renderer);
+            PhotoWall?.syncDisplay(renderer, game?.client, config?.photoWallRevision);
             game?.client?.syncHolidayPreviewActors?.(config?.holidayPreviewActors || []);
             const previous = this.renderers.get(renderer), active = new Set();
             for (const extension of config?.rendererExtensions || []) {
@@ -17,6 +18,10 @@ define(['penguincrossing'], function (PenguinCrossing) {
                         game.penguinCrossing = new PenguinCrossing(game, renderer);
                     }
                     game.penguinCrossing.place(extension);
+                } else if (extension.alignStart && Number.isFinite(extension.data?.startedAt) && Number.isFinite(config.serverTime)) {
+                    // Carry the elapsed time across scenes without trusting the player's wall clock.
+                    const elapsed = Math.max(0, config.serverTime - extension.data.startedAt);
+                    renderer.setExtensionData(extension.id, {...extension.data, startedAt: Date.now() - elapsed});
                 } else renderer.setExtensionData(extension.id, extension.data);
                 active.add(extension.id);
             }

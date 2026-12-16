@@ -13,5 +13,10 @@
     {"tile": 4044, "on": [177], "chance": 0.13, "mirror": true, "area": [0, 224, 50, 26]},
     {"tile": 3906, "on": [177], "chance": 0.045, "mirror": true, "area": [0, 224, 50, 26]},
     {"tile": 3764, "on": [177], "chance": 0.012, "mirror": true, "area": [0, 224, 50, 26]}
+  ],
+  "burrwood": [
+    {"tile": 1444, "on": [0, 1, 2, 3, 4, 5, 6], "chance": 0.13, "mirror": true, "area": [66, 100, 42, 32]},
+    {"tile": 1916, "on": [0, 1, 2, 3, 4, 5, 6], "chance": 0.045, "mirror": true, "area": [66, 100, 42, 32]},
+    {"tile": 1438, "on": [0, 1, 2, 3, 4, 5, 6], "chance": 0.012, "mirror": true, "area": [66, 100, 42, 32]}
   ]
 }

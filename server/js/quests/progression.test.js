@@ -37,7 +37,7 @@ test('return quests show progress independently and require a personal completed
     expect(one.talk(40).text).toEqual(['1 left.', 'Patrol 1/2.']);
     expect(two.talk(40).text).toEqual(['2 left.', 'Patrol 0/2.']);
     await one.broker.killMobEvent({kind: Types.Entities.RAT});
-    expect(one.talk(40).text).toBe('Gate checked.');
+    expect(one.talk(40)).toEqual({text: 'Gate checked.', questCompleted: true});
     expect(one.player.handleCompletedQuests).toHaveBeenCalledTimes(1);
     expect(registry.hasCompletedQuest('fixture-kill', one.session)).toBe(true);
     expect(registry.hasCompletedQuest('fixture-kill', two.session)).toBe(false);
@@ -60,7 +60,7 @@ test('a different return NPC cannot hand out or finish the report early', async 
     expect(one.talk(42)).toBe('');
     expect(one.talk(41).text).toBe('3 remain.');
     for (let n = 0; n < 3; n++) await one.broker.killMobEvent({kind: Types.Entities.RAT});
-    expect(one.talk(42).text).toBe('Report received.');
+    expect(one.talk(42)).toEqual({text: 'Report received.', questCompleted: true});
     expect(registry.hasCompletedQuest('fixture-return', one.session)).toBe(true);
 });
 test('level and prerequisite indicators change only for the eligible character', () => {
@@ -98,4 +98,87 @@ test('dialogue completion dispatches the XP and celebration handler exactly once
     expect(one.player.handleCompletedQuests).toHaveBeenCalledWith([registry.questsByID['fixture-kill']]);
     expect(registry.completeQuest(one.cache, 'one', 'fixture-kill')).toBe(false);
     expect(one.player.handleCompletedQuests).toHaveBeenCalledTimes(1);
+});
+
+test.each([...require('./burrwood-bestiary').frames])(
+    '%s turn-in grants its own empty photo frame and retains its normal reward',
+    (questId, frame) => {
+        const one = setup();
+        one.session.mapId = 'burrwood';
+        const definition = registry.questsByID[questId];
+        one.session.gameData.choices = definition.objectives.map(step =>
+            'quest-progress:' + encodeURIComponent(questId) + ':' + encodeURIComponent(step.id) + ':1');
+        one.session.gameData.quests.IRIS_PAUSED = [{questKey:questId}];
+        expect(registry.completeQuest(one.cache,'one',questId)).toBe(false);
+        expect(dao.updateResourceBalance).not.toHaveBeenCalled();
+        one.session.gameData.quests.IRIS_PAUSED = [];
+        one.session.gameData.quests.IN_PROGRESS = [{questKey:questId}];
+        expect(registry.completeQuest(one.cache,'one',questId)).toBeTruthy();
+        expect(one.session.gameData.items[frame]).toBe(1);
+        expect(one.session.gameData.items[definition.reward.item]).toBe(definition.reward.amount);
+        expect(dao.updateResourceBalance).toHaveBeenCalledWith('one',frame,1);
+        expect(dao.updateResourceBalance).toHaveBeenCalledWith('one',definition.reward.item,definition.reward.amount);
+        one.cache.set('one',JSON.parse(JSON.stringify(one.cache.get('one'))));
+        expect(registry.completeQuest(one.cache,'one',questId)).toBe(false);
+        expect(dao.updateResourceBalance).toHaveBeenCalledTimes(2);
+        expect(Types.isItem(frame)).toBe(true);
+        const item = Types.mapmakerEntities.find(entry => entry.kind === frame);
+        expect(item.gameplay).toMatchObject({collectable:true,transferable:false});
+        expect(item.gameplay.consumable).toBe(false);
+    }
+);
+
+test.each([...require('./burrwood-bestiary').frames])('%s empty photo frame survives a fresh local platform instance', async (id, frame) => {
+    const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+    const {LocalPlatformClient} = require('../localplatformclient');
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'iris-frame-store-'));
+    const avatar = '0xb69e3e44f58d5399faad29b94108a88dbed79e6a14c676fb202e817ac5697560';
+    const wallet = '0x1e8ab2cc09be581530bb9f3ac94353f6f7412239';
+    try {
+        const first = new LocalPlatformClient({dataDir});
+        first.prepareSession({walletId:wallet,nftId:avatar,xp:1000000,mapId:'burrwood',checkpointId:'1',trait:'rogue'});
+        const definition = registry.questsByID[id];
+        const writes = [], effects = {
+            setQuestStatus: (...args) => {const save = first.setQuestsStatus(...args); writes.push(save); return save;},
+            updateResourceBalance: (nftId,item,quantity) => writes.push(first.storeInventoryTransaction([{nftId,item,amount:quantity}]))
+        };
+        const choices = definition.objectives.map(step => 'quest-progress:' + encodeURIComponent(id) + ':' + encodeURIComponent(step.id) + ':1');
+        const session = {nftId:avatar, mapId:'burrwood',gameData:{choices,quests:{IN_PROGRESS:[{questKey:id}]},items:{}}};
+        const consumer = new PlayerQuestEventConsumer();
+        session.gameData.quests = {IRIS_PAUSED:[{questKey:id}]};
+        expect(consumer.completeQuest(session,id,definition,{effects})).toBe(false);
+        expect(writes).toHaveLength(0);
+        session.gameData.quests = {IN_PROGRESS:[{questKey:id}]};
+        expect(consumer.completeQuest(session,id,definition,{effects})).toBe(true);
+        await Promise.all(writes);
+        const fresh = new LocalPlatformClient({dataDir});
+        const data = await fresh.getGameData(avatar), items = Object.fromEntries(data.items.map(row => [row.item,row.quantity]));
+        expect(items[frame]).toBe(1);
+        expect(items[definition.reward.item]).toBe(definition.reward.amount);
+        expect(data.quests).toEqual([{questKey:id,status:'COMPLETED'}]);
+        session.gameData = {choices,items,quests:{COMPLETED:data.quests}};
+        expect(consumer.completeQuest(session,id,definition,{effects})).toBe(false);
+        expect(writes).toHaveLength(3);
+    } finally {fs.rmSync(dataDir,{recursive:true,force:true});}
+});
+
+test('only an in-frame subject from the active book can earn a print receipt, including retakes', async () => {
+    const {session, player, broker} = setup();
+    const {record} = require('./photographs');
+    session.mapId = 'burrwood';
+    session.gameData.quests.IN_PROGRESS = [{questKey: 'BURR_PORTRAITS'}];
+    const iris = {kind: Types.getKindFromString('burrwood_iris'), x: 99, y: 82};
+    Object.assign(player.server, {id: 'world_burrwood', npcs: {81: iris}});
+    Object.assign(player, {id: 42, x: 99, y: 83, playerEventBroker: broker, send: jest.fn()});
+    const certify = jest.fn(book => ({book, proof: 'test'}));
+    broker.photoTaken = jest.fn();
+    await record(player, 1, ['81'], certify);
+    expect(certify).not.toHaveBeenCalled();
+    await record(player, 2, ['81', '42'], certify);
+    expect(certify).toHaveBeenCalledWith('BURR_PORTRAITS');
+    expect(player.send).toHaveBeenLastCalledWith([Types.Messages.WORLD_PHOTO, 2,
+        expect.objectContaining({print: {book: 'BURR_PORTRAITS', proof: 'test'}})]);
+    session.gameData.quests.IN_PROGRESS = [];
+    await record(player, 3, ['81', '42'], certify);
+    expect(certify).toHaveBeenCalledTimes(1);
 });

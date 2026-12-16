@@ -3,13 +3,13 @@
     const fetchData = (...args) => (window.ToolboxMapData?.fetch || fetch)(...args);
     const $ = id => document.getElementById(id);
     const clone = value => JSON.parse(JSON.stringify(value));
-    const eventNames = {NPC_TALKED: 'Talk to NPC', KILL_MOB: 'Defeat mob', LOOT_ITEM: 'Collect item', AREA_ENTERED: 'Visit area', DELIVER_ITEM: 'Deliver item', TILE_ACTION: 'Use interaction'};
+    const eventNames = {NPC_TALKED: 'Talk to NPC', KILL_MOB: 'Defeat mob', LOOT_ITEM: 'Collect item', CATCH_FISH: 'Catch fish', AREA_ENTERED: 'Visit area', DELIVER_ITEM: 'Deliver item', TILE_ACTION: 'Use interaction', PHOTO_TAKEN: 'Photograph subject'};
     const drafts = new Map();
     let dataVersion = 0;
     let maps = [], data, selected = -1, bundledId, mapId, loading = false, saving = false, requestId = 0;
     const fieldNames = {'quest-id': 'id', 'quest-name': 'name', 'quest-npc': 'npc', 'quest-level': 'level', 'quest-required-level': 'requiredLevel',
         'quest-prerequisite': 'requiredQuest', 'quest-start': 'startText', 'quest-progress': 'inProgressText', 'quest-end': 'endText', 'quest-return': 'returnToNpc',
-        'quest-long-text': 'longText', 'quest-log-text': 'questLogText', 'quest-npc-text': 'npcText'};
+        'quest-return-hint': 'returnHint', 'quest-long-text': 'longText', 'quest-log-text': 'questLogText', 'quest-npc-text': 'npcText'};
     const dialogueEditors = ['quest-start', 'quest-progress', 'quest-end', 'quest-long-text', 'quest-log-text', 'quest-npc-text'].map(id =>
         window.ToolboxDialogueEditor.attach($(id), {tags: () => id === 'quest-progress' && !$('quest-progress-tags').hidden ?
             [{key: 'remaining', sample: 7}, {key: 'done', sample: 3}, {key: 'amount', sample: 10}] : []}));
@@ -113,8 +113,10 @@
             else $(id).value = current[key] ?? (['level', 'requiredLevel'].includes(key) ? 1 : '');
         }
         $('quest-return').disabled = isBundled && bundled().lockedObjective;
+        $('quest-return-hint').disabled = isBundled || !current.returnToNpc;
         renderAvailability(current, isBundled);
         $('quest-ordered').checked = current.ordered !== false;
+        populate($('quest-start-tool'), data.catalog.tools, current.startTool, 'No starting tool');
         populate($('quest-reward'), data.catalog.items, current.reward?.item, 'No item reward');
         $('quest-reward-amount').value = current.reward?.amount || 1;
         $('quest-reward-amount').disabled = !current.reward;
@@ -188,6 +190,8 @@
         populate(element, entries, value, empty); return element;
     }
     function targetEntries(type) {
+        if (type === 'CATCH_FISH') return data.catalog.fish;
+        if (type === 'PHOTO_TAKEN') return data.catalog.photoTargets;
         return data.catalog[type === 'TILE_ACTION' ? 'tileActions' : type === 'NPC_TALKED' ? 'npcs' : type === 'KILL_MOB' ? 'mobs' : type === 'AREA_ENTERED' ? 'areas' : 'items'];
     }
     function firstTarget(type) {return targetEntries(type)[0]?.id;}
@@ -196,8 +200,48 @@
         while (quest().objectives.some(item => item.id === `step_${number}`)) number++;
         return {id: `step_${number}`, label: '', eventType: 'NPC_TALKED', target: firstTarget('NPC_TALKED'), amount: 1};
     }
+    function choiceRequirements(owner, prefix, label) {
+        const container = node('div', undefined, 'field');
+        const choices = owner.requiredChoices || [];
+        const add = node('button', 'Add required choice', 'text-button');
+        add.type = 'button';
+        add.disabled = choices.length >= 20;
+        const refresh = index => {
+            const updated = choiceRequirements(owner, prefix, label);
+            container.replaceWith(updated);
+            (updated.querySelector('#' + prefix + '-choice-' + index) || updated.querySelector('button:last-child')).focus();
+            changed();
+        };
+        add.onclick = () => {
+            owner.requiredChoices = [...choices, ''];
+            refresh(choices.length);
+        };
+        container.append(node('strong', label));
+        choices.forEach((value, index) => {
+            const row = node('div', undefined, 'quest-editor-heading');
+            const editor = input(prefix + '-choice-' + index, value, {required: true, maxLength: 100, placeholder: 'Choose or type a choice ID'});
+            editor.setAttribute('list', 'quest-choice-ids');
+            editor.setAttribute('aria-label', label + ' ' + (index + 1));
+            editor.oninput = () => {choices[index] = editor.value.trim(); changed();};
+            const remove = node('button', 'Remove', 'text-button destructive');
+            remove.type = 'button';
+            remove.setAttribute('aria-label', 'Remove choice ' + (index + 1) + ' from ' + label);
+            remove.onclick = () => {
+                choices.splice(index, 1);
+                if (!choices.length) delete owner.requiredChoices;
+                refresh(Math.min(index, choices.length - 1));
+            };
+            row.append(editor, remove);
+            container.append(row);
+        });
+        if (choices.length) container.append(node('span', 'The player must have recorded all of these choices in dialogue.', 'field-hint'));
+        container.append(add);
+        return container;
+    }
     function renderObjectives() {
         const current = quest(), container = $('quest-objectives'); container.replaceChildren();
+        $('quest-choice-ids').replaceChildren(...data.catalog.dialogueChoices.map(id => option(id, id)));
+        $('quest-choices').replaceChildren(choiceRequirements(current, 'quest', 'Choices required to finish the quest'));
         $('quest-add-objective').disabled = current.objectives.length >= 20;
         current.objectives.forEach((objective, index) => {
             const prefix = `objective-${index}`, group = node('fieldset', undefined, 'objective');
@@ -223,14 +267,20 @@
             type.replaceChildren(...Object.entries(eventNames).map(([id, name]) => option(id, name))); type.value = objective.eventType;
             type.addEventListener('change', () => {
                 objective.eventType = type.value; objective.target = firstTarget(type.value); delete objective.npcKey; delete objective.recipient; delete objective.stage; delete objective.countBy;
+                delete objective.photoName;
                 if (type.value === 'DELIVER_ITEM') objective.recipient = {npc: data.catalog.npcs[0]?.id};
                 renderObjectives(); changed(); $(prefix + '-type').focus();
             });
             const target = select(prefix + '-target', targetEntries(objective.eventType), objective.target);
-            target.addEventListener('change', () => {objective.target = ['AREA_ENTERED','TILE_ACTION'].includes(objective.eventType) ? target.value : target.value === '' ? undefined : Number(target.value);if(objective.eventType==='TILE_ACTION'){delete objective.stage;renderObjectives();} changed();});
+            target.addEventListener('change', () => {objective.target = ['AREA_ENTERED','TILE_ACTION','CATCH_FISH','PHOTO_TAKEN'].includes(objective.eventType) ? target.value : target.value === '' ? undefined : Number(target.value);if(objective.eventType==='TILE_ACTION'){delete objective.stage;renderObjectives();} changed();});
             const amount = input(prefix + '-amount', objective.amount || 1, {type: 'number', min: '1', max: '100000', required: true});
             amount.addEventListener('input', () => {objective.amount = Number(amount.value); changed();});
             grid.append(field('Objective ID', identifier), field('Player-facing label', label), field('Action', type), field('Target', target), field('Amount', amount));
+            if (objective.eventType === 'PHOTO_TAKEN') {
+                const name = input(prefix + '-photo-name', objective.photoName, {maxLength: 48, placeholder: 'Optional album name'});
+                name.addEventListener('input', () => {objective.photoName = name.value.trim() || undefined; changed();});
+                grid.append(field('Portrait name', name));
+            }
             const entityType = {NPC_TALKED:'npc',KILL_MOB:'mob',LOOT_ITEM:'item',DELIVER_ITEM:'item'}[objective.eventType];
             if (entityType) window.ToolboxEntityPicker.attach(target, {type:entityType, label:'Target'});
             if(objective.eventType==='TILE_ACTION') {
@@ -264,6 +314,7 @@
                     grid.append(field('Recipient NPC key (optional)', key));
                 }
             }
+            grid.append(choiceRequirements(objective, prefix, 'Choices required for objective ' + (index + 1)));
             group.append(grid);
             if (!targetEntries(objective.eventType).length) group.append(node('p', 'No targets found. Build the map after adding its NPCs, mobs or named areas, then reload quests.', 'field-hint'));
             container.append(group);
@@ -361,9 +412,16 @@
     for (const [id, key] of Object.entries(fieldNames)) $(id).addEventListener('input', () => {
         if (!quest()) return;
         const value = $(id).value;
-        if (!value && ['requiredQuest', 'inProgressText', 'returnToNpc', 'longText', 'questLogText', 'npcText'].includes(key)) delete quest()[key];
+        if (!value && ['requiredQuest', 'inProgressText', 'returnToNpc', 'returnHint', 'longText', 'questLogText', 'npcText'].includes(key)) delete quest()[key];
         else if (bundledId && Array.isArray(bundled().original[key])) quest()[key] = value.split('\n').filter(line => line.trim());
         else quest()[key] = numeric.has(key) ? value === '' ? undefined : Number(value) : value;
+        if (key === 'returnToNpc' && !bundledId) {
+            $('quest-return-hint').disabled = !value;
+            if (!value) {
+                delete quest().returnHint;
+                $('quest-return-hint').value = '';
+            }
+        }
         changed();
     });
     $('quest-availability').addEventListener('change', () => {
@@ -385,6 +443,12 @@
     $('quest-legacy-target').addEventListener('change', () => {quest().target = Number($('quest-legacy-target').value); changed();});
     $('quest-legacy-amount').addEventListener('input', () => {quest().amount = Number($('quest-legacy-amount').value); changed();});
     $('quest-need-return').addEventListener('change', () => {quest().needToReturn = $('quest-need-return').checked; changed();});
+    $('quest-start-tool').addEventListener('change', () => {
+        const value = $('quest-start-tool').value;
+        if (value) quest().startTool = Number(value);
+        else delete quest().startTool;
+        changed();
+    });
     $('quest-reward').addEventListener('change', () => {
         if ($('quest-reward').value === '') delete quest().reward;
         else quest().reward = {item: Number($('quest-reward').value), amount: Number($('quest-reward-amount').value) || 1};

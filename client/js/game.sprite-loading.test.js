@@ -43,6 +43,9 @@ test('cold startup loads only main-thread artwork from the real sprite catalog',
         if (types.isNpc(types.getKindFromString(name))) expect(sprite.image).toBeDefined();
     }
     expect(game.sprites.rat.isLoaded).toBe(true);
+    const rod = game.sprites.burrwood_willowrod;
+    expect(rod.animationData.atk_down.length).toBe(5);
+    expect(game.sprites['float-burrwood_willowrod'].animationData.idle.length).toBe(2);
 });
 
 test.each([{mobile: true}, {mobile: false}])('scaled rendering retains deferred sprites and main-thread images (%j)', options => {

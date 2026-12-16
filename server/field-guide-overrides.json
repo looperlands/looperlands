@@ -96,5 +96,20 @@
     "name": "Koi",
     "visibility": "secret",
     "hint": "A surprising catch from the bathtub."
+  },
+  "burrwood_fiddlefrond": {
+    "id": "burrwood_bellback",
+    "name": "Fiddlefrond",
+    "hint": "Follow the curled green tails east of the Dry Sock Inn."
+  },
+  "burrwood_prismray": {
+    "id": "burrwood_chimebat",
+    "name": "Prismray",
+    "hint": "Watch for folded fins over the paths in Quartz Choir."
+  },
+  "burrwood_bogbloom": {
+    "id": "burrwood_clatterjaw",
+    "name": "Bogbloom",
+    "hint": "Look for a lily with pink gills southwest of Reed."
   }
 }

@@ -8,6 +8,8 @@ Open **Chests & encounters** in the Mapmaker Toolbox and choose a map. The canva
 2. Select a marker or an entry in **Map objects** to inspect it. Search by name, type, object ID or coordinates.
 3. Drag to move. Drag an area's edge or corner to resize. Arrow keys move the selected object; Shift and arrows resize an area. Shift-drag pans the canvas, and the mouse wheel zooms.
 4. Use the numeric tile coordinates for precise placement, including on a touchscreen. Escape cancels an active drag or placement mode.
+
+Enter an optional **Fixed level** on an encounter to give every mob in the rectangle the same level on spawn and respawn. Health, armour, damage and XP follow that level. Clear the field to restore the usual variation around the mob’s base level. In Tiled this is the `fixedLevel` property on a roaming rectangle.
 5. Keep placing and editing other objects, then click **Save all changes** once. Its counter shows pending additions, edits and removals. Choose **Build this map** and start a fresh game session after the build.
 
 Changes remain drafts until saved. Reloading or switching maps asks before discarding a draft. A stale save is rejected if Tiled or another tab has changed the source. Reload and reapply the edit. Unsupported shapes and rotations remain viewable; edit those in Tiled.

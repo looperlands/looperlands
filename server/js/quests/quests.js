@@ -1,4 +1,5 @@
 const dao = require('../dao.js');
+const {books: irisBooks, isActive: isIrisBookActive, activeBook} = require('./burrwood-bestiary');
 const questState = require('./queststate');
 const Formulas = require('../formulas.js');
 
@@ -65,7 +66,15 @@ exports.newQuest = function (cache, sessionId, questID, options) {
     return msgText;
 }
 
+exports.readyToReport = function (questId, sessionData) {
+    const definition = questsByID[questId], data = sessionData?.gameData;
+    return Boolean(definition?.objectives && (!irisBooks.has(questId) || isIrisBookActive(data, questId)) && avatarHasQuest(questId, data?.quests) &&
+        !avatarHasCompletedQuest(questId, data.quests) && onMap(definition, sessionData) &&
+        availability.isAvailable(definition.availability) && objectives.ready(data, definition));
+};
+
 exports.completeQuest = function (cache, sessionId, questID, options = {}) {
+    if (irisBooks.has(questID) && !isIrisBookActive(cache.get(sessionId)?.gameData, questID)) return false;
     if (avatarHasCompletedQuest(questID, cache.get(sessionId).gameData.quests)) {
         return false;
     }
@@ -96,21 +105,27 @@ function handleHandoutQuests(npcQuests, sessionData, cache, sessionId) {
     return null;
 }
 
+function reportCompletion(quest, broker, cache, sessionId, sessionData) {
+    broker.player.handleCompletedQuests([quest]);
+    cache.set(sessionId, sessionData);
+    // QUEST_COMPLETE carries the story and rewards together. Keep text for older clients.
+    return {text: quest.endText, questCompleted: true};
+}
+
 function handleInProgressQuests(npcQuests, sessionData, broker, cache, sessionId) {
     if (!npcQuests) return null;
 
     for (const questID of npcQuests.map(quest => quest.id)) {
         const quest = {...questsByID[questID]};
         if (avatarHasQuest(questID, sessionData.gameData.quests) && !avatarHasCompletedQuest(questID, sessionData.gameData.quests)) {
+            provideTool(sessionData, quest, dao);
             if (quest.objectives) {
                 const progress = objectives.progress(sessionData.gameData, quest);
                 quest.amount = progress.length; quest.done = progress.filter(o => o.done).length; quest.remaining = quest.amount - quest.done;
             }
             const isCompleted = quest.objectives ? objectives.ready(sessionData.gameData, quest) : eventConsumer.completionCheckers[quest.eventType](quest, sessionData);
             if (isCompleted && (!quest.returnToNpc || quest.returnToNpc === quest.npc) && completeQuest(questID, sessionData, {player: broker?.player})) {
-                broker.player.handleCompletedQuests([quest]);
-                cache.set(sessionId, sessionData);
-                return { text: quest.endText };
+                return reportCompletion(quest, broker, cache, sessionId, sessionData);
             } else {
                 if(quest.inProgressText) {
                     if(Array.isArray(quest.inProgressText)) {
@@ -155,9 +170,7 @@ function handleReturnToNpcQuests(quests, sessionData, npcId, cache, sessionId, b
             }
             const isCompleted = quest.objectives ? objectives.ready(sessionData.gameData, quest) : eventConsumer.completionCheckers[quest.eventType](quest, sessionData);
                 if (isCompleted && completeQuest(questID, sessionData, {player: broker?.player})) {
-                    broker.player.handleCompletedQuests([quest]);
-                    cache.set(sessionId, sessionData);
-                    return { text: quest.endText };
+                    return reportCompletion(quest, broker, cache, sessionId, sessionData);
                 }
             }
         }
@@ -171,6 +184,8 @@ function handoutQuest(questID, sessionData, {now, effects = dao} = {}) {
     if (_.isEmpty(newQuest) || !onMap(newQuest, sessionData) || !availability.isAvailable(newQuest.availability, now)) {
         return "";
     }
+
+    if (irisBooks.has(questID) && activeBook(sessionData.gameData)) return '';
 
     if (newQuest.requiredQuest && !avatarHasCompletedQuest(newQuest.requiredQuest, sessionData.gameData.quests)) {
         return "";
@@ -205,6 +220,14 @@ function avatarHasCompletedQuest(questId, avatarQuests) {
     return questState.completed({quests: avatarQuests}, questId);
 }
 
+function provideTool(sessionData, quest, effects) {
+    const tool = quest.startTool;
+    if (!tool || sessionData.gameData.items?.[tool] > 0) return;
+    effects.updateResourceBalance(sessionData.nftId, tool, 1);
+    sessionData.gameData.items ??= {};
+    sessionData.gameData.items[tool] = 1;
+}
+
 function startQuest(sessionData, questID, effects) {
     effects.setQuestStatus(sessionData.nftId, questID, STATES.IN_PROGRESS);
     let inProgressQuests = sessionData.gameData.quests[STATES.IN_PROGRESS];
@@ -214,6 +237,7 @@ function startQuest(sessionData, questID, effects) {
     } else {
         sessionData.gameData.quests[STATES.IN_PROGRESS].push(questInCacheFormat);
     }
+    provideTool(sessionData, questsByID[questID], effects);
 }
 
 function completeQuest(questID, sessionData, options = {}) {

@@ -165,6 +165,47 @@ test('Journal shortcuts switch between Quests and Field Guide and preserve text 
     expect(guide.close).not.toHaveBeenCalled();
     expect(guide.switchView).not.toHaveBeenCalled();
 });
+test('a quest completed on an older save keeps its ending without offering later additions as tasks', () => {
+    let Journal;
+    const element = () => ({children: [], dataset: {}, style: {setProperty() {}}, classList: {add() {}},
+        append(...nodes) {this.children.push(...nodes);}, setAttribute() {}, addEventListener() {}});
+    vm.runInNewContext(fs.readFileSync(require.resolve('./fieldguide'), 'utf8'), {
+        document: {createElement: element}, define: (_, factory) => {Journal = factory({}, {});}
+    });
+    const panel = element();
+    const quests = [{id: 'old', name: 'Old job', status: 'COMPLETED', desc: 'The sluice is open.', amount: 2, progressCount: 1,
+        objectives: [{label: 'Find the keeper', count: 1, amount: 1, done: true}, {label: 'Retrieve washers', count: 0, amount: 1, done: false}]}];
+    Journal.prototype.renderQuests.call({quests, questFilter: 'COMPLETED', app: {game: {mapId: 'one'}}}, panel);
+    const text = node => [node.textContent, ...node.children.map(text)].join(' ');
+    expect(text(panel)).toContain('The sluice is open.');
+    expect(text(panel)).toContain('Find the keeper');
+    expect(text(panel)).not.toMatch(/Retrieve washers|2 \/ 2|Next step/);
+});
+test('a portrait grid keeps saved sightings and offers individual hints for the missing photos', () => {
+    let Journal;
+    const element = () => ({children: [], dataset: {}, style: {setProperty() {}}, classList: {add() {}},
+        append(...nodes) {this.children.push(...nodes);}, setAttribute(k,v) {this[k]=v;}, addEventListener(k,fn) {this[k]=fn;}});
+    vm.runInNewContext(fs.readFileSync(require.resolve('./fieldguide'), 'utf8'), {
+        document: {createElement: element}, define: (_, factory) => {Journal = factory({}, {});}
+    });
+    const quest = require('../../tools/quests/burrwood.json').quests.find(q => q.id === 'BURR_PHOTOS');
+    const objectives = quest.objectives.map((o, i) => ({...o, amount: 1, done: i < 2}));
+    const quests = [{id: quest.id, name: quest.name, status: 'IN_PROGRESS', objectives}];
+    const panel = element();
+    Journal.prototype.renderQuests.call({quests, questFilter: 'IN_PROGRESS', app: {game: {mapId: 'burrwood'}}}, panel);
+    const flatten = item => [item, ...item.children.flatMap(flatten)];
+    const all = flatten(panel);
+    const cards = all.find(x => x.className === 'journal-portraits').children;
+    expect(cards).toHaveLength(11);
+    expect(cards.filter(c => c.className.includes('taken'))).toHaveLength(2);
+    const hint = all.find(x => x.className === 'journal-portrait-hint');
+    expect(hint.textContent).toBe(objectives[2].label);
+    cards[7].click();
+    expect(hint.textContent).toBe(objectives[7].label);
+    expect(cards[7]['aria-pressed']).toBe('true');
+    for (const card of cards) expect(fs.existsSync(__dirname + '/../' + card.children[0].src)).toBe(true);
+});
+
 test('the quest tab loads existing quest records rather than inventing new progress', async () => {
     let Loaded;
     const records = [{id: 'existing', name: 'A local adventure', status: 'IN_PROGRESS', objectives: [{label: 'Talk to a friend', count: 0, amount: 1}]}];

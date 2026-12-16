@@ -7,16 +7,22 @@ function rememberFishingWeapon(player) {
     }
 }
 
-async function loadFishingRod(player, {getInventory, createRod}) {
-    if (Types.isFishingRod(player.weapon)) {
+async function loadFishingRod(player, {getInventory, createRod}, items = {}) {
+    if (Types.isSpecialItem(player.weapon)) {
         await player.fishingRodReady;
         return {kind: player.weapon, model: player.getNFTWeapon()};
     }
+    // A permanent tool belongs to the avatar. Read its balance from the server
+    // on every cast, including successive casts without moving.
+    const tool = Types.mapmakerEntities.find(entry => entry.gameplay?.fishingLevel &&
+        items[entry.kind] > 0 && Types.isFishingRod(entry.kind));
+    const basic = tool && {kind: tool.kind, level: tool.gameplay.fishingLevel};
+    if (basic && player.weapon === basic.kind) return basic;
     const inventory = await getInventory(player.walletId, player.nftId);
     const rods = (inventory?.tools || []).map(item => Types.getKindFromString(item.nftId.replace(/^0x/, 'NFT_')))
-        .filter(kind => Types.isFishingRod(kind));
+        .filter(kind => Types.isSpecialItem(kind));
     const kind = rods.includes(player.lastFishingRod) ? player.lastFishingRod : rods[0];
-    if (kind === undefined) return null;
+    if (kind === undefined) return basic || null;
     const model = createRod(player.walletId, Types.getKindAsString(kind));
     await model.loadItemData();
     return {kind, model};

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Burrwood test suite · Mapmaker</title>
+  <link rel="stylesheet" href="./launcher.css">
+  <script defer src="./burrwood.js"></script>
+  <style>
+    body {background:#f5f7fa}
+    main, header > div {max-width:1120px; margin:auto; padding:24px}
+    header {background:#1d4137; color:#fff5da; border-bottom:4px solid #d6a655}
+    header a {color:#ffd988}
+    h1 {color:#fff5da; font:36px GraphicPixel,monospace; margin:14px 0 6px}
+    h2 {font-size:18px; margin:24px 0 10px}
+    p {margin:4px 0; max-width:76ch}
+    .cast {float:right; display:flex; padding-top:14px}
+    .cast i {width:80px; height:80px; image-rendering:pixelated; background-size:320px 480px}
+    nav {display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+    nav a {color:#23473f; font-weight:600; padding:7px 10px}
+    input {max-width:100%; flex:1; min-width:155px}
+    #status {color:#38514b; margin:12px 0}
+    #status.error {color:var(--error)}
+    .row {display:grid; grid-template-columns: minmax(190px, 1fr) 2fr auto; gap:20px; align-items:center;
+          padding:12px 15px; border:1px solid var(--line); margin-top:-1px; background:white}
+    .row:first-of-type {border-radius:10px 10px 0 0}
+    .row:last-child {border-radius:0 0 10px 10px}
+    .row:hover, .row:focus-within {background:#f1f8f2}
+    .row span {color:var(--muted)}
+    small {display:block; color:#58726d; font-weight:400; font-variant-numeric:tabular-nums}
+    button.primary {background:#235342; border-color:#235342; border-radius:7px; padding:6px 16px}
+    button.primary:hover {background:#183c30}
+    @media(max-width:740px) {
+      .cast {display:none} main,header > div {padding:16px}
+      .row {grid-template-columns:1fr auto; gap:5px 12px}
+      .row span {grid-row:2; grid-column:1 / -1} nav a {padding:4px}
+    }
+  </style>
+</head>
+<body>
+  <header><div>
+    <div class="cast" aria-hidden="true">
+      <i style="background-image:url(/img/1/burrwood_mallow.png)"></i>
+      <i style="background-image:url(/img/1/burrwood_tansy.png)"></i>
+      <i style="background-image:url(/img/1/burrwood_iris.png)"></i>
+    </div>
+    <a href="./">← Mapmaker Toolbox</a>
+    <h1>Burrwood test suite</h1>
+    <p>Each launch replaces the previous test session with a fresh level 45 character. Your regular saves stay separate. The local world clock is shared.</p>
+    <p>Hints start on. Press <strong>H</strong> to toggle them or choose another quest in the top right.</p>
+  </div></header>
+  <main>
+    <nav aria-label="Test categories"><input id="find" type="search" placeholder="Find a stage or character" aria-label="Find a stage or character"></nav>
+    <p id="status" role="status">Loading stages…</p>
+    <div id="stages"></div>
+  </main>
+</body>
+</html>

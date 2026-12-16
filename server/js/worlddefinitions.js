@@ -34,6 +34,9 @@ class WorldDefinitions {
         return {...sources[0], npcs: sources.flatMap(source => source.npcs || []),
             conversations: sources.flatMap(source => source.conversations || [])};
     }
+    missingRodHint(map) {
+        return this.maps.get(map)?.find(entry => entry.missingRodHint)?.missingRodHint;
+    }
     installHttp(app, services) {
         for (const definitions of this.maps.values()) {
             for (const definition of definitions) definition.installHttp?.(app, services);

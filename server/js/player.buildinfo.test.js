@@ -9,6 +9,8 @@ function setup(manifest, environment = {}) {
         module, process: {env: environment}, Character: {extend: methods => methods},
         require: name => {
             if (name === '../../shared/js/gametypes') return Types;
+            if (name === './quests/photographs') return {supported: id => id === 'world_camera'};
+            if (name === './localphotowall') return {enabled: id => id === 'world_wall', tile: {x: 4, y: 8}};
             if (name === './hotreload') return {current: () => manifest && {manifest}};
             if (name === './looperlandsplatformclient.js') return {LooperLandsPlatformClient: function () {}};
             return {};
@@ -20,6 +22,19 @@ function setup(manifest, environment = {}) {
 }
 
 const welcome = [Types.Messages.WELCOME, 42, 'Player', 16, 210, 41, '', 1000];
+
+test('only maps with camera objectives opt clients into the shutter message', () => {
+    const player = setup();
+    player.server = {id: 'world_camera', map: {waterSurfaces: []}};
+    player.send(welcome);
+    expect(player.connection.send).toHaveBeenLastCalledWith([...welcome, {photoQuests: true, skippingStone: true}]);
+    player.server = {id: 'world_plain'};
+    player.send(welcome);
+    expect(player.connection.send).toHaveBeenLastCalledWith(welcome);
+    player.server = {id: 'world_wall'};
+    player.send(welcome);
+    expect(player.connection.send).toHaveBeenLastCalledWith([...welcome, {photoWall: {x: 4, y: 8}}]);
+});
 
 test('welcome appends current HMR release metadata without changing legacy fields or input', () => {
     const manifest = {builtAt: '2026-10-20T23:30:00Z', revision: 'a'.repeat(40)};

@@ -265,6 +265,9 @@
       ]
     }
   },
+  "burrwood": {
+    "height": "burrwood.png"
+  },
   "wk": {
     "height": "wk.png",
     "paint": "wk-baked-shadows.png",

@@ -1,0 +1,510 @@
+# Burrwood
+
+Burrwood is a walkable forest and a postal mystery. Somebody reopened a pipe last used to send letters uphill. Now fish are arriving in the post and the council blames the beaver.
+
+## Playtest
+
+For a separate playtest checkout, run `git clone --branch codex/burrwood --single-branch https://github.com/looperlands/looperlands.git burrwood-test`. Start Docker Desktop and open **start-local.bat** on Windows or **start-local.command** on macOS inside that folder. The first build can take several minutes. For setup without Docker, follow the [native launcher guide](../RUN-NATIVE-README.md).
+
+Open [the interactive walkthrough](Burrwood-Walkthrough.html) from the checkout in a browser to track your checks. It contains spoilers. Keep **Local progress** selected in the Toolbox so quests unlock the doors as you play.
+
+In the [Toolbox](http://127.0.0.1:8010/local/) choose a fresh avatar, Main, tile **38, 214**. Walk north into the leafy arch with the winged envelope at **38, 213**. It stands on the grass just west of the town spawn. The return arch is due south at **86, 134** in Burrwood. Alternatively launch at **86, 121** in Burrwood. Use **E** at a prompt. **Space** or **Next** advances a cutscene. **Back** revisits a shot, **Auto** reads at a timed pace and **Esc** skips the whole scene. The local provider remembers the avatar's progress between sessions.
+
+Press **H** or choose **Menu → Show hints**. Pick a quest above the clue. A dot marks an active quest. Follow the postmarks to the next step or entrance, then cross to see the next leg. The setting stays on until you turn it off. Interview Zip before Pike to check that the trail leads to the remaining witness.
+
+For a prepared local run, open **Playtest → Burrwood test suite** in the Toolbox. Choose a stage to launch with hints on, an unused local character, the appropriate quest history, items and a separate test wallet. Each launch starts fresh and replaces the previous suite session. The local clock is shared. Only clubhouse and private dungeon scenarios use the authoring door override.
+
+Press **X** for the Journal. An active quest shows the next task or where to report. Reopen a completed entry for the directions to the next chapter. If you meet a witness early, ask about the local trouble for directions to the quest giver.
+
+Coordinates are **column, row**. East increases the column, south increases the row. Villagers patrol near the listed positions. Click a villager to speak. Look for Mallow, the squirrel with the mailbag, in front of the teal doors. Read the petition at **82, 117** and try the fallen apples beside the wagons. The canopy and caves are reached through doors inside the same map.
+
+The striped balloon just east of the bakery at **106, 115** takes you to the Flying Yard. This route is open from the start. Look for Pip under the glider. Follow the east road to the lotus house on Sundew Mere and keep going to Seven Falls. Walk back west past the lotus house to Pip. Use the western basket at **24, 546** for Stump Square.
+
+For a local WebGL2-only test, keep the launcher’s sessionId and replace all other query parameters with `&renderer=webgl2`. Enable **Fullscreen** in Settings. The read-only indicator reports the active compositor and completed world frames per second. It blocks play if WebGL2 fails and resumes when the device recovers. Normal launches retain the renderer switch and the weather controls.
+
+### The Long Table and Under the Table
+
+Walk west from Oak Hall to the oak door beneath the teal roof. Step north from **74, 116** into the clubhouse. Owning a Woodland Folk avatar in the linked wallet is enough, whatever avatar you play. Walk south from the central rug to return to the square.
+
+Tansy brings pie at 19:30, Purl brings a letter at 20:00 and Fenn follows at 20:30. They head home at 22:00. Allow time for the walk from the market. Visit the long table, greet a neighbour in world chat or ask about supper or the moths. The card table, knitting, star charts and tea blending are scenery for future games.
+
+Go east through the glasshouse and south to the stair lanterns. Follow the moths to the lantern court. Defeat the Velvet Matriarch and her guards for the first shared chest. Take the amber-lit stairs to Lost Post or use the western steps to return to the clubhouse. Each lower floor has one shared chest. Blue lights mark the way back up.
+
+| Floor | Enemy levels | Chest | Stairs down |
+| --- | --- | --- | --- |
+| Under the Table | 6–14 | Lantern court | 158, 770 |
+| Lost Post | 12–17 | Sealed dispatch | 70, 831 |
+| Dewmill | 17–22 | Spillway | 100, 838 |
+| Amethyst Choir | 22–27 | Choir stalls | 65, 898 |
+| The Letterwood | 28–34 | Undelivered letters | — |
+
+Letters that never reached their owners have taken root in the Letterwood. Look for red wax seals on the planks and mail tucked into the amber-lit oaks. **The Unsent**, a level 34 owl folded from lost letters, guards the last chest with two patrols. Step out of the marked square before Inkfall lands.
+
+The platform collection key is `Burrwood · Woodland Folk`. Both the ERC-721 token and its holder must be on Base (8453). The contract is `0xae29961b083b77dd63f467ef2197f75a3da93f69`. The server needs read access to the game wallet inventory. The server checks positive balances in the authenticated wallet’s Looper inventory at the clubhouse entrance, on each descent and when resuming inside. Rental and reservation records do not count. The exits stay open if the service is unavailable. For offline Mapmaker sessions, set `BURRWOOD_LOCAL_HOLDERS` to comma-separated test wallet addresses. Live mode uses the platform. Mapmaker’s explicit local **Allow all doors** mode skips checks for authoring.
+
+The clubhouse and dungeon use the [editable Pixel Studio sources](../art/burrwood/long-table), the Burrwood tilesheet and its height profiles. The four frames of Canopy supply dusk, pines, oak and lilac in [the parallax assets](../client/img/parallax). The atmosphere settings and hearth effects live in [the world definition](../tools/worlds/burrwood.json).
+
+### Returning to Burrwood
+
+Walking into a checkpoint or arriving through a door saves a safe area for your avatar. All 46 local routes land in one of 56 checkpoints. You can reappear a few tiles away from where you stopped. The original 15 checkpoint IDs still work.
+
+In the Toolbox, choose **Last saved checkpoint** with the same map and avatar. Clear any custom coordinates with **Use checkpoint instead**. A numbered checkpoint or custom coordinates let you test a specific location. With no saved checkpoint on this map you start at the entrance.
+
+A green check identifies a reply you’ve already chosen. This history stays in the current browser for each wallet and avatar. You can still pick that reply again.
+
+### Iris’s photo books
+
+Press **M** to see your region, its area names and nearby quest givers. Look for **Iris** on the north bank of Stump Pond (**99, 82**). From Stump Square, walk east past the hot-air balloon, follow the road north along the pond and turn left above the orange tree. Press **E** beside the mouse in the yellow beret. Choose any of her three books. Only one can be active at a time.
+
+- **Hold Still, Burrwood!** has 11 wildlife portraits. Try the ducks on the pond first.
+- **A Traveller’s Guide to Burrwood** has 18 dangerous species on public routes. Photograph them alive. You can finish without entering the Woodland Folk dungeon.
+- **Faces of Burrwood** has 44 neighbours. Include your own avatar in each picture. Stand next to Iris for the first one.
+
+Ask Iris to set a book aside, confirm, then try another book. Pause that one before resuming the first. Rejoin with the same avatar and check that the credited entries survive. Each completed book earns a different empty frame and Lantern Honey.
+
+Press **P** or use the camera in the top left. The shutter and **Retake photo** both count. A gold check marks each new portrait. Press **X** and select a portrait for directions. The wildlife book shows missing portraits in grey and completed ones in colour. The other books mark each subject as **To find** or **Taken**.
+
+Choose **Album** in the camera or **Menu → Photo album** to see your shots, newest first. The album saves each shutter frame in this browser for the current avatar, including retakes. Use **Download PNG** for a copy you can keep if you clear site data. Your journal tracks sightings separately.
+
+For **Hold Still, Burrwood!**, fill eleven spaces in any order. Photograph the six named friends below, one Alder duck family, one copper teal, a copper butterfly, a rosebib robin and a chestnut hedgehog. A second sighting of the same subject leaves the count alone. One picture can catch more than one subject. Take the finished book to Iris for two jars of Lantern Honey.
+
+Look for robins pecking in the grass northeast of the striped balloon and hedgehogs snuffling by the bridge south of Oak Hall. They move away if you get too close. The ducks give swimmers room too. Stand back for the easiest shot.
+
+### Small discoveries
+
+Walk up to an object and press **E** or tap its prompt. You can revisit [58 pieces of local history](Burrwood-Walkthrough.html#inspections) at any time. Each of the twelve desks with a chart and quill holds a different note. Try Pip’s flight plan at **35, 554** or the delivery book in Oak Hall. Two wells far apart have a story in common. None of these readings spends items or advances a quest.
+
+The eight wooden boards with a red pin open the area map at your position. Look beside the south bank of Stump Square, at Briarberry and Heron Steps, down in Moleworks and Spore Warrens, near Seven Falls, in the Upside Down and in the Quartz Choir.
+
+### Between the trees
+
+Six friendly animals walk short routes in the woods. They start moving when a player comes within six tiles of the route, so you can watch without blocking the path. Approach and press **E** to spend a moment with one or leave quietly. These visits are independent of the postal mystery. The [forest guide](Burrwood-Walkthrough.html#wildlife) shows each route.
+
+| Animal | Look between the trees | Route |
+| --- | --- | --- |
+| [Petal](../art/burrwood/petal.pxa), rabbit | East of Oak Hall, just above the balloon | 102, 107 to 105, 107 |
+| [Thistle](../art/burrwood/thistle.pxa), rabbit | West of the ferry pond | 34, 142 to 34, 145 |
+| [Conker](../art/burrwood/conker.pxa), squirrel | West of the upper brook in Briarberry Covert | 75, 37 to 75, 40 |
+| [Tumble](../art/burrwood/tumble.pxa), squirrel | Southwest of the dam below the large green oak | 9, 156 to 12, 156 |
+| [Dapple](../art/burrwood/dapple.pxa), fawn | East of the Heron Steps bridge | 140, 35 to 140, 38 |
+| [Bramble](../art/burrwood/bramble.pxa), fawn | Under the autumn trees north of the Dry Sock Inn | 138, 101 to 140, 101 |
+
+### Swimming ponds
+
+Follow a [swimming route](Burrwood-Walkthrough.html#ponds) or walk south from one of these banks. Try **49, 132** south of the mill bridge, **122, 136** southwest of the inn, **100, 85** north of Stump Square or **29, 508** in the Flying Yard. Walk back to dry ground for the **Fish** prompt. The rod is optional for swimming.
+
+Seven [alder duck families](../art/burrwood/alder-ducks.pxa) and seven [copper teal](../art/burrwood/copper-teal.pxa) swim in 14 ponds. Their animations play as harmless map effects. Export each 100-frame Pixel Studio project as a 10 × 10 grid of 144 × 96 frames at 1×. Keep the centre of each effect at the bottom of its circuit and the visible frames over water.
+
+### Fishing
+
+Speak to **Bobbin**, the otter in a straw hat on the pier just south of Oak Hall. He gives your avatar a permanent **Willow Rod** when you start **A Bite for Bobbin**. It lives in **Tools**. Click open water **one or two tiles north, south, east or west** of your feet to cast automatically. Diagonal casts do not work. The Willow Rod fishes level 1 water. A leveled rod takes priority if you own one.
+
+| Banks | Rod level | Possible catches | Test cast from → to |
+| --- | --- | --- | --- |
+| Briarberry Covert, The Heron Steps, Stump Square, Kingfisher Reach and The Flying Yard | 1 | Alder dace, Foxfin trout | Stump Square **77, 125** → **77, 124** or **77, 123** |
+| Toothmark Dam, Trout Run and Sundew Mere | 2 | Reed loach, Plumgill | Toothmark Dam **25, 107** → **24, 107** |
+| The Siphon and Seven Falls | 3 | Root skulker, Rainbow char | Seven Falls **148, 545** → **148, 546** |
+
+For an eastward cast in Briarberry Covert, stand at **53, 35** and try **54, 35** and **55, 35**. The seven piers still have their own catches. Click one tile south of the listed position to test each one.
+
+| Fishing spot | Stand here | Rod level | Possible catches |
+| --- | --- | --- | --- |
+| Post bridge | 81, 122 | 1 | Alder dace, Foxfin trout, Plumgill |
+| Reed beds | 28, 123 | 2 | Reed loach, Foxfin trout, Plumgill |
+| Kingfisher bend | 134, 121 | 1 | Alder dace, Reed loach, Foxfin trout |
+| Deep spring | 48, 388 | 3 | Root skulker, Plumgill, Rainbow char |
+| Trout Run pier | 144, 389 | 2 | Reed loach, Foxfin trout, Rainbow char |
+| Sundew slip | 84, 549 | 1 | Plumgill, Reed loach, Foxfin trout |
+| Spray pier | 135, 549 | 3 | Foxfin trout, Root skulker, Rainbow char |
+
+At Post bridge, enable **Settings → Interface → Fish Catch Cards**. Cast at **81, 123**. When the fish reaches the green zone, click the bar or the bobber. Immediately cast on the same tile again. The first catch card should still show the fish, quantity, rarity and XP. Reel in the second catch and check that each success counts once. Miss the green zone on the next bite and verify that nothing is awarded. With cards disabled, expect a short catch message instead.
+
+When editing in Tiled, keep **Shore fishing (keep first)** below **Collision**. Paint transparent GIDs **9022** (brook), **9023** (reeds) or **9024** (spring) on open water in casting range. Leave the eight water tiles at each pier to its Mapmaker fishing area so edits to a whole lake can exclude the pier.
+
+### Creature camps and drops
+
+Each coordinate marks a tile inside the patrol. Follow the gold outlines in the [camp guide](Burrwood-Walkthrough.html#critters) to search the whole area. Equip a weapon, then pick up the drop after the fight. Keep one cordial for **The Night Shift**.
+
+| Enemy | Forest or tunnels | Flying Yard to Seven Falls | Drop and effect |
+| --- | --- | --- | --- |
+| Crust Thief | 43, 20 · 15, 53 · 144, 12 | 44, 515 · 55, 559 | Bramble tart restores up to 40 HP. Cooldown 15 seconds. |
+| Sump Beetle | 59, 337 · 95, 334 | 123, 514 · 151, 554 | Fizzcap cordial increases attack speed by 25% for 30 seconds. Cooldown 60 seconds. |
+
+Two more pairs of Crust Thieves roam the west orchard at **57, 115** and the Heron path at **125, 70**. Look for Sump Beetles at Siphon bend **38, 378** and on the Trout Run bank **124, 390**.
+
+Test the tart while injured. Try a second use of each item during its cooldown. The extra item should remain in your inventory. Check that the speed bonus wears off and that unspent items survive a relaunch.
+
+### Training and party routes
+
+Burrwood has 153 patrols covering 10,069 walkable tiles and 381 spawn slots. Each patrol keeps its level when it respawns. For solo training, start on the south bank at Toothmark Dam, then take the trail north of the mill for larger groups. The long west gallery in Moleworks loops back through the lower tunnel.
+
+**Optional hunts** start at the copper lift southeast of the Dry Sock Inn. Ask Tansy about training, cross the bridge south of the inn, then follow the road southeast past the chest. Step up to the lift at **158, 144** and choose **Travel**. It brings you to **10, 650**. Walk east, south and finally west. Read the letters along the way for the next turn. You can skip the guarded rooms, turn back at any time and ride the lift at **10, 649** to **158, 145**. No quest requires this trip.
+
+| Route | Patrols | Spawn slots | Levels and landmarks |
+| --- | ---: | ---: | --- |
+| Forest roads | 57 | 141 | 1–3 near town, up to 9 at the northern ridge |
+| Rookery to Crown Post | 7 | 17 | 3–4 along the canopy |
+| Moleworks and Spore Warrens | 34 | 93 | 2–3 on the main route, up to 11 in the side tunnels |
+| Siphon and Trout Run | 6 | 13 | 2–5 around the sluices |
+| Flying Yard to Seven Falls | 10 | 27 | 1–4 along the water |
+| Copperroot | 9 | 21 | 12–20, east from the lift |
+| Glowcap Basin | 10 | 26 | 21–30, east to the green caps and then south |
+| Quartz Choir | 10 | 22 | 31–40, west below the Basin |
+| The Last Kiln | 10 | 21 | 41–50, west to the furnace |
+
+In [Party clearings](Burrwood-Walkthrough.html#party), select a chest to see all its patrols. Clear every pack in the same row before the first enemy respawns. A single shared chest appears between the packs. Wait for the whole group to respawn before trying again. For a party run, split between the ends and finish in the middle. These fights are optional.
+
+| Clearing | Packs to clear | Chest location | Reward |
+| --- | --- | --- | --- |
+| Briar picnic, across the bridge south of Pike | 2 Skippers, 2 Crust Thieves | 18, 141 | Lantern Honey |
+| Orchard watch, north of Burr | 3 Post Moths, 2 Gale Moths | 61, 20 | Amberbark Resin |
+| Hollow grove, beyond the inn to the east | 1 Hollow Guard, 2 Fiddlefronds, 3 Thornbucks | 156, 107 | Lantern Honey |
+| Lantern vault, north branch east of Loam | 2 Rust Mites, 3 Sluice Snappers | 51, 271 | Pepperseed Mix |
+| Spore hollow, far east tunnel beyond Reed | 3 Thornbucks, 2 Fiddlefronds, 1 Hollow Guard | 163, 295 | Lantern Honey |
+| Copper crown, south loop in Copperroot | 2 Thornbucks, 2 Fiddlefronds, 1 Hollow Guard | 61, 664 | Lantern Honey |
+| Glowcap nest, northeast of the Basin | 2 Thornbucks, 3 Puffcaps, 1 Quartzback | 150, 635 | Pepperseed Mix |
+| The prism pool, southwest of Quartz Choir | 2 Quartzbacks, 2 Prismrays, 1 Hollow Guard | 108, 721 | Amberbark Resin |
+| The Last Kiln, western furnace | 2 Cindertails, 2 Kilnclaws, the Kiln King | 18, 704 | Kilnheart Tea |
+
+Watch the curled green tails. A Fiddlefrond springs forward as its fern straightens, scattering pollen at its nose. A Prismray folds its fins above its eyes before diving. In the Spore Warrens, Bogbloom flares its pink gills and opens its lily as it leaps.
+
+Look under the luminous mushroom caps for [Puffcaps](../art/burrwood/puffcap.pxa) at levels 22, 27 and 29. [Prismrays](../art/burrwood/prismray.pxa) patrol Quartz Choir at 32, 34, 37 and 39. In the Last Kiln, look for the curling flame of a [Cindertail](../art/burrwood/cindertail.pxa) at 41, 43 and 48 or the porcelain shell of a [Kilnclaw](../art/burrwood/kilnclaw.pxa) at 44, 47 and 49.
+
+The level 50 Kiln King returns after one minute. Kilnheart Tea adds 50% XP for 90 seconds and shares the XP potion cooldown. Wait three minutes before drinking another cup.
+
+All 22 exploration chests draw one supply from a local selection. Lantern Honey adds 25% XP for 60 seconds. Amberbark Resin reduces incoming melee damage by 20% for 45 seconds. Pepperseed Mix adds 15% to melee and ranged damage for 45 seconds. Each cooldown lasts twice the effect duration. Bramble tarts and Fizzcap cordial also appear. The walkthrough lists each chest’s possible contents.
+
+### Clubhouse visitors
+
+These are game times. Residents set off when their activity changes and walk between stops while Burrwood is occupied. From a cold start, allow time to get from home to the door. You can meet them along the road or talk to them once they arrive. Evening guests Tansy, Purl and Fenn join the rotation at supper.
+
+| Resident | Clubhouse visit | Other stops |
+| --- | --- | --- |
+| Peat | 00:45–06:30 · mushroom tea | Orchard, Briarberry Covert, market |
+| Clove | 02:15–08:00 · spiced tea | Rye Bakery, Dry Sock Inn, Kingfisher Bend |
+| Sloe | 04:45–10:00 · first tea | Ferry pond, Toothmark Dam, mill bridge |
+| Hazel | 06:45–12:15 · breakfast | West fork, Briarberry Covert, river bridge |
+| Nib | 08:45–14:45 · writing desk | Mail cart, Pike’s Workshop, west orchard |
+| Dewdrop | 10:45–17:00 · weather forecast | Stump Pond, balloon landing, pond road |
+| Vellum | 13:45–20:15 · library | Pike’s Workshop, west market, Rye Bakery |
+| Mothkin | 16:00–20:30 · knitting | Dry Sock Inn, balloon landing, Kingfisher Bend |
+| Fernwick | 21:45–02:30 · fireside | Pike’s Workshop, mill bridge, bakery lamps |
+| Wisp | 22:00–03:30 · star charts | Balloon landing, Stump Pond, Heron Steps |
+
+### A day on the road
+
+Twenty-three residents have independent schedules. Ask them for directions or a story. They remember completed jobs without requiring a visit for any quest. Give them time to walk from their previous stop. Set the game clock inside a meeting window and wait nearby to hear both sides.
+
+| Game time | Meeting place | Residents |
+| --- | --- | --- |
+| 06:00–11:00 | Toothmark Dam at 34, 121 | Fenn and Purl |
+| 11:00–15:00 | Balloon landing at 108, 120 | Purl and Tansy |
+| 11:00–15:00 | Little river bridge at 81, 69 | Moss and Rill |
+| 11:00–16:00 | Kite Crossing at 90, 223 | Flit and Spool |
+| 14:00–19:00 | Glowcap junction at 95, 320 | Wick and Morel |
+| 14:00–19:00 | Lotus house at 84, 547 | Kip and Oona |
+| 15:00–19:00 | Dry Sock Inn at 132, 119 | Tansy and Fenn |
+| 19:00–19:30 | West market at 71, 120 | Fenn, Purl and Tansy |
+| 19:30–22:00 | The Long Table | Tansy, joined by Purl at 20:00 and Fenn at 20:30 |
+
+Del checks locks from west to east in the Siphon. Bram dives for lost property in Trout Run and heads for the far bend after 15:00. They stay on their respective sides of the ladder.
+
+### Fourteen quests
+
+The five chapters of the river mystery end back in Stump Square. Speak to Rudder a second time before leaving the Siphon. Loam’s extra shifts are optional. Burr, Brisk and Pip offer independent stories. Brisk’s second witness is accessible after Mallow opens the canopy route.
+
+<details>
+<summary>River mystery · five chapters and both endings</summary>
+
+1. **Return to Sender** — Accept Mallow’s petition at **83, 118**. Check that Oak Hall is locked. Try each witness’s fishing advice first to verify that it leaves the objectives open. Choose “Show me the wheel” with Pike at **34, 116** and “Where was the fish?” with Zip at **134, 116**. Return both statements to Mallow for a warrant, then enter Oak Hall at **86, 115**.
+2. **Air Mail, By Accident** — Find Sedge on the rug at **28, 439**. Take the upper-right ladder at **34, 434** to the Rookery. Walk north to Tock at **27, 187**. Show Mallow’s warrant or ask about Cob if you completed the first chapter before the warrant was added. Walk east through Kite Crossing. Find Cob by the yellow roof at **144, 186** and ask for the order. Walk back to the Rookery stairs at **25, 229** or use the mail chute at **144, 235**. Report to Sedge, descend the west stair at **22, 434**, then use the Root Cellar well at **85, 443**.
+3. **Two Washers Short** — Accept Loam’s job at **25, 282**. Ask Pea at the brass wheel **70, 318** about the washers. Defeat two Rust Mites near **54, 312** or **79, 316**. Pick up both brass washers. Show Reed the washers at **148, 282**, then give them to Loam. Watch the pressure gauge by the desk settle into green. Return later to check that it stays there. The well at **147, 345** leads to the Siphon.
+4. **A River With a Return Address** — Meet Rudder at **22, 392** in the Siphon. Ask Minnow at **50, 377** about the cork. Choose a slow current or let Minnow captain a mail-sack boat. Report to Rudder for one Riverkeeper pin. Talk to him again for the final chapter.
+5. **The Twelfth Postcard** — Take the east ladder at **83, 391**. Watch Minnow’s rescue in Trout Run. Press **E** on the postcard at **138, 380**, then take the ladder at **137, 378**. Check that the reverse bypass at **87, 444** is still shut. Go up the cellar stairs at **85, 435** and deliver the card to Sedge at **28, 439** for two Fizzcap cordials. Leave through the south doors at **28, 450**.
+
+**The celebration** plays once when you reach Stump Square near **86, 116**. The slow current leads to **The river sings again**. The mail boat leads to **A captain’s welcome**. Stay through the eighth caption. Speak to Mallow afterwards to read the family’s letter or ask about Pike. Neither option repeats a reward. The reverse flood bypass is now open.
+
+Returning after a restart? If you have the pin alone, ask Rudder for the postcard. If you have already handed the postcard to Sedge, walk to the teal doors in the square. A save that recorded both plans follows the boat. A save with no boat choice follows the swim. Use another avatar for the other ending.
+
+</details>
+
+<details>
+<summary>Side stories and shortcut checks</summary>
+
+1. **The Night Shift** — After delivering the washers, speak to Loam again at **25, 282**. Defeat two Sump Beetles near **59, 337** or **95, 334**. Then show Pea at **70, 318** one Fizzcap cordial. Keep it until you report to Loam. Exactly one bottle should leave your inventory when he signs it out. Test both ends of the survey lift.
+2. **Pie With a Side of Spines** — Speak to Burr at **39, 44**. Defeat three Crust Thieves near **43, 20** or **15, 53** after accepting the job. Enter Rye Bakery at **98, 115**. Ask Rye at **142, 439** about the spines in Burr’s pie. The whistling pie leaves the interview unfinished. Leave via **142, 447** and report to Burr for two Bramble tarts. Ride the pie lift to the bakery and back.
+3. **A Pair of Left Feet** — Accept Brisk’s request at **123, 44**. Enter the inn at **133, 113**. Ask Sorrel at **142, 479** “Have you seen a left boot?” Leave via **142, 488**. Once Oak Hall is open, take its east ladder at **34, 434**. Enter the Feather Archive at **146, 182**. Ask Quill at **85, 479** “Any boots in the post?” Exit at **85, 490**, take the chute at **144, 235** and leave Oak Hall at **28, 450**. Tell Brisk about both boots, then try the return chute in Oak Hall.
+4. **Six Seats for Seven** — Take the balloon at **106, 115** and accept Pip’s request at **36, 546**. Ask Dimple about the six harnesses at **84, 544**. Press **E** on the white dandelion at **130, 544** to release the seeds. If you tried it before accepting, choose “Shake out another” and release the seeds again. Offer to fit the spare sling for Thimble at **133, 544**. Walk west through Sundew Mere, report to Pip and climb the glider stairs at **38, 544**. Count the pups, read the bedtime list at **86, 599** and take the balloon at **99, 600** back to the yard.
+5. **The Flood That Grew Feet** — Finish The Night Shift, then talk to Loam again at **25, 282**. Look for Bogbloom’s pink gills and water lily in the side chamber southwest of Reed, near **133, 305**. Defeat the boss, pick up the tide gear and deliver it to Loam for three Bramble tarts.
+6. **A Bite for Bobbin** — Meet Bobbin at **79, 121**. Stand at **81, 122** and click **81, 123**. Catch one Alder dace after accepting the job and show it to Bobbin for two Bramble tarts. Relaunch with the same avatar. The rod and fish stay in the bag and you can cast again.
+7. **Hold Still, Burrwood!** — Start the [photo walk](Burrwood-Walkthrough.html#PHOTOS) with Iris at **99, 82**. Take a picture, retake it and check the same entry in the Journal. Rejoin with the same avatar. Finish the eleven portraits and return for two jars of Lantern Honey. See [Iris’s photo books](#iriss-photo-books) for the other two books.
+
+</details>
+
+<details>
+<summary>All 13 locked directions · trigger tiles and expected landings</summary>
+
+Try each reachable entrance before handing in the quest. It should explain the lock. After turn-in, step onto the trigger and compare the landing coordinate. Where prompted, choose **Stay here** first. Step off and back on, then confirm **Travel**. Each arrow runs from trigger to landing. Return triggers usually sit one tile away from the landing.
+
+| Completed quest | Route | Trigger → landing |
+| --- | --- | --- |
+| Return to Sender | Stump Square to Oak Hall | 86, 115 → 28, 448 |
+| Air Mail, By Accident | Oak Hall to the Root Cellar | 22, 434 → 85, 436 |
+| Air Mail, By Accident | Cellar well to Moleworks | 85, 443 → 21, 281 |
+| Two Washers Short | Southeast well to the Siphon | 147, 345 → 17, 392 |
+| A River With a Return Address | East ladder to Trout Run | 83, 391 → 117, 391 |
+| A River With a Return Address | Trout Run to the Root Cellar | 137, 378 → 87, 445 |
+| The Night Shift | Survey lift east | 65, 321 → 140, 348 |
+| The Night Shift | Survey lift west | 140, 347 → 65, 322 |
+| The Twelfth Postcard | Cellar bypass to Trout Run | 87, 444 → 137, 379 |
+| Pie With a Side of Spines | Pie lift to Rye Bakery | 32, 43 → 142, 437 |
+| Pie With a Side of Spines | Pie lift to Briarberry Covert | 142, 436 → 32, 44 |
+| A Pair of Left Feet | Oak Hall to Crown Post | 34, 446 → 144, 236 |
+| Six Seats for Seven | Glider to The Upside Down | 38, 544 → 86, 602 |
+
+Walk up to the Crown Post chute from the south. Watch a sealed letter leave the slot. A second player near the sorter in Oak Hall can watch it arrive. Wait by the chute and check that standing still does not dispatch another letter.
+
+The downhill mail chute at **144, 235** always returns to Oak Hall at **34, 447**. Only the uphill ride requires Brisk’s quest.
+
+</details>
+
+### Local weather and performance
+
+Use a local playtest with `previewClock=1` in the session URL. At **27, 116** beside the mill, set **Time of day** to noon and use **Weather** to compare the same view.
+
+- **Clear** should show the open wooden wheel and spray around a stationary axle. **Sunrays** should add shifting shafts in daylight. At midnight they should disappear.
+- **Cloudy** cools the scene and softens shadows. **Rain** should show streaks and larger drops even at night. **Snow** should drift at different speeds. Reduced motion suppresses moving precipitation.
+- Enter Pike’s workshop at **33, 113**. The room should stay dry and free of sunbeams. **Default weather** should show **Sheltered** inside.
+- Back outside, select **Default weather** and hold noon for 4 minutes 40 seconds. The forecast should cycle through clear, sunrays, clouds, rain, clouds and snow, starting at any phase. **Resume clock** releases the time slider. Select default weather separately to clear a preset.
+- Watch the green FPS counter while walking the bridge from **86, 121** toward the return arch. Stop short of **86, 134**. Where available, switch between **WebGL2** and **Canvas** and repeat at the same time and weather.
+
+## Editing the world
+
+The [Tiled source](../tools/maps/tmx/burrwood.tmx) has 172 × 912 cells of 16 × 16 pixels. The forest occupies rows 0–159, the canopy 160–259, the tunnels 260–359, the waters 360–419, and the six rooms 420–499. The Flying Yard, Sundew Mere and Seven Falls share rows 500–575. The Upside Down roost occupies rows 576–619. The four optional hunting caverns share rows 620–731. The Long Table and Under the Table share rows 732–791. Lost Post and Dewmill share rows 792–851. Amethyst Choir and The Letterwood share rows 852–911. The transparent collision tile is GID 120. Keep trigger, landing and waypoint cells open.
+
+For terrain edits, copy the border on **both** sides of a seam. The **Loam** layer blends adjacent vegetation and stone. **Worn edges** has the footpath margins, **Tideline** has the banks and glints, and **Fringe** adds board edges, contact shadows and cave rims. Include a one-cell margin around turns so the diagonal joins come along. Keep the water GIDs beneath the overlays for the water renderer. Do not cover the animated cells at Seven Falls with a second ripple.
+
+For trees, use a full **5 × 6** selection on **Back grove** or a free **Trees** layer in front of it. Keep the whole stamp inside one scene. Start with the northernmost trees and use a later layer for overlapping trees closer to the player. Keep ferns and loose decorations clear of trunks, piers and building entrances. The Tiled `v` property draws the canopy, sign boards and top of the arch over players. Use `c` on the separate collision layer at the base. Keep the centre of the arch open from **86, 132** through **86, 134**.
+
+The [Pixel Studio source](../art/burrwood/stump-square.pxa) contains the twelve tree variants, postern, signs, fern, carts and bread basket. Export at 1× and place each part in its matching atlas rectangle. Keep contact shadows translucent so they stay out of the height bake.
+
+The [native atlas](../client/img/1/tilesheet_burrwood.png) is 64 tiles across. The table gives **one-based GIDs** for the top left of each stamp. Select a rectangle across rows in Tiled. Each vertical step adds 64. Use nearest-neighbour scaling for the 2× and 3× sheets.
+
+| Stamp | First GID | Size in tiles |
+| --- | --- | --- |
+| Ground materials | 1–119 | 7 variants per material, wrapping at column 64 |
+| Oaks and maples | 121, then 449–499 in steps of 5 | 5 × 6 |
+| First turf house | 504 | 7 × 5 |
+| Oak Hall | 854 | 13 × 9 |
+| Return arch | 867 | 5 × 5 |
+| Red, green, purple and gold caps | 872, 876, 880, 884 | 4 × 4 |
+| Cider, drying rack and shelf | 888, 891, 894 | 3 × 3 |
+| Desk, direction sign, ladder and lift | 1409, 1412, 1415, 1418 | 3 × 3 |
+| Brass and green valves | 1424, 2030 | 3 × 3 |
+| Flowering shrubs | 1427, 1429, 1431, 1433, 1435, 1437 | 2 × 2 each |
+| Ripples, flame, pennant and glowing caps | 1679, 1683, 1687, 1691 | 4 frames each |
+| Water lilies | 1899–1902 | 1 × 1 each |
+| Roadside ferns | 1903, 1905, 1907, 1909, 1911, 1913 | 2 × 2 each |
+| Apple, parcel and bread wagons | 1989, 2020, 2033 | 4 × 3 |
+| Bunting, workshop and mill | 1993, 2000, 2009 | 7 × 2, 9 × 7, 7 × 8 |
+| Pier and pressure station | 2016, 2497 | 4 × 2, 4 × 3 |
+| Bread basket and soup counter | 2024, 2027 | 3 × 3 |
+| Fluorite and malachite | 2037, 2040 | 3 × 3 |
+| Postbox and potted fern | 2503, 2505 | 2 × 3 |
+| Sorting drawers and mail tower | 2507, 2526 | 7 × 5, 6 × 8 |
+| Mail and orchard signs | 2520, 2523 | 3 × 3 |
+| Letter kites and telescope | 3027, 3310 | 6 × 7, 4 × 4 |
+| Glider and windsock | 3521, 3538 | 17 × 11, 3 × 4 |
+| Seven Falls | 4225 | 19 × 14 |
+| Bat nursery | 5121 | 19 × 11 |
+| Flight basket and sail loft | 5140, 5151 | 7 × 8, 11 × 9 |
+| Cattails and thread rack | 5162, 5165 | 3 × 3 |
+| Pie lift | 5532 | 3 × 3 |
+
+### Terrain and foliage in Pixel Studio
+
+Draw at 1× on a 16-pixel grid. Replace the entire destination rectangle, including transparent pixels. In the table below each row of a ground sheet holds seven 16 × 16 variants. Count GIDs across the atlas row break for the moss strip starting at 64. Leave the sky key, chasm and boardwalk at 43–56 and 92–98 intact.
+
+| Source | Destination in the native atlas |
+| --- | --- |
+| [Meadow](../art/burrwood/meadow.pxa) | Rows start at GIDs 1, 8 and 113 |
+| [Trails](../art/burrwood/trails.pxa) | Rows start at 15, 22 and 29 |
+| [Pond water](../art/burrwood/pond-water.pxa) | Rows start at 36 and 106 |
+| [Caverns](../art/burrwood/caverns.pxa) | Rows start at 57, 64 and 71 |
+| [Cellars](../art/burrwood/cellars.pxa) | Rows start at 78, 85 and 99 |
+| [Banks and borders](../art/burrwood/banks-and-borders.pxa) | Copy the top 1024 × 800 pixels to GID 5825 and the first 240 × 16 pixels of the last row to 5170 |
+| [Stump Square](../art/burrwood/stump-square.pxa) | Read the first three rows of four 80 × 96 trees left to right. Start at 121, then 449 through 499 in steps of five. Convert shadow keys `#171831`, `#181932` and `#191a33` to `#171831` at alpha 34, 54 and 87 respectively |
+| [Toadstools](../art/burrwood/toadstools.pxa) | 256 × 64 at 872. Set `#15122c` to alpha 127 |
+| [Flowering shrubs](../art/burrwood/flowering-shrubs.pxa) | 192 × 32 at 1427. Set `#171831` to alpha 74 |
+| [Ripples](../art/burrwood/ripples.pxa) | Four 16 × 16 frames at 1679, 240 ms each, no spacing |
+| [Water lilies](../art/burrwood/water-lilies.pxa) | 64 × 16 at 1899 |
+| [Cattails](../art/burrwood/cattails.pxa) | 48 × 48 at 5162 |
+
+On the **Tideline** layer, fill grass and sand all the way to the clay edge when painting over water. Keep the open water transparent so ripples can move underneath. The [snow mask](../client/js/scenery-snow-worker.js) uses the waterline palette to distinguish banks from other trims. Check the bends at **128, 76**, **130, 75** and **132, 74** in both Clear and Snow after changing these colors.
+
+[Seven Falls](../art/burrwood/seven-falls.pxa) has four 304 × 224 frames at 172 ms. Copy the full first frame to GID 4225. For each local tile `(x, y)`, look up `gid = 4225 + x + 64 * y` in the client map's `animated` table. Only cells with `slideAmount` 256 have space for more frames. For those cells copy the same tile from frames 1–3 to `gid + 16 * frame`. Whole-frame pastes would overwrite the static columns.
+
+### Pixel Studio exports
+
+Burrwood NPCs, including [Iris](../art/burrwood/iris.pxa), [Pike](../art/burrwood/pike.pxa), [Bobbin](../art/burrwood/bobbin.pxa) and the roaming animals, use 128 × 192 sheets. Export four 32 × 32 frames per row in this order — `idle_down`, `idle_up`, `idle_right`, `walk_down`, `walk_up`, `walk_right`. Keep the front-facing idle first for portraits. The client mirrors the right-facing rows for leftward movement. Keep the sprite definitions in `client/sprites` and the entity registry in sync.
+
+The [robin](../art/burrwood/robin.pxa) and [hedgehog](../art/burrwood/hedgehog.pxa) use twelve 24 × 24 frames in one row. Leave space around the wildlife for a hop or scurry. If you replace an animated subject’s sprite sheet, update its target in Iris’s quest so every placement of the same artwork still counts.
+
+Export without preview gaps. For atlas stamps, copy only the matching rectangle into the native sheet before updating the 2× and 3× copies. Keep the following editable sources in sync with their runtime images.
+
+- [Roadside ferns](../art/burrwood/roadside-ferns.pxa) contain six 32 × 32 stamps in one row. Set palette entries 0 and 1 to alpha 54 and 96 on export for translucent ground shade. [Waymarker](../art/burrwood/waymarker.pxa) uses four 16 × 16 frames left to right at GIDs 1687–1690, 180 ms each.
+- [Pie lift](../art/burrwood/pie-lift.pxa) uses the **Workshop** layer. Align the bottom middle tile with the trigger at both ends. Leave that cell walkable.
+- [Toothmark mill](../art/burrwood/toothmark-mill.pxa) is the fixed 112 × 128 building. Export the [waterwheel](../art/burrwood/toothmark-wheel.pxa) separately as 24 frames of 96 × 88 in six columns. Update the **Toothmark waterwheel** FX sprite in the [scene document](../tools/worlds/burrwood.json). Keep its 3 × 3 region at **22, 117**, scale **1**, 12 fps. Keep foreground tiles clear of the rotating wheel.
+- The [Crust Thief](../art/burrwood/crust-thief.pxa) and [Sump Beetle](../art/burrwood/sump-beetle.pxa) each use four 48 × 48 frames per row. Keep the ten animation rows in the order specified by the [Crust Thief](../client/sprites/burrwood_crustthief.json) and [Sump Beetle](../client/sprites/burrwood_sumpbeetle.json) sprite definitions. Export the [Bramble tart](../art/burrwood/bramble-tart.pxa) and [Fizzcap cordial](../art/burrwood/fizzcap-cordial.pxa) as single 16 × 16 icons. Update all three image scales for characters and items.
+
+All ten [windsocks](../art/burrwood/windsock.pxa) share a twelve-frame animation. Export the upper 48 × 32 strip at pixel **272, 880**. GIDs 3539, 3540, 3603 and 3604 advance 48 pixels every 156 ms. Keep the stationary mast and binding above the player through GIDs 3666 and 3667. Only the bottom left tile blocks movement.
+
+Move the [propeller](../art/burrwood/propeller.pxa) FX with the glider. Export the sixteen 48 × 48 frames in one row. The hub stays at the same point in every frame. The bottom of the sprite sits at the centre of its placement rectangle. For the propeller, place a 3 × 4 region at **37, 542** with scale **1.625**. Keep the tiles behind the rotating blades on the ground layer. The mother bat’s face uses the overhead layer. Set `renderAbove` on the blinking eye sprite so it stays visible over the face. The falls use four frames at 172 ms with a 16-tile horizontal stride. The first three columns are static.
+
+[Tansy](../art/burrwood/tansy.pxa), [Purl](../art/burrwood/purl.pxa) and [Fenn](../art/burrwood/fenn.pxa) use the same NPC layout. Their [daily routines and conversations](../server/npc-behaviors/burrwood.json) load alongside the quest NPCs. [Rust Mite](../art/burrwood/rustmite.pxa) and [Bogbloom](../art/burrwood/bogbloom.pxa) use the Sump Beetle layout. [Mallow’s warrant](../art/burrwood/writ.pxa), [brass washer](../art/burrwood/washer.pxa) and [tide gear](../art/burrwood/ratchet.pxa) each use one 16 × 16 frame. Export the three scales to the matching sprite IDs in the [entity registry](../shared/js/mapmakerentities.json).
+
+[Acorn Skipper](../art/burrwood/skipper.pxa), [Post Moth](../art/burrwood/postmoth.pxa), [Gale Moth](../art/burrwood/galemoth.pxa), [Sluice Snapper](../art/burrwood/snapper.pxa), [Fiddlefrond](../art/burrwood/fiddlefrond.pxa), [Thornbuck](../art/burrwood/thornbuck.pxa) and [Hollow Guard](../art/burrwood/hollowguard.pxa) use the same ten animation rows. Each has four frames per row.
+
+The copper lift leads to [Lanternwings](../art/burrwood/lanternwing.pxa), [Quartzbacks](../art/burrwood/quartzback.pxa) and the [Kiln King](../art/burrwood/kilnking.pxa). The [Kilnheart Tea](../art/burrwood/kilntea.pxa) icon marks the final party reward.
+
+The [Willow Rod](../art/burrwood/willowrod.pxa) has nine 48 × 48 rows in [casting order](../client/sprites/burrwood_willowrod.json). Export the [inventory icon](../art/burrwood/willowrod-icon.pxa) as one frame and the [painted cork](../art/burrwood/willow-float.pxa) as a two-frame strip. Both use 16 × 16 frames.
+
+The [resident sprites](../art/burrwood/) use their lowercase names as filenames. The [honey](../art/burrwood/honey.pxa), [resin](../art/burrwood/resin.pxa) and [pepperseed](../art/burrwood/pepper.pxa) icons each use one 16 × 16 frame. [Quest giver dialogue](../server/js/dialogue/burrwood.js) runs between hand-ins. The [authored trees and cinematics](../tools/worlds/burrwood.json) handle the neighbours and both homecomings.
+
+### Interior tiles
+
+The six rooms share two Pixel Studio projects. [Furnishings](../art/burrwood/furnishings.pxa) holds the furniture, wall hangings and small props. [Woodwork](../art/burrwood/woodwork.pxa) holds the three woven rugs, the doormat, beams, corner leaves and flour tracks. Export both at 1× with transparent backgrounds. Use alpha 120 for `#15122c` and 85 for `#151022` to keep the contact shadows soft.
+
+Copy these rectangles into the native atlas, using zero-based tile coordinates throughout. The three 9 × 9 rugs share a strip split across two rows of stamps.
+
+| Source | From (x, y) | Size in tiles | Atlas (x, y) |
+| --- | --- | --- | --- |
+| Furnishings | 0, 0 | 44 × 9 | 20, 57 |
+| Woodwork · upper five rows of rugs | 0, 0 | 27 × 5 | 0, 2 |
+| Woodwork · lower four rows of rugs | 0, 5 | 27 × 4 | 27, 2 |
+| Woodwork · trim and details | 0, 9 | 28 × 4 | 36, 43 |
+
+In Tiled, keep **Joinery** and **Rug details** below the desks and stairs. **Furnishings** and **Room details** hold the furniture and props. The brass lamps carry their own glow. When moving a solid item, move its footprint on **Collision** too. Keep every landing clear, including the southeast corner of Oak Hall and the east side of the cellar well.
+
+The [placed PixelFX](../tools/worlds/burrwood.json) supply ten indoor `fire/candle` decorations and three fires. Leave the openings clear in the furniture artwork. Export [Hearth fire](../art/burrwood/hearth.pxa) as 30 frames of 32 × 32 in one row without spacing. Use the same custom PixelFX sheet at 15 fps in the Dry Sock Inn and The Long Table (scale 1) and Rye Bakery (scale 0.8125). Keep **Render above** enabled for the rising embers.
+
+When moving a fireplace, oven, workbench or book stack, move its effects and matching Tiled lights with it. Keep the PixelFX regions centred on the candle dishes or just below the coals. Place the matching lights 12 pixels above each effect anchor and use the `fire` animation. Keep tiles behind the candle flames on the ground layer so the effects remain visible.
+
+### Clubhouse artwork
+
+Use the [clubhouse sources](../art/burrwood/long-table) at 1×. The table uses zero-based tile positions within each Pixel Studio sheet and the shared atlas. Set the shadow colour `#151022` to alpha 100. Keep `#76c8eb` opaque in the artwork. The renderer cuts it out at runtime, so the two bay windows and the glasshouse windows must replace the ground tiles underneath.
+
+| Sheet | Piece | Source (x, y) | Size | Atlas (x, y) |
+| --- | --- | --- | --- | --- |
+| Supper | Table | 0, 0 | 18 × 4 | 39, 17 |
+| Supper | Stool | 0, 4 | 1 × 1 | 57, 17 |
+| Supper | RedSeat | 1, 4 | 1 × 1 | 58, 17 |
+| Supper | Runner | 18, 0 | 5 × 2 | 59, 17 |
+| Supper | Stairs | 18, 2 | 3 × 3 | 0, 18 |
+| Supper | Arms | 21, 2 | 2 × 2 | 3, 18 |
+| Library | Window | 0, 0 | 6 × 5 | 58, 32 |
+| Library | Pillar | 6, 0 | 2 × 5 | 0, 33 |
+| Library | Ladder | 8, 0 | 3 × 5 | 8, 33 |
+| Library | Sash | 11, 0 | 5 × 3 | 5, 18 |
+| Library | Bloom | 16, 0 | 6 × 4 | 10, 18 |
+| Library | Sofa | 0, 5 | 6 × 4 | 2, 34 |
+| Library | Throw | 6, 5 | 9 × 3 | 31, 34 |
+| Library | Fern | 15, 5 | 3 × 4 | 16, 18 |
+| Library | Orb | 19, 5 | 2 × 4 | 19, 18 |
+| Root-lantern | RootLight | 0, 0 | 4 × 4 | 34, 18 |
+| Pastimes | Cards | 0, 1 | 5 × 3 | 57, 19 |
+| Pastimes | Knitting | 5, 1 | 4 × 3 | 11, 33 |
+| Pastimes | Herbs | 9, 0 | 6 × 4 | 40, 34 |
+| Pastimes | Stars | 15, 0 | 4 × 4 | 46, 34 |
+| Library | Plaid | 22, 0 | 6 × 4 | 50, 34 |
+| Library | Heather | 22, 5 | 3 × 4 | 56, 37 |
+| Library | Marigold | 25, 5 | 3 × 4 | 59, 37 |
+| Exteriors | OakHall | 9, 0 | 13 × 11 | 19, 147 |
+| Exteriors | Clubhouse | 0, 4 | 9 × 7 | 47, 81 |
+| Relics | PostOak | 0, 0 | 4 × 5 | 44, 38 |
+| Relics | Stele | 4, 0 | 3 × 4 | 48, 38 |
+| Relics | Wheel | 7, 0 | 3 × 4 | 51, 38 |
+| Relics | Glowfern | 10, 0 | 3 × 4 | 0, 42 |
+| Relics | Mailbag | 13, 0 | 3 × 4 | 3, 42 |
+| Relics | Medals | 4, 4 | 12 × 1 | 38, 21 |
+
+Keep eight foreground placements along the eaves. To change the forest view, export the four Canopy frames individually at 384 × 192 pixels. The two background images scroll at different speeds behind the windows. The oak and lilac images use the same anchors with independent sway. Export Velvet-Matriarch as ten rows of four 80 × 80 frames. Use nearest-neighbour scaling for the 2× and 3× sheets.
+
+### Dungeon artwork
+
+Export [Ledges.pxa](../art/burrwood/long-table/Ledges.pxa) as ten strips of 16 tiles. The first strip of each pair holds floors, walls, cliffs and contact shadows. Keep the two shadow tiles clear of the parallax cutout palette. Keep the cliff ends transparent where the chasm shows through. The second holds the four mosaic quarters, bridges and trim. Copy each strip separately into the atlas.
+
+| Floor | Source rows | First strip (x, y) | Second strip (x, y) |
+| --- | --- | --- | --- |
+| Under the Table | 0, 1 | 30, 23 | 46, 23 |
+| Lost Post | 2, 3 | 18, 24 | 34, 24 |
+| Dewmill | 4, 5 | 0, 30 | 16, 30 |
+| Amethyst Choir | 6, 7 | 0, 38 | 48, 42 |
+| The Letterwood | 8, 9 | 6, 44 | 6, 45 |
+
+Keep the top three rows of the fern, flowers, orb and root lantern above the player. Block only their base row. Include the tall props from [Relics.pxa](../art/burrwood/long-table/Relics.pxa) in the height profile and the inlays flat. Export the two frames of **Chasm.pxa** separately at 384 × 256 for the abyss and arches. **Rafters.pxa** supplies the bunting and pendant at 400 × 112 each. Keep the near and far layers on separate scroll factors. Export the two **Garlands.pxa** frames at 244 × 80 for the library and glasshouse.
+
+**Mushroom-rims.pxa** supplies the two 64 × 64 cap highlights. Center them on the 4 × 4 stamps. The three **Crystal-light.pxa** frames trace the violet crystals, teal crystals and crystal ferns. Follow the alpha conversion in the source file. Keep **Slow pulse** on the placed lights so other caves keep their own lighting. The small crystal anchors are 24 pixels right and 13 down from the stamp origin, matching the existing tile glow. The crystal fern anchor is 24 right and 32 down.
+
+Export [Unsent.pxa](../art/burrwood/long-table/Unsent.pxa) as ten rows of four 96 × 96 frames without gaps. Use nearest-neighbour scaling for 2× and 3×.
+
+### Canopy and Oak Hall tiles
+
+Export the following Pixel Studio sheets horizontally with no padding. Positions are zero-based tile coordinates in the 64-column atlas. The map uses only each first frame. The animated cells advance by the full width of a frame, in pixels, using Tiled’s `slideAmount` and `frames` properties.
+
+| Source | Atlas position | Frame size in tiles | Timing |
+| --- | --- | --- | --- |
+| [Owl post](../art/burrwood/owl-post.pxa) | 0, 141 | 4 × 6 | 8 frames at 200 ms |
+| [Cellar steps](../art/burrwood/cellar-steps.pxa) | 32, 141 | 3 × 3 | 4 frames at 250 ms |
+| [Mail hatch](../art/burrwood/mail-hatch.pxa) | 44, 141 | 3 × 3 | 4 frames at 250 ms |
+| [Root edges](../art/burrwood/root-edges.pxa) | 56, 141 | 6 × 1 | Static edge pieces |
+| [Rookery ladder](../art/burrwood/rookery-ladder.pxa) | 32, 144 | 3 × 3 | 4 frames at 250 ms |
+| [Bridge rails](../art/burrwood/bridge-rails.pxa) | 44, 144 | 18 × 3 | Copy the first 11 columns to 0, 147 for the near rail |
+
+Bridge sections share their last post. Use the pennant variant for a decorated rear span. Keep the two upper rows of the near rail above the player and the foot of the rail solid. Retain the branches on **Clouds** and use parallax alone for cloud cover.
+
+### Woodland avatars
+
+[Clover the fox](../art/burrwood/avatars/clover.pxa), [Button the rabbit](../art/burrwood/avatars/button.pxa) and [Moss the dormouse](../art/burrwood/avatars/moss.pxa) are editable Pixel Studio projects. Each has a standalone player sheet alongside it. They have no account or collectible bindings.
+
+Export the whole project as rows at 1× with transparent padding cells and zero spacing. Each 160 × 288 sheet follows [the player template](../nft_template/armorspritemap.json). For each direction (right, up, down), export attack, walk and idle in that order with 5, 4 and 2 frames. The game mirrors right for left. Keep the last opaque boot pixel at y = 27 in each 32 × 32 cell. Leave equipment and ground shadows to the game.
+
+### Oak Hall and the lanes
+
+- Place [Exteriors.pxa](../art/burrwood/long-table/Exteriors.pxa) on the Landmarks layer with Oak Hall at **80, 105** and the clubhouse at **70, 109**. Keep rows 114 and 115 behind the player at both doors. Reuse the 16 × 10 pane from [the original Oak Hall](../art/burrwood/oak-hall.pxa) at (48, 83) in the turf houses at (17, 42) and (79, 42), and in the workshop at (23, 52) and (105, 52). Coordinates are local to each stamp in native pixels.
+- In [Garden lanes](../art/burrwood/garden-lanes.pxa), copy the 112 × 32 garland from (0, 0) to GID 1993, the twelve wildflower and ground details from (0, 32) to 1439, the four grass tiles from (128, 0) to 1915 and the eight path details from (128, 16) to 1891. Replace the full rectangles including transparent pixels.
+- [Honey window](../art/burrwood/honey-window.pxa) supplies the [window glow](../client/img/lighting/burrwood-window.png). On export set the eight palette entries’ alpha values to 8, 17, 29, 44, 61, 124, 224 and 255 in order. Tile glows follow the window and garland artwork. Keep the two placed brass lights aligned with the lanterns on Oak Hall. Check the square at **86, 116** with clear weather after sunset.
+
+### Main entrances
+
+The [town postern](../art/burrwood/town-postern.pxa) uses six 48 × 64 frames, packed left to right at pixel (0, 2592) in Main’s native atlas. Its first 3 × 4 stamp starts at GID 3241. The five animated tiles advance 48 pixels every 160 ms. Keep both rows of leaves above the player and the centre step walkable.
+
+The [Looporia arch](../art/looporia/town-arch.pxa) at **33, 198** uses its existing ten-frame layout. Each 16-pixel column of the 48 × 48 frame has its own strip at y = 1568, 1616 or 1664. The orange gate at **30, 198** has a different destination. When exporting from Pixel Studio, omit the one-pixel preview gaps. Update all three scales and rebake Main’s height profile if the posts change.
+
+### Music and scenery
+
+Burrwood has seven original looping pieces. The post office square, forest, mill, canopy, underground, hearth and flying yard each have a theme. All 32 scenes select a Burrwood track. The 38 local sound placements share nine loops for birds, flowing water, deep springs, the falls, the hearth, sails, the nursery, the old waterwheel and the rustling leaves of the Letterwood. Story splashes use **burrwood-splash**. Use both MP3 and Ogg when updating a music track or a story sound.
+
+The Living World renderer parts grass as you walk past it. Try **76, 127**. At a pier, stand still for a few seconds with fishing inactive to skip a stone.
+
+Watch the glints and leaves drift east from the reed beds past the Post bridge (**81, 122**) to Kingfisher Reach (**133, 121**). The Siphon flows east into Trout Run. The Heron Steps brook, Toothmark millrace (**27, 119**) and Seven Falls outflow run south. The forest pools and Sundew Mere keep their gentle shimmer. Currents are visual and leave movement and casting unchanged.
+
+In Mapmaker → **Water & swimming**, select the tile-based area and set **Current** to a direction or **No current**. After editing a bank, pick the topmost ripple and shoreline tiles over open water. Leave planks, reeds and tree tiles out. The narrower current areas take priority over the surrounding pools.
+
+### Light, motion and height
+
+All thirteen outdoor scenes follow Main’s clock. Dawn runs from **05:00 to 07:00** and dusk from **17:00 to 19:00**. Rooms and tunnels keep their own lighting. Use the playtest clock at the same spot in Stump Square to check the transitions.
+
+Main uses [silhouette profiles](../tools/maps/height_profiles/main.json) to give its buildings and trees height. Burrwood uses the same baker with [its own profile](../tools/maps/height_profiles/burrwood.json). The baker reads native pixels and writes the [height texture](../client/img/common/height-proxies/burrwood.png). The game resolves it via the proxy catalog. Bounds are source pixels. The rounded crown shape keeps the trunk narrower than the leaves. Collision and the local-light blockers are independent of this texture.
+
+The Seven Falls body uses the first animation frame and ends above the pool. Shrubs and ferns share one profile per row of variants. The canopy and pier rails rise above the planks. Hanging garlands use `raisedAbove` and transparent padding below the flags to leave room for characters beneath them. Keep decks, distant clouds and the pool at ground height.
+
+After changing a silhouette, run `python3 tools/maps/generate_main_height_proxies.py --map burrwood` with Pillow installed. Add `--check` to compare against the saved bake. In a local preview use **Show shadow proxies**, switch back to cast shadows and compare morning, afternoon and night. See [lighting](mapmaker-lighting.md).
+
+The [parallax oaks](../art/burrwood/parallax-oaks.pxa) have separate roots, trunk and two overlapping crowns. In the atmosphere editor, use **Tree shadow part** on placed layers so each casts from its own height. Keep the roots on the ground, the trunk among characters and the leaves in the foreground. Pair GreenHem with GreenCrown (boughs 0 and 1), or RussetHem with RussetCrown (3 and 2). Use scale 1 for native pixels. With centred anchors, the roots, trunk, lower leaves and upper leaves sit 6, 42, 80 and 103 pixels above the placement point.
+
+The [scene document](../tools/worlds/burrwood.json) places far forest and cloud layers behind the canopy bridges. The village uses moving ground shade, separate roots, trunks and foreground crowns, shafts of sunlight and passing bird shadows. The caves use distant rock, mist and luminous spores. Water, moths, mail birds, leaping trout and the mill wheel use the game's water and FX systems. Preview the moving layers while walking past a tree or crossing an exposed bridge.
+
+The [entity definitions](../shared/js/mapmakerentities.json) contain the enemy drops, item effects and cooldowns. Keep each sprite ID aligned with its native PNG and animation rows.
+
+Use [Quest Builder](mapmaker-quest-builder.md) with [dialogue trees](mapmaker-dialogues.md) for the recorded answers. [Quests](../tools/quests/burrwood.json), [routines](../tools/npcs/burrwood.json) and [interactions](../tools/tiles/burrwood.json) are separate authoring documents. Preserve choice IDs when editing text. Save and build both affected maps after changing a cross-map door, then start a fresh session. Run `npm run check` at the repository root.

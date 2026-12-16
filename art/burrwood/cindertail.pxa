@@ -1,0 +1,828 @@
+PXA 2
+SIZE 48 48
+NAME "Cindertail"
+PAL #20182c #322037 #4a2d4d #5b4975 #76668a #ffbc52 #ffe388 #fff4bd #6f2441 #ba3741 #eb5334 #ff883e #453c63 #7882ba #d54348 #fff4b1
+LAYER pose "Cindertail" 1 0
+OUTLINE 0
+PART body 15 13
+SPAN 0 0 .....DD44......
+SPAN 0 1 ...D44333333...
+SPAN 0 2 ..D4333343322..
+SPAN 0 3 .4C3344433CC22.
+SPAN 0 4 .43344433C2222.
+SPAN 0 5 43334333C222112
+SPAN 0 6 4333333CCC21112
+SPAN 0 7 333CCC22C211112
+SPAN 0 8 3C2222211221112
+SPAN 0 9 .2889922211222.
+SPAN 0 10 ..98A988888892.
+SPAN 0 11 ...8AABAAAA82..
+SPAN 0 12 ....89999988...
+ENDPART
+PART face 15 14
+SPAN 0 0 ...3333344C....
+SPAN 0 1 .34444C433332..
+SPAN 0 2 44443444333C22.
+SPAN 0 3 4CC333C333C3222
+SPAN 0 4 3333333333C2222
+SPAN 0 5 122332223C22111
+SPAN 0 6 156111111115651
+SPAN 0 7 17A512222215A71
+SPAN 0 8 111233443332111
+SPAN 0 9 83CC21333213CC8
+SPAN 0 10 982222222222289
+SPAN 0 11 .9AAAAAAAAAA98.
+SPAN 0 12 ..85BB55555B8..
+SPAN 0 13 ....8888888....
+ENDPART
+PART profile 14 13
+SPAN 0 0 ...D4433......
+SPAN 0 1 ..4D433322....
+SPAN 0 2 .344343332....
+SPAN 0 3 .4C443333221..
+SPAN 0 4 C333CC221111..
+SPAN 0 5 C3311111B6511.
+SPAN 0 6 322117665A1332
+SPAN 0 7 32221899123332
+SPAN 0 8 33221222232212
+SPAN 0 9 82CC3332222228
+SPAN 0 10 988222222229A8
+SPAN 0 11 .9AAAAAAAA998.
+SPAN 0 12 ..8955555588..
+ENDPART
+PART crest 9 9
+SPAN 0 0 ...55....
+SPAN 0 1 ...695...
+SPAN 0 2 ..A67B...
+SPAN 0 3 ..A65B...
+SPAN 0 4 .A565A9..
+SPAN 0 5 .965B99..
+SPAN 0 6 .95AA99..
+SPAN 0 7 .A99998..
+SPAN 0 8 .899882..
+ENDPART
+PART tail 15 15
+SPAN 0 0 ...999AAB55B...
+SPAN 0 1 ..9ABB56665B9..
+SPAN 0 2 .9AB55665BAA99.
+SPAN 0 3 .AB5699A988899.
+SPAN 0 4 .A5B98...88889.
+SPAN 0 5 .AB98....9AA98.
+SPAN 0 6 .9A8....98BB58.
+SPAN 0 7 .899....88955..
+SPAN 0 8 .3898.....889..
+SPAN 0 9 ..2233.........
+SPAN 0 10 ..433C32.......
+SPAN 0 11 ...4333C22.....
+SPAN 0 12 ....43CC2222...
+SPAN 0 13 .....32222112..
+SPAN 0 14 ........1221111
+ENDPART
+PART paw 8 7
+SPAN 0 0 ..332...
+SPAN 0 1 .4C332..
+SPAN 0 2 .33322..
+SPAN 0 3 ..22222.
+SPAN 0 4 ..9A8898
+SPAN 0 5 .BA5A5AB
+SPAN 0 6 ..88988.
+ENDPART
+PART fin 4 6
+SPAN 0 0 ...6
+SPAN 0 1 ..B5
+SPAN 0 2 .BAA
+SPAN 0 3 5998
+SPAN 0 4 A982
+SPAN 0 5 8822
+ENDPART
+PART dust 5 5
+SPAN 0 0 ..5..
+SPAN 0 1 .565.
+SPAN 0 2 56765
+SPAN 0 3 .565.
+SPAN 0 4 ..5..
+ENDPART
+PART spark 2 2
+SPAN 0 0 C6
+SPAN 0 1 6F
+ENDPART
+ANIM death "death" 10
+FRAME death-0 95 CLEAR KEY
+CEL pose
+USE tail tail 9 12
+USE leg-l paw 13 29 FX
+USE leg-r paw 27 29
+USE body body 17 20
+USE arm-l paw 12 26 FX
+ROTATE arm-l -11
+USE arm-r paw 28 26
+ROTATE arm-r 11
+USE fin-l fin 14 14 FX
+ROTATE fin-l -12
+USE fin-r fin 30 14
+ROTATE fin-r 12
+USE head face 17 15
+USE plume crest 20 9
+RESIZE plume 9 9
+FRAME death-1 130 CLEAR BREAKDOWN
+CEL pose
+USE tail tail 10 15
+ROTATE tail 9
+USE leg-l paw 13 32 FX
+USE leg-r paw 27 32
+USE body body 17 23
+USE arm-l paw 12 29 FX
+ROTATE arm-l -11
+USE arm-r paw 28 29
+ROTATE arm-r 11
+USE fin-l fin 14 17 FX
+ROTATE fin-l -12
+USE fin-r fin 30 17
+ROTATE fin-r 12
+USE head face 17 18
+USE plume crest 19 12
+ROTATE plume 5
+RESIZE plume 9 9
+USE speck0 dust 29 25
+USE speck1 spark 25 33
+USE speck2 dust 16 29
+USE speck3 spark 15 23
+USE speck4 dust 19 16
+USE speck5 spark 28 19
+FRAME death-2 110 CLEAR KEY
+CEL pose
+USE speck0 dust 31 30
+USE speck1 spark 24 38
+USE speck2 dust 12 32
+USE speck3 spark 13 22
+USE speck4 dust 21 15
+USE speck5 spark 32 21
+FRAME death-3 110 CLEAR BREAKDOWN
+CEL pose
+USE speck0 spark 34 38
+USE speck1 spark 21 43
+USE speck2 spark 10 34
+USE speck3 spark 12 20
+USE speck4 spark 25 15
+USE speck5 spark 36 24
+ANIM atk_right "atk_right" 10
+FRAME atk_right-0 135 CLEAR KEY
+CEL pose
+USE tail tail 4 14
+USE leg-l paw 11 31 FX
+USE leg-r paw 25 31
+USE body body 13 22
+USE arm-l paw 10 28 FX
+ROTATE arm-l -11
+USE arm-r paw 26 28
+ROTATE arm-r 11
+USE fin-l fin 18 16 FX
+ROTATE fin-l -12
+USE head profile 21 18
+USE plume crest 21 11
+RESIZE plume 9 9
+FRAME atk_right-1 65 CLEAR BREAKDOWN
+CEL pose
+USE tail tail 8 11
+ROTATE tail 9
+USE leg-l paw 14 31 FX
+USE leg-r paw 28 31
+USE body body 16 19
+USE arm-l paw 13 25 FX
+ROTATE arm-l -11
+USE arm-r paw 29 25
+ROTATE arm-r 11
+USE fin-l fin 21 13 FX
+ROTATE fin-l -12
+USE head profile 24 15
+USE plume crest 23 8
+ROTATE plume 5
+RESIZE plume 9 9
+FRAME atk_right-2 90 CLEAR KEY
+CEL pose
+USE tail tail 10 12
+USE leg-l paw 17 31 FX
+USE leg-r paw 31 31
+USE body body 19 20
+USE arm-l paw 16 21 FX
+ROTATE arm-l 46
+USE arm-r paw 32 21
+ROTATE arm-r -46
+USE fin-l fin 24 14 FX
+ROTATE fin-l -12
+USE head profile 27 18
+USE plume crest 27 9
+RESIZE plume 9 9
+USE flame crest 39 20
+ROTATE flame 81
+RESIZE flame 6 7
+FRAME atk_right-3 150 CLEAR BREAKDOWN
+CEL pose
+USE tail tail 5 13
+ROTATE tail -9
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 31
+USE body body 15 21
+USE arm-l paw 12 27 FX
+ROTATE arm-l -11
+USE arm-r paw 28 27
+ROTATE arm-r 11
+USE fin-l fin 20 15 FX
+ROTATE fin-l -12
+USE head profile 23 17
+USE plume crest 24 10
+ROTATE plume -5
+RESIZE plume 9 9
+ANIM walk_right "walk_right" 9
+FRAME walk_right-0 108 CLEAR KEY
+CEL pose
+USE tail tail 6 12
+USE leg-l paw 15 31 FX
+USE leg-r paw 25 31
+USE body body 15 20
+USE arm-l paw 10 26 FX
+ROTATE arm-l -11
+USE arm-r paw 30 26
+ROTATE arm-r 11
+USE fin-l fin 20 14 FX
+ROTATE fin-l -12
+USE head profile 23 16
+USE plume crest 23 9
+RESIZE plume 9 9
+FRAME walk_right-1 112 CLEAR BREAKDOWN
+CEL pose
+USE tail tail 7 11
+ROTATE tail 9
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 29
+USE body body 15 19
+USE arm-l paw 12 25 FX
+ROTATE arm-l -11
+USE arm-r paw 28 25
+ROTATE arm-r 11
+USE fin-l fin 20 13 FX
+ROTATE fin-l -12
+USE head profile 23 15
+USE plume crest 22 8
+ROTATE plume 5
+RESIZE plume 9 9
+FRAME walk_right-2 108 CLEAR KEY
+CEL pose
+USE tail tail 6 12
+USE leg-l paw 11 31 FX
+USE leg-r paw 29 31
+USE body body 15 20
+USE arm-l paw 14 26 FX
+ROTATE arm-l -11
+USE arm-r paw 26 26
+ROTATE arm-r 11
+USE fin-l fin 20 14 FX
+ROTATE fin-l -12
+USE head profile 23 16
+USE plume crest 23 9
+RESIZE plume 9 9
+FRAME walk_right-3 112 CLEAR BREAKDOWN
+CEL pose
+USE tail tail 5 11
+ROTATE tail -9
+USE leg-l paw 13 29 FX
+USE leg-r paw 27 31
+USE body body 15 19
+USE arm-l paw 12 25 FX
+ROTATE arm-l -11
+USE arm-r paw 28 25
+ROTATE arm-r 11
+USE fin-l fin 20 13 FX
+ROTATE fin-l -12
+USE head profile 23 15
+USE plume crest 24 8
+ROTATE plume -5
+RESIZE plume 9 9
+ANIM idle_right "idle_right" 6
+FRAME idle_right-0 240 CLEAR KEY
+CEL pose
+USE tail tail 6 12
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 31
+USE body body 15 20
+USE arm-l paw 12 26 FX
+ROTATE arm-l -11
+USE arm-r paw 28 26
+ROTATE arm-r 11
+USE fin-l fin 20 14 FX
+ROTATE fin-l -12
+USE head profile 23 16
+USE plume crest 23 9
+RESIZE plume 9 9
+FRAME idle_right-1 165 CLEAR BREAKDOWN
+CEL pose
+USE tail tail 7 11
+ROTATE tail 9
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 31
+USE body body 15 19
+USE arm-l paw 12 25 FX
+ROTATE arm-l -11
+USE arm-r paw 28 25
+ROTATE arm-r 11
+USE fin-l fin 20 13 FX
+ROTATE fin-l -12
+USE head profile 23 15
+USE plume crest 22 8
+ROTATE plume 5
+RESIZE plume 9 9
+FRAME idle_right-2 220 CLEAR KEY
+CEL pose
+USE tail tail 6 12
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 31
+USE body body 15 20
+USE arm-l paw 12 26 FX
+ROTATE arm-l -11
+USE arm-r paw 28 26
+ROTATE arm-r 11
+USE fin-l fin 20 14 FX
+ROTATE fin-l -12
+USE head profile 23 16
+USE plume crest 23 9
+RESIZE plume 9 9
+FRAME idle_right-3 165 CLEAR BREAKDOWN
+CEL pose
+USE tail tail 5 13
+ROTATE tail -9
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 31
+USE body body 15 21
+USE arm-l paw 12 27 FX
+ROTATE arm-l -11
+USE arm-r paw 28 27
+ROTATE arm-r 11
+USE fin-l fin 20 15 FX
+ROTATE fin-l -12
+USE head profile 23 17
+USE plume crest 24 10
+ROTATE plume -5
+RESIZE plume 9 9
+ANIM atk_up "atk_up" 10
+FRAME atk_up-0 135 CLEAR KEY
+CEL pose
+USE tail tail 9 22
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 31
+USE body body 17 24
+USE arm-l paw 12 30 FX
+ROTATE arm-l -11
+USE arm-r paw 28 30
+ROTATE arm-r 11
+USE plume crest 20 13
+RESIZE plume 9 9
+USE quill1 crest 21 20
+RESIZE quill1 7 7
+USE quill2 crest 21 26
+RESIZE quill2 7 7
+FRAME atk_up-1 65 CLEAR BREAKDOWN
+CEL pose
+USE tail tail 10 16
+ROTATE tail 9
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 31
+USE body body 17 18
+USE arm-l paw 12 24 FX
+ROTATE arm-l -11
+USE arm-r paw 28 24
+ROTATE arm-r 11
+USE plume crest 19 7
+ROTATE plume 5
+RESIZE plume 9 9
+USE quill1 crest 21 14
+ROTATE quill1 5
+RESIZE quill1 7 7
+USE quill2 crest 22 20
+ROTATE quill2 5
+RESIZE quill2 7 7
+FRAME atk_up-2 90 CLEAR KEY
+CEL pose
+USE tail tail 9 14
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 31
+USE body body 17 16
+USE arm-l paw 12 17 FX
+ROTATE arm-l 46
+USE arm-r paw 28 17
+ROTATE arm-r -46
+USE plume crest 20 5
+RESIZE plume 9 9
+USE quill1 crest 21 12
+RESIZE quill1 7 7
+USE quill2 crest 21 18
+RESIZE quill2 7 7
+USE flame crest 21 6
+RESIZE flame 6 7
+FRAME atk_up-3 150 CLEAR BREAKDOWN
+CEL pose
+USE tail tail 8 19
+ROTATE tail -9
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 31
+USE body body 17 21
+USE arm-l paw 12 27 FX
+ROTATE arm-l -11
+USE arm-r paw 28 27
+ROTATE arm-r 11
+USE plume crest 21 10
+ROTATE plume -5
+RESIZE plume 9 9
+USE quill1 crest 21 17
+ROTATE quill1 -5
+RESIZE quill1 7 7
+USE quill2 crest 20 23
+ROTATE quill2 -5
+RESIZE quill2 7 7
+ANIM walk_up "walk_up" 9
+FRAME walk_up-0 108 CLEAR KEY
+CEL pose
+USE tail tail 9 18
+USE leg-l paw 15 31 FX
+USE leg-r paw 25 31
+USE body body 17 20
+USE arm-l paw 10 26 FX
+ROTATE arm-l -11
+USE arm-r paw 30 26
+ROTATE arm-r 11
+USE plume crest 20 9
+RESIZE plume 9 9
+USE quill1 crest 21 16
+RESIZE quill1 7 7
+USE quill2 crest 21 22
+RESIZE quill2 7 7
+FRAME walk_up-1 112 CLEAR BREAKDOWN
+CEL pose
+USE tail tail 10 17
+ROTATE tail 9
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 29
+USE body body 17 19
+USE arm-l paw 12 25 FX
+ROTATE arm-l -11
+USE arm-r paw 28 25
+ROTATE arm-r 11
+USE plume crest 19 8
+ROTATE plume 5
+RESIZE plume 9 9
+USE quill1 crest 21 15
+ROTATE quill1 5
+RESIZE quill1 7 7
+USE quill2 crest 22 21
+ROTATE quill2 5
+RESIZE quill2 7 7
+FRAME walk_up-2 108 CLEAR KEY
+CEL pose
+USE tail tail 9 18
+USE leg-l paw 11 31 FX
+USE leg-r paw 29 31
+USE body body 17 20
+USE arm-l paw 14 26 FX
+ROTATE arm-l -11
+USE arm-r paw 26 26
+ROTATE arm-r 11
+USE plume crest 20 9
+RESIZE plume 9 9
+USE quill1 crest 21 16
+RESIZE quill1 7 7
+USE quill2 crest 21 22
+RESIZE quill2 7 7
+FRAME walk_up-3 112 CLEAR BREAKDOWN
+CEL pose
+USE tail tail 8 17
+ROTATE tail -9
+USE leg-l paw 13 29 FX
+USE leg-r paw 27 31
+USE body body 17 19
+USE arm-l paw 12 25 FX
+ROTATE arm-l -11
+USE arm-r paw 28 25
+ROTATE arm-r 11
+USE plume crest 21 8
+ROTATE plume -5
+RESIZE plume 9 9
+USE quill1 crest 21 15
+ROTATE quill1 -5
+RESIZE quill1 7 7
+USE quill2 crest 20 21
+ROTATE quill2 -5
+RESIZE quill2 7 7
+ANIM idle_up "idle_up" 6
+FRAME idle_up-0 240 CLEAR KEY
+CEL pose
+USE tail tail 9 18
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 31
+USE body body 17 20
+USE arm-l paw 12 26 FX
+ROTATE arm-l -11
+USE arm-r paw 28 26
+ROTATE arm-r 11
+USE plume crest 20 9
+RESIZE plume 9 9
+USE quill1 crest 21 16
+RESIZE quill1 7 7
+USE quill2 crest 21 22
+RESIZE quill2 7 7
+FRAME idle_up-1 165 CLEAR BREAKDOWN
+CEL pose
+USE tail tail 10 17
+ROTATE tail 9
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 31
+USE body body 17 19
+USE arm-l paw 12 25 FX
+ROTATE arm-l -11
+USE arm-r paw 28 25
+ROTATE arm-r 11
+USE plume crest 19 8
+ROTATE plume 5
+RESIZE plume 9 9
+USE quill1 crest 21 15
+ROTATE quill1 5
+RESIZE quill1 7 7
+USE quill2 crest 22 21
+ROTATE quill2 5
+RESIZE quill2 7 7
+FRAME idle_up-2 220 CLEAR KEY
+CEL pose
+USE tail tail 9 18
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 31
+USE body body 17 20
+USE arm-l paw 12 26 FX
+ROTATE arm-l -11
+USE arm-r paw 28 26
+ROTATE arm-r 11
+USE plume crest 20 9
+RESIZE plume 9 9
+USE quill1 crest 21 16
+RESIZE quill1 7 7
+USE quill2 crest 21 22
+RESIZE quill2 7 7
+FRAME idle_up-3 165 CLEAR BREAKDOWN
+CEL pose
+USE tail tail 8 19
+ROTATE tail -9
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 31
+USE body body 17 21
+USE arm-l paw 12 27 FX
+ROTATE arm-l -11
+USE arm-r paw 28 27
+ROTATE arm-r 11
+USE plume crest 21 10
+ROTATE plume -5
+RESIZE plume 9 9
+USE quill1 crest 21 17
+ROTATE quill1 -5
+RESIZE quill1 7 7
+USE quill2 crest 20 23
+ROTATE quill2 -5
+RESIZE quill2 7 7
+ANIM atk_down "atk_down" 10
+FRAME atk_down-0 135 CLEAR KEY
+CEL pose
+USE tail tail 9 12
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 31
+USE body body 17 20
+USE arm-l paw 12 26 FX
+ROTATE arm-l -11
+USE arm-r paw 28 26
+ROTATE arm-r 11
+USE fin-l fin 14 14 FX
+ROTATE fin-l -12
+USE fin-r fin 30 14
+ROTATE fin-r 12
+USE head face 17 15
+USE plume crest 20 9
+RESIZE plume 9 9
+FRAME atk_down-1 65 CLEAR BREAKDOWN
+CEL pose
+USE tail tail 10 12
+ROTATE tail 9
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 31
+USE body body 17 20
+USE arm-l paw 12 26 FX
+ROTATE arm-l -11
+USE arm-r paw 28 26
+ROTATE arm-r 11
+USE fin-l fin 14 14 FX
+ROTATE fin-l -12
+USE fin-r fin 30 14
+ROTATE fin-r 12
+USE head face 17 15
+USE plume crest 19 9
+ROTATE plume 5
+RESIZE plume 9 9
+FRAME atk_down-2 90 CLEAR KEY
+CEL pose
+USE tail tail 9 16
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 31
+USE body body 17 24
+USE arm-l paw 12 25 FX
+ROTATE arm-l 46
+USE arm-r paw 28 25
+ROTATE arm-r -46
+USE fin-l fin 14 18 FX
+ROTATE fin-l -12
+USE fin-r fin 30 18
+ROTATE fin-r 12
+USE head face 17 21
+USE plume crest 20 13
+RESIZE plume 9 9
+USE flame crest 21 32
+ROTATE flame 180
+RESIZE flame 6 7
+FRAME atk_down-3 150 CLEAR BREAKDOWN
+CEL pose
+USE tail tail 8 13
+ROTATE tail -9
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 31
+USE body body 17 21
+USE arm-l paw 12 27 FX
+ROTATE arm-l -11
+USE arm-r paw 28 27
+ROTATE arm-r 11
+USE fin-l fin 14 15 FX
+ROTATE fin-l -12
+USE fin-r fin 30 15
+ROTATE fin-r 12
+USE head face 17 16
+USE plume crest 21 10
+ROTATE plume -5
+RESIZE plume 9 9
+ANIM walk_down "walk_down" 9
+FRAME walk_down-0 108 CLEAR KEY
+CEL pose
+USE tail tail 9 12
+USE leg-l paw 15 31 FX
+USE leg-r paw 25 31
+USE body body 17 20
+USE arm-l paw 10 26 FX
+ROTATE arm-l -11
+USE arm-r paw 30 26
+ROTATE arm-r 11
+USE fin-l fin 14 14 FX
+ROTATE fin-l -12
+USE fin-r fin 30 14
+ROTATE fin-r 12
+USE head face 17 15
+USE plume crest 20 9
+RESIZE plume 9 9
+FRAME walk_down-1 112 CLEAR BREAKDOWN
+CEL pose
+USE tail tail 10 11
+ROTATE tail 9
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 29
+USE body body 17 19
+USE arm-l paw 12 25 FX
+ROTATE arm-l -11
+USE arm-r paw 28 25
+ROTATE arm-r 11
+USE fin-l fin 14 13 FX
+ROTATE fin-l -12
+USE fin-r fin 30 13
+ROTATE fin-r 12
+USE head face 17 14
+USE plume crest 19 8
+ROTATE plume 5
+RESIZE plume 9 9
+FRAME walk_down-2 108 CLEAR KEY
+CEL pose
+USE tail tail 9 12
+USE leg-l paw 11 31 FX
+USE leg-r paw 29 31
+USE body body 17 20
+USE arm-l paw 14 26 FX
+ROTATE arm-l -11
+USE arm-r paw 26 26
+ROTATE arm-r 11
+USE fin-l fin 14 14 FX
+ROTATE fin-l -12
+USE fin-r fin 30 14
+ROTATE fin-r 12
+USE head face 17 15
+USE plume crest 20 9
+RESIZE plume 9 9
+FRAME walk_down-3 112 CLEAR BREAKDOWN
+CEL pose
+USE tail tail 8 11
+ROTATE tail -9
+USE leg-l paw 13 29 FX
+USE leg-r paw 27 31
+USE body body 17 19
+USE arm-l paw 12 25 FX
+ROTATE arm-l -11
+USE arm-r paw 28 25
+ROTATE arm-r 11
+USE fin-l fin 14 13 FX
+ROTATE fin-l -12
+USE fin-r fin 30 13
+ROTATE fin-r 12
+USE head face 17 14
+USE plume crest 21 8
+ROTATE plume -5
+RESIZE plume 9 9
+ANIM idle_down "idle_down" 6
+FRAME idle_down-0 240 CLEAR KEY
+CEL pose
+USE tail tail 9 12
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 31
+USE body body 17 20
+USE arm-l paw 12 26 FX
+ROTATE arm-l -11
+USE arm-r paw 28 26
+ROTATE arm-r 11
+USE fin-l fin 14 14 FX
+ROTATE fin-l -12
+USE fin-r fin 30 14
+ROTATE fin-r 12
+USE head face 17 15
+USE plume crest 20 9
+RESIZE plume 9 9
+FRAME idle_down-1 165 CLEAR BREAKDOWN
+CEL pose
+USE tail tail 10 11
+ROTATE tail 9
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 31
+USE body body 17 19
+USE arm-l paw 12 25 FX
+ROTATE arm-l -11
+USE arm-r paw 28 25
+ROTATE arm-r 11
+USE fin-l fin 14 13 FX
+ROTATE fin-l -12
+USE fin-r fin 30 13
+ROTATE fin-r 12
+USE head face 17 14
+USE plume crest 19 8
+ROTATE plume 5
+RESIZE plume 9 9
+FRAME idle_down-2 220 CLEAR KEY
+CEL pose
+USE tail tail 9 12
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 31
+USE body body 17 20
+USE arm-l paw 12 26 FX
+ROTATE arm-l -11
+USE arm-r paw 28 26
+ROTATE arm-r 11
+USE fin-l fin 14 14 FX
+ROTATE fin-l -12
+USE fin-r fin 30 14
+ROTATE fin-r 12
+USE head face 17 15
+USE plume crest 20 9
+RESIZE plume 9 9
+FRAME idle_down-3 165 CLEAR BREAKDOWN
+CEL pose
+USE tail tail 8 13
+ROTATE tail -9
+USE leg-l paw 13 31 FX
+USE leg-r paw 27 31
+USE body body 17 21
+USE arm-l paw 12 27 FX
+ROTATE arm-l -11
+USE arm-r paw 28 27
+ROTATE arm-r 11
+USE fin-l fin 14 15 FX
+ROTATE fin-l -12
+USE fin-r fin 30 15
+ROTATE fin-r 12
+USE head face 17 16
+USE plume crest 21 10
+ROTATE plume -5
+RESIZE plume 9 9
+BONE tail pose tail PARENT body NAME "tail"
+BONE leg-l pose leg-l PARENT body NAME "leg-l"
+BONE leg-r pose leg-r PARENT body NAME "leg-r"
+BONE body pose body PARENT - NAME "body"
+BONE arm-l pose arm-l PARENT body NAME "arm-l"
+BONE arm-r pose arm-r PARENT body NAME "arm-r"
+BONE fin-l pose fin-l PARENT head NAME "fin-l"
+BONE fin-r pose fin-r PARENT head NAME "fin-r"
+BONE head pose head PARENT body NAME "head"
+BONE plume pose plume PARENT body NAME "plume"
+BONE speck0 pose speck0 PARENT body NAME "speck0"
+BONE speck1 pose speck1 PARENT body NAME "speck1"
+BONE speck2 pose speck2 PARENT body NAME "speck2"
+BONE speck3 pose speck3 PARENT body NAME "speck3"
+BONE speck4 pose speck4 PARENT body NAME "speck4"
+BONE speck5 pose speck5 PARENT body NAME "speck5"
+BONE flame pose flame PARENT body NAME "flame"
+BONE quill1 pose quill1 PARENT body NAME "quill1"
+BONE quill2 pose quill2 PARENT body NAME "quill2"
+END

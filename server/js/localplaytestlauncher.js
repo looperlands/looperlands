@@ -31,7 +31,7 @@ function buildCatalog(worlds) {
             items.push({id: String(kind), name: names.getName(id), key: id});
         }
         const avatar = id.startsWith('NFT_') && Types.isArmor(kind);
-        if (!avatar && !Types.isWeapon(kind) && !Types.isFishingRod(kind)) continue;
+        if (!avatar && !Types.isWeapon(kind) && !Types.isSpecialItem(kind)) continue;
         const metadata = path.join(client, 'sprites', id + '.json');
         if (!fs.existsSync(metadata) || !fs.existsSync(path.join(client, 'img/1', id + '.png'))) continue;
         const sprite = JSON.parse(fs.readFileSync(metadata, 'utf8'));
@@ -70,7 +70,7 @@ function sameOrigin(req, appUrl) {
     catch (_) {return false;}
 }
 
-function sessionSettings(input, catalog, worlds) {
+function sessionSettings(input, catalog, worlds, platform) {
     const invalid = message => {throw new Error(message);};
     if (!input || typeof input !== 'object' || Array.isArray(input)) invalid('Choose your playtest settings.');
     const timeOfDay = input.timeOfDay ?? '';
@@ -86,11 +86,14 @@ function sessionSettings(input, catalog, worlds) {
         !(catalog.quests || []).some(quest => quest.id === id)) || new Set(finishedQuests).size !== finishedQuests.length) invalid('Choose unique quests from the finished quests list.');
     const map = catalog.maps.find(row => row.id === input.mapId);
     if (!map) invalid('Choose a loaded map.');
-    const checkpoint = map.checkpoints.find(row => String(row.id) === String(input.checkpointId));
-    if (!checkpoint) invalid('Choose a checkpoint on this map.');
     if (typeof input.walletId !== 'string' || !/^0x[a-fA-F0-9]{40}$/.test(input.walletId)) invalid('Enter a wallet address: 0x followed by 40 hexadecimal characters.');
     const avatar = catalog.avatars.find(row => row.nftId === input.nftId);
     if (!avatar) invalid('Choose an avatar included in this game client.');
+    const resume = input.checkpointId === 'resume';
+    const id = resume ? platform.savedCheckpoint(avatar.nftId, map.id) : input.checkpointId;
+    let checkpoint = map.checkpoints.find(row => String(row.id) === String(id));
+    if (resume && !checkpoint) checkpoint = map.checkpoints.find(row => row.starting) || map.checkpoints[0];
+    if (!checkpoint) invalid('Choose a checkpoint on this map.');
     const weapon = catalog.weapons.find(row => row.id === input.weaponId || row.nftId === input.weaponId);
     if (!weapon) invalid('Choose a weapon included in this game client.');
     const xp = experienceAtLevel(input.level);
@@ -108,7 +111,9 @@ function sessionSettings(input, catalog, worlds) {
             !(typeof worlds === 'function' ? worlds() : worlds)[map.id]?.isValidPosition(input.x, input.y)) invalid('Choose a walkable spawn tile with both X and Y coordinates.');
         body.x = input.x; body.y = input.y;
     }
-    const fishingRod = catalog.weapons.find(row => row.fishingRod && row.nftId);
+    // Keep the normal playtest loaner on maps without a starter rod quest.
+    const earnsRod = catalog.quests?.some(quest => quest.mapId === map.id && quest.grantsRod);
+    const fishingRod = !earnsRod && catalog.weapons.find(row => row.fishingRod && row.nftId);
     return {body, weapon, weaponXp, timeOfDay, fishingRod};
 }
 
@@ -118,8 +123,10 @@ function installLocalLauncher(app, options) {
     const getCatalog = () => {
         if (options.catalog) return options.catalog;
         catalog ||= buildCatalog(options.worlds);
+        const Types = require('../../shared/js/gametypes');
         return {...catalog, maps: buildMapCatalog(options.worlds), quests: require('./worlddefinitions').definitions.quests
-            .filter(quest => !quest.dialogueOnly).map(quest => ({id: quest.id, name: quest.name || quest.title || quest.id, mapId: quest.mapId}))};
+            .filter(quest => !quest.dialogueOnly).map(quest => ({id: quest.id, name: quest.name || quest.title || quest.id, mapId: quest.mapId,
+                grantsRod: !!quest.startTool && Types.isFishingRod(quest.startTool)}))};
     };
     const express = require('express');
     require('./localtoolboxassets').install(app, path.resolve(__dirname, '../..'));
@@ -128,17 +135,29 @@ function installLocalLauncher(app, options) {
     app.get('/local/api/catalog', (req, res) => {
         const data = getCatalog();
         if (!data.maps.length) {catalog = null; return res.status(503).json({error: 'Maps are still loading. Try again shortly.'});}
-        res.set('Cache-Control', 'no-store').json({...data, liveOwnershipAvailable: Boolean(require('./localdooraccess').configuration())});
+        const burrwoodStages = data.maps.some(map => map.id === 'burrwood') ? require('./burrwoodplaytest').stages : [];
+        res.set('Cache-Control', 'no-store').json({...data, burrwoodStages, liveOwnershipAvailable: Boolean(require('./localdooraccess').configuration())});
     });
     app.post('/local/api/session', async (req, res) => {
         res.set('Cache-Control', 'no-store');
         if (!sameOrigin(req, options.appUrl)) return res.status(403).json({error: 'Open the launcher from the local game address.'});
         if (!req.is('application/json')) return res.status(415).json({error: 'Send playtest settings as JSON.'});
-        let settings;
-        try {settings = sessionSettings(req.body, getCatalog(), options.worlds);}
+        let settings, stage;
+        try {
+            const catalog = getCatalog();
+            let input = req.body;
+            if (input?.burrwoodStage !== undefined) {
+                const suite = require('./burrwoodplaytest');
+                stage = suite.stages.find(row => row.id === input.burrwoodStage);
+                if (!stage) throw new Error('Unknown Burrwood stage.');
+                input = suite.settingsFor(stage, catalog, options.platform);
+            }
+            settings = sessionSettings(input, catalog, options.worlds, options.platform);
+        }
         catch (error) {return res.status(400).json({error: error.message});}
         try {
             const {body, weapon, weaponXp, timeOfDay, fishingRod} = settings;
+            if (stage) options.platform.seedTestCharacter(body.nftId, require('./burrwoodplaytest').progressFor(stage));
             if (weapon.nftId) await options.platform.prepareSession({walletId: body.walletId, nftId: weapon.nftId, xp: weaponXp, trait: weapon.fishingRod ? 'upper_hand' : 'speed'});
             if (!weapon.fishingRod && fishingRod) {
                 await options.platform.prepareSession({walletId: body.walletId, nftId: fishingRod.nftId, trait: 'upper_hand'});
@@ -158,7 +177,7 @@ function installLocalLauncher(app, options) {
                             for (const player of Object.values(world.players || {})) WorldClock.syncPlayer(player);
                         }
                     }
-                    return res.status(status).json({sessionId: data.sessionId, url: '/?sessionId=' + data.sessionId + '&previewClock=1&shadowProxies=0'});
+                    return res.status(status).json({sessionId: data.sessionId, url: '/?sessionId=' + data.sessionId + (stage ? '&questHints=1' : '&previewClock=1&shadowProxies=0')});
                 }
             };
             await options.createSession({body, headers: {'x-api-key': options.apiKey}}, response);

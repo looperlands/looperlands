@@ -1,7 +1,7 @@
 // Water is drawn on the native world canvas. Positions, wake spacing and reflection bands are art pixels.
 (function (root) {
     'use strict';
-    const {tile, actorMirror, currents, bankRow, shore, immerse} = root.WaterSurfaces;
+    const {tile, actorMirror, currents, currentSpeed, bankRow, shore, immerse} = root.WaterSurfaces;
     const bounds = a => ({x: a.x * tile, y: a.y * tile, w: a.width * tile, h: a.height * tile});
     const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
     const grain = (x, y) => (Math.imul(x + 31, 73856093) ^ Math.imul(y + 17, 19349663)) >>> 0;
@@ -257,13 +257,13 @@
                     ctx.restore();
                 }
                 if (ocean) ocean.draw(ctx, surface, screen, view, this.marks, coast);
-                if (options.reflections !== false) this.drawScenery(ctx, box, screen, sheet, tick, area.kind === 'stream');
+                if (options.reflections !== false) this.drawScenery(ctx, box, screen, sheet, tick, Boolean(area.flow));
                 for (const actor of view.entityData) {
                     if (!(actor.waterMirror && options.reflections !== false) && !actor.submerged?.length) continue;
                     const silhouette = {x: actor.waterX - actorMirror.width/2, y: actor.waterY, w: actorMirror.width, h: actorMirror.height};
                     if (overlaps(silhouette, box)) this.drawMirror(ctx, actor, view.scale, tick, drawPart, options.reflections !== false);
                 }
-                this.surfaceDetails(ctx, area, box, screen, tick);
+                this.surfaceDetails(ctx, area, box, screen, tick, view.reducedMotion ? 0 : view.parallaxTime);
                 if (options.refraction !== false) this.ripples(ctx, screen, area, now);
                 for (const mark of this.marks) {
                     if (options.wakes !== false || mark.type === 'splash') this.drawMark(ctx, mark, area, now);
@@ -367,19 +367,25 @@
             }
             ctx.globalAlpha = 1;
         }
-        surfaceDetails(ctx, area, box, screen, tick) {
-            const flow = currents[area.flow] || [0, 0], stream = area.kind === 'stream';
-            const cell = 26, phase = stream ? tick % cell : 0;
+        surfaceDetails(ctx, area, box, screen, tick, time) {
+            const flow = currents[area.flow];
+            const [dx, dy] = flow || [0, 0];
+            const cell = flow ? 20 : 26;
+            const distance = flow ? Math.floor(time * currentSpeed / 1000) : 0;
+            const offsetX = dx * distance, offsetY = dy * distance;
             const left = Math.max(box.x, screen.x), top = Math.max(box.y, screen.y);
             const right = Math.min(box.x + box.w, screen.x + screen.w), bottom = Math.min(box.y + box.h, screen.y + screen.h);
-            for (let gy = Math.floor(top / cell) - 1; gy <= bottom / cell + 1; gy++) {
-                for (let gx = Math.floor(left / cell) - 1; gx <= right / cell + 1; gx++) {
-                    // Advect a stable world-space lattice in the current, including across cell boundaries.
-                    const cycle = stream ? Math.floor(tick / cell) : 0;
-                    const seed = grain(gx - cycle * flow[0], gy - cycle * flow[1]);
-                    const x = gx * cell + seed % 23 + flow[0] * phase, y = gy * cell + (seed >>> 8) % 23 + flow[1] * phase;
-                    if (x < left - 5 || x > right || y < top - 3 || y > bottom) continue;
-                    if (area.paint && !stream) {
+            // Look upstream for the source cells. A four-pixel trail can reach
+            // ten pixels past its tip, including when the tip has left the view.
+            const margin = 10;
+            const firstX = Math.floor((left - offsetX - margin) / cell);
+            const firstY = Math.floor((top - offsetY - margin) / cell);
+            for (let gy = firstY; gy * cell + offsetY < bottom + margin; gy++) {
+                for (let gx = firstX; gx * cell + offsetX < right + margin; gx++) {
+                    const seed = grain(gx, gy);
+                    const x = gx * cell + seed % (cell - 3) + offsetX;
+                    const y = gy * cell + (seed >>> 8) % (cell - 3) + offsetY;
+                    if (area.paint && !flow) {
                         const edge = shore(area, x + .5, y + .5);
                         if (edge > 1 && edge < 8) {
                             ctx.fillStyle = '#4e8c90'; ctx.fillRect(x, y, 4, 2);
@@ -388,12 +394,20 @@
                         }
                     }
                     const light = wrap(tick + seed % 57, 24);
-                    if (stream && seed % 7 === 0) {
+                    if (flow) {
+                        // Thin, broken wakes behind the brighter tips. Keep surface glints
+                        // horizontal even where the current runs towards the camera.
+                        const trail = 4 + seed % 4;
+                        ctx.fillStyle = 'rgba(126,232,213,.38)';
+                        ctx.fillRect(x - dx * trail, y - dy * trail, dy ? 2 : 4, 1);
+                        ctx.fillRect(x - dx * 3 + 1, y - dy * 3 + 1, 1, 1);
+                    }
+                    if (flow && seed % 7 === 0) {
                         ctx.fillStyle = '#bfc277'; ctx.fillRect(x, y, 3, 1);
                         ctx.fillStyle = '#819653'; ctx.fillRect(x + 1, y - 1, 2, 1);
-                    } else if (light < 8 || stream) {
-                        ctx.fillStyle = stream ? 'rgba(187,229,216,.61)' : 'rgba(190,230,210,.58)';
-                        ctx.fillRect(x, y, flow[1] ? 1 : 3 + (light < 4 ? 2 : 0), flow[1] ? 3 : 1);
+                    } else if (light < 8 || flow) {
+                        ctx.fillStyle = flow ? 'rgba(187,229,216,.68)' : 'rgba(190,230,210,.58)';
+                        ctx.fillRect(x, y, light < 4 ? 5 : 3, 1);
                         if (light < 3) ctx.fillRect(x + 2, y + 1, 1, 1);
                     }
                 }

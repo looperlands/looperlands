@@ -38,7 +38,7 @@ function setup() {
         vm.runInContext(fs.readFileSync(require.resolve(name), 'utf8'), sandbox);
     }
     for (const name of ['entity', 'transition', 'timer', 'animation', 'character', 'player', 'warrior',
-        'mob', 'item', 'projectile', 'area', 'audio', 'storage', 'bubble', 'tileactions', 'worldambience', 'worldscenery', 'renderer', 'app', 'game']) {
+        'mob', 'item', 'projectile', 'area', 'audio', 'storage', 'bubble', 'photowall', 'tileactions', 'worldambience', 'worldscenery', 'renderer', 'app', 'game']) {
         vm.runInContext(fs.readFileSync(require.resolve('./' + name), 'utf8'), sandbox);
         modules[name] = modules.current;
     }
@@ -119,6 +119,25 @@ function setup() {
     };
     return {game, app, modules, actor, workers, renderer, audio, sprites, http, $, destination, sandbox};
 }
+
+test('a long click reports checkpoints in order and resumes the same walk past each one', () => {
+    const {game} = setup();
+    const messages = [];
+    game.client.sendMove = (x, y) => messages.push(['move', x, y]);
+    game.client.sendCheck = id => messages.push(['save', id]);
+    game.map.getCurrentCheckpoint = ({gridX}) => {
+        if (gridX === 2 || gridX === 3) return {id: 7};
+        if (gridX === 5) return {id: 9};
+    };
+    const path = [1, 2, 3, 4, 5, 6].map(x => [x, 1]);
+    game.sendPathSegment(path, 0);
+    for (let i = 1; i < path.length; i++) {
+        game.player.gridX = path[i][0];
+        game.updatePlayerCheckpoint();
+        if (game.player.checkpointStep === i) game.sendPathSegment(path, i);
+    }
+    expect(messages).toEqual([['move', 2, 1], ['save', 7], ['move', 5, 1], ['save', 9], ['move', 6, 1]]);
+});
 
 test('pausing portal travel stops movement, held input and map timers before closing focused chat', () => {
     const {game, app, $} = setup();
@@ -216,7 +235,11 @@ test('arrival rebuilds destination collisions and discards source tiles, scenery
     game.zoningQueue = [{source: true}];
     game.worldAmbience.config = {particles: 'snow', particleCount: 30};
     game.previewTimeMode = 'midnight';
-    modules.worldscenery.update(renderer, {rendererExtensions: [{id: 'source-scenery', script: 'source-worker.js', data: {}}]}, game);
+    const previousClient = game.client;
+    previousClient.photoWall = {x: 39, y: 752};
+    previousClient.sendMessage = jest.fn();
+    modules.worldscenery.update(renderer, {photoWallRevision: 0, rendererExtensions: [{id: 'source-scenery', script: 'source-worker.js', data: {}}]}, game);
+    expect(typeof previousClient.wallDisplayReply).toBe('function');
     renderer.staticTileData = {source: true};
     game.hoveringMinigamePrompt = game.minigameLoaded = true;
     const next = destination();
@@ -251,6 +274,8 @@ test('arrival rebuilds destination collisions and discards source tiles, scenery
     expect(game.worldAmbience.getRenderState()).toBeNull();
     expect(game.previewTimeMode).toBeUndefined();
     expect(renderer.extensionData['source-scenery']).toBeUndefined();
+    expect(previousClient.wallDisplayReply).toBeUndefined();
+    expect(renderer.worker.postMessage).toHaveBeenCalledWith({type: 'wallPrints', images: []});
     expect(renderer.syncedLights).toBe(false);
     expect(renderer.staticTileData).toBeNull();
     expect(renderer.redrawTerrain).toBe(true);
@@ -567,4 +592,40 @@ test('world clicks stop at the input boundary while a postcard is open', () => {
     game.click();
     expect(game.getMouseGridPosition).not.toHaveBeenCalled();
     expect(game.app.hideChat).not.toHaveBeenCalled();
+});
+
+test('a quest hand-in removes the previous bubble and leaves the story to QUEST_COMPLETE', async () => {
+    const state = setup(), {game, http} = state, npc = npcFixture(state);
+    game.conversationHold.npc = npc.id;
+    game.destroyBubble = jest.fn();
+    http.get.mockResolvedValue({data: {text: 'Sedge unlocks the stairs.', questCompleted: true}});
+    game.checkForQuests(npc);
+    await flush();
+    expect(game.destroyBubble).toHaveBeenCalledWith(npc.id);
+    expect(game.createBubble).not.toHaveBeenCalled();
+    expect(game.showQuestCompleteNotification).not.toHaveBeenCalled();
+    expect(game.conversationHold.stop).toHaveBeenCalled();
+});
+
+test('a late quest hand-in cannot release a different speaker', async () => {
+    const state = setup(), {game, http} = state, npc = npcFixture(state);
+    game.destroyBubble = jest.fn();
+    http.get.mockResolvedValue({data: {questCompleted: true}});
+    game.checkForQuests(npc);
+    game.conversationHold.npc = npc.id + 1;
+    await flush();
+    expect(game.conversationHold.stop).not.toHaveBeenCalled();
+});
+
+test('plain NPC answers and extra pages hold the speaker until the line disappears', async () => {
+    const state = setup(), {game, http} = state, npc = npcFixture(state);
+    const release = jest.fn();
+    game.conversationHold.start.mockReturnValue(release);
+    http.get.mockResolvedValue({data: {text: ['First', 'Last']}});
+    game.checkForQuests(npc);
+    await flush();
+    game.checkForQuests(npc);
+    expect(game.conversationHold.start.mock.calls).toEqual([[npc.id], [npc.id]]);
+    expect(game.conversationHold.stop).not.toHaveBeenCalled();
+    expect(game.createBubble).toHaveBeenLastCalledWith(npc.id, 'Last', undefined, {dialogue: true, onDismiss: release});
 });

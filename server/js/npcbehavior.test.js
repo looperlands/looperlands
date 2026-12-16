@@ -31,7 +31,7 @@ function setup(options = {}) {
     const session = {gameData: {quests: {}}};
     const world = {id: 'world_test', npcs, entities: {...npcs, 1: player}, players: {1: player},
         server: {cache: {get: () => session}},
-        map: {isOutOfBounds: (x, y) => x < 1 || y < 1 || x > 19 || y > 19,
+        map: options.map || {isOutOfBounds: (x, y) => x < 1 || y < 1 || x > 19 || y > 19,
             isColliding: (x, y) => blocked.has(x + ',' + y), doors: [],
             getSceneAt: () => ({name: 'Town'})},
         pushToPlayer: jest.fn(), pushToAdjacentGroups: jest.fn(), pushToGroup: jest.fn(),
@@ -46,6 +46,158 @@ function setup(options = {}) {
 const chatTexts = world => world.pushToPlayer.mock.calls.map(([, message]) => message.serialize())
     .filter(message => message[0] === Types.Messages.CHAT).map(message => message[2]);
 
+test('residents leave the entry, the hall approach and Bobbin’s fishing pier free', () => {
+    const {npcs} = require('../npc-behaviors/burrwood.json');
+    const stops = npcs.flatMap(npc => [...npc.route, ...npc.schedule.phases.flatMap(phase => phase.route)]);
+    expect(stops.filter(({x, y}) => x >= 77 && x <= 94 && y >= 116 && y <= 122)).toEqual([]);
+});
+
+test.each([
+    [7, 34, 121, 'fenn'], [12, 108, 120, 'purl'], [16, 132, 119, 'tansy'], [19, 71, 120, 'fenn'],
+    [20, 42, 756, 'purl'], [21, 42, 756, 'fenn'],
+    [12, 81, 69, 'moss'], [12, 90, 223, 'flit'], [16, 95, 320, 'wick'], [16, 84, 547, 'kip']
+])('Burrwood neighbours meet at hour %i near %i,%i starting with %s', (hour, x, y, speaker) => {
+        const {npcs, conversations} = require('../npc-behaviors/burrwood.json');
+        const map = require('../maps/world_server_burrwood.json');
+        const blocked = new Set(map.collisions);
+        const {world, player, controller, advance, session} = setup({npcs, conversations, map: {
+            doors: map.doors, getSceneAt: () => ({name: 'Stump Square'}),
+            isColliding: (x, y) => blocked.has(y * map.width + x),
+            isOutOfBounds: (x, y) => x < 1 || y < 1 || x >= map.width || y >= map.height
+        }});
+        controller.worldTime = () => hour / 24 * 3600000;
+        Object.assign(player, {x, y});
+        for (let second = 0; second < 180; second++) advance(1000);
+        expect(world.moveNpc).toHaveBeenCalled();
+        const scene = conversations.find(({hours, steps}) => hours[0] <= hour && hour < hours[1] &&
+            steps[0].npc === 'burrwood-' + speaker);
+        expect(chatTexts(world)).toEqual(expect.arrayContaining(scene.steps.map(s => s.text)));
+        expect(session.gameData.quests).toEqual({});
+    });
+
+test('invited guests can enter around a player on the doorstep, but never through a blocked door', () => {
+    const {npcs} = require('../npc-behaviors/burrwood.json');
+    const map = require('../maps/world_server_burrwood.json');
+    const walls = new Set(map.collisions);
+    const {phaseAt} = require('./npcschedule');
+    const supper = 21 / 24 * 3600000;
+    const guests = npcs.filter(npc => phaseAt(npc.schedule, supper).location === 'long-table');
+    const {player, controller, world, advance} = setup({npcs: guests, map: {
+        doors: map.doors, isColliding: (x, y) => walls.has(y * map.width + x),
+        isOutOfBounds: (x, y) => x < 1 || y < 1 || x >= map.width || y >= map.height
+    }});
+    controller.worldTime = () => supper;
+    Object.assign(player, {type: 'player', x: 74, y: 116});
+    const tick = seconds => {for (let i = 0; i < seconds * 5; i++) advance(200);};
+    const visitors = [...controller.routines.values()];
+    expect(visitors).toHaveLength(3);
+    const door = 115 * map.width + 74;
+    walls.add(door);
+    tick(50);
+    expect(visitors.every(v => v.schedule.room === 'outside')).toBe(true);
+    walls.delete(door);
+    world.entities[2] = {id: 2, type: 'npc', x: 74, y: 115};
+    tick(10);
+    expect(visitors.every(v => v.schedule.room === 'outside')).toBe(true);
+    delete world.entities[2];
+    tick(80);
+    expect(visitors.every(v => v.schedule.room === 'long-table')).toBe(true);
+    for (const {npc} of visitors) {
+        const moves = world.moveNpc.mock.calls.filter(([actor]) => actor === npc);
+        expect(moves.some(([, x, y]) => x === 74 && y === 116)).toBe(false);
+        const crossing = moves.findIndex(([, , , teleport]) => teleport);
+        expect(crossing).toBeGreaterThan(0);
+        const [, x, y] = moves[crossing - 1];
+        expect(Math.abs(x - 74) + Math.abs(y - 116)).toBe(1);
+        const [, tx, ty] = moves[crossing];
+        expect(Math.abs(tx - 43) + Math.abs(ty - 767)).toBeLessThanOrEqual(1);
+        expect(walls.has(ty * map.width + tx)).toBe(false);
+    }
+});
+
+test('the bakery admits a visitor through matching public landings only', () => {
+    const {npcs} = require('../npc-behaviors/burrwood.json');
+    const map = require('../maps/world_server_burrwood.json');
+    const walls = new Set(map.collisions);
+    const visitor = npcs.find(npc => npc.schedule.buildings.some(b => b.key === 'bakery'));
+    const {controller, world, advance} = setup({npcs: [structuredClone(visitor)], map: {
+        doors: structuredClone(map.doors), isColliding: (x, y) => walls.has(y * map.width + x),
+        isOutOfBounds: (x, y) => x < 1 || y < 1 || x >= map.width || y >= map.height
+    }});
+    const visit = visitor.schedule.phases.find(p => p.location === 'bakery');
+    controller.worldTime = () => visit.at / 24 * 3600000;
+    for (let i = 0; i < 180; i++) advance(1000);
+    const guest = controller.routines.get(visitor.key);
+    expect(guest.schedule.room).toBe('bakery');
+    expect(world.moveNpc).toHaveBeenCalledWith(guest.npc, 142, 445, true);
+    controller.worldTime = () => 0;
+    for (let i = 0; i < 180; i++) advance(1000);
+    expect(world.moveNpc).toHaveBeenCalledWith(guest.npc, 98, 116, true);
+
+    const {NpcSchedule} = require('./npcschedule');
+    const door = world.map.doors.find(d => d.x === 98 && d.y === 115);
+    door.tquest = 'private';
+    expect(() => new NpcSchedule(controller, guest)).toThrow(/public return door/);
+    delete door.tquest;
+    door.ty--;
+    expect(() => new NpcSchedule(controller, guest)).toThrow(/public return door/);
+});
+
+test('supper guests respond on the map, then return to their outside routines', () => {
+    const {npcs} = require('../npc-behaviors/burrwood.json');
+    const map = require('../maps/world_server_burrwood.json');
+    const walls = new Set(map.collisions);
+    const {player, controller, world, advance, session} = setup({
+        npcs: npcs.filter(npc => npc.key === 'burrwood-tansy'),
+        map: {
+            doors: map.doors, isColliding: (x, y) => walls.has(y * map.width + x),
+            isOutOfBounds: (x, y) => x < 1 || y < 1 || x >= map.width || y >= map.height
+        }
+    });
+    let hour = 20;
+    controller.worldTime = () => hour / 24 * 3600000;
+    const visitor = controller.routines.get('burrwood-tansy');
+    world.npcBehavior = controller;
+    world.map.getSceneAt = (x, y) => map.scenes.find(s => x >= s.x && y >= s.y && x < s.x + s.w && y < s.y + s.h);
+    const supper = require('../world-definitions/burrwood-supper').createScene(world);
+    const guest = {x: 43, y: 765};
+    const served = () => supper.packet(guest).rendererExtensions[0].data.servedAt;
+    expect(supper.packet({x: 74, y: 116})).toBeUndefined();
+    const step = () => {advance(1000); supper.tick();};
+    // Keep the doorway occupied. Arrivals must find a clear adjacent landing.
+    Object.assign(player, {type: 'player', x: 43, y: 767});
+    for (let i = 0; i < 120 && visitor.schedule.room === 'outside'; i++) step();
+    expect(served()).toBeNull();
+    expect(visitor.schedule.room).toBe('long-table');
+    expect(world.moveNpc).not.toHaveBeenCalledWith(visitor.npc, 43, 767, true);
+    for (let i = 0; i < 100 && served() === null; i++) step();
+    expect(served()).toBe(controller.worldTime());
+    const first = supper.packet(guest);
+    hour = 21;
+    for (let i = 0; i < 20; i++) step();
+    expect(supper.packet(player)).toEqual(first);
+    Object.assign(player, {x: visitor.npc.x, y: visitor.npc.y - 1});
+    controller.hear(player, 'Any tea left?');
+    expect(visitor.schedule.visitLines().food).toContain(chatTexts(world).at(-1));
+    expect(controller.interact(player, visitor.npc.kind, visitor.npc.id)).toMatchObject({inWorld: true, text: expect.any(String)});
+    expect(session.gameData.quests).toEqual({});
+    const seat = {x: visitor.npc.x, y: visitor.npc.y};
+    hour = 22;
+    // The change of shift must wait for the last reader, even beyond the initial pause.
+    for (let i = 0; i < 8; i++) {
+        controller.listen(player, visitor.npc.id);
+        for (let j = 0; j < 4; j++) step();
+        expect(visitor.npc).toMatchObject(seat);
+        expect(visitor.schedule.room).toBe('long-table');
+    }
+    controller.listen(player, visitor.npc.id, false);
+    for (let i = 0; i < 120; i++) step();
+    expect(served()).toBeNull();
+    expect(visitor.schedule.room).toBe('outside');
+    expect(visitor.schedule.visitLines()).toBeUndefined();
+    expect(world.moveNpc).toHaveBeenCalledWith(visitor.npc, 74, 116, true);
+});
+
 test('one world controller moves one tile per interval with two connected players', () => {
     const {controller, world, advance, npc, player} = setup();
     world.players[2] = {...player, id: 2, nftId: 'avatar-two'};
@@ -57,6 +209,26 @@ test('one world controller moves one tile per interval with two connected player
     expect(world.moveNpc).toHaveBeenCalledTimes(1);
     advance(500);
     expect({x: npc.x, y: npc.y}).toEqual({x: 4, y: 2});
+});
+
+test('Burrwood wildlife starts moving from nearby without leaving its narrow path', () => {
+    const petal = require('../../tools/npcs/burrwood.json').npcs.find(npc => npc.kind === 'burrwood_petal');
+    const {npc, player, advance, world} = setup({npcs: [petal], map: {
+        isOutOfBounds: () => false, isColliding: () => false, doors: []
+    }});
+    Object.assign(player, {type: 'player', x: 103, y: 114});
+    advance(2000);
+    expect(world.moveNpc).not.toHaveBeenCalled();
+    player.y = 113;
+    advance(500);
+    expect(npc).toMatchObject({x: 102, y: 107});
+    advance(500);
+    Object.assign(player, {x: 104, y: 107});
+    advance(4000);
+    expect(world.moveNpc).toHaveBeenCalledTimes(1);
+    player.y = 109;
+    advance(2000);
+    expect(npc).toMatchObject({x: 103, y: 107});
 });
 
 test('a cutscene actor keeps walking while its audience is outside the routine area', () => {
@@ -345,6 +517,9 @@ test('pilot configuration is valid and rejects duplicate keys, invalid routes an
     expect(config.npcs).toHaveLength(4);
     expect(() => validateConfig({...config, npcs: [config.npcs[0], config.npcs[0]]})).toThrow();
     expect(() => validateConfig({...config, npcs: [{...config.npcs[0], stepMs: 10}]})).toThrow();
+    for (const activationMargin of [-1, 0.5, '6']) {
+        expect(() => validateConfig({...config, npcs: [{...config.npcs[0], activationMargin}]})).toThrow();
+    }
     expect(() => validateConfig({...config, npcs: [{...config.npcs[0], lines: {greeting: ['<script>']}}]})).toThrow();
 });
 
@@ -502,4 +677,20 @@ test.each([
 ])('area presets reject unsupported or excessive particle workloads: %j', areas => {
     const config = loadConfig('main'); config.ambience.areas = areas;
     expect(() => validateConfig(config)).toThrow('Invalid area ambience');
+});
+
+test('clubhouse visits cover every shift and take guests beyond the square', () => {
+    const {npcs} = require('../npc-behaviors/burrwood.json');
+    const {phaseAt} = require('./npcschedule');
+    const guests = npcs.filter(npc => npc.schedule.buildings.some(b => b.key === 'long-table'));
+    expect(guests).toHaveLength(13);
+    const shifts = new Set(guests.flatMap(npc => npc.schedule.phases.map(p => p.at)));
+    for (const hour of shifts) {
+        const present = guests.filter(npc => phaseAt(npc.schedule, hour / 24 * 3600000).location === 'long-table');
+        expect(present.length).toBeGreaterThanOrEqual(2);
+    }
+    for (const guest of guests) {
+        const places = new Set(guest.schedule.phases.filter(p => p.key !== 'sleep').map(p => p.label));
+        expect(places.size).toBeGreaterThanOrEqual(3);
+    }
 });

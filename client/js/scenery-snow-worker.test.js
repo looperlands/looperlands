@@ -3,7 +3,8 @@ const vm = require('vm');
 
 function landscape(mapId = 'main') {
     // Use the native sheet layout with just the pixels used in the test.
-    const tileset = {width: 320, height: 2608};
+    const columns = mapId === 'burrwood' ? 64 : 20;
+    const tileset = {width: columns * 16, height: mapId === 'burrwood' ? 2592 : 2608};
     const rgba = new Uint8ClampedArray(tileset.width * tileset.height * 4);
     const read = jest.fn(() => ({data: rgba}));
     const paint = jest.fn();
@@ -18,14 +19,18 @@ function landscape(mapId = 'main') {
     vm.runInNewContext(fs.readFileSync(require.resolve('./scenery-snow-worker'), 'utf8'), {self, OffscreenCanvas});
     const snow = self.createScenerySnow();
     const map = {mapId, width: 16, data: []};
+    if (mapId === 'burrwood') map.waterTrim = {first: 5828, last: 8953};
     const field = {x: 0, y: -64, width: 256, face: new Uint8Array(256 * 256)};
+    function pixel(id, x, y, red, green, blue) {
+        const left = (id - 1) % columns * 16;
+        const top = Math.floor((id - 1) / columns) * 16;
+        rgba.set([red, green, blue, 255], ((top + y) * tileset.width + left + x) * 4);
+    }
     function stamp(col, row, id, red = 120, green = 75, draw = () => true) {
         const cell = row * map.width + col;
         (map.data[cell] ||= []).push(id);
-        const left = (id - 1) % 20 * 16;
-        const top = Math.floor((id - 1) / 20) * 16;
         for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-            if (draw(x, y)) rgba.set([red, green, 55, 255], ((top + y) * tileset.width + left + x) * 4);
+            if (draw(x, y)) pixel(id, x, y, red, green, 55);
         }
     }
     function slope(x, y, width, height) {
@@ -39,8 +44,133 @@ function landscape(mapId = 'main') {
         const {left, top, image, groundAt} = layer;
         return {groundAt, alpha: (x, y) => image.data[4 * ((y - top) * image.width + x - left) + 3]};
     }
-    return {read, paint, stamp, slope, draw};
+    return {read, paint, stamp, pixel, slope, draw};
 }
+
+test('Burrwood snow follows exposed soil through blocked roots, path blends and shrub cutouts', () => {
+    const {draw, slope, stamp, read} = landscape('burrwood');
+    stamp(0, 0, 120, 0, 0, () => false); // transparent collision marker
+    stamp(0, 0, 113);
+    stamp(0, 0, 7331); // edge blend
+    slope(3, 0, 9, 12);
+    stamp(1, 0, 23);
+    stamp(1, 0, 1491, 30, 95, (x, y) => y < 12 && x >= 5);
+    stamp(2, 0, 36); // channel
+    stamp(3, 0, 43); // open sky
+    stamp(4, 0, 92);
+    stamp(4, 0, 2016);
+    stamp(4, 0, 1687); // animated pennant above the planks
+    const {groundAt} = draw();
+    expect(groundAt(2, 8, false)).toBe(true);
+    expect(groundAt(3, 8, false)).toBe(false);
+    expect(groundAt(3, 13, false)).toBe(true);
+    for (const walkable of [true, false]) {
+        expect(groundAt(20, 6, walkable)).toBe(true);
+        expect(groundAt(21, 6, walkable)).toBe(false);
+        expect(groundAt(21, 12, walkable)).toBe(true);
+    }
+    expect(groundAt(32, 0, false)).toBe(false);
+    expect(groundAt(32, 0, true)).toBe(false);
+    expect(groundAt(48, 0, false)).toBe(false);
+    expect(groundAt(64, 0, false)).toBe(true);
+    draw(49);
+    expect(read).toHaveBeenCalledTimes(1);
+});
+
+test('Burrwood follows the painted bank across the channel without covering its face or foam', () => {
+    const {draw, stamp, pixel} = landscape('burrwood');
+    stamp(0, 0, 2);
+    stamp(1, 0, 39);
+    stamp(0, 0, 6887, 0, 0, () => false);
+    stamp(1, 0, 6671, 0, 0, () => false);
+    // The top half cuts into grass. Below the bend only a stippled edge
+    // marks the strip of land extending into a blocked channel cell.
+    for (let y = 0; y < 16; y++) {
+        const edge = y < 8 ? 12 : 5;
+        const id = y < 8 ? 6887 : 6671;
+        if (y % 2) pixel(id, edge - 1, y, 123, 170, 75);
+        pixel(id, edge, y, 214, 123, 58);
+        pixel(id, edge + 1, y, 168, 247, 218);
+        if (y < 8) for (let x = edge + 2; x < 16; x++) pixel(id, x, y, 24, 173, 173);
+    }
+    for (let x = 0; x < 5; x++) pixel(6671, x, 7, 18, 57, 72);
+    const {groundAt} = draw();
+    for (let x = 0; x < 32; x++) {
+        expect(groundAt(x, 3, x < 16)).toBe(x < 12);
+        expect(groundAt(x, 12, x < 16)).toBe(x < 21);
+    }
+});
+
+test('Burrwood keeps snow on roof turf and the top of a wheel, off the door and spokes', () => {
+    const {draw, slope, stamp} = landscape('burrwood');
+    stamp(0, 0, 1425); // top centre of the wheel
+    stamp(1, 0, 971); // centre of the bakery, across the arch
+    stamp(2, 0, 970); // sloping turf to its left
+    slope(0, 0, 48, 16);
+    const {alpha} = draw();
+    expect(alpha(8, 0)).toBeGreaterThan(0);
+    expect(alpha(8, 7)).toBe(0);
+    expect(alpha(24, 8)).toBe(0);
+    expect(alpha(33, 8)).toBeGreaterThan(0);
+});
+
+test('snow caps the clubhouse and Oak Hall without blanketing the dormers', () => {
+    const {draw, slope, stamp} = landscape('burrwood');
+    stamp(0, 0, 5236); // clubhouse roof
+    stamp(1, 0, 9434); // Oak Hall crown
+    slope(0, 0, 32, 16);
+    const {alpha} = draw();
+    for (const x of [8, 24]) {
+        expect(alpha(x, 0)).toBeGreaterThan(0);
+        expect(alpha(x, 7)).toBe(0);
+    }
+});
+
+test('Burrwood distinguishes exposed rims from the glider face, hanging bat and moving water', () => {
+    const {draw, slope, stamp, pixel} = landscape('burrwood');
+    stamp(0, 0, 3521); // glider
+    stamp(1, 0, 5386); // bat
+    stamp(2, 0, 4225); // rock
+    pixel(4225, 9, 0, 23, 194, 216); // stream
+    stamp(3, 0, 4929); // pool
+    slope(0, 0, 64, 16);
+    const {alpha} = draw();
+    for (const x of [8, 40]) {
+        expect(alpha(x, 0)).toBeGreaterThan(0);
+        expect(alpha(x, 7)).toBe(0);
+    }
+    for (const x of [24, 41, 56]) expect(alpha(x, 0)).toBe(0);
+});
+
+test('snow stays on the decking between rope posts and leaves hanging pennants clear', () => {
+    const {draw, slope, stamp} = landscape('burrwood');
+    stamp(0, 0, 3046);
+    stamp(0, 0, 3054, 115, 65, x => x < 5);
+    stamp(1, 0, 3364);
+    slope(0, 0, 5, 16);
+    slope(16, 0, 16, 16);
+    const {alpha, groundAt} = draw();
+    expect(groundAt(3, 10, true)).toBe(false);
+    expect(groundAt(8, 10, true)).toBe(true);
+    expect(alpha(3, 0)).toBeGreaterThan(0);
+    expect(alpha(3, 10)).toBe(0);
+    expect(alpha(21, 0)).toBe(0);
+});
+
+test('the mill roof catches snow above a river bend while its round window and facade stay clear', () => {
+    const {draw, stamp, pixel, slope} = landscape('burrwood');
+    stamp(0, 0, 36);
+    stamp(0, 0, 6601, 0, 0, () => false);
+    pixel(6601, 4, 1, 33, 165, 171);
+    stamp(0, 0, 2012);
+    stamp(1, 0, 2076);
+    stamp(2, 0, 2137);
+    slope(0, 0, 48, 16);
+    const {alpha} = draw();
+    expect(alpha(4, 1)).toBeGreaterThan(0);
+    expect(alpha(24, 9)).toBe(0);
+    expect(alpha(38, 6)).toBe(0);
+});
 
 test('the windmill catches snow on its upper rail without filling the lattice or hub', () => {
     const {draw, slope, stamp, read, paint} = landscape();

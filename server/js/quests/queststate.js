@@ -1,6 +1,10 @@
 // Shared saved-quest lookup, independent of startup or world content.
+const completionStates = ['COMPLETED', 'FINISHED'];
 function completed(data, id) {
-    return ['COMPLETED', 'FINISHED'].some(status => (data?.quests?.[status] || []).some(q => (q.questKey || q.id) === id));
+    return completionStates.some(status => (data?.quests?.[status] || []).some(q => (q.questKey || q.id) === id));
+}
+function completedIds(data) {
+    return completionStates.flatMap(status => (data?.quests?.[status] || []).map(q => q.questKey || q.id));
 }
 function hasChoices(data, requiredChoices = []) {
     return requiredChoices.every(choice => (data?.choices || []).includes(choice));
@@ -12,4 +16,4 @@ function validateRequiredChoices(requiredChoices) {
         throw new Error('Required quest choices must contain at most 20 unique choice IDs.');
     }
 }
-module.exports = {completed, hasChoices, validateRequiredChoices};
+module.exports = {completed, completedIds, hasChoices, validateRequiredChoices};

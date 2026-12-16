@@ -1,0 +1,6144 @@
+{
+  "enabled": true,
+  "npcs": [
+    {
+      "key": "burrwood-tansy",
+      "label": "Tansy · Pie taster",
+      "kind": "burrwood_tansy",
+      "preset": "socialise",
+      "origin": {
+        "x": 130,
+        "y": 120
+      },
+      "area": {
+        "x": 66,
+        "y": 112,
+        "width": 74,
+        "height": 12
+      },
+      "preserveDialogue": true,
+      "stepMs": 460,
+      "route": [
+        {
+          "x": 96,
+          "y": 119,
+          "waitSeconds": 24
+        },
+        {
+          "x": 118,
+          "y": 119,
+          "waitSeconds": 6
+        },
+        {
+          "x": 129,
+          "y": 118,
+          "waitSeconds": 18
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Tansy. Official pie taster. Unofficially, I’m also the reason we run out."
+        ],
+        "talk": [
+          "The first baker built this square round an oven. Then the oven sprouted. That’s Oak Hall.",
+          "Rye pays me in pastry. My pockets are getting shorter."
+        ],
+        "return": [
+          "I saved you a crumb. Oh. I’ve sat on it."
+        ]
+      },
+      "schedule": {
+        "buildings": [
+          {
+            "key": "long-table",
+            "label": "The Long Table",
+            "invitation": "Woodland Folk",
+            "entrance": {
+              "x": 74,
+              "y": 115
+            },
+            "exit": {
+              "x": 43,
+              "y": 768
+            },
+            "insideLanding": {
+              "x": 43,
+              "y": 767
+            },
+            "outsideLanding": {
+              "x": 74,
+              "y": 116
+            },
+            "area": {
+              "x": 10,
+              "y": 741,
+              "width": 67,
+              "height": 35
+            },
+            "lines": {
+              "greeting": [
+                "Pull up a stool. I’ve kept the crisp bit for you."
+              ],
+              "return": [
+                "Back for seconds? Me too."
+              ],
+              "talk": [
+                "That slice is yours. I only tasted the underside.",
+                "Sit here by the fire. Cold paws make such a mess of pastry.",
+                "Hand me that red wool. I’m knitting a cosy for the pie dish."
+              ],
+              "hello": [
+                "There you are! We were saving you a place."
+              ],
+              "food": [
+                "Supper first, then pie. Unless nobody’s watching."
+              ],
+              "story": [
+                "The scratch under the floor? I keep telling myself it’s a whisk."
+              ],
+              "farewell": [
+                "Take a slice for the road. Mind the crumbs."
+              ]
+            }
+          }
+        ],
+        "phases": [
+          {
+            "at": 0,
+            "key": "sleep",
+            "activity": "sleeping at the Dry Sock Inn",
+            "label": "the Dry Sock Inn",
+            "location": "outside",
+            "explanation": "I’ve put my slippers in the bread oven. Lovely and warm until someone butters them.",
+            "travelling": "heading to the Dry Sock Inn",
+            "route": [
+              {
+                "x": 130,
+                "y": 120,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 6,
+            "key": "work",
+            "activity": "delivering breakfast",
+            "label": "Rye Bakery",
+            "location": "outside",
+            "explanation": "I take the rolls east to the inn. The ones that survive the walk.",
+            "travelling": "heading to Rye Bakery",
+            "route": [
+              {
+                "x": 96,
+                "y": 119,
+                "waitSeconds": 24
+              },
+              {
+                "x": 118,
+                "y": 119,
+                "waitSeconds": 6
+              },
+              {
+                "x": 129,
+                "y": 118,
+                "waitSeconds": 18
+              }
+            ]
+          },
+          {
+            "at": 11,
+            "key": "free-time",
+            "activity": "sharing crumbs",
+            "label": "the balloon landing",
+            "location": "outside",
+            "explanation": "I meet Purl here for lunch. He eats the flies. Very civilised.",
+            "travelling": "heading to the balloon landing",
+            "route": [
+              {
+                "x": 106,
+                "y": 119,
+                "waitSeconds": 18
+              },
+              {
+                "x": 110,
+                "y": 119,
+                "waitSeconds": 11
+              }
+            ]
+          },
+          {
+            "at": 15,
+            "key": "work",
+            "activity": "collecting empty tins",
+            "label": "the Dry Sock Inn",
+            "location": "outside",
+            "explanation": "Fenn times the pies by the clock. I time them by the smell.",
+            "travelling": "heading to the Dry Sock Inn",
+            "route": [
+              {
+                "x": 130,
+                "y": 119,
+                "waitSeconds": 21
+              },
+              {
+                "x": 135,
+                "y": 119,
+                "waitSeconds": 15
+              }
+            ]
+          },
+          {
+            "at": 19,
+            "key": "home",
+            "activity": "returning pie tins",
+            "label": "the west market",
+            "location": "outside",
+            "explanation": "One bun for the stump mice. They always return the plate.",
+            "travelling": "heading to the west market",
+            "route": [
+              {
+                "x": 70,
+                "y": 119,
+                "waitSeconds": 16
+              },
+              {
+                "x": 73,
+                "y": 119,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 19.5,
+            "key": "free-time",
+            "activity": "setting out the last of the pies",
+            "label": "The Long Table",
+            "location": "long-table",
+            "explanation": "Pull up a stool. I’ve kept the crisp bit for you.",
+            "travelling": "heading to The Long Table",
+            "route": [
+              {
+                "x": 43,
+                "y": 755,
+                "waitSeconds": 26,
+                "line": "I brought the pies. Who brought the plates?"
+              },
+              {
+                "x": 44,
+                "y": 757,
+                "waitSeconds": 42
+              },
+              {
+                "x": 47,
+                "y": 757,
+                "waitSeconds": 34
+              },
+              {
+                "x": 44,
+                "y": 761,
+                "waitSeconds": 35,
+                "line": "Save the corner seat. Purl gets seasick in the middle."
+              }
+            ]
+          },
+          {
+            "at": 22,
+            "key": "sleep",
+            "activity": "sleeping at the Dry Sock Inn",
+            "label": "the Dry Sock Inn",
+            "location": "outside",
+            "explanation": "I’ve put my slippers in the bread oven. Lovely and warm until someone butters them.",
+            "travelling": "heading to the Dry Sock Inn",
+            "route": [
+              {
+                "x": 130,
+                "y": 120,
+                "waitSeconds": 45
+              }
+            ]
+          }
+        ]
+      },
+      "reactions": [
+        {
+          "when": {
+            "questCompleted": "BURR_STAMP"
+          },
+          "lines": {
+            "greeting": [
+              "There’s a slice with your name on it. Really. I checked."
+            ]
+          }
+        },
+        {
+          "when": {
+            "questCompleted": "BURR_PIE"
+          },
+          "lines": {
+            "greeting": [
+              "Rye saved you a slice. I tested it. Very safe."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "burrwood-purl",
+      "label": "Purl · Ferryman",
+      "kind": "burrwood_purl",
+      "preset": "socialise",
+      "origin": {
+        "x": 28,
+        "y": 121
+      },
+      "area": {
+        "x": 24,
+        "y": 111,
+        "width": 91,
+        "height": 32
+      },
+      "preserveDialogue": true,
+      "stepMs": 520,
+      "route": [
+        {
+          "x": 30,
+          "y": 119,
+          "waitSeconds": 16
+        },
+        {
+          "x": 36,
+          "y": 120,
+          "waitSeconds": 16
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Name’s Purl. Ferry leaves when the duck gets off my seat."
+        ],
+        "talk": [
+          "The first ferry was half a walnut. We called it the Entire Fleet.",
+          "This pier used to have twelve boards. The thirteenth is my boat."
+        ],
+        "return": [
+          "Still here? So’s the duck."
+        ]
+      },
+      "schedule": {
+        "buildings": [
+          {
+            "key": "long-table",
+            "label": "The Long Table",
+            "invitation": "Woodland Folk",
+            "entrance": {
+              "x": 74,
+              "y": 115
+            },
+            "exit": {
+              "x": 43,
+              "y": 768
+            },
+            "insideLanding": {
+              "x": 43,
+              "y": 767
+            },
+            "outsideLanding": {
+              "x": 74,
+              "y": 116
+            },
+            "area": {
+              "x": 10,
+              "y": 741,
+              "width": 67,
+              "height": 35
+            },
+            "lines": {
+              "greeting": [
+                "Sit by me. You can help me read the wet bits."
+              ],
+              "return": [
+                "Still here? Good. There’s a postscript."
+              ],
+              "talk": [
+                "See this smudge? Either “with love” or “with loaves”.",
+                "I know a game with four aces and a ferry. We need a bigger table.",
+                "That little nook to the west is where I write back."
+              ],
+              "hello": [
+                "Ahoy, neighbour. Come dry your boots."
+              ],
+              "food": [
+                "Two cups, please. One for me, one to warm my hands."
+              ],
+              "story": [
+                "A wing as wide as my boat brushed the lanterns below us."
+              ],
+              "farewell": [
+                "Safe crossing. I’ll keep the lamp on."
+              ]
+            }
+          }
+        ],
+        "phases": [
+          {
+            "at": 0,
+            "key": "sleep",
+            "activity": "sleeping at the mill mooring",
+            "label": "the mill mooring",
+            "location": "outside",
+            "explanation": "I’ve tied the boat to my ankle. It was that or learn to swim.",
+            "travelling": "heading to the mill mooring",
+            "route": [
+              {
+                "x": 28,
+                "y": 121,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 5,
+            "key": "work",
+            "activity": "checking the ferry ropes",
+            "label": "Toothmark Dam",
+            "location": "outside",
+            "explanation": "The rope stretches in wet weather. Last spring we were moored across the street.",
+            "travelling": "heading to Toothmark Dam",
+            "route": [
+              {
+                "x": 30,
+                "y": 119,
+                "waitSeconds": 16
+              },
+              {
+                "x": 36,
+                "y": 120,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 11,
+            "key": "free-time",
+            "activity": "waiting for lunch",
+            "label": "the balloon landing",
+            "location": "outside",
+            "explanation": "Tansy brings the crumbs. I supply the view.",
+            "travelling": "heading to the balloon landing",
+            "route": [
+              {
+                "x": 108,
+                "y": 118,
+                "waitSeconds": 21
+              },
+              {
+                "x": 111,
+                "y": 120,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 15,
+            "key": "work",
+            "activity": "counting passengers",
+            "label": "the south bank",
+            "location": "outside",
+            "explanation": "Six tadpoles left as six frogs. I charged them the same fare.",
+            "travelling": "heading to the south bank",
+            "route": [
+              {
+                "x": 33,
+                "y": 136,
+                "waitSeconds": 18
+              },
+              {
+                "x": 30,
+                "y": 119,
+                "waitSeconds": 12
+              },
+              {
+                "x": 55,
+                "y": 118,
+                "waitSeconds": 7
+              }
+            ]
+          },
+          {
+            "at": 19,
+            "key": "free-time",
+            "activity": "counting the market flags",
+            "label": "the west market",
+            "location": "outside",
+            "explanation": "I keep a spare flag for lost passengers. It’s a picture of my boat. On a good day it looks like my boat.",
+            "travelling": "heading to the west market",
+            "route": [
+              {
+                "x": 71,
+                "y": 120,
+                "waitSeconds": 16
+              },
+              {
+                "x": 68,
+                "y": 120,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 20,
+            "key": "free-time",
+            "activity": "reading a letter by the hearth",
+            "label": "The Long Table",
+            "location": "long-table",
+            "explanation": "Sit by me. You can help me read the wet bits.",
+            "travelling": "heading to The Long Table",
+            "route": [
+              {
+                "x": 39,
+                "y": 755,
+                "waitSeconds": 25,
+                "line": "A letter came downriver. It’s addressed to the whole table."
+              },
+              {
+                "x": 41,
+                "y": 757,
+                "waitSeconds": 36,
+                "line": "“Save me a seat. The tide will turn before the tea goes cold.”"
+              },
+              {
+                "x": 41,
+                "y": 761,
+                "waitSeconds": 32
+              },
+              {
+                "x": 38,
+                "y": 761,
+                "waitSeconds": 43
+              }
+            ]
+          },
+          {
+            "at": 22,
+            "key": "sleep",
+            "activity": "sleeping at the mill mooring",
+            "label": "the mill mooring",
+            "location": "outside",
+            "explanation": "I’ve tied the boat to my ankle. It was that or learn to swim.",
+            "travelling": "heading to the mill mooring",
+            "route": [
+              {
+                "x": 28,
+                "y": 121,
+                "waitSeconds": 45
+              }
+            ]
+          }
+        ]
+      },
+      "reactions": [
+        {
+          "when": {
+            "questCompleted": "BURR_STAMP"
+          },
+          "lines": {
+            "greeting": [
+              "Twelve new passengers. All insist on swimming."
+            ]
+          }
+        },
+        {
+          "when": {
+            "questCompleted": "BURR_FISH"
+          },
+          "lines": {
+            "greeting": [
+              "Bobbin says you fish like a natural. I say you’re welcome aboard, provided you don’t catch the ferry."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "burrwood-fenn",
+      "label": "Fenn · Clock keeper",
+      "kind": "burrwood_fenn",
+      "preset": "socialise",
+      "origin": {
+        "x": 70,
+        "y": 118
+      },
+      "area": {
+        "x": 25,
+        "y": 111,
+        "width": 115,
+        "height": 13
+      },
+      "preserveDialogue": true,
+      "stepMs": 410,
+      "route": [
+        {
+          "x": 33,
+          "y": 119,
+          "waitSeconds": 26
+        },
+        {
+          "x": 38,
+          "y": 120,
+          "waitSeconds": 17
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Fenn, keeper of the town clock. I’m here about yesterday’s extra minute."
+        ],
+        "talk": [
+          "We used to set our clocks by the mill. Every dry summer we got August twice.",
+          "I wind the big hand first. The little one can manage the stairs."
+        ],
+        "return": [
+          "There you are. Precisely when I wasn’t expecting you."
+        ]
+      },
+      "schedule": {
+        "buildings": [
+          {
+            "key": "long-table",
+            "label": "The Long Table",
+            "invitation": "Woodland Folk",
+            "entrance": {
+              "x": 74,
+              "y": 115
+            },
+            "exit": {
+              "x": 43,
+              "y": 768
+            },
+            "insideLanding": {
+              "x": 43,
+              "y": 767
+            },
+            "outsideLanding": {
+              "x": 74,
+              "y": 116
+            },
+            "area": {
+              "x": 10,
+              "y": 741,
+              "width": 67,
+              "height": 35
+            },
+            "lines": {
+              "greeting": [
+                "Come closer. I need a second pair of ears."
+              ],
+              "return": [
+                "Did you hear it on the stairs too?"
+              ],
+              "talk": [
+                "I put my ear to the floor. Something put its ear to the other side.",
+                "Through the tea room, then south. Mind the loose rung on the way down.",
+                "I should wind the clock. Just one more row of that scarf."
+              ],
+              "hello": [
+                "Right on time! According to one of my clocks."
+              ],
+              "food": [
+                "Tea brews in three minutes. Unless you’re waiting for it."
+              ],
+              "story": [
+                "Through the tea room and down the stairs. Bring a friend for the big moth."
+              ],
+              "farewell": [
+                "Good night. I’ll give you an extra minute of sleep."
+              ]
+            }
+          }
+        ],
+        "phases": [
+          {
+            "at": 0,
+            "key": "sleep",
+            "activity": "sleeping at the west market",
+            "label": "the west market",
+            "location": "outside",
+            "explanation": "The clock can wind itself for a bit.",
+            "travelling": "heading to the west market",
+            "route": [
+              {
+                "x": 70,
+                "y": 118,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 6,
+            "key": "work",
+            "activity": "setting the mill clock",
+            "label": "Toothmark Dam",
+            "location": "outside",
+            "explanation": "The wheel should turn twice between ticks. Counting it makes me dizzy.",
+            "travelling": "heading to Toothmark Dam",
+            "route": [
+              {
+                "x": 33,
+                "y": 119,
+                "waitSeconds": 26
+              },
+              {
+                "x": 38,
+                "y": 120,
+                "waitSeconds": 17
+              }
+            ]
+          },
+          {
+            "at": 11,
+            "key": "work",
+            "activity": "untangling the market flags",
+            "label": "the west market",
+            "location": "outside",
+            "explanation": "On pie day the flags got stuck halfway up. I found a raisin in the pulley.",
+            "travelling": "heading to the west market",
+            "route": [
+              {
+                "x": 67,
+                "y": 118,
+                "waitSeconds": 16
+              },
+              {
+                "x": 72,
+                "y": 120,
+                "waitSeconds": 16
+              },
+              {
+                "x": 69,
+                "y": 119,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 15,
+            "key": "free-time",
+            "activity": "timing afternoon tea",
+            "label": "the Dry Sock Inn",
+            "location": "outside",
+            "explanation": "I had to walk all the way east. I lost ten minutes and found a left sock.",
+            "travelling": "heading to the Dry Sock Inn",
+            "route": [
+              {
+                "x": 131,
+                "y": 120,
+                "waitSeconds": 20
+              },
+              {
+                "x": 136,
+                "y": 120,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 19,
+            "key": "home",
+            "activity": "lighting the clock face",
+            "label": "the west market",
+            "location": "outside",
+            "explanation": "I can see the dial from the inn if Tansy moves her hat.",
+            "travelling": "heading to the west market",
+            "route": [
+              {
+                "x": 69,
+                "y": 118,
+                "waitSeconds": 16
+              },
+              {
+                "x": 72,
+                "y": 118,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 20.5,
+            "key": "free-time",
+            "activity": "listening for a sound under the floor",
+            "label": "The Long Table",
+            "location": "long-table",
+            "explanation": "Come closer. I need a second pair of ears.",
+            "travelling": "heading to The Long Table",
+            "route": [
+              {
+                "x": 38,
+                "y": 757,
+                "waitSeconds": 34,
+                "line": "Hold on. Does anyone else hear that flutter?"
+              },
+              {
+                "x": 40,
+                "y": 755,
+                "waitSeconds": 24
+              },
+              {
+                "x": 42,
+                "y": 761,
+                "waitSeconds": 45
+              },
+              {
+                "x": 45,
+                "y": 755,
+                "waitSeconds": 18,
+                "line": "My watch stopped at supper. The ticking didn’t."
+              }
+            ]
+          },
+          {
+            "at": 22,
+            "key": "sleep",
+            "activity": "sleeping at the west market",
+            "label": "the west market",
+            "location": "outside",
+            "explanation": "The clock can wind itself for a bit.",
+            "travelling": "heading to the west market",
+            "route": [
+              {
+                "x": 70,
+                "y": 118,
+                "waitSeconds": 45
+              }
+            ]
+          }
+        ]
+      },
+      "reactions": [
+        {
+          "when": {
+            "questCompleted": "BURR_STAMP"
+          },
+          "lines": {
+            "greeting": [
+              "There’s a seat for you at the head of the table."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "burrwood-moss",
+      "label": "Moss · Berry picker",
+      "kind": "burrwood_moss",
+      "preset": "socialise",
+      "origin": {
+        "x": 35,
+        "y": 47
+      },
+      "area": {
+        "x": 27,
+        "y": 34,
+        "width": 61,
+        "height": 41
+      },
+      "preserveDialogue": true,
+      "stepMs": 480,
+      "route": [
+        {
+          "x": 42,
+          "y": 51,
+          "waitSeconds": 16
+        },
+        {
+          "x": 49,
+          "y": 60,
+          "waitSeconds": 16
+        },
+        {
+          "x": 37,
+          "y": 46,
+          "waitSeconds": 16
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Moss, bramble inspector. I’ve been stuck to this bush since Tuesday."
+        ],
+        "talk": [
+          "The old orchard is up past Burr’s hut. Look for antlers in the leaves.",
+          "My gran planted a hedge round the old road. The road came back. The hedge stayed."
+        ],
+        "return": [
+          "Mind the purple stains. Some of those berries stain back."
+        ]
+      },
+      "schedule": {
+        "buildings": [],
+        "phases": [
+          {
+            "at": 0,
+            "key": "sleep",
+            "activity": "sleeping at Briarberry Covert",
+            "label": "Briarberry Covert",
+            "location": "outside",
+            "explanation": "A hedgehog can sleep on a thorn bush. Getting up is the tricky bit.",
+            "travelling": "heading to Briarberry Covert",
+            "route": [
+              {
+                "x": 35,
+                "y": 47,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 6,
+            "key": "work",
+            "activity": "checking berry baskets",
+            "label": "Briarberry Covert",
+            "location": "outside",
+            "explanation": "The blue ones go to Rye. The purple ones went down my sleeve.",
+            "travelling": "heading to Briarberry Covert",
+            "route": [
+              {
+                "x": 42,
+                "y": 51,
+                "waitSeconds": 16
+              },
+              {
+                "x": 49,
+                "y": 60,
+                "waitSeconds": 16
+              },
+              {
+                "x": 37,
+                "y": 46,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 11,
+            "key": "free-time",
+            "activity": "swapping jam for stamps",
+            "label": "the little river bridge",
+            "location": "outside",
+            "explanation": "I promised Rill a jar of jam. He brought a spoon and no stamps.",
+            "travelling": "heading to the little river bridge",
+            "route": [
+              {
+                "x": 79,
+                "y": 68,
+                "waitSeconds": 22
+              },
+              {
+                "x": 78,
+                "y": 69,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 15,
+            "key": "work",
+            "activity": "gathering windfalls",
+            "label": "the west fork",
+            "location": "outside",
+            "explanation": "We shake the trees to count the apples. Stop if anything shakes back.",
+            "travelling": "heading to the west fork",
+            "route": [
+              {
+                "x": 49,
+                "y": 72,
+                "waitSeconds": 16
+              },
+              {
+                "x": 51,
+                "y": 59,
+                "waitSeconds": 16
+              },
+              {
+                "x": 59,
+                "y": 70,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 19,
+            "key": "home",
+            "activity": "walking the baskets home",
+            "label": "Briarberry Covert",
+            "location": "outside",
+            "explanation": "The last basket is for the night shift.",
+            "travelling": "heading to Briarberry Covert",
+            "route": [
+              {
+                "x": 48,
+                "y": 58,
+                "waitSeconds": 16
+              },
+              {
+                "x": 38,
+                "y": 49,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 22,
+            "key": "sleep",
+            "activity": "sleeping at Briarberry Covert",
+            "label": "Briarberry Covert",
+            "location": "outside",
+            "explanation": "A hedgehog can sleep on a thorn bush. Getting up is the tricky bit.",
+            "travelling": "heading to Briarberry Covert",
+            "route": [
+              {
+                "x": 35,
+                "y": 47,
+                "waitSeconds": 45
+              }
+            ]
+          }
+        ]
+      },
+      "reactions": [
+        {
+          "when": {
+            "questCompleted": "BURR_STAMP"
+          },
+          "lines": {
+            "greeting": [
+              "Even the berries are fatter since the river came back."
+            ]
+          }
+        },
+        {
+          "when": {
+            "questCompleted": "BURR_PIE"
+          },
+          "lines": {
+            "greeting": [
+              "Burr traded me a slice for a handful of berries. Halfway through, I found my missing thimble."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "burrwood-rill",
+      "label": "Rill · Footpost runner",
+      "kind": "burrwood_rill",
+      "preset": "socialise",
+      "origin": {
+        "x": 126,
+        "y": 41
+      },
+      "area": {
+        "x": 83,
+        "y": 34,
+        "width": 50,
+        "height": 41
+      },
+      "preserveDialogue": true,
+      "stepMs": 390,
+      "route": [
+        {
+          "x": 129,
+          "y": 43,
+          "waitSeconds": 16
+        },
+        {
+          "x": 108,
+          "y": 43,
+          "waitSeconds": 16
+        },
+        {
+          "x": 120,
+          "y": 45,
+          "waitSeconds": 16
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Rill, footpost. Wings are for urgent letters and getting out of puddles."
+        ],
+        "talk": [
+          "The herons used to sort the post by weight. Every birthday card went missing.",
+          "My fastest route is west along the little bridge. My favourite one goes past the jam."
+        ],
+        "return": [
+          "The same letter again? This one’s getting more exercise than I am."
+        ]
+      },
+      "schedule": {
+        "buildings": [],
+        "phases": [
+          {
+            "at": 0,
+            "key": "sleep",
+            "activity": "sleeping at the Heron Steps",
+            "label": "the Heron Steps",
+            "location": "outside",
+            "explanation": "First delivery is at dawn. So is my first excuse.",
+            "travelling": "heading to the Heron Steps",
+            "route": [
+              {
+                "x": 126,
+                "y": 41,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 6,
+            "key": "work",
+            "activity": "sorting the hill post",
+            "label": "the Heron Steps",
+            "location": "outside",
+            "explanation": "I put heavy letters at the bottom or the bag flies upside down.",
+            "travelling": "heading to the Heron Steps",
+            "route": [
+              {
+                "x": 129,
+                "y": 43,
+                "waitSeconds": 16
+              },
+              {
+                "x": 108,
+                "y": 43,
+                "waitSeconds": 16
+              },
+              {
+                "x": 120,
+                "y": 45,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 11,
+            "key": "free-time",
+            "activity": "collecting jam",
+            "label": "the little river bridge",
+            "location": "outside",
+            "explanation": "Briarberry jam survives a rough crossing. The jars are another matter.",
+            "travelling": "heading to the little river bridge",
+            "route": [
+              {
+                "x": 84,
+                "y": 68,
+                "waitSeconds": 22
+              },
+              {
+                "x": 83,
+                "y": 69,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 15,
+            "key": "work",
+            "activity": "checking bridge stamps",
+            "label": "the east fork",
+            "location": "outside",
+            "explanation": "We stamp the planks to see how far the flood came last winter.",
+            "travelling": "heading to the east fork",
+            "route": [
+              {
+                "x": 105,
+                "y": 65,
+                "waitSeconds": 16
+              },
+              {
+                "x": 116,
+                "y": 72,
+                "waitSeconds": 16
+              },
+              {
+                "x": 107,
+                "y": 55,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 19,
+            "key": "home",
+            "activity": "delivering the late post",
+            "label": "the Heron Steps",
+            "location": "outside",
+            "explanation": "Anything marked urgent gets a good night’s sleep first.",
+            "travelling": "heading to the Heron Steps",
+            "route": [
+              {
+                "x": 115,
+                "y": 45,
+                "waitSeconds": 16
+              },
+              {
+                "x": 123,
+                "y": 42,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 22,
+            "key": "sleep",
+            "activity": "sleeping at the Heron Steps",
+            "label": "the Heron Steps",
+            "location": "outside",
+            "explanation": "First delivery is at dawn. So is my first excuse.",
+            "travelling": "heading to the Heron Steps",
+            "route": [
+              {
+                "x": 126,
+                "y": 41,
+                "waitSeconds": 45
+              }
+            ]
+          }
+        ]
+      },
+      "reactions": [
+        {
+          "when": {
+            "questCompleted": "BURR_STAMP"
+          },
+          "lines": {
+            "greeting": [
+              "I’ve a whole bag of thank-you letters for Pike."
+            ]
+          }
+        },
+        {
+          "when": {
+            "questCompleted": "BURR_BOOT"
+          },
+          "lines": {
+            "greeting": [
+              "He can walk a straight line again. It’s done terrible things to my shortcut."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "burrwood-flit",
+      "label": "Flit · Kite tailor",
+      "kind": "burrwood_flit",
+      "preset": "socialise",
+      "origin": {
+        "x": 26,
+        "y": 233
+      },
+      "area": {
+        "x": 19,
+        "y": 183,
+        "width": 80,
+        "height": 52
+      },
+      "preserveDialogue": true,
+      "stepMs": 480,
+      "route": [
+        {
+          "x": 30,
+          "y": 230,
+          "waitSeconds": 16
+        },
+        {
+          "x": 45,
+          "y": 186,
+          "waitSeconds": 16
+        },
+        {
+          "x": 56,
+          "y": 209,
+          "waitSeconds": 16
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "I’m Flit. I patch torn kites. This scarf used to be a customer."
+        ],
+        "talk": [
+          "Every green stitch marks a storm I got home through.",
+          "I lost a kite on Tuesday. It came back on Friday with a tiny pair of socks pinned to the string."
+        ],
+        "return": [
+          "You’re back! Did my stitches hold?"
+        ]
+      },
+      "schedule": {
+        "buildings": [],
+        "phases": [
+          {
+            "at": 0,
+            "key": "sleep",
+            "activity": "sleeping at the Rookery",
+            "label": "the Rookery",
+            "location": "outside",
+            "explanation": "I’m a bat. I sleep the right way up and let the world take a turn.",
+            "travelling": "heading to the Rookery",
+            "route": [
+              {
+                "x": 26,
+                "y": 233,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 6,
+            "key": "work",
+            "activity": "collecting torn sails",
+            "label": "the Rookery",
+            "location": "outside",
+            "explanation": "The morning gust leaves more work than a whole day of rain.",
+            "travelling": "heading to the Rookery",
+            "route": [
+              {
+                "x": 30,
+                "y": 230,
+                "waitSeconds": 16
+              },
+              {
+                "x": 45,
+                "y": 186,
+                "waitSeconds": 16
+              },
+              {
+                "x": 56,
+                "y": 209,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 11,
+            "key": "work",
+            "activity": "mending the signal flags",
+            "label": "Kite Crossing",
+            "location": "outside",
+            "explanation": "Spool reads the gusts. I try to keep the flags attached.",
+            "travelling": "heading to Kite Crossing",
+            "route": [
+              {
+                "x": 87,
+                "y": 221,
+                "waitSeconds": 20
+              },
+              {
+                "x": 91,
+                "y": 224,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 16,
+            "key": "free-time",
+            "activity": "watching the sunset",
+            "label": "the western lookout",
+            "location": "outside",
+            "explanation": "I can see my own roof. Oh good, it’s still there.",
+            "travelling": "heading to the western lookout",
+            "route": [
+              {
+                "x": 57,
+                "y": 208,
+                "waitSeconds": 16
+              },
+              {
+                "x": 56,
+                "y": 221,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 19,
+            "key": "home",
+            "activity": "folding the last kite",
+            "label": "the Rookery",
+            "location": "outside",
+            "explanation": "I sleep with a patch under my pillow in case I dream about holes.",
+            "travelling": "heading to the Rookery",
+            "route": [
+              {
+                "x": 33,
+                "y": 227,
+                "waitSeconds": 16
+              },
+              {
+                "x": 22,
+                "y": 231,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 22,
+            "key": "sleep",
+            "activity": "sleeping at the Rookery",
+            "label": "the Rookery",
+            "location": "outside",
+            "explanation": "I’m a bat. I sleep the right way up and let the world take a turn.",
+            "travelling": "heading to the Rookery",
+            "route": [
+              {
+                "x": 26,
+                "y": 233,
+                "waitSeconds": 45
+              }
+            ]
+          }
+        ]
+      },
+      "reactions": [
+        {
+          "when": {
+            "questCompleted": "BURR_STAMP"
+          },
+          "lines": {
+            "greeting": [
+              "I made a flag for the nursery. Twelve silver scales!"
+            ]
+          }
+        },
+        {
+          "when": {
+            "questCompleted": "BURR_SKY"
+          },
+          "lines": {
+            "greeting": [
+              "I sewed his dispatch bag shut myself. He woke up inside it."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "burrwood-spool",
+      "label": "Spool · Wind surveyor",
+      "kind": "burrwood_spool",
+      "preset": "socialise",
+      "origin": {
+        "x": 148,
+        "y": 191
+      },
+      "area": {
+        "x": 84,
+        "y": 186,
+        "width": 70,
+        "height": 47
+      },
+      "preserveDialogue": true,
+      "stepMs": 420,
+      "route": [
+        {
+          "x": 143,
+          "y": 191,
+          "waitSeconds": 16
+        },
+        {
+          "x": 145,
+          "y": 207,
+          "waitSeconds": 16
+        },
+        {
+          "x": 145,
+          "y": 216,
+          "waitSeconds": 16
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Spool here. Wind forecast is sideways with a chance of somebody’s washing."
+        ],
+        "talk": [
+          "There’s a letter wedged under the eastern bridge. Every gust reads a bit more of it.",
+          "Kite Crossing has a north wind and a south wind. Both insist they got here first."
+        ],
+        "return": [
+          "Back already? Excellent tailwind."
+        ]
+      },
+      "schedule": {
+        "buildings": [],
+        "phases": [
+          {
+            "at": 0,
+            "key": "sleep",
+            "activity": "sleeping at Crown Post",
+            "label": "Crown Post",
+            "location": "outside",
+            "explanation": "If there’s a loose end, it can wait till morning.",
+            "travelling": "heading to Crown Post",
+            "route": [
+              {
+                "x": 148,
+                "y": 191,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 6,
+            "key": "work",
+            "activity": "taking wind readings",
+            "label": "Crown Post",
+            "location": "outside",
+            "explanation": "The little flags point to the wind. The big ones point to my mistakes.",
+            "travelling": "heading to Crown Post",
+            "route": [
+              {
+                "x": 143,
+                "y": 191,
+                "waitSeconds": 16
+              },
+              {
+                "x": 145,
+                "y": 207,
+                "waitSeconds": 16
+              },
+              {
+                "x": 145,
+                "y": 216,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 11,
+            "key": "work",
+            "activity": "testing the repaired kites",
+            "label": "Kite Crossing",
+            "location": "outside",
+            "explanation": "Flit sews a little luck into every seam. I put in a second knot.",
+            "travelling": "heading to Kite Crossing",
+            "route": [
+              {
+                "x": 93,
+                "y": 222,
+                "waitSeconds": 21
+              },
+              {
+                "x": 90,
+                "y": 224,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 16,
+            "key": "free-time",
+            "activity": "chasing loose string",
+            "label": "the eastern bridge",
+            "location": "outside",
+            "explanation": "Lost another spool. No relation.",
+            "travelling": "heading to the eastern bridge",
+            "route": [
+              {
+                "x": 114,
+                "y": 222,
+                "waitSeconds": 16
+              },
+              {
+                "x": 140,
+                "y": 222,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 19,
+            "key": "home",
+            "activity": "checking the night flags",
+            "label": "Crown Post",
+            "location": "outside",
+            "explanation": "When the post flag hangs straight down, it’s safe to glide home.",
+            "travelling": "heading to Crown Post",
+            "route": [
+              {
+                "x": 144,
+                "y": 196,
+                "waitSeconds": 16
+              },
+              {
+                "x": 145,
+                "y": 189,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 22,
+            "key": "sleep",
+            "activity": "sleeping at Crown Post",
+            "label": "Crown Post",
+            "location": "outside",
+            "explanation": "If there’s a loose end, it can wait till morning.",
+            "travelling": "heading to Crown Post",
+            "route": [
+              {
+                "x": 148,
+                "y": 191,
+                "waitSeconds": 45
+              }
+            ]
+          }
+        ]
+      },
+      "reactions": [
+        {
+          "when": {
+            "questCompleted": "BURR_STAMP"
+          },
+          "lines": {
+            "greeting": [
+              "See that red flag? The post is leaving the square."
+            ]
+          }
+        },
+        {
+          "when": {
+            "questCompleted": "BURR_SKY"
+          },
+          "lines": {
+            "greeting": [
+              "Only one. A love letter keeps flying back and asking for better handwriting."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "burrwood-wick",
+      "label": "Wick · Lamp lighter",
+      "kind": "burrwood_wick",
+      "preset": "socialise",
+      "origin": {
+        "x": 28,
+        "y": 284
+      },
+      "area": {
+        "x": 21,
+        "y": 279,
+        "width": 80,
+        "height": 46
+      },
+      "preserveDialogue": true,
+      "stepMs": 415,
+      "route": [
+        {
+          "x": 45,
+          "y": 282,
+          "waitSeconds": 16
+        },
+        {
+          "x": 48,
+          "y": 300,
+          "waitSeconds": 16
+        },
+        {
+          "x": 30,
+          "y": 282,
+          "waitSeconds": 16
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Wick. I light the tunnel lamps. I’ve only set my tail on fire once today."
+        ],
+        "talk": [
+          "The north branch past the first bend smells of pepper. That’s how I find my way back.",
+          "Our first lamp was a glowworm in a bottle. He’s the foreman now."
+        ],
+        "return": [
+          "Take the lit passage. The unlit one is having a lie-in."
+        ]
+      },
+      "schedule": {
+        "buildings": [],
+        "phases": [
+          {
+            "at": 0,
+            "key": "sleep",
+            "activity": "sleeping at the Moleworks",
+            "label": "the Moleworks",
+            "location": "outside",
+            "explanation": "A light sleeper. Occupational hazard.",
+            "travelling": "heading to the Moleworks",
+            "route": [
+              {
+                "x": 28,
+                "y": 284,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 5,
+            "key": "work",
+            "activity": "trimming the wicks",
+            "label": "the western galleries",
+            "location": "outside",
+            "explanation": "Green flame means gas. Blue flame means someone has been cooking mushrooms.",
+            "travelling": "heading to the western galleries",
+            "route": [
+              {
+                "x": 45,
+                "y": 282,
+                "waitSeconds": 16
+              },
+              {
+                "x": 48,
+                "y": 300,
+                "waitSeconds": 16
+              },
+              {
+                "x": 30,
+                "y": 282,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 10,
+            "key": "work",
+            "activity": "lighting the junction",
+            "label": "the brass wheel",
+            "location": "outside",
+            "explanation": "I keep a spare wick at Pea’s wheel. Yes, I hear it too.",
+            "travelling": "heading to the brass wheel",
+            "route": [
+              {
+                "x": 62,
+                "y": 318,
+                "waitSeconds": 16
+              },
+              {
+                "x": 71,
+                "y": 316,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 14,
+            "key": "free-time",
+            "activity": "sharing a flask",
+            "label": "the glowcap junction",
+            "location": "outside",
+            "explanation": "Morel makes a broth that glows through the cup.",
+            "travelling": "heading to the glowcap junction",
+            "route": [
+              {
+                "x": 92,
+                "y": 319,
+                "waitSeconds": 20
+              },
+              {
+                "x": 96,
+                "y": 317,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 19,
+            "key": "home",
+            "activity": "closing the lamp boxes",
+            "label": "the Moleworks",
+            "location": "outside",
+            "explanation": "One last lamp at the stair for the crew coming off shift.",
+            "travelling": "heading to the Moleworks",
+            "route": [
+              {
+                "x": 45,
+                "y": 283,
+                "waitSeconds": 16
+              },
+              {
+                "x": 27,
+                "y": 285,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 22,
+            "key": "sleep",
+            "activity": "sleeping at the Moleworks",
+            "label": "the Moleworks",
+            "location": "outside",
+            "explanation": "A light sleeper. Occupational hazard.",
+            "travelling": "heading to the Moleworks",
+            "route": [
+              {
+                "x": 28,
+                "y": 284,
+                "waitSeconds": 45
+              }
+            ]
+          }
+        ]
+      },
+      "reactions": [
+        {
+          "when": {
+            "questCompleted": "BURR_STAMP"
+          },
+          "lines": {
+            "greeting": [
+              "The pumps are quiet. At last I can hear my own footsteps."
+            ]
+          }
+        },
+        {
+          "when": {
+            "questCompleted": "BURR_LOCKS"
+          },
+          "lines": {
+            "greeting": [
+              "Two clicks, then a rumble. I slept all night for the first time in weeks. So did my lamp."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "burrwood-morel",
+      "label": "Morel · Mushroom cook",
+      "kind": "burrwood_morel",
+      "preset": "socialise",
+      "origin": {
+        "x": 141,
+        "y": 282
+      },
+      "area": {
+        "x": 88,
+        "y": 280,
+        "width": 63,
+        "height": 53
+      },
+      "preserveDialogue": true,
+      "stepMs": 445,
+      "route": [
+        {
+          "x": 146,
+          "y": 286,
+          "waitSeconds": 16
+        },
+        {
+          "x": 147,
+          "y": 311,
+          "waitSeconds": 16
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Morel. Soup of the day is mushroom. Every day down here is the same day."
+        ],
+        "talk": [
+          "The east tunnel beyond Reed is a dead end. The things that live there like it that way.",
+          "The little blue caps grow in rings wherever a miner left a lunch tin."
+        ],
+        "return": [
+          "Your bowl’s still warm. I can’t explain why."
+        ]
+      },
+      "schedule": {
+        "buildings": [],
+        "phases": [
+          {
+            "at": 0,
+            "key": "sleep",
+            "activity": "sleeping at the Spore Warrens",
+            "label": "the Spore Warrens",
+            "location": "outside",
+            "explanation": "My soup is resting. So am I.",
+            "travelling": "heading to the Spore Warrens",
+            "route": [
+              {
+                "x": 141,
+                "y": 282,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 5,
+            "key": "work",
+            "activity": "picking luminous caps",
+            "label": "the green wheel",
+            "location": "outside",
+            "explanation": "Only pick the ones that glow. The ones that hum are occupied.",
+            "travelling": "heading to the green wheel",
+            "route": [
+              {
+                "x": 146,
+                "y": 286,
+                "waitSeconds": 16
+              },
+              {
+                "x": 147,
+                "y": 311,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 10,
+            "key": "work",
+            "activity": "delivering broth",
+            "label": "the lower passage",
+            "location": "outside",
+            "explanation": "The cooks used to send broth down the pipes until someone ordered a bath.",
+            "travelling": "heading to the lower passage",
+            "route": [
+              {
+                "x": 137,
+                "y": 324,
+                "waitSeconds": 16
+              },
+              {
+                "x": 123,
+                "y": 323,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 14,
+            "key": "free-time",
+            "activity": "pouring lunch",
+            "label": "the glowcap junction",
+            "location": "outside",
+            "explanation": "Wick’s flame gets brighter every time he tastes the broth.",
+            "travelling": "heading to the glowcap junction",
+            "route": [
+              {
+                "x": 95,
+                "y": 319,
+                "waitSeconds": 20
+              },
+              {
+                "x": 97,
+                "y": 318,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 19,
+            "key": "home",
+            "activity": "gathering bowls",
+            "label": "the Spore Warrens",
+            "location": "outside",
+            "explanation": "I count the spoons on the way home. The mushrooms collect them.",
+            "travelling": "heading to the Spore Warrens",
+            "route": [
+              {
+                "x": 148,
+                "y": 301,
+                "waitSeconds": 16
+              },
+              {
+                "x": 144,
+                "y": 284,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 22,
+            "key": "sleep",
+            "activity": "sleeping at the Spore Warrens",
+            "label": "the Spore Warrens",
+            "location": "outside",
+            "explanation": "My soup is resting. So am I.",
+            "travelling": "heading to the Spore Warrens",
+            "route": [
+              {
+                "x": 141,
+                "y": 282,
+                "waitSeconds": 45
+              }
+            ]
+          }
+        ]
+      },
+      "reactions": [
+        {
+          "when": {
+            "questCompleted": "BURR_STAMP"
+          },
+          "lines": {
+            "greeting": [
+              "Pike asked for a pot of soup. I sent him the recipe on a plank."
+            ]
+          }
+        },
+        {
+          "when": {
+            "questCompleted": "BURR_HUNT"
+          },
+          "lines": {
+            "greeting": [
+              "Since you found Bogbloom, my soup’s been growing lilies. Yesterday one asked for salt."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "burrwood-kip",
+      "label": "Kip · Bread pilot",
+      "kind": "burrwood_kip",
+      "preset": "socialise",
+      "origin": {
+        "x": 33,
+        "y": 550
+      },
+      "area": {
+        "x": 26,
+        "y": 535,
+        "width": 64,
+        "height": 20
+      },
+      "preserveDialogue": true,
+      "stepMs": 410,
+      "route": [
+        {
+          "x": 36,
+          "y": 547,
+          "waitSeconds": 16
+        },
+        {
+          "x": 45,
+          "y": 546,
+          "waitSeconds": 16
+        },
+        {
+          "x": 31,
+          "y": 547,
+          "waitSeconds": 16
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Kip, bread pilot. Hot loaves go up. Toast comes down."
+        ],
+        "talk": [
+          "We used to throw bread down to the valley. The ducks got very good at catching.",
+          "Oona knows when it’ll rain. I know when to butter the roof."
+        ],
+        "return": [
+          "Mind your head. A baguette’s a long way to fall."
+        ]
+      },
+      "schedule": {
+        "buildings": [],
+        "phases": [
+          {
+            "at": 0,
+            "key": "sleep",
+            "activity": "sleeping at the Flying Yard",
+            "label": "the Flying Yard",
+            "location": "outside",
+            "explanation": "Shh. The dough is rising. I’m not.",
+            "travelling": "heading to the Flying Yard",
+            "route": [
+              {
+                "x": 33,
+                "y": 550,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 6,
+            "key": "work",
+            "activity": "weighing rolls",
+            "label": "the Flying Yard",
+            "location": "outside",
+            "explanation": "Every basket gets six rolls and a little ballast. I’m the ballast.",
+            "travelling": "heading to the Flying Yard",
+            "route": [
+              {
+                "x": 36,
+                "y": 547,
+                "waitSeconds": 16
+              },
+              {
+                "x": 45,
+                "y": 546,
+                "waitSeconds": 16
+              },
+              {
+                "x": 31,
+                "y": 547,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 10,
+            "key": "work",
+            "activity": "following the wind",
+            "label": "the west bank",
+            "location": "outside",
+            "explanation": "Once I lost a dozen buns in that cloud. Smelt of cinnamon for a week.",
+            "travelling": "heading to the west bank",
+            "route": [
+              {
+                "x": 57,
+                "y": 546,
+                "waitSeconds": 16
+              },
+              {
+                "x": 69,
+                "y": 545,
+                "waitSeconds": 16
+              },
+              {
+                "x": 48,
+                "y": 545,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 14,
+            "key": "free-time",
+            "activity": "serving tea",
+            "label": "the lotus house",
+            "location": "outside",
+            "explanation": "Oona and I take our tea out here. You can see the rain coming.",
+            "travelling": "heading to the lotus house",
+            "route": [
+              {
+                "x": 82,
+                "y": 546,
+                "waitSeconds": 25
+              },
+              {
+                "x": 80,
+                "y": 547,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 19,
+            "key": "home",
+            "activity": "returning the basket",
+            "label": "the Flying Yard",
+            "location": "outside",
+            "explanation": "Last round. Nobody wants a midnight muffin. Except me.",
+            "travelling": "heading to the Flying Yard",
+            "route": [
+              {
+                "x": 46,
+                "y": 546,
+                "waitSeconds": 16
+              },
+              {
+                "x": 32,
+                "y": 549,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 22,
+            "key": "sleep",
+            "activity": "sleeping at the Flying Yard",
+            "label": "the Flying Yard",
+            "location": "outside",
+            "explanation": "Shh. The dough is rising. I’m not.",
+            "travelling": "heading to the Flying Yard",
+            "route": [
+              {
+                "x": 33,
+                "y": 550,
+                "waitSeconds": 45
+              }
+            ]
+          }
+        ]
+      },
+      "reactions": [
+        {
+          "when": {
+            "questCompleted": "BURR_STAMP"
+          },
+          "lines": {
+            "greeting": [
+              "All that flour from Pike’s mill. I may have to buy a bigger basket."
+            ]
+          }
+        },
+        {
+          "when": {
+            "questCompleted": "BURR_FLIGHT"
+          },
+          "lines": {
+            "greeting": [
+              "Six buns and seven passengers. I cut one into stars and now they all want the little one."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "burrwood-oona",
+      "label": "Oona · Rain reader",
+      "kind": "burrwood_oona",
+      "preset": "socialise",
+      "origin": {
+        "x": 146,
+        "y": 546
+      },
+      "area": {
+        "x": 79,
+        "y": 534,
+        "width": 75,
+        "height": 21
+      },
+      "preserveDialogue": true,
+      "stepMs": 420,
+      "route": [
+        {
+          "x": 144,
+          "y": 545,
+          "waitSeconds": 16
+        },
+        {
+          "x": 150,
+          "y": 543,
+          "waitSeconds": 16
+        },
+        {
+          "x": 137,
+          "y": 548,
+          "waitSeconds": 16
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "I’m Oona. The forecast is wet. If I’m wrong, you’re standing too far from the falls."
+        ],
+        "talk": [
+          "We used to have eight waterfalls. One packed up and joined the post.",
+          "The frogs say tomorrow will be lovely. They would."
+        ],
+        "return": [
+          "Those clouds owe me a very large apology."
+        ]
+      },
+      "schedule": {
+        "buildings": [],
+        "phases": [
+          {
+            "at": 0,
+            "key": "sleep",
+            "activity": "sleeping at Seven Falls",
+            "label": "Seven Falls",
+            "location": "outside",
+            "explanation": "Only wake me if the rain starts going up.",
+            "travelling": "heading to Seven Falls",
+            "route": [
+              {
+                "x": 146,
+                "y": 546,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 6,
+            "key": "work",
+            "activity": "measuring the spray",
+            "label": "Seven Falls",
+            "location": "outside",
+            "explanation": "One cup to measure the rain. One to measure the bit that splashes back.",
+            "travelling": "heading to Seven Falls",
+            "route": [
+              {
+                "x": 144,
+                "y": 545,
+                "waitSeconds": 16
+              },
+              {
+                "x": 150,
+                "y": 543,
+                "waitSeconds": 16
+              },
+              {
+                "x": 137,
+                "y": 548,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 10,
+            "key": "work",
+            "activity": "checking the reeds",
+            "label": "the east bank",
+            "location": "outside",
+            "explanation": "When the reeds bend together it’s a gale. When just one bends it’s a fish.",
+            "travelling": "heading to the east bank",
+            "route": [
+              {
+                "x": 118,
+                "y": 545,
+                "waitSeconds": 16
+              },
+              {
+                "x": 104,
+                "y": 544,
+                "waitSeconds": 16
+              },
+              {
+                "x": 122,
+                "y": 551,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 14,
+            "key": "free-time",
+            "activity": "buttering toast",
+            "label": "the lotus house",
+            "location": "outside",
+            "explanation": "Kip and I race the rain here. Winner gets the dry seat.",
+            "travelling": "heading to the lotus house",
+            "route": [
+              {
+                "x": 86,
+                "y": 546,
+                "waitSeconds": 25
+              },
+              {
+                "x": 87,
+                "y": 547,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 19,
+            "key": "home",
+            "activity": "bringing in the gauges",
+            "label": "Seven Falls",
+            "location": "outside",
+            "explanation": "Seven gauges, seven falls. I always bring home eight.",
+            "travelling": "heading to Seven Falls",
+            "route": [
+              {
+                "x": 128,
+                "y": 545,
+                "waitSeconds": 16
+              },
+              {
+                "x": 144,
+                "y": 545,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 22,
+            "key": "sleep",
+            "activity": "sleeping at Seven Falls",
+            "label": "Seven Falls",
+            "location": "outside",
+            "explanation": "Only wake me if the rain starts going up.",
+            "travelling": "heading to Seven Falls",
+            "route": [
+              {
+                "x": 146,
+                "y": 546,
+                "waitSeconds": 45
+              }
+            ]
+          }
+        ]
+      },
+      "reactions": [
+        {
+          "when": {
+            "questCompleted": "BURR_STAMP"
+          },
+          "lines": {
+            "greeting": [
+              "You can see the wheel turning all the way from here."
+            ]
+          }
+        },
+        {
+          "when": {
+            "questCompleted": "BURR_FLIGHT"
+          },
+          "lines": {
+            "greeting": [
+              "Seven silhouettes against the sunset. You could hear them counting each other all the way home."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "burrwood-del",
+      "label": "Del · Lock tender",
+      "kind": "burrwood_del",
+      "preset": "socialise",
+      "origin": {
+        "x": 21,
+        "y": 393
+      },
+      "area": {
+        "x": 13,
+        "y": 371,
+        "width": 80,
+        "height": 36
+      },
+      "preserveDialogue": true,
+      "stepMs": 480,
+      "route": [
+        {
+          "x": 23,
+          "y": 391,
+          "waitSeconds": 16
+        },
+        {
+          "x": 40,
+          "y": 393,
+          "waitSeconds": 16
+        },
+        {
+          "x": 24,
+          "y": 392,
+          "waitSeconds": 16
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Del, keeper of the little locks. Big locks are a different union."
+        ],
+        "talk": [
+          "The Siphon hums in B flat. The frogs insist it’s an A.",
+          "If you meet a letter going uphill, give it right of way."
+        ],
+        "return": [
+          "Have you seen my keys? Ah. Still on my tail."
+        ]
+      },
+      "schedule": {
+        "buildings": [],
+        "phases": [
+          {
+            "at": 0,
+            "key": "sleep",
+            "activity": "sleeping at the west lock",
+            "label": "the west lock",
+            "location": "outside",
+            "explanation": "The lock is shut and so are my eyes.",
+            "travelling": "heading to the west lock",
+            "route": [
+              {
+                "x": 21,
+                "y": 393,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 5,
+            "key": "work",
+            "activity": "listening to the locks",
+            "label": "the west lock",
+            "location": "outside",
+            "explanation": "I listen for a knock. Two means the hinges are loose. Three means someone’s inside.",
+            "travelling": "heading to the west lock",
+            "route": [
+              {
+                "x": 23,
+                "y": 391,
+                "waitSeconds": 16
+              },
+              {
+                "x": 40,
+                "y": 393,
+                "waitSeconds": 16
+              },
+              {
+                "x": 24,
+                "y": 392,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 10,
+            "key": "work",
+            "activity": "oiling the gates",
+            "label": "the upper bend",
+            "location": "outside",
+            "explanation": "I oil the hinges. The fish insist on having a turn.",
+            "travelling": "heading to the upper bend",
+            "route": [
+              {
+                "x": 49,
+                "y": 380,
+                "waitSeconds": 16
+              },
+              {
+                "x": 62,
+                "y": 378,
+                "waitSeconds": 16
+              },
+              {
+                "x": 48,
+                "y": 378,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 14,
+            "key": "free-time",
+            "activity": "watching the bubbles",
+            "label": "the east sluice",
+            "location": "outside",
+            "explanation": "I count the big bubbles and pretend the little ones are change.",
+            "travelling": "heading to the east sluice",
+            "route": [
+              {
+                "x": 83,
+                "y": 378,
+                "waitSeconds": 16
+              },
+              {
+                "x": 86,
+                "y": 391,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 19,
+            "key": "home",
+            "activity": "checking the waterline",
+            "label": "the west lock",
+            "location": "outside",
+            "explanation": "I leave a chalk line every night. Somebody keeps moving the river.",
+            "travelling": "heading to the west lock",
+            "route": [
+              {
+                "x": 52,
+                "y": 392,
+                "waitSeconds": 16
+              },
+              {
+                "x": 20,
+                "y": 392,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 22,
+            "key": "sleep",
+            "activity": "sleeping at the west lock",
+            "label": "the west lock",
+            "location": "outside",
+            "explanation": "The lock is shut and so are my eyes.",
+            "travelling": "heading to the west lock",
+            "route": [
+              {
+                "x": 21,
+                "y": 393,
+                "waitSeconds": 45
+              }
+            ]
+          }
+        ]
+      },
+      "reactions": [
+        {
+          "when": {
+            "questCompleted": "BURR_STAMP"
+          },
+          "lines": {
+            "greeting": [
+              "The lock hasn’t coughed up a single letter since the party."
+            ]
+          }
+        },
+        {
+          "when": {
+            "questCompleted": "BURR_RUN"
+          },
+          "lines": {
+            "greeting": [
+              "Right way round at last. Yesterday I put my hat down at the west gate and it reached the east one before I did."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "burrwood-bram",
+      "label": "Bram · River diver",
+      "kind": "burrwood_bram",
+      "preset": "socialise",
+      "origin": {
+        "x": 137,
+        "y": 381
+      },
+      "area": {
+        "x": 105,
+        "y": 370,
+        "width": 61,
+        "height": 41
+      },
+      "preserveDialogue": true,
+      "stepMs": 480,
+      "route": [
+        {
+          "x": 112,
+          "y": 385,
+          "waitSeconds": 16
+        },
+        {
+          "x": 115,
+          "y": 390,
+          "waitSeconds": 16
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Bram, underwater recovery. Mostly spectacles. Occasionally the owner."
+        ],
+        "talk": [
+          "Those ripples are the old towpath. I still follow it home under the water.",
+          "A trout will give back a dropped coin. A duck will ask for a receipt."
+        ],
+        "return": [
+          "Caught a boot today. Size trout."
+        ]
+      },
+      "schedule": {
+        "buildings": [],
+        "phases": [
+          {
+            "at": 0,
+            "key": "sleep",
+            "activity": "sleeping at the Trout Run jetty",
+            "label": "the Trout Run jetty",
+            "location": "outside",
+            "explanation": "If I snore, listen for a little whistle. That’s the snorkel.",
+            "travelling": "heading to the Trout Run jetty",
+            "route": [
+              {
+                "x": 137,
+                "y": 381,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 6,
+            "key": "work",
+            "activity": "checking the towpath",
+            "label": "the west bank",
+            "location": "outside",
+            "explanation": "I swim to work and walk back. The current only helps one way.",
+            "travelling": "heading to the west bank",
+            "route": [
+              {
+                "x": 112,
+                "y": 385,
+                "waitSeconds": 16
+              },
+              {
+                "x": 115,
+                "y": 390,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 11,
+            "key": "work",
+            "activity": "looking for lost things",
+            "label": "the Trout Run jetty",
+            "location": "outside",
+            "explanation": "My favourite find was a bottle with a shopping list. It only said bottle.",
+            "travelling": "heading to the Trout Run jetty",
+            "route": [
+              {
+                "x": 134,
+                "y": 382,
+                "waitSeconds": 16
+              },
+              {
+                "x": 143,
+                "y": 393,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 15,
+            "key": "free-time",
+            "activity": "drying the diving hood",
+            "label": "the far bend",
+            "location": "outside",
+            "explanation": "My hood has two earholes. Today it came up with three ears.",
+            "travelling": "heading to the far bend",
+            "route": [
+              {
+                "x": 154,
+                "y": 400,
+                "waitSeconds": 16
+              },
+              {
+                "x": 147,
+                "y": 393,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 19,
+            "key": "home",
+            "activity": "bringing in the ropes",
+            "label": "the Trout Run jetty",
+            "location": "outside",
+            "explanation": "Last rope. Last float. Last one out closes the river.",
+            "travelling": "heading to the Trout Run jetty",
+            "route": [
+              {
+                "x": 138,
+                "y": 391,
+                "waitSeconds": 16
+              },
+              {
+                "x": 136,
+                "y": 382,
+                "waitSeconds": 16
+              }
+            ]
+          },
+          {
+            "at": 22,
+            "key": "sleep",
+            "activity": "sleeping at the Trout Run jetty",
+            "label": "the Trout Run jetty",
+            "location": "outside",
+            "explanation": "If I snore, listen for a little whistle. That’s the snorkel.",
+            "travelling": "heading to the Trout Run jetty",
+            "route": [
+              {
+                "x": 137,
+                "y": 381,
+                "waitSeconds": 45
+              }
+            ]
+          }
+        ]
+      },
+      "reactions": [
+        {
+          "when": {
+            "questCompleted": "BURR_STAMP"
+          },
+          "lines": {
+            "greeting": [
+              "Minnow is teaching the little ones to sign their names."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "burrwood-fernwick",
+      "label": "Fernwick · Lantern tender",
+      "kind": "burrwood_fernwick",
+      "preset": "socialise",
+      "origin": {
+        "x": 66,
+        "y": 116
+      },
+      "area": {
+        "x": 29,
+        "y": 104,
+        "width": 76,
+        "height": 22
+      },
+      "preserveDialogue": true,
+      "stepMs": 375,
+      "route": [
+        {
+          "x": 67,
+          "y": 116,
+          "waitSeconds": 22
+        },
+        {
+          "x": 55,
+          "y": 116,
+          "waitSeconds": 16
+        },
+        {
+          "x": 40,
+          "y": 115,
+          "waitSeconds": 23
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Fernwick. Mind the wick in my pocket. It’s longer than it looks."
+        ],
+        "talk": [
+          "Before the road had lamps, folk left a jar of fireflies at every turn. One windy night they all went courting at the mill.",
+          "I followed the smell of Rye’s bread. That’s why my lantern oil has a pinch of cinnamon in it."
+        ],
+        "return": [
+          "I’ve trimmed the wick since you were here. See the difference?"
+        ]
+      },
+      "schedule": {
+        "buildings": [
+          {
+            "key": "long-table",
+            "label": "The Long Table",
+            "invitation": "Woodland Folk",
+            "entrance": {
+              "x": 74,
+              "y": 115
+            },
+            "exit": {
+              "x": 43,
+              "y": 768
+            },
+            "insideLanding": {
+              "x": 43,
+              "y": 767
+            },
+            "outsideLanding": {
+              "x": 74,
+              "y": 116
+            },
+            "area": {
+              "x": 10,
+              "y": 741,
+              "width": 67,
+              "height": 35
+            },
+            "lines": {
+              "greeting": [
+                "Come sit on my good side. The other sleeve is full of soot."
+              ],
+              "return": [
+                "I’ve trimmed the wick since you were here. See the difference?"
+              ],
+              "talk": [
+                "Will you watch this flame while I blink? I always miss the green bit.",
+                "I promised to put the last light out. Nobody said when.",
+                "One lamp under the square keeps burning without oil. Peat says there’s a whole mushroom in it."
+              ],
+              "hello": [
+                "Hello! I can see you all the way from here."
+              ],
+              "food": [
+                "Toast the crust on the fire. Just until the butter starts to sing."
+              ],
+              "story": [
+                "One lamp under the square keeps burning without oil. Peat says there’s a whole mushroom in it."
+              ],
+              "farewell": [
+                "Leave a little light for the next arrival."
+              ]
+            }
+          },
+          {
+            "key": "workshop",
+            "label": "Pike’s Workshop",
+            "entrance": {
+              "x": 33,
+              "y": 113
+            },
+            "exit": {
+              "x": 28,
+              "y": 489
+            },
+            "insideLanding": {
+              "x": 28,
+              "y": 487
+            },
+            "outsideLanding": {
+              "x": 33,
+              "y": 114
+            },
+            "area": {
+              "x": 0,
+              "y": 460,
+              "width": 57,
+              "height": 40
+            }
+          }
+        ],
+        "phases": [
+          {
+            "at": 0,
+            "key": "free-time",
+            "activity": "saving a place by the fire",
+            "label": "The Long Table",
+            "location": "long-table",
+            "explanation": "I stay until the last log turns white.",
+            "travelling": "heading to The Long Table",
+            "route": [
+              {
+                "x": 47,
+                "y": 762,
+                "waitSeconds": 66
+              },
+              {
+                "x": 41,
+                "y": 755,
+                "waitSeconds": 54,
+                "line": "I stay until the last log turns white."
+              },
+              {
+                "x": 35,
+                "y": 757,
+                "waitSeconds": 46
+              },
+              {
+                "x": 47,
+                "y": 755,
+                "waitSeconds": 42
+              }
+            ]
+          },
+          {
+            "at": 2.5,
+            "key": "work",
+            "activity": "checking the last wicks",
+            "label": "the western lamps",
+            "location": "outside",
+            "explanation": "There’s one wick here the wind keeps untying.",
+            "travelling": "heading to the western lamps",
+            "route": [
+              {
+                "x": 67,
+                "y": 116,
+                "waitSeconds": 22
+              },
+              {
+                "x": 55,
+                "y": 116,
+                "waitSeconds": 16
+              },
+              {
+                "x": 40,
+                "y": 115,
+                "waitSeconds": 23
+              }
+            ]
+          },
+          {
+            "at": 6,
+            "key": "sleep",
+            "activity": "sleeping",
+            "label": "home",
+            "location": "outside",
+            "explanation": "I count lamp posts instead of sheep.",
+            "travelling": "heading home",
+            "route": [
+              {
+                "x": 66,
+                "y": 116,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 12,
+            "key": "work",
+            "activity": "fitting brass lantern caps",
+            "label": "Pike’s Workshop",
+            "location": "workshop",
+            "explanation": "Pike makes the caps. I punch little stars in them.",
+            "travelling": "heading to Pike’s Workshop",
+            "route": [
+              {
+                "x": 24,
+                "y": 480,
+                "waitSeconds": 32,
+                "line": "Pike makes the caps. I punch little stars in them."
+              },
+              {
+                "x": 32,
+                "y": 474,
+                "waitSeconds": 36
+              },
+              {
+                "x": 28,
+                "y": 477,
+                "waitSeconds": 26
+              }
+            ]
+          },
+          {
+            "at": 15,
+            "key": "work",
+            "activity": "collecting lamp oil",
+            "label": "the mill bridge",
+            "location": "outside",
+            "explanation": "Two drops of mill oil and the hinges sing again.",
+            "travelling": "heading to the mill bridge",
+            "route": [
+              {
+                "x": 44,
+                "y": 124,
+                "waitSeconds": 21,
+                "line": "Two drops of mill oil and the hinges sing again."
+              },
+              {
+                "x": 55,
+                "y": 121,
+                "waitSeconds": 19
+              },
+              {
+                "x": 37,
+                "y": 122,
+                "waitSeconds": 28
+              }
+            ]
+          },
+          {
+            "at": 17.5,
+            "key": "work",
+            "activity": "lighting the market road",
+            "label": "the bakery lamps",
+            "location": "outside",
+            "explanation": "The bakery lamps always smell of toast.",
+            "travelling": "heading to the bakery lamps",
+            "route": [
+              {
+                "x": 68,
+                "y": 117,
+                "waitSeconds": 23
+              },
+              {
+                "x": 95,
+                "y": 119,
+                "waitSeconds": 24
+              },
+              {
+                "x": 101,
+                "y": 119,
+                "waitSeconds": 18
+              }
+            ]
+          },
+          {
+            "at": 21.75,
+            "key": "free-time",
+            "activity": "saving a place by the fire",
+            "label": "The Long Table",
+            "location": "long-table",
+            "explanation": "I saved the chair nearest the fire.",
+            "travelling": "heading to The Long Table",
+            "route": [
+              {
+                "x": 47,
+                "y": 762,
+                "waitSeconds": 66
+              },
+              {
+                "x": 41,
+                "y": 755,
+                "waitSeconds": 54,
+                "line": "I saved the chair nearest the fire."
+              },
+              {
+                "x": 35,
+                "y": 757,
+                "waitSeconds": 46
+              },
+              {
+                "x": 47,
+                "y": 755,
+                "waitSeconds": 42
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "burrwood-nib",
+      "label": "Nib · Ink maker",
+      "kind": "burrwood_nib",
+      "preset": "socialise",
+      "origin": {
+        "x": 95,
+        "y": 121
+      },
+      "area": {
+        "x": 28,
+        "y": 108,
+        "width": 73,
+        "height": 17
+      },
+      "preserveDialogue": true,
+      "stepMs": 365,
+      "route": [
+        {
+          "x": 95,
+          "y": 120,
+          "waitSeconds": 18
+        },
+        {
+          "x": 72,
+          "y": 119,
+          "waitSeconds": 36
+        },
+        {
+          "x": 67,
+          "y": 121,
+          "waitSeconds": 27
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "I’m Nib. If these paws were any bluer I’d have to sign my letters with my elbows."
+        ],
+        "talk": [
+          "Burrwood’s first postmark was a thumbprint in blackberry juice. The mice used to lick the dates off.",
+          "Rainwater and gallnuts, mostly. I still make one little bottle of blackberry ink for my mum."
+        ],
+        "return": [
+          "I left the page open where you stopped."
+        ]
+      },
+      "schedule": {
+        "buildings": [
+          {
+            "key": "long-table",
+            "label": "The Long Table",
+            "invitation": "Woodland Folk",
+            "entrance": {
+              "x": 74,
+              "y": 115
+            },
+            "exit": {
+              "x": 43,
+              "y": 768
+            },
+            "insideLanding": {
+              "x": 43,
+              "y": 767
+            },
+            "outsideLanding": {
+              "x": 74,
+              "y": 116
+            },
+            "area": {
+              "x": 10,
+              "y": 741,
+              "width": 67,
+              "height": 35
+            },
+            "lines": {
+              "greeting": [
+                "There’s a clean sheet here. What shall we write?"
+              ],
+              "return": [
+                "I left the page open where you stopped."
+              ],
+              "talk": [
+                "Try a line of your own. The first blot is on the house.",
+                "Vellum can bind a book with one hand. I can ruin it with one sneeze.",
+                "I know my ink. Those little blue drops down in the Letterwood are still wet."
+              ],
+              "hello": [
+                "Hello there. May I borrow the shape of your name?"
+              ],
+              "food": [
+                "Please tell me which blue pot is the jam."
+              ],
+              "story": [
+                "I know my ink. Those little blue drops down in the Letterwood are still wet."
+              ],
+              "farewell": [
+                "Give it a moment to dry before you fold it."
+              ]
+            }
+          },
+          {
+            "key": "workshop",
+            "label": "Pike’s Workshop",
+            "entrance": {
+              "x": 33,
+              "y": 113
+            },
+            "exit": {
+              "x": 28,
+              "y": 489
+            },
+            "insideLanding": {
+              "x": 28,
+              "y": 487
+            },
+            "outsideLanding": {
+              "x": 33,
+              "y": 114
+            },
+            "area": {
+              "x": 0,
+              "y": 460,
+              "width": 57,
+              "height": 40
+            }
+          }
+        ],
+        "phases": [
+          {
+            "at": 0,
+            "key": "sleep",
+            "activity": "sleeping",
+            "label": "home",
+            "location": "outside",
+            "explanation": "I dream in blue.",
+            "travelling": "heading home",
+            "route": [
+              {
+                "x": 95,
+                "y": 121,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 5,
+            "key": "work",
+            "activity": "filling ink bottles",
+            "label": "the mail cart",
+            "location": "outside",
+            "explanation": "These bottles have to ride upright. Mind the cart.",
+            "travelling": "heading to the mail cart",
+            "route": [
+              {
+                "x": 95,
+                "y": 120,
+                "waitSeconds": 18
+              },
+              {
+                "x": 72,
+                "y": 119,
+                "waitSeconds": 36
+              },
+              {
+                "x": 67,
+                "y": 121,
+                "waitSeconds": 27
+              }
+            ]
+          },
+          {
+            "at": 8.75,
+            "key": "free-time",
+            "activity": "writing at the library desk",
+            "label": "The Long Table",
+            "location": "long-table",
+            "explanation": "I promised Vellum a whole page without a blot.",
+            "travelling": "heading to The Long Table",
+            "route": [
+              {
+                "x": 39,
+                "y": 761,
+                "waitSeconds": 52
+              },
+              {
+                "x": 25,
+                "y": 751,
+                "waitSeconds": 39,
+                "line": "I promised Vellum a whole page without a blot."
+              },
+              {
+                "x": 19,
+                "y": 754,
+                "waitSeconds": 19
+              },
+              {
+                "x": 34,
+                "y": 755,
+                "waitSeconds": 53
+              },
+              {
+                "x": 48,
+                "y": 761,
+                "waitSeconds": 40
+              }
+            ]
+          },
+          {
+            "at": 14.75,
+            "key": "work",
+            "activity": "grinding oak galls",
+            "label": "Pike’s Workshop",
+            "location": "workshop",
+            "explanation": "One turn of the little mill for each oak gall.",
+            "travelling": "heading to Pike’s Workshop",
+            "route": [
+              {
+                "x": 21,
+                "y": 478,
+                "waitSeconds": 30,
+                "line": "One turn of the little mill for each oak gall."
+              },
+              {
+                "x": 25,
+                "y": 473,
+                "waitSeconds": 37
+              },
+              {
+                "x": 34,
+                "y": 480,
+                "waitSeconds": 28
+              }
+            ]
+          },
+          {
+            "at": 17.5,
+            "key": "work",
+            "activity": "testing berry ink",
+            "label": "the west orchard",
+            "location": "outside",
+            "explanation": "See this purple thumb? The new batch is ready.",
+            "travelling": "heading to the west orchard",
+            "route": [
+              {
+                "x": 41,
+                "y": 115,
+                "waitSeconds": 23,
+                "line": "See this purple thumb? The new batch is ready."
+              },
+              {
+                "x": 54,
+                "y": 114,
+                "waitSeconds": 36
+              },
+              {
+                "x": 64,
+                "y": 116,
+                "waitSeconds": 24
+              }
+            ]
+          },
+          {
+            "at": 22,
+            "key": "sleep",
+            "activity": "sleeping",
+            "label": "home",
+            "location": "outside",
+            "explanation": "I need a dry pillow and a clean page.",
+            "travelling": "heading home",
+            "route": [
+              {
+                "x": 95,
+                "y": 121,
+                "waitSeconds": 45
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "burrwood-sloe",
+      "label": "Sloe · River post ferryman",
+      "kind": "burrwood_sloe",
+      "preset": "socialise",
+      "origin": {
+        "x": 29,
+        "y": 122
+      },
+      "area": {
+        "x": 23,
+        "y": 106,
+        "width": 55,
+        "height": 42
+      },
+      "preserveDialogue": true,
+      "stepMs": 385,
+      "route": [
+        {
+          "x": 56,
+          "y": 143,
+          "waitSeconds": 38
+        },
+        {
+          "x": 58,
+          "y": 135,
+          "waitSeconds": 20
+        },
+        {
+          "x": 56,
+          "y": 125,
+          "waitSeconds": 18
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Sloe, river post. Purl takes the passengers. I take whatever they forgot to post."
+        ],
+        "talk": [
+          "Purl once lent me half a walnut to ferry a single stamp. We had to tow it back. The stamp got wet and stuck to the pier.",
+          "Twice. I took the whole pier board to the door and the tide brought it round again."
+        ],
+        "return": [
+          "Back already? Good tide today."
+        ]
+      },
+      "schedule": {
+        "buildings": [
+          {
+            "key": "long-table",
+            "label": "The Long Table",
+            "invitation": "Woodland Folk",
+            "entrance": {
+              "x": 74,
+              "y": 115
+            },
+            "exit": {
+              "x": 43,
+              "y": 768
+            },
+            "insideLanding": {
+              "x": 43,
+              "y": 767
+            },
+            "outsideLanding": {
+              "x": 74,
+              "y": 116
+            },
+            "area": {
+              "x": 10,
+              "y": 741,
+              "width": 67,
+              "height": 35
+            },
+            "lines": {
+              "greeting": [
+                "Pull up a chair. The room has nearly stopped rocking."
+              ],
+              "return": [
+                "Back already? Good tide today."
+              ],
+              "talk": [
+                "I can tie a mug to a table with one knot. Learned that the hard way.",
+                "If you were posting a smell, would you use a box or a bottle?",
+                "Sometimes a letter gets so heavy with waiting that it sinks. The roots catch it down there."
+              ],
+              "hello": [
+                "Land ho! Oh, it’s you."
+              ],
+              "food": [
+                "Try floating a lemon slice in the tea. I’ll race you to the handle."
+              ],
+              "story": [
+                "Sometimes a letter gets so heavy with waiting that it sinks. The roots catch it down there."
+              ],
+              "farewell": [
+                "Fair water, friend."
+              ]
+            }
+          }
+        ],
+        "phases": [
+          {
+            "at": 0,
+            "key": "sleep",
+            "activity": "sleeping",
+            "label": "home",
+            "location": "outside",
+            "explanation": "The tide can take the early shift.",
+            "travelling": "heading home",
+            "route": [
+              {
+                "x": 29,
+                "y": 122,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 4.75,
+            "key": "free-time",
+            "activity": "pouring the first tea",
+            "label": "The Long Table",
+            "location": "long-table",
+            "explanation": "I’ll pour. Keep a finger on your saucer.",
+            "travelling": "heading to The Long Table",
+            "route": [
+              {
+                "x": 49,
+                "y": 761,
+                "waitSeconds": 46
+              },
+              {
+                "x": 63,
+                "y": 758,
+                "waitSeconds": 33,
+                "line": "I’ll pour. Keep a finger on your saucer."
+              },
+              {
+                "x": 67,
+                "y": 760,
+                "waitSeconds": 19
+              },
+              {
+                "x": 48,
+                "y": 755,
+                "waitSeconds": 55
+              },
+              {
+                "x": 36,
+                "y": 761,
+                "waitSeconds": 41
+              }
+            ]
+          },
+          {
+            "at": 10,
+            "key": "work",
+            "activity": "checking the old ferry log",
+            "label": "the ferry pond",
+            "location": "outside",
+            "explanation": "There ought to be a letter under this log.",
+            "travelling": "heading to the ferry pond",
+            "route": [
+              {
+                "x": 56,
+                "y": 143,
+                "waitSeconds": 38
+              },
+              {
+                "x": 58,
+                "y": 135,
+                "waitSeconds": 20
+              },
+              {
+                "x": 56,
+                "y": 125,
+                "waitSeconds": 18
+              }
+            ]
+          },
+          {
+            "at": 13.5,
+            "key": "work",
+            "activity": "sorting river mail",
+            "label": "Toothmark Dam",
+            "location": "outside",
+            "explanation": "I sort by riverbank, then by smell.",
+            "travelling": "heading to Toothmark Dam",
+            "route": [
+              {
+                "x": 30,
+                "y": 123,
+                "waitSeconds": 26,
+                "line": "I sort by riverbank, then by smell."
+              },
+              {
+                "x": 28,
+                "y": 118,
+                "waitSeconds": 20
+              },
+              {
+                "x": 37,
+                "y": 117,
+                "waitSeconds": 21
+              }
+            ]
+          },
+          {
+            "at": 17,
+            "key": "work",
+            "activity": "checking the waterline",
+            "label": "the mill bridge",
+            "location": "outside",
+            "explanation": "That wet mark is two whiskers higher than yesterday.",
+            "travelling": "heading to the mill bridge",
+            "route": [
+              {
+                "x": 38,
+                "y": 124,
+                "waitSeconds": 30,
+                "line": "That wet mark is two whiskers higher than yesterday."
+              },
+              {
+                "x": 49,
+                "y": 124,
+                "waitSeconds": 35
+              },
+              {
+                "x": 57,
+                "y": 122,
+                "waitSeconds": 26
+              }
+            ]
+          },
+          {
+            "at": 20,
+            "key": "work",
+            "activity": "delivering the late post",
+            "label": "the west market",
+            "location": "outside",
+            "explanation": "Last post for the market. Some of it is still damp.",
+            "travelling": "heading to the west market",
+            "route": [
+              {
+                "x": 66,
+                "y": 121,
+                "waitSeconds": 27
+              },
+              {
+                "x": 70,
+                "y": 120,
+                "waitSeconds": 33
+              },
+              {
+                "x": 65,
+                "y": 120,
+                "waitSeconds": 24
+              }
+            ]
+          },
+          {
+            "at": 22,
+            "key": "sleep",
+            "activity": "sleeping",
+            "label": "home",
+            "location": "outside",
+            "explanation": "I’ve hung the mailbag up to dry.",
+            "travelling": "heading home",
+            "route": [
+              {
+                "x": 29,
+                "y": 122,
+                "waitSeconds": 45
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "burrwood-hazel",
+      "label": "Hazel · Seed keeper",
+      "kind": "burrwood_hazel",
+      "preset": "socialise",
+      "origin": {
+        "x": 56,
+        "y": 122
+      },
+      "area": {
+        "x": 40,
+        "y": 42,
+        "width": 37,
+        "height": 81
+      },
+      "preserveDialogue": true,
+      "stepMs": 365,
+      "route": [
+        {
+          "x": 54,
+          "y": 116,
+          "waitSeconds": 27
+        },
+        {
+          "x": 44,
+          "y": 114,
+          "waitSeconds": 19
+        },
+        {
+          "x": 42,
+          "y": 119,
+          "waitSeconds": 21
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Hazel, keeper of the seed jars. This acorn is older than our oldest door."
+        ],
+        "talk": [
+          "We plant a tree for every new household. When two saplings grow together, the families have to share a ladder.",
+          "The crooked one. I planted it in my coat pocket and forgot about it until spring."
+        ],
+        "return": [
+          "Did it sprout while I was away?"
+        ]
+      },
+      "schedule": {
+        "buildings": [
+          {
+            "key": "long-table",
+            "label": "The Long Table",
+            "invitation": "Woodland Folk",
+            "entrance": {
+              "x": 74,
+              "y": 115
+            },
+            "exit": {
+              "x": 43,
+              "y": 768
+            },
+            "insideLanding": {
+              "x": 43,
+              "y": 767
+            },
+            "outsideLanding": {
+              "x": 74,
+              "y": 116
+            },
+            "area": {
+              "x": 10,
+              "y": 741,
+              "width": 67,
+              "height": 35
+            },
+            "lines": {
+              "greeting": [
+                "Would you hold this acorn? I need both hands to count."
+              ],
+              "return": [
+                "Did it sprout while I was away?"
+              ],
+              "talk": [
+                "The little rings on this table were summers once. Count a few with me.",
+                "I hide the spare seeds in a different jar every day. Ask me tomorrow how that went.",
+                "Letters take root too. The ones that say “come home” grow the fastest."
+              ],
+              "hello": [
+                "I knew I heard a familiar footstep."
+              ],
+              "food": [
+                "I traded my last hazelnut for this cake. I think there are six in it."
+              ],
+              "story": [
+                "Letters take root too. The ones that say “come home” grow the fastest."
+              ],
+              "farewell": [
+                "Take a seed for the road. Any pocket but the damp one."
+              ]
+            }
+          }
+        ],
+        "phases": [
+          {
+            "at": 0,
+            "key": "sleep",
+            "activity": "sleeping",
+            "label": "home",
+            "location": "outside",
+            "explanation": "I’m keeping this acorn warm.",
+            "travelling": "heading home",
+            "route": [
+              {
+                "x": 56,
+                "y": 122,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 5,
+            "key": "work",
+            "activity": "sorting seed packets",
+            "label": "the west orchard",
+            "location": "outside",
+            "explanation": "Every jar gets a label before breakfast.",
+            "travelling": "heading to the west orchard",
+            "route": [
+              {
+                "x": 54,
+                "y": 116,
+                "waitSeconds": 27
+              },
+              {
+                "x": 44,
+                "y": 114,
+                "waitSeconds": 19
+              },
+              {
+                "x": 42,
+                "y": 119,
+                "waitSeconds": 21
+              }
+            ]
+          },
+          {
+            "at": 6.75,
+            "key": "free-time",
+            "activity": "sharing breakfast",
+            "label": "The Long Table",
+            "location": "long-table",
+            "explanation": "I promised I’d share the nut loaf today.",
+            "travelling": "heading to The Long Table",
+            "route": [
+              {
+                "x": 47,
+                "y": 761,
+                "waitSeconds": 52
+              },
+              {
+                "x": 50,
+                "y": 757,
+                "waitSeconds": 43,
+                "line": "I promised I’d share the nut loaf today."
+              },
+              {
+                "x": 44,
+                "y": 755,
+                "waitSeconds": 47
+              },
+              {
+                "x": 37,
+                "y": 761,
+                "waitSeconds": 28
+              }
+            ]
+          },
+          {
+            "at": 12.25,
+            "key": "work",
+            "activity": "looking for fallen nuts",
+            "label": "the west fork",
+            "location": "outside",
+            "explanation": "Three paths and a trail of acorn shells.",
+            "travelling": "heading to the west fork",
+            "route": [
+              {
+                "x": 55,
+                "y": 97,
+                "waitSeconds": 17,
+                "line": "Three paths and a trail of acorn shells."
+              },
+              {
+                "x": 48,
+                "y": 77,
+                "waitSeconds": 17
+              },
+              {
+                "x": 50,
+                "y": 71,
+                "waitSeconds": 26
+              }
+            ]
+          },
+          {
+            "at": 13.25,
+            "key": "work",
+            "activity": "counting the berry bushes",
+            "label": "Briarberry Covert",
+            "location": "outside",
+            "explanation": "I count the bushes when the birds can’t hear.",
+            "travelling": "heading to Briarberry Covert",
+            "route": [
+              {
+                "x": 46,
+                "y": 50,
+                "waitSeconds": 27,
+                "line": "I count the bushes when the birds can’t hear."
+              },
+              {
+                "x": 43,
+                "y": 45,
+                "waitSeconds": 33
+              },
+              {
+                "x": 45,
+                "y": 54,
+                "waitSeconds": 24
+              }
+            ]
+          },
+          {
+            "at": 16.75,
+            "key": "work",
+            "activity": "packing seeds for the far bank",
+            "label": "the little river bridge",
+            "location": "outside",
+            "explanation": "These packets are for the far bank.",
+            "travelling": "heading to the little river bridge",
+            "route": [
+              {
+                "x": 53,
+                "y": 68,
+                "waitSeconds": 24
+              },
+              {
+                "x": 68,
+                "y": 70,
+                "waitSeconds": 34
+              },
+              {
+                "x": 74,
+                "y": 69,
+                "waitSeconds": 32
+              }
+            ]
+          },
+          {
+            "at": 19,
+            "key": "work",
+            "activity": "closing up the seed stall",
+            "label": "the seed stall",
+            "location": "outside",
+            "explanation": "The stall closes when the last seed is tucked in.",
+            "travelling": "heading to the seed stall",
+            "route": [
+              {
+                "x": 65,
+                "y": 117,
+                "waitSeconds": 24
+              },
+              {
+                "x": 66,
+                "y": 120,
+                "waitSeconds": 30
+              },
+              {
+                "x": 56,
+                "y": 119,
+                "waitSeconds": 19
+              }
+            ]
+          },
+          {
+            "at": 22,
+            "key": "sleep",
+            "activity": "sleeping",
+            "label": "home",
+            "location": "outside",
+            "explanation": "Shh. I can hear the shells crack.",
+            "travelling": "heading home",
+            "route": [
+              {
+                "x": 56,
+                "y": 122,
+                "waitSeconds": 45
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "burrwood-wisp",
+      "label": "Wisp · Star chart maker",
+      "kind": "burrwood_wisp",
+      "preset": "socialise",
+      "origin": {
+        "x": 107,
+        "y": 122
+      },
+      "area": {
+        "x": 73,
+        "y": 49,
+        "width": 49,
+        "height": 75
+      },
+      "preserveDialogue": true,
+      "stepMs": 370,
+      "route": [
+        {
+          "x": 110,
+          "y": 116,
+          "waitSeconds": 25
+        },
+        {
+          "x": 114,
+          "y": 115,
+          "waitSeconds": 21
+        },
+        {
+          "x": 105,
+          "y": 123,
+          "waitSeconds": 33
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Wisp. Give my eyes a moment. Daylight puts little holes in everything."
+        ],
+        "talk": [
+          "There’s a constellation shaped like a bent spoon above the mill. Every winter it dips into the river and comes up one star heavier.",
+          "My sister. She had a spoon and I had a telescope. We swapped for a night. Best soup I ever saw."
+        ],
+        "return": [
+          "I kept the lens warm for you."
+        ]
+      },
+      "schedule": {
+        "buildings": [
+          {
+            "key": "long-table",
+            "label": "The Long Table",
+            "invitation": "Woodland Folk",
+            "entrance": {
+              "x": 74,
+              "y": 115
+            },
+            "exit": {
+              "x": 43,
+              "y": 768
+            },
+            "insideLanding": {
+              "x": 43,
+              "y": 767
+            },
+            "outsideLanding": {
+              "x": 74,
+              "y": 116
+            },
+            "area": {
+              "x": 10,
+              "y": 741,
+              "width": 67,
+              "height": 35
+            },
+            "lines": {
+              "greeting": [
+                "Look through here. I’ve found the handle again."
+              ],
+              "return": [
+                "I kept the lens warm for you."
+              ],
+              "talk": [
+                "Stand very still. That tiny blue spot is either a star or a hole in the curtain.",
+                "Give me three dots and I’ll draw you an animal.",
+                "I saw two stars below the floor last night. Then they blinked together."
+              ],
+              "hello": [
+                "Evening! Is it evening? Excellent."
+              ],
+              "food": [
+                "If we lay the crumbs out like the sky we can eat our way north."
+              ],
+              "story": [
+                "I saw two stars below the floor last night. Then they blinked together."
+              ],
+              "farewell": [
+                "Mind the last little step out of the dark."
+              ]
+            }
+          }
+        ],
+        "phases": [
+          {
+            "at": 0,
+            "key": "free-time",
+            "activity": "comparing star charts",
+            "label": "The Long Table",
+            "location": "long-table",
+            "explanation": "I’ve got the little lens in focus.",
+            "travelling": "heading to The Long Table",
+            "route": [
+              {
+                "x": 46,
+                "y": 755,
+                "waitSeconds": 62
+              },
+              {
+                "x": 50,
+                "y": 761,
+                "waitSeconds": 36,
+                "line": "I’ve got the little lens in focus."
+              },
+              {
+                "x": 20,
+                "y": 751,
+                "waitSeconds": 40
+              },
+              {
+                "x": 37,
+                "y": 755,
+                "waitSeconds": 52
+              }
+            ]
+          },
+          {
+            "at": 3.5,
+            "key": "work",
+            "activity": "marking the morning star",
+            "label": "the balloon landing",
+            "location": "outside",
+            "explanation": "See the morning star over the balloon?",
+            "travelling": "heading to the balloon landing",
+            "route": [
+              {
+                "x": 110,
+                "y": 116,
+                "waitSeconds": 25
+              },
+              {
+                "x": 114,
+                "y": 115,
+                "waitSeconds": 21
+              },
+              {
+                "x": 105,
+                "y": 123,
+                "waitSeconds": 33
+              }
+            ]
+          },
+          {
+            "at": 6,
+            "key": "sleep",
+            "activity": "sleeping",
+            "label": "home",
+            "location": "outside",
+            "explanation": "Sunrise is my bedtime.",
+            "travelling": "heading home",
+            "route": [
+              {
+                "x": 107,
+                "y": 122,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 14,
+            "key": "work",
+            "activity": "checking reflections",
+            "label": "Stump Pond",
+            "location": "outside",
+            "explanation": "A cloud has stolen half my reflection.",
+            "travelling": "heading to Stump Pond",
+            "route": [
+              {
+                "x": 115,
+                "y": 100,
+                "waitSeconds": 25,
+                "line": "A cloud has stolen half my reflection."
+              },
+              {
+                "x": 113,
+                "y": 86,
+                "waitSeconds": 33
+              },
+              {
+                "x": 102,
+                "y": 82,
+                "waitSeconds": 22
+              }
+            ]
+          },
+          {
+            "at": 17.5,
+            "key": "work",
+            "activity": "measuring the first shadows",
+            "label": "the Heron Steps",
+            "location": "outside",
+            "explanation": "The first shadow there tells me where the moon will rise.",
+            "travelling": "heading to the Heron Steps",
+            "route": [
+              {
+                "x": 113,
+                "y": 76,
+                "waitSeconds": 19,
+                "line": "The first shadow there tells me where the moon will rise."
+              },
+              {
+                "x": 108,
+                "y": 66,
+                "waitSeconds": 21
+              },
+              {
+                "x": 106,
+                "y": 51,
+                "waitSeconds": 31
+              },
+              {
+                "x": 117,
+                "y": 52,
+                "waitSeconds": 32
+              }
+            ]
+          },
+          {
+            "at": 20,
+            "key": "work",
+            "activity": "waiting for the stars",
+            "label": "the eastern lamps",
+            "location": "outside",
+            "explanation": "I’m waiting for the first star between these two lamps.",
+            "travelling": "heading to the eastern lamps",
+            "route": [
+              {
+                "x": 115,
+                "y": 83,
+                "waitSeconds": 9
+              },
+              {
+                "x": 115,
+                "y": 114,
+                "waitSeconds": 26
+              },
+              {
+                "x": 102,
+                "y": 120,
+                "waitSeconds": 35
+              }
+            ]
+          },
+          {
+            "at": 22,
+            "key": "free-time",
+            "activity": "comparing star charts",
+            "label": "The Long Table",
+            "location": "long-table",
+            "explanation": "The telescope is free if you fancy a look.",
+            "travelling": "heading to The Long Table",
+            "route": [
+              {
+                "x": 46,
+                "y": 755,
+                "waitSeconds": 62
+              },
+              {
+                "x": 50,
+                "y": 761,
+                "waitSeconds": 36,
+                "line": "The telescope is free if you fancy a look."
+              },
+              {
+                "x": 20,
+                "y": 751,
+                "waitSeconds": 40
+              },
+              {
+                "x": 37,
+                "y": 755,
+                "waitSeconds": 52
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "burrwood-clove",
+      "label": "Clove · Spice trader",
+      "kind": "burrwood_clove",
+      "preset": "socialise",
+      "origin": {
+        "x": 129,
+        "y": 120
+      },
+      "area": {
+        "x": 72,
+        "y": 108,
+        "width": 70,
+        "height": 18
+      },
+      "preserveDialogue": true,
+      "stepMs": 375,
+      "route": [
+        {
+          "x": 137,
+          "y": 116,
+          "waitSeconds": 27
+        },
+        {
+          "x": 128,
+          "y": 118,
+          "waitSeconds": 22
+        },
+        {
+          "x": 126,
+          "y": 120,
+          "waitSeconds": 23
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Clove. I can tell which way the wind blows by who sneezes first."
+        ],
+        "talk": [
+          "The old cook measured pepper by the sneeze. One for soup, two for stew. Nobody ever found out what three was for.",
+          "I count the people at the table. Then I add one. Somebody always comes in from the rain."
+        ],
+        "return": [
+          "Ah, just in time for the second pot."
+        ]
+      },
+      "schedule": {
+        "buildings": [
+          {
+            "key": "long-table",
+            "label": "The Long Table",
+            "invitation": "Woodland Folk",
+            "entrance": {
+              "x": 74,
+              "y": 115
+            },
+            "exit": {
+              "x": 43,
+              "y": 768
+            },
+            "insideLanding": {
+              "x": 43,
+              "y": 767
+            },
+            "outsideLanding": {
+              "x": 74,
+              "y": 116
+            },
+            "area": {
+              "x": 10,
+              "y": 741,
+              "width": 67,
+              "height": 35
+            },
+            "lines": {
+              "greeting": [
+                "I saved you the last curl of orange peel."
+              ],
+              "return": [
+                "Ah, just in time for the second pot."
+              ],
+              "talk": [
+                "Smell these two jars. One is for the tea. I’ll tell you which after you guess.",
+                "Sloe ties the cups down. I tie the biscuits up. Between us we keep a tidy table.",
+                "Tea tastes different over the roots. A little like a word you nearly remember."
+              ],
+              "hello": [
+                "Hello, nose first as usual!"
+              ],
+              "food": [
+                "Crush a pod against the inside of the cup. Now pour."
+              ],
+              "story": [
+                "Tea tastes different over the roots. A little like a word you nearly remember."
+              ],
+              "farewell": [
+                "Take the warm way home, past the ovens."
+              ]
+            }
+          },
+          {
+            "key": "bakery",
+            "label": "Rye Bakery",
+            "entrance": {
+              "x": 98,
+              "y": 115
+            },
+            "exit": {
+              "x": 142,
+              "y": 447
+            },
+            "insideLanding": {
+              "x": 142,
+              "y": 445
+            },
+            "outsideLanding": {
+              "x": 98,
+              "y": 116
+            },
+            "area": {
+              "x": 114,
+              "y": 420,
+              "width": 58,
+              "height": 40
+            }
+          },
+          {
+            "key": "inn",
+            "label": "the Dry Sock Inn",
+            "entrance": {
+              "x": 133,
+              "y": 113
+            },
+            "exit": {
+              "x": 142,
+              "y": 488
+            },
+            "insideLanding": {
+              "x": 142,
+              "y": 486
+            },
+            "outsideLanding": {
+              "x": 133,
+              "y": 114
+            },
+            "area": {
+              "x": 114,
+              "y": 460,
+              "width": 58,
+              "height": 40
+            }
+          }
+        ],
+        "phases": [
+          {
+            "at": 0,
+            "key": "work",
+            "activity": "unloading cinnamon",
+            "label": "the inn porch",
+            "location": "outside",
+            "explanation": "That sack goes in the kitchen. The other one sneezes.",
+            "travelling": "heading to the inn porch",
+            "route": [
+              {
+                "x": 137,
+                "y": 116,
+                "waitSeconds": 27
+              },
+              {
+                "x": 128,
+                "y": 118,
+                "waitSeconds": 22
+              },
+              {
+                "x": 126,
+                "y": 120,
+                "waitSeconds": 23
+              }
+            ]
+          },
+          {
+            "at": 2.25,
+            "key": "free-time",
+            "activity": "blending spiced tea",
+            "label": "The Long Table",
+            "location": "long-table",
+            "explanation": "The orange peel needs another minute.",
+            "travelling": "heading to The Long Table",
+            "route": [
+              {
+                "x": 46,
+                "y": 761,
+                "waitSeconds": 56
+              },
+              {
+                "x": 66,
+                "y": 755,
+                "waitSeconds": 27,
+                "line": "The orange peel needs another minute."
+              },
+              {
+                "x": 69,
+                "y": 758,
+                "waitSeconds": 24
+              },
+              {
+                "x": 49,
+                "y": 755,
+                "waitSeconds": 44
+              },
+              {
+                "x": 35,
+                "y": 761,
+                "waitSeconds": 50
+              }
+            ]
+          },
+          {
+            "at": 8,
+            "key": "work",
+            "activity": "weighing spices for Rye",
+            "label": "Rye Bakery",
+            "location": "bakery",
+            "explanation": "Rye wants just enough spice for twelve buns.",
+            "travelling": "heading to Rye Bakery",
+            "route": [
+              {
+                "x": 138,
+                "y": 440,
+                "waitSeconds": 29
+              },
+              {
+                "x": 146,
+                "y": 441,
+                "waitSeconds": 30
+              },
+              {
+                "x": 136,
+                "y": 442,
+                "waitSeconds": 22
+              }
+            ]
+          },
+          {
+            "at": 11,
+            "key": "work",
+            "activity": "sharing spice samples",
+            "label": "the spice stall",
+            "location": "outside",
+            "explanation": "A sniff is free. Two and you owe me a story.",
+            "travelling": "heading to the spice stall",
+            "route": [
+              {
+                "x": 95,
+                "y": 122,
+                "waitSeconds": 25,
+                "line": "A sniff is free. Two and you owe me a story."
+              },
+              {
+                "x": 103,
+                "y": 121,
+                "waitSeconds": 24
+              },
+              {
+                "x": 114,
+                "y": 121,
+                "waitSeconds": 36
+              }
+            ]
+          },
+          {
+            "at": 15,
+            "key": "work",
+            "activity": "delivering cinnamon to the inn",
+            "label": "the Dry Sock Inn",
+            "location": "inn",
+            "explanation": "The inn keeps a whole drawer of my cinnamon.",
+            "travelling": "heading to the Dry Sock Inn",
+            "route": [
+              {
+                "x": 136,
+                "y": 480,
+                "waitSeconds": 25,
+                "line": "The inn keeps a whole drawer of my cinnamon."
+              },
+              {
+                "x": 145,
+                "y": 478,
+                "waitSeconds": 28
+              },
+              {
+                "x": 149,
+                "y": 482,
+                "waitSeconds": 29
+              }
+            ]
+          },
+          {
+            "at": 18.5,
+            "key": "work",
+            "activity": "meeting the river traders",
+            "label": "Kingfisher Bend",
+            "location": "outside",
+            "explanation": "The river traders bring the little green pods.",
+            "travelling": "heading to Kingfisher Bend",
+            "route": [
+              {
+                "x": 137,
+                "y": 122,
+                "waitSeconds": 22
+              },
+              {
+                "x": 128,
+                "y": 121,
+                "waitSeconds": 31
+              },
+              {
+                "x": 124,
+                "y": 119,
+                "waitSeconds": 17
+              }
+            ]
+          },
+          {
+            "at": 20,
+            "key": "sleep",
+            "activity": "sleeping",
+            "label": "home",
+            "location": "outside",
+            "explanation": "My pillow smells of nutmeg.",
+            "travelling": "heading home",
+            "route": [
+              {
+                "x": 129,
+                "y": 120,
+                "waitSeconds": 45
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "burrwood-dewdrop",
+      "label": "Dewdrop · Weather watcher",
+      "kind": "burrwood_dewdrop",
+      "preset": "socialise",
+      "origin": {
+        "x": 104,
+        "y": 124
+      },
+      "area": {
+        "x": 73,
+        "y": 71,
+        "width": 52,
+        "height": 60
+      },
+      "preserveDialogue": true,
+      "stepMs": 360,
+      "route": [
+        {
+          "x": 115,
+          "y": 96,
+          "waitSeconds": 26
+        },
+        {
+          "x": 105,
+          "y": 82,
+          "waitSeconds": 35
+        },
+        {
+          "x": 100,
+          "y": 81,
+          "waitSeconds": 39
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Dewdrop, reporting a fine dry spell under my hat."
+        ],
+        "talk": [
+          "One summer a cloud caught on the weather vane. For a week it rained on just one cabbage. We needed a cart to bring it in.",
+          "I wrote “local showers”. The farmers framed it."
+        ],
+        "return": [
+          "Still dry? I owe you a biscuit."
+        ]
+      },
+      "schedule": {
+        "buildings": [
+          {
+            "key": "long-table",
+            "label": "The Long Table",
+            "invitation": "Woodland Folk",
+            "entrance": {
+              "x": 74,
+              "y": 115
+            },
+            "exit": {
+              "x": 43,
+              "y": 768
+            },
+            "insideLanding": {
+              "x": 43,
+              "y": 767
+            },
+            "outsideLanding": {
+              "x": 74,
+              "y": 116
+            },
+            "area": {
+              "x": 10,
+              "y": 741,
+              "width": 67,
+              "height": 35
+            },
+            "lines": {
+              "greeting": [
+                "Good, a witness. This table is exactly one raindrop out of level."
+              ],
+              "return": [
+                "Still dry? I owe you a biscuit."
+              ],
+              "talk": [
+                "Can you hear the rain in this cup? Give it a little shake.",
+                "If I sit here long enough the window tells me tomorrow.",
+                "The crystals downstairs brighten just before the rain. Or just after. I need a bigger notebook."
+              ],
+              "hello": [
+                "Welcome to the sunny end of the table!"
+              ],
+              "food": [
+                "Two spoons of honey and a small chance of toast."
+              ],
+              "story": [
+                "The crystals downstairs brighten just before the rain. Or just after. I need a bigger notebook."
+              ],
+              "farewell": [
+                "Keep your socks above the puddle line."
+              ]
+            }
+          }
+        ],
+        "phases": [
+          {
+            "at": 0,
+            "key": "sleep",
+            "activity": "sleeping",
+            "label": "home",
+            "location": "outside",
+            "explanation": "I’ll be up when the mist rolls in.",
+            "travelling": "heading home",
+            "route": [
+              {
+                "x": 104,
+                "y": 124,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 5,
+            "key": "work",
+            "activity": "measuring the mist",
+            "label": "the north bank of Stump Pond",
+            "location": "outside",
+            "explanation": "My boots disappear when the mist is this thick.",
+            "travelling": "heading to the north bank of Stump Pond",
+            "route": [
+              {
+                "x": 115,
+                "y": 96,
+                "waitSeconds": 26
+              },
+              {
+                "x": 105,
+                "y": 82,
+                "waitSeconds": 35
+              },
+              {
+                "x": 100,
+                "y": 81,
+                "waitSeconds": 39
+              }
+            ]
+          },
+          {
+            "at": 8.5,
+            "key": "work",
+            "activity": "reading the wind",
+            "label": "the balloon landing",
+            "location": "outside",
+            "explanation": "The balloon ribbon can feel tomorrow’s wind.",
+            "travelling": "heading to the balloon landing",
+            "route": [
+              {
+                "x": 116,
+                "y": 90,
+                "waitSeconds": 12
+              },
+              {
+                "x": 111,
+                "y": 114,
+                "waitSeconds": 26
+              },
+              {
+                "x": 105,
+                "y": 121,
+                "waitSeconds": 35
+              }
+            ]
+          },
+          {
+            "at": 10.75,
+            "key": "free-time",
+            "activity": "sharing the midday forecast",
+            "label": "The Long Table",
+            "location": "long-table",
+            "explanation": "Pass me a cup. I’ve got a forecast to make.",
+            "travelling": "heading to The Long Table",
+            "route": [
+              {
+                "x": 45,
+                "y": 761,
+                "waitSeconds": 62
+              },
+              {
+                "x": 51,
+                "y": 755,
+                "waitSeconds": 36,
+                "line": "Pass me a cup. I’ve got a forecast to make."
+              },
+              {
+                "x": 36,
+                "y": 755,
+                "waitSeconds": 24
+              },
+              {
+                "x": 34,
+                "y": 761,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 17,
+            "key": "work",
+            "activity": "watching for rain",
+            "label": "the south bank",
+            "location": "outside",
+            "explanation": "There’s a drop on the end of every reed.",
+            "travelling": "heading to the south bank",
+            "route": [
+              {
+                "x": 90,
+                "y": 125,
+                "waitSeconds": 32,
+                "line": "There’s a drop on the end of every reed."
+              },
+              {
+                "x": 100,
+                "y": 125,
+                "waitSeconds": 21
+              },
+              {
+                "x": 105,
+                "y": 127,
+                "waitSeconds": 23
+              }
+            ]
+          },
+          {
+            "at": 19.75,
+            "key": "work",
+            "activity": "listening to the tree frogs",
+            "label": "the pond road",
+            "location": "outside",
+            "explanation": "The frogs reckon we’ve got another dry hour.",
+            "travelling": "heading to the pond road",
+            "route": [
+              {
+                "x": 115,
+                "y": 105,
+                "waitSeconds": 19
+              },
+              {
+                "x": 112,
+                "y": 93,
+                "waitSeconds": 26
+              },
+              {
+                "x": 114,
+                "y": 111,
+                "waitSeconds": 22
+              }
+            ]
+          },
+          {
+            "at": 22,
+            "key": "sleep",
+            "activity": "sleeping",
+            "label": "home",
+            "location": "outside",
+            "explanation": "Wake me if the roof starts singing.",
+            "travelling": "heading home",
+            "route": [
+              {
+                "x": 104,
+                "y": 124,
+                "waitSeconds": 45
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "burrwood-vellum",
+      "label": "Vellum · Bookbinder",
+      "kind": "burrwood_vellum",
+      "preset": "socialise",
+      "origin": {
+        "x": 41,
+        "y": 121
+      },
+      "area": {
+        "x": 26,
+        "y": 108,
+        "width": 79,
+        "height": 17
+      },
+      "preserveDialogue": true,
+      "stepMs": 380,
+      "route": [
+        {
+          "x": 64,
+          "y": 121,
+          "waitSeconds": 29
+        },
+        {
+          "x": 71,
+          "y": 121,
+          "waitSeconds": 21
+        },
+        {
+          "x": 67,
+          "y": 115,
+          "waitSeconds": 24
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Vellum, bookbinder. I can mend a spine, a loose page and most misunderstandings about page numbers."
+        ],
+        "talk": [
+          "The oldest book here has a page for every tree in the wood. Each spring a new leaf grows between the endpapers.",
+          "One. It went out the window in autumn. A squirrel sent it back with a very nice drawing of a nut."
+        ],
+        "return": [
+          "Good. I can let go of the knot now."
+        ]
+      },
+      "schedule": {
+        "buildings": [
+          {
+            "key": "long-table",
+            "label": "The Long Table",
+            "invitation": "Woodland Folk",
+            "entrance": {
+              "x": 74,
+              "y": 115
+            },
+            "exit": {
+              "x": 43,
+              "y": 768
+            },
+            "insideLanding": {
+              "x": 43,
+              "y": 767
+            },
+            "outsideLanding": {
+              "x": 74,
+              "y": 116
+            },
+            "area": {
+              "x": 10,
+              "y": 741,
+              "width": 67,
+              "height": 35
+            },
+            "lines": {
+              "greeting": [
+                "Here, take this end of the thread."
+              ],
+              "return": [
+                "Good. I can let go of the knot now."
+              ],
+              "talk": [
+                "You can tell a favourite story by the thumbprints in the margin.",
+                "Nib left a note on this page. The ink goes right through to next winter.",
+                "I stitched a letter into a book once. That night the book tried to fly south."
+              ],
+              "hello": [
+                "Shh. The books think we’ve gone home."
+              ],
+              "food": [
+                "Keep the jam on your side of the spine, please."
+              ],
+              "story": [
+                "I stitched a letter into a book once. That night the book tried to fly south."
+              ],
+              "farewell": [
+                "Turn the corner gently. That page is older than I am."
+              ]
+            }
+          },
+          {
+            "key": "workshop",
+            "label": "Pike’s Workshop",
+            "entrance": {
+              "x": 33,
+              "y": 113
+            },
+            "exit": {
+              "x": 28,
+              "y": 489
+            },
+            "insideLanding": {
+              "x": 28,
+              "y": 487
+            },
+            "outsideLanding": {
+              "x": 33,
+              "y": 114
+            },
+            "area": {
+              "x": 0,
+              "y": 460,
+              "width": 57,
+              "height": 40
+            }
+          },
+          {
+            "key": "bakery",
+            "label": "Rye Bakery",
+            "entrance": {
+              "x": 98,
+              "y": 115
+            },
+            "exit": {
+              "x": 142,
+              "y": 447
+            },
+            "insideLanding": {
+              "x": 142,
+              "y": 445
+            },
+            "outsideLanding": {
+              "x": 98,
+              "y": 116
+            },
+            "area": {
+              "x": 114,
+              "y": 420,
+              "width": 58,
+              "height": 40
+            }
+          }
+        ],
+        "phases": [
+          {
+            "at": 0,
+            "key": "sleep",
+            "activity": "sleeping",
+            "label": "home",
+            "location": "outside",
+            "explanation": "Just one more page.",
+            "travelling": "heading home",
+            "route": [
+              {
+                "x": 41,
+                "y": 121,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 6,
+            "key": "work",
+            "activity": "repairing the binding press",
+            "label": "Pike’s Workshop",
+            "location": "workshop",
+            "explanation": "Pike’s press has swallowed a button.",
+            "travelling": "heading to Pike’s Workshop",
+            "route": [
+              {
+                "x": 23,
+                "y": 474,
+                "waitSeconds": 28
+              },
+              {
+                "x": 32,
+                "y": 477,
+                "waitSeconds": 38
+              },
+              {
+                "x": 22,
+                "y": 483,
+                "waitSeconds": 29
+              }
+            ]
+          },
+          {
+            "at": 9.5,
+            "key": "work",
+            "activity": "collecting old ledgers",
+            "label": "the west market",
+            "location": "outside",
+            "explanation": "The old account books need new covers.",
+            "travelling": "heading to the west market",
+            "route": [
+              {
+                "x": 64,
+                "y": 121,
+                "waitSeconds": 29
+              },
+              {
+                "x": 71,
+                "y": 121,
+                "waitSeconds": 21
+              },
+              {
+                "x": 67,
+                "y": 115,
+                "waitSeconds": 24
+              }
+            ]
+          },
+          {
+            "at": 11.5,
+            "key": "work",
+            "activity": "collecting flour for paste",
+            "label": "Rye Bakery",
+            "location": "bakery",
+            "explanation": "Rye saves the fine flour for my paste.",
+            "travelling": "heading to Rye Bakery",
+            "route": [
+              {
+                "x": 148,
+                "y": 438,
+                "waitSeconds": 27,
+                "line": "Rye saves the fine flour for my paste."
+              },
+              {
+                "x": 137,
+                "y": 441,
+                "waitSeconds": 32
+              },
+              {
+                "x": 148,
+                "y": 442,
+                "waitSeconds": 26
+              }
+            ]
+          },
+          {
+            "at": 13.75,
+            "key": "free-time",
+            "activity": "mending the library books",
+            "label": "The Long Table",
+            "location": "long-table",
+            "explanation": "This page is coming loose. Hold the book flat.",
+            "travelling": "heading to The Long Table",
+            "route": [
+              {
+                "x": 37,
+                "y": 757,
+                "waitSeconds": 33
+              },
+              {
+                "x": 18,
+                "y": 754,
+                "waitSeconds": 25,
+                "line": "This page is coming loose. Hold the book flat."
+              },
+              {
+                "x": 24,
+                "y": 751,
+                "waitSeconds": 36
+              },
+              {
+                "x": 33,
+                "y": 756,
+                "waitSeconds": 24
+              },
+              {
+                "x": 37,
+                "y": 756,
+                "waitSeconds": 43
+              }
+            ]
+          },
+          {
+            "at": 20.25,
+            "key": "work",
+            "activity": "returning the press keys",
+            "label": "the workshop steps",
+            "location": "outside",
+            "explanation": "I must get the keys back to Pike.",
+            "travelling": "heading to the workshop steps",
+            "route": [
+              {
+                "x": 38,
+                "y": 119,
+                "waitSeconds": 24
+              },
+              {
+                "x": 30,
+                "y": 115,
+                "waitSeconds": 33
+              },
+              {
+                "x": 35,
+                "y": 122,
+                "waitSeconds": 23
+              }
+            ]
+          },
+          {
+            "at": 22,
+            "key": "sleep",
+            "activity": "sleeping",
+            "label": "home",
+            "location": "outside",
+            "explanation": "My bookmark is already asleep.",
+            "travelling": "heading home",
+            "route": [
+              {
+                "x": 41,
+                "y": 121,
+                "waitSeconds": 45
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "burrwood-mothkin",
+      "label": "Mothkin · Night tailor",
+      "kind": "burrwood_mothkin",
+      "preset": "socialise",
+      "origin": {
+        "x": 137,
+        "y": 121
+      },
+      "area": {
+        "x": 72,
+        "y": 108,
+        "width": 72,
+        "height": 18
+      },
+      "preserveDialogue": true,
+      "stepMs": 385,
+      "route": [
+        {
+          "x": 124,
+          "y": 120,
+          "waitSeconds": 23
+        },
+        {
+          "x": 112,
+          "y": 117,
+          "waitSeconds": 31
+        },
+        {
+          "x": 109,
+          "y": 121,
+          "waitSeconds": 25
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Call me Mothkin. I patch coats, sails and the occasional hole in the night."
+        ],
+        "talk": [
+          "The first balloon flew with a hundred pockets sewn together. They say you could hear the loose change all the way from the inn.",
+          "My first stitch is still up there. A tiny green cross, right where the pilot keeps a spare sock."
+        ],
+        "return": [
+          "You’re back! Try this sleeve again."
+        ]
+      },
+      "schedule": {
+        "buildings": [
+          {
+            "key": "long-table",
+            "label": "The Long Table",
+            "invitation": "Woodland Folk",
+            "entrance": {
+              "x": 74,
+              "y": 115
+            },
+            "exit": {
+              "x": 43,
+              "y": 768
+            },
+            "insideLanding": {
+              "x": 43,
+              "y": 767
+            },
+            "outsideLanding": {
+              "x": 74,
+              "y": 116
+            },
+            "area": {
+              "x": 10,
+              "y": 741,
+              "width": 67,
+              "height": 35
+            },
+            "lines": {
+              "greeting": [
+                "Will you sit here? Your shadow stops the thread from glinting."
+              ],
+              "return": [
+                "You’re back! Try this sleeve again."
+              ],
+              "talk": [
+                "Hold your hands this far apart. Perfect. Now you’re a yarn winder.",
+                "I made a little scarf for the lamp. We’ve agreed to keep it unlit for fittings.",
+                "The feathers I found on the stair are folded paper. There’s writing on the inside."
+              ],
+              "hello": [
+                "Hello, come closer. I love that colour."
+              ],
+              "food": [
+                "I keep finding crumbs in the yarn. Someone is knitting a pie."
+              ],
+              "story": [
+                "The feathers I found on the stair are folded paper. There’s writing on the inside."
+              ],
+              "farewell": [
+                "Check your cuffs. I pinned the loose one."
+              ]
+            }
+          },
+          {
+            "key": "inn",
+            "label": "the Dry Sock Inn",
+            "entrance": {
+              "x": 133,
+              "y": 113
+            },
+            "exit": {
+              "x": 142,
+              "y": 488
+            },
+            "insideLanding": {
+              "x": 142,
+              "y": 486
+            },
+            "outsideLanding": {
+              "x": 133,
+              "y": 114
+            },
+            "area": {
+              "x": 114,
+              "y": 460,
+              "width": 58,
+              "height": 40
+            }
+          }
+        ],
+        "phases": [
+          {
+            "at": 0,
+            "key": "sleep",
+            "activity": "sleeping",
+            "label": "home",
+            "location": "outside",
+            "explanation": "I’ve tucked the needles away.",
+            "travelling": "heading home",
+            "route": [
+              {
+                "x": 137,
+                "y": 121,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 6.5,
+            "key": "work",
+            "activity": "patching travelling cloaks",
+            "label": "the Dry Sock Inn",
+            "location": "inn",
+            "explanation": "A traveller left a cloak with the whole hem missing.",
+            "travelling": "heading to the Dry Sock Inn",
+            "route": [
+              {
+                "x": 135,
+                "y": 481,
+                "waitSeconds": 31
+              },
+              {
+                "x": 149,
+                "y": 476,
+                "waitSeconds": 25
+              },
+              {
+                "x": 144,
+                "y": 481,
+                "waitSeconds": 30
+              }
+            ]
+          },
+          {
+            "at": 10,
+            "key": "work",
+            "activity": "measuring the balloon cloth",
+            "label": "the balloon landing",
+            "location": "outside",
+            "explanation": "I’m measuring the balloon one wing at a time.",
+            "travelling": "heading to the balloon landing",
+            "route": [
+              {
+                "x": 124,
+                "y": 120,
+                "waitSeconds": 23
+              },
+              {
+                "x": 112,
+                "y": 117,
+                "waitSeconds": 31
+              },
+              {
+                "x": 109,
+                "y": 121,
+                "waitSeconds": 25
+              }
+            ]
+          },
+          {
+            "at": 13,
+            "key": "work",
+            "activity": "matching thread to ribbon",
+            "label": "the thread stall",
+            "location": "outside",
+            "explanation": "The green thread has to match this ribbon.",
+            "travelling": "heading to the thread stall",
+            "route": [
+              {
+                "x": 101,
+                "y": 121,
+                "waitSeconds": 28,
+                "line": "The green thread has to match this ribbon."
+              },
+              {
+                "x": 95,
+                "y": 123,
+                "waitSeconds": 26
+              },
+              {
+                "x": 114,
+                "y": 119,
+                "waitSeconds": 22
+              }
+            ]
+          },
+          {
+            "at": 16,
+            "key": "free-time",
+            "activity": "knitting by the table",
+            "label": "The Long Table",
+            "location": "long-table",
+            "explanation": "There’s enough wool for another pair of mittens.",
+            "travelling": "heading to The Long Table",
+            "route": [
+              {
+                "x": 43,
+                "y": 761,
+                "waitSeconds": 44
+              },
+              {
+                "x": 36,
+                "y": 766,
+                "waitSeconds": 39,
+                "line": "There’s enough wool for another pair of mittens."
+              },
+              {
+                "x": 32,
+                "y": 763,
+                "waitSeconds": 26
+              },
+              {
+                "x": 35,
+                "y": 755,
+                "waitSeconds": 32
+              },
+              {
+                "x": 51,
+                "y": 761,
+                "waitSeconds": 29
+              }
+            ]
+          },
+          {
+            "at": 20.5,
+            "key": "work",
+            "activity": "airing the finished cloaks",
+            "label": "Kingfisher Bend",
+            "location": "outside",
+            "explanation": "The breeze brings out the colour in this cloth.",
+            "travelling": "heading to Kingfisher Bend",
+            "route": [
+              {
+                "x": 130,
+                "y": 121,
+                "waitSeconds": 27
+              },
+              {
+                "x": 138,
+                "y": 122,
+                "waitSeconds": 39
+              },
+              {
+                "x": 140,
+                "y": 121,
+                "waitSeconds": 31
+              }
+            ]
+          },
+          {
+            "at": 22.5,
+            "key": "sleep",
+            "activity": "sleeping",
+            "label": "home",
+            "location": "outside",
+            "explanation": "All my pins are back in their tin.",
+            "travelling": "heading home",
+            "route": [
+              {
+                "x": 137,
+                "y": 121,
+                "waitSeconds": 45
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "burrwood-peat",
+      "label": "Peat · Mushroom grower",
+      "kind": "burrwood_peat",
+      "preset": "socialise",
+      "origin": {
+        "x": 42,
+        "y": 115
+      },
+      "area": {
+        "x": 40,
+        "y": 42,
+        "width": 37,
+        "height": 81
+      },
+      "preserveDialogue": true,
+      "stepMs": 375,
+      "route": [
+        {
+          "x": 43,
+          "y": 116,
+          "waitSeconds": 32
+        },
+        {
+          "x": 53,
+          "y": 115,
+          "waitSeconds": 19
+        },
+        {
+          "x": 64,
+          "y": 117,
+          "waitSeconds": 24
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Peat. This basket is for mushrooms. The one in my hat came along on its own."
+        ],
+        "talk": [
+          "Long before anyone dug steps, the bakers marked the way home with green caps. The trail moved a little farther west every night.",
+          "My gran. She needed a reading light and the mushrooms kept having children."
+        ],
+        "return": [
+          "The little one opened while you were out."
+        ]
+      },
+      "schedule": {
+        "buildings": [
+          {
+            "key": "long-table",
+            "label": "The Long Table",
+            "invitation": "Woodland Folk",
+            "entrance": {
+              "x": 74,
+              "y": 115
+            },
+            "exit": {
+              "x": 43,
+              "y": 768
+            },
+            "insideLanding": {
+              "x": 43,
+              "y": 767
+            },
+            "outsideLanding": {
+              "x": 74,
+              "y": 116
+            },
+            "area": {
+              "x": 10,
+              "y": 741,
+              "width": 67,
+              "height": 35
+            },
+            "lines": {
+              "greeting": [
+                "Sit down and cup your hands. Can you see the little green glow?"
+              ],
+              "return": [
+                "The little one opened while you were out."
+              ],
+              "talk": [
+                "The purple caps like a story before bed. Nothing with a frying pan in it.",
+                "I brought a basket for the tea leaves. The garden gets the second brew.",
+                "The roots drink ink down there. Sometimes you can read a name in the gills."
+              ],
+              "hello": [
+                "Hello! Try not to startle the seedlings."
+              ],
+              "food": [
+                "The round biscuits are safe. I’m still counting the others."
+              ],
+              "story": [
+                "The roots drink ink down there. Sometimes you can read a name in the gills."
+              ],
+              "farewell": [
+                "Walk softly. Some of these are just waking up."
+              ]
+            }
+          }
+        ],
+        "phases": [
+          {
+            "at": 0,
+            "key": "work",
+            "activity": "checking the night crop",
+            "label": "the west orchard",
+            "location": "outside",
+            "explanation": "Night caps open at the first hint of dew.",
+            "travelling": "heading to the west orchard",
+            "route": [
+              {
+                "x": 43,
+                "y": 116,
+                "waitSeconds": 32
+              },
+              {
+                "x": 53,
+                "y": 115,
+                "waitSeconds": 19
+              },
+              {
+                "x": 64,
+                "y": 117,
+                "waitSeconds": 24
+              }
+            ]
+          },
+          {
+            "at": 0.75,
+            "key": "free-time",
+            "activity": "steeping mushroom tea",
+            "label": "The Long Table",
+            "location": "long-table",
+            "explanation": "I strain the tea twice. Otherwise it grows back.",
+            "travelling": "heading to The Long Table",
+            "route": [
+              {
+                "x": 48,
+                "y": 757,
+                "waitSeconds": 42
+              },
+              {
+                "x": 68,
+                "y": 760,
+                "waitSeconds": 30,
+                "line": "I strain the tea twice. Otherwise it grows back."
+              },
+              {
+                "x": 62,
+                "y": 756,
+                "waitSeconds": 25
+              },
+              {
+                "x": 52,
+                "y": 756,
+                "waitSeconds": 39
+              },
+              {
+                "x": 38,
+                "y": 755,
+                "waitSeconds": 46
+              }
+            ]
+          },
+          {
+            "at": 6.5,
+            "key": "work",
+            "activity": "gathering oak leaves",
+            "label": "the west fork",
+            "location": "outside",
+            "explanation": "I need oak leaves for the mushroom beds.",
+            "travelling": "heading to the west fork",
+            "route": [
+              {
+                "x": 55,
+                "y": 103,
+                "waitSeconds": 23
+              },
+              {
+                "x": 49,
+                "y": 80,
+                "waitSeconds": 32
+              },
+              {
+                "x": 53,
+                "y": 71,
+                "waitSeconds": 35
+              }
+            ]
+          },
+          {
+            "at": 9.5,
+            "key": "work",
+            "activity": "looking for shade",
+            "label": "Briarberry Covert",
+            "location": "outside",
+            "explanation": "I’m looking for a patch of shade that lasts till noon.",
+            "travelling": "heading to Briarberry Covert",
+            "route": [
+              {
+                "x": 47,
+                "y": 58,
+                "waitSeconds": 17,
+                "line": "I’m looking for a patch of shade that lasts till noon."
+              },
+              {
+                "x": 45,
+                "y": 46,
+                "waitSeconds": 31
+              },
+              {
+                "x": 42,
+                "y": 50,
+                "waitSeconds": 23
+              }
+            ]
+          },
+          {
+            "at": 12,
+            "key": "work",
+            "activity": "looking under fallen logs",
+            "label": "the mushroom trail",
+            "location": "outside",
+            "explanation": "You can tell a good log by the little white threads.",
+            "travelling": "heading to the mushroom trail",
+            "route": [
+              {
+                "x": 50,
+                "y": 72,
+                "waitSeconds": 26,
+                "line": "You can tell a good log by the little white threads."
+              },
+              {
+                "x": 49,
+                "y": 93,
+                "waitSeconds": 23
+              },
+              {
+                "x": 61,
+                "y": 103,
+                "waitSeconds": 33
+              }
+            ]
+          },
+          {
+            "at": 14,
+            "key": "work",
+            "activity": "packing mushrooms",
+            "label": "the west orchard",
+            "location": "outside",
+            "explanation": "These caps need room to breathe in the basket.",
+            "travelling": "heading to the west orchard",
+            "route": [
+              {
+                "x": 43,
+                "y": 114,
+                "waitSeconds": 34
+              },
+              {
+                "x": 52,
+                "y": 114,
+                "waitSeconds": 16
+              },
+              {
+                "x": 56,
+                "y": 117,
+                "waitSeconds": 26
+              }
+            ]
+          },
+          {
+            "at": 17,
+            "key": "sleep",
+            "activity": "sleeping",
+            "label": "home",
+            "location": "outside",
+            "explanation": "I’m sleeping while the mushrooms work.",
+            "travelling": "heading home",
+            "route": [
+              {
+                "x": 42,
+                "y": 115,
+                "waitSeconds": 45
+              }
+            ]
+          },
+          {
+            "at": 22,
+            "key": "work",
+            "activity": "bringing in the night crop",
+            "label": "the west market",
+            "location": "outside",
+            "explanation": "The night crop came in early.",
+            "travelling": "heading to the west market",
+            "route": [
+              {
+                "x": 65,
+                "y": 116,
+                "waitSeconds": 28
+              },
+              {
+                "x": 69,
+                "y": 121,
+                "waitSeconds": 35
+              },
+              {
+                "x": 65,
+                "y": 121,
+                "waitSeconds": 26
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "conversations": [
+    {
+      "hours": [
+        6,
+        11
+      ],
+      "cooldownSeconds": 80,
+      "steps": [
+        {
+          "npc": "burrwood-fenn",
+          "text": "My clock lost another minute crossing the dam."
+        },
+        {
+          "npc": "burrwood-purl",
+          "text": "Did it buy a ticket?"
+        },
+        {
+          "npc": "burrwood-fenn",
+          "text": "No."
+        },
+        {
+          "npc": "burrwood-purl",
+          "text": "Then it’s still on the other side."
+        }
+      ]
+    },
+    {
+      "hours": [
+        11,
+        15
+      ],
+      "cooldownSeconds": 80,
+      "steps": [
+        {
+          "npc": "burrwood-purl",
+          "text": "One ticket for you. Two for the pie."
+        },
+        {
+          "npc": "burrwood-tansy",
+          "text": "Since when does a pie need a ticket?"
+        },
+        {
+          "npc": "burrwood-purl",
+          "text": "Since the last one took the wheel."
+        }
+      ]
+    },
+    {
+      "hours": [
+        15,
+        19
+      ],
+      "cooldownSeconds": 80,
+      "steps": [
+        {
+          "npc": "burrwood-tansy",
+          "text": "How long till the next batch?"
+        },
+        {
+          "npc": "burrwood-fenn",
+          "text": "The big hand’s on twelve."
+        },
+        {
+          "npc": "burrwood-tansy",
+          "text": "Get it off. That one’s cooling."
+        }
+      ]
+    },
+    {
+      "hours": [
+        19,
+        19.5
+      ],
+      "cooldownSeconds": 80,
+      "steps": [
+        {
+          "npc": "burrwood-fenn",
+          "text": "We used to fly two flags for fog and three for a flood."
+        },
+        {
+          "npc": "burrwood-purl",
+          "text": "And four?"
+        },
+        {
+          "npc": "burrwood-tansy",
+          "text": "That meant my washing was dry."
+        }
+      ]
+    },
+    {
+      "hours": [
+        11,
+        15
+      ],
+      "cooldownSeconds": 80,
+      "steps": [
+        {
+          "npc": "burrwood-moss",
+          "text": "A jar of jam for a book of stamps."
+        },
+        {
+          "npc": "burrwood-rill",
+          "text": "Would you take a letter instead?"
+        },
+        {
+          "npc": "burrwood-moss",
+          "text": "Who’s it from?"
+        },
+        {
+          "npc": "burrwood-rill",
+          "text": "Me. It says I owe you a book of stamps."
+        }
+      ]
+    },
+    {
+      "hours": [
+        11,
+        16
+      ],
+      "cooldownSeconds": 80,
+      "steps": [
+        {
+          "npc": "burrwood-flit",
+          "text": "Which way is the wind blowing?"
+        },
+        {
+          "npc": "burrwood-spool",
+          "text": "North. Why?"
+        },
+        {
+          "npc": "burrwood-flit",
+          "text": "That’s where your trousers went."
+        }
+      ]
+    },
+    {
+      "hours": [
+        14,
+        19
+      ],
+      "cooldownSeconds": 80,
+      "steps": [
+        {
+          "npc": "burrwood-wick",
+          "text": "My lamp went out again."
+        },
+        {
+          "npc": "burrwood-morel",
+          "text": "Have some soup."
+        },
+        {
+          "npc": "burrwood-wick",
+          "text": "Will it help?"
+        },
+        {
+          "npc": "burrwood-morel",
+          "text": "It glows."
+        }
+      ]
+    },
+    {
+      "hours": [
+        14,
+        19
+      ],
+      "cooldownSeconds": 80,
+      "steps": [
+        {
+          "npc": "burrwood-kip",
+          "text": "Tea’s ready. One lump or two?"
+        },
+        {
+          "npc": "burrwood-oona",
+          "text": "Two."
+        },
+        {
+          "npc": "burrwood-kip",
+          "text": "Good. I dropped the whole bag in."
+        }
+      ]
+    },
+    {
+      "hours": [
+        20,
+        20.5
+      ],
+      "cooldownSeconds": 98,
+      "steps": [
+        {
+          "npc": "burrwood-purl",
+          "text": "Did you save me a slice?"
+        },
+        {
+          "npc": "burrwood-tansy",
+          "text": "Of course. You’re sitting on it."
+        },
+        {
+          "npc": "burrwood-purl",
+          "text": "That explains the warm patch."
+        }
+      ]
+    },
+    {
+      "hours": [
+        20.5,
+        22
+      ],
+      "cooldownSeconds": 98,
+      "steps": [
+        {
+          "npc": "burrwood-fenn",
+          "text": "One of you is tapping a foot."
+        },
+        {
+          "npc": "burrwood-tansy",
+          "text": "Both paws on my plate."
+        },
+        {
+          "npc": "burrwood-purl",
+          "text": "Then what’s tapping back?"
+        }
+      ]
+    },
+    {
+      "hours": [
+        1,
+        2.25
+      ],
+      "cooldownSeconds": 135,
+      "steps": [
+        {
+          "npc": "burrwood-wisp",
+          "text": "Your lamp is in my star chart."
+        },
+        {
+          "npc": "burrwood-fernwick",
+          "text": "How can you tell?"
+        },
+        {
+          "npc": "burrwood-wisp",
+          "text": "That star keeps walking."
+        }
+      ]
+    },
+    {
+      "hours": [
+        5.25,
+        6.25
+      ],
+      "cooldownSeconds": 135,
+      "steps": [
+        {
+          "npc": "burrwood-clove",
+          "text": "Still taking letters to the far bank?"
+        },
+        {
+          "npc": "burrwood-sloe",
+          "text": "If they’re dry."
+        },
+        {
+          "npc": "burrwood-clove",
+          "text": "Good. This one’s wrapped in cinnamon bark."
+        }
+      ]
+    },
+    {
+      "hours": [
+        11.25,
+        12.25
+      ],
+      "cooldownSeconds": 135,
+      "steps": [
+        {
+          "npc": "burrwood-hazel",
+          "text": "Any rain coming?"
+        },
+        {
+          "npc": "burrwood-dewdrop",
+          "text": "How much do you need?"
+        },
+        {
+          "npc": "burrwood-hazel",
+          "text": "One acorn’s worth."
+        }
+      ]
+    },
+    {
+      "hours": [
+        14,
+        14.75
+      ],
+      "cooldownSeconds": 135,
+      "steps": [
+        {
+          "npc": "burrwood-nib",
+          "text": "Have you seen my signature?"
+        },
+        {
+          "npc": "burrwood-vellum",
+          "text": "It went through three pages."
+        },
+        {
+          "npc": "burrwood-nib",
+          "text": "My best work yet."
+        }
+      ]
+    },
+    {
+      "hours": [
+        17.5,
+        19
+      ],
+      "cooldownSeconds": 135,
+      "steps": [
+        {
+          "npc": "burrwood-mothkin",
+          "text": "Can I borrow your needle?"
+        },
+        {
+          "npc": "burrwood-vellum",
+          "text": "Only if you bring the story back too."
+        },
+        {
+          "npc": "burrwood-mothkin",
+          "text": "I’ll stitch you a new ending."
+        }
+      ]
+    }
+  ]
+}

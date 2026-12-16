@@ -22,6 +22,10 @@ Use physical iOS and Android devices to measure sustained frame rate and memory 
 4. `world-compositor-worker.js` combines the native world, display-resolution labels, overhead art and multiply lightmap. The GL pass samples exact texels with premultiplied alpha. Its palette and edge highlights affect world art only. The Canvas path draws the same layers with the original colors.
 5. The common output path adds reflected light, masked emission, health bars, foreground effects and weather. Combat text and the cursor stay above them. Camera photos request a separate composition without labels, health bars, hit effects or cursor.
 
+## Local FPS meter
+
+The Mapmaker playtest toolbar and Living World previews show completed world frames per second. The renderer reports about once per second, skips retries while assets load and starts a fresh sample when the tab becomes visible. Use the renderer switch to compare WebGL2 and Canvas at the same spot. The counter measures drawing speed and cannot diagnose network latency.
+
 ## Visual checks
 
 - At the cottage after dark, the roof and the grass around the tree were hard to distinguish from their outlines. Cool skylight lifts the midtones away from lamps. Check that the windows stay warm and the black outlines stay black.

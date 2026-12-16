@@ -211,6 +211,8 @@ WS.socketIOServer = Server.extend({
 
         require('./fishingareas').installDefinitions(path.resolve(__dirname, '../..'), Lakes);
         this.cache = cache;
+        // World startup, player entry and cooldown ticks share the controller used by the action routes.
+        this.tileActionsController = tileActionsController;
         this.inventoryExchanges = new (require('./inventoryexchanges'))(dao, cache);
         this.activity = new ActivityTracker(platformClient);
         this.fieldGuide = new FieldGuide(cache, () => this.worldsMap || {}, platformClient);
@@ -332,12 +334,11 @@ WS.socketIOServer = Server.extend({
             if (body.mapId === undefined) {
                 body.mapId = "main";
             }
-            if (body.checkpointId === undefined) {
-                // teleport request
-                if (body.x !== undefined && body.y !== undefined) {
-                    //let checkpoint = self.worldsMap[body.mapId].map.findClosestCheckpoint(body.x, body.y);
-                    await dao.saveAvatarMapAndCheckpoint(body.nftId, body.mapId, 1);
-                }
+            if (body.x !== undefined && body.y !== undefined && (teleport || body.checkpointId === undefined)) {
+                // A map crossing owns its arrival checkpoint. Ordinary coordinate spawns (including
+                // companions) keep their existing spawn semantics.
+                if (teleport) body.checkpointId = self.worldsMap[body.mapId]?.map.getCheckpointAt(body.x, body.y)?.id ?? 1;
+                await dao.saveAvatarMapAndCheckpoint(body.nftId, body.mapId, body.checkpointId ?? 1);
             }
 
             if (body.f2p === true && !teleport) {
@@ -807,10 +808,21 @@ WS.socketIOServer = Server.extend({
                 if (isPreview(definition)) entry.name += ' (Preview)';
                 entry.mapIds = mapsForQuest(definition);
                 if (!definition.objectives) continue;
-                const progress = require('./quests/objectives').progress(gameData(definition), definition);
-                entry.objectives = progress.map(o => ({id: o.id, label: o.label || o.id, count: o.count, amount: o.amount || 1, done: o.done}));
+                const objectives = require('./quests/objectives');
+                const data = gameData(definition);
+                const progress = objectives.progress(data, definition);
+                entry.objectives = progress.map(o => ({id: o.id, label: o.label || o.id, count: o.count, amount: o.amount || 1,
+                    done: o.done, ...(o.eventType === 'PHOTO_TAKEN' && o.photoName ? {photoName: o.photoName} : {})}));
                 entry.amount = progress.length; entry.progressCount = progress.filter(o => o.done).length;
-                entry.desc = progress.find(o => !o.done)?.label || (entry.status === 'COMPLETED' ? definition.endText : definition.inProgressText) || definition.startText;
+                if (entry.status === 'COMPLETED') {
+                    entry.desc = definition.endText || definition.startText;
+                } else if (definition.returnHint && objectives.ready(data, definition) &&
+                    require('./quests/queststate').hasChoices(data, definition.requiredChoices)) {
+                    entry.readyToReport = true;
+                    entry.desc = definition.returnHint;
+                } else {
+                    entry.desc = progress.find(o => !o.done)?.label || definition.inProgressText || definition.startText;
+                }
             }
             res.status(200).json(availableQuests);
         });
@@ -895,6 +907,12 @@ WS.socketIOServer = Server.extend({
             } else {
                 const walletId = sessionData.walletId;
                 try {
+                    const world = self.worldsMap[sessionData.mapId];
+                    const access = world?.scenes?.get?.('collection-doors');
+                    if (access?.covers(collectionName)) {
+                        const player = world.getPlayerById(sessionData.entityId);
+                        return res.status(200).json(await access.authorize(player, sessionData, platformClient));
+                    }
                     const result = await platformClient.checkOwnershipOfCollection(collectionName, walletId, sessionData);
                     res.status(200).json(result);
                 } catch {res.status(503).json({error: 'Ownership could not be checked. Please try again.'});}
@@ -1116,10 +1134,14 @@ WS.socketIOServer = Server.extend({
             try {await player.playerEventBroker.npcTalked(npcId, '', npcKey);}
             catch (error) {return res.status(409).json({error: error.message});}
 
+            if (behaviorDialogue?.inWorld) return res.status(202).json({text: behaviorDialogue.text});
             const builderQuest = !dialogueController.findDialogueTree(sessionData.mapId,npcId,npcKey)?.localBuilder && quests.handleMapmakerNPCClick(cache, sessionId, parseInt(npcId));
             if (builderQuest) return res.status(202).json(builderQuest);
 
             if (dialogueController.hasDialogueTree(sessionData.mapId, npcId, npcKey)) {
+                if (!await dialogueController.commitBookTransition(sessionData.mapId, npcId, cache, sessionId, npcKey)) {
+                    return res.status(202).json({text: '“I couldn’t save your place. Your book hasn’t changed. Let’s try again.”'});
+                }
                 let node = dialogueController.processDialogueTree(sessionData.mapId, npcId, cache, sessionId, npcKey)
                 if (node) {
                     res.status(202).json(node)

@@ -136,6 +136,95 @@ body.game #christmas-postcard-button:not([hidden]) {
     margin-bottom: 5px;
 }
 
+#christmas-postcard [hidden] { display: none; }
+#christmas-postcard #postcard-album-toggle { margin-left: auto; }
+#postcard-album-status:not(:empty) { color: #ffce92; padding: 6px 0; }
+#postcard-photo-result:not(:empty) {
+    margin: 4px 0 8px;
+    padding: 8px 12px;
+    background: #211721;
+    color: #fff2ca;
+    font: 17px/1.35 GraphicPixel, monospace;
+    white-space: pre-wrap;
+}
+#postcard-photo-result span { display: block; font: 600 14px/1.45 system-ui, sans-serif; color: #fff8df; }
+#postcard-photo-result.portrait-added:not(:empty) {
+    position: relative;
+    padding-left: 64px;
+    min-height: 42px;
+    color: #ffe083;
+    font-size: 21px;
+    background: #104540;
+    border: 2px solid #ffce76;
+    box-shadow: inset 0 0 0 3px #072f35;
+}
+.portrait-added::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 13px;
+    width: 36px;
+    height: 36px;
+    translate: 0 -50%;
+    background: #f5c15f;
+    border: 2px solid #fff3ac;
+    box-shadow: 0 3px #0e222c;
+    border-radius: 50%;
+}
+.portrait-added::after {
+    content: "";
+    position: absolute;
+    left: 23px;
+    top: calc(50% - 9px);
+    width: 16px;
+    height: 8px;
+    border: solid #10383a;
+    border-width: 0 0 5px 5px;
+    transform: rotate(-45deg);
+}
+#christmas-postcard:not(.quiet-capture) .portrait-added::before {
+    animation: portrait-stamp .34s steps(6, end) both;
+}
+@keyframes portrait-stamp {
+    from { scale: 1.45; }
+    70% { scale: .88; }
+    to { scale: 1; }
+}
+#photo-album { padding-bottom: 5px; }
+.album-info, .album-browse {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+.album-info { color: #e6ca9d; margin: 6px 0 10px; flex-wrap: wrap; font-size: 14px; }
+.album-info [role="status"] { font-size: 17px; color: #fff2ca; }
+#photo-album figure { margin: 0; }
+.album-print { display: block; width: 100%; box-sizing: border-box; border: 4px solid #efcd92; }
+#photo-album figcaption { background: #211721; padding: 9px; color: #ffe3a2; font-size: 15px; }
+.album-browse { margin: 12px 0; }
+.album-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); flex: 1; gap: 4px; }
+#christmas-postcard .album-strip button {
+    padding: 0;
+    background: #201722;
+    border: 2px solid #825345;
+    border-image: none;
+    min-width: 0;
+}
+#christmas-postcard .album-strip [aria-pressed="true"] { border-color: #ffda7d; box-shadow: 0 3px #ffda7d; }
+.album-strip img { width: 100%; display: block; }
+#christmas-postcard :is(.album-previous, .album-next) {
+    font: bold 26px/1 system-ui, sans-serif;
+    min-width: 32px;
+}
+#photo-album button:disabled { opacity: .4; cursor: default; }
+@media (max-width: 520px) {
+    #christmas-postcard h2 { font-size: 20px; }
+    #christmas-postcard .postcard-heading img { display: none; }
+    .album-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #christmas-postcard #postcard-album-toggle { font-size: 14px; }
+}
+
 .postcard-heading {
     min-width: 0;
 }
@@ -327,4 +416,59 @@ body.game #christmas-postcard-button:not([hidden]) {
         bottom: 42px;
         left: 8px;
     }
+}
+
+dialog.photo-wall {
+    box-sizing: border-box;
+    margin: auto;
+    width: min(660px, 96vw);
+    max-height: 94dvh;
+    overflow: auto;
+    padding: clamp(10px, 3vw, 24px);
+    border: 4px solid #aa7342;
+    border-radius: 8px;
+    box-shadow: 0 0 0 3px #281922, inset 0 0 0 2px #623d2e;
+    background: #30232a;
+    color: #fff1ce;
+    text-align: center;
+    font: 16px/1.35 system-ui, sans-serif;
+    touch-action: manipulation;
+}
+.photo-wall::backdrop { background: #120e1c99; }
+.photo-wall h2 { font: bold 23px/1.2 Georgia, serif; margin: 0 0 14px; color: #ffda84; outline: none; }
+.photo-wall p { font: inherit; margin: 10px auto; max-width: 46ch; }
+.photo-wall button {
+    background: #305654;
+    border: 1px solid #82aca0;
+    border-radius: 5px;
+    padding: 8px 12px;
+    margin: 4px;
+    min-height: 44px;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+.photo-wall button:hover:enabled { background: #41766a; }
+.photo-wall button:disabled { opacity: .5; cursor: default; }
+.photo-wall button:focus-visible, .photo-wall input:focus-visible { outline: 3px solid #ffda84; outline-offset: 2px; }
+.photo-wall label { display: block; padding: 12px 0; cursor: pointer; }
+.photo-wall input { width: 20px; height: 20px; vertical-align: middle; margin-right: 6px; }
+.photo-wall canvas { position: static; pointer-events: none; display: block; width: min(100%, 368px); image-rendering: pixelated; margin: auto; }
+.wall-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.wall-grid figure, .wall-grid button {
+    margin: 0;
+    background: #75462f;
+    border: 3px ridge #cf904a;
+    padding: 4px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+.wall-grid figure div {
+    aspect-ratio: 184 / 100;
+    background: #291d24 url('../img/3/item-burrwood_iris_frame_wildlife.png') center no-repeat;
+    image-rendering: pixelated;
+}
+.wall-grid figcaption { background: #ffe0a2; color: #46262a; margin-top: 5px; font-weight: bold; }
+@media (max-width: 520px) {
+    .wall-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

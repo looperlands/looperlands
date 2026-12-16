@@ -1,0 +1,655 @@
+{
+  "version": 1,
+  "npcs": [
+    {
+      "key": "burrwood-mallow",
+      "label": "Mallow on duty",
+      "kind": "burrwood_mallow",
+      "preset": "work",
+      "origin": {
+        "x": 83,
+        "y": 118
+      },
+      "area": {
+        "x": 77,
+        "y": 113,
+        "width": 13,
+        "height": 11
+      },
+      "preserveDialogue": true,
+      "stepMs": 540,
+      "route": [
+        {
+          "x": 81,
+          "y": 118,
+          "waitSeconds": 12
+        },
+        {
+          "x": 83,
+          "y": 118,
+          "waitSeconds": 24,
+          "line": "Mail for the river! Anyone seen it?"
+        },
+        {
+          "x": 85,
+          "y": 117,
+          "waitSeconds": 12
+        },
+        {
+          "x": 83,
+          "y": 118,
+          "waitSeconds": 20
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "A witness! Over here by the teal doors."
+        ]
+      },
+      "reactions": [
+        {
+          "when": {
+            "questCompleted": "BURR_MAIL"
+          },
+          "lines": {
+            "greeting": [
+              "The petition bought us a day. How’s the search going?"
+            ]
+          }
+        },
+        {
+          "when": {
+            "questCompleted": "BURR_RUN"
+          },
+          "lines": {
+            "greeting": [
+              "Rudder needs you at the west wheel. One last postcard can save Pike’s dam!"
+            ]
+          }
+        },
+        {
+          "when": {
+            "questCompleted": "BURR_STAMP"
+          },
+          "lines": {
+            "greeting": [
+              "A letter for you! Twelve tiny signatures and a very big thank you."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "burrwood-pike",
+      "label": "Pike on duty",
+      "kind": "burrwood_pike",
+      "preset": "work",
+      "origin": {
+        "x": 34,
+        "y": 116
+      },
+      "area": {
+        "x": 28,
+        "y": 111,
+        "width": 13,
+        "height": 11
+      },
+      "preserveDialogue": true,
+      "stepMs": 540,
+      "route": [
+        {
+          "x": 31,
+          "y": 117,
+          "waitSeconds": 14
+        },
+        {
+          "x": 34,
+          "y": 116,
+          "waitSeconds": 24
+        },
+        {
+          "x": 36,
+          "y": 116,
+          "waitSeconds": 16,
+          "line": "Measure twice. Gnaw once."
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Watch your tail near the wheel."
+        ]
+      },
+      "reactions": [
+        {
+          "when": {
+            "questCompleted": "BURR_RUN"
+          },
+          "lines": {
+            "greeting": [
+              "Hear that? The old channel is running again."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "burrwood-zip",
+      "label": "Zip on duty",
+      "kind": "burrwood_zip",
+      "preset": "work",
+      "origin": {
+        "x": 134,
+        "y": 116
+      },
+      "area": {
+        "x": 128,
+        "y": 111,
+        "width": 13,
+        "height": 11
+      },
+      "preserveDialogue": true,
+      "stepMs": 540,
+      "route": [
+        {
+          "x": 131,
+          "y": 117,
+          "waitSeconds": 11
+        },
+        {
+          "x": 134,
+          "y": 116,
+          "waitSeconds": 19
+        },
+        {
+          "x": 134,
+          "y": 119,
+          "waitSeconds": 10,
+          "line": "There! Under that ripple."
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Fish up a tree. I saw it myself!"
+        ]
+      }
+    },
+    {
+      "key": "burrwood-brisk",
+      "label": "Brisk on duty",
+      "kind": "burrwood_brisk",
+      "preset": "work",
+      "origin": {
+        "x": 123,
+        "y": 44
+      },
+      "area": {
+        "x": 117,
+        "y": 39,
+        "width": 13,
+        "height": 11
+      },
+      "preserveDialogue": true,
+      "stepMs": 540,
+      "route": [
+        {
+          "x": 126,
+          "y": 45,
+          "waitSeconds": 9
+        },
+        {
+          "x": 121,
+          "y": 44,
+          "waitSeconds": 15
+        },
+        {
+          "x": 123,
+          "y": 44,
+          "waitSeconds": 9,
+          "line": "Has anyone seen two left boots?"
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Watch your step up here."
+        ]
+      }
+    },
+    {
+      "key": "burrwood-cob",
+      "label": "Cob on duty",
+      "kind": "burrwood_cob",
+      "preset": "work",
+      "origin": {
+        "x": 144,
+        "y": 186
+      },
+      "area": {
+        "x": 138,
+        "y": 181,
+        "width": 13,
+        "height": 11
+      },
+      "preserveDialogue": true,
+      "stepMs": 540,
+      "route": [
+        {
+          "x": 143,
+          "y": 187,
+          "waitSeconds": 14
+        },
+        {
+          "x": 147,
+          "y": 187,
+          "waitSeconds": 12
+        },
+        {
+          "x": 144,
+          "y": 186,
+          "waitSeconds": 15,
+          "line": "Mind the outgoing mail!"
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "All deliveries guaranteed downhill."
+        ]
+      }
+    },
+    {
+      "key": "burrwood-sorrel",
+      "label": "Sorrel on duty",
+      "kind": "burrwood_sorrel",
+      "preset": "work",
+      "origin": {
+        "x": 142,
+        "y": 479
+      },
+      "area": {
+        "x": 136,
+        "y": 474,
+        "width": 13,
+        "height": 11
+      },
+      "preserveDialogue": true,
+      "stepMs": 540,
+      "route": [
+        {
+          "x": 139,
+          "y": 479,
+          "waitSeconds": 12
+        },
+        {
+          "x": 142,
+          "y": 479,
+          "waitSeconds": 20
+        },
+        {
+          "x": 145,
+          "y": 481,
+          "waitSeconds": 12,
+          "line": "Two soups and a spoon, coming up."
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Wipe your paws."
+        ]
+      }
+    },
+    {
+      "key": "burrwood-rye",
+      "label": "Rye on duty",
+      "kind": "burrwood_rye",
+      "preset": "work",
+      "origin": {
+        "x": 142,
+        "y": 439
+      },
+      "area": {
+        "x": 136,
+        "y": 434,
+        "width": 13,
+        "height": 11
+      },
+      "preserveDialogue": true,
+      "stepMs": 540,
+      "route": [
+        {
+          "x": 139,
+          "y": 439,
+          "waitSeconds": 13
+        },
+        {
+          "x": 142,
+          "y": 439,
+          "waitSeconds": 14
+        },
+        {
+          "x": 145,
+          "y": 440,
+          "waitSeconds": 14,
+          "line": "Mind the flour."
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "A pie for the road?"
+        ]
+      }
+    },
+    {
+      "key": "burrwood-pip",
+      "label": "Pip on duty",
+      "kind": "burrwood_pip",
+      "preset": "work",
+      "origin": {
+        "x": 36,
+        "y": 546
+      },
+      "area": {
+        "x": 30,
+        "y": 541,
+        "width": 13,
+        "height": 11
+      },
+      "preserveDialogue": true,
+      "stepMs": 540,
+      "route": [
+        {
+          "x": 35,
+          "y": 546,
+          "waitSeconds": 9
+        },
+        {
+          "x": 36,
+          "y": 546,
+          "waitSeconds": 17,
+          "line": "Six buckles. Seven pairs of ears."
+        },
+        {
+          "x": 37,
+          "y": 547,
+          "waitSeconds": 9
+        },
+        {
+          "x": 36,
+          "y": 546,
+          "waitSeconds": 15
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Mind the propeller!"
+        ]
+      }
+    },
+    {
+      "key": "burrwood-dimple",
+      "label": "Dimple on duty",
+      "kind": "burrwood_dimple",
+      "preset": "work",
+      "origin": {
+        "x": 84,
+        "y": 544
+      },
+      "area": {
+        "x": 78,
+        "y": 539,
+        "width": 13,
+        "height": 11
+      },
+      "preserveDialogue": true,
+      "stepMs": 540,
+      "route": [
+        {
+          "x": 83,
+          "y": 544,
+          "waitSeconds": 9
+        },
+        {
+          "x": 84,
+          "y": 544,
+          "waitSeconds": 17,
+          "line": "The middle stitch holds two!"
+        },
+        {
+          "x": 86,
+          "y": 544,
+          "waitSeconds": 9
+        },
+        {
+          "x": 84,
+          "y": 544,
+          "waitSeconds": 12
+        }
+      ],
+      "lines": {
+        "greeting": [
+          "Have a seat while I finish this seam."
+        ]
+      }
+    },
+    {
+      "key": "burrwood-petal",
+      "label": "Petal the rabbit",
+      "kind": "burrwood_petal",
+      "preset": "patrol",
+      "activationMargin": 6,
+      "origin": {
+        "x": 103,
+        "y": 107
+      },
+      "area": {
+        "x": 102,
+        "y": 107,
+        "width": 4,
+        "height": 1
+      },
+      "preserveDialogue": true,
+      "stepMs": 360,
+      "route": [
+        {
+          "x": 102,
+          "y": 107,
+          "waitSeconds": 4
+        },
+        {
+          "x": 105,
+          "y": 107,
+          "waitSeconds": 7
+        },
+        {
+          "x": 103,
+          "y": 107,
+          "waitSeconds": 3
+        }
+      ],
+      "lines": {}
+    },
+    {
+      "key": "burrwood-conker",
+      "label": "Conker the squirrel",
+      "kind": "burrwood_conker",
+      "preset": "patrol",
+      "activationMargin": 6,
+      "origin": {
+        "x": 75,
+        "y": 38
+      },
+      "area": {
+        "x": 75,
+        "y": 37,
+        "width": 1,
+        "height": 4
+      },
+      "preserveDialogue": true,
+      "stepMs": 305,
+      "route": [
+        {
+          "x": 75,
+          "y": 37,
+          "waitSeconds": 5
+        },
+        {
+          "x": 75,
+          "y": 40,
+          "waitSeconds": 8
+        },
+        {
+          "x": 75,
+          "y": 38,
+          "waitSeconds": 4
+        }
+      ],
+      "lines": {}
+    },
+    {
+      "key": "burrwood-dapple",
+      "label": "Dapple the fawn",
+      "kind": "burrwood_dapple",
+      "preset": "patrol",
+      "activationMargin": 6,
+      "origin": {
+        "x": 140,
+        "y": 36
+      },
+      "area": {
+        "x": 140,
+        "y": 35,
+        "width": 1,
+        "height": 4
+      },
+      "preserveDialogue": true,
+      "stepMs": 515,
+      "route": [
+        {
+          "x": 140,
+          "y": 35,
+          "waitSeconds": 6
+        },
+        {
+          "x": 140,
+          "y": 38,
+          "waitSeconds": 6
+        },
+        {
+          "x": 140,
+          "y": 36,
+          "waitSeconds": 3
+        }
+      ],
+      "lines": {}
+    },
+    {
+      "key": "burrwood-tumble",
+      "label": "Tumble the squirrel",
+      "kind": "burrwood_tumble",
+      "preset": "patrol",
+      "activationMargin": 6,
+      "origin": {
+        "x": 10,
+        "y": 156
+      },
+      "area": {
+        "x": 9,
+        "y": 156,
+        "width": 4,
+        "height": 1
+      },
+      "preserveDialogue": true,
+      "stepMs": 305,
+      "route": [
+        {
+          "x": 9,
+          "y": 156,
+          "waitSeconds": 7
+        },
+        {
+          "x": 12,
+          "y": 156,
+          "waitSeconds": 7
+        },
+        {
+          "x": 10,
+          "y": 156,
+          "waitSeconds": 4
+        }
+      ],
+      "lines": {}
+    },
+    {
+      "key": "burrwood-thistle",
+      "label": "Thistle the rabbit",
+      "kind": "burrwood_thistle",
+      "preset": "patrol",
+      "activationMargin": 6,
+      "origin": {
+        "x": 34,
+        "y": 143
+      },
+      "area": {
+        "x": 34,
+        "y": 142,
+        "width": 1,
+        "height": 4
+      },
+      "preserveDialogue": true,
+      "stepMs": 360,
+      "route": [
+        {
+          "x": 34,
+          "y": 142,
+          "waitSeconds": 8
+        },
+        {
+          "x": 34,
+          "y": 145,
+          "waitSeconds": 8
+        },
+        {
+          "x": 34,
+          "y": 143,
+          "waitSeconds": 3
+        }
+      ],
+      "lines": {}
+    },
+    {
+      "key": "burrwood-bramble",
+      "label": "Bramble the fawn",
+      "kind": "burrwood_bramble",
+      "preset": "patrol",
+      "activationMargin": 6,
+      "origin": {
+        "x": 139,
+        "y": 101
+      },
+      "area": {
+        "x": 138,
+        "y": 101,
+        "width": 3,
+        "height": 1
+      },
+      "preserveDialogue": true,
+      "stepMs": 515,
+      "route": [
+        {
+          "x": 138,
+          "y": 101,
+          "waitSeconds": 9
+        },
+        {
+          "x": 140,
+          "y": 101,
+          "waitSeconds": 6
+        },
+        {
+          "x": 139,
+          "y": 101,
+          "waitSeconds": 4
+        }
+      ],
+      "lines": {}
+    }
+  ]
+}

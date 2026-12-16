@@ -97,9 +97,15 @@
         if (options.choices) for (const [value, text] of options.choices) input.append(el('option', text, {value}));
         else input.type = options.numeric ? 'number' : 'text';
         if (options.numeric) {input.min = String(options.min ?? 1);input.max = String(options.max ?? 10000);input.step = '1';}
-        input.required = key !== 'name';if (key === 'name') input.maxLength = 120;
+        input.required = key !== 'name' && !options.optional;if (key === 'name') input.maxLength = 120;
         const sync = () => {if (document.activeElement !== input) input.value = String(draft[key] ?? '');};sync();syncFields.push(sync);
-        input.oninput = () => {if (options.numeric && (!input.value || !Number.isFinite(Number(input.value)))) return;draft[key] = options.numeric ? Number(input.value) : input.value;touch();options.change?.();};
+        input.oninput = () => {
+            if (options.optional && !input.value) delete draft[key];
+            else if (options.numeric && (!input.value || !Number.isFinite(Number(input.value)))) return;
+            else draft[key] = options.numeric ? Number(input.value) : input.value;
+            touch();
+            options.change?.();
+        };
         wrap.append(el('label', label, {htmlFor: id}), input);parent.append(wrap);if(key==='mob')window.ToolboxEntityPicker.attach(input,{type:'mob',label});return input;
     }
     function grid(parent) {const row = el('div', '', {className: 'asset-field-grid'});parent.append(row);return row;}
@@ -136,7 +142,8 @@
             form.append(el('p','Draw at least 5 × 5 open tiles. The sign appears one tile north of the top edge, at its midpoint. The crew starts in the middle and ten waves enter from the edges.',{className:'field-hint'}));
         } else if (draft.kind === 'encounter') {
             field(form, 'Mob type', 'mob', {choices: catalog.mobs.map(m => [m.id, m.name + ' · ' + m.id])});field(form, 'Mob population', 'count', {numeric: true, max: 1000});
-            form.append(el('p', 'Mobs spawn on walkable tiles inside this area. Their respawn timing comes from the mob definition.', {className: 'field-hint'}));
+            field(form, 'Fixed level', 'fixedLevel', {numeric: true, max: 1000, optional: true});
+            form.append(el('p', 'Leave the level blank for the usual variation. A fixed level sets the strength of every spawn in this area. Respawn timing comes from the mob definition.', {className: 'field-hint'}));
             button(form, 'Add clear-area reward', () => {const row = newObject('reward', draft);Object.assign(row, region(draft), {name: (draft.name || 'Encounter') + ' reward'});select(row);touch();}, {className: 'encounter-link-reward', disabled: busy});
             form.append(el('p', 'The encounter and its reward can be saved together.', {className: 'field-hint'}));
         } else {

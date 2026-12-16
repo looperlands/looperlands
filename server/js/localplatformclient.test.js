@@ -16,6 +16,17 @@ beforeEach(() => {
 });
 afterEach(() => {fs.rmSync(dataDir, {recursive: true, force: true});});
 
+test('test stages cannot replace saved characters or inherit their progress', () => {
+    const before = client.readAsset(avatar);
+    const fresh = 'unused-test-character';
+    const seed = {quests: [{questKey: 'BURR_MAIL', status: 'IN_PROGRESS'}], choices: ['burr:wheel'], items: {}};
+    expect(client.unusedAsset([{nftId: avatar}, {nftId: fresh}])).toEqual({nftId: fresh});
+    client.seedTestCharacter(fresh, seed);
+    expect(client.readAsset(fresh)).toMatchObject(seed);
+    expect(() => client.seedTestCharacter(avatar, seed)).toThrow('test_character_in_use');
+    expect(client.readAsset(avatar)).toEqual(before);
+});
+
 test('the exact mapmaker identity loads local game data and bundled avatar art', async () => {
     await expect(client.checkOwnership(avatar, wallet)).resolves.toBe(true);
     await expect(client.checkOwnershipOfCollection('any collection', wallet)).resolves.toBe(true);
@@ -41,6 +52,8 @@ test('progress, inventory, quests, choices and equipment survive an adapter rest
     await expect(restarted.getEquipped(avatar)).resolves.toEqual({weapon});
     await expect(restarted.getInventory(wallet)).resolves.toMatchObject({weapons: [{nftId: weapon, xp: 0}]});
     expect(restarted.readAsset(avatar)).toMatchObject({map: 'duckville', checkpoint: 2});
+    expect(restarted.savedCheckpoint(avatar, 'duckville')).toBe(2);
+    expect(restarted.savedCheckpoint(avatar, 'm88n2')).toBeUndefined();
     const independent = new LocalPlatformClient({dataDir: path.join(dataDir, 'other')});
     await expect(independent.getGameData(avatar)).resolves.toEqual({kills: {}, items: [], quests: [], choices: []});
 });

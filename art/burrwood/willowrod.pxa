@@ -1,0 +1,245 @@
+PXA 2
+SIZE 48 48
+NAME "Willow Rod · cast"
+PAL #20132d #41243c #753734 #a94b32 #d78339 #fcb645 #ffda7c #fff3bb #113444 #13665a #249359 #62c158 #b4e979 #9d2241 #f75539 #ffdfaf
+LAYER rod "Willow" 1 0
+PART shaft 5 20
+SPAN 3 0 00
+SPAN 2 1 060
+SPAN 2 2 050
+SPAN 2 3 040
+SPAN 1 4 0640
+SPAN 1 5 040
+SPAN 1 6 050
+SPAN 1 7 030
+SPAN 0 8 0650
+SPAN 0 9 040
+SPAN 0 10 050
+SPAN 0 11 030
+SPAN 0 12 060
+SPAN 0 13 0A0
+SPAN 0 14 090
+SPAN 0 15 060
+SPAN 0 16 030
+SPAN 0 17 040
+SPAN 0 18 030
+SPAN 1 19 0
+ENDPART
+PART brass 6 6
+SPAN 2 0 00
+SPAN 1 1 06540
+SPAN 0 2 070040
+SPAN 0 3 060050
+SPAN 1 4 04530
+SPAN 2 5 00
+ENDPART
+ANIM atk_right "atk_right" 16
+FRAME atk_right0 60 CLEAR KEY
+CEL rod
+USE shaft shaft 29 12
+PIVOT shaft 1 15
+ROTATE shaft 23
+USE reel brass 31 24
+FRAME atk_right1 60 CLEAR KEY
+CEL rod
+USE shaft shaft 31 13
+PIVOT shaft 1 15
+ROTATE shaft 47
+USE reel brass 33 26
+FRAME atk_right2 60 CLEAR KEY
+CEL rod
+USE shaft shaft 29 14
+PIVOT shaft 1 15
+ROTATE shaft 73
+USE reel brass 30 28
+FRAME atk_right3 60 CLEAR KEY
+CEL rod
+USE shaft shaft 29 15
+PIVOT shaft 1 15
+ROTATE shaft 89
+USE reel brass 30 30
+FRAME atk_right4 60 CLEAR KEY
+CEL rod
+USE shaft shaft 30 16
+PIVOT shaft 1 15
+ROTATE shaft 101
+USE reel brass 31 31
+ANIM walk_right "walk_right" 6
+FRAME walk_right0 120 CLEAR KEY
+CEL rod
+USE shaft shaft 28 15
+PIVOT shaft 1 15
+ROTATE shaft 33
+USE reel brass 30 27
+FRAME walk_right1 120 CLEAR KEY
+CEL rod
+USE shaft shaft 28 14
+PIVOT shaft 1 15
+ROTATE shaft 37
+USE reel brass 30 27
+FRAME walk_right2 120 CLEAR KEY
+CEL rod
+USE shaft shaft 28 15
+PIVOT shaft 1 15
+ROTATE shaft 33
+USE reel brass 30 27
+FRAME walk_right3 120 CLEAR KEY
+CEL rod
+USE shaft shaft 28 14
+PIVOT shaft 1 15
+ROTATE shaft 37
+USE reel brass 30 27
+ANIM idle_right "idle_right" 6
+FRAME idle_right0 220 CLEAR KEY
+CEL rod
+USE shaft shaft 28 15
+PIVOT shaft 1 15
+ROTATE shaft 33
+USE reel brass 30 27
+FRAME idle_right1 220 CLEAR KEY
+CEL rod
+USE shaft shaft 28 14
+PIVOT shaft 1 15
+ROTATE shaft 37
+USE reel brass 30 27
+ANIM atk_up "atk_up" 16
+FRAME atk_up0 60 CLEAR KEY
+CEL rod
+USE shaft shaft 17 6
+PIVOT shaft 1 15
+ROTATE shaft -57
+USE reel brass 15 16
+FRAME atk_up1 60 CLEAR KEY
+CEL rod
+USE shaft shaft 19 4
+PIVOT shaft 1 15
+ROTATE shaft -34
+USE reel brass 19 14
+FRAME atk_up2 60 CLEAR KEY
+CEL rod
+USE shaft shaft 22 3
+PIVOT shaft 1 15
+ROTATE shaft -12
+USE reel brass 23 14
+FRAME atk_up3 60 CLEAR KEY
+CEL rod
+USE shaft shaft 25 4
+PIVOT shaft 1 15
+ROTATE shaft 12
+USE reel brass 26 15
+FRAME atk_up4 60 CLEAR KEY
+CEL rod
+USE shaft shaft 28 6
+PIVOT shaft 1 15
+ROTATE shaft 29
+USE reel brass 30 18
+ANIM walk_up "walk_up" 6
+FRAME walk_up0 120 CLEAR KEY
+CEL rod
+USE shaft shaft 27 13
+PIVOT shaft 1 15
+ROTATE shaft 8
+USE reel brass 28 24
+FRAME walk_up1 120 CLEAR KEY
+CEL rod
+USE shaft shaft 27 12
+PIVOT shaft 1 15
+ROTATE shaft 12
+USE reel brass 28 23
+FRAME walk_up2 120 CLEAR KEY
+CEL rod
+USE shaft shaft 27 13
+PIVOT shaft 1 15
+ROTATE shaft 8
+USE reel brass 28 24
+FRAME walk_up3 120 CLEAR KEY
+CEL rod
+USE shaft shaft 27 12
+PIVOT shaft 1 15
+ROTATE shaft 12
+USE reel brass 28 23
+ANIM idle_up "idle_up" 6
+FRAME idle_up0 220 CLEAR KEY
+CEL rod
+USE shaft shaft 27 13
+PIVOT shaft 1 15
+ROTATE shaft 8
+USE reel brass 28 24
+FRAME idle_up1 220 CLEAR KEY
+CEL rod
+USE shaft shaft 27 12
+PIVOT shaft 1 15
+ROTATE shaft 12
+USE reel brass 28 23
+ANIM atk_down "atk_down" 16
+FRAME atk_down0 60 CLEAR KEY
+CEL rod
+USE shaft shaft 29 14
+PIVOT shaft 1 15
+ROTATE shaft 97
+USE reel brass 30 29
+FRAME atk_down1 60 CLEAR KEY
+CEL rod
+USE shaft shaft 26 16
+PIVOT shaft 1 15
+ROTATE shaft 151
+USE reel brass 24 32
+FRAME atk_down2 60 CLEAR KEY
+CEL rod
+USE shaft shaft 22 15
+PIVOT shaft 1 15
+ROTATE shaft 181
+USE reel brass 19 30
+FRAME atk_down3 60 CLEAR KEY
+CEL rod
+USE shaft shaft 18 17
+PIVOT shaft 1 15
+ROTATE shaft -133
+USE reel brass 14 30
+FRAME atk_down4 60 CLEAR KEY
+CEL rod
+USE shaft shaft 16 15
+PIVOT shaft 1 15
+ROTATE shaft -84
+USE reel brass 13 26
+ANIM walk_down "walk_down" 6
+FRAME walk_down0 120 CLEAR KEY
+CEL rod
+USE shaft shaft 17 16
+PIVOT shaft 1 15
+ROTATE shaft -63
+USE reel brass 15 26
+FRAME walk_down1 120 CLEAR KEY
+CEL rod
+USE shaft shaft 17 15
+PIVOT shaft 1 15
+ROTATE shaft -59
+USE reel brass 15 25
+FRAME walk_down2 120 CLEAR KEY
+CEL rod
+USE shaft shaft 17 16
+PIVOT shaft 1 15
+ROTATE shaft -63
+USE reel brass 15 26
+FRAME walk_down3 120 CLEAR KEY
+CEL rod
+USE shaft shaft 17 15
+PIVOT shaft 1 15
+ROTATE shaft -59
+USE reel brass 15 25
+ANIM idle_down "idle_down" 6
+FRAME idle_down0 220 CLEAR KEY
+CEL rod
+USE shaft shaft 17 16
+PIVOT shaft 1 15
+ROTATE shaft -63
+USE reel brass 15 26
+FRAME idle_down1 220 CLEAR KEY
+CEL rod
+USE shaft shaft 17 15
+PIVOT shaft 1 15
+ROTATE shaft -59
+USE reel brass 15 25
+BONE shaft rod shaft PARENT -
+BONE reel rod reel PARENT shaft
+END

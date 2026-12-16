@@ -47,8 +47,10 @@ the game reward contract and are not invented for this card.
 
 Reduced motion, the combat-effects setting and the system reduced-motion preference
 remove movement, flashes and sparks while preserving every reward detail. Sound
-uses the existing `fishingsuccess` effect and game sound controls. Recasting, map
-transitions, death and disconnect clear an active reveal; page exit destroys it.
+uses the existing `fishingsuccess` effect and game sound controls. You can reel in a
+bite by clicking the bobber or fishing bar. Casting again lets the confirmed
+card and sound finish. A new receipt replaces the card. Changing maps, dying
+or disconnecting clears the reveal, and leaving the page destroys it.
 
 ## Quick visual preview
 

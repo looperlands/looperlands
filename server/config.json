@@ -24,7 +24,8 @@
         "oainteriors",
         "shortdestroyers",
         "robits",
-        "rl"
+        "rl",
+        "burrwood"
 
     ],
     "map_directory": "./server/maps/",

@@ -20,6 +20,12 @@ const AltNames = {
     cobcobane: "cobane",
     cobogre: "ogre",
     cobfallingrock: "falling rock",
+    alderdace: "Alder dace",
+    foxfin: "Foxfin trout",
+    reedloach: "Reed loach",
+    plumgill: "Plumgill",
+    rootskulker: "Root skulker",
+    rainbowchar: "Rainbow char",
     pennyfin: "Pennyfin",
     lilyperch: "Lily Perch",
     millpondkoi: "Millpond Koi",
@@ -599,6 +605,9 @@ const AltNames = {
     HOPPINK: "HOPpink",
     CRAPTOR: "CRAPtor",
 
+    NFT_22655eecd4562b1f8245787499a7ee2bdfd3b5e270fed3584bd3fadcdf4d5f4f: "Woodland Folk · Nell Quill #0001 (Clover)",
+    NFT_d1a05f63845528bbce37671940a706c05af4faeaf2775a25ffb446e253fccda4: "Woodland Folk · Mabel Pool #0002 (Button)",
+    NFT_33ac5e2db1593cbf6f55d44314113970f5370fb6f943e380d4a7cd533269f4db: "Woodland Folk · Pico Wick #0551 (Moss)",
     devon: "Chase", 
 };
 

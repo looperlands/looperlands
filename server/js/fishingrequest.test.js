@@ -67,6 +67,39 @@ test('a sword holder automatically uses an owned rod and restores the loaded wea
     expect(player.nftWeapon).toBe(sword);
     expect(player.broadcast).toHaveBeenLastCalledWith({kind: Types.Entities.SWORD1}, false);
 });
+test('a saved inventory rod enables level one fishing without a platform tool and restores the original equipment', async () => {
+    holdSword();
+    const sword = player.nftWeapon;
+    const kind = Types.getKindFromString('burrwood_willowrod');
+    expect(Types.isTool(kind)).toBe(true);
+    expect(Types.isSpecialItem(kind)).toBe(false);
+    session.gameData = {items: {[kind]: 1}};
+    expect((await cast()).body).toMatchObject({allowed: true, rod: 'burrwood_willowrod'});
+    expect(player.weapon).toBe(kind);
+    expect(player.getNFTWeapon()).toBeUndefined();
+    expect(equipment.createRod).not.toHaveBeenCalled();
+    player.pendingFish = null;
+    expect((await cast()).body.allowed).toBe(true);
+    player.pendingFish = null;
+    world.map.getLakeName = () => 'burrwoodReeds';
+    expect((await cast(session, {...params, lakeName: 'burrwoodReeds'})).body).toMatchObject({allowed: false, reqLevel: 2});
+    expect(session.gameData.items[kind]).toBe(1);
+    restoreFishingWeapon(player);
+    expect(player.nftWeapon).toBe(sword);
+    expect(player.weapon).toBe(Types.Entities.SWORD1);
+});
+test('a new angler in Burrwood gets directions to the free rod without changing other maps', async () => {
+    holdSword();
+    require('../world-definitions/burrwood').register(require('./worlddefinitions').definitions);
+    const result = await requestFish({...session, mapId: 'burrwood'}, {burrwood: world}, params, 1000, equipment);
+    expect(result.body).toMatchObject({allowed: false, error: expect.stringMatching(/Bobbin.*Stump Square pier/)});
+    expect((await cast()).body.error).not.toContain('Bobbin');
+});
+test('a permanent rod does not displace a leveled rod', async () => {
+    holdSword(); ownRods(rod);
+    session.gameData = {items: {[Types.getKindFromString('burrwood_willowrod')]: 1}};
+    expect((await cast()).body.rod).toBe(Types.getKindAsString(rod));
+});
 test('the last-used rod is preferred, and a no-longer-owned rod is replaced by an owned one', async () => {
     holdSword(); ownRods(rod, rods[1]); player.lastFishingRod = rods[1];
     await cast(); expect(player.weapon).toBe(rods[1]);

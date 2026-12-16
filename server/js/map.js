@@ -331,6 +331,10 @@ module.exports = class Mapx {
         });
     }
 
+    getCheckpointAt(x, y) {
+        return Object.values(this.checkpoints).find(checkpoint => checkpoint.contains(x, y));
+    }
+
     getCheckpoint(identifier) {
         let checkpoint = this.checkpoints[identifier];
         if (checkpoint === undefined) {

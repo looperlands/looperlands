@@ -1,0 +1,110 @@
+global.Types = {};
+const Types = require('../../shared/js/gametypes');
+const fs = require('fs');
+const vm = require('vm');
+const {stages, progressFor} = require('./burrwoodplaytest');
+const {hints} = require('../world-definitions/burrwood-hints');
+const {progress, ready} = require('./quests/objectives');
+const {questFor, villagePortraits} = require('./quests/burrwood-bestiary');
+const {quests} = require('../../tools/quests/burrwood.json');
+const map = require('../maps/world_server_burrwood.json');
+const client = require('../../client/maps/world_client_burrwood.json');
+const wildlife = quests.find(q => q.id === 'BURR_PHOTOS');
+const jobs = [...quests, questFor(map), villagePortraits(map, wildlife)];
+const definitions = Object.fromEntries(jobs.map(q => [q.id, q]));
+const scenes = Object.fromEntries(client.scenes.map(s => [s.id, {...s, isOutOfBounds(x, y) {
+    return x < s.x || y < s.y || x >= s.x + s.w || y >= s.y + s.h;
+}}]));
+const npcs = Object.entries(map.staticEntities).map(([cell, name]) =>
+    ({x: cell % map.width, y: Math.floor(cell / map.width), kind: Types.getKindFromString(name)}));
+const world = {npcs, map: {scenes: map.scenes, mobAreas: map.roamingAreas,
+    getSceneAt: (x, y) => Object.values(scenes).find(scene => !scene.isOutOfBounds(x, y))}};
+const doors = new Map(client.doors.map(d => [d.y * client.width + d.x,
+    {x: d.tx, y: d.ty, quest: d.tquest, collection: d.tcollection, map: d.tmap}]));
+const walls = new Set([...client.collisions, ...client.blocking]);
+const game = {map: {scenes, width: client.width, height: client.height, triggers: {},
+    getDoorDestination: (x, y) => doors.get(y * client.width + x), isColliding: (x, y) => walls.has(y * client.width + x)},
+    finalPathingGrid: Array.from({length: client.height}, () => new Uint8Array(client.width))};
+const guide = vm.runInNewContext(fs.readFileSync(require.resolve('../../client/js/burrwood-guide'), 'utf8'),
+    {define: (_, factory) => factory(require('../../client/js/guide-path'))});
+
+function setup(stage) {
+    const data = progressFor(stage);
+    data.quests = {IN_PROGRESS: data.quests.filter(q => q.status === 'IN_PROGRESS'),
+        COMPLETED: data.quests.filter(q => q.status === 'COMPLETED')};
+    return data;
+}
+
+test('every prepared jump starts on a safe tile and restores the advertised objective and delivery items', () => {
+    expect(new Set(stages.map(s => s.id)).size).toBe(stages.length);
+    expect(new Set(stages.map(s => s.quest).filter(Boolean))).toEqual(new Set(jobs.map(q => q.id)));
+    for (const stage of stages) {
+        const {x, y, quest} = stage;
+        expect(world.map.getSceneAt(x, y)).toBeDefined();
+        expect(walls.has(x + map.width * y) || doors.has(x + map.width * y) || !!map.staticEntities[x + map.width * y]).toBe(false);
+        if (!quest) continue;
+        const data = setup(stage), job = definitions[quest];
+        const steps = progress(data, job);
+        expect(steps.filter(s => s.done)).toHaveLength(stage.report ? steps.length : stage.steps || 0);
+        if (stage.report) expect(ready(data, job)).toBe(true);
+        if (job.startTool) expect(data.items[job.startTool]).toBe(1);
+        const {goals, completed} = hints(data, definitions, world);
+        const goal = goals.find(g => g.id === quest && g.active);
+        const leg = guide.route({...game, player: {gridX: x, gridY: y}}, goal, completed);
+        expect({stage: stage.id, clue: leg?.clue}).toEqual({stage: stage.id, clue: expect.any(String)});
+    }
+});
+
+test.each(jobs.map(q => [q.id, q]))('%s has a public target for every step and hand-in', (id, job) => {
+    for (let steps = 0; steps <= job.objectives.length; steps++) {
+        const data = setup({quest: id, steps, finished: id === 'BURR_BOOT' ? ['BURR_MAIL'] : job.npc === wildlife.npc ? ['BURR_STAMP'] : []});
+        const goal = hints(data, definitions, world).goals.find(g => g.id === id);
+        expect(goal.clue).toBeTruthy();
+        if (goal.area) expect(scenes[goal.area]?.name).toBe(job.objectives[steps].target);
+        else expect(world.map.getSceneAt(goal.x, goal.y)?.y).toBeLessThan(732);
+        if (steps === job.objectives.length) expect(goal.kind).toBe(job.returnToNpc);
+    }
+});
+
+test('the first field guide stays on open routes and both endings lead back outdoors', () => {
+    const data = setup({quest: 'BURR_FIELD_GUIDE', steps: 1});
+    const subject = hints(data, definitions, world).goals.find(goal => goal.active);
+    expect(subject.x).toBeDefined();
+    expect(subject.clue).not.toContain('Bogbloom');
+    for (const boat of [false, true]) {
+        const finished = setup({finished: ['BURR_STAMP'], boat});
+        const house = {...world, server: {npcMemory: {has: () => false}}};
+        const [ending] = hints(finished, definitions, house, {x: 28, y: 444}).goals;
+        expect(ending.id).toBe(boat ? 'homecoming_sail' : 'homecoming_swim');
+        expect(ending.clue).toContain('Stump Square');
+    }
+});
+
+test('missing washers point back to the mites, and paused books never take over another quest', () => {
+    const data = setup({quest: 'BURR_LOCKS', steps: 2});
+    const locks = () => hints(data, definitions, world).goals.find(g => g.id === 'BURR_LOCKS');
+    expect(locks().clue).toContain('Reed');
+    data.items = {};
+    expect(locks().clue).toContain('Rust Mites');
+    data.quests.IRIS_PAUSED = [{questKey: wildlife.id}];
+    const book = hints(data, definitions, world).goals.find(g => g.id === wildlife.id);
+    expect(book.active).toBe(false);
+    expect(book.clue).toContain('resume');
+});
+
+test('a locked archive sends the player to the first prerequisite, never a private door', () => {
+    const data = setup({quest: 'BURR_BOOT', steps: 1});
+    const goal = hints(data, definitions, world).goals.find(row => row.id === 'BURR_BOOT');
+    expect(goal.clue).toContain('Return to Sender');
+    expect(goal.x).toBeUndefined();
+});
+
+test('different endings and last-witness objectives come from actual saved choices', () => {
+    const stage = id => setup(stages.find(row => row.id === id));
+    expect(stage('boat').choices).toContain('burr:boat');
+    expect(stage('swim').choices).not.toContain('burr:boat');
+    const data = stage('east');
+    expect(hints(data, definitions, world).goals[0].clue).toContain('Zip');
+    data.choices = data.choices.filter(key => key !== 'burr:wheel');
+    expect(hints(data, definitions, world).goals[0].clue).toContain('Pike');
+});

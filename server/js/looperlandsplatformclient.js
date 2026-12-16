@@ -136,6 +136,13 @@ class LooperLandsPlatformClient {
         }
     }
 
+    async holdsLooper(collection, wallet) {
+        if (!collection || !this.client) throw new Error('Missing collection or platform configuration');
+        const {inventoryPath, holdsLooper} = require('./looperholdings');
+        const {data} = await this.client.get(inventoryPath(wallet), {timeout: 8000});
+        return holdsLooper(data, collection, wallet);
+    }
+
     async checkOwnershipOfCollection(collection, wallet) {
         try {
             const url = `/api/collection/${collection}/owns?wallet=${wallet}`;

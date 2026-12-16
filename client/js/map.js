@@ -183,6 +183,8 @@ define(['jquery', 'area', 'mapassets', 'watersurfaces', 'waterreflections'], fun
             this.tilesize = map.tilesize;
             this.data = map.data;
             this.terrainDecorations = MapAssets.terrainDecorations(this.mapId, map);
+            // Burrwood's painted banks and verges share these atlas rows.
+            this.waterTrim = this.mapId === 'burrwood' ? {first: 5828, last: 8953} : null;
             this.blocking = map.blocking || [];
             this.plateau = map.plateau || [];
             this.musicAreas = map.musicAreas || [];
@@ -246,6 +248,7 @@ define(['jquery', 'area', 'mapassets', 'watersurfaces', 'waterreflections'], fun
                     collection: door.tcollection,
                     map: door.tmap,
                     triggerId: door.ttid,
+                    travelPrompt: door.ttravel_prompt,
                     item: door.titem,
                     quest: door.tquest,
                     message: door.tmessage,
@@ -611,6 +614,11 @@ define(['jquery', 'area', 'mapassets', 'watersurfaces', 'waterreflections'], fun
         },
 
         findNearestActionTileAround: function (x, y, r) {
+            const wall = this.mapId === 'burrwood' && this.game?.client?.photoWall;
+            if (wall && Math.abs(wall.x - x) + Math.abs(wall.y - y) <= r) {
+                return {id: 'photo-wall', gridX: wall.x, gridY: wall.y, x: wall.x * this.tilesize, y: wall.y * this.tilesize,
+                    inspection: {name: 'View photo wall', view: 'photo-wall'}};
+            }
             let nearestAction = null;
             let nearestDistance = r + 1;
 

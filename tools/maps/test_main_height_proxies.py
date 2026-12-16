@@ -35,14 +35,37 @@ class HeightProxyAtlasTest(unittest.TestCase):
                 bake_catalog(root, output, check=True)
 
     def test_classic_snow_surfaces_share_main_art_only_above_the_custom_rows(self):
-        with Image.open(ARTWORK) as image:
-            common = image.convert('RGBA').crop((0, 0, 320, 105 * 16))
-        for tileset in ('fhf', 'wk', 'crimsonspace', 'kbb'):
-            with self.subTest(tileset=tileset), Image.open(ROOT / f'client/img/1/tilesheet_{tileset}.png') as image:
-                self.assertEqual(image.width, common.width)
-                # Premultiplied RGBA ignores hidden RGB in fully transparent pixels.
-                sample = image.convert('RGBA').crop((0, 0, 320, common.height))
-                self.assertEqual(sample.convert('RGBa').tobytes(), common.convert('RGBa').tobytes())
+        # Main has its own Looporia arch. The classic sheets still share all
+        # 105 rows with each other, including the original arch animation.
+        def pixels(image, bounds):
+            # Premultiplication ignores hidden RGB in fully transparent pixels.
+            return image.crop(bounds).convert('RGBA').convert('RGBa').tobytes()
+
+        with Image.open(ROOT / 'client/img/1/tilesheet_fhf.png') as classic, Image.open(ARTWORK) as main:
+            self.assertEqual(classic.width, main.width)
+            for bounds in [(0, 0, main.width, 98 * 16), (10 * 16, 98 * 16, main.width, 105 * 16)]:
+                self.assertEqual(pixels(classic, bounds), pixels(main, bounds))
+            common = (0, 0, classic.width, 105 * 16)
+            for tileset in ('wk', 'crimsonspace', 'kbb'):
+                with self.subTest(tileset=tileset), Image.open(ROOT / f'client/img/1/tilesheet_{tileset}.png') as image:
+                    self.assertEqual(image.width, classic.width)
+                    self.assertEqual(pixels(image, common), pixels(classic, common))
+
+    def test_looporia_arch_has_ten_frames_for_each_of_its_nine_tiles(self):
+        for map_id in ('main', 'fhf', 'wk', 'crimsonspace', 'kbb'):
+            with self.subTest(map_id=map_id), Image.open(ROOT / f'client/img/1/tilesheet_{map_id}.png') as image:
+                world = json.loads((ROOT / f'client/maps/world_client_{map_id}.json').read_text())
+                alpha = image.convert('RGBA').getchannel('A')
+                # The three columns of the arch are packed vertically in the atlas.
+                for strip in range(9):
+                    col, row = divmod(strip, 3)
+                    gid = (98 + strip) * (alpha.width // 16) + 1
+                    self.assertIn(gid, world['data'][(196 + row) * world['width'] + 32 + col])
+                    self.assertEqual(world['animated'][str(gid)]['l'], 10)
+                    y = (98 + strip) * 16
+                    for frame in range(10):
+                        x = frame * 16
+                        self.assertIsNotNone(alpha.crop((x, y, x + 16, y + 16)).getbbox(), (gid, frame))
 
     def test_outdoor_landmarks_use_registered_artwork_and_walkable_spawns(self):
         catalog = json.loads((ATLAS.parent / 'catalog.json').read_text())
@@ -80,6 +103,34 @@ class HeightProxyAtlasTest(unittest.TestCase):
                         cell = world['data'][y * world['width'] + x]
                         near_spawn.update(cell if isinstance(cell, list) else [cell])
                 self.assertTrue(gids & near_spawn, 'No profiled artwork within eight tiles of the landmark')
+
+    def test_burrwood_heights_cover_overhead_art_and_leave_the_water_and_sky_open(self):
+        world = json.loads((ROOT / 'client/maps/world_client_burrwood.json').read_text())
+        profile = read_profile(ROOT, 'burrwood')
+        with Image.open(ROOT / 'client/img/1/tilesheet_burrwood.png') as source, \
+                Image.open(ATLAS.with_name('burrwood.png')) as saved:
+            art = source.convert('RGBA')
+            atlas = profile_atlas(art, profile)
+            self.assertEqual(atlas.size, saved.size)
+            self.assertEqual(atlas.tobytes(), saved.convert('RGBA').tobytes())
+
+        def tile(image, gid):
+            row, col = divmod(gid - 1, world['tilesetColumns'])
+            size = world['tilesize']
+            return image.crop((col * size, row * size, (col + 1) * size, (row + 1) * size))
+
+        for gid in world['high']:
+            if tile(art, gid).getchannel('A').getextrema()[1] >= 176:
+                self.assertIsNotNone(tile(atlas, gid).getbbox(), f'Missing overhead height for GID {gid}')
+        # A fern, both rail widths, a pier lip and the upper waterfall.
+        for gid in (1967, 3054, 3066, 1675, 4232):
+            self.assertGreater(tile(atlas, gid).getchannel('G').getextrema()[1], 0, gid)
+        for gid in (43, 1699, 2016, 3046, 4999):  # sky, cloud, pier, bridge deck, pool
+            self.assertIsNone(tile(atlas, gid).getbbox(), gid)
+        # Raised flags must leave the supporting ground open to light.
+        flags = tile(atlas, 1993)
+        red, height, _, alpha = (channel.tobytes() for channel in flags.split())
+        self.assertTrue(all(r == 3 * z - 1 for r, z, a in zip(red, height, alpha) if a))
 
     def test_draft_geometry_must_fit_the_encoding_and_grounded_support(self):
         source = Image.new('RGBA', (16, 32), 'white')

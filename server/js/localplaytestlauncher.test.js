@@ -61,10 +61,22 @@ async function start(testCatalog = catalog) {
         const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
     });
     baseUrl = `http://127.0.0.1:${server.address().port}`;
-    const installed = installLocalLauncher(app, {worlds: () => ({m88n2: world}), platform, createSession,
+    const installed = installLocalLauncher(app, {worlds: () => ({[testCatalog.maps[0]?.id]: world}), platform, createSession,
         appUrl: baseUrl, apiKey, catalog: testCatalog});
     return installed;
 }
+
+test('resume reads the current avatar checkpoint at launch, with a safe fallback and explicit overrides', async () => {
+    platform.savedCheckpoint = jest.fn().mockReturnValueOnce(8).mockReturnValueOnce(99);
+    const map = catalog.maps[0];
+    await start({...catalog, maps: [{...map, checkpoints: [...map.checkpoints, {id: 8, x: 14, y: 8}]}]});
+    for (const [checkpointId, expected] of [['resume', '8'], ['resume', '1'], [8, '8']]) {
+        expect((await post({...validSettings, checkpointId})).status).toBe(200);
+        expect(createSession.mock.calls.at(-1)[0].body.checkpointId).toBe(expected);
+    }
+    expect(platform.savedCheckpoint).toHaveBeenCalledWith(avatar, 'm88n2');
+    expect(platform.savedCheckpoint).toHaveBeenCalledTimes(2);
+});
 
 function post(settings = validSettings, headers = {}) {
     return fetch(baseUrl + '/local/api/session', {method: 'POST',
@@ -118,6 +130,20 @@ test('selected settings create a fresh session using the server-held API key and
         nftId: weapon, xp: experienceAtLevel(7)}));
     expect(platform.equip).toHaveBeenCalledWith(wallet, avatar, weapon);
     expect(world.isValidPosition).toHaveBeenCalledWith(4, 5);
+});
+
+test('a stage supplies its own identity and progress and refuses unrecognised stages', async () => {
+    world.isValidPosition.mockReturnValue(true);
+    platform.unusedAsset = rows => rows.find(row => row.nftId);
+    platform.seedTestCharacter = jest.fn();
+    await start({...catalog, maps: [{...catalog.maps[0], id: 'burrwood'}]});
+    expect((await post({burrwoodStage: 'unknown'})).status).toBe(400);
+    expect(platform.seedTestCharacter).not.toHaveBeenCalled();
+    const result = await post({burrwoodStage: 'reed', walletId: wallet, x: 1, y: 2, localDoorAccess: 'allow-all'});
+    expect((await result.json()).url).toContain('questHints=1');
+    expect(platform.seedTestCharacter).toHaveBeenCalledWith(avatar, expect.objectContaining({items: expect.objectContaining({'1800000042': 2})}));
+    expect(createSession.mock.calls[0][0].body).toMatchObject({mapId: 'burrwood', x: 145, y: 284, localDoorAccess: 'local'});
+    expect(createSession.mock.calls[0][0].body.walletId).not.toBe(wallet);
 });
 
 test('a basic sword can start a session without creating an NFT weapon', async () => {
@@ -304,6 +330,13 @@ test('the playtest catalog includes fishing rods and their tool-level limits',()
 });
 test.each([1,2,12,45])('fishing preset level %i matches the game tool XP curve',level=>{
     const xp=require('./localplaytestlauncher').fishingExperienceAtLevel(level);expect(Number.isSafeInteger(xp)).toBe(true);const module={exports:{}};vm.runInNewContext(fs.readFileSync(require.resolve('./formulas'),'utf8'),{module,exports:module.exports,process:{env:{}},require:name=>name==='node-cron'?{schedule:()=>{}}:{}});expect(module.exports.toolLevel(xp)).toBe(level);
+});
+test('maps with a starter rod quest can be played from scratch without automatically receiving a loaner', async () => {
+    const rod = {...catalog.weapons[1], fishingRod: true, maxLevel: 45};
+    await start({...catalog, weapons: [catalog.weapons[0], rod], quests: [{id: 'intro', grantsRod: true, mapId: validSettings.mapId}]});
+    const response = await post({...validSettings, weaponId: 'sword1', weaponLevel: 0});
+    expect(response.status).toBe(200);
+    expect(platform.prepareSession).not.toHaveBeenCalledWith(expect.objectContaining({nftId: weapon}));
 });
 test('fishing sessions prepare rod XP and a supported fishing trait',async()=>{
     const rod={...catalog.weapons[1],fishingRod:true,maxLevel:45};await start({...catalog,weapons:[catalog.weapons[0],rod]});

@@ -103,6 +103,15 @@ test.each([30,60,120,144])('paces at most 60 rendered frames per second on a %i 
     if (hz === 144) expect(Math.max(...gaps)).toBeLessThan(22);
 });
 
+test('slightly early callbacks at 60 Hz keep every frame on the original schedule', () => {
+    const worker = setup();
+    for (let index = 0; index < 600; index++) {
+        worker.scheduleNextFrame();
+        worker.advance(index * 1000 / 60 - (index % 60 === 59 ? 0.7 : 0));
+    }
+    expect(worker.acknowledgements).toHaveLength(600);
+});
+
 test('duplicate frame requests and a resumed tab do not create additional render loops', () => {
     const worker = setup();
     worker.scheduleNextFrame(); worker.scheduleNextFrame();
@@ -322,6 +331,21 @@ test('effect lights use the current overhead mask inside the native scene lighti
     draw.mockClear();worker.send(frame());expect(draw).not.toHaveBeenCalled();
 });
 
+test('an overhead animation follows its scenery above the player while ordinary effects keep their depth', () => {
+    const worker = setup(), registry = require('./render-extensions-worker')();
+    registry.register('decorations', {layer: 'entities', entries: () => [
+        {y: 48, draw: ctx => ctx.drawImage('wheel', 0, 0)},
+        {y: 48, renderAbove: true, draw: ctx => ctx.drawImage('blink', 0, 0)}
+    ]});
+    worker.sandbox.effectRegistry = registry;
+    vm.runInContext('rendererExtensions = effectRegistry', worker.sandbox);
+    worker.send({...frame(), extensions: {decorations: {}}});
+    const draws = layer => worker.canvases[layer].ctx.drawImage.mock.calls.map(([image]) => image);
+    expect(draws('entities')).toContain('wheel');
+    expect(draws('entities')).not.toContain('blink');
+    expect(draws('highEntities')).toEqual([worker.canvases.high, 'blink']);
+});
+
 test('palette cutouts preserve ledge pixels, reuse masked tiles and keep normal variants intact', () => {
     const worker = setup(), ctx = worker.canvases.background.ctx, image = {};
     worker.drawScaledImage(ctx, image, 0, 0, 16, 16, 0, 0, 1, null, [[254,173,2]]);
@@ -367,9 +391,16 @@ test('recessed layers sit behind terrain and cutout changes invalidate static bu
     worker.send(packet);
     const prepared = worker.canvases.background.ctx.drawImage.mock.calls.at(-1)[0];
     expect(prepared).not.toBe(previous);
+    const contacts = () => vm.runInContext("terrainCache.get('background').rainGroundAt", worker.sandbox);
+    const ground = contacts();
+    expect(ground(0, 0)).toBe(false); // palette cutout
+    expect(ground(1, 0)).toBe(true); // adjacent opaque bank
+    expect(ground(16, 0)).toBe(false); // second instance of cached tile
     worker.send(packet);
+    expect(contacts()).toBe(ground);
     expect(worker.canvases.background.ctx.drawImage.mock.calls.at(-1)[0]).toBe(prepared);
     cutouts = []; worker.send(packet);
+    expect(contacts()).toBeUndefined();
     expect(worker.canvases.background.ctx.drawImage.mock.calls.at(-1)[0]).not.toBe(prepared);
 });
 
@@ -493,7 +524,10 @@ test('temporary tile replacements guard the current cell and restore cached base
     const worker = setup(); let appearances = [];
     worker.sandbox.appearanceRegistry = {tileAppearance: () => appearances, draw() {}};
     vm.runInContext('rendererExtensions = appearanceRegistry', worker.sandbox);
-    const packet = retainTerrain(worker, frame()), original = JSON.stringify(packet);
+    const scene = frame();
+    worker.setTileset({width: 256, height: 256});
+    for (const tile of scene.renderData[1].tiles) delete tile.setH;
+    const packet = retainTerrain(worker, scene), original = JSON.stringify(packet);
     const terrain = () => worker.canvases.background.ctx.drawImage.mock.calls.at(-1)[0];
     const tileAt = (buffer, x) => buffer.ctx.drawImage.mock.calls.find(call => call[1] === x * 16)[0];
     worker.send(packet);
@@ -674,6 +708,29 @@ test('fire pulses smoothly around authored settings, stays local to each source 
     expect(base).toEqual({x:100,y:200,radius:4,intensity:0.8,animation:'fire'});
 });
 
+test('pulsing light and glow brighten together without moving the source or its shadows', () => {
+    const worker = setup(), output = new worker.Canvas(160, 100);
+    const source = Object.freeze({x: 40, y: 48, radius: 5, intensity: .8, glowIntensity: .6, animation: 'pulse'});
+    const values = [];
+    let opacity;
+    output.ctx.drawImage.mockImplementation(() => {opacity = output.ctx.globalAlpha;});
+    for (let time = 0; time <= 4800; time += 200) {
+        const light = worker.updateAnimatedLightSource(source, time);
+        expect(light).toMatchObject({x: 40, y: 48, radius: 5});
+        output.ctx.globalAlpha = 1;
+        worker.sandbox.drawEmissiveGlow(output.ctx, [source], 0, 0, {time});
+        expect(opacity / source.glowIntensity).toBeCloseTo(light.intensity / source.intensity);
+        values.push(light.intensity);
+    }
+    expect(values.at(-1)).toBeCloseTo(values[0]);
+    expect(Math.max(...values) - Math.min(...values)).toBeGreaterThan(.4);
+    expect(Math.min(...values)).toBeGreaterThan(0);
+    expect(Math.max(...values)).toBeLessThanOrEqual(source.intensity);
+    expect(worker.updateAnimatedLightSource({...source, x: 56}, 0).intensity).not.toBeCloseTo(values[0]);
+    worker.options(true, true, false);
+    expect(worker.updateAnimatedLightSource(source, 0)).toBe(source);
+});
+
 test('daylight sets a white floor for colored point lights and fire keeps a white-hot center at night', () => {
     const worker = setup(), target = worker.canvases.lighting.ctx;
     worker.setPlayer({x: 99999, y: 99999});
@@ -772,6 +829,56 @@ test('the retained ground mask skips blocked tiles, mapped water and absent terr
     expect([...banks]).toEqual([1, 4]); // Dry obstacle and animated prop, excluding the pond.
     renderer.drawTerrain();
     expect(renderer.worker.postMessage).toHaveBeenCalledTimes(1);
+});
+
+test('painted banks cover moving water and admit pixel snow without turning a channel into land', () => {
+    const renderer = mainRenderer(), map = renderer.game.map;
+    const {Field} = require('./watersurfaces');
+    const stacks = [[120, 36, 7167], [38, 6932], [40], [2, 6887]];
+    map.grid = [[1, 0, 0, 0]];
+    map.waterTrim = {first: 5828, last: 8953};
+    map.waterSurfaces = new Field([{kind: 'ocean', tiles: [7167, 6932, 40], x: 0, y: 0, width: 4, height: 1}],
+        {width: map.width, data: stacks});
+    const tiles = stacks.flatMap((stack, cellid) => stack.map(gid => ({tileid: gid - 1, cellid, gridW: map.width, setW: 64})));
+    const walkable = renderer.walkableTerrain(tiles);
+    expect([...walkable.cells]).toEqual([3]);
+    expect([...walkable.banks]).toEqual([0, 1]);
+    expect(walkable.bankTiles.map(tile => tile.tileid + 1)).toEqual([7167, 6932]);
+
+    const worker = setup(), packet = retainTerrain(worker, frame());
+    const water = {};
+    worker.sandbox.self.WaterPainter = class {
+        prepare() {}
+        ground(ctx) {ctx.drawImage(water, 0, 0);}
+    };
+    worker.send({type: 'setWaterSurfaces', wet: map.waterSurfaces.wet});
+    worker.send({type: 'setTerrain', id: 'background', revision: 1, tiles, walkable});
+    worker.send(packet);
+    const draws = worker.canvases.entities.ctx.drawImage.mock.calls;
+    const start = draws.findIndex(([source]) => source === water);
+    expect(start).toBeGreaterThan(-1);
+    // The two cached bank sprites go back at their original world positions.
+    const restored = draws.slice(start + 1, start + 3).map(([sprite, x, y]) => {
+        const [, sx, sy] = sprite.ctx.drawImage.mock.calls[0];
+        return {gid: 1 + sx / 16 + sy / 16 * 64, x, y};
+    });
+    expect(restored).toEqual([{gid: 7167, x: 0, y: 0}, {gid: 6932, x: 16, y: 0}]);
+});
+
+test('the Stump Square bend retains every painted bank layer in order, leaving open water clear', () => {
+    const renderer = mainRenderer(), {Field} = require('./watersurfaces');
+    const {width, data} = require('../maps/world_client_burrwood.json');
+    const {waterSurfaces} = require('../../tools/worlds/burrwood.json');
+    const cell = 85 * width + 103;
+    const channel = new Field(waterSurfaces, {width, data});
+    const grid = [];
+    grid[85] = new Uint8Array(width);
+    Object.assign(renderer.game.map, {width, grid, waterSurfaces: channel, waterTrim: {first: 5828, last: 8953}});
+    const tiles = data[cell].map(gid => ({cellid: cell, tileid: gid - 1}));
+    const mask = renderer.walkableTerrain(tiles);
+    expect(mask.cells.has(cell)).toBe(false);
+    expect(mask.banks.has(cell)).toBe(true);
+    expect(mask.bankTiles.map(tile => tile.tileid + 1)).toEqual(data[cell].slice(1));
 });
 
 test('a beach made only of one-frame animation tiles accepts weather on dry sand', () => {
@@ -955,6 +1062,45 @@ test('night particles use the authored daylight window and shared map weather ta
     draw.mockClear();scene.weather=null;
     worker.drawSceneWeather({},scene,{cameraX:0,cameraY:0,scale:1},12/24*3600000);
     expect(draw).not.toHaveBeenCalled();
+});
+
+test('the local forecast advances under a held sun, honors presets and stays out of sheltered scenes', () => {
+    const worker = setup(), api = worker.sandbox, E = require('./sceneenvironment');
+    api.self.SceneWeather = {...require('./weather-worker'), draw: jest.fn(), drawCloudLight: jest.fn()};
+    const weather = {...E.defaults.weather, mode: 'cycle', transition: 3, sequence: [
+        {type: 'sunrays', intensity: .8, duration: 20},
+        {type: 'rain', intensity: .75, duration: 20}
+    ]};
+    const packet = frame();
+    packet.scene = {...packet.scene, weather, weatherExposure: 'outdoor',
+        authoringAtmosphere: {cycle: true, dayNight: E.defaults.dayNight, dayDarkness: .05, nightDarkness: .8}};
+    packet.serverTime = 5000;
+    const render = (previewWeather, hour = 12) => {
+        worker.send({...packet, previewWeather, worldTime: hour * 150000});
+        return vm.runInContext('frameWeather', api);
+    };
+    const phases = () => api.self.postMessage.mock.calls.map(([message]) => message)
+        .filter(message => message.type === 'previewWeather').map(message => message.phase);
+    expect(render('')).toMatchObject({sunrays: .8, rain: 0});
+    worker.advance(20000);
+    expect(render('')).toMatchObject({sunrays: 0, rain: .75});
+    worker.advance(21000);
+    render('');
+    expect(phases()).toEqual(['sunrays', 'rain']);
+    expect(render('clear')).toMatchObject({rain: 0, snow: 0, cloudy: 0, sunrays: 0});
+    expect(render('sunrays', 6).sunrays).toBeCloseTo(.425);
+    expect(render('sunrays', 12).sunrays).toBe(.85);
+    expect(render('sunrays', 18).sunrays).toBeCloseTo(.425);
+    expect(render('sunrays', 19).sunrays).toBe(0);
+    expect(render('snow', 0).snow).toBe(.85);
+    expect(render('cloudy')).toMatchObject({cloudy: .85, sunrays: 0});
+    // Live packets use the synchronized world time for both sky and forecast.
+    expect(render(false, 12 + 5000 / 150000)).toMatchObject({sunrays: .8, rain: 0});
+    expect(phases()).toEqual(['sunrays', 'rain']);
+    packet.scene.weatherExposure = 'indoor';
+    expect(render('sunrays')).toBeUndefined();
+    expect(render('')).toBeUndefined();
+    expect(phases()).toEqual(['sunrays', 'rain', 'indoor']);
 });
 
 test.each(['main', 'duckville', 'unprofiled'])('indoor finite lights in %s use the configured terrain or actor-only field', async mapId => {
@@ -1164,6 +1310,10 @@ test('a slower tileset load cannot replace the active profile after changing map
 
 test('terrain lighting and projected sun shadows use the same outdoor cloud field before local lights', async () => {
     const worker = setup(), api = worker.sandbox;
+    api.WebGL2RenderingContext = class {};
+    api.device = {begin: () => true, draw: jest.fn(() => true), backend: 'webgl2'};
+    vm.runInContext('compositor = device', api);
+    const sunlight = () => api.device.draw.mock.calls.at(-1)[4];
     const sky = [], lamps = [], weather = {...require('./sceneenvironment').defaults.weather, type:'cloudy', intensity:1};
     api.fetch = async () => ({blob: () => ({})});
     api.createImageBitmap = async image => image;
@@ -1186,6 +1336,7 @@ test('terrain lighting and projected sun shadows use the same outdoor cloud fiel
     const renderFrame = () => worker.send(packet);
     renderFrame();
     const cloudy = sky.at(-1), originalLamps = [...lamps];
+    const cloudyBounce = sunlight();
     expect(drawCloudLight).toHaveBeenCalledWith(worker.canvases.lighting.ctx, cloudy.cloudField, expect.any(Number), expect.any(Number), 'source-over');
     const min = Math.min(...cloudy.cloudField.values), max = Math.max(...cloudy.cloudField.values);
     expect(max - min).toBeGreaterThan(100);
@@ -1194,6 +1345,7 @@ test('terrain lighting and projected sun shadows use the same outdoor cloud fiel
     lamps.length = 0;
     renderFrame();
     expect(sky.at(-1).strength).toBe(cloudy.strength);
+    expect(sunlight()).toBeGreaterThan(cloudyBounce);
     expect(sky.at(-1).cloudField).toBeUndefined();
     expect(lamps).toEqual(originalLamps);
     expect(drawCloudLight).toHaveBeenCalledTimes(1);
@@ -1213,9 +1365,11 @@ test('terrain lighting and projected sun shadows use the same outdoor cloud fiel
     // Clouds also shade an outdoor map that has no registered scenery height atlas.
     await worker.send({type:'setObstacles',obstacles:[],bodyMap:null});
     packet.scene.weatherExposure = 'outdoor';
+    packet.previewWeather = 'rain';
     renderFrame();
     expect(drawCloudLight).toHaveBeenCalledTimes(3);
     expect(sky).toHaveLength(count);
+    expect(sunlight()).toBeLessThan(cloudyBounce);
 });
 
 test('outdoor rectangles enable preview weather and sun only on the selected map and outside authored rooms', async () => {
@@ -1319,10 +1473,10 @@ test('emission clips to the selected scene and scales authored pixels in the map
     expect(output.ctx.drawImage.mock.lastCall.slice(1)).toEqual([0, 0, 32, 32, 6, 8, 8, 8]);
 });
 
-test('glow-only fire animates opacity independently and motion preferences freeze it without disabling emission', () => {
+test.each(['fire', 'pulse'])('glow-only %s respects motion preferences without disabling emission', animation => {
     const worker = setup(), output = new worker.Canvas(160, 100), alpha = [];
     output.ctx.drawImage.mockImplementation(() => alpha.push(output.ctx.globalAlpha));
-    const source = {x: 40, y: 40, intensity: 0, shadow: 0, glowIntensity: .3, animation: 'fire'};
+    const source = {x: 40, y: 40, intensity: 0, shadow: 0, glowIntensity: .3, animation};
     for (const time of [0, 500]) {
         output.ctx.globalAlpha = 1;
         worker.sandbox.drawEmissiveGlow(output.ctx, [source], 0, 0, {time});
@@ -1541,7 +1695,7 @@ test('footprints follow the camera, clip at the snow edge and disappear when cov
     expect(draw(17)).toEqual([]);
 });
 
-test('settled snow paints exposed scenery on both terrain layers and reports walkable cover only when changed', async () => {
+async function snowyScene(mapId) {
     const worker = setup(), api = worker.sandbox;
     api.fetch = async () => ({blob: () => ({})});
     api.createImageBitmap = async image => image;
@@ -1557,16 +1711,44 @@ test('settled snow paints exposed scenery on both terrain layers and reports wal
     api.self.HeightShadows = {...require('./height-shadows-worker'), Pass: class {
         terrain() { return field; }
     }};
-    await worker.send({type: 'setObstacles', obstacles: [], bodyMap: {mapId: 'main', profile: {height: 'main.png'}}});
+    await worker.send({type: 'setObstacles', obstacles: [], bodyMap: {mapId, profile: {height: mapId + '.png'}}});
     worker.send({type: 'registerExtension', module: 'living-world-worker.js'});
     const packet = retainTerrain(worker, frame());
     const land = new Set(Array.from({length: 300}, (_, i) => i + 120));
     worker.send({type: 'setTerrain', id: 'background', revision: 1, tiles: [], walkable: {columns: 30, cells: land}});
-    packet.mapId = 'main';
+    packet.mapId = mapId;
     packet.scene = {...packet.scene, id: 'town', weatherExposure: 'outdoor'};
     packet.previewWeather = 'snow';
     packet.renderData.find(data => data.type === 'entities').sceneId = 'town';
-    packet.extensions = {'living-ground': {mapId: 'main', sceneId: 'town', snowCover: true}};
+    packet.extensions = {'living-ground': {mapId, sceneId: 'town', snowCover: true}};
+    return {worker, api, packet, land};
+}
+
+test('Burrwood pennants use their current pose above settled snow and below actors without rebuilding the drifts', async () => {
+    const {worker, packet} = await snowyScene('burrwood');
+    const {background, entities} = worker.canvases;
+    const command = {id: 'background', type: 'render', terrainRevision: 1, cameraX: 0, cameraY: 0};
+    packet.renderData.splice(2, 0, command);
+    const flag = {tileid: 1686, setW: 64, setH: 141, gridW: 30, cellid: 128};
+    const poses = [];
+    for (const slideOffsetX of [0, 16]) {
+        command.tiles = [{...flag, slideOffsetX}, {...flag, cellid: 129, tileid: 1678}];
+        entities.ctx.drawImage.mockClear();
+        worker.send(packet);
+        const [pose, ripple] = background.ctx.drawImage.mock.calls.slice(-2).map(([source]) => source);
+        poses.push(pose);
+        const draws = entities.ctx.drawImage.mock.calls.map(([source]) => source);
+        const drifts = draws.find(source => source.ctx?.putImageData.mock.calls.length);
+        expect(drifts.ctx.putImageData).toHaveBeenCalledTimes(1);
+        expect(draws.indexOf(pose)).toBeGreaterThan(draws.indexOf(drifts));
+        expect(draws.indexOf(pose)).toBeLessThan(draws.findIndex(source => source.avatar));
+        expect(draws).not.toContain(ripple);
+    }
+    expect(poses[0]).not.toBe(poses[1]);
+});
+
+test('settled snow paints exposed scenery on both terrain layers and reports walkable cover only when changed', async () => {
+    const {worker, api, packet, land} = await snowyScene('main');
     const reports = () => api.self.postMessage.mock.calls.map(([m]) => m).filter(m => m.type === 'snowCover');
     worker.send(packet);
     const cover = reports()[0].cover;
@@ -1765,6 +1947,76 @@ test('missing WebGL support and a lost device present through Canvas without str
     worker.send(packet);
     expect(device.begin).toHaveBeenCalledTimes(2);
     expect(report).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'canvas', unavailable: false});
+});
+
+test('a failed WebGL draw reports the real Canvas fallback and recovers on the next successful draw', () => {
+    const worker = setup(), packet = {...frame(), enhancedLighting: true};
+    worker.sandbox.WebGL2RenderingContext = class {};
+    const device = {begin: () => true, draw: jest.fn(() => true).mockReturnValueOnce(false), backend: 'webgl2'};
+    worker.sandbox.self.WorldCompositor = {create: () => device};
+    worker.send(packet);
+    expect(worker.sandbox.self.postMessage).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'canvas', unavailable: true});
+    expect(worker.canvases.combined.ctx.drawImage).toHaveBeenCalledTimes(4);
+    worker.send(packet);
+    expect(worker.sandbox.self.postMessage).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'webgl2', unavailable: false});
+    expect(worker.canvases.combined.ctx.drawImage).toHaveBeenCalledTimes(4);
+});
+
+test('a WebGL2-only session retries missing devices and counts and acknowledges only successful draws', () => {
+    const worker = setup(), packet = {...frame(), enhancedLighting: false};
+    const report = worker.sandbox.self.postMessage, rates = [];
+    worker.sandbox.postMessage = message => rates.push(message.fps);
+    const waiter = {postMessage: jest.fn(), close: jest.fn()};
+    worker.sandbox.onmessage({data: {type: 'notifyOnDraw'}, ports: [waiter]});
+    worker.send({type: 'requireWebGL2'});
+    worker.send(packet);
+    const unavailable = {type: 'renderBackend', backend: 'none', unavailable: true};
+    expect(report).toHaveBeenLastCalledWith(unavailable);
+    report.mockClear();
+    worker.send({type: 'measureFrameRate', enabled: true});
+    expect(report).toHaveBeenLastCalledWith(unavailable);
+    worker.sandbox.WebGL2RenderingContext = class {};
+    const device = {begin: jest.fn(() => true).mockReturnValueOnce(false), draw: jest.fn(() => true).mockReturnValueOnce(false), backend: 'webgl2'};
+    const create = jest.fn(() => device).mockReturnValueOnce(null);
+    worker.sandbox.self.WorldCompositor = {create};
+    worker.send(packet);
+    worker.advance(1000);
+    worker.send(packet);
+    expect(create).toHaveBeenCalledTimes(1);
+    worker.advance(2000);
+    worker.send(packet);
+    expect(device.draw).not.toHaveBeenCalled();
+    worker.advance(3000);
+    worker.send(packet);
+    worker.advance(4000);
+    expect(device.draw).toHaveBeenCalledTimes(1);
+    expect(worker.canvases.combined.ctx.drawImage).not.toHaveBeenCalled();
+    expect(waiter.postMessage).not.toHaveBeenCalled();
+    expect(report).toHaveBeenCalledTimes(1);
+    worker.send(packet);
+    worker.advance(5000);
+    expect(waiter.postMessage).toHaveBeenCalledWith(true);
+    expect(report).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'webgl2', unavailable: false});
+    expect(rates).toEqual([0, 0, 0, 0, 1]);
+});
+
+test('a lost WebGL2 device during a playtest photo never produces a Canvas photo or frame', () => {
+    const worker = setup(), packet = {...frame(), mapId: 'main', enhancedLighting: true};
+    const port = {postMessage: jest.fn(), close: jest.fn()};
+    worker.sandbox.WebGL2RenderingContext = class {};
+    const device = {begin: () => true, draw: jest.fn(() => true), backend: 'webgl2'};
+    worker.sandbox.self.WorldCompositor = {create: () => device};
+    worker.send({type: 'requireWebGL2'});
+    worker.send(packet);
+    device.draw.mockReturnValueOnce(false);
+    worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'main', expiresAt: Date.now() + 4000}, ports: [port]});
+    worker.send(packet);
+    expect(port.postMessage).toHaveBeenCalledWith(null);
+    expect(port.close).toHaveBeenCalledTimes(1);
+    expect(worker.canvases.combined.ctx.drawImage).not.toHaveBeenCalled();
+    expect(worker.sandbox.self.postMessage).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'none', unavailable: true});
+    worker.send(packet);
+    expect(worker.sandbox.self.postMessage).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'webgl2', unavailable: false});
 });
 
 test('the real init packet needs only the transferred output and sizes the local layers for the view', () => {
