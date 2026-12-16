@@ -320,3 +320,27 @@ test('reading an envelope opens the full message and reopening needs no second e
     expect(game.showNotification).not.toHaveBeenCalled();
     expect(axios.post).toHaveBeenCalledTimes(1);
 });
+
+test('the sorting drawer counts opened envelopes once, excluding scenery and unrelated stages', async () => {
+    const {actions, game, axios} = setup();
+    const doc = require('../../tools/tiles/burrwood.json');
+    game.map = require('../../server/js/localtilebuilder').applyMap({}, doc);
+    const drawer = {...game.map.authoringActions['28.434'], gridX: 28, gridY: 434};
+    const open = () => actions.executeStage(drawer, actions.getImmediateStage(drawer));
+    game.app = {showLetterCollection: jest.fn()};
+    game.tileStages = {};
+    open();
+    expect(game.app.showLetterCollection).not.toHaveBeenCalled();
+    for (const {action, x, y} of doc.placements) {
+        if (doc.actions[action].type === 'sequence') game.tileStages[x + '.' + y] = {};
+    }
+    open();
+    expect(game.app.showLetterCollection).toHaveBeenCalledWith(expect.objectContaining({message: doc.actions.lookSorting.message}), [], 13);
+    const postcard = {title: 'A tiny postcard', text: 'Dear Minnow'};
+    game.tileStages['138.380'].reading = postcard;
+    game.tileStages['38.117'].reading = {title: 'Apple'};
+    open();
+    open();
+    expect(game.app.showLetterCollection).toHaveBeenLastCalledWith(expect.anything(), [postcard], 13);
+    expect(axios.post).not.toHaveBeenCalled();
+});

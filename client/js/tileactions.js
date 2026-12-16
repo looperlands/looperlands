@@ -77,6 +77,14 @@ define(['../../shared/js/gametypes', 'photowall'], function (_, PhotoWall) {
                 if (stage.view === 'photo-wall') {
                     this.wall ||= new PhotoWall(this.game);
                     this.wall.open(tileAction);
+                } else if (stage.view === 'letters') {
+                    const keys = Object.keys(this.game.map.authoringActions).filter(key => this.game.map.authoringActions[key].readable);
+                    const stages = keys.map(key => this.game.tileStages[key]);
+                    if (stages.some(entry => !entry)) {
+                        this.game.showNotification('Still sorting your letters. Please try again in a moment.');
+                    } else {
+                        this.game.app.showLetterCollection(stage, stages.map(entry => entry.reading).filter(Boolean), keys.length);
+                    }
                 } else if (stage.view === 'map') {
                     this.game.app.toggleMiniMap();
                 } else if (stage.readingTitle) {

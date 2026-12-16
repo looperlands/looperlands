@@ -126,24 +126,64 @@ test('fractional camera motion moves opaque canopy and roots continuously on bot
     }
 });
 
-test('overlapping crowns reveal the local player and float once without cutting into other layers', async () => {
+test.each([1, 2, 3])('Burrwood oaks stay on the terrain grid at %dx during camera motion and sway', async scale => {
+    const s = setup();
+    const {parallax} = require('../../tools/worlds/burrwood.json').atmosphere.find(row => row.parallax?.placements?.length);
+    const layers = parallax.layers.filter(layer => layer.placed);
+    const tree = {x: 250, y: 350};
+    Object.assign(s.state.scenes[0], {layers, placements: [tree], id: 1});
+    Object.assign(s.ctx.canvas, {width: 320 * scale, height: 240 * scale});
+    const view = {...s.view, sceneId: 1, scale, viewportWidth: 320, viewportHeight: 240,
+        casterClip: {left: 0, top: 0, right: 320, bottom: 240}};
+    s.renderer.shadowBodies(s.state, view);
+    await flush();
+    const positions = new Set();
+    for (const flipX of [false, true]) for (const time of [0, 1700, 3600, 5200]) {
+        tree.flipX = flipX;
+        view.parallaxTime = time;
+        view.cameraX = 100.5 + time / 1000;
+        view.cameraY = 200.25 + time / 2000;
+        const bodies = s.renderer.shadowBodies(s.state, view);
+        const draws = [];
+        s.ctx.translate.mockClear();
+        s.ctx.drawImage.mockImplementation((image, x, y, w, h) => {
+            expect(s.ctx.imageSmoothingEnabled).toBe(false);
+            if (flipX) {
+                [x, y] = s.ctx.translate.mock.calls.at(-1);
+                x -= w;
+            }
+            draws.push([x, y, w, h]);
+        });
+        s.renderer.ground(s.ctx, s.state, view);
+        s.renderer.entries(s.state, view).forEach(entry => entry.draw(s.ctx));
+        s.renderer.foreground(s.ctx, s.state, view);
+        expect(draws).toHaveLength(4);
+        expect(draws).toEqual(bodies.map(body => [
+            (body.x + Math.round(-view.cameraX)) * scale, (body.y + Math.round(-view.cameraY)) * scale,
+            body.width * scale, body.height * scale
+        ]));
+        positions.add(bodies.at(-1).x);
+    }
+    expect(positions.size).toBeGreaterThan(1);
+});
+
+test('overlapping crowns draw the same opaque foreground when a player walks underneath', async () => {
     const s = setup(), scene = s.state.scenes[0];
     const crown = {...s.layer, placed: true, shadowPart: 'crown', width: 96, height: 88, factorX: 1, factorY: 1};
     scene.layers = [crown, {...crown, offsetY: -10}, {...s.layer, repeatX: false, repeatY: false}];
     scene.placements = [{x: 215, y: 295}];
-    const view = {...s.view, scale: 2, player: {x: 192, y: 288, float: {x: 232, y: 296}}};
     await ready(s);
-    s.renderer.foreground(s.ctx, s.state, view);
-    const group = s.ctx.drawImage.mock.calls[0][0].getContext('2d');
-    expect(group.drawImage).toHaveBeenCalledTimes(2);
-    expect(group.createRadialGradient.mock.calls.map(args => args.slice(3))).toEqual([[200,184,60],[264,192,40]]);
+    const draw = player => {
+        const layers = [];
+        s.ctx.drawImage.mockImplementation((...args) => layers.push({args, opacity: s.ctx.globalAlpha}));
+        s.renderer.foreground(s.ctx, s.state, {...s.view, player});
+        return layers;
+    };
+    const clear = draw({x: 390, y: 350});
+    expect(clear).toHaveLength(3);
+    expect(clear.slice(0, 2).map(layer => layer.opacity)).toEqual([1, 1]);
+    expect(draw({x: 192, y: 288})).toEqual(clear);
     expect(s.ctx.createRadialGradient).not.toHaveBeenCalled();
-    expect(s.ctx.drawImage).toHaveBeenCalledTimes(2);
-    group.createRadialGradient.mockClear();
-    s.renderer.foreground(s.ctx, s.state, {...view, player: {x: 390, y: 350}});
-    expect(group.createRadialGradient).not.toHaveBeenCalled();
-    s.renderer.foreground(s.ctx, s.state, {...view, player: {x: 192, y: 288}, shadePlacedForeground: jest.fn()});
-    expect(group.createRadialGradient).toHaveBeenCalledTimes(1);
 });
 
 test('cloud light shades adjacent overhead crowns once and keeps distant effects in their original order', async () => {

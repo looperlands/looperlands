@@ -101,3 +101,17 @@ test('unavailable storage still allows replies and in-session checkmarks', () =>
     game.accept();
     expect(game.open(question).isTaken(yes)).toBe(true);
 });
+
+test('rereading a letter returns to its position in the drawer', () => {
+    const app = {showDialoguePopup: jest.fn()};
+    const letters = [{title: 'Petition', text: 'To the council'}, {title: 'Postcard', text: 'Dear Minnow'}];
+    methods.showLetterCollection.call(app, {message: 'In the drawer'}, letters, 13);
+    const [list, menu] = app.showDialoguePopup.mock.calls[0];
+    expect(menu.readingTitle).toContain('2 / 13');
+    menu.onChoice(list.options[1]);
+    const [page, reader] = app.showDialoguePopup.mock.calls[1];
+    expect(reader.readingTitle).toBe('Postcard');
+    expect(page.text).toBe('Dear Minnow');
+    reader.onChoice(page.options[0]);
+    expect(app.showDialoguePopup.mock.calls[2][1].selectedIndex).toBe(1);
+});

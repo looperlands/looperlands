@@ -516,6 +516,27 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             this.showDialoguePopup({text, options: [{text: 'Close'}]}, {readingTitle: title});
         },
 
+        showLetterCollection(drawer, letters, total) {
+            const options = letters.map(letter => ({text: letter.title, letter}));
+            options.push({text: 'Close'});
+            const text = letters.length ? drawer.message : drawer.message + '\n\nOpen an envelope to keep a copy here.';
+            const showIndex = (selectedIndex = 0) => this.showDialoguePopup({text, options}, {
+                readingTitle: 'Letters found · ' + letters.length + ' / ' + total,
+                selectedIndex,
+                onChoice: option => {
+                    if (option.letter) read(option.letter, options.indexOf(option));
+                }
+            });
+            const read = (letter, index) => {
+                const back = {text: 'Back to letters'};
+                this.showDialoguePopup({text: letter.text, options: [back, {text: 'Close'}]}, {
+                    readingTitle: letter.title,
+                    onChoice: option => {if (option === back) showIndex(index);}
+                });
+            };
+            showIndex();
+        },
+
         confirmTravel(prompt, travel) {
             const leave = {text: 'Travel'};
             this.showDialoguePopup({text: prompt, options: [leave, {text: 'Stay here'}]}, {
@@ -524,7 +545,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             });
         },
 
-        showDialoguePopup(dialogue, {npc, onChoice, readingTitle, isTaken}) {
+        showDialoguePopup(dialogue, {npc, onChoice, readingTitle, isTaken, selectedIndex = 0}) {
             let playerChoicePopup = $('#dialogue-popup');
             this.dialogueText?.cancel();
             if (!playerChoicePopup.hasClass('active')) {
@@ -599,7 +620,9 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             for (let i = 0; i < dialogue.options.length; i++) {
                 let option = dialogue.options[i];
 
-                let choice = $('<button type="button" class="choice" disabled></button>').html(option.text);
+                let choice = $('<button type="button" class="choice" disabled></button>');
+                if (readingTitle) choice.text(option.text);
+                else choice.html(option.text);
                 DialogueText.presentInstant(choice[0]);
                 if (isTaken?.(option)) {
                     choice.prepend('<span class="choice-taken" role="img" aria-label="Previously chosen" title="Previously chosen"></span>');
@@ -613,7 +636,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                     e.stopImmediatePropagation();
                     e.preventDefault();
                 });
-                if (i === 0) choice.addClass('selected');
+                if (i === selectedIndex) choice.addClass('selected');
                 playerChoicePopup.find('#choices').append(choice);
             }
             playerChoicePopup.scrollTop(0);
@@ -797,10 +820,11 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 case 'Enter':
                 case 'e':
                 case ' ':
-                    if(selectedChoice !== null) {
-                        selectedChoice.click();
-                    }
-                    break;
+                    // A choice can replace the whole panel synchronously. Keep its new focus.
+                    event.stopImmediatePropagation();
+                    event.preventDefault();
+                    selectedChoice?.click();
+                    return;
                 case 'Escape':
                     this.closeChoicesPopup();
                     break;

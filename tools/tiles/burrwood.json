@@ -806,7 +806,8 @@
     "lookSorting": {
       "type": "inspect",
       "name": "No fixed address",
-      "prompt": "Open a drawer",
+      "prompt": "Browse collected letters",
+      "view": "letters",
       "message": "The lowest drawer is labelled ‘People who have moved away but might come back’. There’s no dust on the handle. Sedge checks it every morning."
     },
     "lookCrank": {

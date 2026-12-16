@@ -193,3 +193,25 @@ test('the repeatable Burrwood postcard still records each stamp for its quest', 
     }
     expect(player.playerEventBroker.tileAction).toHaveBeenCalledTimes(2);
 });
+
+test.each(['burrOrder', 'burrStamp'])('only the avatar that opened %s receives its text on rejoin', async action => {
+    const letter = require('../../tools/tiles/burrwood.json').actions[action];
+    const sequences = controller.localSequences;
+    sequences.definitions.one.repair = letter;
+    const other = {...player, id: 2, nftId: 'other'};
+    world.players[2] = other;
+    world.pushToPlayer = jest.fn();
+    const hydrate = async reader => {
+        await sequences.loadPlayerStates('one', world, reader.nftId);
+        const [recipient, message] = world.pushToPlayer.mock.calls.at(-1);
+        expect(recipient).toBe(reader);
+        return message.value;
+    };
+    expect(await hydrate(player)).not.toHaveProperty('reading');
+    await controller.executeStage('avatar', 'one', tile, null, world, 'use', 0);
+    const reading = {title: letter.name, text: letter.stages[0].message};
+    expect(world.pushToPlayer.mock.calls.some(([, message]) => message.value.reading?.title === letter.name)).toBe(true);
+    expect((await hydrate(player)).reading).toEqual(reading);
+    expect(await hydrate(other)).not.toHaveProperty('reading');
+    expect(player.playerEventBroker.tileAction).toHaveBeenCalledTimes(1);
+});

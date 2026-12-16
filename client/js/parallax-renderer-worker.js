@@ -104,7 +104,7 @@
             rasters.delete(oldest);
         }
         // Sample the artwork once on its native pixel grid, then enlarge without filtering.
-        // Only the final fractional display-pixel translation is filtered each frame.
+        // Only layers with fractional motion need filtering at draw time.
         const native = createCanvas(w, h), nativeCtx = native.getContext('2d', snowLevel ? {willReadFrequently: true} : undefined);
         nativeCtx.imageSmoothingEnabled = false;
         nativeCtx.drawImage(image, 0, 0, w, h);
@@ -281,7 +281,13 @@
             if (x >= clip.right || y >= clip.bottom || x + width <= clip.left || y + height <= clip.top) continue;
             const image = imageFor(layer.image);
             const opacity = finite(layer.opacity, 1, 0, 1);
-            if (image) result.push({image, x, y, width, height, opacity, worldX, worldY, flipX: placement.flipX === true});
+            if (!image) continue;
+            // Use the shadow caster’s world pixel and snap the camera like terrain.
+            const projectedX = Math.round(x + view.cameraX), projectedY = Math.round(y + view.cameraY);
+            result.push({image, width, height, opacity, worldX, worldY, projectedX, projectedY,
+                x: layer.pixelSnap ? projectedX + Math.round(-view.cameraX) : x,
+                y: layer.pixelSnap ? projectedY + Math.round(-view.cameraY) : y,
+                pixelSnap: layer.pixelSnap, flipX: placement.flipX === true});
         }
         return result;
     }
@@ -305,7 +311,7 @@
         ctx.save();
         if (clip) applyClip(ctx, clip, scale);
         ctx.globalAlpha *= sprite.opacity;
-        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingEnabled = !sprite.pixelSnap;
         ctx.imageSmoothingQuality = 'low';
         const x = sprite.x * scale, y = sprite.y * scale;
         const width = Math.round(sprite.width) * scale, height = Math.round(sprite.height) * scale;
@@ -369,7 +375,7 @@
             if (!['roots', 'trunk', 'crown'].includes(part)) continue;
             for (const sprite of placedSprites(layer, scene, view, view.casterClip)) {
                 const width = Math.round(sprite.width), height = Math.round(sprite.height);
-                const x = Math.round(sprite.x + view.cameraX), y = Math.round(sprite.y + view.cameraY);
+                const {projectedX: x, projectedY: y} = sprite;
                 const body = forestBody(part, width, height, sprite.worldY - y);
                 result.push({image: sprite.image, x, y, width, height, body, flipX: sprite.flipX,
                     receivesOnGround: layer.plane === 'ground',
@@ -417,36 +423,8 @@
         return group;
     }
 
-    // Only thin the local patch of foliage. Mask the combined crowns once so
-    // overlapping leaf layers cannot hide an angler or their float again.
-    function canopyFocus(sprites, view) {
-        const {player, cameraX, cameraY} = view;
-        if (!player) return null;
-        const x = player.x + 8 - cameraX, y = player.y + 4 - cameraY;
-        const radius = player.float ? 56 : 30;
-        if (!sprites.some(sprite => x + radius > sprite.x && x - radius < sprite.x + sprite.width &&
-            y + radius > sprite.y && y - radius < sprite.y + sprite.height)) return null;
-        return {x, y, float: player.float, scale: view.scale, cameraX, cameraY};
-    }
-
-    function reveal(group, x, y, radius) {
-        const gradient = group.createRadialGradient(x, y, radius * .44, x, y, radius);
-        gradient.addColorStop(0, 'rgba(0,0,0,.92)');
-        gradient.addColorStop(1, 'rgba(0,0,0,0)');
-        group.fillStyle = gradient;
-        group.fillRect(x - radius, y - radius, radius * 2, radius * 2);
-    }
-
-    function compositeForegroundGroup(ctx, group, shade, focus) {
-        if (shade) shade(group);
-        if (focus) {
-            const {x, y, float, scale, cameraX, cameraY} = focus;
-            group.save();
-            group.globalCompositeOperation = 'destination-out';
-            reveal(group, x * scale, y * scale, 30 * scale);
-            if (float) reveal(group, (float.x - cameraX) * scale, (float.y - cameraY) * scale, 20 * scale);
-            group.restore();
-        }
+    function compositeForegroundGroup(ctx, group, shade) {
+        shade(group);
         ctx.drawImage(foregroundGroup, 0, 0);
     }
 
@@ -502,7 +480,7 @@
                 ctx.fillStyle = scene.backgroundColor;
                 ctx.fillRect(clip.left * view.scale, clip.top * view.scale, (clip.right - clip.left) * view.scale, (clip.bottom - clip.top) * view.scale);
             }
-            let group, focus, crowns;
+            let group;
             for (const layer of (Array.isArray(scene.layers) ? scene.layers : []).slice(0, 8)) {
                 if (!layer || (layer.plane || 'foreground') !== sourcePlane) continue;
                 if (emission && (layer.placed || !(layer.emissionIntensity > 0))) continue;
@@ -512,14 +490,11 @@
                 if (sprites && !sprites.length) continue;
                 // Only combine adjacent placed art. A passing mist or bird keeps its position
                 // in the layer order. Display resolution preserves fractional crown sway.
-                const crown = plane === 'foreground' && sprites && layer.shadowPart === 'crown';
-                if (group && (!sprites || crowns !== crown)) {
-                    compositeForegroundGroup(ctx, group, shade, focus);
-                    group = focus = null;
+                if (group && !sprites) {
+                    compositeForegroundGroup(ctx, group, shade);
+                    group = null;
                 }
-                crowns = crown;
-                if (crown && !focus) focus = canopyFocus(sprites, view);
-                if ((shade || focus) && sprites && !group) group = startForegroundGroup(ctx.canvas);
+                if (shade && sprites && !group) group = startForegroundGroup(ctx.canvas);
                 const target = group || ctx;
                 target.save();
                 // Overhead art is composed after world lighting. Dim it continuously
@@ -540,13 +515,13 @@
                 }
                 if (sprites) {
                     // The enclosing scene clip is applied to the direct draw or the finished group.
-                    const snowyCrown = crown || (plane === 'foreground' && !layer.shadowPart && defaultShadowParts.get(layer.image) === 'crown');
+                    const snowyCrown = plane === 'foreground' && (layer.shadowPart ?? defaultShadowParts.get(layer.image)) === 'crown';
                     const snowLevel = snowyCrown ? Math.round(finite(view.snowDepth, 0, 0, 1) * 16) : 0;
                     for (const sprite of sprites) drawSprite(target, sprite, null, view.scale, view.scale, layerBrightness, snowLevel);
                 } else drawLayer(target, layer, scene, view, clip, time, layerBrightness);
                 target.restore();
             }
-            if (group) compositeForegroundGroup(ctx, group, shade, focus);
+            if (group) compositeForegroundGroup(ctx, group, shade);
             ctx.restore();
         }
     }
