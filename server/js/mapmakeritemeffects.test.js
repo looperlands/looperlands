@@ -160,8 +160,8 @@ test('configured spawns use the real player/world callbacks and normal entity li
             {type:'spawn',entityType:'npc',entity:'guard',amount:1,duration:20000}]}};
         const {Types,Properties,Collectables}=runtime([entry]),player={...playerMethods(Types,Collectables),x:5,y:6,broadcast:jest.fn()};
         let next=0;const world={nextMobId:()=>++next,addMob:jest.fn(),findPositionNextTo:()=>({x:6,y:6}),moveEntity:jest.fn(),
-            addNpc:jest.fn(()=>({despawn:()=>['npc-despawn']})),removeEntity:jest.fn(),createItem:jest.fn(kind=>({kind})),addItem:jest.fn(),handleItemDespawn:jest.fn()};
-        player.drop=item=>item;
+            addNpc:jest.fn(()=>({despawn:()=>['npc-despawn']})),removeEntity:jest.fn(),createItem:jest.fn((kind,x,y)=>({kind,spawn:()=>['spawn',kind,x,y]})),
+            addItem:jest.fn(item=>item),handleItemDespawn:jest.fn()};
         class Mob {constructor(id,kind,x,y){Object.assign(this,{id,kind,x,y});}}
         const text=fs.readFileSync(path.join(source,'server/js/worldserver.js'),'utf8'),start=text.indexOf('            player.onReleaseMob'),end=text.indexOf('            if (self.added_callback)',start);
         vm.runInNewContext(text.slice(start,end),{player,self:world,Mob,setTimeout:(...args)=>setTimeout(...args)});
@@ -169,6 +169,7 @@ test('configured spawns use the real player/world callbacks and normal entity li
         expect(world.addMob).toHaveBeenCalledTimes(2);expect(world.addMob.mock.calls[0][0]).toMatchObject({kind:Types.Entities.RAT,x:5,y:6});
         expect(world.addMob.mock.calls[0][0].handleRespawn()).toBeUndefined();
         expect(world.createItem).toHaveBeenCalledTimes(3);expect(world.createItem).toHaveBeenCalledWith(Types.Entities.WOOD,5,6);
+        expect(player.broadcast).toHaveBeenCalledWith(['spawn',Types.Entities.WOOD,5,6], false);
         expect(world.handleItemDespawn).toHaveBeenCalledTimes(3);expect(world.addNpc).toHaveBeenCalledWith(Types.Entities.GUARD,5,6,player);
         expect(world.removeEntity).not.toHaveBeenCalled();jest.advanceTimersByTime(20000);expect(world.removeEntity).toHaveBeenCalledTimes(1);
     } finally {jest.useRealTimers();}

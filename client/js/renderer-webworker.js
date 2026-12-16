@@ -917,6 +917,39 @@ function drawWorldLayers(commands, frame, {skyOptions, inspect, shadowSurface, s
     return {cursorCommand, combatTextCommand};
 }
 
+// Sample one immutable copy so shifted rows never feed back into the next band.
+let shimmerSource;
+function drawVisionShimmer(ctx, view, scale, time) {
+    if (!(view?.shimmerMs > 0)) {
+        shimmerSource = null;
+        return;
+    }
+    const {width, height} = ctx.canvas;
+    const strength = Math.min(1, view.shimmerMs / 1000);
+    ctx.save();
+    ctx.resetTransform();
+    if (!view.reducedMotion) {
+        if (!shimmerSource || shimmerSource.width !== width || shimmerSource.height !== height) {
+            shimmerSource = new OffscreenCanvas(width, height);
+        }
+        const copy = shimmerSource.getContext('2d');
+        copy.globalCompositeOperation = 'copy';
+        copy.drawImage(ctx.canvas, 0, 0);
+        const band = Math.max(2 * scale, Math.ceil(height / 180));
+        for (let y = 0; y < height; y += band) {
+            const row = y / scale;
+            const wave = 2.4 * Math.sin(row / 12 + time / 320) + 1.2 * Math.sin(row / 4 - time / 180);
+            const dx = Math.round(wave * strength) * scale;
+            if (!dx) continue;
+            const h = Math.min(band, height - y);
+            ctx.drawImage(shimmerSource, 0, y, width, h, dx, y, width, h);
+        }
+    }
+    ctx.fillStyle = 'rgba(255, 125, 35, ' + strength * (view.reducedMotion ? 0.13 : 0.06) + ')';
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+}
+
 function presentFrame(frame, {inspect, shadowSurface}, {cursorCommand, combatTextCommand}, player, combatFeedback) {
     const {scale} = frame;
     const combinedCanvas = canvases.combined, combinedCtx = contexes.combined;
@@ -939,6 +972,7 @@ function presentFrame(frame, {inspect, shadowSurface}, {cursorCommand, combatTex
         combinedCtx.restore();
         return;
     }
+    drawVisionShimmer(combinedCtx, frame.view, scale, frame.animationClock);
     drawCombatFeedback(combinedCtx, combatFeedback);
     if (combatFeedback?.hitFeel?.length) {
         if (!self.HitFeelRenderer) importScripts('hitfeel-worker.js');

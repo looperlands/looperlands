@@ -22,6 +22,10 @@ function getConsumableEffects(player, now = Date.now()) {
         }
     };
     if (player && !player.isDead) {
+        const shimmer = player.visionShimmer;
+        if (shimmer?.expiresAt > now) {
+            effects.push({id: 'shimmer', label: shimmer.source + ' haze', expiresAt: shimmer.expiresAt});
+        }
         addModifiers(player, '');
         addModifiers(player.getBot?.(), 'companion:');
         const fish = player.consumableBuff;

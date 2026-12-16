@@ -102,7 +102,7 @@
                 };
                 const type = el('select');
                 type.append(el('option', 'Restore health', {value: 'heal'}), ...Object.entries(window.ItemEffects.modifiers).map(([key, name]) => el('option', name + ' multiplier', {value: key})),
-                    el('option', 'Change mob drop percentages', {value: 'drops'}), ...['mob','item','npc'].map(key=>el('option','Spawn '+(key==='npc'?'NPC':key),{value:'spawn_'+key})));
+                    el('option', 'Heat shimmer across vision', {value: 'shimmer'}), el('option', 'Change mob drop percentages', {value: 'drops'}), ...['mob','item','npc'].map(key=>el('option','Spawn '+(key==='npc'?'NPC':key),{value:'spawn_'+key})));
                 type.value = effect.type === 'modifier' ? effect.stat : effect.type === 'spawn' ? 'spawn_' + effect.entityType : effect.type;
                 type.onchange = () => {
                     if (type.value.startsWith('spawn_')) {
@@ -110,6 +110,7 @@
                         const entity = this.catalog.find(entry=>entry.type===entityType && entry.id===defaults[entityType]) || this.catalog.find(entry=>entry.type===entityType);
                         this.effects[index] = {type:'spawn',entityType,entity:entity?.id||'',amount:1,...(entityType==='npc'?{duration:20000}:{})};
                     } else if (type.value === 'drops') this.effects[index] = {type:'drops',mob:'',drops:{wood:50},duration:30000};
+                    else if (type.value === 'shimmer') this.effects[index] = {type: 'shimmer', duration: 15000};
                     else this.effects[index] = type.value === 'heal' ? {type: 'heal', amount: 75} : {type: 'modifier', stat: type.value, multiplier: 2, duration: 30000};
                     this.renderEffects(); this.update();
                 };
@@ -137,13 +138,13 @@
                     },{title:'Temporary loot table',emptyText:'Add an item and its drop chance.',description:'Replaces normal loot for your kills while active. Chances total at most 100%; the remainder gives no drop. Other players keep their normal loot.'});
                     dropEditor.setItems(this.catalog.filter(entry=>entry.type==='item'));dropEditor.setValue(effect.drops);
                     this.dropEditors.push({effect,editor:dropEditor});
-                } else {
+                } else if (effect.type !== 'shimmer') {
                     const heal = effect.type === 'heal';
                     const value = el('input', '', {type: 'number', min: heal ? '1' : '0.01', max: heal ? '100000' : '100', step: heal ? '1' : '0.01', value: String(heal ? effect.amount : effect.multiplier), required: true});
                     value.oninput = () => {effect[heal ? 'amount' : 'multiplier'] = Number(value.value);};
                     field(heal ? 'Health restored · HP' : 'Multiplier', value, 'value');
                 }
-                if (effect.type === 'modifier' || effect.type === 'drops' || effect.type === 'spawn' && effect.entityType === 'npc') {
+                if (effect.type === 'shimmer' || effect.type === 'modifier' || effect.type === 'drops' || effect.type === 'spawn' && effect.entityType === 'npc') {
                     const duration = el('input', '', {type: 'number', min: '1', max: '86400', step: '0.001', value: String(effect.duration / 1000), required: true});
                     duration.oninput = () => {effect.duration = Math.round(Number(duration.value) * 1000);};
                     field(effect.type === 'spawn' ? 'Lifetime · seconds' : 'Duration · seconds', duration, 'duration');

@@ -1475,11 +1475,16 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                         _this.cooldownMap[items[i]] = cooldown;
                     }
                 }
-                if (response.data.consumed === true) _this.highlightInventoryChange(item);
+                if (response.data.consumed === true) {
+                    _this.highlightInventoryChange(item);
+                    if (cooldown) _this.consumableHud?.trackCooldown(item, items);
+                }
                 const changedEffects = _this.consumableHud?.syncEffects(response.data.effects, response.data.effectsUpdatedAt) || [];
                 const newEffects = changedEffects.filter(effect => effect.id !== 'fish');
                 if (response.data.consumed === true && newEffects.length) {
-                    _this.game?.showNotification(newEffects.map(effect => effect.label + ' for ' +
+                    const shimmer = newEffects.find(effect => effect.id === 'shimmer');
+                    const notice = shimmer ? [shimmer] : newEffects;
+                    _this.game?.showNotification(notice.map(effect => effect.label + ' for ' +
                         Math.ceil(effect.duration / 1000) + 's').join(' · '));
                 }
                 _this.consumableHud?.tick(Date.now());

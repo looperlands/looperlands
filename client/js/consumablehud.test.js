@@ -213,3 +213,30 @@ test('effect timers can hide without removing the active effect or consumable co
     app.settings.getEffectTimersEnabled=()=>false;
     jest.advanceTimersByTime(4000);expect(hud.effectPanels.size).toBe(0);expect(hud.effects.size).toBe(0);
 });
+
+test('only the used item and pinned items appear for a shared cooldown', () => {
+    const {app, hud} = setup([7]);
+    hud.sync({7: pie, 8: pie, 9: pie});
+    app.cooldownMap = {7: 6000, 8: 6000, 9: 6000};
+    hud.trackCooldown('9', [7, 8, 9]);
+    hud.tick(Date.now());
+    expect([...hud.buttons.keys()]).toEqual(['7', '9']);
+    expect(hud.buttons.get('7').button.disabled).toBe(true);
+    hud.trackCooldown(8, [7, 8, 9]);
+    hud.tick(Date.now());
+    expect([...hud.buttons.keys()]).toEqual(['7', '8']);
+});
+
+test('Kiln Gin names the cause of the haze and keeps the countdown visible even with buff timers hidden', () => {
+    const {hud, app} = setup();
+    app.settings.getEffectTimersEnabled = () => false;
+    hud.syncEffects([{id: 'shimmer', label: 'Kiln Gin haze', expiresAt: 55000}], 40000);
+    expect(effectText(hud, 'shimmer')).toBe('Kiln Gin haze · 0:15');
+    expect(hud.effectPanels.get('shimmer').timeGroup.hidden).toBe(false);
+    jest.advanceTimersByTime(11000);
+    expect(effectText(hud, 'shimmer')).toBe('Kiln Gin haze · 0:04');
+    expect(hud.remainingMs('shimmer')).toBe(4000);
+    jest.advanceTimersByTime(4000);
+    expect(hud.remainingMs('shimmer')).toBe(0);
+    expect(hud.effectPanels.has('shimmer')).toBe(false);
+});

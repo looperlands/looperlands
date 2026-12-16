@@ -203,3 +203,59 @@ test('Burrwood loot leaves room for empty kills and potions activate on pickup',
     assert.equal(player.invincible, false);
     await dao.flushPendingWrites();
 });
+
+test('all 25 provisions can drop, be picked up and be consumed with a cooldown', async t => {
+    t.mock.timers.enable({apis: ['Date', 'setTimeout'], now: Date.now()});
+    const {getConsumableEffects} = require('../js/consumableeffects');
+    const effects = require('../../shared/js/itemeffects');
+    const mobs = Types.mapmakerEntities.filter(entry => entry.type === 'mob' && entry.id.startsWith('burrwood_'));
+    const provisions = Types.mapmakerEntities.filter(entry => entry.kind >= 1800000103 && entry.kind <= 1800000127);
+    assert.equal(provisions.length, 25);
+    const images = new Set();
+    for (const {id, kind, gameplay, sprite} of provisions) {
+        assert.ok(mobs.some(entry => entry.gameplay.drops[id] > 0), id);
+        assert.deepEqual(effects.validate(gameplay.consumeEffects), gameplay.consumeEffects);
+        assert.equal(collectables.getCollectableImageName(kind), sprite.id);
+        assert.deepEqual(require('../../client/sprites/' + sprite.id + '.json'), sprite);
+        for (const scale of [1, 2, 3]) {
+            const png = fs.readFileSync(path.resolve(__dirname, '../../client/img', String(scale), sprite.id + '.png'));
+            assert.equal(png.readUInt32BE(16), 16 * scale);
+            assert.equal(png.readUInt32BE(20), 16 * scale);
+            if (scale === 1) images.add(png.toString('base64'));
+        }
+        const session = {nftId: id, walletId: 'wallet', mapId: 'burrwood', gameData: {items: {}}};
+        const {player, world} = enterWorld(session);
+        await player.playerEventBroker.lootEvent(world.createItem(kind, 4, 5), 2);
+        const broadcasts = [];
+        player.setPosition(86, 121);
+        player.broadcast = (message, ignoreSelf) => broadcasts.push({packet: message.serialize(), ignoreSelf});
+        world.handleItemDespawn = () => {};
+        assert.equal(player.consumeItem(String(kind)), true, id);
+        assert.equal(player.consumeItem(String(kind)), false, id);
+        assert.equal(session.gameData.items[kind], 1);
+        if (id === 'burrwood_letter') {
+            const [potion] = Object.values(world.items);
+            assert.deepEqual(broadcasts, [
+                {packet: [Types.Messages.SPAWN, potion.id, Types.Entities.POTION, 86, 121], ignoreSelf: false}
+            ]);
+        }
+        if (id === 'burrwood_gin') {
+            assert.equal(player.playerClassModifiers.meleeDamageDealt, 1.4);
+            assert.equal(player.playerClassModifiers.rangedDamageDealt, 1.4);
+            assert.deepEqual(getConsumableEffects(player).effects[0],
+                {id: 'shimmer', label: 'Kiln Gin haze', expiresAt: Date.now() + 15000});
+            t.mock.timers.tick(15000);
+            assert.equal(player.playerClassModifiers.meleeDamageDealt, 1);
+            assert.equal(player.playerClassModifiers.rangedDamageDealt, 1);
+            assert.deepEqual(getConsumableEffects(player).effects, []);
+        }
+        if (id === 'burrwood_shell') {
+            assert.equal(player.playerClassModifiers.meleeDamageTaken, 0.65);
+            assert.equal(player.getAttackRate(), 1000);
+        }
+        t.mock.timers.tick(60000);
+        assert.deepEqual(getConsumableEffects(player).effects, []);
+    }
+    assert.equal(images.size, 25);
+    await dao.flushPendingWrites();
+});

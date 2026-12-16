@@ -188,12 +188,10 @@ module.exports = World = cls.Class.extend({
             });
 
             player.onReleaseItem(function (kind) {
-                const item = self.createItem(kind, player.x, player.y);
-                self.addItem(item);
-                if (item) {
-                    player.broadcast(player.drop(item), false);
-                    self.handleItemDespawn(item);
-                }
+                const item = self.addItem(self.createItem(kind, player.x, player.y));
+                // DROP infers its position from a dead mob. A live player needs an explicit spawn.
+                player.broadcast(item.spawn(), false);
+                self.handleItemDespawn(item);
             });
 
             if (self.added_callback) {

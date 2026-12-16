@@ -5346,6 +5346,9 @@ Properties.consume = function(kind, player) {
     if (Array.isArray(effects)) {
         for (const effect of effects) {
             if (effect.type === 'heal') player.regenHealthBy(effect.amount);
+            else if (effect.type === 'shimmer') {
+                player.visionShimmer = {source: Properties.getInventoryDescription(kind), expiresAt: Date.now() + effect.duration};
+            }
             else if (effect.type === 'modifier') player.playerClassModifiers.applyTemporaryModifierWithTimeout(effect.stat, effect.multiplier, effect.duration);
             else if (effect.type === 'drops') player.setDropTableOverride(effect.drops, effect.duration, effect.mob ? Types.getKindFromString(effect.mob) : null);
             else if (effect.type === 'spawn') {
