@@ -371,14 +371,13 @@ test('drift edges fade at individual pixels and stay anchored while the camera c
     expect(sample(16)).toEqual(before);
 });
 
-test.each(['obstacle', 'shore'])('snow on a dry %s edge never grants momentum or covers water', kind => {
+test('snow around dry obstacles never gives a blocked tile momentum or covers water', () => {
     const ink = {createImageData: (w, h) => ({data: new Uint8ClampedArray(w * h * 4)}), putImageData: jest.fn()};
     class OffscreenCanvas {getContext() {return ink;}}
     const {ground} = weatherPasses({}, {OffscreenCanvas});
     const sources = ground(0).sources;
     const bank = 8 * sources.walkable.columns + 14;
-    if (kind === 'shore') sources.shoreCells = new Set([bank]);
-    else sources.walkable.banks = new Set([bank]);
+    sources.walkable.banks = new Set([bank]);
     // A one-pixel grass edge beside a raised rock shares a two-pixel snow grain.
     const left = 14 * 16;
     sources.groundAt = x => x <= left || x >= left + 16;

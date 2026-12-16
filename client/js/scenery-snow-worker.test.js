@@ -19,6 +19,7 @@ function landscape(mapId = 'main') {
     vm.runInNewContext(fs.readFileSync(require.resolve('./scenery-snow-worker'), 'utf8'), {self, OffscreenCanvas});
     const snow = self.createScenerySnow();
     const map = {mapId, width: 16, data: []};
+    if (mapId === 'burrwood') map.waterTrim = {first: 5828, last: 8953};
     const field = {x: 0, y: -64, width: 256, face: new Uint8Array(256 * 256)};
     function pixel(id, x, y, red, green, blue) {
         const left = (id - 1) % columns * 16;
@@ -40,8 +41,8 @@ function landscape(mapId = 'main') {
     }
     function draw(cameraY = 0, depth = 1) {
         const layer = snow(field, 0, cameraY, 128, 96, depth, map, tileset);
-        const {left, top, image, groundAt, shoreCells} = layer;
-        return {groundAt, shoreCells, alpha: (x, y) => image.data[4 * ((y - top) * image.width + x - left) + 3]};
+        const {left, top, image, groundAt} = layer;
+        return {groundAt, alpha: (x, y) => image.data[4 * ((y - top) * image.width + x - left) + 3]};
     }
     return {read, paint, stamp, pixel, slope, draw};
 }
@@ -89,14 +90,11 @@ test('Burrwood follows the painted bank across the channel without covering its 
         const id = y < 8 ? 6887 : 6671;
         if (y % 2) pixel(id, edge - 1, y, 123, 170, 75);
         pixel(id, edge, y, 214, 123, 58);
-        pixel(id, edge + 1, y, 156, 247, 213);
-        if (y < 8) for (let x = edge + 2; x < 16; x++) pixel(id, x, y, 33, 165, 171);
+        pixel(id, edge + 1, y, 168, 247, 218);
+        if (y < 8) for (let x = edge + 2; x < 16; x++) pixel(id, x, y, 24, 173, 173);
     }
-    for (let x = 0; x < 5; x++) pixel(6671, x, 7, 20, 54, 74);
-    stamp(2, 0, 39);
-    const {groundAt, shoreCells} = draw();
-    expect(shoreCells.has(1)).toBe(true);
-    expect(shoreCells.has(2)).toBe(false);
+    for (let x = 0; x < 5; x++) pixel(6671, x, 7, 18, 57, 72);
+    const {groundAt} = draw();
     for (let x = 0; x < 32; x++) {
         expect(groundAt(x, 3, x < 16)).toBe(x < 12);
         expect(groundAt(x, 12, x < 16)).toBe(x < 21);

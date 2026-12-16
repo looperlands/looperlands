@@ -1307,9 +1307,14 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
         rendererExtensions?.draw('background', ctx, frameExtensions, {...drawEntitiesData, scale: 1});
         ctx.drawImage(canvases.background, 0, 0);
         waterPainter?.ground(ctx, drawEntitiesData, tileset, drawEntitySprite);
+        // Water effects are clipped to whole cells. Restore the opaque banks
+        // over reflections and wakes before the ground weather pass.
+        const terrain = terrainDefinitions.get('background');
+        const banks = terrain?.walkable?.bankTiles;
+        if (waterPainter && banks?.length) drawTileAnimation('background', banks, cameraX, cameraY, ctx);
         rendererExtensions?.draw('ground', ctx, frameExtensions, {...drawEntitiesData, scale: 1,
-            sources: {background: canvases.background, tiles: terrainDefinitions.get('background')?.tiles,
-                walkable: terrainDefinitions.get('background')?.walkable, groundAt: snow?.groundAt, shoreCells: snow?.shoreCells},
+            sources: {background: canvases.background, tiles: terrain?.tiles,
+                walkable: terrain?.walkable, groundAt: snow?.groundAt},
             fireLights: lights.concat(tileLights)});
         if (snow?.animatedProps?.length) drawTileAnimation('background', snow.animatedProps, cameraX, cameraY, ctx);
         if (shadowSurface || snow) shadeTerrain(ctx, shadowSurface, scene, cameraX, cameraY, snow);
