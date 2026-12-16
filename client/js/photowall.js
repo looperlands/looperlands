@@ -17,10 +17,15 @@ define(['photostore', 'wallprint'], function (album, print) {
         active: 'You already have a print on display or in line.',
         used: 'That frame has already been used.',
         full: 'The wall and waiting list are full.',
+        reconnect: 'Sign in again on Base to refresh your photo wall access.',
         access: 'Stand beside the wall with clubhouse access.'
     };
 
     const displays = new WeakMap();
+    function clearDisplay(renderer) {
+        renderer.setExtensionData('photo-wall', null);
+        renderer.worker.postMessage({type: 'wallPrints', images: []});
+    }
     return class PhotoWall {
         // Negative request IDs keep room updates independent of dialog replies.
         static syncDisplay(renderer, client, revision) {
@@ -29,8 +34,7 @@ define(['photostore', 'wallprint'], function (album, print) {
             if (previous) {
                 delete previous.client.wallDisplayReply;
                 displays.delete(renderer);
-                renderer.setExtensionData('photo-wall', null);
-                renderer.worker.postMessage({type: 'wallPrints', images: []});
+                if (previous.client !== client || !client?.photoWall || !Number.isSafeInteger(revision)) clearDisplay(renderer);
             }
             if (!client?.photoWall || !Number.isSafeInteger(revision)) return;
 
@@ -40,7 +44,7 @@ define(['photostore', 'wallprint'], function (album, print) {
             client.wallDisplayReply = (replyId, result) => {
                 if (replyId !== id || displays.get(renderer)?.id !== id) return;
                 delete client.wallDisplayReply;
-                if (!Array.isArray(result?.prints)) return;
+                if (!Array.isArray(result?.prints)) return clearDisplay(renderer);
                 const images = result.prints.slice(0, 6).map(pixels => {
                     const surface = new OffscreenCanvas(30, 16);
                     const ctx = surface.getContext('2d');
@@ -181,7 +185,7 @@ define(['photostore', 'wallprint'], function (album, print) {
         preview(book, photo) {
             const consent = element('input'), label = element('label');
             consent.type = 'checkbox';
-            label.append(consent, ' Share this print and my name with clubhouse visitors.');
+            label.append(consent, ' Share this print and my avatar name with clubhouse visitors.');
             const submit = button(this.wall.slots.length < 6 ? 'Hang print' : 'Join waiting list', () => {
                 if (consent.checked) this.request('submit', book.book, photo.proof, photo.pixels, true);
             });

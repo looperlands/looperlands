@@ -15,7 +15,7 @@ const TurtleSurfer = require('./turtlesurfer');
 const relayPinballCue = require('./pinball-sound');
 const relayMidway = require('./midway-relay');
 const relaySkippingStone = require('./skipping-stone');
-const photoWall = require('./localphotowall');
+const photoWall = require('./photowall');
 const photographs = require('./quests/photographs');
 const relayCabinetCue = require('./cabinet-sound');
 const discord = require('./discord.js');
@@ -147,7 +147,7 @@ module.exports = Player = Character.extend({
         if (action === Types.Messages.CABINET_CUE) return relayCabinetCue(self, message[1], message[2], message[3]);
         if (action === Types.Messages.SKIPPING_STONE) return relaySkippingStone(self, message[1], message[2]);
         if (action === Types.Messages.PHOTO_WALL) return photoWall.command(self, platformClient, message[1], message[2]);
-        if (action === Types.Messages.WORLD_PHOTO_PRINT && photoWall.enabled(self.server.id)) {
+        if (action === Types.Messages.WORLD_PHOTO_PRINT && photoWall.enabled(self.server.id, self.hasWallGrant)) {
             return photographs.record(self, message[1], message[2], book => photoWall.certify(platformClient, self, book, message[3]));
         }
         if (action === Types.Messages.WORLD_PHOTO) return photographs.record(self, message[1], message[2]);
@@ -195,6 +195,7 @@ module.exports = Player = Character.extend({
             catch (error) { connection.close('Client reload ticket expired. Please reconnect.'); return; }
             self.name = gameplayNameFromSession(playerCache);
             self.walletId = playerCache.walletId;
+            self.hasWallGrant = !!playerCache.wallGrant;
             self.nftId = playerCache.nftId;
             playerCache.xp = parseInt(playerCache.xp);
             self.level = Formulas.level(playerCache.xp);
@@ -1030,7 +1031,7 @@ module.exports = Player = Character.extend({
             // Optional trailing metadata keeps existing clients compatible.
             const meta = builtAt ? {builtAt, revision: release?.revision} : {};
             if (this.server?.map?.waterSurfaces) meta.skippingStone = true;
-            if (photoWall.enabled(this.server?.id)) meta.photoWall = photoWall.tile;
+            if (photoWall.enabled(this.server?.id, this.hasWallGrant)) meta.photoWall = photoWall.tile;
             if (photographs.supported(this.server?.id)) meta.photoQuests = true;
             if (Object.keys(meta).length) message = [...message, meta];
             if (this.avatarAppearance) message = [...message.slice(0, 8), message[8] || null, this.avatarAppearance];

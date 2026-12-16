@@ -119,6 +119,10 @@ class LocalPlatformClient {
         return require('./localminigamescores').standings(this.state, boardId, nftId);
     }
 
+    async photoWall(request, owner) {
+        return require('./localphotowall').perform(this, owner, request);
+    }
+
     async createOrUpdateGameServer() {}
     async takeGameServerOffline() {}
     async checkOwnership(nft, wallet, session) {return require('./localdooraccess').checkOwnership('nft', nft, wallet, session);}
