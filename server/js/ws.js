@@ -281,6 +281,12 @@ WS.socketIOServer = Server.extend({
             updates.cancelReboot = () => this.clientReloads.cancelReboot();
         }
         this.pointsStore = new (require('./pointsstorecontroller'))(cache, () => self.worldsMap, platformClient, self.socialChat, () => self.activity.flush());
+        app.get('/session/:sessionId/chat/locate/:targetId', (req, res) => {
+            const location = self.socialChat.locate(req.params.sessionId, req.params.targetId);
+            res.set('Cache-Control', 'no-store');
+            if (!location) return res.sendStatus(404);
+            res.json(location);
+        });
         app.get('/session/:sessionId/points-store/progress', (req,res) => self.pointsStore.progress(req,res));
         app.get('/session/:sessionId/points-store', (req,res) => self.pointsStore.list(req,res));
         app.post('/session/:sessionId/points-store/purchases', (req,res) => self.pointsStore.buy(req,res));

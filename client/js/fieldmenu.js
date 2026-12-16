@@ -39,8 +39,8 @@ define(function () {
             const guide = this.app.game?.objectiveGuide;
             hints.hidden = !guide?.available();
             if (!hints.hidden) {
-                hints.querySelector('span').textContent = guide.enabled ? 'Hide hints' : 'Show hints';
-                hints.setAttribute('aria-pressed', String(guide.enabled));
+                hints.querySelector('span').textContent = guide.locating ? 'Stop locating' : guide.enabled ? 'Hide hints' : 'Show hints';
+                hints.setAttribute('aria-pressed', String(!!guide.locating || guide.enabled));
             }
             this.root.hidden = false;
             this.trigger.setAttribute('aria-expanded', 'true');

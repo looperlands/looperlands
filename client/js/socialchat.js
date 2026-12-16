@@ -558,6 +558,7 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
         updateProfileLocation() {
             const status = this.players.find(player => key(player.id) === this.profilePlayerId);
             const node = this.panel.querySelector('.sc-profile-status');
+            for (const action of this.panel.querySelectorAll('.sc-profile-card .sc-player-action')) action.disabled = !status;
             if (node) node.textContent = status ? 'Online · ' + this.locationName(status) : 'Offline';
         }
 
@@ -605,7 +606,18 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
             const status = this.players.find(p => key(p.id) === key(player.id));
             card.append(close, this.avatar(player), this.identity(player), element('p', 'sc-profile-status', status ? 'Online · ' + this.locationName(status) : 'Offline'));
             if (key(player.id) !== key(this.me.id)) {
-                const message = element('button', 'sc-primary', 'Message'); message.type = 'button'; message.disabled = !status; message.onclick = () => this.startDirect(player); card.append(message);
+                const action = (label, run) => {
+                    const button = element('button', 'sc-primary sc-player-action', label);
+                    button.type = 'button';
+                    button.disabled = !status;
+                    button.onclick = run;
+                    card.append(button);
+                };
+                action('Message', () => this.startDirect(player));
+                action('Locate…', () => {
+                    this.app.hideChat();
+                    this.app.game.objectiveGuide.locate(player.id, player.label);
+                });
             }
             shade.append(card); shade.onclick = event => { if (event.target === shade) this.closeProfile(); };
             card.addEventListener('keydown', event => {

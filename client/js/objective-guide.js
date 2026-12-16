@@ -1,4 +1,5 @@
-define(function () {
+define(['guide-route', 'mapnames'], function (guideRoute, mapNames) {
+    const playerProfile = {style: 'postmarks', route: guideRoute};
     // The preference survives scene changes. Paths and pending responses belong
     // to one player, renderer and scene only.
     class ObjectiveGuide {
@@ -9,6 +10,11 @@ define(function () {
             this.picker = root.querySelector('select');
             this.clue = root.querySelector('span');
             this.enabled = false;
+            this.stop = root.querySelector('button');
+            this.stop.addEventListener('click', event => {
+                event.stopPropagation();
+                this.stopLocating();
+            });
             this.picker.addEventListener('change', () => {
                 this.selected = this.picker.value;
                 this.picker.blur();
@@ -17,13 +23,58 @@ define(function () {
             });
             for (const type of ['click', 'mousedown', 'touchstart', 'touchend']) {
                 this.picker.addEventListener(type, event => event.stopPropagation());
+                if (type !== 'click') this.stop.addEventListener(type, event => event.stopPropagation());
             }
         }
 
-        available() { return !!this.profiles[this.game.map?.mapId]; }
+        locate(id, label) {
+            this.clear();
+            this.locating = {id, label};
+            this.stop.hidden = false;
+            this.picker.hidden = true;
+            this.clue.textContent = 'Locating ' + label + '…';
+            return this.update();
+        }
+
+        stopLocating() {
+            this.locating = null;
+            this.stop.hidden = true;
+            this.root.hidden = true;
+            this.clear();
+            return this.update();
+        }
+
+        async loadLocation(request) {
+            const {id, label} = this.locating;
+            const {sessionId} = request;
+            const isCurrent = () => this.request === request && this.game.sessionId === sessionId && !this.game.mapTransition?.active;
+            request.refreshAt = Infinity;
+            try {
+                const {data} = await axios.get('/session/' + encodeURIComponent(sessionId) +
+                    '/chat/locate/' + encodeURIComponent(id), {timeout: 8000});
+                if (!isCurrent()) return;
+                const {mapId, x, y, completed} = data;
+                const exitMap = mapId !== request.map.mapId ? mapId : null;
+                const previous = request.target;
+                if (previous && (exitMap !== previous.exitMap || x !== previous.x || y !== previous.y)) this.resetPath();
+                const clue = exitMap ? 'Travel to ' + (mapNames[mapId] || mapId) + ' to find ' + label + '.' :
+                    'Follow the postmarks to ' + label + '.';
+                request.target = {x, y, exitMap, clue};
+                request.completed = completed;
+                request.refreshAt = this.game.currentTime + 4000;
+                this.update();
+            } catch (error) {
+                if (!isCurrent()) return;
+                this.game.showNotification(error.response?.status === 404 ? label + ' is unavailable.' : 'Could not locate ' + label + '.');
+                this.stopLocating();
+            }
+        }
+
+        available() { return !!this.locating || !!this.profiles[this.game.map?.mapId]; }
 
         toggle() {
             if (!this.available() || this.game.keyboardHandler.movementIsBlocked()) return;
+            if (this.locating) return this.stopLocating();
             this.enabled = !this.enabled;
             if (!this.enabled) this.root.hidden = true;
             this.clear();
@@ -82,9 +133,9 @@ define(function () {
         }
 
         update() {
-            if (!this.enabled) return;
+            if (!this.enabled && !this.locating) return;
             const {map, player, sessionId, renderer, currentTime, mapTransition, app} = this.game;
-            const profile = this.profiles[map?.mapId];
+            const profile = this.profiles[map?.mapId] || (this.locating && playerProfile);
             const scene = player?.getScene();
             const r = this.request;
             if (r && (r.map !== map || r.scene !== scene || r.player !== player || r.sessionId !== sessionId ||
@@ -102,19 +153,20 @@ define(function () {
             if (this.root.hidden) return;
             if (!this.request) {
                 this.request = {map, player, scene, sessionId, renderer, profile};
-                return this.load(this.request);
+                return this.locating ? this.loadLocation(this.request) : this.load(this.request);
             }
-            if (!r.data) return;
+            if (this.locating && currentTime >= r.refreshAt) return this.loadLocation(r);
+            if (!r.data && !r.target) return;
             const {gridX: x, gridY: y} = player;
             const t = this.trail;
             if (t && x === t.x && y === t.y && currentTime < t.checkAt) return;
             if (!t && currentTime < this.nextGoalCheck) return;
-            const goal = r.data.goals.find(entry => entry.id === this.selected);
+            const goal = r.target || r.data.goals.find(entry => entry.id === this.selected);
             if (!goal) return;
             // Keep pace with a walking villager once visible to this client.
             const actor = goal.kind && Object.values(this.game.entities || {}).find(e => e.kind === goal.kind);
             const target = actor ? {...goal, x: actor.gridX, y: actor.gridY} : goal;
-            if (!target.area && target.x == null) {
+            if (!target.area && !target.exitMap && target.x == null) {
                 this.nextGoalCheck = currentTime + 300;
                 if (this.clue.textContent !== target.clue) this.clue.textContent = target.clue;
                 return;
@@ -131,10 +183,14 @@ define(function () {
                     }
                 }
             }
-            const leg = profile.route(this.game, target, r.data.completed);
+            const leg = profile.route(this.game, target, r.completed || r.data.completed);
             this.trail = {renderer, style: profile.style, x, y, targetX: target.x, targetY: target.y,
                 checkAt: currentTime + 300, retryAt: currentTime + 3000, ...leg};
-            this.clue.textContent = leg?.clue || target.clue + ' No clear path right now.';
+            if (this.locating && !leg && !target.exitMap) {
+                this.clue.textContent = 'No clear path to ' + this.locating.label + ' right now.';
+            } else {
+                this.clue.textContent = leg?.clue || target.clue + ' No clear path right now.';
+            }
             if (!r.registered) {
                 renderer.registerExtension(profile.style + '-worker.js');
                 r.registered = true;
@@ -142,7 +198,10 @@ define(function () {
             this.draw(this.trail, scene);
         }
 
-        draw({renderer, style, path}, scene) {
+        draw({renderer, style, path, x, y, targetX, targetY}, scene) {
+            if (this.locating && path?.length === 0 && Math.abs(x - targetX) + Math.abs(y - targetY) <= 1) {
+                this.clue.textContent = this.locating.label + ' is nearby.';
+            }
             const tiles = [];
             for (const [a, b] of path || []) {
                 if (scene.isOutOfBounds(a, b)) break;

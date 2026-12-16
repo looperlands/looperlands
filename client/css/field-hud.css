@@ -365,6 +365,7 @@ body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
     top: auto;
     bottom: calc(20px * var(--hud-scale) + 10px);
 }
+#objective-guide button:not([hidden]),
 #objective-guide select {
     display: block;
     box-sizing: border-box;

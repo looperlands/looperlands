@@ -6,10 +6,11 @@ const world = require('../maps/world_client_burrwood.json');
 function load(file, context = {}) {
     let exported;
     vm.runInNewContext(fs.readFileSync(__dirname + '/' + file + '.js', 'utf8'), {
-        define: (...args) => { exported = args.pop()(guidePath); }, ...context
+        define: (...args) => { exported = args.pop()(file === 'guide-route' ? guidePath : guideRoute, {}); }, ...context
     });
     return exported;
 }
+const guideRoute = load('guide-route');
 const profile = load('burrwood-guide');
 const obstacles = new Set([...world.collisions, ...world.blocking]);
 const scenes = Object.fromEntries(world.scenes.map(s => [s.id, {...s, isOutOfBounds: (x, y) =>
@@ -26,7 +27,7 @@ const sky = {id: 'BURR_SKY', x: 28, y: 439, name: 'Air Mail', clue: 'Meet Sedge'
 function fixture(goals = [mallow], completed = []) {
     const picker = {addEventListener: (type, f) => {picker[type] = f;}, replaceChildren: jest.fn(), blur: jest.fn()};
     const clue = {};
-    const root = {hidden: true, querySelector: key => key === 'select' ? picker : clue};
+    const root = {hidden: true, querySelector: key => key === 'select' ? picker : key === 'button' ? {addEventListener() {}} : clue};
     const axios = {get: jest.fn(async () => ({data: {goals, completed}}))};
     const Guide = load('objective-guide', {axios, Option: class {}, document: {querySelector: () => false}});
     const player = {gridX: 86, gridY: 121, getScene: () => scenes[4]};
@@ -135,4 +136,73 @@ test('postmarks are on the ground, pixel aligned and scoped to the current scene
     extensions.draw('ground', ctx, packet, view);
     expect(ctx.fillRect).toHaveBeenCalled();
     expect(ctx.fillRect.mock.calls.flat().every(Number.isInteger)).toBe(true);
+});
+
+test('Locate works outside quest maps, follows movement, and stops when the player goes offline', async () => {
+    const {game, guide, renderer, axios, clue, root} = fixture();
+    game.map.mapId = 'main';
+    game.showNotification = jest.fn();
+    axios.get.mockResolvedValueOnce({data: {mapId: 'main', x: 86, y: 117, completed: []}})
+        .mockResolvedValueOnce({data: {mapId: 'main', x: 86, y: 120, completed: []}})
+        .mockRejectedValueOnce({response: {status: 404}});
+    await guide.locate('opaque', 'Alex');
+    expect(axios.get).toHaveBeenCalledWith('/session/test/chat/locate/opaque', expect.anything());
+    expect(renderer.setExtensionData).toHaveBeenLastCalledWith('postmarks', {sceneId: 4, tiles: [[86,120],[86,119],[86,118]]});
+    expect(clue.textContent).toContain('Alex');
+    game.currentTime += 4000;
+    await guide.update();
+    expect(clue.textContent).toBe('Alex is nearby.');
+    expect(renderer.setExtensionData).toHaveBeenLastCalledWith('postmarks', null);
+    game.currentTime += 4000;
+    await guide.update();
+    expect(game.showNotification).toHaveBeenCalledWith('Alex is unavailable.');
+    expect(root.hidden).toBe(true);
+    expect(guide.available()).toBe(false);
+});
+
+test('walking the last step updates the arrival text without waiting for another lookup', async () => {
+    const {guide, game, axios, clue} = fixture();
+    axios.get.mockResolvedValueOnce({data: {mapId: 'burrwood', x: 86, y: 119, completed: []}});
+    await guide.locate('opaque', 'Alex');
+    game.player.gridY--;
+    guide.update();
+    expect(clue.textContent).toBe('Alex is nearby.');
+    expect(axios.get).toHaveBeenCalledTimes(1);
+});
+
+test('stopping Locate restores quest hints and ignores a late location response', async () => {
+    const {guide, axios, clue, picker} = fixture();
+    await guide.toggle();
+    let respond;
+    axios.get.mockReturnValueOnce(new Promise(resolve => {respond = resolve;}));
+    const pending = guide.locate('opaque', 'Alex');
+    expect(picker.hidden).toBe(true);
+    await guide.stopLocating();
+    respond({data: {mapId: 'burrwood', x: 90, y: 122, completed: []}});
+    await pending;
+    expect(picker.hidden).toBe(false);
+    expect(clue.textContent).toBe(mallow.clue);
+});
+
+test('after travelling, Locate uses the new map session to finish the route', async () => {
+    const {guide, game, axios, clue} = fixture();
+    axios.get.mockResolvedValueOnce({data: {mapId: 'main', completed: []}})
+        .mockResolvedValueOnce({data: {mapId: 'main', x: 86, y: 118, completed: []}});
+    await guide.locate('opaque', 'Alex');
+    expect(guide.trail.path.at(-1)).toEqual([86, 134]);
+    game.map = {...game.map, mapId: 'main'};
+    game.sessionId = 'destination';
+    await guide.update();
+    expect(axios.get).toHaveBeenLastCalledWith('/session/destination/chat/locate/opaque', expect.anything());
+    expect(guide.trail.path.at(-1)).toEqual([86, 119]);
+    expect(clue.textContent).toContain('Alex');
+});
+
+test('a different map routes to its public entrance and excludes gated exits', () => {
+    const {game} = fixture();
+    const goal = {exitMap: 'main', clue: 'Travel to Looperlands.'};
+    expect(guideRoute(game, goal, []).path.at(-1)).toEqual([86, 134]);
+    const original = game.map.getDoorDestination;
+    game.map.getDoorDestination = (x, y) => y === 134 && x === 86 ? {map: 'main', collection: 'VIP'} : original(x, y);
+    expect(guideRoute(game, goal, [])).toBeNull();
 });

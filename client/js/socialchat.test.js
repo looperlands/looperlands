@@ -324,6 +324,7 @@ test('an excluded attachment keeps the draft and tells the sender to choose anot
 function hudChat() {
     const makeNode = () => ({
         childNodes: [], hidden: false, scrollTop: 0, scrollHeight: 100, clientHeight: 100,
+        addEventListener: jest.fn(), focus: jest.fn(),
         classList: {toggle: jest.fn(), contains: jest.fn().mockReturnValue(false)},
         setAttribute: jest.fn(), append(...nodes) {this.childNodes.push(...nodes);}, replaceChildren() {this.childNodes = [];}
     });
@@ -334,10 +335,27 @@ function hudChat() {
     }};
     const localStorage = {setItem: jest.fn()};
     const {instance} = chat({document, localStorage});
-    const nodes = new Map(['chat-mini', 'chat-mini-messages'].map(id => [id, makeNode()]));
+    const nodes = new Map(['chat-mini', 'chat-mini-messages', 'chat-profile'].map(id => [id, makeNode()]));
     instance.node = id => nodes.get(id); instance.panel = makeNode(); instance.hudMode = 'compact';
     return {instance, nodes, localStorage};
 }
+
+test('chat profiles locate only other online players by chat ID', () => {
+    const {instance, nodes} = hudChat();
+    instance.avatar = jest.fn();
+    instance.app.game.objectiveGuide = {locate: jest.fn()};
+    const locateButton = player => {
+        instance.profile(player);
+        return nodes.get('chat-profile').childNodes[0].childNodes.find(node => node?.textContent === 'Locate…');
+    };
+    expect(locateButton(instance.me)).toBeUndefined();
+    expect(locateButton({id: 'offline'}).disabled).toBe(true);
+    const button = locateButton({id: 'bob', label: 'Bob'});
+    expect(button.disabled).toBe(false);
+    button.onclick();
+    expect(instance.app.hideChat).toHaveBeenCalled();
+    expect(instance.app.game.objectiveGuide.locate).toHaveBeenCalledWith('bob', 'Bob');
+});
 
 test('overlay shows incoming public messages without restoring chat history', () => {
     const {instance, nodes} = hudChat();
