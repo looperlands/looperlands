@@ -32,6 +32,7 @@ class Docker:
         self.config = {'services': {service: {'volumes': [{'type': 'volume', 'source': volume, 'target': '/opt/app/data/chat'}],
             'environment': {'PRIVATE_TOKEN': 'never-log-me'}}}, 'volumes': {volume: {'name': 'production_' + volume}}}
         self.mounts = [{'Destination': '/opt/app/data/chat', 'Type': 'volume', 'Name': 'production_' + volume, 'RW': True}]
+        self.handoff_errors = []
         self.calls, self.actions, self.delays = [], [], []
         self.containers = ['old' if service == 'gameserver' else 'old2']
         self.files = str(self.host)
@@ -118,6 +119,8 @@ class Docker:
             elif 'ps' in args: value = b'new' if self.service == 'gameserver' else b'new2'
             else: raise AssertionError(args)
         else: raise AssertionError(args)
+        if operation == 'reboot-handoffs' and self.handoff_errors:
+            return SimpleNamespace(returncode=1, stdout=b'', stderr=self.handoff_errors.pop(0))
         if self.failure == operation: code = 1
         if hasattr(stdout, 'write'): stdout.write(value); value = None
         return SimpleNamespace(returncode=code, stdout=value, stderr=b'never-log-me')
@@ -320,9 +323,33 @@ class DeploymentTests(unittest.TestCase):
         with self.assertRaises(deployment.DeploymentError): self.execute()
         self.stopped('apply')
 
+    def test_busy_handoff_retries_without_repeating_announcement(self):
+        self.docker.method = 'reboot'
+        self.docker.handoff_errors = [b'Live update rejected (HTTP 409): Player requests are still finishing\n']
+        self.assertEqual(self.execute(), 'reboot')
+        self.assertEqual(self.docker.delays, [1, 1])
+        self.assertEqual(sum(name == 'reboot-handoffs' for name, _ in self.docker.actions), 2)
+        self.assertEqual(sum(deployment.ANNOUNCE in call for call in self.docker.calls), 1)
+
+    def test_busy_handoff_is_bounded_and_cancelled(self):
+        self.docker.method = 'reboot'
+        self.docker.handoff_errors = [b'Live update rejected (HTTP 409): Player requests are still finishing'] * 5
+        with self.assertRaisesRegex(deployment.DeploymentError, 'Player requests are still finishing'): self.execute()
+        self.assertEqual(len(self.docker.handoff_errors), 1)
+        self.assertIn(('cancel-reboot', {'expectedRevision': OLD}), self.docker.actions)
+        self.assertFalse(any('up' in call for call in self.docker.calls))
+
+    def test_unsaved_progress_aborts_immediately(self):
+        self.docker.method = 'reboot'
+        self.docker.handoff_errors = [b'Live update rejected (HTTP 409): Player experience is not saved yet']
+        with self.assertRaisesRegex(deployment.DeploymentError, 'Player experience is not saved yet'): self.execute()
+        self.assertFalse(any('up' in call for call in self.docker.calls))
+
     def test_failed_handoff_cancels_and_does_not_recreate(self):
         self.docker.method = 'reboot'; self.docker.failure = 'reboot-handoffs'
-        with self.assertRaises(deployment.DeploymentError): self.execute()
+        with self.assertRaises(deployment.DeploymentError) as caught: self.execute()
+        self.assertEqual(str(caught.exception), 'Reboot handoff failed (docker exec exit 1)')
+        self.assertEqual(sum(name == 'reboot-handoffs' for name, _ in self.docker.actions), 1)
         self.assertIn(('cancel-reboot', {'expectedRevision': OLD}), self.docker.actions)
         self.assertFalse(any('up' in call for call in self.docker.calls))
 
