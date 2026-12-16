@@ -5361,38 +5361,38 @@
     "type": "clear",
     "intensity": 0,
     "wind": 0.46,
-    "transition": 8,
+    "transition": 20,
     "nightOpacity": 0.68,
     "sequence": [
       {
         "type": "clear",
         "intensity": 0,
-        "duration": 55
+        "duration": 660
       },
       {
         "type": "sunrays",
         "intensity": 0.65,
-        "duration": 60
+        "duration": 720
       },
       {
         "type": "cloudy",
         "intensity": 0.76,
-        "duration": 43
+        "duration": 516
       },
       {
         "type": "rain",
         "intensity": 0.78,
-        "duration": 52
+        "duration": 624
       },
       {
         "type": "cloudy",
         "intensity": 0.5,
-        "duration": 28
+        "duration": 336
       },
       {
         "type": "snow",
         "intensity": 0.55,
-        "duration": 42
+        "duration": 504
       }
     ]
   },
