@@ -1,31 +1,54 @@
-define(function () {
-    // All three public scenes share one road. Never search through interiors,
-    // the Woodland Folk door or the rest of the map for a shorter path.
-    const scenes = [3, 4, 5];
-    const mallow = {x: 83, y: 118, clue: 'Find Mallow by the teal doors in Stump Square.'};
-    const witnesses = {
-        pike: {x: 34, y: 116, clue: 'Pike · At Toothmark Dam, ask “Show me the wheel.”'},
-        zip: {x: 134, y: 116, clue: 'Zip · By the inn at Kingfisher Reach, ask “Where was the fish?”'}
+define(['guide-path'], function (guidePath) {
+    // Describe the next crossing, even when the final objective is several rooms away.
+    const crossings = {
+        '28,450': 'Leave Oak Hall through the south doors to Stump Square.',
+        '86,115': 'Enter Oak Hall through the teal doors in Stump Square.',
+        '34,434': 'Climb the upper-right ladder in Oak Hall to the Rookery.',
+        '22,434': 'Take the west stair in Oak Hall to the Root Cellar.',
+        '85,443': 'Use the well in the Root Cellar to reach the Moleworks.',
+        '147,345': 'Use the southeast well in Spore Warrens to reach the Siphon.',
+        '83,391': 'Take the east ladder in the Siphon to Trout Run.',
+        '144,235': 'Ride the mail chute south of Cob down to Oak Hall.',
+        '137,378': 'Climb the north bypass ladder in Trout Run to the Root Cellar.',
+        '106,115': 'Board the striped balloon east of the bakery for the Flying Yard.',
+        '24,546': 'Take the west balloon back to Stump Square.',
+        '158,144': 'Take the copper lift southeast of the inn to Copperroot.'
     };
 
-    return {
-        scenes,
-        style: 'postmarks',
-        objective(journal, map) {
-            if (journal.some(q => q.id === 'BURR_SKY')) return null;
-            const mail = journal.find(q => q.id === 'BURR_MAIL');
-            if (!mail) return mallow;
-            if (mail.status === 'COMPLETED') {
-                const door = map.getDoorDestination(86, 115);
-                if (door?.quest !== 'BURR_MAIL' || door.collection || door.nft || door.triggerId ||
-                    door.item || door.level || door.weaponLevel || door.timeRange || door.map || door.http_redirect) return null;
-                return {x: 86, y: 115, clue: 'Oak Hall · Take Mallow’s warrant through the teal doors to Sedge.'};
+    // Use real door destinations. Only public, unlocked travel is eligible.
+    function route(game, goal, completed) {
+        const {map, player, finalPathingGrid: grid} = game;
+        const {gridX: x, gridY: y} = player;
+        const area = map.scenes[goal.area];
+        const reached = area ? (a, b) => !area.isOutOfBounds(a, b) :
+            (a, b) => Math.abs(a - goal.x) + Math.abs(b - goal.y) <= (goal.radius ?? 1);
+        const triggers = Object.values(map.triggers);
+        const open = (a, b) => {
+            const cell = grid[b]?.[a];
+            return (cell === 0 || cell === false) && !map.isColliding(a, b) &&
+                !triggers.some(trigger => !trigger.isOutOfBounds(a, b));
+        };
+        const travel = (a, b) => {
+            const door = map.getDoorDestination(a, b);
+            if (!door) return;
+            if (door.map || door.collection || door.nft || door.triggerId || door.item || door.level ||
+                door.weaponLevel || door.timeRange || door.http_redirect || (door.quest && !completed.includes(door.quest))) return false;
+            return door;
+        };
+        const path = guidePath(map.width, map.height, x, y, reached, open, travel);
+        if (!path) return null;
+        const leg = [];
+        for (const [a, b] of path) {
+            const door = map.getDoorDestination(a, b);
+            if (door) {
+                const destination = Object.values(map.scenes).find(s => !s.isOutOfBounds(door.x, door.y));
+                const clue = crossings[a + ',' + b] || 'Follow the postmarks to the entrance for ' + destination.name + '.';
+                return {path: leg, open, clue};
             }
-            if (mail.status !== 'IN_PROGRESS') return null;
-            if (mail.readyToReport) return {...mallow, clue: 'Return to Mallow · Bring both statements to Stump Square.'};
-            // Zip can be interviewed first. Follow the journal, not a local quest counter.
-            const next = mail.objectives?.find(step => !step.done);
-            return Object.hasOwn(witnesses, next?.id) ? witnesses[next.id] : null;
+            leg.push([a, b]);
         }
-    };
+        return {path: leg, open, clue: goal.clue};
+    }
+
+    return {style: 'postmarks', endpoint: 'burrwood-hints', route};
 });

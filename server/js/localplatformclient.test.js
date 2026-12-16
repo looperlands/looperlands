@@ -16,6 +16,17 @@ beforeEach(() => {
 });
 afterEach(() => {fs.rmSync(dataDir, {recursive: true, force: true});});
 
+test('test stages cannot replace saved characters or inherit their progress', () => {
+    const before = client.readAsset(avatar);
+    const fresh = 'unused-test-character';
+    const seed = {quests: [{questKey: 'BURR_MAIL', status: 'IN_PROGRESS'}], choices: ['burr:wheel'], items: {}};
+    expect(client.unusedAsset([{nftId: avatar}, {nftId: fresh}])).toEqual({nftId: fresh});
+    client.seedTestCharacter(fresh, seed);
+    expect(client.readAsset(fresh)).toMatchObject(seed);
+    expect(() => client.seedTestCharacter(avatar, seed)).toThrow('test_character_in_use');
+    expect(client.readAsset(avatar)).toEqual(before);
+});
+
 test('the exact mapmaker identity loads local game data and bundled avatar art', async () => {
     await expect(client.checkOwnership(avatar, wallet)).resolves.toBe(true);
     await expect(client.checkOwnershipOfCollection('any collection', wallet)).resolves.toBe(true);

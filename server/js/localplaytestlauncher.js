@@ -135,17 +135,29 @@ function installLocalLauncher(app, options) {
     app.get('/local/api/catalog', (req, res) => {
         const data = getCatalog();
         if (!data.maps.length) {catalog = null; return res.status(503).json({error: 'Maps are still loading. Try again shortly.'});}
-        res.set('Cache-Control', 'no-store').json({...data, liveOwnershipAvailable: Boolean(require('./localdooraccess').configuration())});
+        const burrwoodStages = data.maps.some(map => map.id === 'burrwood') ? require('./burrwoodplaytest').stages : [];
+        res.set('Cache-Control', 'no-store').json({...data, burrwoodStages, liveOwnershipAvailable: Boolean(require('./localdooraccess').configuration())});
     });
     app.post('/local/api/session', async (req, res) => {
         res.set('Cache-Control', 'no-store');
         if (!sameOrigin(req, options.appUrl)) return res.status(403).json({error: 'Open the launcher from the local game address.'});
         if (!req.is('application/json')) return res.status(415).json({error: 'Send playtest settings as JSON.'});
-        let settings;
-        try {settings = sessionSettings(req.body, getCatalog(), options.worlds, options.platform);}
+        let settings, stage;
+        try {
+            const catalog = getCatalog();
+            let input = req.body;
+            if (input?.burrwoodStage !== undefined) {
+                const suite = require('./burrwoodplaytest');
+                stage = suite.stages.find(row => row.id === input.burrwoodStage);
+                if (!stage) throw new Error('Unknown Burrwood stage.');
+                input = suite.settingsFor(stage, catalog, options.platform);
+            }
+            settings = sessionSettings(input, catalog, options.worlds, options.platform);
+        }
         catch (error) {return res.status(400).json({error: error.message});}
         try {
             const {body, weapon, weaponXp, timeOfDay, fishingRod} = settings;
+            if (stage) options.platform.seedTestCharacter(body.nftId, require('./burrwoodplaytest').progressFor(stage));
             if (weapon.nftId) await options.platform.prepareSession({walletId: body.walletId, nftId: weapon.nftId, xp: weaponXp, trait: weapon.fishingRod ? 'upper_hand' : 'speed'});
             if (!weapon.fishingRod && fishingRod) {
                 await options.platform.prepareSession({walletId: body.walletId, nftId: fishingRod.nftId, trait: 'upper_hand'});
@@ -165,7 +177,7 @@ function installLocalLauncher(app, options) {
                             for (const player of Object.values(world.players || {})) WorldClock.syncPlayer(player);
                         }
                     }
-                    return res.status(status).json({sessionId: data.sessionId, url: '/?sessionId=' + data.sessionId + '&previewClock=1&shadowProxies=0'});
+                    return res.status(status).json({sessionId: data.sessionId, url: '/?sessionId=' + data.sessionId + (stage ? '&questHints=1' : '&previewClock=1&shadowProxies=0')});
                 }
             };
             await options.createSession({body, headers: {'x-api-key': options.apiKey}}, response);

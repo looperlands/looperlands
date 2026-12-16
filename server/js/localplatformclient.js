@@ -76,6 +76,17 @@ class LocalPlatformClient {
         return clone(this.state.assets[nftId]);
     }
 
+    unusedAsset(candidates) {
+        return candidates.find(row => row.nftId && !own(this.state.assets, row.nftId));
+    }
+
+    seedTestCharacter(nftId, {quests, choices, items}) {
+        this.change(state => {
+            if (own(state.assets, nftId)) throw failure('test_character_in_use');
+            Object.assign(this.asset(state, nftId), {quests, choices, items});
+        });
+    }
+
     prepareSession(body) {
         return this.change(state => {
             const asset = this.asset(state, body.nftId);

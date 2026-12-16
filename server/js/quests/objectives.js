@@ -90,4 +90,4 @@ async function consume(quest, event, {now, registerChoice = (...args) => dao.reg
     }
     return ready(event.playerCache.gameData, quest);
 }
-module.exports = {validate, progress, ready, consume};
+module.exports = {validate, progress, ready, consume, flag};

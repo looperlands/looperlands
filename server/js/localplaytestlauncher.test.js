@@ -61,7 +61,7 @@ async function start(testCatalog = catalog) {
         const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
     });
     baseUrl = `http://127.0.0.1:${server.address().port}`;
-    const installed = installLocalLauncher(app, {worlds: () => ({m88n2: world}), platform, createSession,
+    const installed = installLocalLauncher(app, {worlds: () => ({[testCatalog.maps[0]?.id]: world}), platform, createSession,
         appUrl: baseUrl, apiKey, catalog: testCatalog});
     return installed;
 }
@@ -130,6 +130,20 @@ test('selected settings create a fresh session using the server-held API key and
         nftId: weapon, xp: experienceAtLevel(7)}));
     expect(platform.equip).toHaveBeenCalledWith(wallet, avatar, weapon);
     expect(world.isValidPosition).toHaveBeenCalledWith(4, 5);
+});
+
+test('a stage supplies its own identity and progress and refuses unrecognised stages', async () => {
+    world.isValidPosition.mockReturnValue(true);
+    platform.unusedAsset = rows => rows.find(row => row.nftId);
+    platform.seedTestCharacter = jest.fn();
+    await start({...catalog, maps: [{...catalog.maps[0], id: 'burrwood'}]});
+    expect((await post({burrwoodStage: 'unknown'})).status).toBe(400);
+    expect(platform.seedTestCharacter).not.toHaveBeenCalled();
+    const result = await post({burrwoodStage: 'reed', walletId: wallet, x: 1, y: 2, localDoorAccess: 'allow-all'});
+    expect((await result.json()).url).toContain('questHints=1');
+    expect(platform.seedTestCharacter).toHaveBeenCalledWith(avatar, expect.objectContaining({items: expect.objectContaining({'1800000042': 2})}));
+    expect(createSession.mock.calls[0][0].body).toMatchObject({mapId: 'burrwood', x: 145, y: 284, localDoorAccess: 'local'});
+    expect(createSession.mock.calls[0][0].body.walletId).not.toBe(wallet);
 });
 
 test('a basic sword can start a session without creating an NFT weapon', async () => {

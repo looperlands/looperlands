@@ -35,6 +35,13 @@ define(function () {
             this.app.hideChat();
             this.app.progressionCards.closeAll();
             this.album.hidden = this.camera.hidden = !this.app.christmasPostcards?.available;
+            const hints = this.root.querySelector('[data-action="hints"]');
+            const guide = this.app.game?.objectiveGuide;
+            hints.hidden = !guide?.available();
+            if (!hints.hidden) {
+                hints.querySelector('span').textContent = guide.enabled ? 'Hide hints' : 'Show hints';
+                hints.setAttribute('aria-pressed', String(guide.enabled));
+            }
             this.root.hidden = false;
             this.trigger.setAttribute('aria-expanded', 'true');
             const selected = button || this.root.querySelector('button');
@@ -80,6 +87,7 @@ define(function () {
             if (action === 'character') app.progressionCards.close('weapon');
             else if (action === 'weapon') app.progressionCards.close('avatar');
             else app.progressionCards.closeAll();
+            if (action === 'hints') return app.game.objectiveGuide.toggle();
             switch (action) {
                 case 'character':
                     app.hideWindows();

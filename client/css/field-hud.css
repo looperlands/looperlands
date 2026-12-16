@@ -347,49 +347,39 @@ body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
 @keyframes field-pointer { from { translate: -6px 0; } }
 @keyframes field-hit { 50% { filter: brightness(1.35); } }
 
-/* Map help lives beside the canvas, outside its movement/touch handlers. */
+/* Only the quest selector intercepts input over the world. */
 #objective-guide:not([hidden]) {
     position: absolute;
     top: 8px;
     right: 8px;
     z-index: 3;
-    display: grid;
-    justify-items: end;
-    gap: 5px;
-    max-width: min(250px, 60%);
+    width: min(265px, 42%);
     pointer-events: none;
     color: #fff1be;
-    font: 16px/1.15 GraphicPixel, monospace;
-}
-#objective-guide button, #objective-guide span:not(:empty) {
-    background: #34242bec;
+    background: #34242bef;
     border: 2px solid #d5a367;
     box-shadow: 0 2px #241a1e;
-    padding: 6px 9px;
-    color: inherit;
-    font: inherit;
-    text-align: left;
+    font: 16px/1.15 GraphicPixel, monospace;
 }
-#objective-guide button {
+#canvasborder:has(#bubbles .dialogue-bubble) #objective-guide:not([hidden]) {
+    top: auto;
+    bottom: calc(20px * var(--hud-scale) + 10px);
+}
+#objective-guide select {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 6px 8px;
+    background: #573735;
+    border: 0;
+    color: #ffd48b;
+    font: inherit;
     pointer-events: auto;
     cursor: pointer;
-    min-height: 36px;
-    touch-action: manipulation;
 }
-#objective-guide button[aria-pressed=true] { background: #643b30; }
-@media (pointer: fine) {
-    #objective-guide button::after { content: ' [H]'; color: #f0bf77; }
-}
-@media (pointer: coarse) {
-    #objective-guide button { min-height: 44px; }
-}
+#objective-guide select[hidden] { display: none; }
+#objective-guide span { display: block; padding: 6px 9px; }
 @media (max-width: 600px), (max-height: 390px) {
-    #objective-guide:not([hidden]) {
-        max-width: calc(100% - 116px);
-        grid-template-columns: minmax(0, 1fr) max-content;
-        align-items: start;
-        font-size: 14px;
-    }
-    #objective-guide button { grid-column: 2; grid-row: 1; }
-    #objective-guide span:not(:empty) { grid-column: 1; grid-row: 1; padding: 4px 6px; }
+    #objective-guide:not([hidden]) { font-size: 14px; }
+    #objective-guide span { padding: 4px 6px; }
 }

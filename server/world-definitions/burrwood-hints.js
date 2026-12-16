@@ -1,0 +1,153 @@
+const Types = require('../../shared/js/gametypes');
+const {completedIds} = require('../js/quests/queststate');
+const {books, activeBook, paused} = require('../js/quests/burrwood-bestiary');
+const {placements} = require('../../tools/tiles/burrwood.json');
+const {placedFx} = require('../../tools/worlds/burrwood.json');
+const deliveries = require('../../tools/quests/burrwood.json').quests.flatMap(q =>
+    q.objectives.filter(step => step.eventType === 'DELIVER_ITEM').map(step => step.target));
+
+const starts = {
+    BURR_MAIL: 'Find Mallow by the teal doors in Stump Square.',
+    BURR_SKY: 'Show Mallow’s warrant to Sedge on the rug in Oak Hall.',
+    BURR_LOCKS: 'Find Loam by the writing desk in the northwest Moleworks.',
+    BURR_RUN: 'Find Rudder at the west wheel in the Siphon.',
+    BURR_PIE: 'Meet Burr beside the pie lift in Briarberry Covert.',
+    BURR_BOOT: 'Find Brisk by the bridge on the Heron Steps.',
+    BURR_FLIGHT: 'Meet Pip beside the glider in the Flying Yard.',
+    BURR_SHIFT: 'Ask Loam in the Moleworks about the night shift.',
+    BURR_STAMP: 'Ask Rudder in the Siphon for the postcard.',
+    BURR_HUNT: 'Ask Loam in the Moleworks about the flood.',
+    BURR_FISH: 'Meet Bobbin at the pier south of Oak Hall.',
+    BURR_PHOTOS: 'Ask Iris on the north bank of Stump Pond for the wildlife book.',
+    BURR_FIELD_GUIDE: 'Ask Iris by Stump Pond for the traveller’s guide.',
+    BURR_PORTRAITS: 'Ask Iris by Stump Pond for the village portrait book.'
+};
+
+function hints(data, quests, world, player) {
+    const {progress} = require('../js/quests/objectives');
+    const completed = completedIds(data).filter(id => Object.hasOwn(starts, id));
+    const active = (data.quests?.IN_PROGRESS || []).map(q => q.questKey || q.id);
+    const room = player && world.map.getSceneAt(player.x, player.y);
+    const actors = new Map(Object.values(world.npcs).map(npc => [npc.kind, npc]));
+    function prerequisite(goal) {
+        const scene = goal.area || world.map.getSceneAt(goal.x, goal.y)?.id;
+        let id = [6, 7, 8, 13, 17].includes(scene) ? 'BURR_MAIL' :
+            [9, 10, 14].includes(scene) ? 'BURR_SKY' : scene === 11 ? 'BURR_LOCKS' : scene === 12 ? 'BURR_RUN' : null;
+        if (!id || completed.includes(id)) return;
+        while (quests[id]?.requiredQuest && !completed.includes(quests[id].requiredQuest)) id = quests[id].requiredQuest;
+        return quests[id];
+    }
+
+    function npcGoal(kind, clue) {
+        const npc = actors.get(kind);
+        if (!npc) return {clue};
+        // Never send a non-holder into the private clubhouse for a portrait.
+        if (world.map.getSceneAt(npc.x, npc.y)?.id === 599 && room?.id !== 599) {
+            return {clue: 'This neighbour is at the Long Table. Try again after supper at 22:00.'};
+        }
+        return {x: npc.x, y: npc.y, kind, clue};
+    }
+
+    function habitat(type, clue) {
+        const area = world.map.mobAreas.find(a => a.type === type && a.nb > 0 && a.y < 732);
+        if (!area) return {clue};
+        const x = area.x + Math.floor(area.width / 2), y = area.y + Math.floor(area.height / 2);
+        return {x, y, radius: 4, clue};
+    }
+
+    function photo(step) {
+        const [type, id] = step.target.split(':');
+        if (type === 'mob') return habitat(id, 'Camera [P] · ' + step.label);
+        if (type === 'npc' || type === 'portrait') {
+            return npcGoal(Number(id), 'Photograph ' + step.photoName + ' [P]' +
+                (type === 'portrait' ? ' with yourself in the frame.' : '.'));
+        }
+        const spots = placedFx.filter(fx => fx.sprite?.image === step.target);
+        const spot = step.id === 'alder' ? spots.find(fx => world.map.getSceneAt(fx.x, fx.y)?.name === 'Stump Square') : spots[0];
+        return spot ? {x: spot.x, y: spot.y, radius: 4, clue: step.label} : {clue: step.label};
+    }
+
+    function next(quest) {
+        if (!active.includes(quest.id)) {
+            const clue = paused(data, quest.id) ? 'Return to Iris by Stump Pond to resume this book.' : starts[quest.id];
+            return npcGoal(quest.npc, clue);
+        }
+        const steps = progress(data, quest);
+        const pending = steps.filter(row => !row.done);
+        if (books.has(quest.id) && pending.length) {
+            // These books are unordered. Prefer subjects that do not need a locked story door.
+            let first;
+            for (const subject of pending) {
+                const goal = photo(subject);
+                first ||= goal;
+                if (goal.x == null) continue;
+                if (!prerequisite(goal)) return goal;
+            }
+            return first;
+        }
+        const [step] = pending;
+        const delivery = steps.find(row => row.eventType === 'DELIVER_ITEM');
+        if (delivery && (step === delivery || !step || step.id === 'reed') && (data.items?.[delivery.target] || 0) < (delivery.amount || 1)) {
+            const hunt = steps.find(row => row.eventType === 'KILL_MOB');
+            return habitat(Types.getKindAsString(hunt.target), hunt.label);
+        }
+        if (!step) return npcGoal(quest.returnToNpc, quest.returnHint || delivery?.label || 'Return to the quest giver.');
+        switch (step.eventType) {
+            case 'NPC_TALKED': return npcGoal(step.target, step.label);
+            case 'DELIVER_ITEM': return npcGoal(step.recipient.npc, step.label);
+            case 'KILL_MOB': return habitat(Types.getKindAsString(step.target), step.label);
+            case 'CATCH_FISH': return {x: 81, y: 122, radius: 0, clue: step.label};
+            case 'TILE_ACTION': {
+                const tile = placements.find(row => row.action === step.target);
+                return tile ? {x: tile.x, y: tile.y, clue: step.label} : {clue: step.label};
+            }
+            case 'AREA_ENTERED': {
+                const scene = world.map.scenes.find(area => area.name === step.target);
+                return {area: scene?.id, clue: step.label};
+            }
+            default: return {clue: step.label};
+        }
+    }
+
+    const choices = Object.keys(starts).map(id => quests[id]).filter(q => q && !completed.includes(q.id) &&
+        (!q.requiredQuest || completed.includes(q.requiredQuest)) &&
+        (!books.has(q.id) || !activeBook(data) || active.includes(q.id)));
+    const goals = choices.map(q => {
+        const goal = next(q);
+        const gate = prerequisite(goal);
+        const target = gate ? {clue: 'First finish “' + gate.name + '”. Choose it above to follow the story.'} : goal;
+        return {id: q.id, name: q.name, active: active.includes(q.id), ...target};
+    });
+    if (room?.id === 13 && completed.includes('BURR_STAMP')) {
+        const ending = data.choices?.includes('burr:boat') ? 'homecoming_sail' : 'homecoming_swim';
+        if (!world.server.npcMemory?.has('burrwood', ending, player, 'sequence-finished')) {
+            goals.unshift({id: ending, name: 'Homecoming', active: true, x: 86, y: 116,
+                clue: 'Leave Oak Hall through the south doors to celebrate in Stump Square.'});
+        }
+    }
+    return {completed, goals};
+}
+
+// The ambience snapshot already travels on change. Invalidate the guide only
+// when a journal fact or a delivery balance changes, without polling over HTTP.
+function createScene(world) {
+    return {packet(player) {
+        const data = player && world.server?.cache?.get?.(player.sessionId)?.gameData;
+        if (!data) return;
+        const {choices, quests, items} = data;
+        return {hintRevision: [choices?.length, quests?.IN_PROGRESS?.length, quests?.COMPLETED?.length,
+            quests?.FINISHED?.length, ...deliveries.map(item => items?.[item])].join('/')};
+    }};
+}
+
+function installHttp(app, {cache, worlds}) {
+    app.get('/session/:sessionId/burrwood-hints', (req, res) => {
+        const session = cache.get(req.params.sessionId);
+        if (session?.mapId !== 'burrwood' || !session.gameData) return res.sendStatus(404);
+        const world = worlds().burrwood;
+        const player = world?.getPlayerById(session.entityId);
+        if (!player) return res.sendStatus(404);
+        res.set('Cache-Control', 'no-store').json(hints(session.gameData, require('../js/quests/quests').questsByID, world, player));
+    });
+}
+module.exports = {id: 'burrwood-hints', createScene, installHttp, hints};

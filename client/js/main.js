@@ -368,6 +368,7 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
                     app.menuNavigation = new MenuNavigation(app, game);
                     game.keyboardHandler = new KeyBoardHandler(game, app);
                     game.objectiveGuide = new ObjectiveGuide(game, {burrwood: BurrwoodGuide}, document.getElementById('objective-guide'));
+                    if (new URLSearchParams(window.location.search).get('questHints') === '1') game.objectiveGuide.enabled = true;
                     game.touchListener = new TouchListener(game);
                     game.gamepadListener = new GamePadListener(game);
                 }

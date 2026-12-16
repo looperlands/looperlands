@@ -8614,6 +8614,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         if (npc instanceof Npc) npc.applyBehaviorState(state);
                     });
                     self.client.onWorldAmbience(config => {
+                        self.objectiveGuide?.progressChanged(config?.hintRevision);
                         self.previewTimeMode = config?.previewTimeMode;
                         self.holidayPreviewClock = config?.holidayPreviewClock;
                         self.christmasWeather = config?.christmasWeather;

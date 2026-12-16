@@ -10,7 +10,9 @@ Open [the interactive walkthrough](Burrwood-Walkthrough.html) from the checkout 
 
 In the [Toolbox](http://127.0.0.1:8010/local/) choose a fresh avatar, Main, tile **38, 214**. Walk north into the leafy arch with the winged envelope at **38, 213**. It stands on the grass just west of the town spawn. The return arch is due south at **86, 134** in Burrwood. Alternatively launch at **86, 121** in Burrwood. Use **E** at a prompt. **Space** or **Next** advances a cutscene. **Back** revisits a shot, **Auto** reads at a timed pace and **Esc** skips the whole scene. The local provider remembers the avatar's progress between sessions.
 
-Press **H** or tap **Show route** during **Return to Sender** to see a clue and follow the postmarks. Try speaking to Zip before Pike. Ask for the route again and check that it leads to the remaining witness.
+Press **H** or choose **Menu → Show hints**. Pick a quest above the clue. A dot marks an active quest. Follow the postmarks to the next step or entrance, then cross to see the next leg. The setting stays on until you turn it off. Interview Zip before Pike to check that the trail leads to the remaining witness.
+
+For a prepared local run, open **Playtest → Burrwood test suite** in the Toolbox. Choose a stage to launch with hints on, an unused local character, the appropriate quest history, items and a separate test wallet. Each launch starts fresh and replaces the previous suite session. The local clock is shared. Only clubhouse and private dungeon scenarios use the authoring door override.
 
 Press **X** for the Journal. An active quest shows the next task or where to report. Reopen a completed entry for the directions to the next chapter. If you meet a witness early, ask about the local trouble for directions to the quest giver.
 
@@ -76,7 +78,7 @@ The eight wooden boards with a red pin open the area map at your position. Look 
 
 ### Between the trees
 
-Six friendly animals walk short routes in the woods. Approach and press **E** to spend a moment with one or leave quietly. These visits are independent of the postal mystery. The [forest guide](Burrwood-Walkthrough.html#wildlife) shows each route.
+Six friendly animals walk short routes in the woods. They start moving when a player comes within six tiles of the route, so you can watch without blocking the path. Approach and press **E** to spend a moment with one or leave quietly. These visits are independent of the postal mystery. The [forest guide](Burrwood-Walkthrough.html#wildlife) shows each route.
 
 | Animal | Look between the trees | Route |
 | --- | --- | --- |
@@ -207,7 +209,7 @@ Twenty-three residents have independent schedules. Ask them for directions or a 
 
 Del checks locks from west to east in the Siphon. Bram dives for lost property in Trout Run and heads for the far bend after 15:00. They stay on their respective sides of the ladder.
 
-### Twelve quests
+### Fourteen quests
 
 The five chapters of the river mystery end back in Stump Square. Speak to Rudder a second time before leaving the Siphon. Loam’s extra shifts are optional. Burr, Brisk and Pip offer independent stories. Brisk’s second witness is accessible after Mallow opens the canopy route.
 
@@ -227,7 +229,7 @@ Returning after a restart? If you have the pin alone, ask Rudder for the postcar
 </details>
 
 <details>
-<summary>Seven side stories and shortcut checks</summary>
+<summary>Side stories and shortcut checks</summary>
 
 1. **The Night Shift** — After delivering the washers, speak to Loam again at **25, 282**. Defeat two Sump Beetles near **59, 337** or **95, 334**. Then show Pea at **70, 318** one Fizzcap cordial. Keep it until you report to Loam. Exactly one bottle should leave your inventory when he signs it out. Test both ends of the survey lift.
 2. **Pie With a Side of Spines** — Speak to Burr at **39, 44**. Defeat three Crust Thieves near **43, 20** or **15, 53** after accepting the job. Enter Rye Bakery at **98, 115**. Ask Rye at **142, 439** about the spines in Burr’s pie. The whistling pie leaves the interview unfinished. Leave via **142, 447** and report to Burr for two Bramble tarts. Ride the pie lift to the bakery and back.
@@ -235,7 +237,7 @@ Returning after a restart? If you have the pin alone, ask Rudder for the postcar
 4. **Six Seats for Seven** — Take the balloon at **106, 115** and accept Pip’s request at **36, 546**. Ask Dimple about the six harnesses at **84, 544**. Press **E** on the white dandelion at **130, 544** to release the seeds. If you tried it before accepting, choose “Shake out another” and release the seeds again. Offer to fit the spare sling for Thimble at **133, 544**. Walk west through Sundew Mere, report to Pip and climb the glider stairs at **38, 544**. Count the pups, read the bedtime list at **86, 599** and take the balloon at **99, 600** back to the yard.
 5. **The Flood That Grew Feet** — Finish The Night Shift, then talk to Loam again at **25, 282**. Look for Bogbloom’s pink gills and water lily in the side chamber southwest of Reed, near **133, 305**. Defeat the boss, pick up the tide gear and deliver it to Loam for three Bramble tarts.
 6. **A Bite for Bobbin** — Meet Bobbin at **79, 121**. Stand at **81, 122** and click **81, 123**. Catch one Alder dace after accepting the job and show it to Bobbin for two Bramble tarts. Relaunch with the same avatar. The rod and fish stay in the bag and you can cast again.
-7. **Hold Still, Burrwood!** — Start the [photo walk](Burrwood-Walkthrough.html#PHOTOS) with Iris at **99, 82**. Take a picture, retake it and check the same entry in the Journal. Rejoin with the same avatar. Finish the eleven portraits and return for two jars of Lantern Honey.
+7. **Hold Still, Burrwood!** — Start the [photo walk](Burrwood-Walkthrough.html#PHOTOS) with Iris at **99, 82**. Take a picture, retake it and check the same entry in the Journal. Rejoin with the same avatar. Finish the eleven portraits and return for two jars of Lantern Honey. See [Iris’s photo books](#iriss-photo-books) for the other two books.
 
 </details>
 
@@ -319,26 +321,28 @@ The [native atlas](../client/img/1/tilesheet_burrwood.png) is 64 tiles across. T
 
 ### Pixel Studio exports
 
-[Iris](../art/burrwood/iris.pxa) uses four 32 × 32 idle frames. The [robin](../art/burrwood/robin.pxa) and [hedgehog](../art/burrwood/hedgehog.pxa) use twelve 24 × 24 frames in one row. Leave space around the wildlife for a hop or scurry. If you replace an animated subject’s sprite sheet, update its target in Iris’s quest so every placement of the same artwork still counts.
+Burrwood NPCs, including [Iris](../art/burrwood/iris.pxa), [Pike](../art/burrwood/pike.pxa), [Bobbin](../art/burrwood/bobbin.pxa) and the roaming animals, use 128 × 192 sheets. Export four 32 × 32 frames per row in this order — `idle_down`, `idle_up`, `idle_right`, `walk_down`, `walk_up`, `walk_right`. Keep the front-facing idle first for portraits. The client mirrors the right-facing rows for leftward movement. Keep the sprite definitions in `client/sprites` and the entity registry in sync.
+
+The [robin](../art/burrwood/robin.pxa) and [hedgehog](../art/burrwood/hedgehog.pxa) use twelve 24 × 24 frames in one row. Leave space around the wildlife for a hop or scurry. If you replace an animated subject’s sprite sheet, update its target in Iris’s quest so every placement of the same artwork still counts.
 
 Export without preview gaps. For atlas stamps, copy only the matching rectangle into the native sheet before updating the 2× and 3× copies. Keep the following editable sources in sync with their runtime images.
 
 - [Roadside ferns](../art/burrwood/roadside-ferns.pxa) contain six 32 × 32 stamps in one row. Set palette entries 0 and 1 to alpha 54 and 96 on export for translucent ground shade. [Waymarker](../art/burrwood/waymarker.pxa) uses four 16 × 16 frames left to right at GIDs 1687–1690, 180 ms each.
 - [Pie lift](../art/burrwood/pie-lift.pxa) uses the **Workshop** layer. Align the bottom middle tile with the trigger at both ends. Leave that cell walkable.
 - [Toothmark mill](../art/burrwood/toothmark-mill.pxa) is the fixed 112 × 128 building. Export the [waterwheel](../art/burrwood/toothmark-wheel.pxa) separately as 24 frames of 96 × 88 in six columns. Update the **Toothmark waterwheel** FX sprite in the [scene document](../tools/worlds/burrwood.json). Keep its 3 × 3 region at **22, 117**, scale **1**, 12 fps. Keep foreground tiles clear of the rotating wheel.
-- [Pike](../art/burrwood/pike.pxa) uses four 32 × 32 frames in one row. The [Crust Thief](../art/burrwood/crust-thief.pxa) and [Sump Beetle](../art/burrwood/sump-beetle.pxa) each use four 48 × 48 frames per row. Keep the ten animation rows in the order specified by the [Crust Thief](../client/sprites/burrwood_crustthief.json) and [Sump Beetle](../client/sprites/burrwood_sumpbeetle.json) sprite definitions. Export the [Bramble tart](../art/burrwood/bramble-tart.pxa) and [Fizzcap cordial](../art/burrwood/fizzcap-cordial.pxa) as single 16 × 16 icons. Update all three image scales for characters and items.
+- The [Crust Thief](../art/burrwood/crust-thief.pxa) and [Sump Beetle](../art/burrwood/sump-beetle.pxa) each use four 48 × 48 frames per row. Keep the ten animation rows in the order specified by the [Crust Thief](../client/sprites/burrwood_crustthief.json) and [Sump Beetle](../client/sprites/burrwood_sumpbeetle.json) sprite definitions. Export the [Bramble tart](../art/burrwood/bramble-tart.pxa) and [Fizzcap cordial](../art/burrwood/fizzcap-cordial.pxa) as single 16 × 16 icons. Update all three image scales for characters and items.
 
 All ten [windsocks](../art/burrwood/windsock.pxa) share a twelve-frame animation. Export the upper 48 × 32 strip at pixel **272, 880**. GIDs 3539, 3540, 3603 and 3604 advance 48 pixels every 156 ms. Keep the stationary mast and binding above the player through GIDs 3666 and 3667. Only the bottom left tile blocks movement.
 
 Move the [propeller](../art/burrwood/propeller.pxa) FX with the glider. Export the sixteen 48 × 48 frames in one row. The hub stays at the same point in every frame. The bottom of the sprite sits at the centre of its placement rectangle. For the propeller, place a 3 × 4 region at **37, 542** with scale **1.625**. Keep the tiles behind the rotating blades on the ground layer. The mother bat’s face uses the overhead layer. Set `renderAbove` on the blinking eye sprite so it stays visible over the face. The falls use four frames at 172 ms with a 16-tile horizontal stride. The first three columns are static.
 
-[Tansy](../art/burrwood/tansy.pxa), [Purl](../art/burrwood/purl.pxa) and [Fenn](../art/burrwood/fenn.pxa) use four 32 × 32 frames. Their [daily routines and conversations](../server/npc-behaviors/burrwood.json) load alongside the quest NPCs. [Rust Mite](../art/burrwood/rustmite.pxa) and [Bogbloom](../art/burrwood/bogbloom.pxa) use the Sump Beetle layout. [Mallow’s warrant](../art/burrwood/writ.pxa), [brass washer](../art/burrwood/washer.pxa) and [tide gear](../art/burrwood/ratchet.pxa) each use one 16 × 16 frame. Export the three scales to the matching sprite IDs in the [entity registry](../shared/js/mapmakerentities.json).
+[Tansy](../art/burrwood/tansy.pxa), [Purl](../art/burrwood/purl.pxa) and [Fenn](../art/burrwood/fenn.pxa) use the same NPC layout. Their [daily routines and conversations](../server/npc-behaviors/burrwood.json) load alongside the quest NPCs. [Rust Mite](../art/burrwood/rustmite.pxa) and [Bogbloom](../art/burrwood/bogbloom.pxa) use the Sump Beetle layout. [Mallow’s warrant](../art/burrwood/writ.pxa), [brass washer](../art/burrwood/washer.pxa) and [tide gear](../art/burrwood/ratchet.pxa) each use one 16 × 16 frame. Export the three scales to the matching sprite IDs in the [entity registry](../shared/js/mapmakerentities.json).
 
 [Acorn Skipper](../art/burrwood/skipper.pxa), [Post Moth](../art/burrwood/postmoth.pxa), [Gale Moth](../art/burrwood/galemoth.pxa), [Sluice Snapper](../art/burrwood/snapper.pxa), [Fiddlefrond](../art/burrwood/fiddlefrond.pxa), [Thornbuck](../art/burrwood/thornbuck.pxa) and [Hollow Guard](../art/burrwood/hollowguard.pxa) use the same ten animation rows. Each has four frames per row.
 
 The copper lift leads to [Lanternwings](../art/burrwood/lanternwing.pxa), [Quartzbacks](../art/burrwood/quartzback.pxa) and the [Kiln King](../art/burrwood/kilnking.pxa). The [Kilnheart Tea](../art/burrwood/kilntea.pxa) icon marks the final party reward.
 
-[Bobbin](../art/burrwood/bobbin.pxa) uses four 32 × 32 frames. The [Willow Rod](../art/burrwood/willowrod.pxa) has nine 48 × 48 rows in [casting order](../client/sprites/burrwood_willowrod.json). Export the [inventory icon](../art/burrwood/willowrod-icon.pxa) as one frame and the [painted cork](../art/burrwood/willow-float.pxa) as a two-frame strip. Both use 16 × 16 frames.
+The [Willow Rod](../art/burrwood/willowrod.pxa) has nine 48 × 48 rows in [casting order](../client/sprites/burrwood_willowrod.json). Export the [inventory icon](../art/burrwood/willowrod-icon.pxa) as one frame and the [painted cork](../art/burrwood/willow-float.pxa) as a two-frame strip. Both use 16 × 16 frames.
 
 The [resident sprites](../art/burrwood/) use their lowercase names as filenames. The [honey](../art/burrwood/honey.pxa), [resin](../art/burrwood/resin.pxa) and [pepperseed](../art/burrwood/pepper.pxa) icons each use one 16 × 16 frame. [Quest giver dialogue](../server/js/dialogue/burrwood.js) runs between hand-ins. The [authored trees and cinematics](../tools/worlds/burrwood.json) handle the neighbours and both homecomings.
 

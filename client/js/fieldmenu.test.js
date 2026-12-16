@@ -24,6 +24,23 @@ function setup() {
     return {menu: new FieldMenu(app), app, key, button, panel};
 }
 
+test('Show hints closes the menu and uses the same toggle as H', () => {
+    const {app, button, menu} = setup();
+    const label = {}, hints = {querySelector: () => label, setAttribute: jest.fn()};
+    const find = menu.root.querySelector;
+    menu.root.querySelector = s => s.includes('hints') ? hints : find(s);
+    app.game = {objectiveGuide: {available: () => true, enabled: false, toggle: jest.fn()}};
+    menu.open();
+    expect(label.textContent).toBe('Show hints');
+    button.dataset.action = 'hints';
+    menu.activate(button);
+    expect(menu.isOpen()).toBe(false);
+    expect(app.game.objectiveGuide.toggle).toHaveBeenCalledTimes(1);
+    app.game.objectiveGuide.enabled = true;
+    menu.open();
+    expect(label.textContent).toBe('Hide hints');
+});
+
 test('the menu opens the album without firing the shutter', () => {
     const {app, button, menu} = setup();
     app.christmasPostcards = {available: true, openAlbum: jest.fn(), takePhoto: jest.fn()};

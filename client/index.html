@@ -527,7 +527,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                 <button id="christmas-postcard-button" type="button" aria-label="World camera"
                     aria-haspopup="dialog" aria-keyshortcuts="P" title="Take a world photo (P)" hidden></button>
                 <div id="objective-guide" hidden>
-                    <button type="button" aria-pressed="false" aria-keyshortcuts="H">Show route</button>
+                    <select aria-label="Quest to follow" hidden></select>
                     <span role="status"></span>
                 </div>
                 <div id="shadow-preview">
@@ -617,6 +617,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                     <button type="button" data-action="character">Character<kbd>B</kbd></button>
                     <button type="button" data-action="inventory">Inventory<kbd data-pad="Y">Z</kbd></button>
                     <button type="button" data-action="journal">Journal<kbd data-pad="Back">X</kbd></button>
+                    <button type="button" data-action="hints" aria-keyshortcuts="H" aria-pressed="false" hidden><span>Show hints</span><kbd>H</kbd></button>
                     <button type="button" data-action="map">Map<kbd data-pad="R3">M</kbd></button>
                     <button type="button" data-action="chat">Chat<kbd>Enter</kbd></button>
                     <button type="button" data-action="camera" aria-haspopup="dialog" hidden>Camera<kbd>P</kbd></button>

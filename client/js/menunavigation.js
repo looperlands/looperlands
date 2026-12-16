@@ -5,7 +5,7 @@ define(function () {
     const displayPanels = ['miniMap', 'playerClassSelection', 'announcement'];
     const walkAwayPanels = new Set(['field-menu', 'inventory', 'settings', 'miniMap', 'instructions', 'population', 'emoteMenu']);
     const shortcuts = {z: 'inventory', c: 'settings', m: 'miniMap', b: 'avatar', v: 'weapon'};
-    const menuShortcuts = {z: 'inventory', c: 'settings', m: 'map', b: 'character', x: 'journal'};
+    const menuShortcuts = {z: 'inventory', c: 'settings', m: 'map', b: 'character', x: 'journal', h: 'hints'};
 
     function available(panel) {
         return Array.from(panel.querySelectorAll(controls)).filter(el =>
@@ -217,7 +217,7 @@ define(function () {
         }
 
         shortcut(panel, key) {
-            panel.querySelector('[data-action="' + menuShortcuts[key] + '"]')?.click();
+            panel.querySelector('[data-action="' + menuShortcuts[key] + '"]:not([hidden])')?.click();
         }
 
         assign(slot) {
