@@ -1,5 +1,6 @@
 const {isLocalPlaytest} = require('../js/localplaytest');
 
+const photoWall = require('../js/localphotowallroom');
 const {allowAll} = require('../js/localdooraccess');
 
 const {woodlandKey} = require('../js/looperholdings');
@@ -80,6 +81,9 @@ class BurrwoodHouse {
     }
 
     packet(player) {
+        if (player && photoWall.enabled(this.world.id) && photoWall.inRoom(player, this)) {
+            return {photoWallRevision: this.photoWallRevision || 0};
+        }
         if (this.glowUntil > Date.now() && player && this.world.map.getSceneAt(player.x, player.y)?.id === 4) {
             return {rendererExtensions: [{id: 'burrwood-roots', script: 'burrwood-roots-worker.js',
                 data: {door: {x: 74, y: 116}, glow: this.glowUntil}}]};

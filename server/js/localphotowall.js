@@ -3,16 +3,10 @@
 const {createHash, createHmac, randomBytes} = require('node:crypto');
 const {frames} = require('./quests/burrwood-bestiary');
 const {completed} = require('./quests/queststate');
-const {isLocalPlaytest} = require('./localplaytest');
+const {tile, enabled, inRoom} = require('./localphotowallroom');
 const visible = 6, capacity = 30;
 // 184 × 100 RGB, encoded as four base64 characters per three bytes.
 const printLength = 184 * 100 * 4;
-const tile = {x: 39, y: 752};
-
-function enabled(world) {
-    return world === 'world_burrwood' && isLocalPlaytest() && process.env.LOOPERLANDS_BIND_ADDRESS === '127.0.0.1' &&
-        process.env.WOODLAND_PHOTO_WALL_ENABLED === '1';
-}
 
 function signature(key, {walletId, nftId}, book, digest) {
     return createHmac('sha256', key).update(JSON.stringify([walletId.toLowerCase(), nftId, book, digest])).digest('hex');
@@ -33,8 +27,12 @@ function available(asset, book) {
     return asset.items[frames.get(book)] > 0 && completed({quests: Object.groupBy(asset.quests, q => q.status)}, book);
 }
 
+function activePrints(state) {
+    return (state.wall || []).filter(entry => entry.pixels);
+}
+
 function snapshot(state, session) {
-    const active = (state.wall || []).filter(entry => entry.pixels);
+    const active = activePrints(state);
     const mine = active.find(entry => owns(entry, session));
     const asset = state.assets[session.nftId];
     return {
@@ -57,7 +55,7 @@ function submit(platform, session, [book, proof, pixels, consent]) {
     // never bring a print back or use another frame.
     const receipt = entries.find(entry => entry.avatar === session.nftId && entry.book === book);
     if (receipt) return owns(receipt, session) && receipt.proof === proof ? null : 'used';
-    const active = entries.filter(entry => entry.pixels);
+    const active = activePrints(platform.state);
     if (active.some(entry => entry.avatar === session.nftId)) return 'active';
     if (active.length >= capacity) return 'full';
     if (!available(platform.state.assets[session.nftId], book)) return 'invalid';
@@ -80,10 +78,11 @@ function withdraw(platform, session, id) {
     });
 }
 
-function atWall(player, session) {
+function canVisit(player, session, house, display) {
     return session?.mapId === 'burrwood' && session.gameData && player.hasEnteredGame && !player.isDead &&
         !player.disconnected && !player.isBot() && player.nftId === session.nftId && player.walletId === session.walletId &&
-        Math.abs(player.x - tile.x) + Math.abs(player.y - tile.y) <= 1;
+        inRoom(player, house) &&
+        (display || Math.abs(player.x - tile.x) + Math.abs(player.y - tile.y) <= 1);
 }
 
 async function command(player, platform, requestId, args) {
@@ -93,14 +92,19 @@ async function command(player, platform, requestId, args) {
     try {
         const session = cache.get(player.sessionId);
         const house = player.server.scenes.get('collection-doors');
-        if (!atWall(player, session) || !house.room(player.x, player.y) || !await house.owns(session, platform)) {
+        const [action, ...data] = args;
+        const display = action === 'display' && !data.length;
+        if (!canVisit(player, session, house, display) || !await house.owns(session, platform)) {
             return reply({error: 'access'});
         }
-        await require('./dao').flushPendingWrites();
+        if (!display) await require('./dao').flushPendingWrites();
         const current = cache.get(player.sessionId);
         const asset = platform.state.assets[player.nftId];
-        if (!atWall(player, current) || asset?.wallet !== player.walletId.toLowerCase()) return reply({error: 'access'});
-        const [action, ...data] = args;
+        if (!canVisit(player, current, house, display) || asset?.wallet !== player.walletId.toLowerCase()) return reply({error: 'access'});
+        if (display) {
+            const prints = activePrints(platform.state).slice(0, visible);
+            return reply({prints: prints.map(entry => entry.pixels)});
+        }
         let error;
         if (action === 'submit' && data.length === 4) {
             error = submit(platform, current, data);
@@ -112,6 +116,7 @@ async function command(player, platform, requestId, args) {
             }
         } else if (action === 'withdraw' && data.length === 1) error = withdraw(platform, current, data[0]);
         else if (action !== 'view' || data.length) error = 'invalid';
+        if (!error && action !== 'view') house.photoWallRevision = (house.photoWallRevision || 0) + 1;
         reply(error ? {error} : snapshot(platform.state, current));
     } catch {
         reply({error: 'unavailable'});

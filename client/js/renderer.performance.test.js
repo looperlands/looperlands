@@ -524,7 +524,10 @@ test('temporary tile replacements guard the current cell and restore cached base
     const worker = setup(); let appearances = [];
     worker.sandbox.appearanceRegistry = {tileAppearance: () => appearances, draw() {}};
     vm.runInContext('rendererExtensions = appearanceRegistry', worker.sandbox);
-    const packet = retainTerrain(worker, frame()), original = JSON.stringify(packet);
+    const scene = frame();
+    worker.setTileset({width: 256, height: 256});
+    for (const tile of scene.renderData[1].tiles) delete tile.setH;
+    const packet = retainTerrain(worker, scene), original = JSON.stringify(packet);
     const terrain = () => worker.canvases.background.ctx.drawImage.mock.calls.at(-1)[0];
     const tileAt = (buffer, x) => buffer.ctx.drawImage.mock.calls.find(call => call[1] === x * 16)[0];
     worker.send(packet);

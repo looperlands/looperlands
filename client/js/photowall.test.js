@@ -1,0 +1,67 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const tile = {x: 39, y: 752};
+function load(name, env) {
+    vm.runInNewContext(fs.readFileSync(require.resolve('./' + name), 'utf8'), env);
+}
+
+test('the room display never competes with the dialog and ignores late prints after departure', () => {
+    let wall;
+    const client = {photoWall: tile, sendMessage: jest.fn(), wallReply: jest.fn()};
+    const renderer = {registerExtension: jest.fn(), setExtensionData: jest.fn(), worker: {postMessage: jest.fn()}};
+    const bitmap = {}, drawImage = jest.fn();
+    load('photowall', {
+        define: (_, factory) => {wall = factory({}, {draw: pixels => pixels});},
+        Types: {Messages: {PHOTO_WALL: 123}},
+        OffscreenCanvas: class {
+            getContext() {return {drawImage};}
+            transferToImageBitmap() {return bitmap;}
+        }
+    });
+    wall.syncDisplay(renderer, client, undefined);
+    expect(client.sendMessage).not.toHaveBeenCalled();
+    wall.syncDisplay(renderer, client, 0);
+    wall.syncDisplay(renderer, client, 0);
+    expect(client.sendMessage).toHaveBeenCalledTimes(1);
+    expect(client.sendMessage).toHaveBeenCalledWith([123, -1, ['display']]);
+    client.wallDisplayReply(-1, {prints: ['photo']});
+    expect(drawImage).toHaveBeenCalledWith('photo', 0, 0, 30, 16);
+    expect(renderer.worker.postMessage).toHaveBeenCalledWith({type: 'wallPrints', images: [bitmap]}, [bitmap]);
+    expect(renderer.setExtensionData).toHaveBeenLastCalledWith('photo-wall', tile);
+    wall.syncDisplay(renderer, client, 1);
+    const pending = client.wallDisplayReply;
+    wall.syncDisplay(renderer, client, undefined);
+    pending(-2, {prints: ['withdrawn']});
+    expect(drawImage).toHaveBeenCalledTimes(1);
+    expect(client.wallReply).not.toHaveBeenCalled();
+    expect(renderer.setExtensionData).toHaveBeenLastCalledWith('photo-wall', null);
+    expect(renderer.worker.postMessage).toHaveBeenLastCalledWith({type: 'wallPrints', images: []});
+});
+
+test('the six positions follow the camera, replace only tapestry tiles, and release withdrawn images', () => {
+    let receive, display;
+    load('photo-wall-worker', {self: {
+        addEventListener: (_, listener) => {receive = listener;},
+        RendererExtensions: {register: (_, extension) => {display = extension;}}
+    }});
+    const map = require('../maps/world_client_burrwood.json');
+    const replacements = display.tileAppearance(tile);
+    expect(replacements).toHaveLength(24);
+    for (const {x, y, from} of replacements) expect([].concat(map.data[y * map.width + x])).toContain(from);
+    const images = Array.from({length: 6}, () => ({close: jest.fn()}));
+    receive({data: {type: 'wallPrints', images}});
+    const ctx = {canvas: {width: 480, height: 224}, drawImage: jest.fn(), fillRect: jest.fn()};
+    const view = {cameraX: 500, cameraY: 11940};
+    display.draw(ctx, tile, view);
+    const calls = ctx.drawImage.mock.calls;
+    expect(calls.map(call => call[0])).toEqual(images);
+    expect(new Set(calls.map(call => call[1])).size).toBe(2);
+    expect(new Set(calls.map(call => call[2])).size).toBe(3);
+    display.draw(ctx, tile, {...view, cameraX: view.cameraX + 16});
+    expect(calls[6][1]).toBe(calls[0][1] - 16);
+    receive({data: {type: 'wallPrints', images: []}});
+    display.draw(ctx, tile, view);
+    expect(calls).toHaveLength(12);
+    for (const image of images) expect(image.close).toHaveBeenCalledTimes(1);
+});

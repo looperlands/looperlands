@@ -38,7 +38,8 @@ function actor(id, seed = true) {
         isBot: () => false, server: {id: 'world_burrwood', server: {cache}, scenes: new Map([['collection-doors', house]])}};
     const request = async (...args) => {
         let reply;
-        await wall.command({...player, send: row => {reply = row[2];}}, platform, 1, args);
+        const caller = Object.assign(Object.create(player), {send: row => {reply = row[2];}});
+        await wall.command(caller, platform, 1, args);
         return reply;
     };
     function submission(key = book) {
@@ -128,4 +129,28 @@ test('six named slots, 24 FIFO places, no owner IDs and no charge on overflow', 
     expect((await people[29].request('view')).mine.position).toBe(30);
     expect((await people[1].request('withdraw', 2)).slots[5].label).toBe('Visitor 6');
     expect((await last.request(...last.submission())).mine.position).toBe(30);
+});
+
+test('clubhouse visitors see only the six displayed prints from across the room, never the queue or album', async () => {
+    house.world.id = 'world_burrwood';
+    const guests = Array.from({length: 7}, (_, i) => actor(i + 1));
+    const visitor = actor(8);
+    visitor.player.y += 6;
+    expect(house.packet(visitor.player)).toEqual({photoWallRevision: 0});
+    for (const guest of guests) await guest.request(...guest.submission());
+    const prints = guests.map(guest => guest.submission()[3]);
+    expect(await visitor.request('display')).toEqual({prints: prints.slice(0, 6)});
+    expect(house.packet(visitor.player)).toEqual({photoWallRevision: 7});
+    for (const command of [['view'], visitor.submission(), ['withdraw', 1]]) {
+        expect(await visitor.request(...command)).toEqual({error: 'access'});
+    }
+    await guests[0].request('withdraw', 1);
+    expect(house.packet(visitor.player)).toEqual({photoWallRevision: 8});
+    expect(await visitor.request('display')).toEqual({prints: prints.slice(1)});
+    visitor.session.localDoorAccess = 'local';
+    expect(await visitor.request('display')).toEqual({error: 'access'});
+    visitor.session.localDoorAccess = 'allow-all';
+    house.owns = async () => {visitor.player.y = 115; return true;};
+    expect(await visitor.request('display')).toEqual({error: 'access'});
+    expect(house.packet(visitor.player)).toBeUndefined();
 });

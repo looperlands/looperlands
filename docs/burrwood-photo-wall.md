@@ -14,11 +14,11 @@ The wall is disabled by default and unavailable in production.
 2. Take a book from Iris at (99, 82). With the feature enabled, use P to
    photograph subjects while the book is active. Finish the book and hand it
    back to Iris. Older shots without a book receipt remain private in the album.
-3. Enter at (74, 115). Walk up to the tapestry left of the fireplace at
+3. Enter at (74, 115). Check the two columns of three frames beside the fireplace. Walk to the left column at
    (39, 753). Press E or tap **View photo wall**. Pick a book, then a photo.
    Check the preview and cancel. Reopen, opt in and confirm. Check the album
    and the frame balance after logging in again.
-4. Visit with another wallet and avatar. Refresh the wall to see changes.
+4. Visit with another wallet and avatar. The wall updates when prints are hung or withdrawn.
    Only the submitting wallet and avatar can withdraw the print. Withdrawal
    releases the slot, deletes its pixels and label, and leaves the frame spent.
 
@@ -30,6 +30,12 @@ with the local wallet, avatar and book. The original and the candidate print sta
 in the browser until confirmation. Only the print is submitted. The wall returns
 the six visible prints, their labels, the waiting count and the caller's own
 position. It sends no external media links. Positions 7–30 wait in FIFO order.
+
+The map shows the six prints in reading order, with an acorn in each empty frame.
+The room revision triggers a read-only display request for authorized visitors.
+Only the visible pixels go to the room, once per revision or entry. The renderer
+receives small bitmaps and releases them on exit. Opening the gallery, hanging a
+print and withdrawing it still require standing at the left column.
 
 The local platform writes the accepted print, receipt and frame debit in one
 file replacement. A receipt is unique per avatar and book and survives withdrawal.

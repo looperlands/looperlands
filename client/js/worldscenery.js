@@ -1,5 +1,5 @@
 // Composition root for world scenery features; Renderer remains content-agnostic.
-define(['penguincrossing'], function (PenguinCrossing) {
+define(['penguincrossing', 'photowall'], function (PenguinCrossing, PhotoWall) {
     return {
         attach(renderer) {
             if (!this.renderers) this.renderers = new WeakMap();
@@ -7,6 +7,7 @@ define(['penguincrossing'], function (PenguinCrossing) {
         },
         update(renderer, config, game) {
             this.attach(renderer);
+            PhotoWall?.syncDisplay(renderer, game?.client, config?.photoWallRevision);
             game?.client?.syncHolidayPreviewActors?.(config?.holidayPreviewActors || []);
             const previous = this.renderers.get(renderer), active = new Set();
             for (const extension of config?.rendererExtensions || []) {
