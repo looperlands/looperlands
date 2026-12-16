@@ -1,4 +1,4 @@
-// Tiny cancellation marks, with a sealed envelope at the end of this leg.
+// Round postmarks, with a sealed envelope at the end of this leg.
 // Draw in terrain pixels before actors, not over their faces or nameplates.
 self.RendererExtensions.register('postmarks', {
     layer: 'ground',
@@ -24,10 +24,10 @@ self.RendererExtensions.register('postmarks', {
             } else {
                 box(-3, -1, 7, 3, ink);
                 box(-2, -2, 5, 5, ink);
+                box(-1, -3, 3, 7, ink);
                 box(-2, -1, 5, 3, paper);
                 box(-1, -2, 3, 5, paper);
                 box(-1, -1, 3, 3, ink);
-                box(2, 0, 3, 1, paper);
             }
         }
     }

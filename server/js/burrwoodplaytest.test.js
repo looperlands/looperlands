@@ -25,8 +25,10 @@ const walls = new Set([...client.collisions, ...client.blocking]);
 const game = {map: {scenes, width: client.width, height: client.height, triggers: {},
     getDoorDestination: (x, y) => doors.get(y * client.width + x), isColliding: (x, y) => walls.has(y * client.width + x)},
     finalPathingGrid: Array.from({length: client.height}, () => new Uint8Array(client.width))};
-const guide = vm.runInNewContext(fs.readFileSync(require.resolve('../../client/js/burrwood-guide'), 'utf8'),
+const guideRoute = vm.runInNewContext(fs.readFileSync(require.resolve('../../client/js/guide-route'), 'utf8'),
     {define: (_, factory) => factory(require('../../client/js/guide-path'))});
+const guide = vm.runInNewContext(fs.readFileSync(require.resolve('../../client/js/burrwood-guide'), 'utf8'),
+    {define: (_, factory) => factory(guideRoute)});
 
 function setup(stage) {
     const data = progressFor(stage);

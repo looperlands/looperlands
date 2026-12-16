@@ -129,6 +129,7 @@
 #chatbox.social-chat .sc-profile-card .sc-identity {text-align:center;}
 #chatbox.social-chat .sc-profile-card .sc-identity strong {font:24px/1.3 AdvoCut,GraphicPixel,sans-serif;}
 #chatbox.social-chat .sc-profile-status {font:13px GraphicPixel,sans-serif;text-align:center;padding:6px 0 14px;color:#c6b5be;}
+#chatbox.social-chat .sc-player-action + .sc-player-action {margin-top:8px;}
 #chatbox.social-chat .sc-primary {width:100%;min-height:44px;}
 #canvasborder {--hud-scale:3;}
 #canvasborder #emoteMenu {display:none;position:absolute;inset:auto calc(92px * var(--hud-scale)) calc(17px * var(--hud-scale) + 14px) auto;z-index:95;width:220px;max-height:calc(100% - 78px);padding:8px;overflow:auto;background:#33242e;border:1px solid #987453;}

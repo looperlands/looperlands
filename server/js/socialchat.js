@@ -5,6 +5,7 @@ const Utils = require('./utils');
 const publicChat = require('./chat');
 const Collectables = require('./collectables');
 const { ChatHistory } = require('./chathistory');
+const {completedIds} = require('./quests/queststate');
 
 const HISTORY_TTL = 24 * 60 * 60;
 const walletKey = wallet => String(wallet || '').toLowerCase();
@@ -94,6 +95,19 @@ class SocialChat {
         if (!identity) return;
         this.locations.set(key, identity.sceneName);
         this.broadcastPresence();
+    }
+
+    locate(sessionId, targetId) {
+        const session = this.sessions.get(sessionId);
+        const requester = this.players.get(walletKey(session?.walletId));
+        const target = this.players.get(this.walletsById.get(targetId));
+        if (!requester || requester.sessionId !== sessionId || !this.identity(requester) ||
+            !target || target === requester || !this.identity(target)) return null;
+
+        const location = {mapId: target.mapId, completed: completedIds(session.gameData)};
+        if (target.mapId !== requester.mapId) return location;
+        if (!Number.isInteger(target.x) || !Number.isInteger(target.y)) return null;
+        return {...location, x: target.x, y: target.y};
     }
 
     roster() {

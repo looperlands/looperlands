@@ -370,3 +370,21 @@ test('a confirmed gift with a failed history write is retried without refunding 
     expect(service.inventoryGateway.transferItems).not.toHaveBeenCalled();
     expect(await service.sendGift(returnedAlice, service.identity(returnedBob).id, 'Changed', item, 3, 'gift-storage-1')).toBe(false);
 });
+
+test('Locate shares live same-map tiles only with registered requesters using chat IDs', () => {
+    const alice = player(1), bob = player(2), away = player(3, 'burrwood');
+    const locate = target => service.locate(alice.sessionId, service.identity(target).id);
+    Object.assign(bob, {x: 40, y: 30});
+    expect(locate(bob)).toEqual({mapId: 'main', x: 40, y: 30, completed: []});
+    bob.x++;
+    expect(locate(bob).x).toBe(41);
+    expect(service.roster()[1]).not.toHaveProperty('x');
+    expect(locate(away)).toEqual({mapId: 'burrwood', completed: []});
+    expect(locate(alice)).toBeNull();
+    expect(service.locate(alice.sessionId, bob.walletId)).toBeNull();
+    expect(service.locate('invalid', service.identity(bob).id)).toBeNull();
+    service.unregister(bob);
+    expect(locate(bob)).toBeNull();
+    service.unregister(alice);
+    expect(locate(away)).toBeNull();
+});
