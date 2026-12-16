@@ -136,16 +136,16 @@ test('clubhouse visitors see only the six displayed prints from across the room,
     const guests = Array.from({length: 7}, (_, i) => actor(i + 1));
     const visitor = actor(8);
     visitor.player.y += 6;
-    expect(house.packet(visitor.player)).toEqual({photoWallRevision: 0});
+    expect(house.packet(visitor.player)).toMatchObject({photoWallRevision: 0});
     for (const guest of guests) await guest.request(...guest.submission());
     const prints = guests.map(guest => guest.submission()[3]);
     expect(await visitor.request('display')).toEqual({prints: prints.slice(0, 6)});
-    expect(house.packet(visitor.player)).toEqual({photoWallRevision: 7});
+    expect(house.packet(visitor.player)).toMatchObject({photoWallRevision: 7});
     for (const command of [['view'], visitor.submission(), ['withdraw', 1]]) {
         expect(await visitor.request(...command)).toEqual({error: 'access'});
     }
     await guests[0].request('withdraw', 1);
-    expect(house.packet(visitor.player)).toEqual({photoWallRevision: 8});
+    expect(house.packet(visitor.player)).toMatchObject({photoWallRevision: 8});
     expect(await visitor.request('display')).toEqual({prints: prints.slice(1)});
     visitor.session.localDoorAccess = 'local';
     expect(await visitor.request('display')).toEqual({error: 'access'});

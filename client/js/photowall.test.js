@@ -9,7 +9,7 @@ function load(name, env) {
 test('the room display never competes with the dialog and ignores late prints after departure', () => {
     let wall;
     const client = {photoWall: tile, sendMessage: jest.fn(), wallReply: jest.fn()};
-    const renderer = {registerExtension: jest.fn(), setExtensionData: jest.fn(), worker: {postMessage: jest.fn()}};
+    const renderer = {worker: {postMessage: jest.fn()}};
     const bitmap = {}, drawImage = jest.fn();
     load('photowall', {
         define: (_, factory) => {wall = factory({}, {draw: pixels => pixels});},
@@ -28,18 +28,16 @@ test('the room display never competes with the dialog and ignores late prints af
     client.wallDisplayReply(-1, {prints: ['photo']});
     expect(drawImage).toHaveBeenCalledWith('photo', 0, 0, 30, 16);
     expect(renderer.worker.postMessage).toHaveBeenCalledWith({type: 'wallPrints', images: [bitmap]}, [bitmap]);
-    expect(renderer.setExtensionData).toHaveBeenLastCalledWith('photo-wall', tile);
     wall.syncDisplay(renderer, client, 1);
     expect(renderer.worker.postMessage).toHaveBeenCalledTimes(1);
     client.wallDisplayReply(-2, {error: 'access'});
-    expect(renderer.setExtensionData).toHaveBeenLastCalledWith('photo-wall', null);
+    expect(renderer.worker.postMessage).toHaveBeenLastCalledWith({type: 'wallPrints', images: []});
     wall.syncDisplay(renderer, client, 2);
     const pending = client.wallDisplayReply;
     wall.syncDisplay(renderer, client, undefined);
     pending(-3, {prints: ['withdrawn']});
     expect(drawImage).toHaveBeenCalledTimes(1);
     expect(client.wallReply).not.toHaveBeenCalled();
-    expect(renderer.setExtensionData).toHaveBeenLastCalledWith('photo-wall', null);
     expect(renderer.worker.postMessage).toHaveBeenLastCalledWith({type: 'wallPrints', images: []});
 });
 

@@ -107,7 +107,7 @@ test('only clearing a fully populated lantern court lights the square', () => {
     house.tick();
     house.tick();
     expect(house.packet(player).rendererExtensions[0].id).toBe('burrwood-roots');
-    expect(house.packet({x: 42, y: 756})).toBeUndefined();
+    expect(house.packet({x: 42, y: 756}).rendererExtensions.map(extension => extension.id)).toEqual(['photo-wall']);
 });
 
 test('each lower floor blocks shortcuts, allows the climb back and rechecks a saved boss landing', async () => {

@@ -81,10 +81,12 @@ class BurrwoodHouse {
     }
 
     packet(player) {
-        if (player && photoWall.enabled(this.world.id, player.hasWallGrant) && photoWall.inRoom(player, this)) {
+        if (player && photoWall.inRoom(player, this)) {
+            const rendererExtensions = [{id: 'photo-wall', script: 'photo-wall-worker.js', data: photoWall.tile}];
+            if (!photoWall.enabled(this.world.id, player.hasWallGrant)) return {rendererExtensions};
             // Other game servers and wallet withdrawals share the same wall.
             const refresh = player.hasWallGrant ? Math.floor(Date.now() / 60000) : 0;
-            return {photoWallRevision: refresh + (this.photoWallRevision || 0)};
+            return {rendererExtensions, photoWallRevision: refresh + (this.photoWallRevision || 0)};
         }
         if (this.glowUntil > Date.now() && player && this.world.map.getSceneAt(player.x, player.y)?.id === 4) {
             return {rendererExtensions: [{id: 'burrwood-roots', script: 'burrwood-roots-worker.js',
