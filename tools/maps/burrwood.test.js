@@ -64,6 +64,7 @@ test('placed oaks keep a matching canopy and rooted native-size layers inside th
         expect(pairs.get(path.basename(layers[2].image))).toBe(path.basename(layers[3].image));
         for (const layer of layers) {
             const png = fs.readFileSync(path.join(__dirname, '../../client', layer.image));
+            expect(layer.pixelSnap).toBe(true);
             expect([layer.width, layer.height]).toEqual([png.readUInt32BE(16), png.readUInt32BE(20)]);
             for (const point of parallax.placements) {
                 const x = point.x - layer.width / 2;

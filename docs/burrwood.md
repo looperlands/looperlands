@@ -74,6 +74,8 @@ Look for robins pecking in the grass northeast of the striped balloon and hedgeh
 
 Walk up to an object and press **E** or tap its prompt. You can revisit [58 pieces of local history](Burrwood-Walkthrough.html#inspections) at any time. Each of the twelve desks with a chart and quill holds a different note. Try Pip’s flight plan at **35, 554** or the delivery book in Oak Hall. Two wells far apart have a story in common. None of these readings spends items or advances a quest.
 
+After Mallow opens Oak Hall, walk north past Sedge to the sorting drawers at **28, 434**. Press **E** or tap **Browse collected letters** to see how many of the 13 envelopes this avatar has opened. Select a title to read it again. The postcard counts once, even if you stamp it again. Desk notes and other scenery are separate.
+
 The eight wooden boards with a red pin open the area map at your position. Look beside the south bank of Stump Square, at Briarberry and Heron Steps, down in Moleworks and Spore Warrens, near Seven Falls, in the Upside Down and in the Quartz Choir.
 
 ### Between the trees
@@ -503,7 +505,7 @@ The Seven Falls body uses the first animation frame and ends above the pool. Shr
 
 After changing a silhouette, run `python3 tools/maps/generate_main_height_proxies.py --map burrwood` with Pillow installed. Add `--check` to compare against the saved bake. In a local preview use **Show shadow proxies**, switch back to cast shadows and compare morning, afternoon and night. See [lighting](mapmaker-lighting.md).
 
-The [parallax oaks](../art/burrwood/parallax-oaks.pxa) have separate roots, trunk and two overlapping crowns. In the atmosphere editor, use **Tree shadow part** on placed layers so each casts from its own height. Keep the roots on the ground, the trunk among characters and the leaves in the foreground. Pair GreenHem with GreenCrown (boughs 0 and 1), or RussetHem with RussetCrown (3 and 2). Use scale 1 for native pixels. With centred anchors, the roots, trunk, lower leaves and upper leaves sit 6, 42, 80 and 103 pixels above the placement point.
+The [parallax oaks](../art/burrwood/parallax-oaks.pxa) have separate roots, trunk and two overlapping crowns. In the atmosphere editor, use **Tree shadow part** on placed layers so each casts from its own height. Keep the roots on the ground, the trunk among characters and the leaves in the foreground. Pair GreenHem with GreenCrown (boughs 0 and 1), or RussetHem with RussetCrown (3 and 2). Keep **Snap to map pixels** enabled and use scale 1 so the moving leaves stay on the terrain pixel grid. With centred anchors, the roots, trunk, lower leaves and upper leaves sit 6, 42, 80 and 103 pixels above the placement point.
 
 The [scene document](../tools/worlds/burrwood.json) places far forest and cloud layers behind the canopy bridges. The village uses moving ground shade, separate roots, trunks and foreground crowns, shafts of sunlight and passing bird shadows. The caves use distant rock, mist and luminous spores. Water, moths, mail birds, leaping trout and the mill wheel use the game's water and FX systems. Preview the moving layers while walking past a tree or crossing an exposed bridge.
 

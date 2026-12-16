@@ -147,7 +147,11 @@ class LocalTileSequences {
             const player = this.player(world, r.owner);
             if (player) {
                 const Messages = require('./message');
-                world.pushToPlayer(player, new Messages.TileStage({x: r.x, y: r.y, ...(tile ? {tile: renderTile, stage: 0} : {clear: true})}));
+                const update = {x: r.x, y: r.y, ...(tile ? {tile: renderTile, stage: 0} : {clear: true})};
+                if (Builder.collectible(r.action) && (state.stage === null || (r.action.repeat === 'immediate' && state.revision > 0))) {
+                    update.reading = {title: r.action.name, text: r.action.stages[0].message};
+                }
+                world.pushToPlayer(player, new Messages.TileStage(update));
             }
         } else if (tile) world.placeStagedTile(r.x, r.y, renderTile, 0);
         else world.clearStagedTile(r.x, r.y);

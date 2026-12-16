@@ -87,6 +87,26 @@ SPAN 0 5 050055554444433320
 SPAN 0 6 030000000000000000
 SPAN 1 7 0
 ENDPART
+PART capSide 18 8
+SPAN 3 0 0{10}
+SPAN 2 1 05444CCC67870
+SPAN 1 2 05443333C798B0
+SPAN 1 3 06433333267830
+SPAN 0 4 05C4333322233300
+SPAN 0 5 032222222255544430
+SPAN 0 6 003330000000000000
+SPAN 1 7 0000
+ENDPART
+PART capBack 18 8
+SPAN 3 0 0{11}
+SPAN 2 1 0566665554430
+SPAN 1 2 056554443334430
+SPAN 0 3 0655444333333330
+SPAN 0 4 05444333222333330
+SPAN 0 5 03322222000222220
+SPAN 1 6 000054433333000
+SPAN 5 7 0000000
+ENDPART
 PART incisors 4 3
 SPAN 0 0 0880
 SPAN 0 1 0770
@@ -266,7 +286,7 @@ PIVOT tail 10 5
 USE smallEar roundEar 7 9
 USE otherEar roundEar 19 9
 USE head nape 7 9
-USE hat cap 7 3
+USE hat capBack 7 5
 PIVOT hat 8 6
 FRAME idle_up1 300 FROM idle_up0 BREAKDOWN
 CEL keeper
@@ -281,7 +301,7 @@ AT tail 5 18
 AT smallEar 7 10
 AT otherEar 19 10
 AT head 7 10
-AT hat 7 4
+AT hat 7 6
 FRAME idle_up3 160 FROM idle_up0 BREAKDOWN
 CEL keeper
 ANIM idle_right "idle right" 4
@@ -297,7 +317,7 @@ USE smallEar roundEar 9 9
 USE head profile 8 9
 USE profileEye watch 19 15
 USE tooth incisors 21 19
-USE hat cap 9 3
+USE hat capSide 7 5
 PIVOT hat 8 6
 USE nearArm swing 13 18
 FRAME idle_right1 300 FROM idle_right0 BREAKDOWN
@@ -313,7 +333,7 @@ AT smallEar 9 10
 AT head 8 10
 AT profileEye 19 16
 AT tooth 21 20
-AT hat 9 4
+AT hat 7 6
 AT nearArm 13 19
 FRAME idle_right3 160 FROM idle_right0 BREAKDOWN
 CEL keeper
@@ -388,7 +408,7 @@ PIVOT tail 10 5
 USE smallEar roundEar 7 9
 USE otherEar roundEar 19 9
 USE head nape 7 9
-USE hat cap 7 3
+USE hat capBack 7 5
 PIVOT hat 8 6
 FRAME walk_up1 100 FROM walk_up0 BREAKDOWN
 CEL keeper
@@ -402,7 +422,7 @@ ROTATE tail -5
 AT smallEar 7 8
 AT otherEar 19 8
 AT head 7 8
-AT hat 7 2
+AT hat 7 4
 FRAME walk_up2 100 FROM walk_up0 KEY
 CEL keeper
 AT stepFar 16 20
@@ -424,7 +444,7 @@ ROTATE tail 5
 AT smallEar 7 8
 AT otherEar 19 8
 AT head 7 8
-AT hat 7 2
+AT hat 7 4
 ANIM walk_right "walk right" 10
 FRAME walk_right0 100 CLEAR KEY
 CEL keeper
@@ -439,7 +459,7 @@ USE smallEar roundEar 9 9
 USE head profile 8 9
 USE profileEye watch 19 15
 USE tooth incisors 21 19
-USE hat cap 9 3
+USE hat capSide 7 5
 PIVOT hat 8 6
 USE nearArm swing 15 19
 ROTATE nearArm -25
@@ -456,7 +476,7 @@ AT smallEar 9 8
 AT head 8 8
 AT profileEye 19 14
 AT tooth 21 18
-AT hat 9 2
+AT hat 7 4
 AT nearArm 13 17
 ROTATE nearArm 0
 FRAME walk_right2 100 FROM walk_right0 KEY
@@ -481,7 +501,7 @@ AT smallEar 9 8
 AT head 8 8
 AT profileEye 19 14
 AT tooth 21 18
-AT hat 9 2
+AT hat 7 4
 AT nearArm 13 17
 ROTATE nearArm 0
 BONE tail keeper tail PARENT torso

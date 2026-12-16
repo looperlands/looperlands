@@ -42,7 +42,7 @@ function validate(doc,map,available={}) {
         if(!/^[a-z][a-zA-Z0-9_-]{0,79}$/.test(id)||['constructor','prototype','__proto__'].includes(id))fail('Use a safe action ID.');
         if (a.type === 'inspect') {
             if (Object.keys(a).some(key => !['type', 'name', 'prompt', 'message', 'view'].includes(key))) fail('Inspections cannot change the world.');
-            if (a.view !== undefined && !['text', 'map'].includes(a.view)) fail('Choose a reading or the area map.');
+            if (a.view !== undefined && !['text', 'map', 'letters'].includes(a.view)) fail('Choose a reading, the area map or collected letters.');
             text(a.name, 'inspection title', 80);
             text(a.prompt, 'inspection prompt', 42);
             if (a.view !== 'map' || a.message !== undefined) text(a.message, 'inspection text', 600);
@@ -119,15 +119,24 @@ function withAppearance(action,mapId) {
     const appearance=action.appearances?.[mapId];
     return appearance?{...action,initialTile:appearance.initialTile||0,stages:action.stages.map(s=>({...s,tile:appearance.stages?.[s.id]||0}))}:action;
 }
+// Collections use personal, single-step readings with a persistent staged tile.
+// Every successful use of an immediate reading returns it to its starting stage.
+function collectible(action) {
+    return action?.scope === 'player' && action.interaction?.readable &&
+        action.initialTile > 0 && action.stages[0].tile > 0 &&
+        (action.repeat === 'once' || (action.repeat === 'immediate' && action.stages[0].successChance === 1));
+}
 function applyMap(map, doc) {
     const authoringActions = {};
     for (const p of doc.placements) {
         const definition = doc.actions?.[p.action];
         const entry = {action: p.action};
+        if (collectible(definition)) entry.readable = true;
         // Public scenery has no saved state, rewards or server-side stage.
         if (definition?.type === 'inspect') {
             const {name, prompt, message, view} = definition;
             entry.inspection = view === 'map' ? {name: prompt, view} : {name: prompt, readingTitle: name, message};
+            if (view === 'letters') entry.inspection.view = view;
         }
         for (let y = p.y; y < p.y + p.height; y++) {
             for (let x = p.x; x < p.x + p.width; x++) authoringActions[x + '.' + y] = entry;
@@ -187,4 +196,4 @@ function install(app,toolbox) {
     app.get('/local/api/tile-authoring',(req,res)=>{try{res.json(req.query.mapId?readTool(toolbox.root,req.query.mapId):{maps:maps(toolbox.root)});}catch(e){res.status(e.status||400).json({error:e.message});}});
     app.post('/local/api/tile-authoring',(req,res)=>{try{if(toolbox.closed||toolbox.job?.status==='running')fail('Wait for the build to finish before saving.',409);res.json(save(toolbox.root,req.body));}catch(e){res.status(e.status||400).json({error:e.message});}});
 }
-module.exports={maps,safe,document,base,definitions,readMap,readTool,save,validate,actionAt,placementAt,withAppearance,applyMap,install,hash};
+module.exports={maps,safe,document,base,definitions,readMap,readTool,save,validate,actionAt,placementAt,withAppearance,collectible,applyMap,install,hash};
