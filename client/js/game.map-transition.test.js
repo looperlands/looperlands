@@ -236,9 +236,16 @@ test('arrival rebuilds destination collisions and discards source tiles, scenery
     game.worldAmbience.config = {particles: 'snow', particleCount: 30};
     game.previewTimeMode = 'midnight';
     const previousClient = game.client;
-    previousClient.photoWall = {x: 39, y: 752};
+    const wall = {id: 'photo-wall', script: 'photo-wall-worker.js', data: {x: 39, y: 752}};
     previousClient.sendMessage = jest.fn();
-    modules.worldscenery.update(renderer, {photoWallRevision: 0, rendererExtensions: [{id: 'source-scenery', script: 'source-worker.js', data: {}}]}, game);
+    modules.worldscenery.update(renderer, {rendererExtensions: [wall]}, game);
+    expect(renderer.extensionData['photo-wall']).toEqual(wall.data);
+    expect(previousClient.sendMessage).not.toHaveBeenCalled();
+    previousClient.photoWall = wall.data;
+    modules.worldscenery.update(renderer, {photoWallRevision: 0, rendererExtensions: [wall]}, game);
+    previousClient.wallDisplayReply(-1, {error: 'access'});
+    expect(renderer.extensionData['photo-wall']).toEqual(wall.data);
+    modules.worldscenery.update(renderer, {photoWallRevision: 1, rendererExtensions: [wall]}, game);
     expect(typeof previousClient.wallDisplayReply).toBe('function');
     renderer.staticTileData = {source: true};
     game.hoveringMinigamePrompt = game.minigameLoaded = true;
@@ -273,7 +280,7 @@ test('arrival rebuilds destination collisions and discards source tiles, scenery
     expect(game.currentZoning).toBeNull();
     expect(game.worldAmbience.getRenderState()).toBeNull();
     expect(game.previewTimeMode).toBeUndefined();
-    expect(renderer.extensionData['source-scenery']).toBeUndefined();
+    expect(renderer.extensionData['photo-wall']).toBeUndefined();
     expect(previousClient.wallDisplayReply).toBeUndefined();
     expect(renderer.worker.postMessage).toHaveBeenCalledWith({type: 'wallPrints', images: []});
     expect(renderer.syncedLights).toBe(false);

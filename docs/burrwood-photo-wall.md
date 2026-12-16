@@ -1,5 +1,10 @@
 # The Long Table photo wall
 
+The six frames are part of the room scenery. They stay visible when the wall
+is disabled or a photo request fails. Viewing prints still requires access.
+
+![Six empty frames beside the fireplace](images/burrwood-empty-frames.png)
+
 ## Local playtest
 
 Build and start [Mapmaker](../RUN-NATIVE-README.md) with the documented development

@@ -22,8 +22,7 @@ define(['photostore', 'wallprint'], function (album, print) {
     };
 
     const displays = new WeakMap();
-    function clearDisplay(renderer) {
-        renderer.setExtensionData('photo-wall', null);
+    function clearPrints(renderer) {
         renderer.worker.postMessage({type: 'wallPrints', images: []});
     }
     return class PhotoWall {
@@ -34,17 +33,16 @@ define(['photostore', 'wallprint'], function (album, print) {
             if (previous) {
                 delete previous.client.wallDisplayReply;
                 displays.delete(renderer);
-                if (previous.client !== client || !client?.photoWall || !Number.isSafeInteger(revision)) clearDisplay(renderer);
+                if (previous.client !== client || !client?.photoWall || !Number.isSafeInteger(revision)) clearPrints(renderer);
             }
             if (!client?.photoWall || !Number.isSafeInteger(revision)) return;
 
             const id = client.wallDisplayRequest = (client.wallDisplayRequest || 0) - 1;
             displays.set(renderer, {client, revision, id});
-            renderer.registerExtension('photo-wall-worker.js');
             client.wallDisplayReply = (replyId, result) => {
                 if (replyId !== id || displays.get(renderer)?.id !== id) return;
                 delete client.wallDisplayReply;
-                if (!Array.isArray(result?.prints)) return clearDisplay(renderer);
+                if (!Array.isArray(result?.prints)) return clearPrints(renderer);
                 const images = result.prints.slice(0, 6).map(pixels => {
                     const surface = new OffscreenCanvas(30, 16);
                     const ctx = surface.getContext('2d');
@@ -56,7 +54,6 @@ define(['photostore', 'wallprint'], function (album, print) {
                     return surface.transferToImageBitmap();
                 });
                 renderer.worker.postMessage({type: 'wallPrints', images}, images);
-                renderer.setExtensionData('photo-wall', client.photoWall);
             };
             client.sendMessage([Types.Messages.PHOTO_WALL, id, ['display']]);
         }
