@@ -38,7 +38,7 @@ function setup() {
         vm.runInContext(fs.readFileSync(require.resolve(name), 'utf8'), sandbox);
     }
     for (const name of ['entity', 'transition', 'timer', 'animation', 'character', 'player', 'warrior',
-        'mob', 'item', 'projectile', 'area', 'audio', 'storage', 'bubble', 'tileactions', 'worldambience', 'worldscenery', 'renderer', 'app', 'game']) {
+        'mob', 'item', 'projectile', 'area', 'audio', 'storage', 'bubble', 'photowall', 'tileactions', 'worldambience', 'worldscenery', 'renderer', 'app', 'game']) {
         vm.runInContext(fs.readFileSync(require.resolve('./' + name), 'utf8'), sandbox);
         modules[name] = modules.current;
     }
@@ -235,7 +235,11 @@ test('arrival rebuilds destination collisions and discards source tiles, scenery
     game.zoningQueue = [{source: true}];
     game.worldAmbience.config = {particles: 'snow', particleCount: 30};
     game.previewTimeMode = 'midnight';
-    modules.worldscenery.update(renderer, {rendererExtensions: [{id: 'source-scenery', script: 'source-worker.js', data: {}}]}, game);
+    const previousClient = game.client;
+    previousClient.photoWall = {x: 39, y: 752};
+    previousClient.sendMessage = jest.fn();
+    modules.worldscenery.update(renderer, {photoWallRevision: 0, rendererExtensions: [{id: 'source-scenery', script: 'source-worker.js', data: {}}]}, game);
+    expect(typeof previousClient.wallDisplayReply).toBe('function');
     renderer.staticTileData = {source: true};
     game.hoveringMinigamePrompt = game.minigameLoaded = true;
     const next = destination();
@@ -270,6 +274,8 @@ test('arrival rebuilds destination collisions and discards source tiles, scenery
     expect(game.worldAmbience.getRenderState()).toBeNull();
     expect(game.previewTimeMode).toBeUndefined();
     expect(renderer.extensionData['source-scenery']).toBeUndefined();
+    expect(previousClient.wallDisplayReply).toBeUndefined();
+    expect(renderer.worker.postMessage).toHaveBeenCalledWith({type: 'wallPrints', images: []});
     expect(renderer.syncedLights).toBe(false);
     expect(renderer.staticTileData).toBeNull();
     expect(renderer.redrawTerrain).toBe(true);

@@ -382,7 +382,9 @@ function drawTile(ctx, tileid, tileset, setW, setH, gridW, cellid, scale, slideO
     if (tileid !== -1) { // -1 when tile is empty in Tiled. Don't attempt to draw it.
         const appearance = frameTileAppearance.get((cellid % gridW) + ',' + Math.floor(cellid / gridW) + ',' + (tileid + 1));
         if (appearance) {
-            if (appearance.to != null && appearance.to <= setW * setH) tileid = appearance.to - 1;
+            // Retained static tiles only carry the column count.
+            const rows = setH ?? tileset.height / tilesize;
+            if (appearance.to != null && appearance.to <= setW * rows) tileid = appearance.to - 1;
             if (appearance.colorShift) colorShift = appearance.colorShift;
         }
         const tileX = getX(tileid + 1, setW, slideOffsetX) * tilesize;

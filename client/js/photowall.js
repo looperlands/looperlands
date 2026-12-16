@@ -20,7 +20,43 @@ define(['photostore', 'wallprint'], function (album, print) {
         access: 'Stand beside the wall with clubhouse access.'
     };
 
+    const displays = new WeakMap();
     return class PhotoWall {
+        // Negative request IDs keep room updates independent of dialog replies.
+        static syncDisplay(renderer, client, revision) {
+            const previous = displays.get(renderer);
+            if (previous && client === previous.client && revision === previous.revision) return;
+            if (previous) {
+                delete previous.client.wallDisplayReply;
+                displays.delete(renderer);
+                renderer.setExtensionData('photo-wall', null);
+                renderer.worker.postMessage({type: 'wallPrints', images: []});
+            }
+            if (!client?.photoWall || !Number.isSafeInteger(revision)) return;
+
+            const id = client.wallDisplayRequest = (client.wallDisplayRequest || 0) - 1;
+            displays.set(renderer, {client, revision, id});
+            renderer.registerExtension('photo-wall-worker.js');
+            client.wallDisplayReply = (replyId, result) => {
+                if (replyId !== id || displays.get(renderer)?.id !== id) return;
+                delete client.wallDisplayReply;
+                if (!Array.isArray(result?.prints)) return;
+                const images = result.prints.slice(0, 6).map(pixels => {
+                    const surface = new OffscreenCanvas(30, 16);
+                    const ctx = surface.getContext('2d');
+                    // The captured print already contains scene lighting. Compensate
+                    // once before the indoor lighting pass shades the wall again.
+                    ctx.filter = 'brightness(1.65) saturate(1.15)';
+                    ctx.imageSmoothingQuality = 'high';
+                    ctx.drawImage(print.draw(pixels), 0, 0, 30, 16);
+                    return surface.transferToImageBitmap();
+                });
+                renderer.worker.postMessage({type: 'wallPrints', images}, images);
+                renderer.setExtensionData('photo-wall', client.photoWall);
+            };
+            client.sendMessage([Types.Messages.PHOTO_WALL, id, ['display']]);
+        }
+
         constructor(game) {
             this.game = game;
             this.dialog = element('dialog');
