@@ -8,8 +8,8 @@ const {definitions} = require('./worlddefinitions');
 const distance = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 const reached = (point, destination) => distance(point, destination) === 0 ||
     (destination.portal && destination.approach && distance(point, destination.approach) === 1);
-const inside = (point, area) => !area || (point.x >= area.x && point.y >= area.y &&
-    point.x < area.x + area.width && point.y < area.y + area.height);
+const inside = (point, area, margin = 0) => !area || (point.x >= area.x - margin && point.y >= area.y - margin &&
+    point.x < area.x + area.width + margin && point.y < area.y + area.height + margin);
 const pointKey = point => point.x + ',' + point.y;
 
 const {validateConfig} = require('./npcbehaviorconfig');
@@ -212,7 +212,10 @@ class NpcBehavior {
         for (const routine of this.routines.values()) {
             if (this.world.entities[routine.npc.id] !== routine.npc) continue;
             if (time < routine.pauseUntil) continue;
-            if (!routine.sceneOwner && !(routine.schedule ? players.length : players.some(player => inside(player, routine.definition.area)))) continue;
+            if (!routine.sceneOwner) {
+                const {area, activationMargin} = routine.definition;
+                if (routine.schedule ? !players.length : !players.some(player => inside(player, area, activationMargin))) continue;
+            }
             if (time < routine.nextStep) continue;
             this.advance(routine, time);
         }

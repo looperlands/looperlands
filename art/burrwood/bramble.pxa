@@ -67,7 +67,53 @@ ENDPART
 PART blink 3 3
 SPAN 0 2 000
 ENDPART
-ANIM idle "Listening" 6
+PART profile 14 11
+SPAN 4 0 GGGGG
+SPAN 2 1 GG55554G
+SPAN 1 2 G55545444G
+SPAN 0 3 G5544444444G
+SPAN 0 4 G5444454444G
+SPAN 0 5 H4444444444H
+SPAN 0 6 H34444446666H
+SPAN 0 7 H344444677770H
+SPAN 1 8 H3444667766H
+SPAN 2 9 HH333333HH
+SPAN 4 10 HHHHHH
+ENDPART
+PART nape 13 11
+SPAN 4 0 GGGGGG
+SPAN 2 1 GG555554GG
+SPAN 1 2 G5555444444G
+SPAN 0 3 G55444444443G
+SPAN 0 4 G54445444443G
+SPAN 0 5 H44444444443H
+SPAN 0 6 H34444444433H
+SPAN 0 7 H34334433433H
+SPAN 1 8 H333333332H
+SPAN 2 9 HH22222HH
+SPAN 4 10 HHHHH
+ENDPART
+PART watch 2 3
+SPAN 0 0 70
+SPAN 0 1 00
+SPAN 0 2 00
+ENDPART
+PART blinkSide 3 1
+SPAN 0 0 000
+ENDPART
+PART haunches 11 10
+SPAN 3 0 GGGGG
+SPAN 2 1 G45554G
+SPAN 1 2 G5545444G
+SPAN 0 3 G554444443G
+SPAN 0 4 G454445443G
+SPAN 0 5 H444444443H
+SPAN 0 6 H344434343H
+SPAN 1 7 H3333332H
+SPAN 2 8 H22222H
+SPAN 3 9 HHHHH
+ENDPART
+ANIM idle_down "Listening" 6
 FRAME rest_0 220 CLEAR KEY
 CEL animal
 USE tail tail 2 14
@@ -139,4 +185,298 @@ PIVOT right 1 4
 USE face head 13 9
 USE a blink 15 13
 USE b blink 21 13 FX
+ANIM idle_up "idle up" 4
+FRAME idle_up0 300 CLEAR KEY
+CEL animal
+USE offHind leg 12 21
+USE offFore leg 15 21
+USE haunch leg 10 21
+USE foot leg 18 21
+USE body haunches 10 14
+USE chest neck 13 14
+USE tail tail 14 17
+PIVOT tail 2 4
+ROTATE tail -15
+USE left ear 6 5
+PIVOT left 5 4
+ROTATE left -11
+USE right ear 19 5 FX
+PIVOT right 1 4
+ROTATE right 9
+USE face nape 9 8
+FRAME idle_up1 300 FROM idle_up0 BREAKDOWN
+CEL animal
+AT body 10 13
+AT chest 13 13
+AT tail 14 16
+AT left 6 4
+AT right 19 4
+AT face 9 7
+FRAME idle_up2 300 FROM idle_up0 KEY
+CEL animal
+AT tail 14 16
+ROTATE tail -22
+ROTATE left -16
+ROTATE right 4
+FRAME idle_up3 160 FROM idle_up0 BREAKDOWN
+CEL animal
+ANIM idle_right "idle right" 4
+FRAME idle_right0 300 CLEAR KEY
+CEL animal
+USE tail tail 2 14
+PIVOT tail 2 4
+ROTATE tail -15
+USE offHind leg 7 21
+USE offFore leg 16 21
+USE haunch leg 5 21
+USE foot leg 15 21
+USE body coat 4 14
+USE chest neck 14 14
+USE left ear 10 5
+PIVOT left 5 4
+ROTATE left -21
+USE right ear 20 6 FX
+PIVOT right 1 4
+ROTATE right 9
+USE face profile 13 8
+USE profileEye watch 21 12
+FRAME idle_right1 300 FROM idle_right0 BREAKDOWN
+CEL animal
+AT tail 2 13
+AT body 4 13
+AT chest 14 13
+AT left 10 4
+AT right 20 5
+AT face 13 7
+AT profileEye 21 11
+FRAME idle_right2 300 FROM idle_right0 KEY
+CEL animal
+AT tail 2 13
+ROTATE tail -20
+ROTATE left -26
+ROTATE right 4
+FRAME idle_right3 160 FROM idle_right0 BREAKDOWN
+CEL animal
+SWAP profileEye blinkSide
+AT profileEye 21 13
+ANIM walk_down "walk down" 10
+FRAME walk_down0 100 CLEAR KEY
+CEL animal
+USE tail tail 9 14
+PIVOT tail 2 4
+ROTATE tail -15
+USE offHind leg 12 20
+ROTATE offHind 12
+USE offFore leg 15 21
+ROTATE offFore -12
+USE haunch leg 10 21
+ROTATE haunch -15
+USE foot leg 18 21
+ROTATE foot 15
+USE body haunches 10 14
+USE chest neck 13 14
+USE left ear 6 5
+PIVOT left 5 4
+ROTATE left -11
+USE right ear 19 5 FX
+PIVOT right 1 4
+ROTATE right 9
+USE face head 9 8
+USE a eye 11 12
+USE b eye 18 12 FX
+FRAME walk_down1 100 FROM walk_down0 BREAKDOWN
+CEL animal
+ROTATE tail -10
+AT offHind 12 21
+ROTATE offHind 0
+ROTATE offFore 0
+AT haunch 10 19
+ROTATE haunch 0
+ROTATE foot 0
+AT body 10 13
+AT chest 13 13
+AT left 6 4
+ROTATE left -6
+AT right 19 4
+ROTATE right 14
+AT face 9 7
+AT a 11 11
+AT b 18 11
+FRAME walk_down2 100 FROM walk_down0 KEY
+CEL animal
+AT offHind 12 21
+ROTATE offHind -12
+AT offFore 15 20
+ROTATE offFore 12
+ROTATE haunch 15
+ROTATE foot -15
+FRAME walk_down3 100 FROM walk_down0 BREAKDOWN
+CEL animal
+AT tail 9 12
+ROTATE tail -20
+AT offHind 12 21
+ROTATE offHind 0
+ROTATE offFore 0
+ROTATE haunch 0
+AT foot 18 19
+ROTATE foot 0
+AT body 10 13
+AT chest 13 13
+AT left 6 4
+ROTATE left -16
+AT right 19 4
+ROTATE right 4
+AT face 9 7
+AT a 11 11
+AT b 18 11
+ANIM walk_up "walk up" 10
+FRAME walk_up0 100 CLEAR KEY
+CEL animal
+USE offHind leg 12 20
+ROTATE offHind 12
+USE offFore leg 15 21
+ROTATE offFore -12
+USE haunch leg 10 21
+ROTATE haunch -15
+USE foot leg 18 21
+ROTATE foot 15
+USE body haunches 10 14
+USE chest neck 13 14
+USE tail tail 14 17
+PIVOT tail 2 4
+ROTATE tail -15
+USE left ear 6 5
+PIVOT left 5 4
+ROTATE left -11
+USE right ear 19 5 FX
+PIVOT right 1 4
+ROTATE right 9
+USE face nape 9 8
+FRAME walk_up1 100 FROM walk_up0 BREAKDOWN
+CEL animal
+AT offHind 12 21
+ROTATE offHind 0
+ROTATE offFore 0
+AT haunch 10 19
+ROTATE haunch 0
+ROTATE foot 0
+AT body 10 13
+AT chest 13 13
+ROTATE tail -8
+AT left 6 4
+ROTATE left -6
+AT right 19 4
+ROTATE right 14
+AT face 9 7
+FRAME walk_up2 100 FROM walk_up0 KEY
+CEL animal
+AT offHind 12 21
+ROTATE offHind -12
+AT offFore 15 20
+ROTATE offFore 12
+ROTATE haunch 15
+ROTATE foot -15
+FRAME walk_up3 100 FROM walk_up0 BREAKDOWN
+CEL animal
+AT offHind 12 21
+ROTATE offHind 0
+ROTATE offFore 0
+ROTATE haunch 0
+AT foot 18 19
+ROTATE foot 0
+AT body 10 13
+AT chest 13 13
+AT tail 14 15
+ROTATE tail -22
+AT left 6 4
+ROTATE left -16
+AT right 19 4
+ROTATE right 4
+AT face 9 7
+ANIM walk_right "walk right" 10
+FRAME walk_right0 100 CLEAR KEY
+CEL animal
+USE tail tail 2 14
+PIVOT tail 2 4
+ROTATE tail -15
+USE offHind leg 5 20
+ROTATE offHind 12
+USE offFore leg 18 21
+ROTATE offFore -12
+USE haunch leg 7 21
+ROTATE haunch -15
+USE foot leg 13 21
+ROTATE foot 15
+USE body coat 4 14
+USE chest neck 14 14
+USE left ear 10 5
+PIVOT left 5 4
+ROTATE left -21
+USE right ear 20 6 FX
+PIVOT right 1 4
+ROTATE right 9
+USE face profile 13 8
+USE profileEye watch 21 12
+FRAME walk_right1 100 FROM walk_right0 BREAKDOWN
+CEL animal
+ROTATE tail -10
+AT offHind 7 21
+ROTATE offHind 0
+AT offFore 16 21
+ROTATE offFore 0
+AT haunch 5 19
+ROTATE haunch 0
+AT foot 15 21
+ROTATE foot 0
+AT body 4 13
+AT chest 14 13
+AT left 10 4
+ROTATE left -16
+AT right 20 5
+ROTATE right 14
+AT face 13 7
+AT profileEye 21 11
+FRAME walk_right2 100 FROM walk_right0 KEY
+CEL animal
+AT offHind 9 21
+ROTATE offHind -12
+AT offFore 14 20
+ROTATE offFore 12
+AT haunch 3 21
+ROTATE haunch 15
+AT foot 17 21
+ROTATE foot -15
+FRAME walk_right3 100 FROM walk_right0 BREAKDOWN
+CEL animal
+AT tail 2 12
+ROTATE tail -20
+AT offHind 7 21
+ROTATE offHind 0
+AT offFore 16 21
+ROTATE offFore 0
+AT haunch 5 21
+ROTATE haunch 0
+AT foot 15 19
+ROTATE foot 0
+AT body 4 13
+AT chest 14 13
+AT left 10 4
+ROTATE left -26
+AT right 20 5
+ROTATE right 4
+AT face 13 7
+AT profileEye 21 11
+BONE tail animal tail PARENT body
+BONE haunch animal haunch PARENT body
+BONE foot animal foot PARENT body
+BONE body animal body PARENT -
+BONE chest animal chest PARENT body
+BONE left animal left PARENT face
+BONE right animal right PARENT face
+BONE face animal face PARENT body
+BONE a animal a PARENT face
+BONE b animal b PARENT face
+BONE stride-offHind animal offHind PARENT body
+BONE stride-offFore animal offFore PARENT body
+BONE stride-profileEye animal profileEye PARENT body
 END

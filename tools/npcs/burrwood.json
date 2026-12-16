@@ -434,6 +434,7 @@
       "label": "Petal the rabbit",
       "kind": "burrwood_petal",
       "preset": "patrol",
+      "activationMargin": 6,
       "origin": {
         "x": 103,
         "y": 107
@@ -470,6 +471,7 @@
       "label": "Conker the squirrel",
       "kind": "burrwood_conker",
       "preset": "patrol",
+      "activationMargin": 6,
       "origin": {
         "x": 75,
         "y": 38
@@ -506,6 +508,7 @@
       "label": "Dapple the fawn",
       "kind": "burrwood_dapple",
       "preset": "patrol",
+      "activationMargin": 6,
       "origin": {
         "x": 140,
         "y": 36
@@ -542,6 +545,7 @@
       "label": "Tumble the squirrel",
       "kind": "burrwood_tumble",
       "preset": "patrol",
+      "activationMargin": 6,
       "origin": {
         "x": 10,
         "y": 156
@@ -578,6 +582,7 @@
       "label": "Thistle the rabbit",
       "kind": "burrwood_thistle",
       "preset": "patrol",
+      "activationMargin": 6,
       "origin": {
         "x": 34,
         "y": 143
@@ -614,6 +619,7 @@
       "label": "Bramble the fawn",
       "kind": "burrwood_bramble",
       "preset": "patrol",
+      "activationMargin": 6,
       "origin": {
         "x": 139,
         "y": 101

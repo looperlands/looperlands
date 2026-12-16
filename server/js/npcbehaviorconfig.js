@@ -16,6 +16,7 @@ function validateConfig(config) {
                 !Number.isFinite(p.waitSeconds) || p.waitSeconds < 1 ||
                 (p.line && !DialogueFormat.isValid(p.line)) ||
                 (p.sound && !['watersplash', 'honk', 'npc'].includes(p.sound))) ||
+            (npc.activationMargin !== undefined && (!Number.isSafeInteger(npc.activationMargin) || npc.activationMargin < 0)) ||
             !Number.isFinite(npc.stepMs) || npc.stepMs < 300 || npc.stepMs > 2000 ||
             (npc.preserveDialogue !== undefined && typeof npc.preserveDialogue !== 'boolean') ||
             !['patrol', 'work', 'socialise'].includes(npc.preset)) {

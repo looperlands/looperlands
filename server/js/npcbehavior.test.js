@@ -202,6 +202,26 @@ test('one world controller moves one tile per interval with two connected player
     expect({x: npc.x, y: npc.y}).toEqual({x: 4, y: 2});
 });
 
+test('Burrwood wildlife starts moving from nearby without leaving its narrow path', () => {
+    const petal = require('../../tools/npcs/burrwood.json').npcs.find(npc => npc.kind === 'burrwood_petal');
+    const {npc, player, advance, world} = setup({npcs: [petal], map: {
+        isOutOfBounds: () => false, isColliding: () => false, doors: []
+    }});
+    Object.assign(player, {type: 'player', x: 103, y: 114});
+    advance(2000);
+    expect(world.moveNpc).not.toHaveBeenCalled();
+    player.y = 113;
+    advance(500);
+    expect(npc).toMatchObject({x: 102, y: 107});
+    advance(500);
+    Object.assign(player, {x: 104, y: 107});
+    advance(4000);
+    expect(world.moveNpc).toHaveBeenCalledTimes(1);
+    player.y = 109;
+    advance(2000);
+    expect(npc).toMatchObject({x: 103, y: 107});
+});
+
 test('a cutscene actor keeps walking while its audience is outside the routine area', () => {
     const {controller, world, player, advance} = setup();
     player.x = 30; player.y = 30;
@@ -488,6 +508,9 @@ test('pilot configuration is valid and rejects duplicate keys, invalid routes an
     expect(config.npcs).toHaveLength(4);
     expect(() => validateConfig({...config, npcs: [config.npcs[0], config.npcs[0]]})).toThrow();
     expect(() => validateConfig({...config, npcs: [{...config.npcs[0], stepMs: 10}]})).toThrow();
+    for (const activationMargin of [-1, 0.5, '6']) {
+        expect(() => validateConfig({...config, npcs: [{...config.npcs[0], activationMargin}]})).toThrow();
+    }
     expect(() => validateConfig({...config, npcs: [{...config.npcs[0], lines: {greeting: ['<script>']}}]})).toThrow();
 });
 

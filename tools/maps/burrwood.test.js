@@ -246,6 +246,25 @@ test('road lanterns cast warm light above solid posts, leaving the central path 
     }
 });
 
+test('Burrwood NPCs have directional idle and walk frames at every game scale', () => {
+    const registry = require('../../shared/js/mapmakerentities.json');
+    const npcs = registry.filter(entity => entity.type === 'npc' && entity.id.startsWith('burrwood_'));
+    const placed = Object.values(server.staticEntities).filter(id => id.startsWith('burrwood_'));
+    expect(new Set(npcs.map(npc => npc.id))).toEqual(new Set(placed));
+
+    const rows = ['idle_down', 'idle_up', 'idle_right', 'walk_down', 'walk_up', 'walk_right'];
+    for (const {id, sprite} of npcs) {
+        const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../../client/sprites', id + '.json'), 'utf8'));
+        expect(manifest).toEqual(sprite);
+        rows.forEach((name, row) => expect(sprite.animations[name]).toEqual({row, length: 4}));
+        for (const scale of [1, 2, 3]) {
+            const sheet = fs.readFileSync(path.join(__dirname, '../../client/img', String(scale), id + '.png'));
+            expect(sheet.readUInt32BE(16)).toBe(sprite.width * scale * 4);
+            expect(sheet.readUInt32BE(20)).toBe(sprite.height * scale * rows.length);
+        }
+    }
+});
+
 test('road lanterns keep villagers visible at their scheduled stops', () => {
     const lampTiles = new Set(stamp('Oak road lantern').flat());
     const residents = require('../../server/npc-behaviors/burrwood.json').npcs;

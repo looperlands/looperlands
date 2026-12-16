@@ -73,7 +73,53 @@ ENDPART
 PART blink 3 3
 SPAN 0 2 000
 ENDPART
-ANIM idle "Listening" 6
+PART profile 14 11
+SPAN 4 0 GGGGG
+SPAN 2 1 GG55554G
+SPAN 1 2 G55545444G
+SPAN 0 3 G5544444444G
+SPAN 0 4 G5444454444G
+SPAN 0 5 H4444444444H
+SPAN 0 6 H34444446666H
+SPAN 0 7 H344444677770H
+SPAN 1 8 H3444667766H
+SPAN 2 9 HH333333HH
+SPAN 4 10 HHHHHH
+ENDPART
+PART nape 13 11
+SPAN 4 0 GGGGGG
+SPAN 2 1 GG555554GG
+SPAN 1 2 G5555444444G
+SPAN 0 3 G55444444443G
+SPAN 0 4 G54445444443G
+SPAN 0 5 H44444444443H
+SPAN 0 6 H34444444433H
+SPAN 0 7 H34334433433H
+SPAN 1 8 H333333332H
+SPAN 2 9 HH22222HH
+SPAN 4 10 HHHHH
+ENDPART
+PART watch 2 3
+SPAN 0 0 70
+SPAN 0 1 00
+SPAN 0 2 00
+ENDPART
+PART blinkSide 3 1
+SPAN 0 0 000
+ENDPART
+PART haunches 11 10
+SPAN 3 0 GGGGG
+SPAN 2 1 G45554G
+SPAN 1 2 G5545444G
+SPAN 0 3 G554444443G
+SPAN 0 4 G454445443G
+SPAN 0 5 H444444443H
+SPAN 0 6 H344434343H
+SPAN 1 7 H3333332H
+SPAN 2 8 H22222H
+SPAN 3 9 HHHHH
+ENDPART
+ANIM idle_down "Listening" 6
 FRAME rest_0 220 CLEAR KEY
 CEL animal
 USE plume tail 2 9
@@ -146,4 +192,218 @@ USE a blink 14 15
 USE b blink 20 15 FX
 USE snack nut 16 19
 OVERRIDE 9 16 H
+ANIM idle_up "idle up" 4
+FRAME idle_up0 300 CLEAR KEY
+CEL animal
+USE paw paw 11 25
+USE rear paw 16 25 FX
+USE body haunches 10 17
+USE plume tail 5 10
+PIVOT plume 10 13
+USE left ear 10 6
+PIVOT left 3 5
+ROTATE left -15
+USE right ear 19 6 FX
+PIVOT right 2 5
+ROTATE right 14
+USE face nape 9 10
+FRAME idle_up1 300 FROM idle_up0 BREAKDOWN
+CEL animal
+AT body 10 16
+AT plume 5 9
+AT left 10 5
+AT right 19 5
+AT face 9 9
+FRAME idle_up2 300 FROM idle_up0 KEY
+CEL animal
+AT plume 5 9
+ROTATE plume -6
+ROTATE left -20
+ROTATE right 9
+FRAME idle_up3 160 FROM idle_up0 BREAKDOWN
+CEL animal
+ANIM idle_right "idle right" 4
+FRAME idle_right0 300 CLEAR KEY
+CEL animal
+USE plume tail 2 9
+PIVOT plume 10 13
+USE paw paw 14 25
+USE rear paw 17 25 FX
+USE body coat 12 17
+USE left ear 14 6
+PIVOT left 3 5
+ROTATE left -25
+USE right ear 20 7 FX
+PIVOT right 2 5
+ROTATE right 14
+USE face profile 13 10
+USE profileEye watch 21 14
+USE snack nut 18 18
+FRAME idle_right1 300 FROM idle_right0 BREAKDOWN
+CEL animal
+AT plume 2 8
+AT body 12 16
+AT left 14 5
+AT right 20 6
+AT face 13 9
+AT profileEye 21 13
+AT snack 18 17
+FRAME idle_right2 300 FROM idle_right0 KEY
+CEL animal
+AT plume 2 8
+ROTATE plume -5
+ROTATE left -30
+ROTATE right 9
+FRAME idle_right3 160 FROM idle_right0 BREAKDOWN
+CEL animal
+SWAP profileEye blinkSide
+AT profileEye 21 15
+ANIM walk_down "walk down" 10
+FRAME walk_down0 100 CLEAR KEY
+CEL animal
+USE plume tail 2 9
+PIVOT plume 10 13
+USE paw paw 11 23
+USE rear paw 16 25 FX
+USE body haunches 10 17
+USE left ear 10 6
+PIVOT left 3 5
+ROTATE left -15
+USE right ear 19 6 FX
+PIVOT right 2 5
+ROTATE right 14
+USE face head 9 10
+USE a eye 11 14
+USE b eye 18 14 FX
+USE snack nut 13 18
+FRAME walk_down1 100 FROM walk_down0 BREAKDOWN
+CEL animal
+ROTATE plume 5
+AT paw 11 25
+AT body 10 16
+AT left 10 5
+ROTATE left -10
+AT right 19 5
+ROTATE right 19
+AT face 9 9
+AT a 11 13
+AT b 18 13
+AT snack 13 17
+FRAME walk_down2 100 FROM walk_down0 KEY
+CEL animal
+AT paw 11 25
+AT rear 16 23
+FRAME walk_down3 100 FROM walk_down0 BREAKDOWN
+CEL animal
+AT plume 2 7
+ROTATE plume -5
+AT paw 11 25
+AT body 10 16
+AT left 10 5
+ROTATE left -20
+AT right 19 5
+ROTATE right 9
+AT face 9 9
+AT a 11 13
+AT b 18 13
+AT snack 13 17
+ANIM walk_up "walk up" 10
+FRAME walk_up0 100 CLEAR KEY
+CEL animal
+USE paw paw 11 23
+USE rear paw 16 25 FX
+USE body haunches 10 17
+USE plume tail 5 10
+PIVOT plume 10 13
+USE left ear 10 6
+PIVOT left 3 5
+ROTATE left -15
+USE right ear 19 6 FX
+PIVOT right 2 5
+ROTATE right 14
+USE face nape 9 10
+FRAME walk_up1 100 FROM walk_up0 BREAKDOWN
+CEL animal
+AT paw 11 25
+AT body 10 16
+ROTATE plume 6
+AT left 10 5
+ROTATE left -10
+AT right 19 5
+ROTATE right 19
+AT face 9 9
+FRAME walk_up2 100 FROM walk_up0 KEY
+CEL animal
+AT paw 11 25
+AT rear 16 23
+FRAME walk_up3 100 FROM walk_up0 BREAKDOWN
+CEL animal
+AT paw 11 25
+AT body 10 16
+AT plume 5 8
+ROTATE plume -6
+AT left 10 5
+ROTATE left -20
+AT right 19 5
+ROTATE right 9
+AT face 9 9
+ANIM walk_right "walk right" 10
+FRAME walk_right0 100 CLEAR KEY
+CEL animal
+USE plume tail 2 9
+PIVOT plume 10 13
+USE paw paw 12 25
+USE rear paw 19 25 FX
+USE body coat 12 17
+USE left ear 14 6
+PIVOT left 3 5
+ROTATE left -25
+USE right ear 20 7 FX
+PIVOT right 2 5
+ROTATE right 14
+USE face profile 13 10
+USE profileEye watch 21 14
+USE snack nut 18 18
+FRAME walk_right1 100 FROM walk_right0 BREAKDOWN
+CEL animal
+ROTATE plume 5
+AT paw 14 23
+AT rear 17 25
+AT body 12 16
+AT left 14 5
+ROTATE left -20
+AT right 20 6
+ROTATE right 19
+AT face 13 9
+AT profileEye 21 13
+AT snack 18 17
+FRAME walk_right2 100 FROM walk_right0 KEY
+CEL animal
+AT paw 16 25
+AT rear 15 25
+FRAME walk_right3 100 FROM walk_right0 BREAKDOWN
+CEL animal
+AT plume 2 7
+ROTATE plume -5
+AT paw 14 25
+AT rear 17 23
+AT body 12 16
+AT left 14 5
+ROTATE left -30
+AT right 20 6
+ROTATE right 9
+AT face 13 9
+AT profileEye 21 13
+AT snack 18 17
+BONE plume animal plume PARENT body
+BONE body animal body PARENT -
+BONE paw animal paw PARENT body
+BONE rear animal rear PARENT body
+BONE left animal left PARENT face
+BONE right animal right PARENT face
+BONE face animal face PARENT body
+BONE a animal a PARENT face
+BONE b animal b PARENT face
+BONE snack animal snack PARENT body
+BONE stride-profileEye animal profileEye PARENT body
 END
