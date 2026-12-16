@@ -20,7 +20,7 @@ function validateConfig(config) {
                 (p.sound && !['watersplash', 'honk', 'npc'].includes(p.sound))) ||
             (npc.activationMargin !== undefined && (!Number.isSafeInteger(npc.activationMargin) || npc.activationMargin < 0)) ||
             !Number.isFinite(npc.stepMs) || npc.stepMs < 300 || npc.stepMs > 2000 ||
-            (npc.greetingNode !== undefined && (!npc.preserveDialogue || typeof npc.greetingNode !== 'string' ||
+            (npc.greetingNode !== undefined && (typeof npc.greetingNode !== 'string' ||
                 !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(npc.greetingNode))) ||
             (npc.preserveDialogue !== undefined && typeof npc.preserveDialogue !== 'boolean') ||
             !['patrol', 'work', 'socialise'].includes(npc.preset)) {

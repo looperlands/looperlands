@@ -1162,7 +1162,7 @@ WS.socketIOServer = Server.extend({
             if (questData) {
                 // The authoritative interaction already emitted NPC_TALKED above.
             }
-            res.status(202).json(questData || behaviorDialogue || "");
+            res.status(202).json(questData || (behaviorDialogue?.text ? behaviorDialogue : ""));
         });
 
         app.post('/session/:sessionId/npc/:npcId/listen', (req, res) => {

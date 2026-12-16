@@ -198,10 +198,20 @@ class NpcBehavior {
         return WorldTime.previewTime(this.config.ambience?.previewTimeMode, this.clock(), this.config.ambience?.previewHour);
     }
 
+    welcome(routine, player, seen) {
+        const {schedule} = routine;
+        if (schedule?.visitLines()?.talk) return this.line(routine, 'talk', player);
+        if (schedule?.sleeping()) return schedule.describe();
+        const stop = schedule?.phase?.route.find(p => distance(p, routine.npc) === 0);
+        return stop?.line || this.line(routine, seen ? 'return' : 'greeting', player);
+    }
+
     decorateDialogue(npc, node, interaction) {
         const schedule = this.routines.get(npc.behaviorState?.key)?.schedule;
         // Preserve the tree's replies and actions when a room supplies its own welcome.
-        if (interaction?.greetingNode && node.replyGroup === interaction.greetingNode) node.text = interaction.text;
+        if (interaction?.greetingNode && node.replyGroup === interaction.greetingNode) {
+            node.text = interaction.getGreeting() || node.text;
+        }
         if (schedule && node.npcContext) node.text = schedule.describe() + (node.text ? '<br><br>' + node.text : '');
         return node;
     }
@@ -357,19 +367,13 @@ class NpcBehavior {
             state.near.add(routine.definition.key);
             state.greeted.set(routine.definition.key, time);
         }
-        const {greetingNode} = routine.definition;
-        if (routine.schedule?.visitLines()?.talk) {
-            const text = this.line(routine, 'talk', player);
-            return greetingNode ? {greetingNode, text} : {inWorld: true, text};
+        const {preserveDialogue, greetingNode} = routine.definition;
+        // Replies also pass through interact. Rotate lines only on a visible welcome.
+        if (preserveDialogue && greetingNode) {
+            return {greetingNode, getGreeting: () => this.welcome(routine, player, seen)};
         }
-        if (greetingNode) {
-            const schedule = routine.schedule;
-            if (schedule?.sleeping()) return {greetingNode, text: schedule.describe()};
-            const stop = schedule?.phase?.route.find(p => distance(p, routine.npc) === 0);
-            const text = stop?.line || this.line(routine, seen ? 'return' : 'greeting', player);
-            return text ? {greetingNode, text} : null;
-        }
-        if (routine.definition.preserveDialogue) return null;
+        if (routine.schedule?.visitLines()?.talk) return {inWorld: true, text: this.line(routine, 'talk', player)};
+        if (preserveDialogue) return null;
         const quests = this.world.server.cache.get(player.sessionId)?.gameData?.quests || {};
         const helped = this.memory.has(this.mapId, routine.definition.key, player, 'helped') ||
             ['COMPLETED', 'FINISHED'].some(status => (quests[status] || []).some(quest =>

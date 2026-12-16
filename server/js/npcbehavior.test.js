@@ -789,6 +789,40 @@ test('a prop exchange needs both speakers at the actual object and does not imme
     expect(exchange(70000).near).toBeUndefined();
 });
 
+test('removing a landmark skips its exchanges and leaves other scenes available', () => {
+    const {conversations} = require('../npc-behaviors/burrwood-conversations');
+    const {placedFx} = require('../../tools/worlds/burrwood.json');
+    const fire = placedFx.find(f => f.id === 'long-table-fire');
+    const remaining = conversations.filter(({near}) => near?.x !== fire.x || near?.y !== fire.y);
+    expect(remaining.length).toBeLessThan(conversations.length);
+    jest.isolateModules(() => {
+        jest.doMock('../../tools/worlds/burrwood.json', () => ({placedFx: placedFx.filter(f => f !== fire)}));
+        try {
+            expect(require('../npc-behaviors/burrwood-conversations').conversations).toEqual(remaining);
+        } finally {
+            jest.dontMock('../../tools/worlds/burrwood.json');
+        }
+    });
+});
+
+test('only visible welcomes advance the greeting, and the original dialogue can be switched off', () => {
+    const definition = {...setup().controller.config.npcs[0], preserveDialogue: true, greetingNode: 'hello'};
+    definition.lines.return = ['Back already?', 'I kept your seat.'];
+    const {controller, player, npc} = setup({npcs: [definition]});
+    Object.assign(player, {x: 2, y: 3});
+    function read(replyGroup) {
+        const visit = controller.interact(player, npc.kind, npc.id);
+        return controller.decorateDialogue(npc, {replyGroup, text: 'Turn left.'}, visit).text;
+    }
+    expect(read('hello')).toBe('Hello');
+    expect(read('directions')).toBe('Turn left.');
+    expect(read('hello')).toBe('Back already?');
+    expect(read('directions')).toBe('Turn left.');
+    expect(read('hello')).toBe('I kept your seat.');
+    const standalone = setup({npcs: [{...definition, preserveDialogue: false}]});
+    expect(standalone.controller.interact(player, npc.kind, npc.id)).toEqual({text: 'Hello'});
+});
+
 test('a resident’s clubhouse welcome keeps the story menu and never replaces an answer', () => {
     const config = loadConfig('burrwood');
     const resident = config.npcs.find(n => n.key === 'burrwood-tansy');

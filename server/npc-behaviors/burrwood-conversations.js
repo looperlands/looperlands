@@ -8,6 +8,7 @@ const conversations = [...residents.conversations];
 // object or placed light so a moved prop takes its dialogue with it.
 function pair(first, second, ...exchanges) {
     for (const exchange of exchanges) {
+        if (exchange === null) continue; // Its landmark was removed in Mapmaker.
         const {lines, ...conditions} = Array.isArray(exchange) ? {lines: exchange} : exchange;
         const steps = lines.map((text, i) => ({npc: 'burrwood-' + (i % 2 ? second : first), text}));
         conversations.push({cooldownSeconds: 65, ...conditions, steps});
@@ -16,8 +17,8 @@ function pair(first, second, ...exchanges) {
 // The hearth lights both sides of the table and the wheel carries along the tunnel.
 const reach = {'long-table-fire': 13, lookWheelwork: 12, lookLogWest: 9, lookNorthApples: 9, lookSoup: 9, lookThreads: 10};
 function by(object, ...lines) {
-    const point = placements.find(p => p.action === object) || placedFx.find(f => f.id === object);
-    if (!point) throw new Error('Missing Burrwood conversation landmark: ' + object);
+    const point = placements?.find(p => p.action === object) || placedFx?.find(f => f.id === object);
+    if (!point) return null;
     return {near: {x: point.x, y: point.y, radius: reach[object] || 7}, lines};
 }
 const ferry = (at, next, ...lines) => ({story: {id: 'blue-tickets', at, ...(next && {next})}, lines});
@@ -27,10 +28,10 @@ const song = (at, next, ...lines) => ({story: {id: 'one-more-turn', at, ...(next
 // is real. Only the people who hear Clove's version think there is a wedding.
 pair('purl', 'tansy',
     ferry('start', 'invited', 'I’ve got two blue tickets. Fancy the long way round?', 'Who’s the other passenger?', 'Me. I was hoping we could call it a date.', 'Then I’ll bring the good pie.'),
-    ferry('invited', 'rumour', 'Clove saw my order for two rings. She wants to know the date.', 'Our date? Tonight.', 'She’s already bought a hat.', 'Oh, Purl. She thinks we’re getting MARRIED.'),
+    ferry('invited', 'rumour', 'Clove saw my order for two rings. She wants to know the date.', 'Our date? As soon as we can slip away.', 'She’s already bought a hat.', 'Oh, Purl. She thinks we’re getting MARRIED.'),
     ferry('rumour', 'cleared', 'Clove’s asking who’s carrying the rings.', 'I am. Two fried apple rings. I put a correction on the cart.', 'Is she upset?', 'A bit. I let her keep the hat.'),
     ferry('cleared', 'moored', 'I owe you a better date. We never even left the pier.', 'I know. I tied us back up.', 'Why?', 'You’d have had to let go of my paw.'),
-    ferry('moored', null, 'Same time tonight?', 'Same bit of rope.', 'I’ve put a cushion on the knot.'),
+    ferry('moored', null, 'Another date?', 'Same bit of rope.', 'I’ve put a cushion on the knot.'),
     ferry('moored', null, 'I named the boat after you.', 'Purl, that says “The Good Pie”.', 'I named the big one after you.'),
     ['Do you still get seasick?', 'Only if I watch you row.', 'Close your eyes.', 'The pie disappears when I do that.'],
     by('lookBreadCart', 'The bread cart’s listing to port.', 'I’ll eat the heavy side.', 'You’re a credit to the fleet.'),
