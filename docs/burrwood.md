@@ -123,9 +123,9 @@ When editing in Tiled, keep **Shore fishing (keep first)** below **Collision**. 
 
 ### Creature camps and drops
 
-Each coordinate marks a tile inside the patrol. Follow the gold outlines in the [camp guide](Burrwood-Walkthrough.html#critters) to search the whole area. Equip a weapon, then pick up the drop after the fight. Keep one cordial for **The Night Shift**.
+Each coordinate marks a tile inside the patrol. Follow the gold outlines in the [camp guide](Burrwood-Walkthrough.html#critters) to search the whole area. Most kills leave nothing. Healing potions restore up to 40 HP on pickup. Invincibility potions activate immediately for 7.5 seconds. During Loam’s jobs, Rust Mites, Sump Beetles and Bogbloom guarantee their respective washers, cordial and tide gear until you have enough. Keep one cordial for **The Night Shift**.
 
-| Enemy | Forest or tunnels | Flying Yard to Seven Falls | Drop and effect |
+| Enemy | Forest or tunnels | Flying Yard to Seven Falls | Example drop and effect |
 | --- | --- | --- | --- |
 | Crust Thief | 43, 20 · 15, 53 · 144, 12 | 44, 515 · 55, 559 | Bramble tart restores up to 40 HP. Cooldown 15 seconds. |
 | Sump Beetle | 59, 337 · 95, 334 | 123, 514 · 151, 554 | Fizzcap cordial increases attack speed by 25% for 30 seconds. Cooldown 60 seconds. |

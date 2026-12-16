@@ -23,6 +23,8 @@ const dao = require('../js/dao');
 const collectables = require('../js/collectables');
 const utils = require('../js/utils');
 
+require('../world-definitions/burrwood').register(require('../js/worlddefinitions').definitions);
+
 function enterWorld(session) {
     const platform = getLocalPlatformClient();
     platform.prepareSession(session);
@@ -95,9 +97,13 @@ for (const [id, stats, multiplier, duration] of [
     });
 }
 
-for (const [enemy, reward] of [['rustmite', 'washer'], ['bogbloom', 'ratchet']]) {
-    test(enemy + ' always drops its quest part and the pickup persists', async t => {
-        const session = {nftId: 'avatar-' + enemy, walletId: 'wallet', mapId: 'burrwood', gameData: {items: {}}};
+for (const [enemy, reward, questKey, amount] of [
+    ['rustmite', 'washer', 'BURR_LOCKS', 2],
+    ['bogbloom', 'ratchet', 'BURR_HUNT', 1],
+    ['sumpbeetle', 'cordial', 'BURR_SHIFT', 1]
+]) {
+    test(enemy + ' guarantees missing quest supplies only during the job', async t => {
+        const session = {nftId: 'job-' + enemy, walletId: 'wallet', mapId: 'burrwood', gameData: {items: {}}};
         const {player, world} = enterWorld(session);
         const broker = new PlayerEventBroker(player);
         const kind = Types.getKindFromString('burrwood_' + enemy);
@@ -105,12 +111,16 @@ for (const [enemy, reward] of [['rustmite', 'washer'], ['bogbloom', 'ratchet']])
         const mob = new MobModel(3, kind, 4, 5);
         mob.receiveDamage(mob.hitPoints, player.id);
         t.mock.method(utils, 'random', () => 99);
-        const drop = world.getDroppedItem(mob);
-        assert.equal(drop.kind, item);
-        await broker.killMobEvent(mob);
-        await broker.lootEvent(drop, 1);
+        assert.equal(world.getDroppedItem(mob, player), null);
+        session.gameData.quests = {IN_PROGRESS: [{questKey}]};
+        for (let i = 0; i < amount; i++) {
+            const drop = world.getDroppedItem(mob, player);
+            assert.equal(drop.kind, item);
+            await broker.lootEvent(drop, 1);
+        }
+        assert.equal(world.getDroppedItem(mob, player), null);
         await dao.flushPendingWrites();
-        assert.equal(new LocalPlatformClient({dataDir}).readAsset(session.nftId).items[item], 1);
+        assert.equal(new LocalPlatformClient({dataDir}).readAsset(session.nftId).items[item], amount);
     });
 }
 
@@ -126,7 +136,7 @@ for (const {enemy, reward, name, hp, delay, group, cooldown} of cases) {
         assert.equal(collectables.getInventoryDescription(itemKind), name);
         assert.equal(collectables.getCollectableImageName(itemKind), 'item-burrwood_' + reward);
         const roll = t.mock.method(utils, 'random');
-        for (const [id, chance] of [[1, 0], [2, 99]]) {
+        for (const [id, chance] of [[1, 0], [2, 1]]) {
             const mob = new MobModel(id, mobKind, 4, 5);
             assert.ok(mob.hitPoints > 0);
             mob.receiveDamage(mob.hitPoints, player.id);
@@ -152,3 +162,44 @@ for (const {enemy, reward, name, hp, delay, group, cooldown} of cases) {
         assert.equal(player.getAttackRate(), 800);
     });
 }
+
+test('Burrwood loot leaves room for empty kills and potions activate on pickup', async t => {
+    t.mock.timers.enable({apis: ['Date', 'setTimeout'], now: Date.now()});
+    const {player, world} = enterWorld({nftId: 'potion-test', walletId: 'wallet', mapId: 'burrwood', gameData: {items: {}}});
+    const random = t.mock.method(utils, 'random');
+    const pickups = new Map();
+    for (const entry of Types.mapmakerEntities) {
+        if (entry.type !== 'mob' || !entry.id.startsWith('burrwood_') ||
+            ['burrwood_velvetmatriarch', 'burrwood_unsent'].includes(entry.id)) continue;
+        const counts = new Map();
+        for (let roll = 0; roll < 100; roll++) {
+            random.mock.mockImplementationOnce(() => roll);
+            const drop = world.getDroppedItem({kind: entry.kind, x: 4, y: 5}, player);
+            if (!drop) continue;
+            assert.ok(Types.isItem(drop.kind), entry.id);
+            counts.set(drop.kind, (counts.get(drop.kind) || 0) + 1);
+            pickups.set(drop.kind, drop);
+        }
+        const elite = ['burrwood_bogbloom', 'burrwood_hollowguard', 'burrwood_kilnking'].includes(entry.id);
+        assert.equal(counts.get(Types.Entities.POTION), elite ? 10 : 5, entry.id);
+        assert.equal(counts.get(Types.Entities.LOOPRING), elite ? 4 : 1, entry.id);
+        assert.ok(counts.size >= 4, entry.id);
+        assert.ok([...counts.values()].reduce((a, b) => a + b, 0) <= (elite ? 55 : 30), entry.id);
+    }
+    world.outgoingQueues[player.id] = [];
+    world.removeFromGroups = () => {};
+    player.broadcast = () => {};
+    const pickup = async kind => {
+        const item = pickups.get(kind);
+        world.entities[item.id] = item;
+        await player.handleMessage([Types.Messages.LOOT, item.id]);
+        assert.equal(world.getEntityById(item.id), undefined);
+    };
+    await pickup(Types.Entities.POTION);
+    assert.equal(player.hitPoints, 48);
+    await pickup(Types.Entities.LOOPRING);
+    assert.equal(player.invincible, true);
+    t.mock.timers.tick(Types.timeouts[Types.Entities.FIREFOX]);
+    assert.equal(player.invincible, false);
+    await dao.flushPendingWrites();
+});

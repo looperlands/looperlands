@@ -39,6 +39,7 @@ module.exports = World = cls.Class.extend({
         var self = this;
 
         this.id = id;
+        this.questDrop = definitions.questDrop(id.replace(/^world_/, ''));
         this.maxPlayers = maxPlayers;
         this.server = websocketServer;
         this.ups = 50;
@@ -1060,6 +1061,9 @@ module.exports = World = cls.Class.extend({
             const item = require('../../shared/js/itemeffects').rollDrop(override.drops);
             return item ? this.addItem(this.createItem(Types.getKindFromString(item), mob.x, mob.y)) : null;
         }
+        const guaranteed = this.questDrop?.(mob.kind, this.server.cache.get(attacker?.sessionId)?.gameData);
+        if (guaranteed) return this.addItem(this.createItem(guaranteed, mob.x, mob.y));
+
         var kind = Types.getKindAsString(mob.kind),
             drops = Properties[kind].drops,
             v = Utils.random(100),
