@@ -2329,7 +2329,6 @@
             "swayX": 1,
             "swayY": 0.4,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           },
           {
@@ -2345,7 +2344,6 @@
             "swayX": 1.75,
             "swayY": 0.85,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           }
         ],
@@ -2495,7 +2493,6 @@
             "swayX": 1,
             "swayY": 0.4,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           },
           {
@@ -2511,7 +2508,6 @@
             "swayX": 1.75,
             "swayY": 0.85,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           }
         ],
@@ -2655,7 +2651,6 @@
             "swayX": 1,
             "swayY": 0.4,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           },
           {
@@ -2671,7 +2666,6 @@
             "swayX": 1.75,
             "swayY": 0.85,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           }
         ],
@@ -2803,7 +2797,6 @@
             "swayX": 1,
             "swayY": 0.4,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           },
           {
@@ -2819,7 +2812,6 @@
             "swayX": 1.75,
             "swayY": 0.85,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           }
         ],
@@ -2951,7 +2943,6 @@
             "swayX": 1,
             "swayY": 0.4,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           },
           {
@@ -2967,7 +2958,6 @@
             "swayX": 1.75,
             "swayY": 0.85,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           }
         ],
@@ -3125,7 +3115,6 @@
             "swayX": 1,
             "swayY": 0.4,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           },
           {
@@ -3141,7 +3130,6 @@
             "swayX": 1.75,
             "swayY": 0.85,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           }
         ],
@@ -3277,7 +3265,6 @@
             "swayX": 1,
             "swayY": 0.4,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           },
           {
@@ -3293,7 +3280,6 @@
             "swayX": 1.75,
             "swayY": 0.85,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           }
         ],
@@ -3421,7 +3407,6 @@
             "swayX": 1,
             "swayY": 0.4,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           },
           {
@@ -3437,7 +3422,6 @@
             "swayX": 1.75,
             "swayY": 0.85,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           }
         ],
@@ -3769,7 +3753,6 @@
             "swayX": 1,
             "swayY": 0.4,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           },
           {
@@ -3785,7 +3768,6 @@
             "swayX": 1.75,
             "swayY": 0.85,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           }
         ],
@@ -3995,7 +3977,6 @@
             "swayX": 1,
             "swayY": 0.4,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           },
           {
@@ -4011,7 +3992,6 @@
             "swayX": 1.75,
             "swayY": 0.85,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           }
         ],
@@ -4131,7 +4111,6 @@
             "swayX": 1,
             "swayY": 0.4,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           },
           {
@@ -4147,7 +4126,6 @@
             "swayX": 1.75,
             "swayY": 0.85,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           },
           {
@@ -4342,7 +4320,6 @@
             "swayX": 1,
             "swayY": 0.4,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           },
           {
@@ -4358,7 +4335,6 @@
             "swayX": 1.75,
             "swayY": 0.85,
             "swayPeriod": 7,
-            "pixelSnap": true,
             "shadowPart": "crown"
           },
           {
