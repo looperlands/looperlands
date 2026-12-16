@@ -187,19 +187,19 @@
             const origin = i * spacing - anchor + Math.round(hash(i, 3, 8) * 44 + sway * 7);
             const breadth = Math.round(12 + hash(i, 4, 8) * 10 + opening * 6);
             const length = Math.floor(height * (.62 + hash(i, 1, 8) * .27 + opening * .11));
-            for (let level = 0; level < 6; level++) {
-                ctx.globalAlpha = opacity * (6 - level) * (.027 + opening * .023);
-                ctx.fillStyle = level < 3 ? '#ffeb9c' : '#ffe499';
-                ctx.beginPath();
-                const from = 2 * Math.floor(length * level / 12), to = 2 * Math.floor(length * (level + 1) / 12);
-                for (let y = from; y < to; y += 2) {
-                    const x = origin - y / 2, fringe = (y / 2 + i) & 3;
-                    ctx.rect(x * scale, y * scale, (breadth + fringe) * scale, 2 * scale);
-                    ctx.rect((x + breadth + 6) * scale, y * scale, 4 * scale, 2 * scale);
-                    if (level < 4) ctx.rect((x + breadth + 20) * scale, y * scale, 9 * scale, 2 * scale);
-                    if (fringe === 1) ctx.rect((x - 3) * scale, y * scale, scale, scale);
-                }
-                ctx.fill();
+            const peak = opacity * (.16 + opening * .14);
+            ctx.fillStyle = '#ffeb9c';
+            // Keep both edges on the same 1:2 pixel staircase. Fade the light
+            // along the shaft without changing its width from row to row.
+            for (let y = 0; y < length; y += 2) {
+                const x = origin - y / 2;
+                const alpha = peak * (1 - y / length);
+                ctx.globalAlpha = alpha;
+                ctx.fillRect(x * scale, y * scale, breadth * scale, 2 * scale);
+                ctx.globalAlpha = alpha * .45;
+                ctx.fillRect((x - 2) * scale, y * scale, 2 * scale, 2 * scale);
+                ctx.fillRect((x + breadth) * scale, y * scale, 2 * scale, 2 * scale);
+                ctx.fillRect((x + breadth + 7) * scale, y * scale, 4 * scale, 2 * scale);
             }
         }
         ctx.restore();
