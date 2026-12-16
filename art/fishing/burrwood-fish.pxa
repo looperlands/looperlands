@@ -1,0 +1,657 @@
+PXA 2
+SIZE 16 16
+NAME "Burrwood · River almanac"
+PAL #201930 #fff9de #ffce53 #30233e #8e4251 #d55231 #ff873b #ffc66b #ffe69d #483161 #774786 #ab65b5 #f993bc #ffcbb8 #183854 #14627b #219ea3 #64dcbe #c4f7cd #313061 #4255a1 #619ae8 #95dcfa #e4fafa #2a4443 #4a7142 #85a843 #c6dc60 #fff794 #50343d #915441 #c38451 #ebba70 #ffe2a4 #583248 #af3455 #ee5663 #ff8c6b #ffd99e #353252 #56617e #889ab1 #bccfd2 #e7f5e7
+LAYER icons "Catch icons" 1 0
+OUTLINE 3
+PART alderdace-body 10 7
+SPAN 0 0 ....ddd
+SPAN 0 1 ...effffd
+SPAN 0 2 .eghhhhgfe
+SPAN 0 3 fh10hgffed
+SPAN 0 4 gg00edddde
+SPAN 0 5 .fh11hgfe
+SPAN 0 6 ..defPO
+ENDPART
+PART alderdace-tail 3 6
+SPAN 0 0 ..R
+SPAN 0 1 .QP
+SPAN 0 2 QP
+SPAN 0 3 Pd
+SPAN 0 4 .QP
+SPAN 0 5 ..R
+ENDPART
+PART foxfin-body 10 8
+SPAN 0 0 ....55
+SPAN 0 1 ...5665..
+SPAN 0 2 .6776d6d6.
+SPAN 0 3 7810776665
+SPAN 0 4 66006d6d65
+SPAN 0 5 .68hhhggf5
+SPAN 0 6 ..567d5
+SPAN 0 7 .....5
+ENDPART
+PART foxfin-tail 4 6
+SPAN 0 0 .fg1
+SPAN 0 1 .661
+SPAN 0 2 54
+SPAN 0 3 66g
+SPAN 0 4 .671
+SPAN 0 5 ..81
+ENDPART
+PART reedloach-body 10 6
+SPAN 0 0 ......PV
+SPAN 0 1 ..WWVWVUTT
+SPAN 0 2 .W10UVUVUV
+SPAN 0 3 VW00UTTTUT
+SPAN 0 4 UUWXXWWWVU
+SPAN 0 5 .T..UP
+ENDPART
+PART reedloach-tail 3 5
+SPAN 0 0 ..Q
+SPAN 0 1 .PQ
+SPAN 0 2 UV
+SPAN 0 3 UU
+SPAN 0 4 .PQ
+ENDPART
+PART plumgill-body 9 11
+SPAN 0 0 ....aa.a
+SPAN 0 1 ...Zabab
+SPAN 0 2 .ABBBAA
+SPAN 0 3 .CDDCCBA
+SPAN 0 4 BD10CBBA9
+SPAN 0 5 BB00AbaA9
+SPAN 0 6 .CDC9aZA9
+SPAN 0 7 .ACDDCA9
+SPAN 0 8 ..ABBBZ
+SPAN 0 9 ...9ZZ
+SPAN 0 10 ....a
+ENDPART
+PART plumgill-tail 3 7
+SPAN 0 0 ..b
+SPAN 0 1 .ba
+SPAN 0 2 aZZ
+SPAN 0 3 Z9
+SPAN 0 4 aZZ
+SPAN 0 5 .ba
+SPAN 0 6 ..b
+ENDPART
+PART rootskulker-body 10 9
+SPAN 0 0 ...O..O..
+SPAN 0 1 ..PPOPPOO
+SPAN 0 2 .QRQQPQPO
+SPAN 0 3 QR10POPPQP
+SPAN 0 4 QQ00OUUOOO
+SPAN 0 5 OPRRQUVVPO
+SPAN 0 6 .O.SSRPOO
+SPAN 0 7 O...VP
+SPAN 0 8 ....V
+ENDPART
+PART rootskulker-tail 4 5
+SPAN 0 0 ..P
+SPAN 0 1 .PQ
+SPAN 0 2 OPQO
+SPAN 0 3 .PQ
+SPAN 0 4 ..OP
+ENDPART
+PART rainbowchar-body 10 8
+SPAN 0 0 ....ba
+SPAN 0 1 ...Zaa
+SPAN 0 2 .GHHGHFGF.
+SPAN 0 3 HI10HGHGGF
+SPAN 0 4 GG00aaabba
+SPAN 0 5 .GHIccccbF
+SPAN 0 6 ..GHHaF
+SPAN 0 7 .....a
+ENDPART
+PART rainbowchar-tail 3 6
+SPAN 0 0 ..b
+SPAN 0 1 .ab
+SPAN 0 2 ZG
+SPAN 0 3 ZF
+SPAN 0 4 .ab
+SPAN 0 5 ..c
+ENDPART
+PART acornchub-body 9 8
+SPAN 0 0 ...PQPP
+SPAN 0 1 ..QRRRQP
+SPAN 0 2 .RQPQPQPP
+SPAN 0 3 QR10RQRQP
+SPAN 0 4 UW00VVVUT
+SPAN 0 5 .VWVUWVUT
+SPAN 0 6 .UWXXWVU
+SPAN 0 7 ..UUVU
+ENDPART
+PART acornchub-tail 3 6
+SPAN 0 0 .P
+SPAN 0 1 .QR
+SPAN 0 2 PQQ
+SPAN 0 3 PP
+SPAN 0 4 .PQ
+SPAN 0 5 .Q
+ENDPART
+PART quillfin-body 10 10
+SPAN 0 0 .......h
+SPAN 0 1 .....gh
+SPAN 0 2 ....gfe
+SPAN 0 3 ..MMLJJJK
+SPAN 0 4 .N10MMLMLe
+SPAN 0 5 ML00JKJJKJ
+SPAN 0 6 .LLhgggfe
+SPAN 0 7 ..JKffe
+SPAN 0 8 .....eg
+SPAN 0 9 ......h
+ENDPART
+PART quillfin-tail 4 7
+SPAN 0 0 ...h
+SPAN 0 1 ..gg
+SPAN 0 2 .gf
+SPAN 0 3 eJ
+SPAN 0 4 .ef
+SPAN 0 5 ..fg
+SPAN 0 6 ...h
+ENDPART
+PART waxseal-body 9 9
+SPAN 0 0 ...VUUV
+SPAN 0 1 ..VVWWV
+SPAN 0 2 .abaaaaY
+SPAN 0 3 bb10bWWaZ
+SPAN 0 4 ab00W22WY
+SPAN 0 5 ZabYW2VWY
+SPAN 0 6 .abcaWWZ
+SPAN 0 7 ..ZabaU
+SPAN 0 8 ...YZUV
+ENDPART
+PART waxseal-tail 3 6
+SPAN 0 0 .VV
+SPAN 0 1 VWW
+SPAN 0 2 UU
+SPAN 0 3 UV
+SPAN 0 4 .VW
+SPAN 0 5 ..U
+ENDPART
+PART sunletter-body 10 10
+SPAN 0 0 .....2
+SPAN 0 1 ...2727
+SPAN 0 2 ..728727
+SPAN 0 3 .67887655
+SPAN 0 4 7810776554
+SPAN 0 5 660088M4ML
+SPAN 0 6 .78M11MKK
+SPAN 0 7 ..6MNM5
+SPAN 0 8 ...7LM
+SPAN 0 9 ....2
+ENDPART
+PART sunletter-tail 3 6
+SPAN 0 0 ..2
+SPAN 0 1 .6M
+SPAN 0 2 56M
+SPAN 0 3 54
+SPAN 0 4 .6M
+SPAN 0 5 ..2
+ENDPART
+PART briarbarb-body 10 8
+SPAN 0 0 ...a.a.a
+SPAN 0 1 ..Zaaaaa
+SPAN 0 2 .QRRQQQPP
+SPAN 0 3 RR10QPPPQO
+SPAN 0 4 QQ00bababa
+SPAN 0 5 .PRSSRQQP
+SPAN 0 6 ..OZZ..Z
+SPAN 0 7 ...a
+ENDPART
+PART briarbarb-tail 4 6
+SPAN 0 0 ...a
+SPAN 0 1 .ba
+SPAN 0 2 aaZ
+SPAN 0 3 PP
+SPAN 0 4 .Za
+SPAN 0 5 ..a
+ENDPART
+PART kingfisherdart-body 10 7
+SPAN 0 0 ......M
+SPAN 0 1 .....ML
+SPAN 0 2 ...MMLLJ
+SPAN 0 3 .MN10MMLLK
+SPAN 0 4 MMM00LJKJJ
+SPAN 0 5 ..77887765
+SPAN 0 6 ....65..5
+ENDPART
+PART kingfisherdart-tail 4 6
+SPAN 0 0 ...M
+SPAN 0 1 ..ML
+SPAN 0 2 .ML
+SPAN 0 3 KK
+SPAN 0 4 .65
+SPAN 0 5 ..67
+ENDPART
+PART willowveil-body 10 11
+SPAN 0 0 .....I..S
+SPAN 0 1 ....HI.S
+SPAN 0 2 ..HIIRS
+SPAN 0 3 ..R22RF
+SPAN 0 4 .G10HGHGF
+SPAN 0 5 IH00HHGFEE
+SPAN 0 6 .IHGSRGFQ
+SPAN 0 7 ..HQSSQFR
+SPAN 0 8 ...GRP.QR
+SPAN 0 9 ....S...R
+SPAN 0 10 .....S
+ENDPART
+PART willowveil-tail 4 9
+SPAN 0 0 ...S
+SPAN 0 1 ..SR
+SPAN 0 2 .SR
+SPAN 0 3 .RQ
+SPAN 0 4 QR
+SPAN 0 5 QPQ
+SPAN 0 6 .RQ
+SPAN 0 7 ..RQ
+SPAN 0 8 ...S
+ENDPART
+PART mudbutton-body 10 8
+SPAN 0 0 ...VVV
+SPAN 0 1 ..UWWWV
+SPAN 0 2 .W10VUWUT
+SPAN 0 3 UW00UVUUT
+SPAN 0 4 VVWVVVZZUT
+SPAN 0 5 .UWXXbaUT
+SPAN 0 6 ..UUVa
+SPAN 0 7 TTU..T
+ENDPART
+PART mudbutton-tail 3 5
+SPAN 0 0 ..a
+SPAN 0 1 .UV
+SPAN 0 2 UVV
+SPAN 0 3 TUU
+SPAN 0 4 .TU
+ENDPART
+PART catkinperch-body 10 8
+SPAN 0 0 ...U.U.U
+SPAN 0 1 ..VVWVWU
+SPAN 0 2 .QROROQQO
+SPAN 0 3 RS10ROQQOP
+SPAN 0 4 PQ00QOPQPO
+SPAN 0 5 .RSSPQPRQP
+SPAN 0 6 ..PQRVU
+SPAN 0 7 ....V
+ENDPART
+PART catkinperch-tail 3 6
+SPAN 0 0 .VW
+SPAN 0 1 .VV
+SPAN 0 2 UU
+SPAN 0 3 PU
+SPAN 0 4 .VV
+SPAN 0 5 .VW
+ENDPART
+PART sundewgoby-body 10 8
+SPAN 0 0 ....b..b
+SPAN 0 1 ....Z.Z
+SPAN 0 2 ..QRRQQQ
+SPAN 0 3 .R10QabQP
+SPAN 0 4 SR00PbaOPO
+SPAN 0 5 PQRRRaZPP
+SPAN 0 6 ..PQPZa
+SPAN 0 7 .....Zb
+ENDPART
+PART sundewgoby-tail 3 6
+SPAN 0 0 ..b
+SPAN 0 1 .ba
+SPAN 0 2 aZa
+SPAN 0 3 ZO
+SPAN 0 4 .Za
+SPAN 0 5 ..b
+ENDPART
+PART ribbonroach-body 10 8
+SPAN 0 0 .....ee
+SPAN 0 1 ....egf
+SPAN 0 2 ..CCDBBBA
+SPAN 0 3 .C10CCCBA9
+SPAN 0 4 DD00hhhggf
+SPAN 0 5 .BBAAAAA9
+SPAN 0 6 ..ABe...e
+SPAN 0 7 ....g
+ENDPART
+PART ribbonroach-tail 4 7
+SPAN 0 0 ...h
+SPAN 0 1 ..gf
+SPAN 0 2 .BB
+SPAN 0 3 eA
+SPAN 0 4 .fe
+SPAN 0 5 ..eg
+SPAN 0 6 ...h
+ENDPART
+PART lanternbelly-body 10 10
+SPAN 0 0 ....GFF
+SPAN 0 1 ..GFF..F
+SPAN 0 2 ..2..FFF
+SPAN 0 3 ....FGGF
+SPAN 0 4 .H10HGFFF
+SPAN 0 5 GG00E226FE
+SPAN 0 6 EFGF7117E
+SPAN 0 7 .EIH7225
+SPAN 0 8 ..EF555
+SPAN 0 9 ....6
+ENDPART
+PART lanternbelly-tail 3 6
+SPAN 0 0 ..6
+SPAN 0 1 .G7
+SPAN 0 2 FGG
+SPAN 0 3 FE
+SPAN 0 4 .FF
+SPAN 0 5 ..6
+ENDPART
+PART damrunner-body 10 8
+SPAN 0 0 .....6
+SPAN 0 1 ....676
+SPAN 0 2 ..UVTVTVU
+SPAN 0 3 .W10WVWVVU
+SPAN 0 4 VU00TUTUTU
+SPAN 0 5 .VWWW8765U
+SPAN 0 6 ..U67..6
+SPAN 0 7 ....5
+ENDPART
+PART damrunner-tail 3 6
+SPAN 0 0 ..7
+SPAN 0 1 .76
+SPAN 0 2 65
+SPAN 0 3 56
+SPAN 0 4 .66
+SPAN 0 5 ..7
+ENDPART
+PART lotuscrown-body 9 11
+SPAN 0 0 ..b..1..b
+SPAN 0 1 ..abbccba
+SPAN 0 2 ...aaaaa
+SPAN 0 3 ..C2CC2C
+SPAN 0 4 .D10CBBBA
+SPAN 0 5 CB00BCbBA
+SPAN 0 6 .BDB9aaA9
+SPAN 0 7 ..CCDDCA
+SPAN 0 8 ...BbaZ
+SPAN 0 9 ....ZZb
+SPAN 0 10 .....b
+ENDPART
+PART lotuscrown-tail 3 7
+SPAN 0 0 ..c
+SPAN 0 1 .bc
+SPAN 0 2 aba
+SPAN 0 3 ZZ
+SPAN 0 4 aba
+SPAN 0 5 .bc
+SPAN 0 6 ..c
+ENDPART
+PART pebblebull-body 10 7
+SPAN 0 0 ....eed
+SPAN 0 1 ..fggfef
+SPAN 0 2 .g10fefed
+SPAN 0 3 gg00deded
+SPAN 0 4 defffUUUed
+SPAN 0 5 .ghhgVWe
+SPAN 0 6 d..d..U
+ENDPART
+PART pebblebull-tail 3 5
+SPAN 0 0 ..f
+SPAN 0 1 .ff
+SPAN 0 2 efe
+SPAN 0 3 ded
+SPAN 0 4 .ef
+ENDPART
+PART mistfin-body 10 9
+SPAN 0 0 ......hh
+SPAN 0 1 ....hgf
+SPAN 0 2 ..LMMLKKJ
+SPAN 0 3 .N10MLLLKL
+SPAN 0 4 ML00Jghhgf
+SPAN 0 5 .KMNNMLLK
+SPAN 0 6 ..Jef...g
+SPAN 0 7 ....fg
+SPAN 0 8 ......h
+ENDPART
+PART mistfin-tail 3 6
+SPAN 0 0 ..h
+SPAN 0 1 .hg
+SPAN 0 2 gK
+SPAN 0 3 KK
+SPAN 0 4 .fg
+SPAN 0 5 ..h
+ENDPART
+PART copperwhisker-body 10 8
+SPAN 0 0 .....56
+SPAN 0 1 ....5665
+SPAN 0 2 ..6767654
+SPAN 0 3 .71066G554
+SPAN 0 4 68005FG444
+SPAN 0 5 4H877GG54
+SPAN 0 6 .4.4HFF
+SPAN 0 7 4..4
+ENDPART
+PART copperwhisker-tail 3 6
+SPAN 0 0 .GH
+SPAN 0 1 .6H
+SPAN 0 2 54
+SPAN 0 3 55
+SPAN 0 4 .56
+SPAN 0 5 ..H
+ENDPART
+PART echoeel-body 10 8
+SPAN 0 0 .......C
+SPAN 0 1 .....CBB
+SPAN 0 2 .....JKJ
+SPAN 0 3 .N10LLKJK
+SPAN 0 4 MM00BKJ.KJ
+SPAN 0 5 .NMLK...KJ
+SPAN 0 6 ........KL
+SPAN 0 7 .......CBL
+ENDPART
+PART echoeel-tail 4 7
+SPAN 0 0 ...D
+SPAN 0 1 ..C
+SPAN 0 2 ..L
+SPAN 0 3 ..K
+SPAN 0 4 ..K
+SPAN 0 5 .LK
+SPAN 0 6 LL
+ENDPART
+PART spraywing-body 10 11
+SPAN 0 0 ...I...I
+SPAN 0 1 ...HI.HI
+SPAN 0 2 ....HHG
+SPAN 0 3 ..LMMLKKJ
+SPAN 0 4 .N10NMMLLJ
+SPAN 0 5 ML00JJHJKJ
+SPAN 0 6 .LMNIHLK
+SPAN 0 7 ..JGHG
+SPAN 0 8 ..HGI
+SPAN 0 9 .IG
+SPAN 0 10 I
+ENDPART
+PART spraywing-tail 4 6
+SPAN 0 0 ..I
+SPAN 0 1 .IH
+SPAN 0 2 HF
+SPAN 0 3 FJ
+SPAN 0 4 .GH
+SPAN 0 5 ..HI
+ENDPART
+PART fallwarden-body 10 10
+SPAN 0 0 ...2...2
+SPAN 0 1 ...55.56
+SPAN 0 2 ..626262
+SPAN 0 3 ..HGGGE
+SPAN 0 4 .H10H2GGFE
+SPAN 0 5 GG00GF2GFE
+SPAN 0 6 5HIIH6F2EF
+SPAN 0 7 .5.G765GF
+SPAN 0 8 ..7.576
+SPAN 0 9 ...8..6
+ENDPART
+PART fallwarden-tail 3 7
+SPAN 0 0 ..2
+SPAN 0 1 .67
+SPAN 0 2 765
+SPAN 0 3 FE
+SPAN 0 4 56
+SPAN 0 5 .67
+SPAN 0 6 ..2
+ENDPART
+ANIM catches "Burrwood fish" 1
+FRAME alderdace 1000 CLEAR
+CEL icons
+USE body alderdace-body 1 4
+PIVOT body 4 3
+USE tail alderdace-tail 11 4
+PIVOT tail 0 3
+FRAME foxfin 1000 CLEAR
+CEL icons
+USE body foxfin-body 1 4
+PIVOT body 4 4
+USE tail foxfin-tail 11 5
+PIVOT tail 0 3
+FRAME reedloach 1000 CLEAR
+CEL icons
+USE body reedloach-body 1 5
+PIVOT body 4 3
+USE tail reedloach-tail 11 6
+PIVOT tail 0 2
+FRAME plumgill 1000 CLEAR
+CEL icons
+USE body plumgill-body 1 2
+PIVOT body 4 5
+USE tail plumgill-tail 10 4
+PIVOT tail 0 3
+FRAME rootskulker 1000 CLEAR
+CEL icons
+USE body rootskulker-body 1 3
+PIVOT body 4 4
+USE tail rootskulker-tail 11 5
+PIVOT tail 0 2
+FRAME rainbowchar 1000 CLEAR
+CEL icons
+USE body rainbowchar-body 1 4
+PIVOT body 4 4
+USE tail rainbowchar-tail 11 5
+PIVOT tail 0 3
+FRAME acornchub 1000 CLEAR
+CEL icons
+USE body acornchub-body 1 4
+PIVOT body 4 4
+USE tail acornchub-tail 10 5
+PIVOT tail 0 3
+FRAME quillfin 1000 CLEAR
+CEL icons
+USE body quillfin-body 1 3
+PIVOT body 4 5
+USE tail quillfin-tail 11 5
+PIVOT tail 0 3
+FRAME waxseal 1000 CLEAR
+CEL icons
+USE body waxseal-body 1 3
+PIVOT body 4 4
+USE tail waxseal-tail 10 4
+PIVOT tail 0 3
+FRAME sunletter 1000 CLEAR
+CEL icons
+USE body sunletter-body 1 3
+PIVOT body 4 5
+USE tail sunletter-tail 11 5
+PIVOT tail 0 3
+FRAME briarbarb 1000 CLEAR
+CEL icons
+USE body briarbarb-body 1 4
+PIVOT body 4 4
+USE tail briarbarb-tail 11 5
+PIVOT tail 0 3
+FRAME kingfisherdart 1000 CLEAR
+CEL icons
+USE body kingfisherdart-body 1 4
+PIVOT body 4 3
+USE tail kingfisherdart-tail 11 4
+PIVOT tail 0 3
+FRAME willowveil 1000 CLEAR
+CEL icons
+USE body willowveil-body 1 2
+PIVOT body 4 5
+USE tail willowveil-tail 11 3
+PIVOT tail 0 4
+FRAME mudbutton 1000 CLEAR
+CEL icons
+USE body mudbutton-body 1 4
+PIVOT body 4 4
+USE tail mudbutton-tail 11 6
+PIVOT tail 0 2
+FRAME catkinperch 1000 CLEAR
+CEL icons
+USE body catkinperch-body 1 4
+PIVOT body 4 4
+USE tail catkinperch-tail 11 5
+PIVOT tail 0 3
+FRAME sundewgoby 1000 CLEAR
+CEL icons
+USE body sundewgoby-body 1 4
+PIVOT body 4 4
+USE tail sundewgoby-tail 11 5
+PIVOT tail 0 3
+FRAME ribbonroach 1000 CLEAR
+CEL icons
+USE body ribbonroach-body 1 4
+PIVOT body 4 4
+USE tail ribbonroach-tail 11 5
+PIVOT tail 0 3
+FRAME lanternbelly 1000 CLEAR
+CEL icons
+USE body lanternbelly-body 1 3
+PIVOT body 4 5
+USE tail lanternbelly-tail 11 5
+PIVOT tail 0 3
+FRAME damrunner 1000 CLEAR
+CEL icons
+USE body damrunner-body 1 4
+PIVOT body 4 4
+USE tail damrunner-tail 11 5
+PIVOT tail 0 3
+FRAME lotuscrown 1000 CLEAR
+CEL icons
+USE body lotuscrown-body 1 2
+PIVOT body 4 5
+USE tail lotuscrown-tail 10 4
+PIVOT tail 0 3
+FRAME pebblebull 1000 CLEAR
+CEL icons
+USE body pebblebull-body 1 4
+PIVOT body 4 4
+USE tail pebblebull-tail 11 6
+PIVOT tail 0 2
+FRAME mistfin 1000 CLEAR
+CEL icons
+USE body mistfin-body 1 3
+PIVOT body 4 4
+USE tail mistfin-tail 11 4
+PIVOT tail 0 3
+FRAME copperwhisker 1000 CLEAR
+CEL icons
+USE body copperwhisker-body 1 4
+PIVOT body 4 4
+USE tail copperwhisker-tail 11 5
+PIVOT tail 0 3
+FRAME echoeel 1000 CLEAR
+CEL icons
+USE body echoeel-body 1 4
+PIVOT body 4 7
+USE tail echoeel-tail 11 8
+PIVOT tail 0 3
+FRAME spraywing 1000 CLEAR
+CEL icons
+USE body spraywing-body 1 2
+PIVOT body 4 5
+USE tail spraywing-tail 11 4
+PIVOT tail 0 3
+FRAME fallwarden 1000 CLEAR
+CEL icons
+USE body fallwarden-body 1 3
+PIVOT body 4 5
+USE tail fallwarden-tail 11 5
+PIVOT tail 0 3
+BONE body icons body PARENT -
+BONE tail icons tail PARENT body LIMIT -30 30
+END

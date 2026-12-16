@@ -10,6 +10,20 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
             orange: '#ffbe6b', orangered: '#ff956e', red: '#ff787c', black: '#ffc0cb'
         };
 
+        // Native pixels from the standard melee grip to the Woodland Folk paw.
+        // Follow the forward paw in side views. The actor transform mirrors left-facing poses.
+        const WOODLAND_GRIP = {
+            idle_down:  [[-3, 0], [-3, -2]],
+            walk_down:  [[-2, 0], [-4, 1], [-3, -2], [-5, 1]],
+            atk_down:   [[-2, 1], [2, -1], [-1, 2], [3, 5], [1, 3]],
+            idle_right: [[2, 0], [2, 0]],
+            walk_right: [[4, -1], [-3, 4], [1, -1], [1, 1]],
+            atk_right:  [[0, 8], [-1, 4], [6, 1], [4, 0], [0, -1]],
+            idle_up:    [[0, 1], [0, -1]],
+            walk_up:    [[0, -1], [0, 3], [-1, 1], [2, 3]],
+            atk_up:     [[0, 0], [0, 0], [0, 0], [0, 0], [-2, 3]]
+        };
+
         var Renderer = Class.extend({
             init: function(game, canvas, background, foreground) {
                 this.game = game;
@@ -571,6 +585,16 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         dx: item.offsetX * ds, dy: item.offsetY * ds,
                         dW: item.width * os * ds, dH: item.height * os * ds
                     };
+
+                    if (heldItem && sprite.weaponGrip === 'woodland' && !entity.actionToolName &&
+                        Types.getTypeFromString(itemName) === 'weapon') {
+                        const poseName = anim.name === 'idle_left' ? 'idle_right' : anim.name;
+                        const grip = WOODLAND_GRIP[poseName]?.[frame.index];
+                        if (grip) {
+                            heldItem.dx += grip[0] * s;
+                            heldItem.dy += grip[1] * s;
+                        }
+                    }
 
                     if(entity.isVisible()) {
                         const hasContactShadow = !entity.surfPose && entity.hasShadow();

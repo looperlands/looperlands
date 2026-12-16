@@ -70,6 +70,18 @@ test('camera receipt matches Platform and only the limited print reaches the wal
     expect(platform.photoWall).toHaveBeenLastCalledWith({action: 'withdraw', entryId: 1}, expect.objectContaining({wallGrant: 'signed-grant'}));
 });
 
+test('the clubhouse shows empty frames without a grant and never requests private prints', async () => {
+    const {player, platform, request, house} = setup();
+    player.hasWallGrant = false;
+    expect(house.packet(player)).toEqual({rendererExtensions: [
+        {id: 'photo-wall', script: 'photo-wall-worker.js', data: {x: 39, y: 752}}
+    ]});
+    expect(await request('display')).toBeUndefined();
+    expect(platform.photoWall).not.toHaveBeenCalled();
+    player.y = 121;
+    expect(house.packet(player)).toBeUndefined();
+});
+
 test('room refresh is read only and late replies cannot disclose images outside the room', async () => {
     const {player, platform, request, house} = setup();
     player.y += 5;
