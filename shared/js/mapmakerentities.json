@@ -1640,7 +1640,11 @@
       "armorMod": 0.75,
       "weaponMod": 0.75,
       "drops": {
-        "burrwood_tart": 100
+        "burrwood_tart": 3,
+        "burrwood_swirl": 5,
+        "burrwood_skewer": 4,
+        "potion": 5,
+        "loopring": 1
       }
     },
     "client": {
@@ -1713,7 +1717,12 @@
       "armorMod": 1,
       "weaponMod": 1,
       "drops": {
-        "burrwood_cordial": 100
+        "burrwood_cordial": 3,
+        "burrwood_shell": 4,
+        "burrwood_fizz": 4,
+        "burrwood_cog": 2,
+        "potion": 5,
+        "loopring": 1
       }
     },
     "client": {
@@ -1882,7 +1891,12 @@
       "armorMod": 1,
       "weaponMod": 1,
       "drops": {
-        "burrwood_washer": 100
+        "burrwood_cog": 5,
+        "burrwood_washer": 2,
+        "burrwood_shell": 2,
+        "burrwood_fizz": 2,
+        "potion": 5,
+        "loopring": 1
       }
     },
     "client": {
@@ -1955,7 +1969,14 @@
       "armorMod": 1.15,
       "weaponMod": 1.05,
       "drops": {
-        "burrwood_ratchet": 100
+        "burrwood_lily": 12,
+        "burrwood_gills": 9,
+        "burrwood_ratchet": 3,
+        "burrwood_cap": 5,
+        "burrwood_pickle": 4,
+        "burrwood_dust": 2,
+        "potion": 10,
+        "loopring": 4
       }
     },
     "client": {
@@ -2166,7 +2187,11 @@
       "armorMod": 0.7,
       "weaponMod": 0.65,
       "drops": {
-        "burrwood_tart": 16
+        "burrwood_acorn": 3,
+        "burrwood_whistle": 2,
+        "burrwood_skewer": 1,
+        "potion": 5,
+        "loopring": 1
       }
     },
     "client": {
@@ -2239,7 +2264,11 @@
       "armorMod": 0.8,
       "weaponMod": 0.85,
       "drops": {
-        "burrwood_cordial": 18
+        "burrwood_letter": 3,
+        "burrwood_wing": 2,
+        "burrwood_dust": 2,
+        "potion": 5,
+        "loopring": 1
       }
     },
     "client": {
@@ -2312,7 +2341,12 @@
       "armorMod": 0.9,
       "weaponMod": 0.9,
       "drops": {
-        "burrwood_cordial": 24
+        "burrwood_knot": 4,
+        "burrwood_wing": 2,
+        "burrwood_dust": 2,
+        "burrwood_letter": 2,
+        "potion": 5,
+        "loopring": 1
       }
     },
     "client": {
@@ -2385,7 +2419,11 @@
       "armorMod": 1.08,
       "weaponMod": 0.95,
       "drops": {
-        "burrwood_tart": 35
+        "burrwood_pickle": 5,
+        "burrwood_shell": 3,
+        "burrwood_gills": 4,
+        "potion": 5,
+        "loopring": 1
       }
     },
     "client": {
@@ -2458,7 +2496,12 @@
       "armorMod": 1.15,
       "weaponMod": 1,
       "drops": {
-        "burrwood_cordial": 70
+        "burrwood_curl": 9,
+        "burrwood_pear": 4,
+        "burrwood_cap": 3,
+        "burrwood_lily": 3,
+        "potion": 5,
+        "loopring": 1
       }
     },
     "client": {
@@ -3070,8 +3113,11 @@
       "armorMod": 1,
       "weaponMod": 1,
       "drops": {
-        "burrwood_tart": 32,
-        "burrwood_pepper": 5
+        "burrwood_pear": 6,
+        "burrwood_bark": 3,
+        "burrwood_whistle": 3,
+        "potion": 5,
+        "loopring": 1
       }
     },
     "client": {
@@ -3144,8 +3190,13 @@
       "armorMod": 1.18,
       "weaponMod": 1.05,
       "drops": {
-        "burrwood_resin": 50,
-        "burrwood_pepper": 50
+        "burrwood_bark": 14,
+        "burrwood_whistle": 8,
+        "burrwood_pear": 6,
+        "burrwood_resin": 6,
+        "burrwood_crown": 4,
+        "potion": 10,
+        "loopring": 4
       }
     },
     "client": {
@@ -3353,8 +3404,11 @@
       "armorMod": 0.85,
       "weaponMod": 0.9,
       "drops": {
-        "burrwood_cordial": 25,
-        "burrwood_pepper": 5
+        "burrwood_lamp": 5,
+        "burrwood_dust": 3,
+        "burrwood_honey": 3,
+        "potion": 5,
+        "loopring": 1
       }
     },
     "client": {
@@ -3427,8 +3481,11 @@
       "armorMod": 1.05,
       "weaponMod": 0.95,
       "drops": {
-        "burrwood_resin": 22,
-        "burrwood_honey": 5
+        "burrwood_quartz": 6,
+        "burrwood_prism": 3,
+        "burrwood_shell": 2,
+        "potion": 5,
+        "loopring": 1
       }
     },
     "client": {
@@ -3501,8 +3558,13 @@
       "armorMod": 1.1,
       "weaponMod": 1.02,
       "drops": {
-        "burrwood_pepper": 50,
-        "burrwood_resin": 50
+        "burrwood_gin": 11,
+        "burrwood_crown": 12,
+        "burrwood_chili": 6,
+        "burrwood_dumpling": 6,
+        "burrwood_kilntea": 4,
+        "potion": 10,
+        "loopring": 4
       }
     },
     "client": {
@@ -3940,8 +4002,11 @@
       "armorMod": 1.05,
       "weaponMod": 0.95,
       "drops": {
-        "burrwood_resin": 22,
-        "burrwood_honey": 5
+        "burrwood_cap": 6,
+        "burrwood_curl": 3,
+        "burrwood_dust": 2,
+        "potion": 5,
+        "loopring": 1
       }
     },
     "client": {
@@ -4014,8 +4079,11 @@
       "armorMod": 0.85,
       "weaponMod": 0.9,
       "drops": {
-        "burrwood_cordial": 25,
-        "burrwood_pepper": 5
+        "burrwood_prism": 5,
+        "burrwood_quartz": 3,
+        "burrwood_knot": 3,
+        "potion": 5,
+        "loopring": 1
       }
     },
     "client": {
@@ -4088,8 +4156,11 @@
       "armorMod": 0.85,
       "weaponMod": 0.9,
       "drops": {
-        "burrwood_cordial": 25,
-        "burrwood_pepper": 5
+        "burrwood_chili": 6,
+        "burrwood_gin": 2,
+        "burrwood_skewer": 3,
+        "potion": 5,
+        "loopring": 1
       }
     },
     "client": {
@@ -4162,8 +4233,12 @@
       "armorMod": 1.05,
       "weaponMod": 0.95,
       "drops": {
-        "burrwood_resin": 22,
-        "burrwood_honey": 5
+        "burrwood_dumpling": 5,
+        "burrwood_chili": 3,
+        "burrwood_crown": 2,
+        "burrwood_gin": 1,
+        "potion": 5,
+        "loopring": 1
       }
     },
     "client": {
@@ -4865,6 +4940,1264 @@
       "transferable": false,
       "inventoryDescription": "An empty wooden frame from Iris for a photo from the Village Album.",
       "consumable": false
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_swirl",
+    "kind": 1800000103,
+    "type": "item",
+    "name": "Burglar Bun",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_swirl",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Burglar Bun",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "heal",
+          "amount": 55
+        },
+        {
+          "type": "modifier",
+          "stat": "attackRate",
+          "multiplier": 0.85,
+          "duration": 8000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-food",
+        "duration": 22000
+      },
+      "effectDescription": "Restores 55 HP. Attack 15% slower for 8s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_skewer",
+    "kind": 1800000104,
+    "type": "item",
+    "name": "Briar Kebab",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_skewer",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Briar Kebab",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "heal",
+          "amount": 25
+        },
+        {
+          "type": "modifier",
+          "stat": "hpRegen",
+          "multiplier": 2,
+          "duration": 8000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-food",
+        "duration": 18000
+      },
+      "effectDescription": "Restores 25 HP and doubles regeneration for 8s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_shell",
+    "kind": 1800000105,
+    "type": "item",
+    "name": "Sump Carapace",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_shell",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Sump Carapace",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "modifier",
+          "stat": "meleeDamageTaken",
+          "multiplier": 0.65,
+          "duration": 20000
+        },
+        {
+          "type": "modifier",
+          "stat": "attackRate",
+          "multiplier": 0.8,
+          "duration": 20000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-stance",
+        "duration": 60000,
+        "extendOnce": true
+      },
+      "effectDescription": "-35% melee damage taken, -20% attack speed for 20s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_fizz",
+    "kind": 1800000106,
+    "type": "item",
+    "name": "Fizzcap Pop",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_fizz",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Fizzcap Pop",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "modifier",
+          "stat": "attackRate",
+          "multiplier": 1.35,
+          "duration": 14000
+        },
+        {
+          "type": "modifier",
+          "stat": "hate",
+          "multiplier": 2,
+          "duration": 14000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-stance",
+        "duration": 48000
+      },
+      "effectDescription": "Attack 35% faster but draw twice the aggro for 14s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_cog",
+    "kind": 1800000107,
+    "type": "item",
+    "name": "Clockwork Crisp",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_cog",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Clockwork Crisp",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "modifier",
+          "stat": "xp",
+          "multiplier": 1.35,
+          "duration": 28000
+        },
+        {
+          "type": "modifier",
+          "stat": "hpRegen",
+          "multiplier": 0.5,
+          "duration": 28000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-stance",
+        "duration": 80000
+      },
+      "effectDescription": "Gain 35% XP but halve regeneration for 28s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_lily",
+    "kind": 1800000108,
+    "type": "item",
+    "name": "Bogbloom Lotus",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_lily",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Bogbloom Lotus",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "heal",
+          "amount": 50
+        },
+        {
+          "type": "modifier",
+          "stat": "hate",
+          "multiplier": 0.6,
+          "duration": 18000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-food",
+        "duration": 24000
+      },
+      "effectDescription": "Restores 50 HP and reduces aggro by 40% for 18s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_gills",
+    "kind": 1800000109,
+    "type": "item",
+    "name": "Gill Chews",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_gills",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Gill Chews",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "modifier",
+          "stat": "fishing",
+          "multiplier": 35,
+          "duration": 60000
+        },
+        {
+          "type": "modifier",
+          "stat": "meleeDamageDealt",
+          "multiplier": 0.75,
+          "duration": 60000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-stance",
+        "duration": 100000,
+        "extendOnce": true
+      },
+      "effectDescription": "35% fishing target, -25% melee damage for 60s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_acorn",
+    "kind": 1800000110,
+    "type": "item",
+    "name": "Skipper Nut",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_acorn",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Skipper Nut",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "heal",
+          "amount": 30
+        },
+        {
+          "type": "modifier",
+          "stat": "xp",
+          "multiplier": 1.1,
+          "duration": 8000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-food",
+        "duration": 14000
+      },
+      "effectDescription": "Restores 30 HP and grants 10% more XP for 8s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_letter",
+    "kind": 1800000111,
+    "type": "item",
+    "name": "Express Parcel",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_letter",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Express Parcel",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "spawn",
+          "entityType": "item",
+          "entity": "potion",
+          "amount": 1
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-parcel",
+        "duration": 34000
+      },
+      "effectDescription": "Unwrap a healing potion at your feet. Anyone can pick it up for up to 40 HP."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_wing",
+    "kind": 1800000112,
+    "type": "item",
+    "name": "Postmark Wing",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_wing",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Postmark Wing",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "modifier",
+          "stat": "stealth",
+          "multiplier": 2,
+          "duration": 30000
+        },
+        {
+          "type": "modifier",
+          "stat": "meleeDamageDealt",
+          "multiplier": 0.8,
+          "duration": 30000
+        },
+        {
+          "type": "modifier",
+          "stat": "rangedDamageDealt",
+          "multiplier": 0.8,
+          "duration": 30000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-stance",
+        "duration": 60000,
+        "extendOnce": true
+      },
+      "effectDescription": "Double stealth, -20% melee and ranged damage for 30s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_knot",
+    "kind": 1800000113,
+    "type": "item",
+    "name": "Gale Knot",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_knot",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Gale Knot",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "modifier",
+          "stat": "rangedDamageDealt",
+          "multiplier": 1.35,
+          "duration": 18000
+        },
+        {
+          "type": "modifier",
+          "stat": "meleeDamageDealt",
+          "multiplier": 0.75,
+          "duration": 18000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-stance",
+        "duration": 54000
+      },
+      "effectDescription": "Deal 35% more ranged damage but 25% less melee damage for 18s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_pickle",
+    "kind": 1800000114,
+    "type": "item",
+    "name": "Sluice Pickle",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_pickle",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Sluice Pickle",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "heal",
+          "amount": 80
+        },
+        {
+          "type": "modifier",
+          "stat": "hpRegen",
+          "multiplier": 0.5,
+          "duration": 24000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-food",
+        "duration": 32000
+      },
+      "effectDescription": "Restores 80 HP but halves regeneration for 24s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_curl",
+    "kind": 1800000115,
+    "type": "item",
+    "name": "Fiddle Curl",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_curl",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Fiddle Curl",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "modifier",
+          "stat": "hpRegen",
+          "multiplier": 3,
+          "duration": 16000
+        },
+        {
+          "type": "modifier",
+          "stat": "attackRate",
+          "multiplier": 0.85,
+          "duration": 16000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-stance",
+        "duration": 48000,
+        "extendOnce": true
+      },
+      "effectDescription": "Triple regeneration, -15% attack speed for 16s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_pear",
+    "kind": 1800000116,
+    "type": "item",
+    "name": "Burr Pear",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_pear",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Burr Pear",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "modifier",
+          "stat": "meleeDamageDealt",
+          "multiplier": 1.4,
+          "duration": 18000
+        },
+        {
+          "type": "modifier",
+          "stat": "attackRate",
+          "multiplier": 0.85,
+          "duration": 18000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-stance",
+        "duration": 50000
+      },
+      "effectDescription": "+40% melee damage, -15% attack speed for 18s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_bark",
+    "kind": 1800000117,
+    "type": "item",
+    "name": "Hollow Bark",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_bark",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Hollow Bark",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "modifier",
+          "stat": "meleeDamageTaken",
+          "multiplier": 0.6,
+          "duration": 22000
+        },
+        {
+          "type": "modifier",
+          "stat": "rangedDamageDealt",
+          "multiplier": 0.8,
+          "duration": 22000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-stance",
+        "duration": 72000
+      },
+      "effectDescription": "Take 40% less melee damage but deal 20% less ranged damage for 22s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_lamp",
+    "kind": 1800000118,
+    "type": "item",
+    "name": "Wickwing Lantern",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_lamp",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Wickwing Lantern",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "modifier",
+          "stat": "xp",
+          "multiplier": 1.4,
+          "duration": 32000
+        },
+        {
+          "type": "modifier",
+          "stat": "stealth",
+          "multiplier": 0.5,
+          "duration": 32000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-stance",
+        "duration": 90000
+      },
+      "effectDescription": "Gain 40% XP but halve stealth for 32s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_quartz",
+    "kind": 1800000119,
+    "type": "item",
+    "name": "Quartz Fang",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_quartz",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Quartz Fang",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "modifier",
+          "stat": "rangedDamageDealt",
+          "multiplier": 1.4,
+          "duration": 24000
+        },
+        {
+          "type": "modifier",
+          "stat": "attackRate",
+          "multiplier": 0.8,
+          "duration": 24000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-stance",
+        "duration": 64000
+      },
+      "effectDescription": "+40% ranged damage, -20% attack speed for 24s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_gin",
+    "kind": 1800000120,
+    "type": "item",
+    "name": "Kiln Gin",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_gin",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Kiln Gin",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "shimmer",
+          "duration": 15000
+        },
+        {
+          "type": "modifier",
+          "stat": "meleeDamageDealt",
+          "multiplier": 1.4,
+          "duration": 15000
+        },
+        {
+          "type": "modifier",
+          "stat": "rangedDamageDealt",
+          "multiplier": 1.4,
+          "duration": 15000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-stance",
+        "duration": 75000
+      },
+      "effectDescription": "+40% melee and ranged damage for 15s. Vision shimmers for 15s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_crown",
+    "kind": 1800000121,
+    "type": "item",
+    "name": "Crown Brittle",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_crown",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Crown Brittle",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "modifier",
+          "stat": "xp",
+          "multiplier": 1.6,
+          "duration": 20000
+        },
+        {
+          "type": "modifier",
+          "stat": "meleeDamageTaken",
+          "multiplier": 1.3,
+          "duration": 20000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-stance",
+        "duration": 100000
+      },
+      "effectDescription": "Gain 60% XP but take 30% more melee damage for 20s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_cap",
+    "kind": 1800000122,
+    "type": "item",
+    "name": "Puffcap Truffle",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_cap",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Puffcap Truffle",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "heal",
+          "amount": 65
+        },
+        {
+          "type": "modifier",
+          "stat": "stealth",
+          "multiplier": 0.5,
+          "duration": 16000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-food",
+        "duration": 26000
+      },
+      "effectDescription": "Restores 65 HP but halves stealth for 16s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_prism",
+    "kind": 1800000123,
+    "type": "item",
+    "name": "Prism Tear",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_prism",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Prism Tear",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "modifier",
+          "stat": "rangedDamageDealt",
+          "multiplier": 1.25,
+          "duration": 22000
+        },
+        {
+          "type": "modifier",
+          "stat": "hate",
+          "multiplier": 0.5,
+          "duration": 22000
+        },
+        {
+          "type": "modifier",
+          "stat": "meleeDamageTaken",
+          "multiplier": 1.25,
+          "duration": 22000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-stance",
+        "duration": 66000
+      },
+      "effectDescription": "+25% ranged damage, half aggro and +25% melee damage taken for 22s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_chili",
+    "kind": 1800000124,
+    "type": "item",
+    "name": "Cindertail Chili",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_chili",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Cindertail Chili",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "modifier",
+          "stat": "attackRate",
+          "multiplier": 1.4,
+          "duration": 10000
+        },
+        {
+          "type": "modifier",
+          "stat": "meleeDamageTaken",
+          "multiplier": 1.25,
+          "duration": 10000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-stance",
+        "duration": 44000
+      },
+      "effectDescription": "Attack 40% faster but take 25% more melee damage for 10s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_dumpling",
+    "kind": 1800000125,
+    "type": "item",
+    "name": "Claw Dumpling",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_dumpling",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Claw Dumpling",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "heal",
+          "amount": 100
+        },
+        {
+          "type": "modifier",
+          "stat": "hate",
+          "multiplier": 2,
+          "duration": 30000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-food",
+        "duration": 40000
+      },
+      "effectDescription": "Restores 100 HP but draws twice the aggro for 30s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_dust",
+    "kind": 1800000126,
+    "type": "item",
+    "name": "Moonwing Dust",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_dust",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Moonwing Dust",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "modifier",
+          "stat": "stealth",
+          "multiplier": 2,
+          "duration": 24000
+        },
+        {
+          "type": "modifier",
+          "stat": "hpRegen",
+          "multiplier": 2,
+          "duration": 24000
+        },
+        {
+          "type": "modifier",
+          "stat": "attackRate",
+          "multiplier": 0.75,
+          "duration": 24000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-stance",
+        "duration": 60000,
+        "extendOnce": true
+      },
+      "effectDescription": "Double stealth and regeneration, -25% attack speed for 24s."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_whistle",
+    "kind": 1800000127,
+    "type": "item",
+    "name": "Acorn Whistle",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_whistle",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Acorn Whistle",
+      "consumable": true,
+      "consumeEffects": [
+        {
+          "type": "modifier",
+          "stat": "hate",
+          "multiplier": 3,
+          "duration": 20000
+        },
+        {
+          "type": "modifier",
+          "stat": "meleeDamageTaken",
+          "multiplier": 0.75,
+          "duration": 20000
+        }
+      ],
+      "cooldown": {
+        "group": "burrwood-stance",
+        "duration": 50000,
+        "extendOnce": true
+      },
+      "effectDescription": "Triple aggro, -25% melee damage taken for 20s."
     },
     "client": {
       "showSparks": true

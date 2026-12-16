@@ -39,6 +39,7 @@ module.exports = World = cls.Class.extend({
         var self = this;
 
         this.id = id;
+        this.questDrop = definitions.questDrop(id.replace(/^world_/, ''));
         this.maxPlayers = maxPlayers;
         this.server = websocketServer;
         this.ups = 50;
@@ -187,12 +188,10 @@ module.exports = World = cls.Class.extend({
             });
 
             player.onReleaseItem(function (kind) {
-                const item = self.createItem(kind, player.x, player.y);
-                self.addItem(item);
-                if (item) {
-                    player.broadcast(player.drop(item), false);
-                    self.handleItemDespawn(item);
-                }
+                const item = self.addItem(self.createItem(kind, player.x, player.y));
+                // DROP infers its position from a dead mob. A live player needs an explicit spawn.
+                player.broadcast(item.spawn(), false);
+                self.handleItemDespawn(item);
             });
 
             if (self.added_callback) {
@@ -1060,6 +1059,9 @@ module.exports = World = cls.Class.extend({
             const item = require('../../shared/js/itemeffects').rollDrop(override.drops);
             return item ? this.addItem(this.createItem(Types.getKindFromString(item), mob.x, mob.y)) : null;
         }
+        const guaranteed = this.questDrop?.(mob.kind, this.server.cache.get(attacker?.sessionId)?.gameData);
+        if (guaranteed) return this.addItem(this.createItem(guaranteed, mob.x, mob.y));
+
         var kind = Types.getKindAsString(mob.kind),
             drops = Properties[kind].drops,
             v = Utils.random(100),

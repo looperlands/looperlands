@@ -22,10 +22,11 @@
             return id;
         };
         return effects.map(effect => {
-            if (!effect || !['heal', 'modifier', 'drops', 'spawn'].includes(effect.type)) throw new Error('Choose a supported consumption effect.');
+            if (!effect || !['heal', 'modifier', 'drops', 'spawn', 'shimmer'].includes(effect.type)) throw new Error('Choose a supported consumption effect.');
             const key = effect.type === 'modifier' ? effect.stat : effect.type === 'spawn' ? 'spawn:' + effect.entityType + ':' + effect.entity : effect.type;
             if (seen.has(key)) throw new Error('Configure each consumption effect only once.');
             seen.add(key);
+            if (effect.type === 'shimmer') return {type: 'shimmer', duration: duration(effect.duration)};
             if (effect.type === 'heal') {
                 if (!Number.isInteger(effect.amount) || effect.amount < 1 || effect.amount > 100000) throw new Error('Healing must be a whole number between 1 and 100000 HP.');
                 return {type: 'heal', amount: effect.amount};
@@ -53,6 +54,15 @@
             return {type: 'modifier', stat: effect.stat, multiplier: effect.multiplier, duration: duration(effect.duration)};
         });
     }
+    // Increase both lengths proportionally to keep the same maximum uptime.
+    function extensionTiming(effects, cooldown) {
+        if (!effects?.length || effects.some(effect => effect.type !== 'modifier' ||
+            effect.duration !== effects[0].duration || effect.duration >= cooldown.duration)) {
+            throw new Error('Extension requires timed modifiers of equal length and a longer cooldown.');
+        }
+        return {bonusMs: effects[0].duration / 2, cooldownBonusMs: cooldown.duration / 2};
+    }
+
     function rollDrop(drops, random = Math.random) {
         const roll = random() * 100;
         let total = 0;
@@ -64,11 +74,12 @@
     }
     function describe(effects) {
         return (effects || []).map(effect => {
+            if (effect.type === 'shimmer') return 'Vision shimmers for ' + effect.duration / 1000 + 's';
             if (effect.type === 'heal') return 'Restores ' + effect.amount + ' HP';
             if (effect.type === 'spawn') return 'Spawns ' + effect.amount + ' × ' + effect.entity + (effect.entityType === 'npc' ? ' for ' + effect.duration / 1000 + 's' : '');
             if (effect.type === 'drops') return 'Loot from your ' + (effect.mob || 'mob') + ' kills: ' + Object.entries(effect.drops).map(([id, chance]) => id + ' ' + chance + '%').join(', ') + ' for ' + effect.duration / 1000 + 's';
             return modifiers[effect.stat] + ' ×' + effect.multiplier + ' for ' + effect.duration / 1000 + 's';
         }).join('; ');
     }
-    return {modifiers, maxEffects, validate, describe, rollDrop};
+    return {modifiers, maxEffects, validate, describe, rollDrop, extensionTiming};
 });

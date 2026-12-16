@@ -5342,10 +5342,19 @@ Properties.getCollectItem = function(kind) {
 }
 
 Properties.consume = function(kind, player) {
-    const effects = Properties[Types.getKindAsString(kind)]?.consumeEffects;
+    const item = Properties[Types.getKindAsString(kind)];
+    const effects = item?.consumeEffects;
+    if (item?.cooldown?.extendOnce) {
+        const timing = require('../../shared/js/itemeffects').extensionTiming(effects, item.cooldown);
+        player.playerClassModifiers.applyExtendableModifiers(kind, effects, timing);
+        return;
+    }
     if (Array.isArray(effects)) {
         for (const effect of effects) {
             if (effect.type === 'heal') player.regenHealthBy(effect.amount);
+            else if (effect.type === 'shimmer') {
+                player.visionShimmer = {source: Properties.getInventoryDescription(kind), expiresAt: Date.now() + effect.duration};
+            }
             else if (effect.type === 'modifier') player.playerClassModifiers.applyTemporaryModifierWithTimeout(effect.stat, effect.multiplier, effect.duration);
             else if (effect.type === 'drops') player.setDropTableOverride(effect.drops, effect.duration, effect.mob ? Types.getKindFromString(effect.mob) : null);
             else if (effect.type === 'spawn') {
@@ -5374,6 +5383,11 @@ Properties.getEffectDescription = function(kind) {
     const item = Properties[Types.getKindAsString(kind)];
     let retDescription = item?.effectDescription;
     if (!retDescription && Array.isArray(item?.consumeEffects)) retDescription = require('../../shared/js/itemeffects').describe(item.consumeEffects);
+    if (item?.cooldown?.extendOnce) {
+        const timing = require('../../shared/js/itemeffects').extensionTiming(item.consumeEffects, item.cooldown);
+        const seconds = timing.bonusMs / 1000;
+        return retDescription + ' After ' + seconds + 's, +' + seconds + 's once (+' + timing.cooldownBonusMs / 1000 + 's cooldown).';
+    }
     return retDescription !== undefined ? retDescription : false;
 }
 

@@ -281,3 +281,23 @@ test('pending automatic anchors suppress names and bars until the body is ready'
     expect(worker.canvases.text.ctx.drawImage).toHaveBeenCalledTimes(1);
     expect(uiSurface(worker)).toBeDefined();
 });
+
+test('vision shimmer samples the composed scene, respecting reduced motion and expiry', () => {
+    const worker = setup(), ctx = worker.canvases.combined.ctx;
+    ctx.resetTransform = jest.fn();
+    const render = (shimmerMs, reducedMotion) => {
+        ctx.drawImage.mockClear();
+        ctx.fillRect.mockClear();
+        const packet = frame({reducedMotion});
+        packet.renderData.find(data => data.type === 'entities').shimmerMs = shimmerMs;
+        worker.send(packet);
+        return ctx.drawImage.mock.calls.filter(call => call.length === 9 && call[5] !== 0 && call[3] === ctx.canvas.width);
+    };
+    const bands = render(15000, false);
+    expect(bands.length).toBeGreaterThan(2);
+    expect(bands[0][0].ctx.drawImage).toHaveBeenCalledWith(ctx.canvas, 0, 0);
+    expect(render(5000, true)).toHaveLength(0);
+    expect(ctx.fillRect).toHaveBeenCalledWith(0, 0, 192, 96);
+    expect(render(0, false)).toHaveLength(0);
+    expect(ctx.fillRect).not.toHaveBeenCalledWith(0, 0, 192, 96);
+});

@@ -34,6 +34,9 @@ class WorldDefinitions {
         return {...sources[0], npcs: sources.flatMap(source => source.npcs || []),
             conversations: sources.flatMap(source => source.conversations || [])};
     }
+    questDrop(map) {
+        return this.maps.get(map)?.find(entry => entry.questDrop)?.questDrop;
+    }
     missingRodHint(map) {
         return this.maps.get(map)?.find(entry => entry.missingRodHint)?.missingRodHint;
     }

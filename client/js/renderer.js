@@ -1331,6 +1331,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     "id": "entities",
                     "entityData": entityDrawData,
                     "healthTime": this.game.currentTime,
+                    shimmerMs: worldInput && !this.game.player?.isDead ? this.game.app.consumableHud?.remainingMs('shimmer') : 0,
                     waterEffects: this.waterEffects,
                     stones: this.game.stoneSkipping?.forScene(scene.id),
                     "reducedMotion": this.game.app.settings.getReducedMotion(),

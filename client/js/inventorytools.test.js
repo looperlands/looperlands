@@ -23,7 +23,7 @@ function setup() {
     const document = {createElement: tag => {
         const events = {};
         return {
-            tag, children: [], dataset: {}, classList: {add: jest.fn(), remove: jest.fn()},
+            tag, children: [], dataset: {}, classList: {add: jest.fn(), remove: jest.fn(), toggle: jest.fn()},
             style: {setProperty: jest.fn(), removeProperty: jest.fn()},
             setAttribute(key, value) { this[key] = value; },
             addEventListener(name, callback) { events[name] = callback; },
@@ -66,7 +66,7 @@ function setup() {
     app.dynamicNFTData = {};
     app.consumeItem = jest.fn();
     app.markCooldownReady = jest.fn();
-    app.consumableHud = {sync: jest.fn(), syncEffects: jest.fn(), tick: jest.fn()};
+    app.consumableHud = {extensionSeconds: jest.fn(() => 0), sync: jest.fn(), syncEffects: jest.fn(), tick: jest.fn()};
     const open = data => {
         axios.get.mockResolvedValueOnce({data});
         return app.showInventory();

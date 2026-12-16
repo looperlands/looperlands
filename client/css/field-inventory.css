@@ -167,6 +167,7 @@ body:is([data-menu-input=keyboard], [data-menu-input=gamepad]) #inventory .item:
 #inventory .bag-level::before { content: "Lv "; }
 #inventory .item:has(.timer) .itemCount { display: none; }
 #inventory .timer { color: #fff3da; }
+#inventory .extendable .timer { background: #16483e; color: #b6ffcc; }
 #inventory .equipped .bag-level { padding-left: 10px; }
 #inventory .equipped::after {
     content: "";
@@ -182,8 +183,9 @@ body:is([data-menu-input=keyboard], [data-menu-input=gamepad]) #inventory .item:
 #inventory .bag-summary {
     color: var(--field-muted);
     grid-column: 1 / -1;
-    height: 49px;
+    height: 68px;
     font-size: 15px;
+    line-height: 20px;
     overflow: auto;
     overflow-wrap: anywhere;
     scrollbar-width: thin;
@@ -251,7 +253,7 @@ body:not([data-menu-input=gamepad]) #inventory .bag-pad { display: none; }
     #inventory :is(.item, .slot) { border-width: 2px; border-image-width: 2px; }
     #inventory :is(.itemCount, .timer) { line-height: 11px; font-size: 11px; }
     #inventory .bag-name { font-size: 16px; }
-    #inventory .bag-summary { height: 38px; padding-top: 1px; font-size: 13px; }
+    #inventory .bag-summary { height: 54px; padding-top: 1px; font-size: 13px; line-height: 16px; }
     #inventory .bag-action { line-height: 20px; }
     #inventory .slot { height: 32px; width: 32px; }
     #inventory .slot img { width: 24px; height: 24px; }

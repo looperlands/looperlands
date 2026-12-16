@@ -159,10 +159,12 @@ define(['cardartwork'], function (CardArtwork) {
             // Older inventory records include the effect in the display name.
             const [name, ...description] = (item.description || Types.getKindAsString(Number(id)) || 'Item').split(' - ');
             const details = [description.join(' - '), item.effect, item.qty + ' in your bag'].filter(Boolean).join(' · ');
-            const entry = {id, name, category, details, consumable: item.consumable, verb: item.consumable ? 'Use' : ''};
+            const verb = item.maxCooldown ? 'Use · ' + item.maxCooldown / 1000 + 's cooldown' : 'Use';
+            const entry = {id, name, category, details, consumable: item.consumable, verb: item.consumable ? verb : ''};
             const url = 'img/3/' + item.image + '.png';
             this.add(entry, icon(url), () => {
-                if (!item.consumable || this.app.game.player?.isDead || this.app.cooldownMap[id] > Date.now()) return;
+                if (!item.consumable || this.app.game.player?.isDead) return;
+                if (this.app.cooldownMap[id] > Date.now() && !this.app.consumableHud.extensionSeconds(id)) return;
                 this.app.consumeItem(id);
                 this.app.hideInventory();
             });
@@ -218,7 +220,7 @@ define(['cardartwork'], function (CardArtwork) {
             entry.button.classList.add('selected');
             this.summary.scrollTop = 0;
             this.name.textContent = entry.name;
-            this.action.textContent = this.cooling.has(entry) ? 'Cooling down' : entry.verb;
+            this.action.textContent = entry.bonus ? 'Extend +' + entry.bonus + 's' : this.cooling.has(entry) ? 'Cooling down' : entry.verb;
             this.details.textContent = entry.details;
             if (this.assigning) {
                 this.name.textContent = this.assigning.name;
@@ -301,8 +303,14 @@ define(['cardartwork'], function (CardArtwork) {
         updateCooldowns() {
             for (const entry of this.cooling) {
                 const remaining = this.app.cooldownMap[entry.id] - Date.now();
+                const bonus = this.app.consumableHud.extensionSeconds(entry.id);
+                if (bonus !== entry.bonus) {
+                    entry.bonus = bonus;
+                    entry.button.classList.toggle('extendable', Boolean(bonus));
+                    if (entry === this.selected) this.inspect(entry);
+                }
                 if (remaining > 0) {
-                    entry.timer.textContent = this.app.game.msToTime(remaining);
+                    entry.timer.textContent = bonus ? '+' + bonus + 's' : this.app.game.msToTime(remaining);
                     entry.button.style.setProperty('--remaining', Math.min(100, 100 * remaining / (entry.duration || remaining)) + '%');
                 } else {
                     entry.timer.remove();

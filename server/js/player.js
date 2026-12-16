@@ -1434,9 +1434,18 @@ module.exports = Player = Character.extend({
         let cooldownGroup = cooldownData.group !== undefined ? cooldownData.group : "";
         let onCooldown = cooldownGroup ? this.checkCooldown(cooldownGroup) : false;
 
-        if (itemCount > 0 && (Collectables.isConsumable(item) || Types.isProjectile(item)) && !onCooldown) {
-            this.getFishBuff(item);
-            Collectables.consume(item, this);
+        if (itemCount > 0 && (Collectables.isConsumable(item) || Types.isProjectile(item))) {
+            let cooldownDuration = cooldownData.duration;
+            if (onCooldown) {
+                if (!cooldownData.extendOnce || this.isDead) return false;
+                const extension = this.playerClassModifiers.extendOnce(item);
+                if (!extension) return false;
+                const end = this.server.getConsumeGroupCooldown(this.nftId, cooldownGroup);
+                cooldownDuration = end - Date.now() + extension.cooldownBonusMs;
+            } else {
+                this.getFishBuff(item);
+                Collectables.consume(item, this);
+            }
             dao.saveConsumable(this.nftId, item, -1);
 
             gameData.items[item] = itemCount - 1;
@@ -1446,8 +1455,7 @@ module.exports = Player = Character.extend({
             if (Types.isResource(Number(item))) {
                 this.server.pushToPlayer(this, new Messages.Resource(Number(item), gameData.items[item]));
             }
-            let cooldownDuration = cooldownData.duration >= 0 ? cooldownData.duration : 0;
-            if (cooldownGroup && cooldownDuration) {
+            if (cooldownGroup && cooldownDuration > 0) {
                 this.applyCooldown(cooldownGroup, cooldownDuration);
             }
             return true;
