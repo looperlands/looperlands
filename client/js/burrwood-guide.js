@@ -19,5 +19,5 @@ define(['guide-route'], function (guideRoute) {
         return guideRoute(game, goal, completed, crossings);
     }
 
-    return {style: 'postmarks', endpoint: 'burrwood-hints', route};
+    return {style: 'postmarks', trailName: 'postmarks', endpoint: 'burrwood-hints', route};
 });

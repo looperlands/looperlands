@@ -11,7 +11,7 @@ define(['guide-path'], function (guidePath) {
         const open = (a, b) => {
             const cell = grid[b]?.[a];
             return (cell === 0 || cell === false) && !map.isColliding(a, b) &&
-                !triggers.some(trigger => !trigger.isOutOfBounds(a, b));
+                !triggers.some(trigger => trigger.contains({gridX: a, gridY: b}));
         };
         const travel = (a, b) => {
             const door = map.getDoorDestination(a, b);
@@ -32,7 +32,7 @@ define(['guide-path'], function (guidePath) {
             if (door) {
                 const destination = Object.values(map.scenes).find(s => !s.isOutOfBounds(door.x, door.y));
                 const clue = crossings[a + ',' + b] ||
-                    (destination?.name ? 'Follow the postmarks to the entrance for ' + destination.name + '.' : 'Take the marked entrance.');
+                    (destination?.name ? 'Take the marked entrance to ' + destination.name + '.' : 'Take the marked entrance.');
                 return {path: leg, open, clue};
             }
             leg.push([a, b]);

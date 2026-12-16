@@ -1,5 +1,5 @@
 define(['guide-route', 'mapnames'], function (guideRoute, mapNames) {
-    const playerProfile = {style: 'postmarks', route: guideRoute};
+    const playerProfile = {style: 'guide-arrows', trailName: 'arrows', route: guideRoute};
     // The preference survives scene changes. Paths and pending responses belong
     // to one player, renderer and scene only.
     class ObjectiveGuide {
@@ -58,7 +58,7 @@ define(['guide-route', 'mapnames'], function (guideRoute, mapNames) {
                 const previous = request.target;
                 if (previous && (exitMap !== previous.exitMap || x !== previous.x || y !== previous.y)) this.resetPath();
                 const clue = exitMap ? 'Travel to ' + (mapNames[mapId] || mapId) + ' to find ' + label + '.' :
-                    'Follow the postmarks to ' + label + '.';
+                    'Follow the ' + request.profile.trailName + ' to ' + label + '.';
                 request.target = {x, y, exitMap, clue};
                 request.completed = completed;
                 request.refreshAt = this.game.currentTime + 4000;
@@ -140,7 +140,7 @@ define(['guide-route', 'mapnames'], function (guideRoute, mapNames) {
             const r = this.request;
             if (r && (r.map !== map || r.scene !== scene || r.player !== player || r.sessionId !== sessionId ||
                 r.renderer !== renderer || mapTransition?.active)) this.clear();
-            if (!profile || !scene || !sessionId || !renderer || !this.game.finalPathingGrid?.length) {
+            if (!profile || !player || (!scene && !this.locating) || !sessionId || !renderer || !this.game.finalPathingGrid?.length) {
                 this.root.hidden = true;
                 return;
             }
@@ -204,10 +204,10 @@ define(['guide-route', 'mapnames'], function (guideRoute, mapNames) {
             }
             const tiles = [];
             for (const [a, b] of path || []) {
-                if (scene.isOutOfBounds(a, b)) break;
+                if (scene?.isOutOfBounds(a, b)) break;
                 tiles.push([a, b]);
             }
-            renderer.setExtensionData(style, tiles.length ? {tiles, sceneId: scene.id} : null);
+            renderer.setExtensionData(style, tiles.length ? {tiles, sceneId: scene?.id} : null);
         }
     }
     return ObjectiveGuide;
