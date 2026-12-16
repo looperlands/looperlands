@@ -27,14 +27,15 @@
         return banks;
     }
 
+    const netWidth = 192;
     // One seamless, foreshortened Voronoi light net. Animate the sampling bands,
     // never run the cell search or read pixels back during a frame. Keep the
     // pattern CPU-readable so a software destination doesn't pull it from the
     // GPU again for every two-pixel strip.
     function lightNet(ctx) {
-        const canvas = new OffscreenCanvas(192, 96), ink = canvas.getContext('2d', {willReadFrequently: true});
-        const image = ink.createImageData(192, 96);
-        for (let y = 0; y < 96; y++) for (let x = 0; x < 192; x++) {
+        const canvas = new OffscreenCanvas(netWidth, 96), ink = canvas.getContext('2d', {willReadFrequently: true});
+        const image = ink.createImageData(netWidth, 96);
+        for (let y = 0; y < 96; y++) for (let x = 0; x < netWidth; x++) {
             const u = x / 24 + .12 * sin(y * Math.PI / 12), v = y / 12 + .13 * cos(x * Math.PI / 16);
             let near = Infinity, next = Infinity;
             for (let j = floor(v) - 1; j <= floor(v) + 1; j++) for (let i = floor(u) - 1; i <= floor(u) + 1; i++) {
@@ -43,7 +44,7 @@
                 if (d < near) {next = near; near = d;}
                 else if (d < next) next = d;
             }
-            const edge = next - near, index = (y * 192 + x) * 4;
+            const edge = next - near, index = (y * netWidth + x) * 4;
             image.data[index] = 170;
             image.data[index + 1] = image.data[index + 2] = 255;
             image.data[index + 3] = edge < .052 ? 91 : edge < .13 ? 45 : edge < .22 ? 18 : 0;
@@ -117,7 +118,33 @@
         }
     }
 
-    function school(ctx, x, y, t, disturbances, now, reduced) {
+    // Bake both colours, both directions and all three tail positions once.
+    // Apply the original per-stroke alpha while baking, including overlapping pixels.
+    let fishSheet;
+    function bakeFish() {
+        const canvas = new OffscreenCanvas(120, 8);
+        const ctx = canvas.getContext('2d', {willReadFrequently: true});
+        ctx.globalAlpha = .8;
+        for (let frame = 0; frame < 12; frame++) {
+            const fx = frame * 10 + 2, fy = 2;
+            const sign = frame < 6 ? -1 : 1, blue = frame % 6 >= 3, tail = frame % 3 - 1;
+            ctx.fillStyle = '#10395357';
+            ctx.fillRect(fx + 1, fy + 4, 7, 2);
+            ctx.fillStyle = '#114675';
+            ctx.fillRect(fx, fy, 7, 2);
+            ctx.fillRect(fx + 1, fy - 1, 5, 4);
+            ctx.fillRect(fx + 2 - sign * 4, fy - 1 + tail, 2, 4);
+            ctx.fillStyle = blue ? '#63d7da' : '#ffba67';
+            ctx.fillRect(fx + 1, fy - 1, 5, 1);
+            ctx.fillRect(fx + 2, fy, 3, 1);
+            ctx.fillRect(fx + 2 - sign * 4, fy + tail, 2, 1);
+            ctx.fillStyle = '#ceffea';
+            ctx.fillRect(fx + 3 + 2 * sign, fy, 1, 1);
+        }
+        return canvas;
+    }
+
+    function school(ctx, x, y, t, disturbances, now, reduced, wet) {
         const phase = seed(x, y) % 100;
         for (let i = 0; i < 3 + phase % 4; i++) {
             const a = phase + t * .43 + i * .16;
@@ -138,25 +165,50 @@
             }
             fx = round(fx + pushX);
             fy = round(fy + pushY);
+            if (wet && !wet(fx - 2, fy - 2, 10, 8)) continue;
             if (strongest > 3) direction = pushX;
             const sign = direction < 0 ? -1 : 1;
             const tail = reduced ? 0 : round(sin(t * 12 + i));
-            ctx.fillStyle = '#10395357';
-            ctx.fillRect(fx + 1, fy + 4, 7, 2);
-            ctx.fillStyle = '#114675';
-            ctx.fillRect(fx, fy, 7, 2);
-            ctx.fillRect(fx + 1, fy - 1, 5, 4);
-            ctx.fillRect(fx + 2 - sign * 4, fy - 1 + tail, 2, 4);
-            ctx.fillStyle = i % 3 ? '#63d7da' : '#ffba67';
-            ctx.fillRect(fx + 1, fy - 1, 5, 1);
-            ctx.fillRect(fx + 2, fy, 3, 1);
-            ctx.fillRect(fx + 2 - sign * 4, fy + tail, 2, 1);
-            ctx.fillStyle = '#ceffea';
-            ctx.fillRect(fx + 3 + 2 * sign, fy, 1, 1);
+            const frame = (sign < 0 ? 0 : 6) + (i % 3 ? 3 : 0) + tail + 1;
+            fishSheet ||= bakeFish();
+            ctx.drawImage(fishSheet, frame * 10, 0, 10, 8, fx - 2, fy - 2, 10, 8);
         }
     }
 
     class Ocean {
+        // The light net repeats every 192 pixels horizontally. Bend just one
+        // repeat per animation tick and current, then tile it across the view.
+        bands = new Map();
+        lightBand(flow, t, top, bottom) {
+            let band = this.bands.get(flow);
+            if (band?.time === t && top >= band.y && bottom <= band.bottom) return band;
+            // Pad one tile above and below for vertical movement. Reuse a
+            // taller buffer when several areas share the same current.
+            const height = Math.ceil((bottom - top + 2 * tile) / 64) * 64;
+            if (!band || band.canvas.height < height) {
+                const canvas = new OffscreenCanvas(netWidth, height);
+                band = {canvas, ink: canvas.getContext('2d', {willReadFrequently: true})};
+                this.bands.set(flow, band);
+            }
+            const {ink} = band;
+            band.y = top - tile;
+            band.bottom = band.y + height;
+            band.time = t;
+            const current = currents[flow];
+            const driftX = current ? current[0] * currentSpeed : 3;
+            const driftY = current ? current[1] * currentSpeed : -2;
+            ink.resetTransform();
+            ink.clearRect(0, 0, netWidth, height);
+            ink.fillStyle = this.net ||= lightNet(ink);
+            for (let y = band.y; y < band.bottom; y += 2) {
+                const shift = round(2 * sin(.27 * y + t * 2) + 3 * cos(.12 * y - t) + t * driftX);
+                const rise = round(2 * sin(.18 * y + t) + t * driftY);
+                ink.globalAlpha = .32 + .23 * cos(.14 * y + t);
+                ink.setTransform(1, 0, 0, 1, shift, rise - band.y);
+                ink.fillRect(-shift, y - rise, netWidth, 2);
+            }
+            return band;
+        }
         // The depth colours depend only on the coastline. Keep a little extra
         // around the camera so running doesn't rebuild the gradients every frame.
         depthFor(surface, left, top, right, bottom) {
@@ -206,7 +258,7 @@
                 else ctx.drawImage(sheet, sx, sy, size, size, px, py, tile, tile);
             }
         }
-        draw(ctx, surface, screen, view, marks, tide) {
+        draw(ctx, surface, screen, view, marks, tide, low) {
             const {box, area} = surface, options = view.waterEffects || {};
             const left = Math.max(box.x, screen.x), right = Math.min(box.x + box.w, screen.x + screen.w);
             const top = Math.max(box.y, screen.y), bottom = Math.min(box.y + box.h, screen.y + screen.h);
@@ -217,34 +269,24 @@
                 ctx.drawImage(depth.canvas, depth.x, depth.y);
             }
             if (options.fish !== false) {
-                ctx.globalAlpha = .8;
                 const disturbances = marks.filter(m => m.type !== 'idle');
                 for (let j = floor((top - box.y - 78) / 84); j * 84 < bottom - box.y; j++) {
                     if (j < 0) continue;
                     for (let i = floor((left - 152) / 186); i * 186 < right; i++) {
                         const s = seed(i, j);
+                        if (low && s % 3) continue;
                         school(ctx, i * 186 + 63 + s % 51, box.y + j * 84 + 49 + s % 43,
-                            t, disturbances, view.healthTime, view.reducedMotion);
+                            t, disturbances, view.healthTime, view.reducedMotion, surface.wetPixels);
                     }
                 }
-                ctx.globalAlpha = 1;
             }
-            if (options.refraction !== false) {
-                // Drift the light pattern with the current. Still water keeps its slow ambient drift.
-                const current = currents[area.flow];
-                const driftX = current ? current[0] * currentSpeed : 3;
-                const driftY = current ? current[1] * currentSpeed : -2;
-                this.net ||= lightNet(ctx);
-                ctx.fillStyle = this.net;
-                for (let y = top - top % 2; y < bottom; y += 2) {
-                    const shift = round(2 * sin(.27 * y + t * 2) + 3 * cos(.12 * y - t) + t * driftX);
-                    const rise = round(2 * sin(.18 * y + t) + t * driftY);
-                    ctx.globalAlpha = .32 + .23 * cos(.14 * y + t);
-                    ctx.translate(shift, rise);
-                    ctx.fillRect(left - shift, y - rise, right - left, 2);
-                    ctx.translate(-shift, -rise);
+            if (!low && options.refraction !== false) {
+                const y0 = top - top % 2, y1 = bottom + bottom % 2;
+                const band = this.lightBand(area.flow, t, y0, y1);
+                for (let x = floor(left / netWidth) * netWidth; x < right; x += netWidth) {
+                    const start = Math.max(left, x), width = Math.min(x + netWidth, right) - start;
+                    ctx.drawImage(band.canvas, start - x, y0 - band.y, width, y1 - y0, start, y0, width, y1 - y0);
                 }
-                ctx.globalAlpha = 1;
             }
             if (tide) for (const bank of banks) {
                 if (bank.y + 44 < top || bank.y > bottom) continue;
