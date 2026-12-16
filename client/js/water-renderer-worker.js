@@ -54,6 +54,52 @@
         return wet ? path : null;
     }
 
+    // A current can cover part of another ocean. Resolve tile-aligned holes once
+    // instead of stacking map-sized even-odd clips on every draw in the worker.
+    function paintMask(area, above) {
+        if (!above.length) return area;
+        const cells = new Uint8Array(area.width);
+        const rows = area.rows.map((row, y) => {
+            if (!row.length) return row;
+            cells.fill(0);
+            for (let i = 0; i < row.length; i += 2) cells.fill(1, row[i], row[i + 1]);
+            for (const other of above) {
+                const spans = other.rows[area.y + y - other.y];
+                if (!spans) continue;
+                const dx = other.x - area.x;
+                for (let i = 0; i < spans.length; i += 2) {
+                    cells.fill(0, Math.max(0, dx + spans[i]), Math.max(0, dx + spans[i + 1]));
+                }
+            }
+            const result = [];
+            for (let i = 0; i < cells.length; i++) {
+                if (cells[i] !== (cells[i - 1] || 0)) result.push(i);
+            }
+            if (cells.at(-1)) result.push(cells.length);
+            return result;
+        });
+        return {...area, rows};
+    }
+
+    // Test the whole footprint (including tails, glints and current trails).
+    // Main's moving tide can paint outside the tile mask, so keep its wider clip.
+    function wetPixels(area) {
+        if (!area.rows || area.edges?.length) return;
+        const x0 = area.x * tile, y0 = area.y * tile;
+        return (x, y, w, h) => {
+            const first = Math.max(0, Math.floor((y - y0) / tile));
+            const end = Math.min(area.height, Math.ceil((y + h - y0) / tile));
+            for (let row = first; row < end; row++) {
+                const spans = area.rows[row];
+                for (let i = 0; i < spans.length; i += 2) {
+                    if (x + w <= x0 + spans[i] * tile) break;
+                    if (x < x0 + spans[i + 1] * tile) return true;
+                }
+            }
+            return false;
+        };
+    }
+
     function visiblePath(surface, screen) {
         if (!surface.area.rows) return surface.path;
         // A map-wide ocean can have dry screens. Only include neighbouring
@@ -63,7 +109,7 @@
         const right = Math.ceil((screen.x + screen.w) / tile) + margin, bottom = Math.ceil((screen.y + screen.h) / tile) + margin;
         const cached = surface.clip;
         if (cached && cached.left === left && cached.top === top && cached.right === right && cached.bottom === bottom) return cached.path;
-        const path = oceanPath(surface.area, left, top, right, bottom);
+        const path = oceanPath(surface.mask, left, top, right, bottom);
         surface.clip = {left, top, right, bottom, path};
         return path;
     }
@@ -129,7 +175,11 @@
             this.surfaces = wet.map((area, i) => {
                 const box = bounds(area);
                 const excluded = dry.concat(wet.slice(i + 1)).filter(other => overlaps(box, bounds(other)));
-                return {area, box, path: paths.get(area), holes: excluded.map(outside),
+                const above = area.rows && !area.edges?.length ? excluded.filter(other => other.rows) : [];
+                const mask = paintMask(area, above);
+                const holes = excluded.filter(other => !above.includes(other)).map(outside);
+                const path = mask === area ? paths.get(area) : footprint(mask);
+                return {area, box, mask, wetPixels: wetPixels(mask), path, holes,
                     shelves: area.paint ? [1, 3, 7].map(n => footprint(area, n)) : []};
             });
             this.sources = sources.map(s => ({...s, box: {x: s.area.x * tile, y: (s.area.y + s.area.height) * tile,
@@ -216,12 +266,44 @@
             return {x: Math.round(arc.x + (arc.endX - arc.x) * p), y: Math.round(arc.y + (arc.endY - arc.y) * p),
                 height: reduced ? 0 : Math.round(arc.height * 4 * p * (1 - p))};
         }
+        // A slow frame elsewhere (or a background tab) isn't a reason to
+        // change the ocean. Require two slow seconds with measurable ocean
+        // work, and a longer run near the 60 Hz target before restoring it.
+        sampleOcean(time, cost) {
+            const q = this.quality;
+            if (!q || time <= q.last || time - q.last > 250) {
+                this.quality = {start: time, last: time, frames: 0, cost: 0, streak: 0, low: false};
+                return;
+            }
+            q.last = time;
+            q.frames++;
+            q.cost += Math.min(cost, 16);
+            const elapsed = time - q.start;
+            if (elapsed < 1000) return;
+            const fps = q.frames * 1000 / elapsed;
+            const change = q.low ? fps >= 55 : fps < 45 && q.cost / q.frames >= 1;
+            q.streak = change ? q.streak + 1 : 0;
+            if (q.streak >= (q.low ? 8 : 2)) {
+                q.low = !q.low;
+                q.streak = 0;
+            }
+            q.start = time;
+            q.frames = q.cost = 0;
+        }
         ground(ctx, view, sheet, drawPart) {
             const screen = {x: Math.round(view.cameraX), y: Math.round(view.cameraY), w: ctx.canvas.width, h: ctx.canvas.height};
             const visible = this.surfaces.filter(surface => overlaps(screen, surface.box));
-            if (!visible.length) { this.actors.clear(); this.marks.length = 0; return; }
+            if (!visible.length) {
+                this.quality = null;
+                this.actors.clear();
+                this.marks.length = 0;
+                return;
+            }
             const now = view.healthTime, tick = view.reducedMotion ? 0 : Math.floor(now / 125);
             const options = view.waterEffects || {};
+            // Leave explicit Living World comparisons and frozen frames alone.
+            const clock = !view.waterEffects && !view.reducedMotion && root.performance;
+            let oceanCost = null;
             this.track(options.wakes === false ? [] : view.entityData, now, view.reducedMotion);
             const stones = view.stones || [];
             const activeStones = new Set(stones.map(([id]) => id));
@@ -235,6 +317,8 @@
                 const path = visiblePath(surface, screen);
                 if (!path) continue;
                 const ocean = area.kind === 'ocean' && (this.ocean ||= new root.Ocean());
+                const start = ocean && clock && clock.now();
+                const low = Boolean(ocean && clock && this.quality?.low);
                 // Atlases without matching shore art keep their original animated
                 // ocean beneath the fish, caustics and reflections.
                 const coast = ocean && options.tide !== false && area.edges?.length > 0;
@@ -256,21 +340,24 @@
                     }
                     ctx.restore();
                 }
-                if (ocean) ocean.draw(ctx, surface, screen, view, this.marks, coast);
+                if (ocean) ocean.draw(ctx, surface, screen, view, this.marks, coast, low);
                 if (options.reflections !== false) this.drawScenery(ctx, box, screen, sheet, tick, Boolean(area.flow));
                 for (const actor of view.entityData) {
                     if (!(actor.waterMirror && options.reflections !== false) && !actor.submerged?.length) continue;
                     const silhouette = {x: actor.waterX - actorMirror.width/2, y: actor.waterY, w: actorMirror.width, h: actorMirror.height};
                     if (overlaps(silhouette, box)) this.drawMirror(ctx, actor, view.scale, tick, drawPart, options.reflections !== false);
                 }
-                this.surfaceDetails(ctx, area, box, screen, tick, view.reducedMotion ? 0 : view.parallaxTime);
+                this.surfaceDetails(ctx, area, box, screen, tick, view.reducedMotion ? 0 : view.parallaxTime, surface.wetPixels, low);
                 if (options.refraction !== false) this.ripples(ctx, screen, area, now);
                 for (const mark of this.marks) {
                     if (options.wakes !== false || mark.type === 'splash') this.drawMark(ctx, mark, area, now);
                 }
                 if (coast) ocean.drawEdges(ctx, area.edges, screen, sheet, this.columns, view);
                 ctx.restore();
+                if (ocean && clock) oceanCost = (oceanCost ?? 0) + (clock.now() - start);
             }
+            if (oceanCost === null) this.quality = null;
+            else this.sampleOcean(view.parallaxTime, oceanCost);
             for (const stone of flyingStones) {
                 if (!stone) continue;
                 const {x, y, height} = stone;
@@ -367,7 +454,7 @@
             }
             ctx.globalAlpha = 1;
         }
-        surfaceDetails(ctx, area, box, screen, tick, time) {
+        surfaceDetails(ctx, area, box, screen, tick, time, wet, low) {
             const flow = currents[area.flow];
             const [dx, dy] = flow || [0, 0];
             const cell = flow ? 20 : 26;
@@ -383,8 +470,12 @@
             for (let gy = firstY; gy * cell + offsetY < bottom + margin; gy++) {
                 for (let gx = firstX; gx * cell + offsetX < right + margin; gx++) {
                     const seed = grain(gx, gy);
+                    if (low && seed % 3) continue;
+                    const light = wrap(tick + seed % 57, 24);
+                    if (!flow && !area.paint && light >= 8) continue;
                     const x = gx * cell + seed % (cell - 3) + offsetX;
                     const y = gy * cell + (seed >>> 8) % (cell - 3) + offsetY;
+                    if (wet && !(flow ? wet(x - 7, y - 7, 18, 16) : wet(x, y, 5, 2))) continue;
                     if (area.paint && !flow) {
                         const edge = shore(area, x + .5, y + .5);
                         if (edge > 1 && edge < 8) {
@@ -393,7 +484,6 @@
                             ctx.fillStyle = '#76aaa2'; ctx.fillRect(x + 5, y - 2, 2, 1);
                         }
                     }
-                    const light = wrap(tick + seed % 57, 24);
                     if (flow) {
                         // Thin, broken wakes behind the brighter tips. Keep surface glints
                         // horizontal even where the current runs towards the camera.
