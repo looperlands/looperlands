@@ -17,6 +17,13 @@ class DeploymentError(RuntimeError):
     pass
 
 
+class CommandFailed(DeploymentError):
+    def __init__(self, args, result):
+        super().__init__('Command failed: ' + ' '.join(args[:2]))
+        self.stderr = result.stderr
+        self.returncode = result.returncode
+
+
 class Deployer:
     def __init__(self, environment=None, run=None, sleep=time.sleep, state_dir=None):
         self.env = dict(os.environ if environment is None else environment)
@@ -46,7 +53,7 @@ class Deployer:
                 target.close()
         if result.returncode:
             # Command bodies, configuration and credential-bearing responses stay private.
-            raise DeploymentError('Command failed: ' + ' '.join(args[:2]))
+            raise CommandFailed(args, result)
         return result.stdout or b''
 
     def json(self, args, data=None):
@@ -180,6 +187,28 @@ for(const filename of [history,spool]){
             self.sleep(1)
         raise DeploymentError('Game release did not become ready')
 
+    def prepare_handoffs(self, expected, revision):
+        # Match the installed requester exactly. A lost response could mean tickets
+        # were issued, so only retry an explicit rejection for in-flight requests.
+        prefix = b'Live update rejected (HTTP 409): '
+        for attempt in range(4):
+            try:
+                return self.request('reboot-handoffs', {'expectedRevision': expected, 'revision': revision})
+            except CommandFailed as error:
+                message = error.stderr.strip()
+                if message == prefix + b'Player requests are still finishing':
+                    if attempt == 3:
+                        raise DeploymentError('Player requests are still finishing') from error
+                    print('Waiting for in-flight player requests before reboot.', flush=True)
+                    self.sleep(1)
+                    continue
+                for reason in ('Equipment experience is not saved yet', 'Player experience is not saved yet',
+                               'Player session changed or reload timed out', 'Client reload is already pending',
+                               'A reboot is already pending', 'Invalid reboot handoff'):
+                    if message == prefix + reason.encode():
+                        raise DeploymentError('Reboot handoff rejected: ' + reason) from error
+                raise DeploymentError('Reboot handoff failed (docker exec exit ' + str(error.returncode) + ')') from error
+
     def reboot(self, bundle, before, work):
         seconds = self.env.get('REBOOT_NOTICE_SECONDS', '60')
         if not re.fullmatch(r'[1-9][0-9]{0,2}', seconds) or int(seconds) > 600:
@@ -202,7 +231,7 @@ for(const filename of [history,spool]){
         try:
             if before and before.get('clientReload'):
                 handoffs = True
-                self.request('reboot-handoffs', {'expectedRevision': before['revision'], 'revision': revision})
+                self.prepare_handoffs(before['revision'], revision)
             temporary.replace(override)
             compose = self.compose_args if str(override) in self.compose_args else self.compose_args + ['-f', str(override)]
             self.command(compose + ['up', '--detach', '--no-deps', '--pull', 'never', '--force-recreate', self.service])
