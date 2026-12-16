@@ -1050,6 +1050,30 @@
                   "quest": "BURR_PIE"
                 }
               ]
+            },
+            {
+              "text": "Why does Clove send Rill out with the smell of supper?",
+              "goto": "parcel",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:clove"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:rill"
+                }
+              ]
+            },
+            {
+              "text": "Sloe drew an eighth chair. I’m staying.",
+              "goto": "eighth",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:chair"
+                }
+              ]
             }
           ]
         },
@@ -1065,6 +1089,10 @@
             {
               "text": "And what about you?",
               "goto": "personal"
+            },
+            {
+              "text": "What smells like supper but weighs almost nothing?",
+              "goto": "aside"
             }
           ]
         },
@@ -1073,6 +1101,21 @@
         },
         "thanks": {
           "text": "Rye saved you a slice. I tested it. Very safe."
+        },
+        "aside": {
+          "text": "Something Clove wraps in paper. Ask Clove what’s inside and Rill who gets it."
+        },
+        "parcel": {
+          "text": "If you’re working late you can always say you aren’t hungry. It’s much harder after a sniff of orange pie. Mothkin made a pocket for the peel. Ask how often it worked.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:parcel"
+            }
+          ]
+        },
+        "eighth": {
+          "text": "Tansy takes a pie from under a tea towel. Eight slices. “You took your time.” She cuts one of the slices in two. “There. Now there’s still room if somebody else turns up.”"
         }
       }
     },
@@ -1102,6 +1145,30 @@
                   "quest": "BURR_FISH"
                 }
               ]
+            },
+            {
+              "text": "Why do you keep a ticket with no time on it?",
+              "goto": "aside",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:vellum"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tale:purl"
+                }
+              ]
+            },
+            {
+              "text": "What happened the night the glowcap guided you home?",
+              "goto": "starAfter",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:star"
+                }
+              ]
             }
           ]
         },
@@ -1114,6 +1181,10 @@
             {
               "text": "And what about you?",
               "goto": "personal"
+            },
+            {
+              "text": "Why do you keep a ticket with no time on it?",
+              "goto": "aside"
             }
           ]
         },
@@ -1122,6 +1193,18 @@
         },
         "thanks": {
           "text": "Bobbin says you fish like a natural. I say you’re welcome aboard, provided you don’t catch the ferry."
+        },
+        "aside": {
+          "text": "An old passenger used to arrive one minute after the last ferry. Funny thing, I never once left her behind. Vellum kept the old timetables. Compare one with Fenn’s clock.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:purl"
+            }
+          ]
+        },
+        "starAfter": {
+          "text": "I rowed towards that dot for an hour. When the fog lifted there were six neighbours on the bank, shading it with their coats. I could have hugged the lot. I did."
         }
       }
     },
@@ -1165,6 +1248,20 @@
                   "quest": "BURR_STAMP"
                 }
               ]
+            },
+            {
+              "text": "Did you stop the clock for Purl’s last passenger?",
+              "goto": "minute",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:purl"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:vellum"
+                }
+              ]
             }
           ]
         },
@@ -1177,6 +1274,10 @@
             {
               "text": "And what about you?",
               "goto": "personal"
+            },
+            {
+              "text": "What do you do with a spare minute?",
+              "goto": "aside"
             }
           ]
         },
@@ -1188,6 +1289,18 @@
         },
         "postcard": {
           "text": "“Rudder has the last piece of evidence at the west wheel in the Siphon. Ask him for The Twelfth Postcard. It has to reach Sedge inside Oak Hall.”"
+        },
+        "aside": {
+          "text": "I can usually find someone who needs one. Ask Purl about the ticket without a time, or Vellum about the old timetable."
+        },
+        "minute": {
+          "text": "Sloe’s mum walked with a stick. Hated being fussed over. I’d hold the minute hand till her stick tapped the pier. Purl put a little empty chair on her ticket. Ask Sloe what it meant.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:minute"
+            }
+          ]
         }
       }
     },
@@ -1217,6 +1330,20 @@
                   "quest": "BURR_PIE"
                 }
               ]
+            },
+            {
+              "text": "Why save the darkest berries for Nib?",
+              "goto": "aside",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:hazel"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tale:moss"
+                }
+              ]
             }
           ]
         },
@@ -1229,6 +1356,10 @@
             {
               "text": "And what about you?",
               "goto": "personal"
+            },
+            {
+              "text": "Why save the darkest berries for Nib?",
+              "goto": "aside"
             }
           ]
         },
@@ -1237,6 +1368,15 @@
         },
         "thanks": {
           "text": "Burr traded me a slice for a handful of berries. Halfway through, I found my missing thimble."
+        },
+        "aside": {
+          "text": "Every autumn Nib asks for enough to write one letter. It has to smell like my gran’s hedge. Hazel remembers the old house beyond it. Ask her, then take the story to Nib.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:moss"
+            }
+          ]
         }
       }
     },
@@ -1266,6 +1406,30 @@
                   "quest": "BURR_BOOT"
                 }
               ]
+            },
+            {
+              "text": "How do you use Oona’s mug on the run?",
+              "goto": "loafAfter",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:loaf"
+                }
+              ]
+            },
+            {
+              "text": "How do you deliver a parcel with no address?",
+              "goto": "aside",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:clove"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tale:rill"
+                }
+              ]
             }
           ]
         },
@@ -1278,6 +1442,10 @@
             {
               "text": "And what about you?",
               "goto": "personal"
+            },
+            {
+              "text": "How do you deliver a parcel with no address?",
+              "goto": "aside"
             }
           ]
         },
@@ -1286,6 +1454,18 @@
         },
         "thanks": {
           "text": "He can walk a straight line again. It’s done terrible things to my shortcut."
+        },
+        "loafAfter": {
+          "text": "Two loops round the mail strap. The soup swings the other way when I turn. Unless I turn twice. That’s how I learnt what a hot collar feels like."
+        },
+        "aside": {
+          "text": "Sniff. Orange and clove goes to the last person still working. There’s an empty chair on the fold. Ask Clove who packs it and Tansy why it smells like supper.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:rill"
+            }
+          ]
         }
       }
     },
@@ -1315,6 +1495,20 @@
                   "quest": "BURR_SKY"
                 }
               ]
+            },
+            {
+              "text": "What was inside those little socks?",
+              "goto": "aside",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:mothkin"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tale:flit"
+                }
+              ]
             }
           ]
         },
@@ -1327,6 +1521,10 @@
             {
               "text": "And what about you?",
               "goto": "personal"
+            },
+            {
+              "text": "What was inside those little socks?",
+              "goto": "aside"
             }
           ]
         },
@@ -1335,6 +1533,15 @@
         },
         "thanks": {
           "text": "I sewed his dispatch bag shut myself. He woke up inside it."
+        },
+        "aside": {
+          "text": "One held a note. “My toes are warm. Please send another pair for the pilot.” Ask Mothkin about the green cross on the heels. Spool can tell you where that kite went.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:flit"
+            }
+          ]
         }
       }
     },
@@ -1364,6 +1571,20 @@
                   "quest": "BURR_SKY"
                 }
               ]
+            },
+            {
+              "text": "How did Mothkin’s socks reach Flit with a thank-you note?",
+              "goto": "socks",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:flit"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:mothkin"
+                }
+              ]
             }
           ]
         },
@@ -1376,6 +1597,10 @@
             {
               "text": "And what about you?",
               "goto": "personal"
+            },
+            {
+              "text": "Have you ever lost a whole washing line?",
+              "goto": "aside"
             }
           ]
         },
@@ -1384,6 +1609,18 @@
         },
         "thanks": {
           "text": "Only one. A love letter keeps flying back and asking for better handwriting."
+        },
+        "aside": {
+          "text": "I prefer “delivered unexpectedly”. Flit saw where it landed. Mothkin knows what was on it."
+        },
+        "socks": {
+          "text": "A crosswind took the line right past the little bat’s window. She took her pair and sent the rest on. There’s an empty chair stitched in the pilot’s pair. Ask Kip if they fit.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:socks"
+            }
+          ]
         }
       }
     },
@@ -1413,6 +1650,16 @@
                   "quest": "BURR_LOCKS"
                 }
               ]
+            },
+            {
+              "text": "Who first rang Morel’s spoon?",
+              "goto": "spoonsAfter",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:spoons"
+                }
+              ]
             }
           ]
         },
@@ -1425,6 +1672,10 @@
             {
               "text": "And what about you?",
               "goto": "personal"
+            },
+            {
+              "text": "Why do you carry a bit of red thread?",
+              "goto": "aside"
             }
           ]
         },
@@ -1433,6 +1684,12 @@
         },
         "thanks": {
           "text": "Two clicks, then a rumble. I slept all night for the first time in weeks. So did my lamp."
+        },
+        "spoonsAfter": {
+          "text": "Me. I came off my first shift so late I thought I’d missed supper. I knocked with a spoon because I was too shy to call. Twelve spoons knocked back."
+        },
+        "aside": {
+          "text": "For a kitchen bell you can eat with. Del in the Siphon and Bram in Trout Run have been trying to count the cutlery for years."
         }
       }
     },
@@ -1462,6 +1719,20 @@
                   "quest": "BURR_HUNT"
                 }
               ]
+            },
+            {
+              "text": "Where’s the twelfth spoon from Bram and Del’s tally?",
+              "goto": "spoons",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:del"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:bram"
+                }
+              ]
             }
           ]
         },
@@ -1474,6 +1745,10 @@
             {
               "text": "And what about you?",
               "goto": "personal"
+            },
+            {
+              "text": "Do you ever count the spoons?",
+              "goto": "aside"
             }
           ]
         },
@@ -1482,6 +1757,18 @@
         },
         "thanks": {
           "text": "Since you found Bogbloom, my soup’s been growing lilies. Yesterday one asked for salt."
+        },
+        "aside": {
+          "text": "I get a different answer every time. Del keeps a tally in the Siphon and Bram dives for the strays in Trout Run."
+        },
+        "spoons": {
+          "text": "It hangs by the kitchen door on a bit of red thread. Three taps means a late shift coming through. I keep the soup hot. Wick knows who first knocked.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:spoons"
+            }
+          ]
         }
       }
     },
@@ -1511,6 +1798,30 @@
                   "quest": "BURR_FLIGHT"
                 }
               ]
+            },
+            {
+              "text": "Did you get the socks with the little chair?",
+              "goto": "socksAfter",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:socks"
+                }
+              ]
+            },
+            {
+              "text": "Why is one loaf heavier than the others?",
+              "goto": "aside",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:dewdrop"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tale:kip"
+                }
+              ]
             }
           ]
         },
@@ -1523,6 +1834,10 @@
             {
               "text": "And what about you?",
               "goto": "personal"
+            },
+            {
+              "text": "Why is one loaf heavier than the others?",
+              "goto": "aside"
             }
           ]
         },
@@ -1531,6 +1846,18 @@
         },
         "thanks": {
           "text": "Six buns and seven passengers. I cut one into stars and now they all want the little one."
+        },
+        "socksAfter": {
+          "text": "Both of them. One fits my left ear. The other’s where I keep a warm roll for the last passenger. That little bat flew beside me all the way home."
+        },
+        "aside": {
+          "text": "When my basket passed the pond a little brass cup fell into the dough. It’s got an empty chair on the bottom. Dewdrop is missing something. Oona knows what it measured.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:kip"
+            }
+          ]
         }
       }
     },
@@ -1560,6 +1887,20 @@
                   "quest": "BURR_FLIGHT"
                 }
               ]
+            },
+            {
+              "text": "Why did Dewdrop’s gauge turn up in Kip’s bread?",
+              "goto": "loaf",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:kip"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:dewdrop"
+                }
+              ]
             }
           ]
         },
@@ -1572,6 +1913,10 @@
             {
               "text": "And what about you?",
               "goto": "personal"
+            },
+            {
+              "text": "Can you measure rain with a soup mug?",
+              "goto": "aside"
             }
           ]
         },
@@ -1580,6 +1925,18 @@
         },
         "thanks": {
           "text": "Seven silhouettes against the sunset. You could hear them counting each other all the way home."
+        },
+        "aside": {
+          "text": "Dewdrop did. Beautiful figures till the mug took off. Ask Dewdrop what went missing and Kip what arrived."
+        },
+        "loaf": {
+          "text": "I tied it to the basket. The knot slipped. It’s a soup mug, really. We send it out for the courier who has no time to sit down. Rill can show you the trick.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:loaf"
+            }
+          ]
         }
       }
     },
@@ -1623,6 +1980,20 @@
                   "quest": "BURR_STAMP"
                 }
               ]
+            },
+            {
+              "text": "Why scratch an empty chair on a spoon?",
+              "goto": "aside",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:bram"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tale:del"
+                }
+              ]
             }
           ]
         },
@@ -1635,6 +2006,10 @@
             {
               "text": "And what about you?",
               "goto": "personal"
+            },
+            {
+              "text": "Why scratch an empty chair on a spoon?",
+              "goto": "aside"
             }
           ]
         },
@@ -1646,6 +2021,15 @@
         },
         "postcard": {
           "text": "“Rudder has the last piece of evidence at the west wheel in the Siphon. Ask him for The Twelfth Postcard. It has to reach Sedge inside Oak Hall.”"
+        },
+        "aside": {
+          "text": "That mark’s on every spoon that comes down the well. I keep sending them back up the ladder to Bram in Trout Run. Compare his tally with mine, then ask Morel about the missing one.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:del"
+            }
+          ]
         }
       }
     },
@@ -1689,6 +2073,20 @@
                   "quest": "BURR_STAMP"
                 }
               ]
+            },
+            {
+              "text": "What’s missing from your bucket of teaspoons?",
+              "goto": "aside",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:del"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tale:bram"
+                }
+              ]
             }
           ]
         },
@@ -1701,6 +2099,10 @@
             {
               "text": "And what about you?",
               "goto": "personal"
+            },
+            {
+              "text": "What’s missing from your bucket of teaspoons?",
+              "goto": "aside"
             }
           ]
         },
@@ -1712,6 +2114,15 @@
         },
         "postcard": {
           "text": "“Rudder has the last piece of evidence at the west wheel in the Siphon. Ask him for The Twelfth Postcard. It has to reach Sedge inside Oak Hall.”"
+        },
+        "aside": {
+          "text": "Del counted twelve. I’ve got eleven, all with a little chair on the handle. The twelfth taps three times at supper. Ask Del about the mark and Morel who sets the table.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:bram"
+            }
+          ]
         }
       }
     },
@@ -1893,6 +2304,20 @@
             {
               "text": "Tell me a local story.",
               "goto": "story"
+            },
+            {
+              "text": "Who steers by the glowcap Wisp marked with a chair?",
+              "goto": "star",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:wisp"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:peat"
+                }
+              ]
             }
           ]
         },
@@ -1905,11 +2330,27 @@
             {
               "text": "How did you get home?",
               "goto": "personal"
+            },
+            {
+              "text": "Who lights the lamps on your night off?",
+              "goto": "aside"
             }
           ]
         },
         "personal": {
           "text": "I followed the smell of Rye’s bread. That’s why my lantern oil has a pinch of cinnamon in it."
+        },
+        "aside": {
+          "text": "There’s one light I never have to touch. Wisp charted it and Peat tends the ground underneath."
+        },
+        "star": {
+          "text": "Purl. When the river fog hides the bank, one low green light means a place is still being kept. That little mushroom got a boatful home once. Ask Purl what happened.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:star"
+            }
+          ]
         }
       }
     },
@@ -1929,6 +2370,20 @@
             {
               "text": "Tell me a local story.",
               "goto": "story"
+            },
+            {
+              "text": "Is the blackberry ink a way of sending the old house home?",
+              "goto": "ink",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:moss"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:hazel"
+                }
+              ]
             }
           ]
         },
@@ -1941,11 +2396,27 @@
             {
               "text": "What do you use now?",
               "goto": "personal"
+            },
+            {
+              "text": "Where did you learn to make ink?",
+              "goto": "aside"
             }
           ]
         },
         "personal": {
           "text": "Rainwater and gallnuts, mostly. I still make one little bottle of blackberry ink for my mum."
+        },
+        "aside": {
+          "text": "In the garden. Ask Moss what went into the first bottle and Hazel what’s left of that garden."
+        },
+        "ink": {
+          "text": "Mum’s sight is going. Before anyone reads her my letter, she holds it up and says, “Oh, the hedge is out.” Vellum presses a tiny empty chair into the paper. Ask to feel it.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:ink"
+            }
+          ]
         }
       }
     },
@@ -1965,6 +2436,50 @@
             {
               "text": "Tell me a local story.",
               "goto": "story"
+            },
+            {
+              "text": "Fenn told me about your mum’s crossing. Did she know?",
+              "goto": "minuteAfter",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:minute"
+                }
+              ]
+            },
+            {
+              "text": "The chair’s on seven things. Who is the place for?",
+              "goto": "chair",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:minute"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:socks"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:ink"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:spoons"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:loaf"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:star"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:parcel"
+                }
+              ]
             }
           ]
         },
@@ -1977,11 +2492,173 @@
             {
               "text": "Did the letter arrive?",
               "goto": "personal"
+            },
+            {
+              "text": "Why draw a chair on the last bag of mail?",
+              "goto": "aside"
+            },
+            {
+              "text": "Which chair marks am I still missing?",
+              "goto": "marks"
             }
           ]
         },
         "personal": {
           "text": "Twice. I took the whole pier board to the door and the tide brought it round again."
+        },
+        "minuteAfter": {
+          "text": "Of course. She wound his clock for thirty years. The empty chair meant somebody would wait for her. I still draw one on the last bag of post. Ask me for a local story if you want to track down the others."
+        },
+        "aside": {
+          "text": "It started with my mum’s ferry ticket. Ask Purl about the time on it and Vellum about the old timetable. They’ll let you in on the joke."
+        },
+        "chair": {
+          "text": "Sloe turns the last mailbag inside out. Seven little chairs make a circle. “Mum started drawing them for whoever was still out working. The ticket, socks, letter, spoon, mug, light and peel. You’ve followed every one.”",
+          "options": [
+            {
+              "text": "There’s a gap in the circle.",
+              "goto": "eighth"
+            }
+          ]
+        },
+        "eighth": {
+          "text": "“That’s where you go.” Sloe draws an eighth chair. “You took the long way round to check on everybody else. Somebody ought to wait for you, too. Tell Tansy you’re staying.”",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:chair"
+            }
+          ]
+        },
+        "marks": {
+          "text": "“Seven little chairs. I’ll cross off the ones you’ve worked out. Once you know all seven, turn the bag over.”",
+          "options": [
+            {
+              "text": "The ticket",
+              "goto": "minuteLead",
+              "conditions": [
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tale:minute"
+                }
+              ]
+            },
+            {
+              "text": "The socks",
+              "goto": "socksLead",
+              "conditions": [
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tale:socks"
+                }
+              ]
+            },
+            {
+              "text": "The letter",
+              "goto": "inkLead",
+              "conditions": [
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tale:ink"
+                }
+              ]
+            },
+            {
+              "text": "The spoon",
+              "goto": "spoonsLead",
+              "conditions": [
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tale:spoons"
+                }
+              ]
+            },
+            {
+              "text": "The mug",
+              "goto": "loafLead",
+              "conditions": [
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tale:loaf"
+                }
+              ]
+            },
+            {
+              "text": "The light",
+              "goto": "starLead",
+              "conditions": [
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tale:star"
+                }
+              ]
+            },
+            {
+              "text": "The orange peel",
+              "goto": "parcelLead",
+              "conditions": [
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tale:parcel"
+                }
+              ]
+            },
+            {
+              "text": "The chair’s on seven things. Who is the place for?",
+              "goto": "chair",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:minute"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:socks"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:ink"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:spoons"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:loaf"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:star"
+                },
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:parcel"
+                }
+              ]
+            }
+          ]
+        },
+        "minuteLead": {
+          "text": "Purl keeps an old ticket. Vellum has the timetable. Fenn can tell you why the numbers don’t add up."
+        },
+        "socksLead": {
+          "text": "Ask Flit at the Rookery and Mothkin in the square about a very small pair of socks. Spool can trace the wind."
+        },
+        "inkLead": {
+          "text": "Find Moss and Hazel on the berry trails. Take what you learn about the old garden to Nib."
+        },
+        "spoonsLead": {
+          "text": "Del keeps count in the Siphon and Bram dives for cutlery in Trout Run. Compare notes with Morel in the Warrens."
+        },
+        "loafLead": {
+          "text": "Kip flies the bread. Dewdrop reads the weather. Ask them about a lost cup and tell Oona what you find."
+        },
+        "starLead": {
+          "text": "Wisp knows the stars. Peat knows what shines underfoot. Ask Fernwick about the light they both know."
+        },
+        "parcelLead": {
+          "text": "Clove packs the parcel and Rill takes it out on the rounds. Tansy can explain why it smells so good."
         }
       }
     },
@@ -2001,6 +2678,20 @@
             {
               "text": "Tell me a local story.",
               "goto": "story"
+            },
+            {
+              "text": "What grew where the old house stood?",
+              "goto": "aside",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:moss"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tale:hazel"
+                }
+              ]
             }
           ]
         },
@@ -2013,11 +2704,24 @@
             {
               "text": "Which one is yours?",
               "goto": "personal"
+            },
+            {
+              "text": "What grew where the old house stood?",
+              "goto": "aside"
             }
           ]
         },
         "personal": {
           "text": "The crooked one. I planted it in my coat pocket and forgot about it until spring."
+        },
+        "aside": {
+          "text": "Two saplings and a hedge. The family moved away but the youngest still writes home from the square. Moss picks the berries for the ink. Ask Nib why the smell matters.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:hazel"
+            }
+          ]
         }
       }
     },
@@ -2037,6 +2741,20 @@
             {
               "text": "Tell me a local story.",
               "goto": "story"
+            },
+            {
+              "text": "Why is one star on your chart drawn as a chair?",
+              "goto": "aside",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:peat"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tale:wisp"
+                }
+              ]
             }
           ]
         },
@@ -2049,11 +2767,24 @@
             {
               "text": "Who named it?",
               "goto": "personal"
+            },
+            {
+              "text": "Why is one star on your chart drawn as a chair?",
+              "goto": "aside"
             }
           ]
         },
         "personal": {
           "text": "My sister. She had a spoon and I had a telescope. We swapped for a night. Best soup I ever saw."
+        },
+        "aside": {
+          "text": "That light by the western road never goes out. Even when Fernwick takes the lamp away. Peat knows what grows there. Compare our notes and ask Fernwick who needs it.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:wisp"
+            }
+          ]
         }
       }
     },
@@ -2073,6 +2804,20 @@
             {
               "text": "Tell me a local story.",
               "goto": "story"
+            },
+            {
+              "text": "What do you put in the little paper parcels?",
+              "goto": "aside",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:rill"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tale:clove"
+                }
+              ]
             }
           ]
         },
@@ -2085,11 +2830,24 @@
             {
               "text": "How do you measure it?",
               "goto": "personal"
+            },
+            {
+              "text": "What do you put in the little paper parcels?",
+              "goto": "aside"
             }
           ]
         },
         "personal": {
           "text": "I count the people at the table. Then I add one. Somebody always comes in from the rain."
+        },
+        "aside": {
+          "text": "A curl of orange peel, one clove and no address. Rill delivers them by nose. Find out who gets them and ask Tansy what they’re for.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:clove"
+            }
+          ]
         }
       }
     },
@@ -2109,6 +2867,20 @@
             {
               "text": "Tell me a local story.",
               "goto": "story"
+            },
+            {
+              "text": "Where did your smallest rain gauge go?",
+              "goto": "aside",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:kip"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tale:dewdrop"
+                }
+              ]
             }
           ]
         },
@@ -2121,11 +2893,24 @@
             {
               "text": "Was the forecast right?",
               "goto": "personal"
+            },
+            {
+              "text": "Where did your smallest rain gauge go?",
+              "goto": "aside"
             }
           ]
         },
         "personal": {
           "text": "I wrote “local showers”. The farmers framed it."
+        },
+        "aside": {
+          "text": "Last seen bobbing east under a bread basket. One ear of wheat stuck out of it. Ask Kip what landed in the dough, then ask Oona why the cup has a handle.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:dewdrop"
+            }
+          ]
         }
       }
     },
@@ -2145,6 +2930,30 @@
             {
               "text": "Tell me a local story.",
               "goto": "story"
+            },
+            {
+              "text": "Why is the last line of the timetable folded over?",
+              "goto": "aside",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:purl"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tale:vellum"
+                }
+              ]
+            },
+            {
+              "text": "Can I feel the little chair on Nib’s paper?",
+              "goto": "inkAfter",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:ink"
+                }
+              ]
             }
           ]
         },
@@ -2157,11 +2966,27 @@
             {
               "text": "Have you ever lost a page?",
               "goto": "personal"
+            },
+            {
+              "text": "Why is the last line of the timetable folded over?",
+              "goto": "aside"
             }
           ]
         },
         "personal": {
           "text": "One. It went out the window in autumn. A squirrel sent it back with a very nice drawing of a nut."
+        },
+        "aside": {
+          "text": "Under that crease the last crossing is printed twice, one minute apart. Ask Purl who always needed the second one. Then see if Fenn will admit what he did.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:vellum"
+            }
+          ]
+        },
+        "inkAfter": {
+          "text": "Here. Run a finger along the seat. The nick on the left is where Nib’s mum sharpened pencils. I copied it from her own chair."
         }
       }
     },
@@ -2181,6 +3006,30 @@
             {
               "text": "Tell me a local story.",
               "goto": "story"
+            },
+            {
+              "text": "Who were the tiny socks on the line for?",
+              "goto": "aside",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:flit"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tale:mothkin"
+                }
+              ]
+            },
+            {
+              "text": "How often did the orange peel get you to supper?",
+              "goto": "parcelAfter",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:parcel"
+                }
+              ]
             }
           ]
         },
@@ -2193,11 +3042,27 @@
             {
               "text": "Did you work on the balloon?",
               "goto": "personal"
+            },
+            {
+              "text": "Who were the tiny socks on the line for?",
+              "goto": "aside"
             }
           ]
         },
         "personal": {
           "text": "My first stitch is still up there. A tiny green cross, right where the pilot keeps a spare sock."
+        },
+        "aside": {
+          "text": "A little bat who’d never flown. I sewed a green cross on each heel so she could tell which way was up. Flit found my washing. Ask Spool how far it flew.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:mothkin"
+            }
+          ]
+        },
+        "parcelAfter": {
+          "text": "Every time. I kept sewing pockets for it so Rill would have to come back and walk in with me. Nobody asks the courier if they’ve eaten."
         }
       }
     },
@@ -2217,6 +3082,20 @@
             {
               "text": "Tell me a local story.",
               "goto": "story"
+            },
+            {
+              "text": "What did you plant under the western lamp?",
+              "goto": "aside",
+              "conditions": [
+                {
+                  "if": "choice_made",
+                  "choice": "burr:tale:wisp"
+                },
+                {
+                  "if_not": "choice_made",
+                  "choice": "burr:tale:peat"
+                }
+              ]
             }
           ]
         },
@@ -2229,11 +3108,24 @@
             {
               "text": "What moved it?",
               "goto": "personal"
+            },
+            {
+              "text": "What did you plant under the western lamp?",
+              "goto": "aside"
             }
           ]
         },
         "personal": {
           "text": "My gran. She needed a reading light and the mushrooms kept having children."
+        },
+        "aside": {
+          "text": "A glowcap. Fernwick wanted a light that stays on while the lamp gets mended. Wisp gave it a funny mark on the chart. Ask Wisp about it, then Fernwick.",
+          "actions": [
+            {
+              "type": "record_choice",
+              "choice": "burr:tale:peat"
+            }
+          ]
         }
       }
     }

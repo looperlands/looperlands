@@ -214,12 +214,41 @@ These are game times. Residents set off when their activity changes and walk bet
 
 ### A day on the road
 
-Twenty-three residents have independent schedules. Ask them for directions or a story. They remember completed jobs without requiring a visit for any quest. Give them time to walk from their previous stop. Set the game clock inside a meeting window and wait nearby to hear both sides.
+Twenty-three residents have independent schedules. The times below are good places to look. They need time to walk there, and they take different detours on each circuit. Ask for a local story, then try the second question. Someone else may recognise what you’ve found. Sloe can give you a lead if you lose the thread.
+
+Use **The missing minute**, **Two blue tickets** or **West market gossip** in the [local test suite](http://127.0.0.1:8010/local/burrwood.html) for a quick start. Each jump resets the suite character. Keep the same session and walk between witnesses to follow a story.
+
+Nearby residents can stop and turn to each other. Leave them a little space to hear both sides. Talking to a speaker interrupts the exchange. Public stories belong to the running world. Discoveries from your own answers belong to your avatar. In the clubhouse you can still ask questions after a room-specific welcome.
+
+<details>
+<summary>Story connections and testing notes · spoilers</summary>
+
+Under **Tell me a local story**, follow the new question with each of the first two residents in either order. The other witness offers a shortcut after the first clue. The person in the third column gains a new question once both clues are known. Their answer unlocks a personal follow-up.
+
+| Mark | Two accounts | Compare them with | Follow up with |
+| --- | --- | --- | --- |
+| Ticket | Purl and Vellum | Fenn | Sloe |
+| Socks | Flit and Mothkin | Spool | Kip |
+| Letter | Moss and Hazel | Nib | Vellum |
+| Spoon | Del and Bram | Morel | Wick |
+| Mug | Kip and Dewdrop | Oona | Rill |
+| Light | Wisp and Peat | Fernwick | Purl |
+| Orange peel | Clove and Rill | Tansy | Mothkin |
+
+Ask Sloe for a story and check the remaining marks. After all seven answers, inspect Sloe’s mailbag and speak to Tansy. The marks are stored as ordinary dialogue choices. No quest, item, door or reward is changed by a discovery.
+
+**Two blue tickets.** Purl and Tansy have to agree to a date before Clove can get the wrong idea. Either of them can correct the gossip. The couple get the last word. Watch the balloon landing at lunch or the clubhouse at supper.
+
+**One More Turn.** Other districts already whistle the tune. Fenn confides in Tansy or Vellum before signing the song. Only then can anyone publicly name the composer. The parcel cart connects the two stories. Both plots advance on completed exchanges with an audience and restart when the world restarts.
+
+The [conversations](../server/npc-behaviors/burrwood-conversations.js) use real positions for local remarks. Keep the named [inspectable objects](../tools/tiles/burrwood.json) and [placed lights](../tools/worlds/burrwood.json) in walking range when editing routes. [Visitor schedules](../server/npc-behaviors/burrwood.json) and [other local routines](../tools/npcs/burrwood.json) load together.
+
+</details>
 
 | Game time | Meeting place | Residents |
 | --- | --- | --- |
 | 06:00–11:00 | Toothmark Dam at 34, 121 | Fenn and Purl |
-| 11:00–15:00 | Balloon landing at 108, 120 | Purl and Tansy |
+| 11:00–15:00 | Balloon landing at 107, 121 | Purl and Tansy |
 | 11:00–15:00 | Little river bridge at 81, 69 | Moss and Rill |
 | 11:00–16:00 | Kite Crossing at 90, 223 | Flit and Spool |
 | 14:00–19:00 | Glowcap junction at 95, 320 | Wick and Morel |
@@ -228,7 +257,7 @@ Twenty-three residents have independent schedules. Ask them for directions or a 
 | 19:00–19:30 | West market at 71, 120 | Fenn, Purl and Tansy |
 | 19:30–22:00 | The Long Table | Tansy, joined by Purl at 20:00 and Fenn at 20:30 |
 
-Del checks locks from west to east in the Siphon. Bram dives for lost property in Trout Run and heads for the far bend after 15:00. They stay on their respective sides of the ladder.
+Moss and Rill sometimes bring the afternoon rounds down from the two forks to the market. Del checks locks from west to east in the Siphon. Bram dives for lost property in Trout Run and heads for the far bend after 15:00. They stay on their respective sides of the ladder.
 
 ### Fourteen quests
 

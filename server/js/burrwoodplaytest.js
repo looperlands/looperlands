@@ -51,6 +51,9 @@ for (const id of books) {
 }
 
 const world = 'Village and dungeons';
+add(world, 'tickets', 'Two blue tickets', 107, 121, 'Watch the lunch crowd and meet Purl and Tansy. Ask for a local story, then follow a lead.', {time: '11:20'});
+add(world, 'crossings', 'West market gossip', 75, 120, 'Listen by the parcel cart as the orchard and east post rounds cross.', {time: '15:15'});
+add(world, 'timetable', 'The missing minute', 36, 121, 'Ask Purl about his ticket. Find Vellum and compare their accounts with Fenn’s.', {time: '07:00'});
 add(world, 'petal', 'Wildlife patrol', 103, 109, 'Watch Petal hop north of the balloon. Block the trail and step aside.');
 add(world, 'supper', 'The Long Table', 46, 762, 'Wait for Tansy to reach the table. Watch the pie arrive and the lamp light.', {time: '19:31'});
 add(world, 'copper', 'Copperroot', 10, 650, 'Explore the public cavern route and check the return lift.');

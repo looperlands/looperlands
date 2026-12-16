@@ -5,13 +5,8 @@ const WorldClock = require('./worldclock');
 const {NpcSchedule} = require('./npcschedule');
 const {definitions} = require('./worlddefinitions');
 
-const distance = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-const reached = (point, destination) => distance(point, destination) === 0 ||
-    (destination.portal && destination.approach && distance(point, destination.approach) === 1);
-const inside = (point, area, margin = 0) => !area || (point.x >= area.x - margin && point.y >= area.y - margin &&
-    point.x < area.x + area.width + margin && point.y < area.y + area.height + margin);
-const pointKey = point => point.x + ',' + point.y;
-
+const {findNpcPath, distance, reached, inside, blocksMovement} = require('./npcpathfinder');
+const {NpcMeetings, during} = require('./npcmeetings');
 const {validateConfig} = require('./npcbehaviorconfig');
 
 function loadConfig(mapId, root = require('path').resolve(__dirname, '../..')) {
@@ -44,6 +39,7 @@ class NpcBehavior {
         this.conversationCursor = 0;
         this.nextConversation = now() + 20000;
         this.recentSpeech = [];
+        if (config.speech?.meetingDistance) this.meetings = new NpcMeetings(this);
         for (const definition of config.npcs) this.registerRoutine(definition);
     }
 
@@ -77,36 +73,14 @@ class NpcBehavior {
 
     occupied(point, npc) {
         return Object.values(this.world.entities).some(entity => entity !== npc &&
-            ['npc', 'player', 'mob', 'chest'].includes(entity.type) && entity.x === point.x && entity.y === point.y);
+            blocksMovement(entity) && entity.x === point.x && entity.y === point.y);
     }
 
     findPath(routine, destination, options = {}) {
         const start = options.start || routine.npc;
         const area = options.area || routine.schedule?.area() || routine.definition.area;
-        const occupied = new Set(Object.values(this.world.entities).filter(entity => entity !== start &&
-            ['npc', 'player', 'mob', 'chest'].includes(entity.type)).map(pointKey));
-        const queue = [{x: start.x, y: start.y}];
-        const parents = new Map([[pointKey(start), null]]);
-        for (let index = 0; index < queue.length && index < 2500; index++) {
-            const current = queue[index];
-            if (reached(current, destination)) {
-                const route = [];
-                let node = current;
-                while (parents.get(pointKey(node))) {
-                    route.unshift(node);
-                    node = parents.get(pointKey(node));
-                }
-                return route;
-            }
-            for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
-                const next = {x: current.x + dx, y: current.y + dy};
-                if (parents.has(pointKey(next)) || !inside(next, area) ||
-                    !this.walkable(next, Boolean(destination.portal) && distance(next, destination) === 0) || occupied.has(pointKey(next))) continue;
-                parents.set(pointKey(next), current);
-                queue.push(next);
-            }
-        }
-        return [];
+        // Inter-district schedules need more room to detour. Keep ordinary patrols bounded.
+        return findNpcPath(this.world, area, start, destination, routine.schedule ? 5500 : 2500);
     }
 
     state(routine, changes) {
@@ -172,10 +146,8 @@ class NpcBehavior {
         if (this.recentSpeech.some(speech => distance(speech, routine.npc) <= radius)) return false;
         if ([...this.routines.values()].some(actor => actor.npc.behaviorState.activity === 'talking' &&
             time < actor.speechUntil && distance(actor.npc, routine.npc) <= radius)) return false;
-        return !this.conversation || !this.conversation.definition.steps.some(step => {
-            const actor = this.routines.get(step.npc);
-            return actor && distance(actor.npc, routine.npc) <= radius;
-        });
+        if (this.meetings?.inEarshot(routine.npc, radius)) return false;
+        return !this.conversation?.actors.some(actor => distance(actor.npc, routine.npc) <= radius);
     }
 
     speak(routine, text, player, conversationLine = false) {
@@ -226,8 +198,10 @@ class NpcBehavior {
         return WorldTime.previewTime(this.config.ambience?.previewTimeMode, this.clock(), this.config.ambience?.previewHour);
     }
 
-    decorateDialogue(npc, node) {
+    decorateDialogue(npc, node, interaction) {
         const schedule = this.routines.get(npc.behaviorState?.key)?.schedule;
+        // Preserve the tree's replies and actions when a room supplies its own welcome.
+        if (interaction?.greetingNode && node.replyGroup === interaction.greetingNode) node.text = interaction.text;
         if (schedule && node.npcContext) node.text = schedule.describe() + (node.text ? '<br><br>' + node.text : '');
         return node;
     }
@@ -282,6 +256,11 @@ class NpcBehavior {
     }
 
 
+    nextWaypoint(routine) {
+        routine.waypoint = routine.schedule?.nextWaypoint() ?? (routine.waypoint + 1) % routine.definition.route.length;
+        routine.blockedSince = 0;
+    }
+
     advance(routine, time) {
         const destination = routine.schedule?.destination() || routine.definition.route[routine.waypoint];
         if (reached(routine.npc, destination)) {
@@ -292,9 +271,8 @@ class NpcBehavior {
             }
             this.state(routine, {activity: routine.schedule && !routine.schedule.override ? routine.schedule.phase.activity : destination.activity || 'resting'});
             routine.nextStep = time + destination.waitSeconds * 1000;
-            routine.waypoint = (routine.waypoint + 1) % (routine.schedule?.routeLength() || routine.definition.route.length);
+            this.nextWaypoint(routine);
             routine.path = [];
-            routine.blockedSince = 0;
             if (destination.line) this.speak(routine, destination.line);
             if (destination.sound) {
                 for (const player of this.nearbyPlayers(routine.npc, 8)) this.world.pushToPlayer(player, new Messages.Sound(destination.sound));
@@ -307,9 +285,8 @@ class NpcBehavior {
             routine.path = [];
             routine.nextStep = time + 2000;
             routine.blockedSince ||= time;
-            if (!routine.schedule && time - routine.blockedSince > 20000) {
-                routine.waypoint = (routine.waypoint + 1) % (routine.schedule?.routeLength() || routine.definition.route.length);
-                routine.blockedSince = 0;
+            if ((!routine.schedule || destination.chance < 1) && time - routine.blockedSince > 20000) {
+                this.nextWaypoint(routine);
             }
             return;
         }
@@ -380,8 +357,17 @@ class NpcBehavior {
             state.near.add(routine.definition.key);
             state.greeted.set(routine.definition.key, time);
         }
+        const {greetingNode} = routine.definition;
         if (routine.schedule?.visitLines()?.talk) {
-            return {inWorld: true, text: this.line(routine, 'talk', player)};
+            const text = this.line(routine, 'talk', player);
+            return greetingNode ? {greetingNode, text} : {inWorld: true, text};
+        }
+        if (greetingNode) {
+            const schedule = routine.schedule;
+            if (schedule?.sleeping()) return {greetingNode, text: schedule.describe()};
+            const stop = schedule?.phase?.route.find(p => distance(p, routine.npc) === 0);
+            const text = stop?.line || this.line(routine, seen ? 'return' : 'greeting', player);
+            return text ? {greetingNode, text} : null;
         }
         if (routine.definition.preserveDialogue) return null;
         const quests = this.world.server.cache.get(player.sessionId)?.gameData?.quests || {};
@@ -433,33 +419,55 @@ class NpcBehavior {
         }
     }
 
+    availableToTalk(actor, time) {
+        return actor && !actor.sceneOwner && !actor.schedule?.sleeping() &&
+            this.world.entities[actor.npc.id] === actor.npc && time >= actor.pauseUntil;
+    }
+
+    startConversation(definition, actors, time) {
+        for (const actor of actors) {
+            actor.pauseUntil = time + definition.steps.length * 6000;
+            const partner = actors.find(other => other !== actor);
+            if (partner) this.face(actor, partner.npc);
+        }
+        return {definition, actors, index: 0, nextLine: time};
+    }
+
+    releaseConversation(actors, time) {
+        for (const actor of actors) {
+            if (!actor.sceneOwner && actor.npc.behaviorState.activity !== 'talking') {
+                actor.pauseUntil = Math.min(actor.pauseUntil, time + 2000);
+            }
+        }
+    }
+
+    // True while another line is pending. A reader or a cutscene always takes priority.
+    playConversation(conversation, time) {
+        const {actors, definition} = conversation;
+        if (actors.some(actor => actor.sceneOwner || actor.schedule?.sleeping() ||
+            this.world.entities[actor.npc.id] !== actor.npc ||
+            (actor.npc.behaviorState.activity === 'talking' && time < actor.pauseUntil))) return false;
+        if (time < conversation.nextLine) return true;
+        const step = definition.steps[conversation.index];
+        const routine = this.routines.get(step.npc);
+        if (!this.speak(routine, step.text, null, true)) return false;
+        this.state(routine, {activity: 'socialising'});
+        const partner = actors.find(actor => actor !== routine);
+        if (partner) this.face(routine, partner.npc);
+        conversation.index++;
+        conversation.nextLine = time + 6000;
+        for (const actor of actors) actor.pauseUntil = Math.max(actor.pauseUntil, conversation.nextLine);
+        return conversation.index < definition.steps.length;
+    }
+
     tickConversation(time) {
+        if (this.meetings) return this.meetings.tick(time);
         if (this.conversation) {
-            const conversation = this.conversation;
-            if (time < conversation.nextLine) return;
-            const actors = [...new Set(conversation.definition.steps.map(step => this.routines.get(step.npc)))];
-            if (actors.some(actor => !actor || actor.sceneOwner || actor.schedule?.sleeping() || this.world.entities[actor.npc.id] !== actor.npc ||
-                (actor.npc.behaviorState.activity === 'talking' && time < actor.pauseUntil))) {
-                this.conversation = null;
-                for (const actor of actors) {
-                    if (actor && actor.npc.behaviorState.activity !== 'talking') actor.pauseUntil = Math.min(actor.pauseUntil, time + 2000);
-                }
-                return;
+            if (this.playConversation(this.conversation, time)) return;
+            if (this.conversation.index < this.conversation.definition.steps.length) {
+                this.releaseConversation(this.conversation.actors, time);
             }
-            const step = conversation.definition.steps[conversation.index];
-            const routine = this.routines.get(step.npc);
-            if (!routine || this.nearbyPlayers(routine.npc, 12).length === 0 ||
-                (routine.npc.behaviorState.activity === 'talking' && time < routine.pauseUntil)) {
-                this.conversation = null;
-                return;
-            }
-            this.state(routine, {activity: 'socialising'});
-            const partner = actors.find(actor => actor !== routine);
-            if (partner) this.face(routine, partner.npc);
-            this.speak(routine, step.text, null, true);
-            conversation.index++;
-            conversation.nextLine = time + 6000;
-            if (conversation.index === conversation.definition.steps.length) this.conversation = null;
+            this.conversation = null;
             return;
         }
         if (time < this.nextConversation) return;
@@ -468,18 +476,11 @@ class NpcBehavior {
         for (let offset = 0; offset < definitions.length; offset++) {
             const index = (this.conversationCursor + offset) % definitions.length;
             const definition = definitions[index];
-            if (definition.hours) {
-                const hour = ((this.worldTime() % WorldTime.duration) + WorldTime.duration) % WorldTime.duration / WorldTime.duration * 24;
-                const [start, end] = definition.hours;
-                if (!(start < end ? hour >= start && hour < end : hour >= start || hour < end)) continue;
-            }
+            if (definition.hours && !during(definition.hours, this.worldTime())) continue;
             const actors = [...new Set(definition.steps.map(step => this.routines.get(step.npc)))];
-            if (actors.some(actor => !actor || actor.sceneOwner || actor.schedule?.sleeping() || this.world.entities[actor.npc.id] !== actor.npc ||
-                time < actor.pauseUntil || !this.nearbyPlayers(actor.npc, 12).length) ||
+            if (actors.some(actor => !this.availableToTalk(actor, time) || !this.nearbyPlayers(actor.npc, 12).length) ||
                 actors.some(actor => distance(actor.npc, actors[0].npc) > 8) || !this.canSpeak(actors[0], time)) continue;
-            this.conversation = {definition, index: 0, nextLine: time};
-            const pauseUntil = time + definition.steps.length * 6000;
-            for (const actor of actors) actor.pauseUntil = pauseUntil;
+            this.conversation = this.startConversation(definition, actors, time);
             this.nextConversation = time + definition.cooldownSeconds * 1000;
             this.conversationCursor = (index + 1) % definitions.length;
             break;

@@ -11,10 +11,10 @@
         "y": 120
       },
       "area": {
-        "x": 66,
-        "y": 112,
-        "width": 74,
-        "height": 12
+        "x": 60,
+        "y": 110,
+        "width": 85,
+        "height": 18
       },
       "preserveDialogue": true,
       "stepMs": 460,
@@ -44,7 +44,8 @@
           "Rye pays me in pastry. My pockets are getting shorter."
         ],
         "return": [
-          "I saved you a crumb. Oh. I’ve sat on it."
+          "I saved you a crumb. Oh. I’ve sat on it.",
+          "I’ve invented a pie for two. So far the trials have involved just me."
         ]
       },
       "schedule": {
@@ -80,7 +81,8 @@
                 "Pull up a stool. I’ve kept the crisp bit for you."
               ],
               "return": [
-                "Back for seconds? Me too."
+                "Back for seconds? Me too.",
+                "I’ve invented a pie for two. So far the trials have involved just me."
               ],
               "talk": [
                 "That slice is yours. I only tasted the underside.",
@@ -134,6 +136,13 @@
                 "waitSeconds": 24
               },
               {
+                "x": 102,
+                "y": 118,
+                "waitSeconds": 12,
+                "line": "See those little heels on the loaves? A postie can have breakfast without opening the parcel.",
+                "chance": 0.75
+              },
+              {
                 "x": 118,
                 "y": 119,
                 "waitSeconds": 6
@@ -142,6 +151,13 @@
                 "x": 129,
                 "y": 118,
                 "waitSeconds": 18
+              },
+              {
+                "x": 136,
+                "y": 116,
+                "waitSeconds": 14,
+                "line": "If I put a bun in the sock box, is it a slipper?",
+                "chance": 0.6
               }
             ]
           },
@@ -157,12 +173,25 @@
               {
                 "x": 106,
                 "y": 119,
-                "waitSeconds": 18
+                "waitSeconds": 52
               },
               {
                 "x": 110,
                 "y": 119,
-                "waitSeconds": 11
+                "waitSeconds": 44
+              },
+              {
+                "x": 97,
+                "y": 119,
+                "waitSeconds": 21,
+                "line": "The pie’s still here. I was worried I’d eaten it on the walk back.",
+                "chance": 0.7
+              },
+              {
+                "x": 69,
+                "y": 116,
+                "waitSeconds": 15,
+                "chance": 0.45
               }
             ]
           },
@@ -178,12 +207,24 @@
               {
                 "x": 130,
                 "y": 119,
-                "waitSeconds": 21
+                "waitSeconds": 45
               },
               {
                 "x": 135,
                 "y": 119,
-                "waitSeconds": 15
+                "waitSeconds": 38
+              },
+              {
+                "x": 119,
+                "y": 121,
+                "waitSeconds": 14
+              },
+              {
+                "x": 104,
+                "y": 118,
+                "waitSeconds": 16,
+                "line": "One loaf for the inn and one to keep it company.",
+                "chance": 0.55
               }
             ]
           },
@@ -262,21 +303,11 @@
       "reactions": [
         {
           "when": {
-            "questCompleted": "BURR_STAMP"
+            "choice": "burr:tale:parcel"
           },
           "lines": {
-            "greeting": [
-              "There’s a slice with your name on it. Really. I checked."
-            ]
-          }
-        },
-        {
-          "when": {
-            "questCompleted": "BURR_PIE"
-          },
-          "lines": {
-            "greeting": [
-              "Rye saved you a slice. I tested it. Very safe."
+            "return": [
+              "You followed the smell! I’ve kept the crisp end."
             ]
           }
         }
@@ -294,8 +325,8 @@
       "area": {
         "x": 24,
         "y": 111,
-        "width": 91,
-        "height": 32
+        "width": 95,
+        "height": 37
       },
       "preserveDialogue": true,
       "stepMs": 520,
@@ -320,7 +351,8 @@
           "This pier used to have twelve boards. The thirteenth is my boat."
         ],
         "return": [
-          "Still here? So’s the duck."
+          "Still here? So’s the duck.",
+          "You can sit up front if you can get the duck to shift."
         ]
       },
       "schedule": {
@@ -356,7 +388,8 @@
                 "Sit by me. You can help me read the wet bits."
               ],
               "return": [
-                "Still here? Good. There’s a postscript."
+                "Still here? Good. There’s a postscript.",
+                "You can sit up front if you can get the duck to shift."
               ],
               "talk": [
                 "See this smudge? Either “with love” or “with loaves”.",
@@ -407,12 +440,24 @@
               {
                 "x": 30,
                 "y": 119,
-                "waitSeconds": 16
+                "waitSeconds": 45
               },
               {
                 "x": 36,
                 "y": 120,
-                "waitSeconds": 16
+                "waitSeconds": 38
+              },
+              {
+                "x": 46,
+                "y": 124,
+                "waitSeconds": 17
+              },
+              {
+                "x": 55,
+                "y": 142,
+                "waitSeconds": 18,
+                "line": "Look at the ferry register. Somebody’s paid in muddy feet again.",
+                "chance": 0.55
               }
             ]
           },
@@ -428,12 +473,24 @@
               {
                 "x": 108,
                 "y": 118,
-                "waitSeconds": 21
+                "waitSeconds": 32
               },
               {
                 "x": 111,
                 "y": 120,
+                "waitSeconds": 24
+              },
+              {
+                "x": 100,
+                "y": 118,
                 "waitSeconds": 16
+              },
+              {
+                "x": 71,
+                "y": 118,
+                "waitSeconds": 16,
+                "line": "Last call for the ferry! First call for someone to help me find it.",
+                "chance": 0.65
               }
             ]
           },
@@ -452,6 +509,13 @@
                 "waitSeconds": 18
               },
               {
+                "x": 55,
+                "y": 145,
+                "waitSeconds": 25,
+                "line": "That feather in the book is legal tender. Do stop tickling the accounts.",
+                "chance": 0.8
+              },
+              {
                 "x": 30,
                 "y": 119,
                 "waitSeconds": 12
@@ -460,6 +524,12 @@
                 "x": 55,
                 "y": 118,
                 "waitSeconds": 7
+              },
+              {
+                "x": 69,
+                "y": 120,
+                "waitSeconds": 17,
+                "chance": 0.55
               }
             ]
           },
@@ -569,9 +639,9 @@
       },
       "area": {
         "x": 25,
-        "y": 111,
-        "width": 115,
-        "height": 13
+        "y": 109,
+        "width": 118,
+        "height": 17
       },
       "preserveDialogue": true,
       "stepMs": 410,
@@ -596,7 +666,8 @@
           "I wind the big hand first. The little one can manage the stairs."
         ],
         "return": [
-          "There you are. Precisely when I wasn’t expecting you."
+          "There you are. Precisely when I wasn’t expecting you.",
+          "I heard you coming. You walk in three-four time."
         ]
       },
       "schedule": {
@@ -632,7 +703,8 @@
                 "Come closer. I need a second pair of ears."
               ],
               "return": [
-                "Did you hear it on the stairs too?"
+                "Did you hear it on the stairs too?",
+                "I heard you coming. You walk in three-four time."
               ],
               "talk": [
                 "I put my ear to the floor. Something put its ear to the other side.",
@@ -683,12 +755,24 @@
               {
                 "x": 33,
                 "y": 119,
-                "waitSeconds": 26
+                "waitSeconds": 45
               },
               {
                 "x": 38,
                 "y": 120,
-                "waitSeconds": 17
+                "waitSeconds": 38
+              },
+              {
+                "x": 44,
+                "y": 121,
+                "waitSeconds": 12
+              },
+              {
+                "x": 64,
+                "y": 118,
+                "waitSeconds": 17,
+                "line": "A minute to the market. Two if you stop for a minute.",
+                "chance": 0.6
               }
             ]
           },
@@ -715,6 +799,19 @@
                 "x": 69,
                 "y": 119,
                 "waitSeconds": 16
+              },
+              {
+                "x": 96,
+                "y": 117,
+                "waitSeconds": 15,
+                "chance": 0.7
+              },
+              {
+                "x": 109,
+                "y": 118,
+                "waitSeconds": 19,
+                "line": "The balloon goes up three minutes late. I’ve checked from underneath.",
+                "chance": 0.6
               }
             ]
           },
@@ -730,12 +827,23 @@
               {
                 "x": 131,
                 "y": 120,
-                "waitSeconds": 20
+                "waitSeconds": 45
               },
               {
                 "x": 136,
                 "y": 120,
-                "waitSeconds": 16
+                "waitSeconds": 38
+              },
+              {
+                "x": 125,
+                "y": 119,
+                "waitSeconds": 12
+              },
+              {
+                "x": 103,
+                "y": 120,
+                "waitSeconds": 17,
+                "chance": 0.5
               }
             ]
           },
@@ -814,11 +922,11 @@
       "reactions": [
         {
           "when": {
-            "questCompleted": "BURR_STAMP"
+            "choice": "burr:tale:minute"
           },
           "lines": {
-            "greeting": [
-              "There’s a seat for you at the head of the table."
+            "return": [
+              "I’ve put a minute aside for you. Take your time."
             ]
           }
         }
@@ -835,9 +943,9 @@
       },
       "area": {
         "x": 27,
-        "y": 34,
-        "width": 61,
-        "height": 41
+        "y": 33,
+        "width": 72,
+        "height": 92
       },
       "preserveDialogue": true,
       "stepMs": 480,
@@ -867,7 +975,8 @@
           "My gran planted a hedge round the old road. The road came back. The hedge stayed."
         ],
         "return": [
-          "Mind the purple stains. Some of those berries stain back."
+          "Mind the purple stains. Some of those berries stain back.",
+          "I’m trying out a new jam. Can you open your mouth over this jar?"
         ]
       },
       "schedule": {
@@ -904,6 +1013,13 @@
                 "waitSeconds": 16
               },
               {
+                "x": 40,
+                "y": 43,
+                "waitSeconds": 16,
+                "line": "Shhh. I can hear a spoon being loaded in that barrel.",
+                "chance": 0.7
+              },
+              {
                 "x": 49,
                 "y": 60,
                 "waitSeconds": 16
@@ -912,6 +1028,12 @@
                 "x": 37,
                 "y": 46,
                 "waitSeconds": 16
+              },
+              {
+                "x": 55,
+                "y": 72,
+                "waitSeconds": 17,
+                "chance": 0.5
               }
             ]
           },
@@ -927,23 +1049,35 @@
               {
                 "x": 79,
                 "y": 68,
-                "waitSeconds": 22
+                "waitSeconds": 32
               },
               {
                 "x": 78,
                 "y": 69,
-                "waitSeconds": 16
+                "waitSeconds": 24
+              },
+              {
+                "x": 69,
+                "y": 68,
+                "waitSeconds": 22,
+                "line": "Two knocks for Briarberry. Three means the caller is a woodpecker."
+              },
+              {
+                "x": 51,
+                "y": 71,
+                "waitSeconds": 20,
+                "chance": 0.55
               }
             ]
           },
           {
             "at": 15,
             "key": "work",
-            "activity": "gathering windfalls",
-            "label": "the west fork",
+            "activity": "taking jam down the orchard road",
+            "label": "the west fork and market",
             "location": "outside",
             "explanation": "We shake the trees to count the apples. Stop if anything shakes back.",
-            "travelling": "heading to the west fork",
+            "travelling": "taking jam down the orchard road",
             "route": [
               {
                 "x": 49,
@@ -959,6 +1093,33 @@
                 "x": 59,
                 "y": 70,
                 "waitSeconds": 16
+              },
+              {
+                "x": 72,
+                "y": 71,
+                "waitSeconds": 22,
+                "chance": 0.75
+              },
+              {
+                "x": 85,
+                "y": 69,
+                "waitSeconds": 16,
+                "line": "The far bank owes me six jars and a lid.",
+                "chance": 0.6
+              },
+              {
+                "x": 45,
+                "y": 115,
+                "waitSeconds": 22,
+                "line": "A little jar for the orchard crew. I promised I’d bring my own spoon this time.",
+                "chance": 0.8
+              },
+              {
+                "x": 70,
+                "y": 122,
+                "waitSeconds": 23,
+                "line": "Anyone seen Nib? I’ve brought the blackberries. Very carefully.",
+                "chance": 0.75
               }
             ]
           },
@@ -1034,10 +1195,10 @@
         "y": 41
       },
       "area": {
-        "x": 83,
+        "x": 65,
         "y": 34,
-        "width": 50,
-        "height": 41
+        "width": 72,
+        "height": 92
       },
       "preserveDialogue": true,
       "stepMs": 390,
@@ -1067,7 +1228,8 @@
           "My fastest route is west along the little bridge. My favourite one goes past the jam."
         ],
         "return": [
-          "The same letter again? This one’s getting more exercise than I am."
+          "The same letter again? This one’s getting more exercise than I am.",
+          "Letter for you! Sorry. That’s a leaf. It had your walk."
         ]
       },
       "schedule": {
@@ -1112,6 +1274,19 @@
                 "x": 120,
                 "y": 45,
                 "waitSeconds": 16
+              },
+              {
+                "x": 128,
+                "y": 48,
+                "waitSeconds": 18,
+                "line": "Maps round the apples. Now I know which way to eat them.",
+                "chance": 0.7
+              },
+              {
+                "x": 112,
+                "y": 72,
+                "waitSeconds": 17,
+                "chance": 0.6
               }
             ]
           },
@@ -1127,23 +1302,35 @@
               {
                 "x": 84,
                 "y": 68,
-                "waitSeconds": 22
+                "waitSeconds": 32
               },
               {
                 "x": 83,
                 "y": 69,
-                "waitSeconds": 16
+                "waitSeconds": 24
+              },
+              {
+                "x": 76,
+                "y": 68,
+                "waitSeconds": 17
+              },
+              {
+                "x": 99,
+                "y": 81,
+                "waitSeconds": 18,
+                "line": "I only stopped for a photograph. Now the ducks want copies.",
+                "chance": 0.55
               }
             ]
           },
           {
             "at": 15,
             "key": "work",
-            "activity": "checking bridge stamps",
-            "label": "the east fork",
+            "activity": "running the afternoon post",
+            "label": "the east fork and square",
             "location": "outside",
             "explanation": "We stamp the planks to see how far the flood came last winter.",
-            "travelling": "heading to the east fork",
+            "travelling": "running the afternoon post",
             "route": [
               {
                 "x": 105,
@@ -1156,9 +1343,36 @@
                 "waitSeconds": 16
               },
               {
+                "x": 114,
+                "y": 74,
+                "waitSeconds": 19,
+                "line": "The log says I missed eleven calls. Ten were one very long woodpecker.",
+                "chance": 0.75
+              },
+              {
                 "x": 107,
                 "y": 55,
                 "waitSeconds": 16
+              },
+              {
+                "x": 81,
+                "y": 70,
+                "waitSeconds": 19,
+                "chance": 0.6
+              },
+              {
+                "x": 110,
+                "y": 118,
+                "waitSeconds": 20,
+                "line": "Special delivery. One song, slightly out of tune.",
+                "chance": 0.8
+              },
+              {
+                "x": 70,
+                "y": 116,
+                "waitSeconds": 23,
+                "line": "No room on the cart. I’ll have to hum this one all the way up the hill.",
+                "chance": 0.7
               }
             ]
           },
@@ -1234,10 +1448,10 @@
         "y": 233
       },
       "area": {
-        "x": 19,
-        "y": 183,
-        "width": 80,
-        "height": 52
+        "x": 18,
+        "y": 180,
+        "width": 95,
+        "height": 60
       },
       "preserveDialogue": true,
       "stepMs": 480,
@@ -1267,7 +1481,8 @@
           "I lost a kite on Tuesday. It came back on Friday with a tiny pair of socks pinned to the string."
         ],
         "return": [
-          "You’re back! Did my stitches hold?"
+          "You’re back! Did my stitches hold?",
+          "I’ve kept the green offcuts. You never know when a kite will need a little luck."
         ]
       },
       "schedule": {
@@ -1304,6 +1519,13 @@
                 "waitSeconds": 16
               },
               {
+                "x": 58,
+                "y": 230,
+                "waitSeconds": 18,
+                "line": "Two blankets in the owls’ basket. One says “Do not disturb”. The other says “Too late”.",
+                "chance": 0.7
+              },
+              {
                 "x": 45,
                 "y": 186,
                 "waitSeconds": 16
@@ -1327,12 +1549,24 @@
               {
                 "x": 87,
                 "y": 221,
-                "waitSeconds": 20
+                "waitSeconds": 32
               },
               {
                 "x": 91,
                 "y": 224,
+                "waitSeconds": 24
+              },
+              {
+                "x": 80,
+                "y": 226,
                 "waitSeconds": 16
+              },
+              {
+                "x": 109,
+                "y": 222,
+                "waitSeconds": 20,
+                "line": "I sew my name in every kite. It saves me introducing myself downwind.",
+                "chance": 0.6
               }
             ]
           },
@@ -1354,6 +1588,12 @@
                 "x": 56,
                 "y": 221,
                 "waitSeconds": 16
+              },
+              {
+                "x": 79,
+                "y": 223,
+                "waitSeconds": 15,
+                "chance": 0.65
               }
             ]
           },
@@ -1375,6 +1615,13 @@
                 "x": 22,
                 "y": 231,
                 "waitSeconds": 16
+              },
+              {
+                "x": 21,
+                "y": 236,
+                "waitSeconds": 16,
+                "line": "There’s the little light in the lens. Everyone made it in.",
+                "chance": 0.7
               }
             ]
           },
@@ -1429,10 +1676,10 @@
         "y": 191
       },
       "area": {
-        "x": 84,
-        "y": 186,
-        "width": 70,
-        "height": 47
+        "x": 67,
+        "y": 180,
+        "width": 88,
+        "height": 55
       },
       "preserveDialogue": true,
       "stepMs": 420,
@@ -1462,7 +1709,8 @@
           "Kite Crossing has a north wind and a south wind. Both insist they got here first."
         ],
         "return": [
-          "Back already? Excellent tailwind."
+          "Back already? Excellent tailwind.",
+          "We’ve had a change of wind. I’ll turn the map round."
         ]
       },
       "schedule": {
@@ -1499,6 +1747,13 @@
                 "waitSeconds": 16
               },
               {
+                "x": 150,
+                "y": 187,
+                "waitSeconds": 17,
+                "line": "I’ve signed the flight ledger. Wind’s got the pen now.",
+                "chance": 0.65
+              },
+              {
                 "x": 145,
                 "y": 207,
                 "waitSeconds": 16
@@ -1507,6 +1762,12 @@
                 "x": 145,
                 "y": 216,
                 "waitSeconds": 16
+              },
+              {
+                "x": 119,
+                "y": 197,
+                "waitSeconds": 17,
+                "chance": 0.55
               }
             ]
           },
@@ -1522,12 +1783,24 @@
               {
                 "x": 93,
                 "y": 222,
-                "waitSeconds": 21
+                "waitSeconds": 32
               },
               {
                 "x": 90,
                 "y": 224,
-                "waitSeconds": 16
+                "waitSeconds": 24
+              },
+              {
+                "x": 77,
+                "y": 222,
+                "waitSeconds": 21
+              },
+              {
+                "x": 69,
+                "y": 222,
+                "waitSeconds": 15,
+                "line": "If the flag points at me twice, I go home.",
+                "chance": 0.6
               }
             ]
           },
@@ -1549,6 +1822,12 @@
                 "x": 140,
                 "y": 222,
                 "waitSeconds": 16
+              },
+              {
+                "x": 93,
+                "y": 221,
+                "waitSeconds": 17,
+                "chance": 0.7
               }
             ]
           },
@@ -1570,6 +1849,13 @@
                 "x": 145,
                 "y": 189,
                 "waitSeconds": 16
+              },
+              {
+                "x": 141,
+                "y": 185,
+                "waitSeconds": 20,
+                "line": "Four knocks. Someone’s hungry down the chute.",
+                "chance": 0.6
               }
             ]
           },
@@ -1594,21 +1880,11 @@
       "reactions": [
         {
           "when": {
-            "questCompleted": "BURR_STAMP"
+            "choice": "burr:tale:socks"
           },
           "lines": {
-            "greeting": [
-              "See that red flag? The post is leaving the square."
-            ]
-          }
-        },
-        {
-          "when": {
-            "questCompleted": "BURR_SKY"
-          },
-          "lines": {
-            "greeting": [
-              "Only one. A love letter keeps flying back and asking for better handwriting."
+            "return": [
+              "You’ll be pleased to hear the washing’s flying on schedule."
             ]
           }
         }
@@ -1624,10 +1900,10 @@
         "y": 284
       },
       "area": {
-        "x": 21,
-        "y": 279,
-        "width": 80,
-        "height": 46
+        "x": 20,
+        "y": 276,
+        "width": 92,
+        "height": 51
       },
       "preserveDialogue": true,
       "stepMs": 415,
@@ -1657,7 +1933,8 @@
           "Our first lamp was a glowworm in a bottle. He’s the foreman now."
         ],
         "return": [
-          "Take the lit passage. The unlit one is having a lie-in."
+          "Take the lit passage. The unlit one is having a lie-in.",
+          "I’m on excellent terms with the dark. We work opposite shifts."
         ]
       },
       "schedule": {
@@ -1702,6 +1979,13 @@
                 "x": 30,
                 "y": 282,
                 "waitSeconds": 16
+              },
+              {
+                "x": 40,
+                "y": 280,
+                "waitSeconds": 15,
+                "line": "I like this violet stone. You can turn the lamp off and still find the switch.",
+                "chance": 0.65
               }
             ]
           },
@@ -1723,6 +2007,26 @@
                 "x": 71,
                 "y": 316,
                 "waitSeconds": 16
+              },
+              {
+                "x": 79,
+                "y": 314,
+                "waitSeconds": 16,
+                "line": "That little knock is the pear-wood tooth. Same one my dad used to count.",
+                "chance": 0.65
+              },
+              {
+                "x": 96,
+                "y": 318,
+                "waitSeconds": 15,
+                "chance": 0.6
+              },
+              {
+                "x": 103,
+                "y": 304,
+                "waitSeconds": 22,
+                "line": "A little light for each way home.",
+                "chance": 0.7
               }
             ]
           },
@@ -1738,10 +2042,22 @@
               {
                 "x": 92,
                 "y": 319,
-                "waitSeconds": 20
+                "waitSeconds": 32
               },
               {
                 "x": 96,
+                "y": 317,
+                "waitSeconds": 24
+              },
+              {
+                "x": 104,
+                "y": 304,
+                "waitSeconds": 16,
+                "line": "Two arrows for home. I take turns.",
+                "chance": 0.6
+              },
+              {
+                "x": 75,
                 "y": 317,
                 "waitSeconds": 16
               }
@@ -1819,10 +2135,10 @@
         "y": 282
       },
       "area": {
-        "x": 88,
-        "y": 280,
-        "width": 63,
-        "height": 53
+        "x": 67,
+        "y": 276,
+        "width": 85,
+        "height": 60
       },
       "preserveDialogue": true,
       "stepMs": 445,
@@ -1847,7 +2163,8 @@
           "The little blue caps grow in rings wherever a miner left a lunch tin."
         ],
         "return": [
-          "Your bowl’s still warm. I can’t explain why."
+          "Your bowl’s still warm. I can’t explain why.",
+          "Do you like your soup thick or very brave?"
         ]
       },
       "schedule": {
@@ -1887,6 +2204,13 @@
                 "x": 147,
                 "y": 311,
                 "waitSeconds": 16
+              },
+              {
+                "x": 149,
+                "y": 281,
+                "waitSeconds": 14,
+                "line": "Felt on the wheel teeth. Someone’s gone to a lot of trouble to let the soup sleep.",
+                "chance": 0.65
               }
             ]
           },
@@ -1908,6 +2232,19 @@
                 "x": 123,
                 "y": 323,
                 "waitSeconds": 16
+              },
+              {
+                "x": 122,
+                "y": 301,
+                "waitSeconds": 17,
+                "line": "Six names on this stalk. I can just reach the seventh if I stand on my stockpot.",
+                "chance": 0.75
+              },
+              {
+                "x": 102,
+                "y": 304,
+                "waitSeconds": 19,
+                "chance": 0.6
               }
             ]
           },
@@ -1923,12 +2260,30 @@
               {
                 "x": 95,
                 "y": 319,
-                "waitSeconds": 20
+                "waitSeconds": 32
               },
               {
                 "x": 97,
                 "y": 318,
+                "waitSeconds": 24
+              },
+              {
+                "x": 79,
+                "y": 313,
+                "waitSeconds": 18,
+                "chance": 0.7
+              },
+              {
+                "x": 100,
+                "y": 317,
                 "waitSeconds": 16
+              },
+              {
+                "x": 72,
+                "y": 318,
+                "waitSeconds": 20,
+                "line": "Soup for the brass wheel crew. Please return the bowls the right way up.",
+                "chance": 0.7
               }
             ]
           },
@@ -1974,21 +2329,11 @@
       "reactions": [
         {
           "when": {
-            "questCompleted": "BURR_STAMP"
+            "choice": "burr:tale:spoons"
           },
           "lines": {
-            "greeting": [
-              "Pike asked for a pot of soup. I sent him the recipe on a plank."
-            ]
-          }
-        },
-        {
-          "when": {
-            "questCompleted": "BURR_HUNT"
-          },
-          "lines": {
-            "greeting": [
-              "Since you found Bogbloom, my soup’s been growing lilies. Yesterday one asked for salt."
+            "return": [
+              "Three taps. I saved you the good spoon."
             ]
           }
         }
@@ -2006,8 +2351,8 @@
       "area": {
         "x": 26,
         "y": 535,
-        "width": 64,
-        "height": 20
+        "width": 87,
+        "height": 21
       },
       "preserveDialogue": true,
       "stepMs": 410,
@@ -2037,7 +2382,8 @@
           "Oona knows when it’ll rain. I know when to butter the roof."
         ],
         "return": [
-          "Mind your head. A baguette’s a long way to fall."
+          "Mind your head. A baguette’s a long way to fall.",
+          "Duck! Oh, it’s only a dinner roll."
         ]
       },
       "schedule": {
@@ -2082,6 +2428,19 @@
                 "x": 31,
                 "y": 547,
                 "waitSeconds": 16
+              },
+              {
+                "x": 41,
+                "y": 546,
+                "waitSeconds": 18,
+                "line": "Flight log. One loaf up, two slices down. Call that a record.",
+                "chance": 0.75
+              },
+              {
+                "x": 58,
+                "y": 546,
+                "waitSeconds": 15,
+                "chance": 0.55
               }
             ]
           },
@@ -2108,6 +2467,19 @@
                 "x": 48,
                 "y": 545,
                 "waitSeconds": 16
+              },
+              {
+                "x": 76,
+                "y": 544,
+                "waitSeconds": 19,
+                "line": "That red thread’s saved my breakfast twice.",
+                "chance": 0.7
+              },
+              {
+                "x": 92,
+                "y": 546,
+                "waitSeconds": 13,
+                "chance": 0.65
               }
             ]
           },
@@ -2123,12 +2495,24 @@
               {
                 "x": 82,
                 "y": 546,
-                "waitSeconds": 25
+                "waitSeconds": 32
               },
               {
                 "x": 80,
                 "y": 547,
-                "waitSeconds": 16
+                "waitSeconds": 24
+              },
+              {
+                "x": 74,
+                "y": 546,
+                "waitSeconds": 17
+              },
+              {
+                "x": 105,
+                "y": 545,
+                "waitSeconds": 16,
+                "line": "If the bread starts floating, call me. If it starts singing, call Oona.",
+                "chance": 0.55
               }
             ]
           },
@@ -2204,9 +2588,9 @@
         "y": 546
       },
       "area": {
-        "x": 79,
+        "x": 55,
         "y": 534,
-        "width": 75,
+        "width": 110,
         "height": 21
       },
       "preserveDialogue": true,
@@ -2237,7 +2621,8 @@
           "The frogs say tomorrow will be lovely. They would."
         ],
         "return": [
-          "Those clouds owe me a very large apology."
+          "Those clouds owe me a very large apology.",
+          "You brought the sunshine with you. Keep the receipt."
         ]
       },
       "schedule": {
@@ -2282,6 +2667,18 @@
                 "x": 137,
                 "y": 548,
                 "waitSeconds": 16
+              },
+              {
+                "x": 160,
+                "y": 552,
+                "waitSeconds": 18,
+                "line": "The choir’s borrowed our echo again. Again. Oh, it’s back.",
+                "chance": 0.7
+              },
+              {
+                "x": 119,
+                "y": 546,
+                "waitSeconds": 19
               }
             ]
           },
@@ -2308,6 +2705,19 @@
                 "x": 122,
                 "y": 551,
                 "waitSeconds": 16
+              },
+              {
+                "x": 117,
+                "y": 549,
+                "waitSeconds": 15,
+                "line": "Six notes in the reeds. The seventh tickles your ear.",
+                "chance": 0.7
+              },
+              {
+                "x": 87,
+                "y": 545,
+                "waitSeconds": 17,
+                "chance": 0.6
               }
             ]
           },
@@ -2323,12 +2733,24 @@
               {
                 "x": 86,
                 "y": 546,
-                "waitSeconds": 25
+                "waitSeconds": 32
               },
               {
                 "x": 87,
                 "y": 547,
-                "waitSeconds": 16
+                "waitSeconds": 24
+              },
+              {
+                "x": 71,
+                "y": 545,
+                "waitSeconds": 14
+              },
+              {
+                "x": 58,
+                "y": 545,
+                "waitSeconds": 19,
+                "line": "You can hear Kip’s loaves coming. They whistle through the crust.",
+                "chance": 0.65
               }
             ]
           },
@@ -2374,21 +2796,11 @@
       "reactions": [
         {
           "when": {
-            "questCompleted": "BURR_STAMP"
+            "choice": "burr:tale:loaf"
           },
           "lines": {
-            "greeting": [
-              "You can see the wheel turning all the way from here."
-            ]
-          }
-        },
-        {
-          "when": {
-            "questCompleted": "BURR_FLIGHT"
-          },
-          "lines": {
-            "greeting": [
-              "Seven silhouettes against the sunset. You could hear them counting each other all the way home."
+            "return": [
+              "Rain to the first mark. Broth to the brim."
             ]
           }
         }
@@ -2406,7 +2818,7 @@
       "area": {
         "x": 13,
         "y": 371,
-        "width": 80,
+        "width": 84,
         "height": 36
       },
       "preserveDialogue": true,
@@ -2437,7 +2849,8 @@
           "If you meet a letter going uphill, give it right of way."
         ],
         "return": [
-          "Have you seen my keys? Ah. Still on my tail."
+          "Have you seen my keys? Ah. Still on my tail.",
+          "You’re just in time. Hold this end of the river."
         ]
       },
       "schedule": {
@@ -2482,6 +2895,19 @@
                 "x": 24,
                 "y": 392,
                 "waitSeconds": 16
+              },
+              {
+                "x": 45,
+                "y": 389,
+                "waitSeconds": 12,
+                "line": "Still a hook under that last plank. I caught my coat again.",
+                "chance": 0.75
+              },
+              {
+                "x": 46,
+                "y": 376,
+                "waitSeconds": 17,
+                "chance": 0.55
               }
             ]
           },
@@ -2508,6 +2934,18 @@
                 "x": 48,
                 "y": 378,
                 "waitSeconds": 16
+              },
+              {
+                "x": 45,
+                "y": 376,
+                "waitSeconds": 20,
+                "line": "“Fetch Rudder.” Somebody’s rubbed that mark nearly clean.",
+                "chance": 0.7
+              },
+              {
+                "x": 81,
+                "y": 378,
+                "waitSeconds": 13
               }
             ]
           },
@@ -2529,6 +2967,19 @@
                 "x": 86,
                 "y": 391,
                 "waitSeconds": 16
+              },
+              {
+                "x": 88,
+                "y": 389,
+                "waitSeconds": 17,
+                "line": "I put felt on every spoke for the bats. Now they snore through my lunch.",
+                "chance": 0.7
+              },
+              {
+                "x": 52,
+                "y": 378,
+                "waitSeconds": 21,
+                "chance": 0.6
               }
             ]
           },
@@ -2550,6 +3001,13 @@
                 "x": 20,
                 "y": 392,
                 "waitSeconds": 16
+              },
+              {
+                "x": 82,
+                "y": 392,
+                "waitSeconds": 13,
+                "line": "Bram! Send that spoon back down the ladder. It’s my last one.",
+                "chance": 0.75
               }
             ]
           },
@@ -2605,9 +3063,9 @@
       },
       "area": {
         "x": 105,
-        "y": 370,
+        "y": 365,
         "width": 61,
-        "height": 41
+        "height": 52
       },
       "preserveDialogue": true,
       "stepMs": 480,
@@ -2632,7 +3090,8 @@
           "A trout will give back a dropped coin. A duck will ask for a receipt."
         ],
         "return": [
-          "Caught a boot today. Size trout."
+          "Caught a boot today. Size trout.",
+          "I’ve found a new whistle. Best heard from directly underneath."
         ]
       },
       "schedule": {
@@ -2672,6 +3131,20 @@
                 "x": 115,
                 "y": 390,
                 "waitSeconds": 16
+              },
+              {
+                "x": 116,
+                "y": 391,
+                "waitSeconds": 18,
+                "line": "A bucket of teaspoons. Del wants a fork. I’ve bent two together.",
+                "chance": 0.7
+              },
+              {
+                "x": 124,
+                "y": 411,
+                "waitSeconds": 16,
+                "line": "One notch here for every day they waited. Feel the little fish at the end.",
+                "chance": 0.55
               }
             ]
           },
@@ -2693,6 +3166,18 @@
                 "x": 143,
                 "y": 393,
                 "waitSeconds": 16
+              },
+              {
+                "x": 157,
+                "y": 372,
+                "waitSeconds": 20,
+                "line": "Upside-down signature on every third plank. My uncle always worked from below.",
+                "chance": 0.7
+              },
+              {
+                "x": 128,
+                "y": 388,
+                "waitSeconds": 14
               }
             ]
           },
@@ -2714,6 +3199,19 @@
                 "x": 147,
                 "y": 393,
                 "waitSeconds": 16
+              },
+              {
+                "x": 125,
+                "y": 411,
+                "waitSeconds": 19,
+                "chance": 0.7
+              },
+              {
+                "x": 115,
+                "y": 392,
+                "waitSeconds": 16,
+                "line": "Got your spoon, Del! It came up with a little spoon. Congratulations.",
+                "chance": 0.6
               }
             ]
           },
@@ -2779,9 +3277,9 @@
         "y": 116
       },
       "area": {
-        "x": 29,
+        "x": 26,
         "y": 104,
-        "width": 76,
+        "width": 96,
         "height": 22
       },
       "preserveDialogue": true,
@@ -2812,7 +3310,8 @@
           "I followed the smell of Rye’s bread. That’s why my lantern oil has a pinch of cinnamon in it."
         ],
         "return": [
-          "I’ve trimmed the wick since you were here. See the difference?"
+          "I’ve trimmed the wick since you were here. See the difference?",
+          "I know that shadow. You’re a little taller in the evenings."
         ]
       },
       "schedule": {
@@ -2848,7 +3347,8 @@
                 "Come sit on my good side. The other sleeve is full of soot."
               ],
               "return": [
-                "I’ve trimmed the wick since you were here. See the difference?"
+                "I’ve trimmed the wick since you were here. See the difference?",
+                "I know that shadow. You’re a little taller in the evenings."
               ],
               "talk": [
                 "Will you watch this flame while I blink? I always miss the green bit.",
@@ -2952,6 +3452,13 @@
                 "x": 40,
                 "y": 115,
                 "waitSeconds": 23
+              },
+              {
+                "x": 30,
+                "y": 117,
+                "waitSeconds": 19,
+                "line": "Those pencil marks on the wheel? I hold the lantern while Pike adds one.",
+                "chance": 0.65
               }
             ]
           },
@@ -3022,6 +3529,17 @@
                 "x": 37,
                 "y": 122,
                 "waitSeconds": 28
+              },
+              {
+                "x": 68,
+                "y": 118,
+                "waitSeconds": 16
+              },
+              {
+                "x": 72,
+                "y": 116,
+                "waitSeconds": 15,
+                "chance": 0.6
               }
             ]
           },
@@ -3048,6 +3566,19 @@
                 "x": 101,
                 "y": 119,
                 "waitSeconds": 18
+              },
+              {
+                "x": 111,
+                "y": 117,
+                "waitSeconds": 19,
+                "line": "I leave this lamp a little dim for Wisp.",
+                "chance": 0.75
+              },
+              {
+                "x": 119,
+                "y": 120,
+                "waitSeconds": 13,
+                "chance": 0.6
               }
             ]
           },
@@ -3084,7 +3615,19 @@
             ]
           }
         ]
-      }
+      },
+      "reactions": [
+        {
+          "when": {
+            "choice": "burr:tale:star"
+          },
+          "lines": {
+            "return": [
+              "Our little green lamp’s still on duty."
+            ]
+          }
+        }
+      ]
     },
     {
       "key": "burrwood-nib",
@@ -3098,7 +3641,7 @@
       "area": {
         "x": 28,
         "y": 108,
-        "width": 73,
+        "width": 89,
         "height": 17
       },
       "preserveDialogue": true,
@@ -3129,7 +3672,8 @@
           "Rainwater and gallnuts, mostly. I still make one little bottle of blackberry ink for my mum."
         ],
         "return": [
-          "I left the page open where you stopped."
+          "I left the page open where you stopped.",
+          "Would you hold this corner? The page is still thinking."
         ]
       },
       "schedule": {
@@ -3165,7 +3709,8 @@
                 "There’s a clean sheet here. What shall we write?"
               ],
               "return": [
-                "I left the page open where you stopped."
+                "I left the page open where you stopped.",
+                "Would you hold this corner? The page is still thinking."
               ],
               "talk": [
                 "Try a line of your own. The first blot is on the house.",
@@ -3253,6 +3798,19 @@
                 "x": 67,
                 "y": 121,
                 "waitSeconds": 27
+              },
+              {
+                "x": 104,
+                "y": 119,
+                "waitSeconds": 18,
+                "line": "I label the loaves in edible ink. Wish I’d done the same with the labels.",
+                "chance": 0.7
+              },
+              {
+                "x": 110,
+                "y": 122,
+                "waitSeconds": 15,
+                "chance": 0.65
               }
             ]
           },
@@ -3344,6 +3902,19 @@
                 "x": 64,
                 "y": 116,
                 "waitSeconds": 24
+              },
+              {
+                "x": 71,
+                "y": 116,
+                "waitSeconds": 19,
+                "line": "The oak wheel goes clop. I put a full stop there.",
+                "chance": 0.8
+              },
+              {
+                "x": 32,
+                "y": 118,
+                "waitSeconds": 17,
+                "chance": 0.55
               }
             ]
           },
@@ -3364,7 +3935,19 @@
             ]
           }
         ]
-      }
+      },
+      "reactions": [
+        {
+          "when": {
+            "choice": "burr:tale:ink"
+          },
+          "lines": {
+            "return": [
+              "Mum knew it was me before they opened the envelope."
+            ]
+          }
+        }
+      ]
     },
     {
       "key": "burrwood-sloe",
@@ -3378,7 +3961,7 @@
       "area": {
         "x": 23,
         "y": 106,
-        "width": 55,
+        "width": 76,
         "height": 42
       },
       "preserveDialogue": true,
@@ -3409,7 +3992,8 @@
           "Twice. I took the whole pier board to the door and the tide brought it round again."
         ],
         "return": [
-          "Back already? Good tide today."
+          "Back already? Good tide today.",
+          "If you’ve got any post for the other bank, I’ve got a dry pocket."
         ]
       },
       "schedule": {
@@ -3445,7 +4029,8 @@
                 "Pull up a chair. The room has nearly stopped rocking."
               ],
               "return": [
-                "Back already? Good tide today."
+                "Back already? Good tide today.",
+                "If you’ve got any post for the other bank, I’ve got a dry pocket."
               ],
               "talk": [
                 "I can tie a mug to a table with one knot. Learned that the hard way.",
@@ -3544,6 +4129,18 @@
                 "x": 56,
                 "y": 125,
                 "waitSeconds": 18
+              },
+              {
+                "x": 68,
+                "y": 121,
+                "waitSeconds": 14
+              },
+              {
+                "x": 98,
+                "y": 120,
+                "waitSeconds": 17,
+                "line": "A parcel for the baker. It smells of itself.",
+                "chance": 0.55
               }
             ]
           },
@@ -3571,6 +4168,17 @@
                 "x": 37,
                 "y": 117,
                 "waitSeconds": 21
+              },
+              {
+                "x": 48,
+                "y": 119,
+                "waitSeconds": 16
+              },
+              {
+                "x": 67,
+                "y": 120,
+                "waitSeconds": 21,
+                "chance": 0.6
               }
             ]
           },
@@ -3598,6 +4206,13 @@
                 "x": 57,
                 "y": 122,
                 "waitSeconds": 26
+              },
+              {
+                "x": 54,
+                "y": 142,
+                "waitSeconds": 16,
+                "line": "There’s a wet signature in the log. I think it just swam off.",
+                "chance": 0.68
               }
             ]
           },
@@ -3624,6 +4239,12 @@
                 "x": 65,
                 "y": 120,
                 "waitSeconds": 24
+              },
+              {
+                "x": 95,
+                "y": 118,
+                "waitSeconds": 19,
+                "chance": 0.65
               }
             ]
           },
@@ -3656,10 +4277,10 @@
         "y": 122
       },
       "area": {
-        "x": 40,
+        "x": 37,
         "y": 42,
-        "width": 37,
-        "height": 81
+        "width": 54,
+        "height": 82
       },
       "preserveDialogue": true,
       "stepMs": 365,
@@ -3689,7 +4310,8 @@
           "The crooked one. I planted it in my coat pocket and forgot about it until spring."
         ],
         "return": [
-          "Did it sprout while I was away?"
+          "Did it sprout while I was away?",
+          "Your acorn’s got a root. I’ll let you know when it needs a name."
         ]
       },
       "schedule": {
@@ -3725,7 +4347,8 @@
                 "Would you hold this acorn? I need both hands to count."
               ],
               "return": [
-                "Did it sprout while I was away?"
+                "Did it sprout while I was away?",
+                "Your acorn’s got a root. I’ll let you know when it needs a name."
               ],
               "talk": [
                 "The little rings on this table were summers once. Count a few with me.",
@@ -3787,6 +4410,12 @@
                 "x": 42,
                 "y": 119,
                 "waitSeconds": 21
+              },
+              {
+                "x": 65,
+                "y": 118,
+                "waitSeconds": 18,
+                "chance": 0.75
               }
             ]
           },
@@ -3873,6 +4502,19 @@
                 "x": 45,
                 "y": 54,
                 "waitSeconds": 24
+              },
+              {
+                "x": 39,
+                "y": 43,
+                "waitSeconds": 18,
+                "line": "Full of berries. The barrel’s rattling. Best take cover.",
+                "chance": 0.6
+              },
+              {
+                "x": 46,
+                "y": 68,
+                "waitSeconds": 16,
+                "chance": 0.65
               }
             ]
           },
@@ -3899,6 +4541,13 @@
                 "x": 74,
                 "y": 69,
                 "waitSeconds": 32
+              },
+              {
+                "x": 84,
+                "y": 67,
+                "waitSeconds": 19,
+                "line": "Seeds for the east bank. The west bank sent its regards.",
+                "chance": 0.75
               }
             ]
           },
@@ -3925,6 +4574,17 @@
                 "x": 56,
                 "y": 119,
                 "waitSeconds": 19
+              },
+              {
+                "x": 73,
+                "y": 120,
+                "waitSeconds": 16
+              },
+              {
+                "x": 43,
+                "y": 117,
+                "waitSeconds": 15,
+                "chance": 0.6
               }
             ]
           },
@@ -3958,9 +4618,9 @@
       },
       "area": {
         "x": 73,
-        "y": 49,
-        "width": 49,
-        "height": 75
+        "y": 41,
+        "width": 62,
+        "height": 84
       },
       "preserveDialogue": true,
       "stepMs": 370,
@@ -3990,7 +4650,8 @@
           "My sister. She had a spoon and I had a telescope. We swapped for a night. Best soup I ever saw."
         ],
         "return": [
-          "I kept the lens warm for you."
+          "I kept the lens warm for you.",
+          "Look up for a moment. You might be the first to see something."
         ]
       },
       "schedule": {
@@ -4026,7 +4687,8 @@
                 "Look through here. I’ve found the handle again."
               ],
               "return": [
-                "I kept the lens warm for you."
+                "I kept the lens warm for you.",
+                "Look up for a moment. You might be the first to see something."
               ],
               "talk": [
                 "Stand very still. That tiny blue spot is either a star or a hole in the curtain.",
@@ -4104,6 +4766,18 @@
                 "x": 105,
                 "y": 123,
                 "waitSeconds": 33
+              },
+              {
+                "x": 98,
+                "y": 121,
+                "waitSeconds": 13
+              },
+              {
+                "x": 127,
+                "y": 117,
+                "waitSeconds": 19,
+                "line": "One bright star above the inn. That’s the kitchen window. I knew that.",
+                "chance": 0.7
               }
             ]
           },
@@ -4147,6 +4821,19 @@
                 "x": 102,
                 "y": 82,
                 "waitSeconds": 22
+              },
+              {
+                "x": 94,
+                "y": 82,
+                "waitSeconds": 22,
+                "line": "The sparks from this fire look like stars in a hurry.",
+                "chance": 0.75
+              },
+              {
+                "x": 110,
+                "y": 117,
+                "waitSeconds": 17,
+                "chance": 0.55
               }
             ]
           },
@@ -4179,6 +4866,13 @@
                 "x": 117,
                 "y": 52,
                 "waitSeconds": 32
+              },
+              {
+                "x": 124,
+                "y": 45,
+                "waitSeconds": 17,
+                "line": "I need a star chart that folds as small as those apple wrappers.",
+                "chance": 0.7
               }
             ]
           },
@@ -4205,6 +4899,12 @@
                 "x": 102,
                 "y": 120,
                 "waitSeconds": 35
+              },
+              {
+                "x": 130,
+                "y": 117,
+                "waitSeconds": 16,
+                "chance": 0.65
               }
             ]
           },
@@ -4253,9 +4953,9 @@
         "y": 120
       },
       "area": {
-        "x": 72,
+        "x": 61,
         "y": 108,
-        "width": 70,
+        "width": 83,
         "height": 18
       },
       "preserveDialogue": true,
@@ -4286,7 +4986,8 @@
           "I count the people at the table. Then I add one. Somebody always comes in from the rain."
         ],
         "return": [
-          "Ah, just in time for the second pot."
+          "Ah, just in time for the second pot.",
+          "You’ve caught me with a pocketful of orange peel again."
         ]
       },
       "schedule": {
@@ -4322,7 +5023,8 @@
                 "I saved you the last curl of orange peel."
               ],
               "return": [
-                "Ah, just in time for the second pot."
+                "Ah, just in time for the second pot.",
+                "You’ve caught me with a pocketful of orange peel again."
               ],
               "talk": [
                 "Smell these two jars. One is for the tea. I’ll tell you which after you guess.",
@@ -4420,6 +5122,12 @@
                 "x": 126,
                 "y": 120,
                 "waitSeconds": 23
+              },
+              {
+                "x": 107,
+                "y": 117,
+                "waitSeconds": 17,
+                "chance": 0.7
               }
             ]
           },
@@ -4510,6 +5218,19 @@
                 "x": 114,
                 "y": 121,
                 "waitSeconds": 36
+              },
+              {
+                "x": 71,
+                "y": 119,
+                "waitSeconds": 19,
+                "line": "I could trade a whole jar of pepper for five minutes on that seat.",
+                "chance": 0.7
+              },
+              {
+                "x": 64,
+                "y": 120,
+                "waitSeconds": 15,
+                "chance": 0.5
               }
             ]
           },
@@ -4563,6 +5284,12 @@
                 "x": 124,
                 "y": 119,
                 "waitSeconds": 17
+              },
+              {
+                "x": 109,
+                "y": 119,
+                "waitSeconds": 14,
+                "chance": 0.75
               }
             ]
           },
@@ -4595,10 +5322,10 @@
         "y": 124
       },
       "area": {
-        "x": 73,
-        "y": 71,
-        "width": 52,
-        "height": 60
+        "x": 66,
+        "y": 64,
+        "width": 60,
+        "height": 67
       },
       "preserveDialogue": true,
       "stepMs": 360,
@@ -4628,7 +5355,8 @@
           "I wrote “local showers”. The farmers framed it."
         ],
         "return": [
-          "Still dry? I owe you a biscuit."
+          "Still dry? I owe you a biscuit.",
+          "I promised you a biscuit. Will a slightly damp one do?"
         ]
       },
       "schedule": {
@@ -4664,7 +5392,8 @@
                 "Good, a witness. This table is exactly one raindrop out of level."
               ],
               "return": [
-                "Still dry? I owe you a biscuit."
+                "Still dry? I owe you a biscuit.",
+                "I promised you a biscuit. Will a slightly damp one do?"
               ],
               "talk": [
                 "Can you hear the rain in this cup? Give it a little shake.",
@@ -4726,6 +5455,19 @@
                 "x": 100,
                 "y": 81,
                 "waitSeconds": 39
+              },
+              {
+                "x": 113,
+                "y": 74,
+                "waitSeconds": 16,
+                "line": "The log’s full of missed calls. I only rang to say it might rain.",
+                "chance": 0.7
+              },
+              {
+                "x": 81,
+                "y": 67,
+                "waitSeconds": 18,
+                "chance": 0.55
               }
             ]
           },
@@ -4752,6 +5494,18 @@
                 "x": 105,
                 "y": 121,
                 "waitSeconds": 35
+              },
+              {
+                "x": 97,
+                "y": 118,
+                "waitSeconds": 17
+              },
+              {
+                "x": 73,
+                "y": 121,
+                "waitSeconds": 16,
+                "line": "The parcels are dry. The cart has a small lake in it.",
+                "chance": 0.65
               }
             ]
           },
@@ -4811,6 +5565,12 @@
                 "x": 105,
                 "y": 127,
                 "waitSeconds": 23
+              },
+              {
+                "x": 70,
+                "y": 121,
+                "waitSeconds": 16,
+                "chance": 0.6
               }
             ]
           },
@@ -4837,6 +5597,13 @@
                 "x": 114,
                 "y": 111,
                 "waitSeconds": 22
+              },
+              {
+                "x": 100,
+                "y": 82,
+                "waitSeconds": 19,
+                "line": "Every duck on the pond has turned the same way. That way is bread.",
+                "chance": 0.7
               }
             ]
           },
@@ -4871,7 +5638,7 @@
       "area": {
         "x": 26,
         "y": 108,
-        "width": 79,
+        "width": 91,
         "height": 17
       },
       "preserveDialogue": true,
@@ -4902,7 +5669,8 @@
           "One. It went out the window in autumn. A squirrel sent it back with a very nice drawing of a nut."
         ],
         "return": [
-          "Good. I can let go of the knot now."
+          "Good. I can let go of the knot now.",
+          "I’ve left a strip of red thread between your pages."
         ]
       },
       "schedule": {
@@ -4938,7 +5706,8 @@
                 "Here, take this end of the thread."
               ],
               "return": [
-                "Good. I can let go of the knot now."
+                "Good. I can let go of the knot now.",
+                "I’ve left a strip of red thread between your pages."
               ],
               "talk": [
                 "You can tell a favourite story by the thumbprints in the margin.",
@@ -5078,6 +5847,18 @@
                 "x": 67,
                 "y": 115,
                 "waitSeconds": 24
+              },
+              {
+                "x": 98,
+                "y": 122,
+                "waitSeconds": 13
+              },
+              {
+                "x": 108,
+                "y": 119,
+                "waitSeconds": 15,
+                "line": "A gust turned twelve pages for me. I know who did it now.",
+                "chance": 0.6
               }
             ]
           },
@@ -5168,6 +5949,17 @@
                 "x": 35,
                 "y": 122,
                 "waitSeconds": 23
+              },
+              {
+                "x": 49,
+                "y": 119,
+                "waitSeconds": 19
+              },
+              {
+                "x": 68,
+                "y": 122,
+                "waitSeconds": 16,
+                "chance": 0.7
               }
             ]
           },
@@ -5200,9 +5992,9 @@
         "y": 121
       },
       "area": {
-        "x": 72,
+        "x": 60,
         "y": 108,
-        "width": 72,
+        "width": 84,
         "height": 18
       },
       "preserveDialogue": true,
@@ -5233,7 +6025,8 @@
           "My first stitch is still up there. A tiny green cross, right where the pilot keeps a spare sock."
         ],
         "return": [
-          "You’re back! Try this sleeve again."
+          "You’re back! Try this sleeve again.",
+          "That loose end is still following you. Stand by for scissors."
         ]
       },
       "schedule": {
@@ -5269,7 +6062,8 @@
                 "Will you sit here? Your shadow stops the thread from glinting."
               ],
               "return": [
-                "You’re back! Try this sleeve again."
+                "You’re back! Try this sleeve again.",
+                "That loose end is still following you. Stand by for scissors."
               ],
               "talk": [
                 "Hold your hands this far apart. Perfect. Now you’re a yarn winder.",
@@ -5383,6 +6177,18 @@
                 "x": 109,
                 "y": 121,
                 "waitSeconds": 25
+              },
+              {
+                "x": 98,
+                "y": 118,
+                "waitSeconds": 15
+              },
+              {
+                "x": 133,
+                "y": 117,
+                "waitSeconds": 19,
+                "line": "I left a pair of dry socks in that box. Now it’s knitting its own.",
+                "chance": 0.7
               }
             ]
           },
@@ -5410,6 +6216,19 @@
                 "x": 114,
                 "y": 119,
                 "waitSeconds": 22
+              },
+              {
+                "x": 72,
+                "y": 121,
+                "waitSeconds": 16,
+                "chance": 0.65
+              },
+              {
+                "x": 65,
+                "y": 122,
+                "waitSeconds": 18,
+                "line": "Hand me that loose thread. Oh. Sorry. Tail.",
+                "chance": 0.6
               }
             ]
           },
@@ -5473,6 +6292,12 @@
                 "x": 140,
                 "y": 121,
                 "waitSeconds": 31
+              },
+              {
+                "x": 110,
+                "y": 120,
+                "waitSeconds": 16,
+                "chance": 0.75
               }
             ]
           },
@@ -5505,9 +6330,9 @@
         "y": 115
       },
       "area": {
-        "x": 40,
+        "x": 28,
         "y": 42,
-        "width": 37,
+        "width": 55,
         "height": 81
       },
       "preserveDialogue": true,
@@ -5538,7 +6363,8 @@
           "My gran. She needed a reading light and the mushrooms kept having children."
         ],
         "return": [
-          "The little one opened while you were out."
+          "The little one opened while you were out.",
+          "Speak softly. The buttons are thinking of opening."
         ]
       },
       "schedule": {
@@ -5574,7 +6400,8 @@
                 "Sit down and cup your hands. Can you see the little green glow?"
               ],
               "return": [
-                "The little one opened while you were out."
+                "The little one opened while you were out.",
+                "Speak softly. The buttons are thinking of opening."
               ],
               "talk": [
                 "The purple caps like a story before bed. Nothing with a frying pan in it.",
@@ -5620,6 +6447,12 @@
                 "x": 64,
                 "y": 117,
                 "waitSeconds": 24
+              },
+              {
+                "x": 31,
+                "y": 118,
+                "waitSeconds": 14,
+                "chance": 0.65
               }
             ]
           },
@@ -5683,6 +6516,19 @@
                 "x": 53,
                 "y": 71,
                 "waitSeconds": 35
+              },
+              {
+                "x": 68,
+                "y": 68,
+                "waitSeconds": 17,
+                "line": "Knock twice on that log. The little caps like a beat.",
+                "chance": 0.7
+              },
+              {
+                "x": 80,
+                "y": 70,
+                "waitSeconds": 14,
+                "chance": 0.6
               }
             ]
           },
@@ -5710,6 +6556,13 @@
                 "x": 42,
                 "y": 50,
                 "waitSeconds": 23
+              },
+              {
+                "x": 39,
+                "y": 45,
+                "waitSeconds": 20,
+                "line": "One basket for me. One for whatever’s making that noise in the barrel.",
+                "chance": 0.6
               }
             ]
           },
@@ -5763,6 +6616,12 @@
                 "x": 56,
                 "y": 117,
                 "waitSeconds": 26
+              },
+              {
+                "x": 73,
+                "y": 118,
+                "waitSeconds": 18,
+                "chance": 0.65
               }
             ]
           },
@@ -5805,6 +6664,13 @@
                 "x": 65,
                 "y": 121,
                 "waitSeconds": 26
+              },
+              {
+                "x": 44,
+                "y": 116,
+                "waitSeconds": 19,
+                "line": "The first crop sold out. I turned round and there was a second.",
+                "chance": 0.7
               }
             ]
           }

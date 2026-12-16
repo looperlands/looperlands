@@ -1152,7 +1152,7 @@ WS.socketIOServer = Server.extend({
                 }
                 let node = dialogueController.processDialogueTree(sessionData.mapId, npcId, cache, sessionId, npcKey)
                 if (node) {
-                    res.status(202).json(node)
+                    res.status(202).json(world.npcBehavior?.decorateDialogue(npc, node, behaviorDialogue) || node);
                     return
                 }
             }

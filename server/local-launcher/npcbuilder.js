@@ -59,10 +59,14 @@
             container.replaceChildren(); points.forEach((p, index) => {
                 const row=el('details','',{className:'npc-waypoint',open:index===selected}),summary=el('summary');summary.append(el('strong','Waypoint '+(index+1)+' '),window.MapLocation.coordinate(data.mapId,p.x,p.y),el('span',p.waitSeconds+'s wait',{className:'field-hint'}));row.append(summary);row.ontoggle=()=>{if(row.open){selected=index;for(const other of container.children)if(other!==row&&other.tagName==='DETAILS')other.open=false;updateMap();}};const fields=grid(row);
                 for(const key of ['x','y'])field(fields,p,key,'Tile '+key.toUpperCase(),{type:'number',required:true}).addEventListener('input',()=>updateMap()); field(fields, p, 'waitSeconds', 'Wait · seconds', {type: 'number', min: 1, step: 'any', required: true});
+                if (points !== draft.route && index) {
+                    const chance = field(fields, p, 'chance', 'Visit chance (0–1)', {type: 'number', min: 0.01, max: 1, step: 0.01, hint: 'Leave blank for every lap. The first stop is always visited.'});
+                    chance.oninput = () => {if (!chance.value) delete p.chance;};
+                }
                 field(fields, p, 'activity', 'Activity', {maxLength: 240}); field(fields, p, 'line', 'Ambient message', {dialogue: true, maxLength: 240}); field(fields, p, 'sound', 'Sound', {choices: [['','None'],['npc','NPC'],['watersplash','Water splash'],['honk','Honk']]});
                 row.addEventListener('input',()=>{summary.replaceChildren(el('strong','Waypoint '+(index+1)+' '),window.MapLocation.coordinate(data.mapId,p.x,p.y),el('span',p.waitSeconds+'s wait',{className:'field-hint'}));});const actions=el('div','',{className:'npc-row-actions'});row.append(actions);
-                button(actions,'Move up',()=>{if(index){[points[index-1],points[index]]=[points[index],points[index-1]];selected=index-1;changed();draw();}}).disabled=index===0;button(actions,'Move down',()=>{if(index<points.length-1){[points[index+1],points[index]]=[points[index],points[index+1]];selected=index+1;changed();draw();}}).disabled=index===points.length-1;
-                button(actions, 'Remove waypoint', () => {points.splice(index,1);selected=Math.min(selected,points.length-1);changed();draw();}, {className: 'destructive'}); container.append(row);
+                button(actions,'Move up',()=>{if(index){[points[index-1],points[index]]=[points[index],points[index-1]];delete points[0].chance;selected=index-1;changed();draw();}}).disabled=index===0;button(actions,'Move down',()=>{if(index<points.length-1){[points[index+1],points[index]]=[points[index],points[index+1]];delete points[0].chance;selected=index+1;changed();draw();}}).disabled=index===points.length-1;
+                button(actions, 'Remove waypoint', () => {points.splice(index,1);if(points.length)delete points[0].chance;selected=Math.min(selected,points.length-1);changed();draw();}, {className: 'destructive'}); container.append(row);
             });
             button(container, 'Add waypoint', () => {if(points.length>=100)return;points.push({x:movementArea().x,y:movementArea().y,waitSeconds:10});selected=points.length-1;changed();draw();});updateMap();
         }

@@ -650,6 +650,266 @@
         }
       ],
       "lines": {}
+    },
+    {
+      "key": "burrwood-rudder",
+      "label": "Rudder · Riverkeeper",
+      "kind": "burrwood_rudder",
+      "preset": "work",
+      "origin": {
+        "x": 22,
+        "y": 392
+      },
+      "area": {
+        "x": 22,
+        "y": 392,
+        "width": 1,
+        "height": 1
+      },
+      "preserveDialogue": true,
+      "stepMs": 450,
+      "route": [
+        {
+          "x": 22,
+          "y": 392,
+          "waitSeconds": 60
+        }
+      ],
+      "lines": {}
+    },
+    {
+      "key": "burrwood-minnow",
+      "label": "Minnow · Smallest passenger",
+      "kind": "burrwood_minnow",
+      "preset": "work",
+      "origin": {
+        "x": 50,
+        "y": 377
+      },
+      "area": {
+        "x": 50,
+        "y": 377,
+        "width": 1,
+        "height": 1
+      },
+      "preserveDialogue": true,
+      "stepMs": 450,
+      "route": [
+        {
+          "x": 50,
+          "y": 377,
+          "waitSeconds": 60
+        }
+      ],
+      "lines": {}
+    },
+    {
+      "key": "burrwood-pea",
+      "label": "Pea · Wheel keeper",
+      "kind": "burrwood_pea",
+      "preset": "work",
+      "origin": {
+        "x": 70,
+        "y": 318
+      },
+      "area": {
+        "x": 70,
+        "y": 318,
+        "width": 1,
+        "height": 1
+      },
+      "preserveDialogue": true,
+      "stepMs": 450,
+      "route": [
+        {
+          "x": 70,
+          "y": 318,
+          "waitSeconds": 60
+        }
+      ],
+      "lines": {}
+    },
+    {
+      "key": "burrwood-reed",
+      "label": "Reed · Green wheel keeper",
+      "kind": "burrwood_reed",
+      "preset": "work",
+      "origin": {
+        "x": 148,
+        "y": 282
+      },
+      "area": {
+        "x": 148,
+        "y": 282,
+        "width": 1,
+        "height": 1
+      },
+      "preserveDialogue": true,
+      "stepMs": 450,
+      "route": [
+        {
+          "x": 148,
+          "y": 282,
+          "waitSeconds": 60
+        }
+      ],
+      "lines": {}
+    },
+    {
+      "key": "burrwood-loam",
+      "label": "Loam · Engineer",
+      "kind": "burrwood_loam",
+      "preset": "work",
+      "origin": {
+        "x": 25,
+        "y": 282
+      },
+      "area": {
+        "x": 25,
+        "y": 282,
+        "width": 1,
+        "height": 1
+      },
+      "preserveDialogue": true,
+      "stepMs": 450,
+      "route": [
+        {
+          "x": 25,
+          "y": 282,
+          "waitSeconds": 60
+        }
+      ],
+      "lines": {}
+    },
+    {
+      "key": "burrwood-burr",
+      "label": "Burr · Orchard keeper",
+      "kind": "burrwood_burr",
+      "preset": "work",
+      "origin": {
+        "x": 39,
+        "y": 44
+      },
+      "area": {
+        "x": 39,
+        "y": 44,
+        "width": 1,
+        "height": 1
+      },
+      "preserveDialogue": true,
+      "stepMs": 450,
+      "route": [
+        {
+          "x": 39,
+          "y": 44,
+          "waitSeconds": 60
+        }
+      ],
+      "lines": {}
+    },
+    {
+      "key": "burrwood-tock",
+      "label": "Tock · Rookery clerk",
+      "kind": "burrwood_tock",
+      "preset": "work",
+      "origin": {
+        "x": 27,
+        "y": 187
+      },
+      "area": {
+        "x": 27,
+        "y": 187,
+        "width": 1,
+        "height": 1
+      },
+      "preserveDialogue": true,
+      "stepMs": 450,
+      "route": [
+        {
+          "x": 27,
+          "y": 187,
+          "waitSeconds": 60
+        }
+      ],
+      "lines": {}
+    },
+    {
+      "key": "burrwood-thimble",
+      "label": "Thimble · Sailmaker",
+      "kind": "burrwood_thimble",
+      "preset": "work",
+      "origin": {
+        "x": 133,
+        "y": 544
+      },
+      "area": {
+        "x": 133,
+        "y": 544,
+        "width": 1,
+        "height": 1
+      },
+      "preserveDialogue": true,
+      "stepMs": 450,
+      "route": [
+        {
+          "x": 133,
+          "y": 544,
+          "waitSeconds": 60
+        }
+      ],
+      "lines": {}
+    },
+    {
+      "key": "burrwood-iris",
+      "label": "Iris · Photographer",
+      "kind": "burrwood_iris",
+      "preset": "work",
+      "origin": {
+        "x": 99,
+        "y": 82
+      },
+      "area": {
+        "x": 99,
+        "y": 82,
+        "width": 1,
+        "height": 1
+      },
+      "preserveDialogue": true,
+      "stepMs": 450,
+      "route": [
+        {
+          "x": 99,
+          "y": 82,
+          "waitSeconds": 60
+        }
+      ],
+      "lines": {}
+    },
+    {
+      "key": "burrwood-bobbin",
+      "label": "Bobbin · Fishing guide",
+      "kind": "burrwood_bobbin",
+      "preset": "work",
+      "origin": {
+        "x": 79,
+        "y": 121
+      },
+      "area": {
+        "x": 79,
+        "y": 121,
+        "width": 1,
+        "height": 1
+      },
+      "preserveDialogue": true,
+      "stepMs": 450,
+      "route": [
+        {
+          "x": 79,
+          "y": 121,
+          "waitSeconds": 60
+        }
+      ],
+      "lines": {}
     }
   ]
 }
