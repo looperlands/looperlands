@@ -1317,7 +1317,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             let inventorySlots = this.settings.getInventorySlots();
             let item = inventorySlots[slot];
             let cooldown = this.cooldownMap[item] !== undefined ? this.cooldownMap[item] : 0;
-            if (!this.game.player?.isDead && item && new Date().getTime() >= cooldown) {
+            if (!this.game.player?.isDead && item && (Date.now() >= cooldown || this.consumableHud?.extensionSeconds(item))) {
                 this.consumeItem(String(item));
             }
         },

@@ -132,9 +132,22 @@ Each coordinate marks a tile inside the patrol. Follow the gold outlines in the 
 
 Two more pairs of Crust Thieves roam the west orchard at **57, 115** and the Heron path at **125, 70**. Look for Sump Beetles at Siphon bend **38, 378** and on the Trout Run bank **124, 390**.
 
-The [25 new provisions](../art/burrwood/previews/wild-provisions.png) are bag items. Look at a provision before using it to check the trade-off. Sump Carapace reduces melee damage taken by 35% but slows attacks by 20% for 30 seconds. Open an Express Parcel and step aside so another player can take the potion.
+The [25 new provisions](../art/burrwood/previews/wild-provisions.png) are bag items. Look at a provision before using it to check the trade-off. Sump Carapace reduces melee damage taken by 35% but slows attacks by 20% for 20 seconds. Open an Express Parcel and step aside so another player can take the potion.
 
-Try Kiln Gin from the Kiln King, Cindertail or Kilnclaw. For 15 seconds, melee and ranged damage rise by 40% and the whole scene ripples. Reduced motion replaces the ripple with a warm tint. Watch the gold **Kiln Gin haze** timer. When it ends, both boosts and the visual effect should stop together. The separate cooldown on the bottle lasts 60 seconds.
+Try Kiln Gin from the Kiln King, Cindertail or Kilnclaw. For 15 seconds, melee and ranged damage rise by 40% and the whole scene ripples. Reduced motion replaces the ripple with a warm tint. Watch the gold **Kiln Gin haze** timer. When it ends, both boosts and the visual effect should stop together. The separate cooldown on the bottle lasts 75 seconds.
+
+**Repeatable provisions** show a green time bonus halfway through the effect. Use one more copy before expiry to extend both the benefit and drawback by half the original duration. The shared cooldown also grows by half, measured from first use. Replacing either modifier cancels the offer. Other provisions cannot be extended.
+
+| Provision | Effect | With second copy | Cooldown | Extended cooldown |
+| --- | ---: | ---: | ---: | ---: |
+| Sump Carapace | 20s | 30s | 60s | 90s |
+| Gill Chews | 60s | 90s | 100s | 150s |
+| Postmark Wing | 30s | 45s | 60s | 90s |
+| Fiddle Curl | 16s | 24s | 48s | 72s |
+| Moonwing Dust | 24s | 36s | 60s | 90s |
+| Acorn Whistle | 20s | 30s | 50s | 75s |
+
+**Strong but slow** works best when a heavy first hit counts. Burr Pear grants 40% more melee damage at 15% lower attack speed for 18 seconds. Quartz Fang grants 40% more ranged damage at 20% lower attack speed for 24 seconds.
 
 Test the tart while injured. Try a second use of each item during its cooldown. The extra item should remain in your inventory. Check that the speed bonus wears off and that unspent items survive a relaunch.
 

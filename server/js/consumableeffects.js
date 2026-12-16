@@ -18,7 +18,8 @@ function getConsumableEffects(player, now = Date.now()) {
             if (!label) continue;
             effects.push({id: prefix + modifier.name,
                 label: (prefix ? 'Companion ' : '') + modifier.value + 'x ' + label,
-                expiresAt: modifier.expiresAt});
+                expiresAt: modifier.expiresAt,
+                ...(!prefix && modifier.extension && {extension: modifier.extension})});
         }
     };
     if (player && !player.isDead) {

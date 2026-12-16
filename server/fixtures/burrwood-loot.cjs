@@ -259,3 +259,66 @@ test('all 25 provisions can drop, be picked up and be consumed with a cooldown',
     assert.equal(images.size, 25);
     await dao.flushPendingWrites();
 });
+
+test('one extra shell extends both stats and the shared cooldown from their original deadlines', async t => {
+    const start = Date.now();
+    t.mock.timers.enable({apis: ['Date', 'setTimeout'], now: start});
+    const {getConsumableEffects} = require('../js/consumableeffects');
+    const shell = Types.getKindFromString('burrwood_shell'), gin = Types.getKindFromString('burrwood_gin');
+    const session = {nftId: 'refill', walletId: 'wallet', mapId: 'burrwood', gameData: {items: {}}};
+    const {player, world} = enterWorld(session);
+    await player.playerEventBroker.lootEvent(world.createItem(shell, 4, 5), 3);
+    await player.playerEventBroker.lootEvent(world.createItem(gin, 4, 5), 1);
+    const use = () => player.consumeItem(String(shell));
+    const deadline = () => world.getConsumeGroupCooldown(session.nftId, 'burrwood-stance');
+    assert.equal(use(), true);
+    assert.equal(deadline(), start + 60000);
+    assert.deepEqual(getConsumableEffects(player).effects[0].extension,
+        {item: String(shell), bonusMs: 10000, cooldownBonusMs: 30000});
+    t.mock.timers.tick(9999);
+    assert.equal(use(), false);
+    t.mock.timers.tick(4001);
+    assert.equal(player.consumeItem(String(gin)), false);
+    assert.equal(session.gameData.items[gin], 1);
+    assert.equal(use(), true);
+    assert.equal(deadline(), start + 90000);
+    assert.equal(use(), false);
+    assert.equal(session.gameData.items[shell], 1);
+    assert.ok(getConsumableEffects(player).effects.every(effect => !effect.extension));
+    t.mock.timers.tick(15999);
+    assert.equal(player.getAttackRate(), 1000);
+    assert.equal(player.playerClassModifiers.meleeDamageTaken, 0.65);
+    assert.equal(use(), false);
+    t.mock.timers.tick(1);
+    assert.equal(player.getAttackRate(), 800);
+    assert.equal(player.playerClassModifiers.meleeDamageTaken, 1);
+    assert.equal(use(), false);
+    await dao.flushPendingWrites();
+    assert.equal(new LocalPlatformClient({dataDir}).readAsset(session.nftId).items[shell], 1);
+    t.mock.timers.tick(60000);
+    assert.equal(use(), true);
+    t.mock.timers.tick(20000);
+    assert.deepEqual(getConsumableEffects(player).effects, []);
+    await dao.flushPendingWrites();
+});
+
+test('extension never revives a replaced drawback or an expired effect', async t => {
+    t.mock.timers.enable({apis: ['Date', 'setTimeout'], now: Date.now()});
+    const {getConsumableEffects} = require('../js/consumableeffects');
+    const kind = Types.getKindFromString('burrwood_wing');
+    const session = {nftId: 'no-refill', walletId: 'wallet', mapId: 'burrwood', gameData: {items: {}}};
+    const {player, world} = enterWorld(session);
+    await player.playerEventBroker.lootEvent(world.createItem(kind, 4, 5), 3);
+    assert.equal(player.consumeItem(kind), true);
+    player.playerClassModifiers.applyTemporaryModifierWithTimeout('meleeDamageDealt', 1.15, 45000);
+    t.mock.timers.tick(15000);
+    assert.ok(getConsumableEffects(player).effects.every(effect => !effect.extension));
+    assert.equal(player.consumeItem(kind), false);
+    assert.equal(player.playerClassModifiers.meleeDamageDealt, 1.15);
+    t.mock.timers.tick(45000);
+    assert.equal(player.consumeItem(kind), true);
+    t.mock.timers.tick(30000);
+    assert.equal(player.consumeItem(kind), false);
+    assert.equal(session.gameData.items[kind], 1);
+    await dao.flushPendingWrites();
+});

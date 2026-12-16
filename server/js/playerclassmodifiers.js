@@ -17,9 +17,7 @@ class PlayerClassModifiers {
         this._xp = 1;
         this._fishing = 1
 
-        this._temporaryModifiers = {};
-        this._temporaryModifierExpirations = {};
-        this._temporaryModifierTimeouts = {};
+        this._temporaryModifiers = new Map();
         this.loadModifierData();
     }
 
@@ -113,14 +111,12 @@ class PlayerClassModifiers {
     }
 
     _applyTemporaryModifier(baseValue, modifierName) {
-        if (this._temporaryModifiers[modifierName]) {
-            return baseValue * this._temporaryModifiers[modifierName];
-        }
-        return baseValue;
+        const modifier = this._temporaryModifiers.get(modifierName);
+        return modifier ? baseValue * modifier.value : baseValue;
     }
 
     isModiferActive(modifierName) {
-        return this._temporaryModifiers[modifierName] !== undefined
+        return this._temporaryModifiers.has(modifierName);
     }
 
     async getAllModifiers() {
@@ -142,21 +138,49 @@ class PlayerClassModifiers {
         };
     }
 
-    applyTemporaryModifierWithTimeout(modifierName, value, duration) {
-        clearTimeout(this._temporaryModifierTimeouts[modifierName]);
-        this._temporaryModifiers[modifierName] = value;
-        this._temporaryModifierExpirations[modifierName] = Date.now() + duration;
-        this._temporaryModifierTimeouts[modifierName] = setTimeout(() => {
-            delete this._temporaryModifiers[modifierName];
-            delete this._temporaryModifierExpirations[modifierName];
-            delete this._temporaryModifierTimeouts[modifierName];
-        }, duration);
+    applyTemporaryModifierWithTimeout(name, value, duration) {
+        this._setModifier(name, value, Date.now() + duration);
+    }
+
+    applyExtendableModifiers(item, effects, timing) {
+        const expiresAt = Date.now() + effects[0].duration;
+        const extension = {item: String(item), ...timing};
+        for (const effect of effects) this._setModifier(effect.stat, effect.multiplier, expiresAt, extension);
+    }
+
+    _setModifier(name, value, expiresAt, extension) {
+        const previous = this._temporaryModifiers.get(name);
+        if (previous) {
+            clearTimeout(previous.timer);
+            // Replacing even one downside invalidates the entire item's extension.
+            if (previous.extension) this._clearExtension(previous.extension);
+        }
+        const timer = setTimeout(() => this._temporaryModifiers.delete(name), expiresAt - Date.now());
+        this._temporaryModifiers.set(name, {value, expiresAt, timer, extension});
+    }
+
+    _clearExtension(extension) {
+        for (const modifier of this._temporaryModifiers.values()) {
+            if (modifier.extension === extension) delete modifier.extension;
+        }
+    }
+
+    extendOnce(item) {
+        const now = Date.now();
+        const active = [...this._temporaryModifiers].filter(([, mod]) => mod.extension?.item === String(item));
+        if (!active.length) return null;
+        const {expiresAt, extension} = active[0][1];
+        if (now < expiresAt - extension.bonusMs || now >= expiresAt) return null;
+        for (const [name, mod] of active) this._setModifier(name, mod.value, expiresAt + extension.bonusMs);
+        return extension;
     }
 
     getActiveTemporaryModifiers(now = Date.now()) {
-        return Object.entries(this._temporaryModifiers)
-            .filter(([name]) => this._temporaryModifierExpirations[name] > now)
-            .map(([name, value]) => ({name, value, expiresAt: this._temporaryModifierExpirations[name]}));
+        const active = [];
+        for (const [name, {value, expiresAt, extension}] of this._temporaryModifiers) {
+            if (expiresAt > now) active.push({name, value, expiresAt, ...(extension && {extension})});
+        }
+        return active;
     }
 }
 

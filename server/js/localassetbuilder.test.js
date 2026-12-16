@@ -210,3 +210,14 @@ test('styling one greeting preserves an unchanged legacy link in another greetin
     const saved = saveAsset(root, {...asset, originalId: asset.id, dialogue});
     expect(saved.dialogue).toEqual(dialogue);
 });
+
+test('only timed modifiers with a common deadline and longer cooldown can be extended', () => {
+    const input=fixture();
+    const boost={type:'modifier',stat:'xp',multiplier:1.2,duration:20000};
+    Object.assign(input.gameplay,{consumable:true,consumeEffects:[boost],cooldown:{duration:60000,group:'test',extendOnce:true}});
+    const saved=saveAsset(root,input);
+    expect(readAsset(root,saved.id).gameplay.cooldown).toEqual(input.gameplay.cooldown);
+    for(const effects of [[{type:'heal',amount:20}],[boost,{...boost,stat:'hate',duration:10000}],[{...boost,duration:60000}]]){
+        expect(()=>saveAsset(root,{...saved,originalId:saved.id,gameplay:{...saved.gameplay,consumeEffects:effects}})).toThrow('Extension requires');
+    }
+});

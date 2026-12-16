@@ -60,7 +60,7 @@ define(function () {
                 if (duration <= 0) continue;
                 const previous = this.effects.get(effect.id);
                 const expires = now + duration;
-                next.set(effect.id, {label: effect.label, expires,
+                next.set(effect.id, {label: effect.label, expires, extension: effect.extension,
                     minuteCells: Math.max(previous?.minuteCells || 1, String(Math.floor(Math.ceil(duration / 1000) / 60)).length)});
                 if (!previous || previous.label !== effect.label || expires > previous.expires + 1000) {
                     changed.push({...effect, duration});
@@ -76,6 +76,15 @@ define(function () {
         trackCooldown(used, group) {
             for (const id of group) this.sharedCooldowns.add(String(id));
             this.sharedCooldowns.delete(String(used));
+        }
+
+        extensionSeconds(id, now = Date.now()) {
+            for (const {extension, expires} of this.effects.values()) {
+                if (extension?.item === String(id) && now < expires && expires - now <= extension.bonusMs) {
+                    return extension.bonusMs / 1000;
+                }
+            }
+            return 0;
         }
 
         remainingMs(id, now = Date.now()) {
@@ -157,20 +166,22 @@ define(function () {
                 }
                 const item = this.items[id];
                 const seconds = Math.max(0, Math.ceil(((this.app.cooldownMap[id] || 0) - now) / 1000));
+                const bonus = item.qty > 0 && this.extensionSeconds(id, now);
                 const key = assigned.indexOf(id);
                 slot.key.textContent = key >= 0 ? String(key + 1) : '';
                 slot.count.textContent = String(item.qty || 0);
-                slot.timer.textContent = seconds >= 60 ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+                slot.timer.textContent = bonus ? '+' + bonus + 's' : seconds >= 60 ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
                     : seconds ? String(seconds) + 's' : '';
-                slot.timer.hidden = !seconds;
-                slot.button.disabled = Boolean(seconds || !(Number(item.qty) > 0) || this.pending.has(id) ||
+                slot.timer.hidden = !seconds && !bonus;
+                slot.button.disabled = Boolean((seconds && !bonus) || !(Number(item.qty) > 0) || this.pending.has(id) ||
                     this.app.game?.started === false || this.app.game?.player?.isDead);
-                slot.button.classList.toggle('cooling', seconds > 0);
+                slot.button.classList.toggle('cooling', seconds > 0 && !bonus);
+                slot.button.classList.toggle('extendable', Boolean(bonus));
                 slot.button.classList.toggle('cooldown-ready', now < (this.readyUntil.get(id) || 0));
                 const name = item.description || 'Consumable';
                 slot.button.setAttribute('aria-label', name + ', ' + (item.qty || 0) + ' remaining' +
-                    (seconds ? ', ready in ' + seconds + ' seconds' : ', ready'));
-                slot.button.title = name + (item.effect ? ' · ' + item.effect : '') + (seconds ? ' · ' + seconds + 's' : key >= 0 ? ' · ' + (key + 1) : '');
+                    (bonus ? ', extend by ' + bonus + ' seconds' : seconds ? ', ready in ' + seconds + ' seconds' : ', ready'));
+                slot.button.title = name + (item.effect ? ' · ' + item.effect : '') + (bonus ? ' · Extend by ' + bonus + 's' : seconds ? ' · ' + seconds + 's' : key >= 0 ? ' · ' + (key + 1) : '');
             }
             for (const [id, effect] of this.effects) {
                 if (effect.expires <= now) this.effects.delete(id);

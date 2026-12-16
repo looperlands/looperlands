@@ -42,6 +42,7 @@
             const cooldown = el('div', '', {className: 'asset-field-grid'}); this.consumption.append(cooldown);
             field('cooldownSeconds', 'Cooldown · seconds', 'input', {type: 'number', min: '0', max: '86400', step: '0.001', required: true}, cooldown);
             field('cooldownGroup', 'Shared cooldown group · optional', 'input', {maxLength: 64, pattern: '[A-Za-z0-9_-]*'}, cooldown);
+            field('extendOnce', 'Allow one extra use in the second half (+50% effect time and cooldown)', 'input', {type: 'checkbox'}, cooldown);
             this.consumption.append(el('p', 'Leave the group blank for this item alone. Items with the same group share a cooldown. Use 0 seconds for no cooldown.', {className: 'field-hint'}));
             field('effectDescription', 'Effect tooltip · optional', 'textarea', {maxLength: 500, rows: 3});
             const tooltipHint = el('p', 'Shown below the inventory description. Leave blank to describe configured effects automatically.', {className: 'field-hint asset-wide-field'});
@@ -74,6 +75,7 @@
             f.effectMode.value = Array.isArray(g.consumeEffects) || !asset.hasScriptedEffect ? 'configured' : 'scripted';
             f.cooldownSeconds.value = (g.cooldown?.duration || 0) / 1000;
             f.cooldownGroup.value = g.cooldown?.group || '';
+            f.extendOnce.checked = !!g.cooldown?.extendOnce;
             this.effects = JSON.parse(JSON.stringify(g.consumeEffects || []));
             this.renderEffects(); this.update();
         }
@@ -160,6 +162,7 @@
             this.consumption.hidden = !active; this.consumption.disabled = !active;
             this.effectEditor.hidden = !configured; this.scriptHint.hidden = configured;
             for (const input of this.effectEditor.querySelectorAll('input,select,button')) input.disabled = !active || !configured;
+            f.extendOnce.disabled = !active || !configured;
             this.add.disabled ||= this.effects.length >= window.ItemEffects.maxEffects;
             this.previewName.textContent = this.parent.querySelector('[name="inventoryDescription"]').value || 'Item description';
             this.previewEffect.textContent = f.effectDescription.value || (configured ? window.ItemEffects.describe(this.effects) : 'Existing scripted effect');
@@ -172,7 +175,8 @@
                 resource: f.inventoryCategory.value === 'resource', consumable: f.consumable.checked,
                 effectDescription: f.effectDescription.value,
                 consumeEffects: f.effectMode.value === 'scripted' ? null : this.effects,
-                cooldown: {duration: Math.round(Number(f.cooldownSeconds.value) * 1000), group: f.cooldownGroup.value}
+                cooldown: {duration: Math.round(Number(f.cooldownSeconds.value) * 1000), group: f.cooldownGroup.value,
+                    ...(!f.extendOnce.disabled && f.extendOnce.checked && {extendOnce: true})}
             }};
         }
     };

@@ -215,6 +215,12 @@ function saveAsset(root, input) {
             if (typeof cooldown.group !== 'string' || !/^[A-Za-z0-9_-]{0,64}$/.test(cooldown.group)) fail('Cooldown groups use up to 64 letters, numbers, underscores or hyphens.');
             if (Object.hasOwn(Object.prototype,cooldown.group) || cooldown.group === 'prototype') fail('Choose a different cooldown group name.');
             gameplay.cooldown={duration,group:duration ? cooldown.group || id : ''};
+            if (cooldown.extendOnce !== undefined && typeof cooldown.extendOnce !== 'boolean') fail('Extension must be enabled or disabled.');
+            if (cooldown.extendOnce) gameplay.cooldown.extendOnce = true;
+        }
+        if (gameplay.cooldown?.extendOnce) {
+            if (!gameplay.consumable) fail('Only consumables can be extended.');
+            try {ItemEffects.extensionTiming(gameplay.consumeEffects,gameplay.cooldown);} catch (error) {fail(error.message);}
         }
         if (gameplay.consumable && Array.isArray(gameplay.consumeEffects) && !gameplay.consumeEffects.length) fail('Add at least one effect for this consumable.');
         if (gameplay.consumable && !previous?.hasScriptedEffect && !gameplay.consumeEffects?.length) fail('Add at least one effect for this consumable.');

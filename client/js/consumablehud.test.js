@@ -240,3 +240,22 @@ test('Kiln Gin names the cause of the haze and keeps the countdown visible even 
     expect(hud.remainingMs('shimmer')).toBe(0);
     expect(hud.effectPanels.has('shimmer')).toBe(false);
 });
+
+test('only the original item offers extra time during its second half and a refresh closes the offer', () => {
+    const {hud} = setup([7, 8]);
+    hud.sync({7: {...pie, cooldown: 61000}, 8: {...pie, cooldown: 61000}});
+    const effect = {id: 'attackRate', label: '0.8x attack speed', expiresAt: 30000};
+    hud.syncEffects([{...effect, extension: {item: '7', bonusMs: 10000}}], 10000);
+    const slot = hud.buttons.get('7');
+    expect(slot.button.disabled).toBe(true);
+    jest.advanceTimersByTime(10000);
+    expect(slot.timer.textContent).toBe('+10s');
+    expect(slot.button.disabled).toBe(false);
+    expect(hud.extensionSeconds(7)).toBe(10);
+    expect(hud.buttons.get('8').button.disabled).toBe(true);
+    hud.syncEffects([{...effect, expiresAt: 40000}], 20000);
+    expect(slot.button.disabled).toBe(true);
+    expect(hud.extensionSeconds(7)).toBe(0);
+    jest.advanceTimersByTime(15000);
+    expect(slot.button.disabled).toBe(true);
+});

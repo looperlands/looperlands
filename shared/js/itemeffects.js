@@ -54,6 +54,15 @@
             return {type: 'modifier', stat: effect.stat, multiplier: effect.multiplier, duration: duration(effect.duration)};
         });
     }
+    // Increase both lengths proportionally to keep the same maximum uptime.
+    function extensionTiming(effects, cooldown) {
+        if (!effects?.length || effects.some(effect => effect.type !== 'modifier' ||
+            effect.duration !== effects[0].duration || effect.duration >= cooldown.duration)) {
+            throw new Error('Extension requires timed modifiers of equal length and a longer cooldown.');
+        }
+        return {bonusMs: effects[0].duration / 2, cooldownBonusMs: cooldown.duration / 2};
+    }
+
     function rollDrop(drops, random = Math.random) {
         const roll = random() * 100;
         let total = 0;
@@ -72,5 +81,5 @@
             return modifiers[effect.stat] + ' ×' + effect.multiplier + ' for ' + effect.duration / 1000 + 's';
         }).join('; ');
     }
-    return {modifiers, maxEffects, validate, describe, rollDrop};
+    return {modifiers, maxEffects, validate, describe, rollDrop, extensionTiming};
 });

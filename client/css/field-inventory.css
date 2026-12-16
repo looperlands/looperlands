@@ -167,6 +167,7 @@ body:is([data-menu-input=keyboard], [data-menu-input=gamepad]) #inventory .item:
 #inventory .bag-level::before { content: "Lv "; }
 #inventory .item:has(.timer) .itemCount { display: none; }
 #inventory .timer { color: #fff3da; }
+#inventory .extendable .timer { background: #16483e; color: #b6ffcc; }
 #inventory .equipped .bag-level { padding-left: 10px; }
 #inventory .equipped::after {
     content: "";
