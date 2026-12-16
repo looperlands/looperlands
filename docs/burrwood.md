@@ -97,25 +97,27 @@ Seven [alder duck families](../art/burrwood/alder-ducks.pxa) and seven [copper t
 
 ### Fishing
 
+The [Pixel Studio collection](../art/fishing/burrwood-fish.pxa) has 26 fish. There are also seven [lost objects](../art/fishing/burrwood-oddities.pxa), each found at one pier and in its regional waters. Turn on Fish Catch Cards to see the joke. Each pier features a different selection from the surrounding waters. For the legendary fish try Kingfisher bend (Willow veil), Reed beds (Lotus crown) and Spray pier (Warden of the Falls).
+
 Speak to **Bobbin**, the otter in a straw hat on the pier just south of Oak Hall. He gives your avatar a permanent **Willow Rod** when you start **A Bite for Bobbin**. It lives in **Tools**. Click open water **one or two tiles north, south, east or west** of your feet to cast automatically. Diagonal casts do not work. The Willow Rod fishes level 1 water. A leveled rod takes priority if you own one.
 
 | Banks | Rod level | Possible catches | Test cast from → to |
 | --- | --- | --- | --- |
-| Briarberry Covert, The Heron Steps, Stump Square, Kingfisher Reach and The Flying Yard | 1 | Alder dace, Foxfin trout | Stump Square **77, 125** → **77, 124** or **77, 123** |
-| Toothmark Dam, Trout Run and Sundew Mere | 2 | Reed loach, Plumgill | Toothmark Dam **25, 107** → **24, 107** |
-| The Siphon and Seven Falls | 3 | Root skulker, Rainbow char | Seven Falls **148, 545** → **148, 546** |
+| Briarberry Covert, The Heron Steps, Stump Square, Kingfisher Reach and The Flying Yard | 1 | Alder dace, Foxfin trout, Acorn chub, Quillfin, Waxseal carp, Sunletter, Briar barb, Kingfisher dart, Willow veil, Fish petition, Rubber duck, Tiny violin | Stump Square **77, 125** → **77, 124** or **77, 123** |
+| Toothmark Dam, Trout Run and Sundew Mere | 2 | Reed loach, Plumgill, Mudbutton, Catkin perch, Sundew goby, Ribbon roach, Lantern belly, Dam runner, Lotus crown, Left sock, Bag of water | Toothmark Dam **25, 107** → **24, 107** |
+| The Siphon and Seven Falls | 3 | Root skulker, Rainbow char, Pebble bullhead, Mistfin, Copper whisker, Echo eel, Spraywing, Warden of the Falls, False teeth, Royal plunger | Seven Falls **148, 545** → **148, 546** |
 
 For an eastward cast in Briarberry Covert, stand at **53, 35** and try **54, 35** and **55, 35**. The seven piers still have their own catches. Click one tile south of the listed position to test each one.
 
 | Fishing spot | Stand here | Rod level | Possible catches |
 | --- | --- | --- | --- |
-| Post bridge | 81, 122 | 1 | Alder dace, Foxfin trout, Plumgill |
-| Reed beds | 28, 123 | 2 | Reed loach, Foxfin trout, Plumgill |
-| Kingfisher bend | 134, 121 | 1 | Alder dace, Reed loach, Foxfin trout |
-| Deep spring | 48, 388 | 3 | Root skulker, Plumgill, Rainbow char |
-| Trout Run pier | 144, 389 | 2 | Reed loach, Foxfin trout, Rainbow char |
-| Sundew slip | 84, 549 | 1 | Plumgill, Reed loach, Foxfin trout |
-| Spray pier | 135, 549 | 3 | Foxfin trout, Root skulker, Rainbow char |
+| Post bridge | 81, 122 | 1 | Alder dace, Foxfin trout, Plumgill, Quillfin, Waxseal carp, Sunletter, Fish petition |
+| Reed beds | 28, 123 | 2 | Reed loach, Foxfin trout, Plumgill, Mudbutton, Catkin perch, Sundew goby, Lotus crown, Left sock |
+| Kingfisher bend | 134, 121 | 1 | Alder dace, Reed loach, Foxfin trout, Acorn chub, Kingfisher dart, Willow veil, Rubber duck |
+| Deep spring | 48, 388 | 3 | Root skulker, Plumgill, Rainbow char, Pebble bullhead, Copper whisker, Echo eel, False teeth |
+| Trout Run pier | 144, 389 | 2 | Reed loach, Foxfin trout, Rainbow char, Ribbon roach, Lantern belly, Dam runner, Bag of water |
+| Sundew slip | 84, 549 | 1 | Plumgill, Reed loach, Foxfin trout, Briar barb, Tiny violin |
+| Spray pier | 135, 549 | 3 | Foxfin trout, Root skulker, Rainbow char, Mistfin, Spraywing, Warden of the Falls, Royal plunger |
 
 At Post bridge, enable **Settings → Interface → Fish Catch Cards**. Cast at **81, 123**. When the fish reaches the green zone, click the bar or the bobber. Immediately cast on the same tile again. The first catch card should still show the fish, quantity, rarity and XP. Reel in the second catch and check that each success counts once. Miss the green zone on the next bite and verify that nothing is awarded. With cards disabled, expect a short catch message instead.
 

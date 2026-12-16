@@ -6,9 +6,54 @@ const rarities = Object.fromEntries(Object.entries(require('../../shared/js/fish
 //---START CONFIG---
 //Not all rarities have to be defined within a lake, but a COMMON is mandatory
 const Lakes = {
-    burrwoodBrook: {level: 1, fish: {alderdace: "common", foxfin: "uncommon"}},
-    burrwoodReeds: {level: 2, fish: {reedloach: "common", plumgill: "rare"}},
-    burrwoodSpring: {level: 3, fish: {rootskulker: "common", rainbowchar: "epic"}},
+    burrwoodBrook: {
+        level: 1,
+        fish: {
+            alderdace: "common",
+            foxfin: "uncommon",
+            acornchub: "common",
+            quillfin: "uncommon",
+            waxseal: "rare",
+            sunletter: "epic",
+            briarbarb: "uncommon",
+            kingfisherdart: "rare",
+            willowveil: "legendary",
+            fishpetition: "rare",
+            ponddecoy: "uncommon",
+            tinyfiddle: "epic"
+        }
+    },
+    burrwoodReeds: {
+        level: 2,
+        fish: {
+            reedloach: "common",
+            plumgill: "rare",
+            mudbutton: "common",
+            catkinperch: "uncommon",
+            sundewgoby: "rare",
+            ribbonroach: "uncommon",
+            lanternbelly: "epic",
+            damrunner: "rare",
+            lotuscrown: "legendary",
+            oddsock: "uncommon",
+            riverwater: "rare"
+        }
+    },
+    burrwoodSpring: {
+        level: 3,
+        fish: {
+            rootskulker: "common",
+            rainbowchar: "epic",
+            pebblebull: "common",
+            mistfin: "uncommon",
+            copperwhisker: "uncommon",
+            echoeel: "rare",
+            spraywing: "epic",
+            fallwarden: "legendary",
+            snapdentures: "uncommon",
+            royalplunger: "epic"
+        }
+    },
     mainPonds: {
         level: 1,
         fish: {

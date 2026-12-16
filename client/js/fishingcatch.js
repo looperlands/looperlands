@@ -1,5 +1,14 @@
 /* Presentation of server-confirmed catches; never awards inventory or XP. */
 define(['cardartwork'], function (CardArtwork) {
+    const oddities = new Map([
+        ['fishpetition', 'Signed by the fish.'],
+        ['oddsock', 'Right where you left it.'],
+        ['ponddecoy', 'You fell for it.'],
+        ['snapdentures', 'They bit first.'],
+        ['riverwater', 'Catch and refill.'],
+        ['tinyfiddle', 'For the one that got away.'],
+        ['royalplunger', 'Heir to the throne.']
+    ]);
     const tiers = {
         common: {reveal:650, impact:370, duration:2400, particles:8, distance:75, rays:0, scale:1},
         uncommon: {reveal:720, impact:420, duration:2600, particles:12, distance:100, rays:0, scale:1},
@@ -38,8 +47,9 @@ define(['cardartwork'], function (CardArtwork) {
                 !Number.isSafeInteger(receipt.quantity) || receipt.quantity < 1 ||
                 !Number.isFinite(receipt.experience) || receipt.experience < 0) return false;
             this.clear();
+            const caption = oddities.get(receipt.fish);
             if (!this.app.settings.getFishCatchCardsEnabled()) {
-                this.app.game.showNotification('Caught ' + receipt.name + (receipt.quantity > 1 ? ' \u00d7' + receipt.quantity : '') + ' \u00b7 +' + receipt.experience.toLocaleString('en-US') + ' XP');
+                this.app.game.showNotification('Caught ' + receipt.name + (caption ? ' — ' + caption : '') + (receipt.quantity > 1 ? ' \u00d7' + receipt.quantity : '') + ' \u00b7 +' + receipt.experience.toLocaleString('en-US') + ' XP');
                 if (typeof onReveal === 'function') onReveal();
                 return false;
             }
@@ -74,9 +84,11 @@ define(['cardartwork'], function (CardArtwork) {
                 animations: metadata?.animationData}], status, {slot: true});
 
             const rewards = node('div', 'fc-rewards');
-            rewards.append(node('span', 'fc-quantity', '\u00d7' + receipt.quantity + ' fish'),
+            rewards.append(node('span', 'fc-quantity', '\u00d7' + receipt.quantity + (caption ? '' : ' fish')),
                 node('span', 'fc-xp', '+' + receipt.experience.toLocaleString('en-US') + ' XP'));
-            front.append(heading, art, node('h2', 'fc-name', receipt.name), rewards);
+            front.append(heading, art, node('h2', 'fc-name', receipt.name));
+            if (caption) front.append(node('div', 'fc-caption', caption));
+            front.append(rewards);
             turn.append(back, front); card.append(turn);
             const effects = node('div', 'fc-effects');
             effects.setAttribute('aria-hidden', 'true');
@@ -110,7 +122,7 @@ define(['cardartwork'], function (CardArtwork) {
             this.position();
             // The sound lands with the flip, and is cancelled with a stale reveal.
             if (typeof onReveal === 'function') this.soundTimer = setTimeout(onReveal, quiet ? 0 : profile.impact);
-            this.timer = setTimeout(() => this.close(), profile.duration);
+            this.timer = setTimeout(() => this.close(), profile.duration + (caption ? 1200 : 0));
             this.quiet = quiet;
             return true;
         }
