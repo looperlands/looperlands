@@ -12,7 +12,8 @@ function createSprite(name, href = 'https://looperlands.io/game/', nft = false, 
     const renderWorker = {postMessage: jest.fn(), addEventListener: jest.fn((type, listener) => listeners.push(listener))};
     const data = {id: name, width: 16, height: 16, animations: {idle: {length: 1, row: 0}}, ...options.data};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'sprite.js'), 'utf8'), {
-        define: (deps, factory) => { Sprite = factory({}, function () {}, {[name]: data, clotharmor: data, redsword: data}); },
+        define: (deps, factory) => { Sprite = factory({}, function () {}, {[name]: data, clotharmor: data, redsword: data},
+            require('../../shared/js/woodland-folk')); },
         Class: {extend: methods => function (...args) { Object.assign(this, methods); this.init(...args); }},
         Image: function () {
             Object.defineProperty(this, 'src', {set(url) {
@@ -229,4 +230,21 @@ test('derived selection and hurt sprites follow the original avatar result', () 
     }
     sprite.createHurtSprite();
     expect(sprite.whiteSprite.groundOffsetY).toBe(-4);
+});
+
+test('Woodland Folk use the same weapon grip for minted and bundled avatars without changing the shared template', () => {
+    const {Sprite, renderWorker} = createSprite('avatar');
+    const hash = '0xae29961b083b77dd63f467ef2197f75a3da93f69_42';
+    const folk = new Sprite('folk', 1, renderWorker, hash, 'looper', hash);
+    expect(folk.weaponGrip).toBe('woodland');
+    const other = new Sprite('other', 1, renderWorker, 'other_42', 'armor', '0xabc');
+    expect(other.weaponGrip).toBeUndefined();
+    for (const name of [
+        'NFT_22655eecd4562b1f8245787499a7ee2bdfd3b5e270fed3584bd3fadcdf4d5f4f',
+        'NFT_d1a05f63845528bbce37671940a706c05af4faeaf2775a25ffb446e253fccda4',
+        'NFT_33ac5e2db1593cbf6f55d44314113970f5370fb6f943e380d4a7cd533269f4db',
+    ]) {
+        const {sprite} = createSprite(name, undefined, false, false, {data: require('../sprites/' + name + '.json')});
+        expect(sprite.weaponGrip).toBe(folk.weaponGrip);
+    }
 });

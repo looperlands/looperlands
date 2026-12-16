@@ -2,7 +2,7 @@
 // Match the Woodland registration and the holder of that same token.
 const woodlandKey = 'Burrwood · Woodland Folk';
 const base = 8453;
-const woodlandContract = '0xae29961b083b77dd63f467ef2197f75a3da93f69';
+const {contract: woodlandContract} = require('../../shared/js/woodland-folk');
 
 function holdsLooper(data, key, wallet) {
     if (!Array.isArray(data?.loopers)) throw new Error('Missing wallet inventory');
