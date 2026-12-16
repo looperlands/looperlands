@@ -258,7 +258,7 @@
     const textureSize = 384, snowAlpha = 212;
     let snowLayer, drifts;
     function settledSnow(ctx, view, depth) {
-        const {walkable, background, groundAt} = view.sources;
+        const {walkable, background, groundAt, shoreCells} = view.sources;
         const level = Math.ceil(depth * 32);
         const left = floor(view.cameraX / 16), top = floor(view.cameraY / 16);
         const width = Math.ceil(background.width / 16) + 1, height = Math.ceil(background.height / 16) + 1;
@@ -274,12 +274,13 @@
             drifts ||= snowDrifts(textureSize);
             const open = groundField(view);
             const bank = groundAt && walkable.banks && groundField(view, walkable.banks);
+            const shore = groundAt && shoreCells?.size ? groundField(view, shoreCells) : null;
             const covered = new Set();
             image.data.fill(0);
             for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) {
                 const col = left + i, row = top + j;
                 const cell = row * walkable.columns + col, canWalk = open(col, row);
-                if (!canWalk && !bank?.(col, row)) continue;
+                if (!canWalk && !bank?.(col, row) && !shore?.(col, row)) continue;
                 let coveredSamples = 0;
                 for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
                     const worldX = col * 16 + x, worldY = row * 16 + y;

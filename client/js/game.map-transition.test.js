@@ -587,3 +587,39 @@ test('world clicks stop at the input boundary while a postcard is open', () => {
     expect(game.getMouseGridPosition).not.toHaveBeenCalled();
     expect(game.app.hideChat).not.toHaveBeenCalled();
 });
+
+test('a quest hand-in removes the previous bubble and leaves the story to QUEST_COMPLETE', async () => {
+    const state = setup(), {game, http} = state, npc = npcFixture(state);
+    game.conversationHold.npc = npc.id;
+    game.destroyBubble = jest.fn();
+    http.get.mockResolvedValue({data: {text: 'Sedge unlocks the stairs.', questCompleted: true}});
+    game.checkForQuests(npc);
+    await flush();
+    expect(game.destroyBubble).toHaveBeenCalledWith(npc.id);
+    expect(game.createBubble).not.toHaveBeenCalled();
+    expect(game.showQuestCompleteNotification).not.toHaveBeenCalled();
+    expect(game.conversationHold.stop).toHaveBeenCalled();
+});
+
+test('a late quest hand-in cannot release a different speaker', async () => {
+    const state = setup(), {game, http} = state, npc = npcFixture(state);
+    game.destroyBubble = jest.fn();
+    http.get.mockResolvedValue({data: {questCompleted: true}});
+    game.checkForQuests(npc);
+    game.conversationHold.npc = npc.id + 1;
+    await flush();
+    expect(game.conversationHold.stop).not.toHaveBeenCalled();
+});
+
+test('plain NPC answers and extra pages hold the speaker until the line disappears', async () => {
+    const state = setup(), {game, http} = state, npc = npcFixture(state);
+    const release = jest.fn();
+    game.conversationHold.start.mockReturnValue(release);
+    http.get.mockResolvedValue({data: {text: ['First', 'Last']}});
+    game.checkForQuests(npc);
+    await flush();
+    game.checkForQuests(npc);
+    expect(game.conversationHold.start.mock.calls).toEqual([[npc.id], [npc.id]]);
+    expect(game.conversationHold.stop).not.toHaveBeenCalled();
+    expect(game.createBubble).toHaveBeenLastCalledWith(npc.id, 'Last', undefined, {dialogue: true, onDismiss: release});
+});

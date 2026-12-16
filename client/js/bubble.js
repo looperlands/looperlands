@@ -23,6 +23,7 @@ define(['jquery', 'timer', 'dialoguetext'], function($, Timer, DialogueText) {
 
         destroy: function() {
             this.dialogueText?.cancel();
+            this.onDismiss?.();
             $(this.element).remove();
         },
 
@@ -46,6 +47,7 @@ define(['jquery', 'timer', 'dialoguetext'], function($, Timer, DialogueText) {
 
         create: function(id, message, time, showCheck, presentation) {
             this.bubbles[id]?.dialogueText?.cancel();
+            this.bubbles[id]?.onDismiss?.();
             if(this.bubbles[id]) {
                 this.bubbles[id].reset(time);
                 if (id === "global") {
@@ -68,6 +70,8 @@ define(['jquery', 'timer', 'dialoguetext'], function($, Timer, DialogueText) {
                 history.scrollTop(history[0].scrollHeight);
             } else {
                 const bubble = this.bubbles[id];
+                bubble.onDismiss = presentation?.onDismiss;
+                bubble.showCheck = showCheck;
                 bubble.element.removeClass('dialogue-bubble').find('.dialogue-ready-indicator').remove();
                 if (presentation?.dialogue) {
                     bubble.element.addClass('dialogue-bubble');

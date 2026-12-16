@@ -1,11 +1,11 @@
 define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animation', 'sprite', 'tile',
         'warrior', 'gameclient', 'audio', 'updater', 'transition', 'combatfeedback', 'toolimpactfeedback',
         'item', 'mob', 'npc', 'player', 'character', 'chest', 'mobs', 'exceptions', 'fieldeffect', 'config', 'float', 'projectile', 'tileactions',
-        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'taiko-band', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', 'cabinet-audio', 'bowling-spectator', '../../shared/js/tilevisibility', 'skipping-stone', 'midway', '../../shared/js/gametypes', '../../shared/js/altnames'],
+        'worldambience', 'worldscenery', 'conversationhold', 'worldfx', 'pixelfx', 'worldtime-worker', 'pickupfeedback', 'combatprototype', 'maptransition', 'scriptedsequenceplayer', 'ufochase', 'turtlesurfer', 'beachwaves', 'pinball', 'nexuspiano', 'taiko-band', 'dartsfeedback', 'darts-room-sound', 'pinball-room-audio', 'cabinet-audio', 'bowling-spectator', '../../shared/js/tilevisibility', 'skipping-stone', 'midway', 'woodland-access', '../../shared/js/gametypes', '../../shared/js/altnames'],
 
     function (FootstepFeedback, InfoManager, BubbleManager, Renderer, Mapx, Animation, Sprite, AnimatedTile,
               Warrior, GameClient, AudioManager, Updater, Transition, CombatFeedback, ToolImpactFeedback,
-              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, TaikoBand, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, BowlingSpectator, TileVisibility, SkippingStone, Midway) {
+              Item, Mob, Npc, Player, Character, Chest, Mobs, Exceptions, Fieldeffect, Config, Float, Projectile, TileActions, WorldAmbience, WorldScenery, ConversationHold, WorldFx, PixelFx, WorldTime, PickupFeedback, CombatPrototype, MapTransition, SequencePlayer, UfoChase, TurtleSurfer, BeachWaves, Pinball, NexusPiano, TaikoBand, DartsFeedback, playDartsRoomSound, PinballRoomAudio, CabinetAudio, BowlingSpectator, TileVisibility, SkippingStone, Midway, WoodlandAccess) {
         const mainFish = [
             'pennyfin', 'lilyperch', 'millpondkoi', 'bottlefin',
             'brookdarter', 'copperbarbel', 'glasspike',
@@ -50,8 +50,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         return this.started && !this.player.isDead && npc && Math.abs(npc.gridX - this.player.gridX) + Math.abs(npc.gridY - this.player.gridY) <= 5;
                     },
                     listen: (id, active) => {
+                        app.questCelebration?.setPaused(active, 'dialogue');
                         const npc = this.getEntityById(id);
-                        if (!npc) return;
+                        if (!npc?.behaviorControlled) return;
                         fetch('/session/' + this.sessionId + '/npc/' + npc.kind + '/listen?entityId=' + npc.id,
                             {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({active})}).catch(() => {});
                     },
@@ -7993,24 +7994,26 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                                     _self.doorCheck = false;
                                 });
                             } else if (dest.collection !== undefined) {
-                                var url = '/session/' + self.sessionId + '/ownsNFTCollection/' + dest.collection;
-                                _self.doorCheck = true;
-                                axios.get(url).then(function (response) {
-                                    let walletHasCollection = false;
-
-                                    if (response.data !== undefined) {
-                                        walletHasCollection = response.data;
-                                    }
-                                    if (walletHasCollection === true) {
-                                        checkTrigger()
-                                    } else {
-                                        _self.showNotification(dest.collection_message ? dest.collection_message : (dest.message ? dest.message : "You don't own the required NFT to enter."));
-                                    }
-                                }).catch(function (error) {
-                                    _self.showNotification('Ownership could not be checked. Please try again.');
-                                    console.error("Error while checking ownership of token gate.");
-                                }).finally(function (e) {
-                                    _self.doorCheck = false;
+                                const sessionId = self.sessionId;
+                                const url = '/session/' + sessionId + '/ownsNFTCollection/' + encodeURIComponent(dest.collection);
+                                const lookup = () => axios.get(url, {timeout: 10000}).then(response => response.data);
+                                const stillHere = () => self.map === doorMap && self.player === player && self.sessionId === sessionId &&
+                                    !player.isDead && !self.disconnected && player.gridX === x && player.gridY === y;
+                                self.doorCheck = true;
+                                const clubhouse = WoodlandAccess.isEntrance(doorMap, dest);
+                                if (clubhouse) {
+                                    self.keyboardHandler?.handleBlur();
+                                    self.touchListener?.reset();
+                                }
+                                const access = clubhouse ? WoodlandAccess.check(lookup, stillHere) : lookup();
+                                access.then(allowed => {
+                                    if (!stillHere()) return;
+                                    if (allowed === true) checkTrigger();
+                                    else if (!clubhouse) self.showNotification(dest.collection_message || dest.message || "You don't own the required NFT to enter.");
+                                }).catch(() => {
+                                    if (stillHere()) self.showNotification('Ownership could not be checked. Please try again.');
+                                }).finally(() => {
+                                    if (self.sessionId === sessionId && self.player === player) self.doorCheck = false;
                                 });
                             } else if (dest.http_redirect !== undefined) {
                                 window.open(dest.http_redirect, '_blank');
@@ -9435,6 +9438,14 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
             },
 
+            showNpcLine: function (npc, message) {
+                const onDismiss = this.conversationHold.start(npc.id);
+                npc.hasTalked();
+                this.createBubble(npc.id, message, undefined, {dialogue: true, onDismiss});
+                this.assignBubbleTo(npc);
+                this.audioManager.playSound("npc");
+            },
+
             checkForQuests: function (npc) {
                 const self = this, player = this.player, map = this.map, sessionId = this.sessionId;
                 const isCurrent = () => self.player === player && self.map === map && self.sessionId === sessionId &&
@@ -9445,10 +9456,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 let url = '/session/' + self.sessionId + '/npc/' + npc.kind + '?entityId=' + npc.id;
                 if (npc.thoughts.length > 0) {
                     let message = npc.thoughts.shift()
-                    npc.hasTalked();
-                    self.createBubble(npc.id, message, undefined, {dialogue: true});
-                    self.assignBubbleTo(npc);
-                    self.audioManager.playSound("npc");
+                    self.showNpcLine(npc, message);
 
                     if (npc.thoughts.length === 0 && npc.thoughtsClearedCallback) {
                         setTimeout(() => {
@@ -9463,6 +9471,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
                 axios.get(url).then(function (response) {
                     if (!isCurrent()) return;
+                    if (response.data?.questCompleted) {
+                        self.destroyBubble(npc.id);
+                        if (self.conversationHold.npc === npc.id) self.conversationHold.stop();
+                        return;
+                    }
                     if (response.data !== "") {
                         if (response.data?.holidayPreviewQuestChanged) self.initAchievements();
                         const reward = response.data?.holidayPreviewReward;
@@ -9489,7 +9502,6 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             return;
                         }
 
-                        self.conversationHold.stop();
                         let messages;
                         if (_.isObject(response.data)) {
                             messages = (!_.isArray(response.data.text) ? [response.data.text] : response.data.text);
@@ -9513,34 +9525,30 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                                 }, 1500);
                             }
                         }
-                        npc.hasTalked();
-                        self.createBubble(npc.id, message, undefined, {dialogue: true});
-                        self.assignBubbleTo(npc);
-                        self.audioManager.playSound("npc");
+                        self.showNpcLine(npc, message);
                     } else {
-                        self.conversationHold.stop();
-                        msg = npc.talk(self.storage.walletId);
+                        const msg = npc.talk(self.storage.walletId);
                         self.previousClickPosition = {};
                         if (msg) {
                             if (msg.startsWith("/openShop")) {
+                                self.conversationHold.stop();
                                 let shop = msg.split(" ");
                                 shop.shift();
                                 let shopId = shop.shift();
                                 let shopName = shop.join(" ");
                                 self.app.openShop(shopId, shopName)
                             } else {
-                                npc.hasTalked();
-                                self.createBubble(npc.id, msg, undefined, {dialogue: true});
-                                self.assignBubbleTo(npc);
-                                self.audioManager.playSound("npc");
+                                self.showNpcLine(npc, msg);
                             }
                         } else {
                             self.destroyBubble(npc.id);
+                            self.conversationHold.stop();
                             self.audioManager.playSound("npc-end");
                         }
                     }
                 }).catch(function (error) {
                     if (!isCurrent()) return;
+                    if (self.conversationHold.npc === npc.id) self.conversationHold.stop();
                     console.error("Error while checking for quests.", error);
                 });
             },

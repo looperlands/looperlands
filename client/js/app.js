@@ -605,7 +605,9 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                     choice.prepend('<span class="choice-taken" role="img" aria-label="Previously chosen" title="Previously chosen"></span>');
                 }
                 choice.click((e) => {
-                    this.closeChoicesPopup();
+                    // A reply continues the same conversation while the next line loads.
+                    if (npc && onChoice) this.hideChoicesPopup();
+                    else this.closeChoicesPopup();
                     onChoice?.(option);
 
                     e.stopImmediatePropagation();
@@ -736,8 +738,12 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
         },
 
         closeChoicesPopup() {
-            this.dialogueText?.cancel();
             this.game?.conversationHold?.stop();
+            this.hideChoicesPopup();
+        },
+
+        hideChoicesPopup() {
+            this.dialogueText?.cancel();
             let playerChoicePopup = $('#dialogue-popup');
             playerChoicePopup.addClass('hidden').removeClass('active');
             document.getElementById('dialogue-popup')?.setAttribute('aria-hidden', 'true');

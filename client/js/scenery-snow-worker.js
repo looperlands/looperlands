@@ -64,6 +64,10 @@
         0x322945, 0x73322a, 0x14364a, 0x098e9b, 0x21a5ab, 0x9cf7d5, 0x145772, 0x16747a, 0x4fcab0
     ]);
 
+    function bankTrim(mapId, id) {
+        return mapId === 'burrwood' && id >= 5828 && id <= 8953;
+    }
+
     function burrwoodBank(data, start, width) {
         const tile = new Int8Array(256).fill(-1);
         const land = [];
@@ -177,7 +181,7 @@
             if (tiles.has(id)) return tiles.get(id);
             const left = (id - 1) * 16 % width, top = Math.floor((id - 1) * 16 / width) * 16;
             if (top >= height) return unprofiled;
-            if (burrwood && id >= 5828 && id <= 8953) {
+            if (bankTrim(mapId, id)) {
                 const bank = burrwoodBank(data, (top * width + left) * 4, width);
                 tiles.set(id, bank);
                 return bank;
@@ -193,17 +197,20 @@
         };
     }
 
-    function surfacePatch(map, left, top, width, height) {
+    function surfacePatch(map, left, top, width, height, shoreCells) {
         if (!stamps || !map?.data) return;
         const surface = new Uint8Array(width * height);
         for (let y = 0; y < height; y += 16) for (let x = 0; x < width; x += 16) {
             const col = (left + x) / 16, row = (top + y) / 16;
             if (col < 0 || col >= map.width || row < 0) continue;
-            const stack = map.data[row * map.width + col];
+            const cell = row * map.width + col;
+            const stack = map.data[cell];
             if (!stack) continue;
             for (const id of Array.isArray(stack) ? stack : [stack]) {
                 const tile = stamps(id);
                 if (!tile) continue;
+                // A channel can have a dry corner even when its centre is water.
+                if (bankTrim(map.mapId, id) && tile.includes(soil)) shoreCells.add(cell);
                 for (let dy = 0; dy < 16 && y + dy < height; dy++) {
                     const p = (y + dy) * width + x;
                     for (let dx = 0; dx < 16 && x + dx < width; dx++) {
@@ -284,7 +291,8 @@
         const moved = layer.field !== field || layer.left !== left || layer.top !== top;
         if (moved) {
             const {width, height} = layer.canvas;
-            const surface = surfacePatch(map, left, top, width, height);
+            layer.shoreCells = new Set();
+            const surface = surfacePatch(map, left, top, width, height, layer.shoreCells);
             layer.surface = surface;
             layer.groundAt = (x, y, walkable) => {
                 if (field.face[(y - field.y) * field.width + x - field.x]) return false;

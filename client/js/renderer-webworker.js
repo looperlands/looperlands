@@ -1307,7 +1307,7 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
         waterPainter?.ground(ctx, drawEntitiesData, tileset, drawEntitySprite);
         rendererExtensions?.draw('ground', ctx, frameExtensions, {...drawEntitiesData, scale: 1,
             sources: {background: canvases.background, tiles: terrainDefinitions.get('background')?.tiles,
-                walkable: terrainDefinitions.get('background')?.walkable, groundAt: snow?.groundAt},
+                walkable: terrainDefinitions.get('background')?.walkable, groundAt: snow?.groundAt, shoreCells: snow?.shoreCells},
             fireLights: lights.concat(tileLights)});
         if (snow?.animatedProps?.length) drawTileAnimation('background', snow.animatedProps, cameraX, cameraY, ctx);
         if (shadowSurface || snow) shadeTerrain(ctx, shadowSurface, scene, cameraX, cameraY, snow);

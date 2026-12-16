@@ -10,7 +10,9 @@ define(['cardartwork', '../../shared/js/dialogueformat'], function (CardArtwork,
         constructor(app) {
             this.app = app;
             this.queue = [];
-            this.paused = !!app.game.scriptedSequence?.cameraActive;
+            this.pauses = new Set();
+            if (app.game.scriptedSequence?.cameraActive) this.pauses.add('sequence');
+            if (app.game.conversationHold?.npc != null) this.pauses.add('dialogue');
             this.root = node('section', 'quest-celebration');
             this.root.hidden = true;
             this.root.setAttribute('aria-label', 'Quest rewards');
@@ -30,12 +32,14 @@ define(['cardartwork', '../../shared/js/dialogueformat'], function (CardArtwork,
                 this.session = session;
             }
             this.queue.push(notice);
-            if (this.root.hidden && !this.paused) this.next();
+            if (this.root.hidden && !this.pauses.size) this.next();
         }
-        setPaused(paused) {
-            if (this.paused === paused) return;
-            this.paused = paused;
-            if (paused) {
+        setPaused(paused, reason = 'sequence') {
+            const wasPaused = this.pauses.size > 0;
+            if (paused) this.pauses.add(reason);
+            else this.pauses.delete(reason);
+            if (wasPaused === (this.pauses.size > 0)) return;
+            if (this.pauses.size) {
                 clearTimeout(this.timer);
                 if (!this.root.hidden && !this.leaving) this.queue.unshift(this.current);
                 this.current = null;
