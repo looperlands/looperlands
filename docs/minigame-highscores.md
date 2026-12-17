@@ -10,7 +10,7 @@ Each board ranks one all-time personal best per Looper across worlds and cabinet
 | `turtlesurfer.gates` | Classic archive: most gates cleared across all laps of one ride. Historical results stay separate and are not converted. | Server-judged crossings |
 | `piano.song-<index>-v1` | Best completed performance per Nexus Grand arrangement | Server-scored lane timing, holds and streaks |
 | `darts.nexus-nine` | Points on a completed nine-dart card at the Nexus Arcade board, up to 501 | Server-scored from the horizontal and vertical lock times |
-| `highpost.long-table-v1` | Highest card value in one completed two-card human match, up to 446 (opt-in) | Server settlement of remaining holdings |
+| `highpost.long-table-v1` | Highest card value in one completed two-card human match, up to 446 (enabled by default) | Server settlement of remaining holdings |
 | `fairslice.pie-<level>-v1` | Best serving for one of 20 authored pies | Server-validated full cuts and berry placement |
 | `bowling.tenpin-solo-v1` | Best completed solo ten-frame game, including tenth-frame bonus balls, up to 300. Head-to-head does not rank. | Server-simulated rolls and pinfall |
 | `skeeball.nexus` | Points from nine Skee-Ball rolls, including jackpot cups | Server replay |
