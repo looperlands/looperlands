@@ -162,7 +162,7 @@ test.each([...require('./burrwood-bestiary').frames])('%s empty photo frame surv
     } finally {fs.rmSync(dataDir,{recursive:true,force:true});}
 });
 
-test('only an in-frame subject from the active book can earn a print receipt, including retakes', async () => {
+test('a portrait still requires the player and subject in an active book', async () => {
     const {session, player, broker} = setup();
     const {record} = require('./photographs');
     session.mapId = 'burrwood';
@@ -170,15 +170,12 @@ test('only an in-frame subject from the active book can earn a print receipt, in
     const iris = {kind: Types.getKindFromString('burrwood_iris'), x: 99, y: 82};
     Object.assign(player.server, {id: 'world_burrwood', npcs: {81: iris}});
     Object.assign(player, {id: 42, x: 99, y: 83, playerEventBroker: broker, send: jest.fn()});
-    const certify = jest.fn(book => ({book, proof: 'test'}));
     broker.photoTaken = jest.fn();
-    await record(player, 1, ['81'], certify);
-    expect(certify).not.toHaveBeenCalled();
-    await record(player, 2, ['81', '42'], certify);
-    expect(certify).toHaveBeenCalledWith('BURR_PORTRAITS');
-    expect(player.send).toHaveBeenLastCalledWith([Types.Messages.WORLD_PHOTO, 2,
-        expect.objectContaining({print: {book: 'BURR_PORTRAITS', proof: 'test'}})]);
+    await record(player, 1, ['81']);
+    expect(broker.photoTaken).not.toHaveBeenCalled();
+    await record(player, 2, ['81', '42']);
+    expect(broker.photoTaken).toHaveBeenCalledTimes(1);
     session.gameData.quests.IN_PROGRESS = [];
-    await record(player, 3, ['81', '42'], certify);
-    expect(certify).toHaveBeenCalledTimes(1);
+    await record(player, 3, ['81', '42']);
+    expect(broker.photoTaken).toHaveBeenCalledTimes(1);
 });

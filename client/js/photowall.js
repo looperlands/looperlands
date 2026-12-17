@@ -1,4 +1,4 @@
-define(['photostore', 'wallprint'], function (album, print) {
+define(['photostore', 'wallprint', 'photo-wall-layout-worker'], function (album, print, frames) {
     function element(tag, text) {
         const node = document.createElement(tag);
         if (text) node.textContent = text;
@@ -15,22 +15,53 @@ define(['photostore', 'wallprint'], function (album, print) {
     const errors = {
         invalid: 'This print or frame could not be verified.',
         active: 'You already have a print on display or in line.',
-        used: 'That frame has already been used.',
+        missing: 'You need an empty photo frame to hang a new photo.',
+        refresh: 'This frame is no longer on the wall.',
         full: 'The wall and waiting list are full.',
         reconnect: 'Start a new game session from the lobby to refresh wall access.',
         access: 'Stand beside the wall with clubhouse access.'
     };
+
+    function enlarge(canvas, title, parent) {
+        const viewer = element('dialog');
+        viewer.className = 'photo-wall wall-viewer';
+        viewer.setAttribute('aria-label', title);
+        viewer.append(canvas, element('p', title), button('Close photo', () => viewer.close()));
+        viewer.addEventListener('click', event => {
+            event.stopPropagation();
+            if (event.target === viewer || event.target === canvas) viewer.close();
+        });
+        viewer.addEventListener('keydown', event => event.stopPropagation());
+        viewer.addEventListener('close', () => viewer.remove(), {once: true});
+        parent.append(viewer);
+        viewer.showModal();
+        return viewer;
+    }
 
     const displays = new WeakMap();
     function clearPrints(renderer) {
         renderer.worker.postMessage({type: 'wallPrints', images: []});
     }
     return class PhotoWall {
+        static inspect(game) {
+            const {renderer, mouse, map} = game;
+            const display = displays.get(renderer);
+            if (!display?.prints?.length || display.client !== game.client) return false;
+            const x = mouse.x / renderer.scale + renderer.camera.x - map.photoWallTile.x * 16;
+            const y = mouse.y / renderer.scale + renderer.camera.y - map.photoWallTile.y * 16;
+            const index = frames.findIndex(r => x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height);
+            if (!display.prints[index]) return false;
+            game.keyboardHandler?.handleBlur();
+            display.viewer = enlarge(print.draw(display.prints[index]), 'Clubhouse photo', document.body);
+            return true;
+        }
+
         // Negative request IDs keep room updates independent of dialog replies.
         static syncDisplay(renderer, client, revision) {
             const previous = displays.get(renderer);
             if (previous && client === previous.client && revision === previous.revision) return;
             if (previous) {
+                previous.viewer?.close();
                 delete previous.client.wallDisplayReply;
                 displays.delete(renderer);
                 if (previous.client !== client || !client?.photoWall || !Number.isSafeInteger(revision)) clearPrints(renderer);
@@ -38,12 +69,14 @@ define(['photostore', 'wallprint'], function (album, print) {
             if (!client?.photoWall || !Number.isSafeInteger(revision)) return;
 
             const id = client.wallDisplayRequest = (client.wallDisplayRequest || 0) - 1;
-            displays.set(renderer, {client, revision, id});
+            const display = {client, revision};
+            displays.set(renderer, display);
             client.wallDisplayReply = (replyId, result) => {
-                if (replyId !== id || displays.get(renderer)?.id !== id) return;
+                if (replyId !== id || displays.get(renderer) !== display) return;
                 delete client.wallDisplayReply;
                 if (!Array.isArray(result?.prints)) return clearPrints(renderer);
-                const images = result.prints.slice(0, 6).map(pixels => {
+                display.prints = result.prints.slice(0, 6);
+                const images = display.prints.map(pixels => {
                     const surface = new OffscreenCanvas(30, 16);
                     const ctx = surface.getContext('2d');
                     // The captured print already contains scene lighting. Compensate
@@ -94,7 +127,13 @@ define(['photostore', 'wallprint'], function (album, print) {
                 this.game.map?.mapId === 'burrwood' && this.game.player && !this.game.player.isDead && this.game.isNearTileAction(this.tile);
         }
 
+        releasePhotos() {
+            for (const url of this.urls || []) URL.revokeObjectURL(url);
+            this.urls = [];
+        }
+
         close() {
+            this.releasePhotos();
             if (this.present()) this.game.showTileActionBubble(this.tile, this.tile.inspection);
             clearInterval(this.watch);
             clearTimeout(this.timeout);
@@ -107,6 +146,7 @@ define(['photostore', 'wallprint'], function (album, print) {
         }
 
         page(title, ...nodes) {
+            this.releasePhotos();
             const heading = element('h2', title);
             heading.tabIndex = -1;
             this.dialog.replaceChildren(heading, ...nodes);
@@ -143,60 +183,97 @@ define(['photostore', 'wallprint'], function (album, print) {
             const grid = element('div'), actions = element('div');
             grid.className = 'wall-grid';
             for (let i = 0; i < 6; i++) {
-                const slot = slots[i], frame = element('figure');
-                frame.append(slot ? print.draw(slot.pixels) : element('div'), element('figcaption', slot?.label || 'Open spot'));
-                grid.append(frame);
+                const slot = slots[i];
+                if (slot) {
+                    const photo = button('', () => enlarge(print.draw(slot.pixels), slot.label, this.dialog));
+                    photo.append(print.draw(slot.pixels), element('span', slot.label));
+                    grid.append(photo);
+                } else {
+                    const empty = element('figure');
+                    empty.append(element('div'), element('figcaption', 'Open spot'));
+                    grid.append(empty);
+                }
             }
             const queue = element('p', waitingCount + ' / ' + (capacity - 6) + ' waiting · First in, first shown');
             if (this.wall.readOnly) {
                 actions.append(element('p', 'Use your own persistent Looper to hang a print.'));
             } else if (mine) {
                 actions.append(element('p', mine.position <= 6 ? 'Your print is on display.' : 'Your place in line · ' + (mine.position - 6)),
+                    button('Change photo · Free', () => this.choose()),
                     button('Withdraw my print', () => this.page('Withdraw your print?',
-                        element('p', 'Your original stays in your album. The frame won’t be returned.'),
+                        element('p', 'You’ll lose this frame. Choose Change photo instead to reuse it for free.'),
                         button('Withdraw', () => this.request('withdraw', mine.id)), button('Cancel', () => this.show()))));
             } else if (waitingCount + slots.length >= capacity) {
                 actions.append(element('p', errors.full));
             } else if (!books.length) {
-                actions.append(element('p', 'Bring an empty wooden frame from Iris to hang a print.'));
+                actions.append(element('p', errors.missing));
             } else {
-                actions.append(element('p', 'Choose a frame from Iris'));
-                for (const book of books) actions.append(button(book.name, () => this.choose(book)));
+                actions.append(button('Choose from album', () => this.choose()));
             }
             this.page('The Long Table · Photo wall', grid, queue, actions, button('Refresh', () => this.request('view')));
         }
 
-        async choose(book) {
-            const list = element('div');
-            list.textContent = 'Opening your album…';
-            this.page(book.name, list, button('Back', () => this.show()));
+        async choose(page = 0, ids) {
+            const list = element('div', 'Opening your album…');
+            const nav = element('div');
+            this.page('Choose a photo', list, nav, button('Back to wall', () => this.show()));
             try {
-                const photos = await album.prints(this.game.storage, book.book);
+                ids ||= await album.keys(this.game.storage);
                 if (!list.isConnected) return;
-                list.textContent = photos.length ? '' : 'No verified shots for this book in this browser.';
-                if (photos.length) list.className = 'wall-grid';
+                if (!ids.length) {
+                    list.textContent = 'No photos here yet. Use the camera to take one in this browser.';
+                    return;
+                }
+                const size = 6, start = page * size;
+                const photos = await album.read(ids.slice(start, start + size));
+                if (!list.isConnected) return;
+                list.textContent = '';
+                list.className = 'wall-grid';
                 for (const photo of photos) {
-                    const select = button('', () => this.preview(book, photo));
-                    select.append(print.draw(photo.pixels), element('span', photo.subjects?.join(', ') || new Date(photo.taken).toLocaleString()));
+                    const image = element('img');
+                    image.alt = photo.subjects?.join(', ') || '';
+                    image.src = URL.createObjectURL(photo.image);
+                    this.urls.push(image.src);
+                    const select = button('', () => this.preview(image, page, ids));
+                    select.disabled = true;
+                    image.onload = () => {select.disabled = false;};
+                    image.onerror = () => {image.alt = 'Photo unavailable';};
+                    select.append(image, element('span', photo.place));
                     list.append(select);
                 }
+                const previous = button('Previous', () => this.choose(page - 1, ids));
+                const next = button('Next', () => this.choose(page + 1, ids));
+                previous.disabled = !page;
+                next.disabled = start + size >= ids.length;
+                nav.append(previous, element('span', 'Page ' + (page + 1) + ' of ' + Math.ceil(ids.length / size)), next);
             } catch {
-                list.textContent = 'Could not open your album on this device.';
+                if (list.isConnected) list.textContent = 'Could not open your album on this device.';
             }
         }
 
-        preview(book, photo) {
-            const consent = element('input'), label = element('label');
-            consent.type = 'checkbox';
-            label.append(consent, ' Share this print and my avatar name with clubhouse visitors.');
-            const submit = button(this.wall.slots.length < 6 ? 'Hang print' : 'Join waiting list', () => {
-                if (consent.checked) this.request('submit', book.book, photo.proof, photo.pixels, true);
-            });
-            submit.disabled = true;
-            consent.addEventListener('change', () => {submit.disabled = !consent.checked;});
-            this.page(book.name, print.draw(photo.pixels),
-                element('p', 'Uses one wooden frame when accepted. Your original stays private in your album.'),
-                label, submit, button('Cancel', () => this.show()));
+        preview(image, page, ids) {
+            const {mine, books, slots} = this.wall;
+            const pixels = print.prepare(image);
+            const controls = element('div');
+            const back = button('Back to album', () => this.choose(page, ids));
+            if (mine) {
+                controls.append(button('Change photo · Free', () => this.request('replace', mine.id, pixels, true)));
+            } else {
+                const frame = element('select');
+                frame.setAttribute('aria-label', 'Frame to spend');
+                for (const {book, name} of books) {
+                    const option = element('option', name);
+                    option.value = book;
+                    frame.append(option);
+                }
+                const label = slots.length < 6 ? 'Hang photo' : 'Join waiting list';
+                const key = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
+                if (books.length > 1) controls.append(frame);
+                controls.append(button(label + ' · 1 frame', () => this.request('hang', frame.value, key, pixels, true)));
+            }
+            this.page('Photo preview', print.draw(pixels),
+                element('p', 'Clubhouse visitors will see this photo and your avatar name.'),
+                controls, back);
         }
     };
 });

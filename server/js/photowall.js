@@ -1,16 +1,6 @@
-const {createHmac} = require('node:crypto');
 const {isLocalPlaytest} = require('./localplaytest');
 const {tile, enabled, inRoom} = require('./photowallroom');
 const {frames} = require('./quests/burrwood-bestiary');
-const local = require('./localphotowall');
-
-function certify(platform, player, book, digest) {
-    if (!frames.has(book) || typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest)) return;
-    if (platform.localPlaytest) return local.certify(platform, player, book, digest);
-    if (!player.hasWallGrant || !platform.apiKey) return;
-    const payload = JSON.stringify(['woodland-print-v1', player.walletId.toLowerCase(), player.nftId, book, digest]);
-    return {book, proof: createHmac('sha256', platform.apiKey).update(payload).digest('hex')};
-}
 
 function canVisit(player, session, house, display) {
     return session?.mapId === 'burrwood' && session.gameData && player.hasEnteredGame && !player.isDead &&
@@ -20,20 +10,24 @@ function canVisit(player, session, house, display) {
 }
 
 const wallErrors = {
-    invalid: 'invalid', active: 'active', full: 'full', used: 'used', access: 'access',
-    wall_queue_full: 'full', already_submitted: 'active', frame_spent: 'used',
-    invalid_submission: 'invalid', unfinished_book: 'invalid', missing_frame: 'invalid',
+    invalid: 'invalid', active: 'active', full: 'full', missing: 'missing', access: 'access',
+    wall_queue_full: 'full', already_submitted: 'active', entry_not_found: 'refresh',
+    invalid_submission: 'invalid', missing_frame: 'missing',
     woodland_folk_required: 'access', invalid_session: 'reconnect'
 };
 const isPrint = pixels => typeof pixels === 'string' && pixels.length === 73600 && /^[A-Za-z0-9+/]+$/.test(pixels);
 
 function wallRequest(action, data) {
     const payload = {action};
-    if (action === 'submit') {
-        const [book, proof, pixels, consent] = data;
+    if (action === 'hang') {
+        const [book, requestId, pixels, consent] = data;
         if (data.length !== 4 || !frames.has(book) || consent !== true || !isPrint(pixels) ||
-            typeof proof !== 'string' || !/^[a-f0-9]{64}$/.test(proof)) return null;
-        Object.assign(payload, {book, proof, pixels, consentToDisplay: true});
+            typeof requestId !== 'string' || !/^[a-f0-9]{32}$/.test(requestId)) return null;
+        Object.assign(payload, {book, requestId, pixels, consentToDisplay: true});
+    } else if (action === 'replace') {
+        const [entryId, pixels, consent] = data;
+        if (data.length !== 3 || !Number.isSafeInteger(entryId) || entryId < 1 || !isPrint(pixels) || consent !== true) return null;
+        Object.assign(payload, {entryId, pixels, consentToDisplay: true});
     } else if (action === 'withdraw') {
         if (data.length !== 1 || !Number.isSafeInteger(data[0]) || data[0] < 1) return null;
         payload.entryId = data[0];
@@ -86,7 +80,7 @@ async function command(player, platform, requestId, args) {
         if (!platform.localPlaytest && (!current.wallGrant || current.wallGrant !== session.wallGrant)) return reply({error: 'access'});
         const {walletId, nftId, title, wallGrant} = current;
         const result = readResult(await platform.photoWall(request, {walletId, nftId, title, wallGrant}), action);
-        if (!result.error && ['submit', 'withdraw'].includes(action)) house.photoWallRevision = (house.photoWallRevision || 0) + 1;
+        if (!result.error && ['hang', 'replace', 'withdraw'].includes(action)) house.photoWallRevision = (house.photoWallRevision || 0) + 1;
         const latest = cache.get(player.sessionId);
         if (!latest || latest.wallGrant !== current.wallGrant || latest.nftId !== current.nftId ||
             latest.walletId !== current.walletId || !latest.gameData) return reply({error: 'access'});
@@ -106,4 +100,4 @@ async function command(player, platform, requestId, args) {
     }
 }
 
-module.exports = {tile, enabled, certify, command};
+module.exports = {tile, enabled, command};

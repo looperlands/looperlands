@@ -147,10 +147,10 @@ module.exports = Player = Character.extend({
         if (action === Types.Messages.CABINET_CUE) return relayCabinetCue(self, message[1], message[2], message[3]);
         if (action === Types.Messages.SKIPPING_STONE) return relaySkippingStone(self, message[1], message[2]);
         if (action === Types.Messages.PHOTO_WALL) return photoWall.command(self, platformClient, message[1], message[2]);
-        if (action === Types.Messages.WORLD_PHOTO_PRINT && photoWall.enabled(self.server.id, self.hasWallGrant)) {
-            return photographs.record(self, message[1], message[2], book => photoWall.certify(platformClient, self, book, message[3]));
+        // Older cameras include a digest. Journal credit only needs the framed subjects.
+        if (action === Types.Messages.WORLD_PHOTO_PRINT || action === Types.Messages.WORLD_PHOTO) {
+            return photographs.record(self, message[1], message[2]);
         }
-        if (action === Types.Messages.WORLD_PHOTO) return photographs.record(self, message[1], message[2]);
         if (action === Types.Messages.MIDWAY) return relayMidway(self, message[1], message[2], message[3], message[4]);
         if (action === Types.Messages.PINBALL_CUE) return relayPinballCue(self, message[1], message[2], message[3]);
         if (action === Types.Messages.TURTLE_SURF) return TurtleSurfer.command(self, message[1], platformClient);
