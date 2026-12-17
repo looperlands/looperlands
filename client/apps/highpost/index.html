@@ -1,21 +1,82 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>High Post</title><link rel="stylesheet" href="highpost.css"><script defer src="play.js"></script></head>
-<body><main>
-<header><p class="eyebrow">BURRWOOD • THE LONG TABLE</p><h1>High Post</h1><p id="clock"></p></header>
-<p id="status" role="status">Opening the card table…</p>
-<div id="table" class="table" hidden>
-<section><h2 id="seat0">Seat 1</h2><p id="pile0"></p><div class="revealed" id="reveal0"></div></section>
-<p id="pot"></p>
-<section><h2 id="seat1">Seat 2</h2><p id="pile1"></p><div class="revealed" id="reveal1"></div></section>
-</div>
-<section id="choices" aria-label="Your cards"></section>
-<div class="actions">
-<button type="button" id="join">Play with a friend</button>
-<button type="button" id="classic">Play Classic</button>
-<button type="button" id="cpu">Practise vs CPU</button>
-<button type="button" id="draw">Offer a draw</button>
-<button type="button" id="rankings" hidden>Global high scores</button>
-<button type="button" id="rematch">Ready for rematch</button>
-</div>
-<details><summary>How to play</summary><p>Both players reveal together; the higher card takes the pile. Jokers beat aces. An equal rank adds a blind card where possible, then you reveal again. Won cards are reshuffled when your draw pile runs out.</p><p>In the two-card game, choose one card and keep the other. In Classic, flip straight from your pile. After eight minutes, finish the last round, including any tie. Your remaining cards are worth their ranks: jack 11, queen 12, king 13, ace 14, joker 15. No stakes.</p></details>
-</main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>High Post</title>
+  <link rel="stylesheet" href="highpost.css">
+  <script defer src="round.js"></script>
+  <script defer src="tutorial.js"></script>
+  <script defer src="sound.js"></script>
+  <script defer src="play.js"></script>
+</head>
+<body>
+<main id="game">
+  <header>
+    <button id="help" class="link" aria-label="How to play"><i class="book"></i><span>How to play</span></button>
+    <h1><img src="high-post-title.png" alt="High Post"></h1>
+    <button id="rankings" class="link" aria-label="Global high scores" hidden><i class="cup"></i><span>High scores</span></button>
+  </header>
+
+  <div id="lobby">
+    <p class="flourish">Burrwood · The Long Table</p>
+    <div id="fan" aria-hidden="true"><div class="owl"></div></div>
+    <h2 id="welcome" role="status">Opening the card table…</h2>
+    <div class="modes">
+      <button id="join" class="key" hidden>Two-card<small>Play one, keep one</small></button>
+      <button id="classic" class="key blue" hidden>Classic<small>Flip from the deck</small></button>
+      <button id="cpu" class="key" hidden>Play the Postmaster<small>CPU practice</small></button>
+    </div>
+    <p id="hint"></p>
+  </div>
+
+  <div id="table" hidden>
+    <div class="duel">
+      <section id="player0">
+        <h2 id="seat0"></h2>
+        <p id="pile0"></p>
+        <div class="slot" id="reveal0"></div>
+      </section>
+      <div class="middle" aria-live="polite">
+        <div class="owl" id="owl" aria-hidden="true"></div>
+        <strong id="verdict"></strong>
+        <p id="prize"></p>
+      </div>
+      <section id="player1">
+        <h2 id="seat1"></h2>
+        <p id="pile1"></p>
+        <div class="slot" id="reveal1"></div>
+      </section>
+    </div>
+    <p id="status" class="flourish" role="status"></p>
+    <aside id="coach" hidden aria-label="First game tips">
+      <i class="book" aria-hidden="true"></i>
+      <div role="status"><strong id="tip"></strong><p id="explanation"></p></div>
+      <button id="skip" aria-label="Dismiss tutorial" title="Dismiss tutorial">×</button>
+    </aside>
+    <div class="rail" id="rail">
+      <div class="time"><span id="round"></span><strong><i class="timer"></i><span id="clock"></span></strong></div>
+      <section id="choices" aria-label="Your cards"></section>
+      <button id="draw" class="link" hidden>Offer a draw</button>
+    </div>
+    <div id="finish" hidden>
+      <h2 id="winner"></h2>
+      <p id="points"></p>
+      <button class="key" id="rematch" hidden>Rematch</button>
+    </div>
+  </div>
+</main>
+<dialog id="rules" aria-labelledby="rules-title">
+  <h2 id="rules-title">How to play</h2>
+  <p>Reveal together. The higher card takes the whole pile. Jokers beat aces, and aces beat kings.</p>
+  <p><b>Two-card</b> · Pick one card and keep the other. Press 1 or 2 to play.</p>
+  <p><b>Classic</b> · Flip the top card with a tap or the space bar.</p>
+  <p><b>Tie</b> · Each player adds a face-down card if available, then plays again for the pile. If your deck runs out, your winnings are shuffled back in.</p>
+  <p><b>Victory</b> · Take all the cards or lead on points after eight minutes. Finish any tie first. Cards score their rank, from jack (11) up to ace (14) and joker (15).</p>
+  <form method="dialog">
+    <button class="link" id="replay" hidden>Replay tutorial</button>
+    <button class="key">Got it</button>
+  </form>
+</dialog>
+</body>
+</html>

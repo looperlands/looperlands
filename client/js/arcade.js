@@ -132,6 +132,10 @@
         const darts = cabinetId === 'darts';
         const chess = cabinetId === 'chess';
         const highPost = cabinetId === 'highpost';
+        if (highPost) {
+            context.soundVolume = game.audioManager?.volumes?.sound ?? 1;
+            context.reducedMotion = !!game.app?.settings?.getReducedMotion?.();
+        }
         if (darts) {
             context.combatInfo = {
                 combo: game.app.settings.isCombatInfoVisible('combo'),
