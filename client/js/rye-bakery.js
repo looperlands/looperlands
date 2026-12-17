@@ -1,6 +1,6 @@
-define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, partition, chord, cutLimit, radius, wrap}, {board, trim}) {
+define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, partition, chord, cutLimit, radius, wrap, scoreBoard}, {board, trim}) {
     const guests = ['Burr', 'Clove', 'Pip', 'Tansy', 'Fenn', 'Bobbin'];
-    const storageKey = 'burrwood.rye.whole-cuts.best';
+    const storageKey = 'burrwood.rye.ranked-cuts.best';
     const scoreKey = (level, i) => i + '-' + level.orders.length;
     const names = {blue: 'blueberries', red: 'raspberries', total: 'berries'};
 
@@ -78,6 +78,7 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
                     <div class="report" aria-live="polite"></div>
                     <div class="rye-controls">
                         <button class="reset">New pie</button>
+                        <button class="scores" aria-label="Global highscores for this pie" hidden>Scores</button>
                         <button class="serve">Serve</button>
                     </div>
                 </section>
@@ -85,8 +86,8 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
             <aside hidden>
                 <h3>A Fair Slice</h3>
                 <p>Drag anywhere across the pie. Your knife cuts all the way from crust to crust. Aim while holding, then release to cut. Each cut is permanent. New pie restarts this level.</p>
-                <p>Make one piece per guest using the fewest cuts. Two cuts can make three or four pieces. For five or six pieces you get three cuts. Watch what happens when the lines cross.</p>
-                <p>Equal areas earn up to 1,000 points. Rye serves the pieces to earn the best wish bonus, up to 300. Each berry goes with the piece holding its centre.</p>
+                <p>Make one piece per guest using the fewest cuts. Aim for two cuts for three or four pieces and three cuts for five or six. For four or more guests, you get one spare cut. Using it costs your efficiency bonus.</p>
+                <p>Earn up to 1,000 points for even slices, 300 for wishes and 100 for using the fewest cuts. Rye matches slices to the guests. Open Scores to compare your best serving with other Loopers on this same pie.</p>
                 <p>Press Space to preview a line. Left and right rotate it, up and down move it. Hold Shift for bigger steps. Enter cuts. Escape cancels a preview.</p>
                 <h4></h4><p class="story"></p>
                 <button>Back to the pie</button>
@@ -107,6 +108,7 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
             this.seats = Array.from(this.dialog.querySelectorAll('article'));
             this.serve = find('.serve');
             this.reset = find('.reset');
+            this.scores = find('.scores');
             this.prev = find('.prev');
             this.next = find('.next');
             this.label = find('nav b');
@@ -127,6 +129,7 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
             this.prev.onclick = () => this.start(this.index - 1);
             this.next.onclick = () => this.start(this.index + 1);
             this.reset.onclick = () => this.start(this.index);
+            this.scores.onclick = () => window.LooperHighscores?.open(scoreBoard(this.index + 1));
             this.serve.onclick = () => {
                 if (this.served && this.nextIndex === null) this.close();
                 else if (this.served) this.start(this.nextIndex);
@@ -173,6 +176,7 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
 
         close(rearm = true) {
             if (!this.dialog.open) return;
+            window.LooperHighscores?.close(scoreBoard(this.index + 1));
             clearInterval(this.watch);
             cancelAnimationFrame(this.frame);
             this.dialog.close();
@@ -208,6 +212,8 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
             this.prev.disabled = index === 0;
             this.next.disabled = index === levels.length - 1;
             this.reset.textContent = 'New pie';
+            this.scores.disabled = false;
+            this.scores.hidden = this.game.mapId !== 'burrwood' || !window.LooperHighscores;
             this.serve.textContent = 'Serve';
             this.dialog.classList.remove('served');
             this.dialog.classList.toggle('still', this.game.app.settings.getReducedMotion());
@@ -279,7 +285,7 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
             const trial = preview && partition(level, [...cuts, preview]);
             const count = (trial || partition(level, cuts)).length;
             const remaining = limit - cuts.length - Number(!!trial);
-            const warning = count + remaining > target || (remaining === 0 && count !== target);
+            const warning = count > target || (remaining === 0 && count !== target);
             this.art.draw(level, cuts, result, {preview, warning: warning || !trial});
             this.reset.disabled = !cuts.length && !preview;
             this.serve.disabled = !result;
@@ -308,6 +314,7 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
             const {result} = this;
             if (!result) return;
             this.served = true;
+            this.scores.disabled = true;
             this.serve.disabled = true;
             this.best[this.index] = Math.max(this.best[this.index], result.score);
             try { localStorage.setItem(storageKey, JSON.stringify(Object.fromEntries(levels.map((level, i) => [scoreKey(level, i), this.best[i]])))); } catch { /* Session only. */ }
@@ -323,7 +330,13 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
                     this.showResult(result);
                     const cuts = this.cuts;
                     progress.then(status => {
-                        if (this.dialog.open && this.cuts === cuts && status) this.showQuest(status);
+                        if (this.dialog.open && this.cuts === cuts) {
+                            this.scores.disabled = false;
+                            if (!status) return;
+                            if (status.failed) this.showScoreStatus('unavailable');
+                            if (status.scoreStatus) this.showScoreStatus(status.scoreStatus);
+                            if (Number.isInteger(status.total)) this.showQuest(status);
+                        }
                     });
                 }
             };
@@ -334,7 +347,7 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
             if (this.game.mapId !== 'burrwood') return;
             try {
                 const response = await axios.post('/session/' + this.game.sessionId + '/rye-pie',
-                    {level: this.index + 1, cuts: this.cuts}, {timeout: 5000});
+                    {level: this.index + 1, cuts: this.cuts}, {timeout: 11000});
                 if (response.status !== 204) return response.data;
             } catch {
                 return {failed: true};
@@ -343,10 +356,6 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
 
         showQuest(status) {
             const note = this.report.querySelector('small');
-            if (status.failed) {
-                note.textContent = 'Check Journal';
-                return;
-            }
             note.textContent = status.done + '/' + status.total + ' tables';
             if (!status.nextTable) {
                 this.serve.textContent = 'Return to Rye';
@@ -357,6 +366,13 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
             } else {
                 note.textContent = 'Fill one order';
             }
+        }
+
+        showScoreStatus(status) {
+            const note = this.report.querySelector('.score-status');
+            if (status === 'saved') note.textContent = 'Global score saved.';
+            else if (status === 'busy') note.textContent = 'Serve again in a moment to save a global score.';
+            else note.textContent = 'Global score not confirmed. Your local best still counts here.';
         }
 
         showResult(result) {
@@ -373,7 +389,8 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
                 description.append(size);
             });
             this.report.innerHTML = '<b>' + result.score + ' points</b> <small>Best ' + this.best[this.index] +
-                '</small><p>Fairness ' + result.fair + ' &nbsp; Wishes +' + result.bonus + '</p>';
+                '</small><p>Fair ' + result.fair + ' · Wishes +' + result.bonus + ' · Few cuts +' +
+                result.efficiency + '</p><p class="score-status"></p>';
             this.reset.textContent = 'Retry';
             this.serve.textContent = this.index === levels.length - 1 ? 'First pie' : 'Next pie';
             this.serve.disabled = false;

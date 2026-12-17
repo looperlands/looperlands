@@ -56,7 +56,11 @@
     ];
 
     // Two straight cuts make at most four pieces, three can make up to seven.
-    const cutLimit = level => level.orders.length <= 4 ? 2 : 3;
+    const minimumCuts = level => level.orders.length <= 4 ? 2 : 3;
+    const cutLimit = level => minimumCuts(level) + Number(level.orders.length > 3);
+    const cutBonus = 100;
+    const maxScore = 1000 + 300 + cutBonus;
+    const scoreBoard = level => 'fairslice.pie-' + level + '-v1';
     const wrap = angle => (angle % 360 + 360) % 360;
 
     // Project the whole stroke onto the rim, even when both endpoints
@@ -172,8 +176,9 @@
         const result = seat(level.orders, pieces.map(measure));
         const deviation = result.slices.reduce((sum, slice) => sum + Math.abs(slice.size - ideal), 0);
         const fair = Math.round(1000 * (1 - deviation / (2 * (1 - ideal))));
-        return {...result, ideal, fair, score: fair + result.bonus};
+        const efficiency = cutBonus * Number(cuts.length === minimumCuts(level));
+        return {...result, ideal, fair, efficiency, score: fair + result.bonus + efficiency};
     }
 
-    return {levels, cutLimit, chord, partition, divide, radius, rim, wrap};
+    return {levels, minimumCuts, cutLimit, maxScore, scoreBoard, chord, partition, divide, radius, rim, wrap};
 });
