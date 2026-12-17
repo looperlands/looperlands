@@ -17,7 +17,7 @@ define(['photostore', 'wallprint'], function (album, print) {
         active: 'You already have a print on display or in line.',
         used: 'That frame has already been used.',
         full: 'The wall and waiting list are full.',
-        reconnect: 'Sign in again on Base to refresh your photo wall access.',
+        reconnect: 'Start a new game session from the lobby to refresh wall access.',
         access: 'Stand beside the wall with clubhouse access.'
     };
 
@@ -74,6 +74,10 @@ define(['photostore', 'wallprint'], function (album, print) {
 
         open(tile) {
             if (this.dialog.open) return;
+            if (!this.game.client.photoWall) {
+                this.game.showNotification('Photo wall unavailable in this session. Start a new game from the lobby.');
+                return;
+            }
             this.tile = tile;
             this.client = this.game.client;
             this.game.keyboardHandler?.handleBlur();
@@ -144,7 +148,9 @@ define(['photostore', 'wallprint'], function (album, print) {
                 grid.append(frame);
             }
             const queue = element('p', waitingCount + ' / ' + (capacity - 6) + ' waiting · First in, first shown');
-            if (mine) {
+            if (this.wall.readOnly) {
+                actions.append(element('p', 'Use your own persistent Looper to hang a print.'));
+            } else if (mine) {
                 actions.append(element('p', mine.position <= 6 ? 'Your print is on display.' : 'Your place in line · ' + (mine.position - 6)),
                     button('Withdraw my print', () => this.page('Withdraw your print?',
                         element('p', 'Your original stays in your album. The frame won’t be returned.'),

@@ -241,6 +241,9 @@ test('arrival rebuilds destination collisions and discards source tiles, scenery
     modules.worldscenery.update(renderer, {rendererExtensions: [wall]}, game);
     expect(renderer.extensionData['photo-wall']).toEqual(wall.data);
     expect(previousClient.sendMessage).not.toHaveBeenCalled();
+    expect(game.map.photoWallTile).toEqual(wall.data);
+    modules.worldscenery.update(renderer, null, game);
+    expect(game.map.photoWallTile).toBeUndefined();
     previousClient.photoWall = wall.data;
     modules.worldscenery.update(renderer, {photoWallRevision: 0, rendererExtensions: [wall]}, game);
     previousClient.wallDisplayReply(-1, {error: 'access'});

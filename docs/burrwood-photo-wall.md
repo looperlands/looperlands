@@ -59,10 +59,12 @@ media or prove the origin of the pixels against a modified client.
    enable `WOODLAND_PHOTO_WALL_ENABLED=1` on the **Platform web service**.
    The production game ignores its local playtest flag. Set the Platform flag
    to 0 to disable the wall without discarding spent-frame receipts.
-3. Sign in again on Base with a Woodland Folk holder wallet and a persistent
-   Looper avatar. Free and shared event avatars receive no wall grant. Use a
-   fresh signed session after eight hours. Platform verifies current access
-   before returning any images. Keep the same browser and origin for the album.
+3. Start a game from the lobby with a Woodland Folk holder account. The game
+   session works across login networks without a separate wallet signature.
+   Platform still checks ownership on Base. Free and shared event avatars can
+   view prints. Use a persistent Looper to hang or withdraw your own print.
+   Start a new game session after eight hours. Keep the same browser and
+   origin for the album.
 4. Follow steps 2–4 above with a new photo. Check the visible prints with a
    second member, then withdraw and verify that the frame stays spent. On
    another server the room refreshes on a one-minute cycle. A non-member

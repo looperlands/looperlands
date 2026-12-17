@@ -55,6 +55,13 @@ test('a live game uses the signed session, never the loopback flag or supplied i
     expect(platform.photoWall).not.toHaveBeenCalled();
 });
 
+test('view-only members see the gallery without updating avatar inventory or exposing owner controls', async () => {
+    const {platform, request, session} = setup();
+    platform.photoWall.mockResolvedValue({...gallery, readOnly: true});
+    expect(await request('view')).toEqual({slots: [{label: 'Pico', pixels}], capacity: 30, waitingCount: 0, readOnly: true});
+    expect(session.gameData.items[frames.get(book)]).toBe(1);
+});
+
 test('camera receipt matches Platform and only the limited print reaches the wall', async () => {
     const {player, platform, request, session, house} = setup();
     expect(wall.certify(platform, player, book, digest)).toEqual({book, proof});

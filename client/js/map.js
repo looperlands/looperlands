@@ -614,7 +614,7 @@ define(['jquery', 'area', 'mapassets', 'watersurfaces', 'waterreflections'], fun
         },
 
         findNearestActionTileAround: function (x, y, r) {
-            const wall = this.mapId === 'burrwood' && this.game?.client?.photoWall;
+            const wall = this.mapId === 'burrwood' && this.photoWallTile;
             if (wall && Math.abs(wall.x - x) + Math.abs(wall.y - y) <= r) {
                 return {id: 'photo-wall', gridX: wall.x, gridY: wall.y, x: wall.x * this.tilesize, y: wall.y * this.tilesize,
                     inspection: {name: 'View photo wall', view: 'photo-wall'}};
