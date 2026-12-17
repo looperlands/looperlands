@@ -3,7 +3,7 @@ const {songs, scoreBoard} = require('../../shared/js/piano');
 const {maxBoardScore} = require('../../shared/js/piano-difficulty');
 
 const highPostBoard = 'highpost.long-table-v1';
-const highPostRanked = process.env.HIGH_POST_RANKED_ENABLED === '1';
+const highPostRanked = (process.env.HIGH_POST_RANKED_ENABLED || '1') === '1';
 const bowlingBoard = 'bowling.tenpin-solo-v1';
 
 const boards = new Map([
