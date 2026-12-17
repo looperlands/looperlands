@@ -105,7 +105,8 @@ dialog.rye {
 .rye .report b { font-size: 20px; font-weight: normal; color: var(--gold); }
 .rye .report small { float: right; line-height: 24px; }
 .rye .report p { margin-top: 6px; font-size: 16px; }
-.rye .rye-controls { gap: 6px; }
+.rye .rye-controls { gap: 6px; flex-wrap: wrap; }
+.rye .score-status:empty { display: none; }
 .rye .rye-controls button { height: 46px; }
 .rye .serve, .rye aside button {
     flex: 1;

@@ -273,7 +273,7 @@ WS.socketIOServer = Server.extend({
         }
         installHolidayPreview(app, {appUrl: APP_URL, activePlayer});
         require('./worlddefinitions').definitions.installHttp(app, {cache, inventoryExchanges: this.inventoryExchanges,
-            worlds: () => self.worldsMap, fieldGuide: this.fieldGuide});
+            worlds: () => self.worldsMap, fieldGuide: this.fieldGuide, platformClient});
         if (updates?.clients) {
             this.clientReloads = new (require('./clientreloadcontroller').ClientReloadController)(this, () => dao.flushPendingWrites());
             this.clientReloads.attach(app, updates.clients);

@@ -1,4 +1,5 @@
-const {levels, divide} = require('../../shared/js/rye-pie');
+const {createHash} = require('node:crypto');
+const {levels, divide, scoreBoard} = require('../../shared/js/rye-pie');
 const {placements} = require('../../tools/tiles/burrwood.json');
 const action = 'lookPieTin';
 const tables = [...new Set(levels.map(level => level.orders.length))];
@@ -26,7 +27,32 @@ function nearPie(player) {
         player.y >= p.y - 1 && player.y <= p.y + p.height);
 }
 
-function installHttp(app, {cache, worlds}) {
+// Use one idempotency key per Looper, level and score across both game
+// servers: re-serving an equally good pie cannot create another result.
+function scoreId(boardId, nftId, score) {
+    const hex = createHash('sha256').update(JSON.stringify([boardId, nftId, score])).digest('hex');
+    return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-8' + hex.slice(13, 16) +
+        '-8' + hex.slice(17, 20) + '-' + hex.slice(20, 32);
+}
+
+function installHttp(app, {cache, worlds, platformClient}) {
+    const lastServing = new WeakMap();
+    async function recordScore(player, session, level, score) {
+        if (!platformClient || !session.nftId || !session.walletId || player.nftId !== session.nftId ||
+            player.walletId !== session.walletId || player.isBot?.()) return null;
+
+        if (Date.now() - (lastServing.get(player) ?? -Infinity) < 1500) return 'busy';
+        lastServing.set(player, Date.now());
+        const boardId = scoreBoard(level);
+        try {
+            const receipt = await platformClient.recordMinigameScore(boardId, scoreId(boardId, session.nftId, score), session.nftId, score);
+            return receipt?.accepted === true ? 'saved' : 'unavailable';
+        } catch (error) {
+            console.warn('Unable to save A Fair Slice score:', error.message);
+            return 'unavailable';
+        }
+    }
+
     app.post('/session/:sessionId/rye-pie', async (req, res) => {
         const {sessionId} = req.params;
         const session = cache.get(sessionId);
@@ -40,7 +66,11 @@ function installHttp(app, {cache, worlds}) {
         const serving = pie && divide(pie, cuts);
         if (!serving) return res.sendStatus(400);
         const active = session.gameData.quests?.IN_PROGRESS?.some(q => (q.questKey || q.id) === quest.id);
-        if (!active) return res.sendStatus(204);
+        const ranking = recordScore(player, session, level, serving.score);
+        if (!active) {
+            const scoreStatus = await ranking;
+            return scoreStatus ? res.json({scoreStatus}) : res.sendStatus(204);
+        }
 
         const {progress} = require('../js/quests/objectives');
         const index = tables.indexOf(pie.orders.length);
@@ -56,7 +86,7 @@ function installHttp(app, {cache, worlds}) {
         if (latest?.nftId !== session.nftId || latest?.mapId !== session.mapId) return res.sendStatus(409);
         const steps = progress(latest.gameData, quest);
         const next = steps.findIndex(step => !step.done);
-        return res.json({done: steps.filter(step => step.done).length, total: steps.length,
+        return res.json({scoreStatus: await ranking, done: steps.filter(step => step.done).length, total: steps.length,
             served: steps[index].done, nextTable: next < 0 ? null : tables[next]});
     });
 }

@@ -17,7 +17,7 @@ test.each(['2026-10-31T12:00:00Z', '2026-11-09T00:00:00Z'])('registered feature 
     const dao = {getShopInventory: jest.fn(async () => [])};
     const inventoryExchanges = {exchange: jest.fn(async () => {})};
     const self = {fieldGuide: {observe: jest.fn()}};
-    const context = vm.createContext({app, cache, dao, self, inventoryExchanges, fieldGuide: self.fieldGuide,
+    const context = vm.createContext({app, cache, dao, self, inventoryExchanges, fieldGuide: self.fieldGuide, platformClient: {},
         require: name => name === './worlddefinitions' ? {definitions: registry} : require(name)});
     // Execute the real server composition and fallback blocks in source order.
     const hook = source.indexOf("require('./worlddefinitions').definitions.installHttp");

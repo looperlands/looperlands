@@ -1,4 +1,4 @@
-const {levels, chord, cutLimit, partition, divide, radius, rim} = require('../../shared/js/rye-pie');
+const {levels, chord, minimumCuts, cutLimit, maxScore, partition, divide, radius, rim} = require('../../shared/js/rye-pie');
 
 const solutions = [
     [[161,310],[338,128]],
@@ -28,11 +28,14 @@ test('every level can fill every order with the minimum number of full cuts', ()
     levels.forEach((level, index) => {
         const cuts = solutions[index];
         const guests = index < 7 ? 3 : index < 12 ? 4 : index < 16 ? 5 : 6;
-        expect(cutLimit(level)).toBe(guests <= 4 ? 2 : 3);
+        expect(minimumCuts(level)).toBe(guests <= 4 ? 2 : 3);
+        expect(cutLimit(level)).toBe(minimumCuts(level) + Number(guests > 3));
         expect(divide(level, cuts.slice(1))).toBeNull();
         const result = divide(level, cuts);
         expect(result.slices).toHaveLength(guests);
         expect(result.bonus).toBe(300);
+        expect(result.efficiency).toBe(100);
+        expect(result.score).toBeLessThanOrEqual(maxScore);
         expect(result.slices.reduce((sum, s) => sum + s.size, 0)).toBeCloseTo(1, 10);
         const fruit = result.slices.flatMap(s => s.fruit);
         expect(fruit).toHaveLength(level.berries.length);
@@ -68,11 +71,11 @@ test('crossings, a shared endpoint and three concurrent cuts produce different p
 
 test('area includes curved crust and unbalanced pieces can still be served', () => {
     const quarter = divide(levels[7], [[0,180],[90,270]]);
-    expect(quarter).toMatchObject({fair:1000, bonus:300, score:1300});
+    expect(quarter).toMatchObject({fair:1000, bonus:300, efficiency:100, score:1400});
     const sliver = divide(levels[0], [[0,90],[180,270]]);
     const expected = (Math.PI / 2 - 1) / (2 * Math.PI);
     expect(Math.min(...sliver.slices.map(s => s.size))).toBeCloseTo(expected, 10);
-    expect(sliver).toMatchObject({fair:273, bonus:300, score:573});
+    expect(sliver).toMatchObject({fair:273, bonus:300, efficiency:100, score:673});
     expect(divide(levels[0], [[15,165],[195,345]])).toMatchObject({fair:989, bonus:0});
 });
 
@@ -99,4 +102,30 @@ test('rejects radial, malformed, duplicate, over-budget and wrong-piece submissi
         [[0,60],[60,0]], [[0,90],[100,180],[200,270]], [[0,180],[90,270]], [[1,2.4],[2,50]], [[0,'90'],[135,340]]]) {
         expect(divide(levels[0], cuts)).toBeNull();
     }
+});
+
+test('with identical slice fairness and wishes, one fewer cut adds 100 points', () => {
+    const level = levels[7];
+    const efficient = divide(level, [[0,179],[103,283]]);
+    const spare = divide(level, [[59,301],[108,252],[274,86]]);
+    expect(efficient).toMatchObject({fair:900, bonus:300, efficiency:100, score:1300});
+    expect(spare).toMatchObject({fair:900, bonus:300, efficiency:0, score:1200});
+});
+
+test('with identical cut and wish points, more even portions score higher', () => {
+    const level = levels[0];
+    const uneven = divide(level, [[0,90],[180,270]]);
+    const even = divide(level, solutions[0]);
+    expect(even.efficiency).toBe(uneven.efficiency);
+    expect(even.bonus).toBe(uneven.bonus);
+    expect(even.fair).toBeGreaterThan(uneven.fair);
+    expect(even.score).toBeGreaterThan(uneven.score);
+});
+
+test('with identical cut and fairness points, satisfying more wishes scores higher', () => {
+    const level = levels[0];
+    const missed = divide(level, [[279,277],[92,266]]);
+    const fulfilled = divide(level, [[14,196],[349,340]]);
+    expect(fulfilled).toMatchObject({fair:500, bonus:300, efficiency:100, score:900});
+    expect(missed).toMatchObject({fair:500, bonus:0, efficiency:100, score:600});
 });

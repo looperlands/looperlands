@@ -11,6 +11,7 @@ Each board ranks one all-time personal best per Looper across worlds and cabinet
 | `piano.song-<index>-v1` | Best completed performance per Nexus Grand arrangement | Server-scored lane timing, holds and streaks |
 | `darts.nexus-nine` | Points on a completed nine-dart card at the Nexus Arcade board, up to 501 | Server-scored from the horizontal and vertical lock times |
 | `highpost.long-table-v1` | Highest card value in one completed two-card human match, up to 446 (opt-in) | Server settlement of remaining holdings |
+| `fairslice.pie-<level>-v1` | Best serving for one of 20 authored pies | Server-validated full cuts and berry placement |
 | `bowling.tenpin-solo-v1` | Best completed solo ten-frame game, including tenth-frame bonus balls, up to 300. Head-to-head does not rank. | Server-simulated rolls and pinfall |
 | `skeeball.nexus` | Points from nine Skee-Ball rolls, including jackpot cups | Server replay |
 | `crossing.nexus` | Rush Crossing progress, collected tickets and time bonuses across three lives | Server replay |
@@ -59,6 +60,17 @@ Deploy the companion `looperlands-platform` migration `Version20261201120000` an
 - `GET /api/game/minigame-highscores/{boardId}?nftId=…` returns `{entries, personalBest}`. Each entry contains `rank`, `name`, `value` and `isMe`. The world server adds the display metadata.
 
 Mapmaker saves scores in its local platform state. The Space Owls world preview has a temporary score store for its fixture session.
+
+## A Fair Slice
+
+There is one board per authored pie. Serving exactly one slice per guest at Rye
+Bakery records up to 1,400 points: 1,000 for even areas, 300 for special wishes,
+and 100 for using the minimum number of cuts. For tables of four or more, one optional spare cut allows a different layout,
+but loses the cut bonus. The server
+recalculates the serving from bounded cut angles for a signed-in Looper near the
+pie. This validates the solution, not that a human found it. Browser-only scores
+under the previous rules are not imported. No timer, Daily Points or new quest
+requirements apply.
 
 ## Ranked Midway rounds
 
