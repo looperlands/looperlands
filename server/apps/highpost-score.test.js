@@ -1,3 +1,4 @@
+global.Types = {};
 const {startSettlement, settle} = require('./highpost-score');
 
 const board = {min:0,max:446};
@@ -49,7 +50,13 @@ test.each([[undefined, true], ['', true], ['1', true], ['0', false]])(
                 const {startSettlement: start} = require('./highpost-score');
                 const HighPostTable = require('./highpost');
                 expect(boards.has(highPostBoard)).toBe(enabled);
-                expect(new HighPostTable({}).snapshot(-1).rankings).toBe(enabled);
+                const table = new HighPostTable({x: 16, y: 758, w: 5, h: 1});
+                const visitor = {
+                    x: 18, y: 758, hasEnteredGame: true, isBot: () => false,
+                    sessionId: 'visitor', send: jest.fn()
+                };
+                table.command(visitor, 'open');
+                expect(visitor.send.mock.calls[0][0][1].rankings).toBe(enabled);
                 const seats = [seat('a'), seat('b')];
                 expect(Boolean(start(seats, true))).toBe(enabled);
                 expect(start(seats, false)).toBeNull();
