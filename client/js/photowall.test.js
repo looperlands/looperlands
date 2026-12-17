@@ -67,3 +67,17 @@ test('the six positions follow the camera, replace only tapestry tiles, and rele
     expect(calls).toHaveLength(12);
     for (const image of images) expect(image.close).toHaveBeenCalledTimes(1);
 });
+
+test('the fireplace offers an interaction even when the game session lacks wall access', () => {
+    let map, Wall;
+    load('map', {Class: {extend: methods => methods}, define: (_, factory) => {map = factory();}});
+    Object.assign(map, {mapId: 'burrwood', photoWallTile: tile, tilesize: 16, isOutOfBounds: () => true});
+    const action = map.findNearestActionTileAround(39, 753, 1);
+    expect(action.inspection.name).toBe('View photo wall');
+    expect(map.findNearestActionTileAround(39, 754, 1)).toBeFalsy();
+    load('photowall', {define: (_, factory) => {Wall = factory();}});
+    const game = {client: {sendMessage: jest.fn()}, showNotification: jest.fn()};
+    Wall.prototype.open.call({game, dialog: {open: false}}, action);
+    expect(game.showNotification).toHaveBeenCalledWith(expect.stringContaining('lobby'));
+    expect(game.client.sendMessage).not.toHaveBeenCalled();
+});

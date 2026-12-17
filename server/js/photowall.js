@@ -50,11 +50,14 @@ function readResult(result, action) {
     }
     const {slots, books, waitingCount, capacity, mine, balances} = result;
     if (!Array.isArray(slots) || slots.length > 6 || !slots.every(s => isPrint(s.pixels) && typeof s.label === 'string') ||
-        !Array.isArray(books) || !books.every(book => frames.has(book)) || !Number.isSafeInteger(waitingCount) ||
-        !Number.isSafeInteger(capacity) || (mine && (!Number.isSafeInteger(mine.position) || !Number.isSafeInteger(mine.id))) ||
+        !Number.isSafeInteger(waitingCount) || !Number.isSafeInteger(capacity)) return {error: 'unavailable'};
+    const gallery = {slots: slots.map(({label, pixels}) => ({label, pixels})), waitingCount, capacity};
+    if (result.readOnly === true && action === 'view') return {...gallery, readOnly: true};
+    if (!Array.isArray(books) || !books.every(book => frames.has(book)) ||
+        (mine && (!Number.isSafeInteger(mine.position) || !Number.isSafeInteger(mine.id))) ||
         ![...frames.keys()].every(id => Number.isSafeInteger(balances?.[id]) && balances[id] >= 0)) return {error: 'unavailable'};
     return {
-        slots: slots.map(({label, pixels}) => ({label, pixels})), waitingCount, capacity, balances,
+        ...gallery, balances,
         mine: mine && {id: mine.id, position: mine.position},
         books: books.map(book => ({book, name: require('./quests/quests').questsByID[book].name}))
     };
