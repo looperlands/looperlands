@@ -1020,6 +1020,36 @@ test('authored conversations advance through choices and Continue nodes without 
     expect(cache.get('qa').currentNode).toBeNull();
 });
 
+test('completion follows available nested replies through Continue, ignoring return paths and future actions', () => {
+    const data = {choices: []};
+    const cache = new Map([['player', {gameData: data}]]);
+    const controller = new DialogueController(cache);
+    const story = {text: 'Story', goto: 'intro'};
+    const detail = {text: 'Tell me more', goto: 'details'};
+    const first = {text: 'First question', goto: 'end'};
+    const locked = {text: 'Second question', goto: 'end', conditions: [{if: 'choice_made', choice: 'unlock'}]};
+    controller.dialogueTrees.main = [{npc: 40, localBuilder: true, start: 'menu', nodes: {
+        menu: {options: [story, {text: 'Leave', goto: 'end'}]},
+        intro: {goto: 'story', options: []},
+        story: {options: [detail, {text: 'Back', goto: 'menu'}]},
+        details: {options: [first, locked, {text: 'Back', goto: 'story'}], record_choice: 'future'},
+        end: {text: 'Goodbye'}
+    }}];
+    const menu = () => controller.processDialogueTree('main', 40, cache, 'player');
+    const {key, fingerprint} = require('../../shared/js/dialoguereplies');
+    const visible = [fingerprint(key('story', detail)), fingerprint(key('details', first))];
+    const node = menu();
+    expect(node.options[0].requiredReplies).toEqual(visible);
+    expect(node.options[1]).not.toHaveProperty('requiredReplies');
+    expect(JSON.stringify(node)).not.toContain('First question');
+    expect(data.choices).toEqual([]);
+    expect(controller.goto('main', 40, 'details', cache, 'player')).toBe(false);
+
+    data.choices.push('unlock');
+    expect(menu().options[0].requiredReplies).toEqual([...visible, fingerprint(key('details', locked))]);
+    expect(story).not.toHaveProperty('requiredReplies');
+});
+
 test('a routine-scoped conversation never captures an NPC without that routine key', () => {
     const controller = new DialogueController(new Map(), {});
     const specific = {npc:40,key:'night_guard'}, general = {npc:40};

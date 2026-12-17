@@ -5,6 +5,7 @@ const {definitions} = require('./worlddefinitions');
 const quests = require("./quests/quests.js");
 const Formulas = require("./formulas");
 const availability = require('./contentavailability');
+const DialogueReplies = require('../../shared/js/dialoguereplies');
 
 class DialogueController {
     constructor(cache, platformClient) {
@@ -138,6 +139,12 @@ class DialogueController {
             sessionData = cache.get(sessionId) || sessionData;
             node = this.chooseRandomLines(node);
             node = this.filterOptions(node, sessionData);
+            if (node.replyGroup != null) {
+                node.options = node.options.map(option => {
+                    const requiredReplies = this.requiredReplies(dialogue, nodeKey, option.goto, sessionData);
+                    return requiredReplies.length ? {...option, requiredReplies} : option;
+                });
+            }
             sessionData.dialogueTransitions = [...(node.goto ? [node.goto] : []), ...(node.options || []).map(option => option.goto)];
             sessionData.dialogueNpcKey = npcKey;
             cache.set(sessionId, sessionData);
@@ -147,6 +154,34 @@ class DialogueController {
             this.errorEncountered(`[DIALOGUE] Error with dialogue: ${error}`);
             return null;
         }
+    }
+
+    requiredReplies(dialogue, group, target, sessionData) {
+        const required = [];
+        const visited = new Set();
+        const ancestors = new Set([dialogue.start, group]);
+
+        // Inspect available routes without executing future actions or changing the session.
+        const visit = key => {
+            const node = dialogue.nodes[key];
+            if (!node || node.legacyQuests || ancestors.has(key) || visited.has(key)) return;
+            visited.add(key);
+            ancestors.add(key);
+            if (node.options?.length) {
+                for (const option of this.filterOptions({...node}, sessionData).options) {
+                    // A return to a menu is navigation, not another branch to explore.
+                    if (ancestors.has(option.goto)) continue;
+                    required.push(DialogueReplies.fingerprint(DialogueReplies.key(key, option)));
+                    visit(option.goto);
+                }
+            } else {
+                const next = node.conditions ? this.applyNodeConditions({...node}, sessionData) : node;
+                if (next.goto) visit(next.goto);
+            }
+            ancestors.delete(key);
+        };
+        visit(target);
+        return required;
     }
 
     handleNodeActions(actions, cache, sessionId, sessionData) {

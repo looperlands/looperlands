@@ -500,12 +500,11 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             const question = dialogue.replyGroup ?? dialogue.text;
             const history = dialogue.replyGroup != null || dialogue.options.length > 1
                 ? this.storage.dialogueHistory(this.game.mapId, npcId) : null;
-            const reply = option => JSON.stringify([question, option.goto, option.text]);
             this.showDialoguePopup(dialogue, {
                 npc,
-                isTaken: option => history?.has(reply(option)) ?? false,
+                isComplete: option => history?.isComplete(question, option) ?? false,
                 onChoice: option => {
-                    this.game.makeChoice(npcId, option.goto, () => history?.record(reply(option)));
+                    this.game.makeChoice(npcId, option.goto, () => history?.record(question, option));
                     setTimeout(this.initResourcesDisplay.bind(this), 1000);
                     setTimeout(this.initResourcesDisplay.bind(this), 10000);
                 }
@@ -545,7 +544,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             });
         },
 
-        showDialoguePopup(dialogue, {npc, onChoice, readingTitle, isTaken, selectedIndex = 0}) {
+        showDialoguePopup(dialogue, {npc, onChoice, readingTitle, isComplete, selectedIndex = 0}) {
             let playerChoicePopup = $('#dialogue-popup');
             this.dialogueText?.cancel();
             if (!playerChoicePopup.hasClass('active')) {
@@ -624,8 +623,8 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 if (readingTitle) choice.text(option.text);
                 else choice.html(option.text);
                 DialogueText.presentInstant(choice[0]);
-                if (isTaken?.(option)) {
-                    choice.prepend('<span class="choice-taken" role="img" aria-label="Previously chosen" title="Previously chosen"></span>');
+                if (isComplete?.(option)) {
+                    choice.prepend('<span class="choice-taken" role="img" aria-label="Fully explored" title="Fully explored"></span>');
                 }
                 choice.click((e) => {
                     // A reply continues the same conversation while the next line loads.

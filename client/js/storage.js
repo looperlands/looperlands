@@ -1,4 +1,4 @@
-define(function() {
+define(['../../shared/js/dialoguereplies'], function(DialogueReplies) {
 
     var Storage = Class.extend({
         init: function(sessionId){
@@ -32,12 +32,18 @@ define(function() {
             try {
                 if (persistent) saved = JSON.parse(localStorage.getItem(key));
             } catch (_) { /* Private browsing or a damaged entry. */ }
-            const replies = new Set(Array.isArray(saved) ? saved : []);
+            const replies = new Set(Array.isArray(saved) ? saved.filter(reply => typeof reply === 'string') : []);
+            const fingerprints = new Set([...replies].map(DialogueReplies.fingerprint));
             const history = {
-                has: reply => replies.has(reply),
-                record(reply) {
+                isComplete(group, option) {
+                    return replies.has(DialogueReplies.key(group, option)) &&
+                        (option.requiredReplies || []).every(id => fingerprints.has(id));
+                },
+                record(group, option) {
+                    const reply = DialogueReplies.key(group, option);
                     if (replies.has(reply)) return;
                     replies.add(reply);
+                    fingerprints.add(DialogueReplies.fingerprint(reply));
                     try {
                         if (persistent) localStorage.setItem(key, JSON.stringify([...replies]));
                     } catch (_) { /* Keep the in-session checkmark if storage is full. */ }
