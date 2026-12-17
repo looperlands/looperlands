@@ -16,25 +16,28 @@ The local wall is disabled by default. Production uses a signed Platform session
 1. In Playtest choose Burrwood, a Woodland Folk avatar and local door access
    **Allow all**, or a test wallet in `BURRWOOD_LOCAL_HOLDERS`. Keep the same
    browser, game origin, wallet and avatar for the book and its frame.
-2. Take a book from Iris at (99, 82). With the feature enabled, use P to
-   photograph subjects while the book is active. Finish the book and hand it
-   back to Iris. Older shots without a book receipt remain private in the album.
-3. Enter at (74, 115). Check the two columns of three frames beside the fireplace. Walk to the left column at
-   (39, 753). Press E or tap **View photo wall**. Pick a book, then a photo.
-   Check the preview and cancel. Reopen, opt in and confirm. Check the album
-   and the frame balance after logging in again.
-4. Visit with another wallet and avatar. The wall updates when prints are hung or withdrawn.
-   Only the submitting wallet and avatar can withdraw the print. Withdrawal
-   releases the slot, deletes its pixels and label, and leaves the frame spent.
+2. Bring an empty frame from Iris. Open the camera and take photos anywhere.
+   Old album photos work too. Use the same browser, origin, wallet and avatar.
+3. Enter at (74, 115). Walk to the left column at (39, 753) and press E or tap
+   **View photo wall**. Choose from album, browse the pages and tap a photo
+   for a larger preview. Pick the frame type if you have several. Hang the
+   photo or join the queue for one frame.
+4. Choose **Change photo** to replace the print as often as you like for free,
+   even while waiting. Check that the entry keeps its position and that the
+   inventory balance survives reconnecting. Click a posted photo in the room
+   or gallery to enlarge it.
+5. Only the submitting wallet and avatar can change or withdraw a print.
+   Withdrawal releases the slot, deletes its pixels and label, and leaves
+   the frame spent. A new hang costs another frame.
+
+![Local picker with a sample album on page two](images/burrwood-wall-picker.png)
 
 ## Persistence and limits
 
-The camera sends a digest of a 184 × 100 RGB print alongside visible subject IDs.
-The server checks nearby subjects against the active book and signs the digest
-with the wallet, avatar and book. The original and the candidate print stay
-in the browser until confirmation. Only the print is submitted. The wall returns
-the six visible prints, their labels, the waiting count and the caller's own
-position. It sends no external media links. Positions 7–30 wait in FIFO order.
+Only the selected 184 × 100 RGB print is submitted when the player publishes.
+The original stays in IndexedDB. No book completion, camera receipt or
+subject match is needed. The wall returns six visible prints, their labels,
+the waiting count and the caller's own position. Positions 7–30 wait in FIFO order.
 
 The map shows the six prints in reading order, with an acorn in each empty frame.
 The room revision triggers a read-only display request for authorized visitors.
@@ -43,18 +46,16 @@ receives small bitmaps and releases them on exit. Opening the gallery, hanging a
 print and withdrawing it still require standing at the left column.
 
 The local platform writes the accepted print, receipt and frame debit in one
-file replacement. A receipt is unique per avatar and book and survives withdrawal.
+file replacement. A receipt identifies one purchase and survives withdrawal.
 Use one local server per data directory. The local launcher can impersonate test
-wallets and the test camera supplies the digest. This cannot authenticate real
-media or prove the origin of the pixels against a modified client.
+wallets. Use synthetic data only.
 
 ## Production
 
-1. Deploy Platform with both wall migrations, then deploy Game to all servers.
+1. Deploy Platform with all three wall migrations, then deploy Game to all servers.
    Follow the [Platform rollout guide](https://github.com/balkshamster/looperlands-platform/blob/main/docs/burrwood-photo-wall-api.md).
    Each game server needs its existing Platform API token with game data read
-   and inventory write access. Servers that exchange camera receipts must share
-   that key. The game reads the wall grant from the trusted session handoff.
+   and inventory write access. The game reads the wall grant from the trusted session handoff.
 2. After staging verification and review of the sharing and moderation limits,
    enable `WOODLAND_PHOTO_WALL_ENABLED=1` on the **Platform web service**.
    The production game ignores its local playtest flag. Set the Platform flag
@@ -68,12 +69,10 @@ media or prove the origin of the pixels against a modified client.
 4. Follow steps 2–4 above with a new photo. Check the visible prints with a
    second member, then withdraw and verify that the frame stays spent. On
    another server the room refreshes on a one-minute cycle. A non-member
-   must receive no pixels. Local and older unsigned photos remain private.
+   must receive no pixels.
 
-The game signs a digest supplied by the browser after checking nearby matching
-subjects for the active book. A modified client can submit other pixels.
-Consenting prints can appear immediately without pre-moderation. Platform
-retains the print and avatar label until withdrawal or operator removal.
+A modified client can supply other pixels. Prints appear immediately.
+Platform retains the current print and avatar label until withdrawal or removal.
 The signed wallet endpoint allows former holders to withdraw as well.
 There is no public image URL. Refer to the Platform guide for operator removal
 and the retained receipt data.

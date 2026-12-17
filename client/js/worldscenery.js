@@ -1,6 +1,9 @@
 // Composition root for world scenery features; Renderer remains content-agnostic.
 define(['penguincrossing', 'photowall'], function (PenguinCrossing, PhotoWall) {
     return {
+        inspectPhoto(game) {
+            return PhotoWall.inspect(game);
+        },
         attach(renderer) {
             if (!this.renderers) this.renderers = new WeakMap();
             if (!this.renderers.has(renderer)) this.renderers.set(renderer, new Set());

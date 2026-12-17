@@ -1,4 +1,4 @@
-define(['christmaspostcard-art', 'mapnames', 'memoryhandoff', 'photostore', 'photoalbum', 'wallprint'], function (Art, mapNames, MemoryHandoff, PhotoStore, PhotoAlbum, WallPrint) {
+define(['christmaspostcard-art', 'mapnames', 'memoryhandoff', 'photostore', 'photoalbum'], function (Art, mapNames, MemoryHandoff, PhotoStore, PhotoAlbum) {
     const defaultGreeting = 'Warm wishes this Christmas!';
     const preparingExports = 'Preparing downloads…';
     const filename = 'looperlands-christmas-postcard';
@@ -303,10 +303,10 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff', 'photostore', 'pho
                 }
             });
             if (!subjects || !this.game.client?.supportsPhotoQuests) return;
-            this.reportPhoto(subjects, picture);
+            this.reportPhoto(subjects);
         }
 
-        reportPhoto(subjects, picture) {
+        reportPhoto(subjects) {
             const {image, focus} = this.photo;
             const [x, y, width, height] = Art.framePhoto(image.width, image.height, focus, this.settings).crop;
             // Test the lens at shutter time. Panning or exporting an old print is not a new sighting.
@@ -322,33 +322,22 @@ define(['christmaspostcard-art', 'mapnames', 'memoryhandoff', 'photostore', 'pho
             // Do not lose the photographer when a crowded frame is capped.
             const ids = framed.filter(subject => subject.id !== ownId).map(subject => subject.id);
             if (framed.some(subject => subject.id === ownId)) ids.unshift(ownId);
-            const client = this.game.client, shot = this.shot, framedIds = ids.slice(0, 64);
-            if (!client.photoWall || !window.crypto?.subtle) return client.sendWorldPhoto(shot, framedIds);
-            const saving = this.saving;
-            WallPrint.prepare(picture).then(({pixels, digest}) => {
-                if (client !== this.game.client) return;
-                this.prints ||= new Map();
-                this.prints.set(shot, {saving, pixels});
-                setTimeout(() => this.prints.delete(shot), 30000);
-                client.sendMessage([Types.Messages.WORLD_PHOTO_PRINT, shot, framedIds, digest]);
-            }).catch(() => client.sendWorldPhoto(shot, framedIds));
+            const shot = this.shot;
+            this.pendingCaptions ||= new Map();
+            this.pendingCaptions.set(shot, this.saving);
+            setTimeout(() => this.pendingCaptions.delete(shot), 30000);
+            this.game.client.sendWorldPhoto(shot, ids.slice(0, 64));
         }
 
         showPhotoResult(shot, result) {
             if (result.added?.length) this.game.initAchievements?.();
-            const pending = this.prints?.get(shot);
-            this.prints?.delete(shot);
-            if (pending && result.print) {
-                const labelled = pending.saving.then(id => id && PhotoStore.label(id, result.added,
-                    {...result.print, pixels: pending.pixels})).catch(() => {});
+            const saving = this.pendingCaptions?.get(shot);
+            this.pendingCaptions?.delete(shot);
+            if (saving && result.added?.length) {
+                const labelled = saving.then(id => id && PhotoStore.label(id, result.added)).catch(() => {});
                 if (shot === this.shot) this.saving = labelled;
             }
             if (shot !== this.shot) return;
-            if (result.added?.length && !result.print) {
-                this.saving = this.saving.then(id => id && PhotoStore.label(id, result.added)).catch(() => {
-                    // A missing caption does not undo a saved picture or a confirmed sighting.
-                });
-            }
             if (!this.photo || !this.dialog.open) return;
             if (result.failed) {
                 this.photoResult.textContent = 'Couldn’t save your Journal entry. Try Retake photo.';

@@ -1,5 +1,4 @@
 global.Types = {};
-const {createHash} = require('node:crypto');
 const wall = require('./photowall');
 const {frames} = require('./quests/burrwood-bestiary');
 const {flushPendingWrites} = require('./dao');
@@ -15,8 +14,7 @@ beforeEach(() => {
 afterEach(() => {process.env = env; jest.restoreAllMocks();});
 
 const pixels = 'A'.repeat(73600), book = 'BURR_PHOTOS';
-const digest = createHash('sha256').update(pixels).digest('hex');
-const proof = '4b295acd0335867f2d6ccf50f27a6103a1b96bdf49e2a12618f22db5a99fcd25';
+const requestId = 'a'.repeat(32);
 
 function setup() {
     const session = {walletId: '0x' + '11'.repeat(20), nftId: '0xavatar', wallGrant: 'signed-grant', mapId: 'burrwood',
@@ -44,12 +42,11 @@ test('a live game uses the signed session, never the loopback flag or supplied i
     process.env.WOODLAND_PHOTO_WALL_ENABLED = '1';
     player.hasWallGrant = false;
     expect(await request('view')).toBeUndefined();
-    expect(wall.certify(platform, player, book, digest)).toBeUndefined();
     player.hasWallGrant = true;
     expect(wall.enabled('world_main', true)).toBe(false);
     expect(await request('view', 'forged')).toEqual({error: 'invalid'});
-    expect(await request('submit', book, proof, pixels, false)).toEqual({error: 'invalid'});
-    expect(await request('submit', book, proof, 'bad', true)).toEqual({error: 'invalid'});
+    expect(await request('hang', book, requestId, pixels, false)).toEqual({error: 'invalid'});
+    expect(await request('hang', book, requestId, 'bad', true)).toEqual({error: 'invalid'});
     delete session.wallGrant;
     expect(await request('view')).toEqual({error: 'access'});
     expect(platform.photoWall).not.toHaveBeenCalled();
@@ -62,17 +59,19 @@ test('view-only members see the gallery without updating avatar inventory or exp
     expect(session.gameData.items[frames.get(book)]).toBe(1);
 });
 
-test('camera receipt matches Platform and only the limited print reaches the wall', async () => {
+test('paid hang and free replacement use the trusted session and publish only the print', async () => {
     const {player, platform, request, session, house} = setup();
-    expect(wall.certify(platform, player, book, digest)).toEqual({book, proof});
-    expect(wall.certify(platform, player, 'wrong', digest)).toBeUndefined();
     platform.photoWall.mockResolvedValue(gallery);
-    const result = await request('submit', book, proof, pixels, true);
-    expect(platform.photoWall).toHaveBeenCalledWith({action: 'submit', book, proof, pixels, consentToDisplay: true},
+    const result = await request('hang', book, requestId, pixels, true);
+    expect(platform.photoWall).toHaveBeenCalledWith({action: 'hang', book, requestId, pixels, consentToDisplay: true},
         expect.objectContaining({wallGrant: 'signed-grant'}));
     expect(result).toEqual({slots: [{label: 'Pico', pixels}], mine: gallery.mine, books: [], capacity: 30, waitingCount: 0});
     expect(session.gameData.items[frames.get(book)]).toBe(0);
     expect(house.photoWallRevision).toBe(1);
+    await request('replace', 1, pixels, true);
+    expect(platform.photoWall).toHaveBeenLastCalledWith({action: 'replace', entryId: 1, pixels, consentToDisplay: true},
+        expect.objectContaining({wallGrant: 'signed-grant'}));
+    expect(house.photoWallRevision).toBe(2);
     await request('withdraw', 1);
     expect(platform.photoWall).toHaveBeenLastCalledWith({action: 'withdraw', entryId: 1}, expect.objectContaining({wallGrant: 'signed-grant'}));
 });
@@ -107,7 +106,7 @@ test('room refresh is read only and late replies cannot disclose images outside 
 test('a late successful submission updates the balance but keeps the gallery in the room', async () => {
     const {player, platform, request, session} = setup();
     platform.photoWall.mockImplementationOnce(() => {player.y += 6; return gallery;});
-    expect(await request('submit', book, proof, pixels, true)).toEqual({error: 'access'});
+    expect(await request('hang', book, requestId, pixels, true)).toEqual({error: 'access'});
     expect(session.gameData.items[frames.get(book)]).toBe(0);
 });
 

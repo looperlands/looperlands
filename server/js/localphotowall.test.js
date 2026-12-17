@@ -2,7 +2,6 @@ global.Types = {};
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const {createHash} = require('node:crypto');
 const {LocalPlatformClient} = require('./localplatformclient');
 const wall = require('./photowall');
 const House = require('../world-definitions/burrwood-house');
@@ -44,8 +43,7 @@ function actor(id, seed = true) {
     };
     function submission(key = book) {
         const pixels = Buffer.alloc(184 * 100 * 3, id).toString('base64');
-        const {proof} = wall.certify(platform, session, key, createHash('sha256').update(pixels).digest('hex'));
-        return ['submit', key, proof, pixels, true];
+        return ['hang', key, String(frames.get(key)).padStart(32, '0'), pixels, true];
     }
     const balance = () => platform.readAsset(session.nftId).items[frames.get(book)];
     return {player, session, request, submission, balance};
@@ -82,16 +80,31 @@ test('loopback playtest only, authenticated near the real clubhouse wall, includ
     expect(await a.request('view')).toEqual({error: 'access'});
 });
 
-test('rejects foreign, altered, wrong-book and unconfirmed prints and incomplete books without charging', async () => {
+test('any album photo fits an inventory frame without quest progress, then only its owner can replace it', async () => {
     const a = actor(1), b = actor(2);
-    const shot = a.submission();
-    for (const bad of [b.submission(), shot.with(1, other), shot.with(3, b.submission()[3]), shot.with(4, false)]) {
+    const shot = a.submission(), second = b.submission()[3];
+    for (const bad of [shot.with(1, 'unknown'), shot.with(2, 'bad'), shot.with(3, 'bad'), shot.with(4, false)]) {
         expect(await a.request(...bad)).toEqual({error: 'invalid'});
     }
-    platform.change(state => {state.assets[a.session.nftId].quests = [];});
-    expect(await a.request(...shot)).toEqual({error: 'invalid'});
-    expect(a.balance()).toBe(1);
-    expect(platform.state.wall).toBeUndefined();
+    platform.change(state => {
+        state.assets[a.session.nftId].quests = [];
+        delete state.assets[a.session.nftId].items[frames.get(other)];
+    });
+    expect((await a.request('view')).books.map(row => row.book)).toEqual([book]);
+    expect((await a.request(...shot)).mine.id).toBe(1);
+    expect(a.balance()).toBe(0);
+    expect(await b.request('replace', 1, second, true)).toEqual({error: 'invalid'});
+    expect(await a.request('replace', 1, second, false)).toEqual({error: 'invalid'});
+    for (const pixels of [second, shot[3], second]) {
+        const updated = await a.request('replace', 1, pixels, true);
+        expect(updated.mine).toEqual({id: 1, position: 1});
+        expect(updated.slots[0].pixels).toBe(pixels);
+        expect(a.balance()).toBe(0);
+    }
+    expect((await a.request(...shot)).slots[0].pixels).toBe(second);
+    await a.request('withdraw', 1);
+    expect(await a.request('replace', 1, second, true)).toEqual({error: 'invalid'});
+    expect(await a.request(...shot.with(2, 'b'.repeat(32)))).toEqual({error: 'missing'});
 });
 
 test('failed save, competing clicks, login, owner-only removal and lost replies preserve a single debit', async () => {
@@ -126,7 +139,9 @@ test('six named slots, 24 FIFO places, no owner IDs and no charge on overflow', 
     expect(Object.keys(view.slots[0])).toEqual(['label', 'pixels']);
     expect(await last.request(...last.submission())).toEqual({error: 'full'});
     expect(last.balance()).toBe(1);
-    expect((await people[29].request('view')).mine.position).toBe(30);
+    const queued = await people[29].request('replace', 30, last.submission()[3], true);
+    expect(queued.mine.position).toBe(30);
+    expect(queued.slots).toEqual(view.slots);
     expect((await people[1].request('withdraw', 2)).slots[5].label).toBe('Visitor 6');
     expect((await last.request(...last.submission())).mine.position).toBe(30);
 });

@@ -8,16 +8,13 @@ define(function () {
         return image;
     }
 
-    async function prepare(source) {
+    function prepare(source) {
         const context = canvas().getContext('2d');
         context.drawImage(source, 0, 0, width, height);
         const rgba = context.getImageData(0, 0, width, height).data;
         let rgb = '';
         for (let i = 0; i < rgba.length; i += 4) rgb += String.fromCharCode(rgba[i], rgba[i + 1], rgba[i + 2]);
-        const pixels = btoa(rgb);
-        const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pixels));
-        const digest = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
-        return {pixels, digest};
+        return btoa(rgb);
     }
 
     function draw(pixels) {

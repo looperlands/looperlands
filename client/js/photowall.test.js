@@ -43,7 +43,9 @@ test('the room display never competes with the dialog and ignores late prints af
 
 test('the six positions follow the camera, replace only tapestry tiles, and release withdrawn images', () => {
     let receive, display;
-    load('photo-wall-worker', {self: {
+    const self = {};
+    load('photo-wall-layout-worker', {self});
+    load('photo-wall-worker', {importScripts() {}, self: {...self,
         addEventListener: (_, listener) => {receive = listener;},
         RendererExtensions: {register: (_, extension) => {display = extension;}}
     }});

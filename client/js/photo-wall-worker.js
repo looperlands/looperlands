@@ -1,6 +1,7 @@
 // The two acorn hangings flank the hearth. Hide just their art while the
 // clubhouse display is active, keeping the paneling, light and collision.
 (function () {
+    importScripts('photo-wall-layout-worker.js');
     let images = [];
     self.addEventListener('message', ({data}) => {
         if (data.type !== 'wallPrints') return;
@@ -53,11 +54,10 @@
             return tiles;
         },
         draw(ctx, {x, y}, view) {
-            const left = x * 16 - view.cameraX - 10, top = y * 16 - view.cameraY - 67;
-            if (left + 166 < 0 || top + 68 < 0 || left >= ctx.canvas.width || top >= ctx.canvas.height) return;
-            for (let i = 0; i < 6; i++) {
-                frame(ctx, left + (i % 2) * 128, top + Math.floor(i / 2) * 22, images[i]);
-            }
+            const left = x * 16 - view.cameraX, top = y * 16 - view.cameraY;
+            self.photoWallFrames.forEach((rect, i) => {
+                frame(ctx, left + rect.x, top + rect.y, images[i]);
+            });
         }
     });
 })();

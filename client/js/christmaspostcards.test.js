@@ -11,7 +11,6 @@ function loadModule(name, dependencies = {}) {
         URLSearchParams,
         performance,
         setTimeout: jest.fn(), window: {crypto: {subtle: {}}},
-        Types: {Messages: {WORLD_PHOTO_PRINT: 89}},
         document: {createElement: () => ({})},
         requestAnimationFrame: jest.fn()
     });
@@ -20,8 +19,7 @@ function loadModule(name, dependencies = {}) {
 
 const mapNames = loadModule('mapnames');
 const store = {save: jest.fn().mockResolvedValue(17), label: jest.fn()};
-const wallprint = {prepare: jest.fn()};
-const Camera = loadModule('christmaspostcards', { wallprint, mapnames: mapNames, 'christmaspostcard-art': require('./christmaspostcard-art'), photostore: store });
+const Camera = loadModule('christmaspostcards', { mapnames: mapNames, 'christmaspostcard-art': require('./christmaspostcard-art'), photostore: store });
 
 function createCamera(mapId, scene, seasonal = false) {
     const camera = Object.create(Camera.prototype);
@@ -159,25 +157,21 @@ test('a late photo after changing maps does not report any sightings', async () 
     expect(camera.game.client.sendWorldPhoto).not.toHaveBeenCalled();
 });
 
-test('the wall receives only a digest at capture and out-of-order receipts label their own album records', async () => {
+test('camera sends only quest subjects and labels out-of-order album records', async () => {
     const camera = createCamera('burrwood');
-    const client = {photoWall: {x: 39, y: 752}, supportsPhotoQuests: true, sendMessage: jest.fn()};
+    const client = {photoWall: {x: 39, y: 752}, supportsPhotoQuests: true, sendWorldPhoto: jest.fn()};
     camera.game.client = client;
     camera.settings = {zoom: 1};
     camera.photo = {image: {width: 1000, height: 600}, focus: {x: 500, y: 300}};
-    const subject = [{id: '812', points: [500, 300]}];
     for (const shot of [1, 2]) {
         camera.shot = shot;
         camera.saving = Promise.resolve(shot + 100);
-        wallprint.prepare.mockResolvedValueOnce({digest: 'digest-' + shot, pixels: 'private-' + shot});
-        camera.reportPhoto(subject, {});
-        await Promise.resolve();
-        expect(client.sendMessage).toHaveBeenLastCalledWith([89, shot, ['812'], 'digest-' + shot]);
+        camera.reportPhoto([{id: '812', points: [500, 300]}]);
+        expect(client.sendWorldPhoto).toHaveBeenLastCalledWith(shot, ['812']);
     }
-    const print = {book: 'BURR_PHOTOS', proof: 'proof'};
-    camera.showPhotoResult(2, {added: [], print});
-    camera.showPhotoResult(1, {added: ['Petal'], print});
+    camera.showPhotoResult(2, {added: ['Iris']});
+    camera.showPhotoResult(1, {added: ['Petal']});
     await camera.saving;
-    expect(store.label).toHaveBeenCalledWith(101, ['Petal'], {...print, pixels: 'private-1'});
-    expect(store.label).toHaveBeenCalledWith(102, [], {...print, pixels: 'private-2'});
+    expect(store.label).toHaveBeenCalledWith(101, ['Petal']);
+    expect(store.label).toHaveBeenCalledWith(102, ['Iris']);
 });

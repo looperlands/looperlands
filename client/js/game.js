@@ -10041,6 +10041,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                 this.app.hideChat();
                 if (pos === undefined) {
+                    if (this.map?.photoWallTile && WorldScenery.inspectPhoto(this)) return;
                     pos = this.getMouseGridPosition();
                 }
 

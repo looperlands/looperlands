@@ -472,3 +472,10 @@ dialog.photo-wall {
 @media (max-width: 520px) {
     .wall-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.photo-wall .wall-grid img { display: block; width: 100%; aspect-ratio: 184 / 100; object-fit: contain; image-rendering: pixelated; }
+.photo-wall .wall-grid button span { display: block; padding: 4px; color: #ffe0a2; }
+.photo-wall select { max-width: 100%; min-height: 44px; padding: 6px; background: #211721; color: #ffe0a2; font: inherit; }
+.photo-wall > canvas { width: 100%; max-height: 55dvh; object-fit: contain; }
+dialog.wall-viewer { width: min(96vw, 1280px); max-width: none; }
+.wall-viewer > canvas { max-height: 70dvh; cursor: zoom-out; }
