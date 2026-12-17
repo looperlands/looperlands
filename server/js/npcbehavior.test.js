@@ -37,7 +37,7 @@ function setup(options = {}) {
         pushToPlayer: jest.fn(), pushToAdjacentGroups: jest.fn(), pushToGroup: jest.fn(),
         moveNpc: jest.fn((npc, x, y) => { npc.x = x; npc.y = y; })};
     const memory = options.memory || new NpcMemory();
-    const controller = new NpcBehavior(world, {enabled: true, npcs: definitions, conversations: options.conversations || [],
+    const controller = new NpcBehavior(world, {enabled: true, npcs: definitions, speech: options.speech, conversations: options.conversations || [],
         ambience: {scene: 'Town', cycleSeconds: 180, nightOpacity: 0.12, particles: 'fireflies', particleCount: 12}}, memory, () => time);
     return {controller, world, player, blocked, session, memory, npc: npcs[100],
         advance: milliseconds => {time += milliseconds; controller.tick();}};
@@ -692,5 +692,179 @@ test('clubhouse visits cover every shift and take guests beyond the square', () 
     for (const guest of guests) {
         const places = new Set(guest.schedule.phases.filter(p => p.key !== 'sleep').map(p => p.label));
         expect(places.size).toBeGreaterThanOrEqual(3);
+    }
+});
+
+function meetingSetup(names, options = {}) {
+    const config = loadConfig('burrwood');
+    const chosen = names.map(name => 'burrwood-' + name);
+    const npcs = chosen.map((key, index) => {
+        const original = config.npcs.find(npc => npc.key === key);
+        const origin = {x: 2 + index * 2, y: 2};
+        return {...original, origin, area: {x: 1, y: 1, width: 150, height: 780}, schedule: undefined,
+            route: [{...origin, waitSeconds: 1000}], lines: {}};
+    });
+    const conversations = options.scenes || config.conversations.filter(scene => scene.steps.every(step => chosen.includes(step.npc)));
+    const subject = setup({npcs, conversations, speech: config.speech, map: {doors: [], isOutOfBounds: () => false, isColliding: () => false}});
+    const {controller, player} = subject;
+    controller.worldTime = () => 0;
+    controller.nextConversation = 0;
+    const actors = [...controller.routines.values()];
+    for (const actor of actors) actor.nextStep = Infinity;
+    Object.assign(player, {x: 3, y: 5});
+    function exchange(wait = 2000) {
+        subject.advance(wait);
+        const [scene] = controller.meetings.active;
+        expect(scene).toBeDefined();
+        scene.definition.steps.forEach(() => subject.advance(6000));
+        expect(controller.meetings.active.size).toBe(0);
+        subject.advance(25000);
+        return scene.definition;
+    }
+    return {...subject, actors, exchange};
+}
+
+test('the ferry rumour can pass between pairs, with no wedding talk before or after it', () => {
+    const {controller, actors, exchange, advance, player, session} = meetingSetup(['purl', 'tansy', 'clove']);
+    const [purl, tansy, clove] = actors;
+    const stage = () => controller.meetings.stories.get('blue-tickets');
+    clove.npc.x = 40;
+    expect(exchange().story.at).toBe('start');
+    expect(stage()).toBe('invited');
+    purl.npc.x = 40;
+    clove.npc.x = 6;
+    expect(exchange().story.next).toBe('rumour');
+    tansy.npc.x = 40;
+    purl.npc.x = 2;
+    expect(exchange().story.next).toBe('cleared');
+    clove.npc.x = 40;
+    tansy.npc.x = 4;
+    expect(exchange().story.next).toBe('moored');
+    advance(30000);
+    expect(controller.meetings.stories.get('blue-tickets')).toBe('moored');
+    expect(session.gameData.quests).toEqual({});
+    expect(controller.memory.has('test', purl.definition.key, player, 'burr:tale:purl')).toBe(false);
+});
+
+test('leaving, losing sight of the other speaker or talking to one cannot finish a public story', () => {
+    for (const interruption of ['walk', 'listen', 'disappear']) {
+        const {controller, world, player, actors, advance} = meetingSetup(['purl', 'tansy']);
+        advance(200); advance(200);
+        expect(chatTexts(world)).toHaveLength(1);
+        if (interruption === 'walk') player.x = 60;
+        if (interruption === 'listen') controller.listen(player, actors[0].npc.id);
+        if (interruption === 'disappear') delete world.entities[actors[1].npc.id];
+        advance(6000);
+        expect(chatTexts(world)).toHaveLength(1);
+        expect(controller.meetings.active.size).toBe(0);
+        expect(controller.meetings.stories.size).toBe(0);
+    }
+});
+
+test('different crowds can hear simultaneous exchanges, but a pair needs a common audience', () => {
+    const {world, player, actors, controller, advance} = meetingSetup(['purl', 'tansy', 'moss', 'rill']);
+    actors[2].npc.x = 48;
+    actors[3].npc.x = 50;
+    player.x = 17; player.y = 2;
+    world.players[2] = {...player, id: 2, x: -10};
+    advance(2000);
+    expect(controller.meetings.active.size).toBe(0);
+    player.x = 3;
+    world.players[2].x = 49;
+    advance(2000); advance(200);
+    expect(controller.meetings.active.size).toBe(2);
+    expect(chatTexts(world)).toHaveLength(2);
+});
+
+test('a prop exchange needs both speakers at the actual object and does not immediately repeat', () => {
+    const {actors, player, exchange} = meetingSetup(['clove', 'rye']);
+    const [clove, rye] = actors;
+    const tin = require('../../tools/tiles/burrwood.json').placements.find(p => p.action === 'lookPieTin');
+    clove.npc.x = tin.x - 4; clove.npc.y = tin.y;
+    rye.npc.x = tin.x - 8; rye.npc.y = tin.y;
+    Object.assign(player, {x: tin.x, y: tin.y});
+    expect(exchange().near).toBeUndefined();
+    rye.npc.x = tin.x - 2;
+    expect(exchange(70000).near).toMatchObject({x: tin.x, y: tin.y});
+    expect(exchange(70000).near).toBeUndefined();
+});
+
+test('removing a landmark skips its exchanges and leaves other scenes available', () => {
+    const {conversations} = require('../npc-behaviors/burrwood-conversations');
+    const {placedFx} = require('../../tools/worlds/burrwood.json');
+    const fire = placedFx.find(f => f.id === 'long-table-fire');
+    const remaining = conversations.filter(({near}) => near?.x !== fire.x || near?.y !== fire.y);
+    expect(remaining.length).toBeLessThan(conversations.length);
+    jest.isolateModules(() => {
+        jest.doMock('../../tools/worlds/burrwood.json', () => ({placedFx: placedFx.filter(f => f !== fire)}));
+        try {
+            expect(require('../npc-behaviors/burrwood-conversations').conversations).toEqual(remaining);
+        } finally {
+            jest.dontMock('../../tools/worlds/burrwood.json');
+        }
+    });
+});
+
+test('only visible welcomes advance the greeting, and the original dialogue can be switched off', () => {
+    const definition = {...setup().controller.config.npcs[0], preserveDialogue: true, greetingNode: 'hello'};
+    definition.lines.return = ['Back already?', 'I kept your seat.'];
+    const {controller, player, npc} = setup({npcs: [definition]});
+    Object.assign(player, {x: 2, y: 3});
+    function read(replyGroup) {
+        const visit = controller.interact(player, npc.kind, npc.id);
+        return controller.decorateDialogue(npc, {replyGroup, text: 'Turn left.'}, visit).text;
+    }
+    expect(read('hello')).toBe('Hello');
+    expect(read('directions')).toBe('Turn left.');
+    expect(read('hello')).toBe('Back already?');
+    expect(read('directions')).toBe('Turn left.');
+    expect(read('hello')).toBe('I kept your seat.');
+    const standalone = setup({npcs: [{...definition, preserveDialogue: false}]});
+    expect(standalone.controller.interact(player, npc.kind, npc.id)).toEqual({text: 'Hello'});
+});
+
+test('a resident’s clubhouse welcome keeps the story menu and never replaces an answer', () => {
+    const config = loadConfig('burrwood');
+    const resident = config.npcs.find(n => n.key === 'burrwood-tansy');
+    const map = require('../maps/world_server_burrwood.json');
+    const {controller, npc, player} = setup({npcs: [resident], map: {
+        doors: map.doors, isColliding: () => false, isOutOfBounds: () => false
+    }});
+    controller.routines.get(resident.key).schedule.room = 'long-table';
+    Object.assign(npc, {x: 44, y: 757}); Object.assign(player, {x: 45, y: 757});
+    const options = [{goto: 'story'}];
+    const visit = controller.interact(player, npc.kind, npc.id);
+    const hello = controller.decorateDialogue(npc, {text: 'Hello', replyGroup: 'hello', options}, visit);
+    expect(resident.schedule.buildings[0].lines.talk).toContain(hello.text);
+    expect(hello.options).toEqual(options);
+    expect(controller.decorateDialogue(npc, {text: 'A clue', replyGroup: 'story'}, visit).text).toBe('A clue');
+});
+
+test('the scheduler rolls a detour once per lap and never rerolls on a path retry', () => {
+    const original = setup().controller.config.npcs[0];
+    const phase = {at: 0, key: 'work', activity: 'visiting', label: 'shop', location: 'outside',
+        travelling: 'walking', explanation: 'I deliver the post.', route: [
+            {...original.origin, waitSeconds: 1}, {x: 4, y: 2, chance: 0.6, waitSeconds: 1}, {x: 6, y: 2, waitSeconds: 1}]};
+    const npc = {...original, schedule: {buildings: [], phases: [phase]}};
+    const {controller, advance, blocked} = setup({npcs: [npc]});
+    const actor = controller.routines.get('watch');
+    const roll = jest.spyOn(Math, 'random').mockReturnValue(0.5);
+    try {
+        blocked.add('4,2');
+        advance(2000);
+        expect(actor.schedule.destination().x).toBe(4);
+        roll.mockReturnValue(0.8);
+        advance(1000); advance(2000);
+        expect(actor.schedule.destination().x).toBe(4);
+        advance(21000);
+        expect(actor.schedule.destination().x).toBe(6);
+        blocked.delete('4,2');
+        for (let i = 0; i < 11; i++) advance(1000);
+        expect(actor.npc.x).toBe(2);
+        expect(actor.schedule.destination().x).toBe(6);
+    } finally {roll.mockRestore();}
+    for (const chance of [-0.1, 0, 1.5, '0.5']) {
+        phase.route[1].chance = chance;
+        expect(() => validateConfig({enabled: true, npcs: [npc]})).toThrow('schedule phase');
     }
 });

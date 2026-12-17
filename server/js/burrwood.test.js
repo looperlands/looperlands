@@ -81,6 +81,62 @@ test('asking the travelling residents for directions or gossip never starts or a
     expect(data.gameData.quests).toEqual({});
 });
 
+const tales = [
+    ['minute', 'purl', 'vellum', 'fenn', 'sloe'],
+    ['socks', 'flit', 'mothkin', 'spool', 'kip'],
+    ['ink', 'moss', 'hazel', 'nib', 'vellum'],
+    ['spoons', 'del', 'bram', 'morel', 'wick'],
+    ['loaf', 'kip', 'dewdrop', 'oona', 'rill'],
+    ['star', 'wisp', 'peat', 'fernwick', 'purl'],
+    ['parcel', 'clove', 'rill', 'tansy', 'mothkin']
+];
+
+test.each(tales)('%s needs two independent accounts in either order and unlocks a reply elsewhere',
+    async (story, first, second, witness, friend) => {
+        for (const [a, b] of [[first, second], [second, first]]) {
+            const {talk, data} = adventure();
+            const replies = async who => (await talk(who)).options.map(o => o.goto);
+            expect(await replies(witness)).not.toContain(story);
+            await talk(a, 'story', 'aside');
+            await talk(a, 'story', 'aside');
+            expect(await replies(witness)).not.toContain(story);
+            expect(await replies(b)).toContain('aside');
+            await talk(b, 'aside');
+            expect(await replies(friend)).not.toContain(story + 'After');
+            expect(await replies(witness)).toContain(story);
+            await talk(witness, story);
+            await talk(witness, story);
+            expect((await talk(friend, story + 'After')).text).toBeTruthy();
+            expect(data.gameData.choices).toEqual([a, b, story].map(id => 'burr:tale:' + id));
+            expect(data.gameData.quests).toEqual({});
+            expect(data.gameData.items).toEqual({});
+        }
+    });
+
+test('the eighth chair is personal, needs all seven discoveries and survives a new session', async () => {
+    const {talk, data} = adventure();
+    for (const [story, a, b, host] of tales) {
+        expect((await talk('sloe')).options.map(option => option.goto)).not.toContain('chair');
+        await talk(a, 'story', 'aside');
+        await talk(b, 'aside');
+        await talk(host, story);
+        const leads = (await talk('sloe', 'story', 'marks')).options.map(option => option.goto);
+        expect(leads).not.toContain(story + 'Lead');
+        if (story === 'parcel') expect(leads).toEqual(['chair']);
+        // Leave the hint card just as a player would when visiting another witness.
+        await talk('wick', 'tip');
+    }
+    const saved = structuredClone(data.gameData.choices);
+    const returning = adventure();
+    expect((await returning.talk('sloe')).options.map(option => option.goto)).not.toContain('chair');
+    returning.data.gameData.choices = saved;
+    expect((await returning.talk('tansy')).options.map(option => option.goto)).not.toContain('eighth');
+    expect((await returning.talk('sloe', 'chair', 'eighth')).text).toMatch(/eighth chair/);
+    expect((await returning.talk('tansy', 'eighth')).text).toMatch(/Eight slices/);
+    expect(data.gameData.choices).not.toContain('burr:tale:chair');
+    expect(returning.data.gameData.quests).toEqual({});
+});
+
 test('visiting forest animals and leaving them alone are both independent of quests', async () => {
     const {talk, data} = adventure();
     for (const who of ['petal', 'conker', 'dapple', 'tumble', 'thistle', 'bramble']) {

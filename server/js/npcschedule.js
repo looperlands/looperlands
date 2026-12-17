@@ -38,7 +38,8 @@ function validateSchedule(definition) {
         if (!Number.isFinite(phase.at) || phase.at < 0 || phase.at >= 24 || (i > 0 && phase.at <= phases[i - 1].at) ||
             !area || !['work', 'free-time', 'home', 'sleep'].includes(phase.key) || !plain(phase.activity) ||
             !plain(phase.label) || !phase.explanation || !DialogueFormat.isValid(phase.explanation) || !plain(phase.travelling) ||
-            !Array.isArray(phase.route) || !phase.route.length || phase.route.some(p => !point(p) || !inside(p, area) ||
+            !Array.isArray(phase.route) || !phase.route.length || phase.route.some((p, index) => !point(p) || !inside(p, area) ||
+                (p.chance !== undefined && (!index || !Number.isFinite(p.chance) || p.chance <= 0 || p.chance > 1)) ||
                 !Number.isFinite(p.waitSeconds) || p.waitSeconds < 1 ||
                 (p.line && !DialogueFormat.isValid(p.line)) || (p.activity && !plain(p.activity)) ||
                 (p.sound && !['watersplash', 'honk', 'npc'].includes(p.sound)))) throw new Error('Invalid NPC schedule phase: ' + definition.key);
@@ -139,7 +140,16 @@ class NpcSchedule {
 
     visitLines() {return this.buildings.get(this.room)?.lines;}
 
-    routeLength() { return (this.override ? this.routine.definition.route : this.phase.route).length; }
+    nextWaypoint() {
+        const route = this.override ? this.routine.definition.route : this.phase.route;
+        let index = (this.routine.waypoint + 1) % route.length;
+        // Decide once per leg. Path retries keep their destination and the first stop always anchors the loop.
+        while (index && route[index].chance !== undefined && Math.random() >= route[index].chance) {
+            index = (index + 1) % route.length;
+        }
+        return index;
+    }
+
     sleeping() { return !this.override && this.phase?.key === 'sleep' && this.room === this.phase.location; }
     travelActivity() { return this.override ? this.override.travelling : this.phase.travelling; }
 

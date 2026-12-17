@@ -1152,7 +1152,7 @@ WS.socketIOServer = Server.extend({
                 }
                 let node = dialogueController.processDialogueTree(sessionData.mapId, npcId, cache, sessionId, npcKey)
                 if (node) {
-                    res.status(202).json(node)
+                    res.status(202).json(world.npcBehavior?.decorateDialogue(npc, node, behaviorDialogue) || node);
                     return
                 }
             }
@@ -1162,7 +1162,7 @@ WS.socketIOServer = Server.extend({
             if (questData) {
                 // The authoritative interaction already emitted NPC_TALKED above.
             }
-            res.status(202).json(questData || behaviorDialogue || "");
+            res.status(202).json(questData || (behaviorDialogue?.text ? behaviorDialogue : ""));
         });
 
         app.post('/session/:sessionId/npc/:npcId/listen', (req, res) => {
