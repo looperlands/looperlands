@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>High Post</title><link rel="stylesheet" href="highpost.css"><script defer src="play.js"></script></head>
+<body><main>
+<header><p class="eyebrow">BURRWOOD • THE LONG TABLE</p><h1>High Post</h1><p id="clock"></p></header>
+<p id="status" role="status">Opening the card table…</p>
+<div id="table" class="table" hidden>
+<section><h2 id="seat0">Seat 1</h2><p id="pile0"></p><div class="revealed" id="reveal0"></div></section>
+<p id="pot"></p>
+<section><h2 id="seat1">Seat 2</h2><p id="pile1"></p><div class="revealed" id="reveal1"></div></section>
+</div>
+<section id="choices" aria-label="Your cards"></section>
+<div class="actions">
+<button type="button" id="join">Play with a friend</button>
+<button type="button" id="classic">Play Classic</button>
+<button type="button" id="cpu">Practise vs CPU</button>
+<button type="button" id="draw">Offer a draw</button>
+<button type="button" id="rankings" hidden>Global high scores</button>
+<button type="button" id="rematch">Ready for rematch</button>
+</div>
+<details><summary>How to play</summary><p>Both players reveal together; the higher card takes the pile. Jokers beat aces. An equal rank adds a blind card where possible, then you reveal again. Won cards are reshuffled when your draw pile runs out.</p><p>In the two-card game, choose one card and keep the other. In Classic, flip straight from your pile. After eight minutes, finish the last round, including any tie. Your remaining cards are worth their ranks: jack 11, queen 12, king 13, ace 14, joker 15. No stakes.</p></details>
+</main></body></html>

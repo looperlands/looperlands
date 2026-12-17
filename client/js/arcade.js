@@ -88,6 +88,7 @@
     }
 
     const cabinets = {
+        highpost: {title: 'High Post', credit: 'BURRWOOD', avatar: false, boards: []},
         chess: {title: 'Nexus Chess', credit: 'DUCKVILLE', avatar: false, boards: []},
         bowling: {title: 'Nexus Bowling', credit: 'DUCKVILLE', avatar: false, boards: ['bowling.tenpin-solo-v1']},
         darts: {title: 'Nexus Darts', credit: 'DUCKVILLE', avatar: true, boards: ['darts.nexus-nine']},
@@ -130,13 +131,14 @@
         if (bowling) container.classList.add('ll-arcade-open--bowling');
         const darts = cabinetId === 'darts';
         const chess = cabinetId === 'chess';
+        const highPost = cabinetId === 'highpost';
         if (darts) {
             context.combatInfo = {
                 combo: game.app.settings.isCombatInfoVisible('combo'),
                 comboPraise: game.app.settings.isCombatInfoVisible('comboPraise')
             };
         }
-        const transition = darts || chess ? {duration: 0, finish() {}} : dissolveAvatar(game);
+        const transition = darts || chess || highPost ? {duration: 0, finish() {}} : dissolveAvatar(game);
         if (transition.duration) {
             container.classList.add('ll-arcade-entering');
             container.style.opacity = '0';
@@ -205,6 +207,10 @@
             }
             if (darts) game.client.sendMessage([Types.Messages.DARTS, 'leave']);
             if (chess) game.client.sendMessage([Types.Messages.CHESS, 'leave', '']);
+            if (highPost) {
+                game.client.sendMessage([Types.Messages.HIGHPOST, 'leave', -1]);
+                highscores?.close?.('highpost.long-table-v1');
+            }
             for (const board of sessions.keys()) highscores.close?.(board);
             clearTimeout(timeout);
             clearTimeout(entryTimer);
@@ -312,6 +318,18 @@
                 }
                 return;
             }
+            if (highPost && event.data.type === 'open-highscores') {
+                if (event.data.board === 'highpost.long-table-v1') highscores?.open(event.data.board);
+                return;
+            }
+            if (highPost && event.data.type === 'highpost-command') {
+                const {action, id = -1} = event.data;
+                if (['open', 'join', 'join-classic', 'cpu', 'ready', 'draw', 'rematch'].includes(action) &&
+                    Number.isInteger(id) && id >= -1 && id < 54) {
+                    game.client.sendMessage([Types.Messages.HIGHPOST, action, id]);
+                }
+                return;
+            }
             if (chess && event.data.type === 'chess-command') {
                 const {action, input} = event.data;
                 if (['open', 'claim'].includes(action)) game.client.sendMessage([Types.Messages.CHESS, action, '']);
@@ -376,6 +394,12 @@
         const whileOpen = receive => state => { if (!closed) receive(state); };
         active = game.arcadeSession = chess ? {close, blocksWorldGamepad: true, receiveChess: whileOpen(receiveChess)}
             : darts ? {close, blocksWorldGamepad: true, receiveDarts: whileOpen(receiveDarts)} : {close};
+        if (highPost) {
+            active.blocksWorldGamepad = true;
+            active.receiveHighPost = whileOpen(state => frame.contentWindow.postMessage({
+                channel: 'looper-arcade-v1', type: 'highpost', state
+            }, window.location.origin));
+        }
         active.receiveRecord = receipt => {
             if (!closed && (darts || bowling) && cabinet.boards.includes(receipt?.boardId)) showRecord(receipt, receipt);
         };

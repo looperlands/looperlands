@@ -1,0 +1,22 @@
+:root{color-scheme:dark;font:16px/1.45 system-ui,sans-serif;background:#20291f;color:#fff4d9}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0}
+main{width:min(100%,760px);margin:auto;padding:clamp(12px,4vw,36px);text-align:center}
+.eyebrow{font-size:.76rem;letter-spacing:.16em;color:#d0ba83;margin:0}
+h1{font-family:Georgia,serif;font-size:clamp(2rem,7vw,3rem);margin:.1em 0;letter-spacing:.03em}
+h2{font-size:clamp(.95rem,3vw,1.15rem);margin:.25rem 0;overflow-wrap:anywhere}
+#clock{font-variant-numeric:tabular-nums;color:#e5ca87;margin:.3rem 0}
+.table{display:grid;grid-template-columns:1fr minmax(52px,auto) 1fr;align-items:center;padding:clamp(8px,2vw,20px);gap:clamp(5px,2vw,18px);background:#334936;border:3px solid #8b6c42;box-shadow:inset 0 0 0 3px #57442e;margin:1rem 0}
+.table p{font-size:.8rem;margin:.25rem 0;color:#e7d6b3}
+.revealed,#choices,.actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.45rem}
+.revealed{min-height:60px}
+#choices:not(:empty){margin:.85rem 0}
+button{color:#fff4d9;background:#344934;border:2px solid #9a8159;min-height:44px;padding:.45rem .8rem;font:inherit;cursor:pointer}
+button:hover:not(:disabled){background:#496443}
+button:focus-visible,summary:focus-visible{outline:3px solid #ffc96e;outline-offset:3px}
+button:disabled{opacity:.55;cursor:default}
+.card{display:inline-block;width:42px;height:58px;background:url(high-post-atlas.png) no-repeat;image-rendering:pixelated;padding:0;border:0;box-shadow:0 2px 3px #162116}
+button.card:hover:not(:disabled){background-color:transparent;transform:translateY(-2px)}
+details{text-align:left;color:#e7d6b3;margin:1rem auto 0;max-width:48ch}
+summary{cursor:pointer}

@@ -2,6 +2,8 @@ const {games: midwayGames} = require('../../shared/js/midway');
 const {songs, scoreBoard} = require('../../shared/js/piano');
 const {maxBoardScore} = require('../../shared/js/piano-difficulty');
 
+const highPostBoard = 'highpost.long-table-v1';
+const highPostRanked = process.env.HIGH_POST_RANKED_ENABLED === '1';
 const bowlingBoard = 'bowling.tenpin-solo-v1';
 
 const boards = new Map([
@@ -13,6 +15,8 @@ const boards = new Map([
     ['spaceowls.classic', {name: 'Space Owls', metric: 'Classic highscore', unit: 'points', direction: 'desc', source: 'client', min: 0}],
     ['darts.nexus-nine', {name: 'Nexus Darts · Nexus Nine', metric: 'Best nine-dart card', unit: 'points', direction: 'desc', source: 'server', min: 0, max: 501}],
     [bowlingBoard, {name: 'Nexus Bowling', metric: 'Best solo ten-frame game', unit: 'points', direction: 'desc', source: 'server', min: 0, max: 300}],
+    ...(highPostRanked ? [[highPostBoard, {name: 'High Post', metric: 'Highest card value in one completed two-player game',
+        unit: 'points', direction: 'desc', source: 'server', min: 0, max: 446}]] : []),
     ...[['solo', 'Solo', 15], ['cpu', 'vs CPU', 8], ['duel', 'Two players', 8]].map(([mode, label, max]) =>
         ['pocketpool.' + mode, {name: 'Pocket Pool · ' + label, metric: 'Most balls pocketed in one uninterrupted turn',
             unit: 'balls', singularUnit: 'ball', direction: 'desc', source: 'client', min: 1, max}]),
@@ -36,4 +40,4 @@ function acceptsScoreDifficulty(boardId, board, difficulty) {
         /^piano[.]song-(?:0|[1-9][0-9]*)-v1$/.test(boardId) && ['beginner', 'normal', 'expert'].includes(difficulty));
 }
 
-module.exports = {boards, bowlingBoard, acceptsScore, acceptsScoreDifficulty};
+module.exports = {boards, bowlingBoard, highPostBoard, acceptsScore, acceptsScoreDifficulty};

@@ -78,6 +78,7 @@ Types = {
         DARTS: 74,
         PIANO: 75,
         CHESS: 76,
+        HIGHPOST: 90,
         PINBALL_CUE: 80,
         TABLE_CHAT: 81,
         CABINET_CUE: 82,
