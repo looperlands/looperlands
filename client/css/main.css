@@ -606,9 +606,8 @@ body.upscaled.game {background:#000;}
 }
 
 #resources {
-    position: absolute;
-    top: 5px;
-    right: 24px;
+    flex: none;
+    margin-right: 24px;
     background: #161221;
     border-image: url(../img/common/small-border.png);
     border-image-slice: 4 fill;
@@ -1510,7 +1509,7 @@ footer div  {display:inline-block;}
         );
     }
 
-    #resources { right: 40px; }
+    #resources { margin-right: 40px; }
 
     #shop-popup {
         max-height: 570px;

@@ -176,15 +176,27 @@
 #barbuttons button:is(:active, .active, [aria-expanded=true]) { background-position-x: calc((var(--x) - 28) * var(--px)); }
 #field-menu button { position: relative; padding: 0 12px; }
 
-#consumable-hud-anchor { position: relative; height: 0; z-index: 11; }
-#consumable-hud {
+/* Leave the bar and frame below the stack. Only controls capture map input. */
+#field-hud {
+    --frame: calc(5px * var(--hud-scale));
+    --slot-size: 44px;
     position: absolute;
-    right: 8px;
-    bottom: 6px;
+    inset: 5px 0 calc(17px * var(--hud-scale) + var(--frame) + 6px);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: none;
+}
+#consumable-hud {
+    min-height: var(--slot-size);
+    margin: auto calc(var(--frame) + 8px) 0;
+    z-index: 11;
+    pointer-events: auto;
     display: flex;
     align-items: flex-end;
     gap: 6px;
-    max-width: calc(100% - 16px);
+    max-width: calc(100% - 2 * var(--frame) - 16px);
     font: 14px GraphicPixel, sans-serif;
     color: #ffe3a1;
 }
@@ -193,20 +205,19 @@
 /* Keep timed effects clear of right-hand windows. The bag has its own slots. */
 body.inventory #consumable-hud,
 body:has(> .progression-cards > .lc-deck > .lc-card:not([hidden])) #consumable-hud,
-#consumable-hud-anchor:has(~ #field-menu:not([hidden]), ~ #population:not([hidden]), ~ #emoteMenu.active) #consumable-hud {
-    left: 8px;
-    right: auto;
+#field-hud:has(~ #field-menu:not([hidden]), ~ #population:not([hidden]), ~ #emoteMenu.active) #consumable-hud {
+    align-self: flex-start;
 }
 body.inventory .hud-consumables,
 body:is(.settings, .field-guide-open) #consumable-hud,
-#instructions.active ~ #consumable-hud-anchor,
-#consumable-hud-anchor:has(~ #chatbox.active) {
+#instructions.active ~ #field-hud #consumable-hud,
+#field-hud:has(~ #chatbox.active) #consumable-hud {
     display: none;
 }
 .hud-consumable {
     position: relative;
-    width: 44px;
-    height: 44px;
+    width: var(--slot-size);
+    height: var(--slot-size);
     padding: 4px;
     border: 2px solid #b99761;
     border-radius: 2px;
@@ -227,8 +238,8 @@ body:is(.settings, .field-guide-open) #consumable-hud,
 .hud-count { bottom: -2px; right: -2px; }
 .hud-cooldown { position: absolute; inset: 9px 0; text-align: center; padding: 3px 0; background: rgba(52, 30, 40, .7); color: #fff2bf; }
 .hud-consumable.extendable .hud-cooldown { background: #16483e; color: #b6ffcc; }
-.hud-effects { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; max-height: min(240px, 45vh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #b99761 #341e28; }
-.hud-effect { display: flex; flex: none; align-items: center; gap: 6px; height: 44px; box-sizing: border-box; max-width: 220px; padding: 4px 8px; border: 2px solid #b99761; border-radius: 2px; background: #341e28; line-height: 16px; }
+.hud-effects { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; max-height: min(240px, 45vh, 100%); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #b99761 #341e28; }
+.hud-effect { display: flex; flex: none; align-items: center; gap: 6px; height: var(--slot-size); box-sizing: border-box; max-width: 220px; padding: 4px 8px; border: 2px solid #b99761; border-radius: 2px; background: #341e28; line-height: 16px; }
 .hud-effect[data-effect="shimmer"] { position: sticky; top: 0; border-color: #ffb95e; background: #522831; color: #ffdf97; }
 .hud-effect-name { min-width: 0; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .hud-effect-time { display: inline-flex; align-items: center; flex: none; gap: 6px; white-space: nowrap; }
@@ -313,10 +324,12 @@ body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
 @media (max-width: 1000px) {
     #bar-container { font-size: 11px; text-shadow: 0 1px #1f1520; }
     #health-amount { font-size: 9px; }
-    .hud-consumable { width: 34px; height: 34px; padding: 0; }
+    #field-hud { --slot-size: 34px; gap: 6px; }
+    .hud-consumable { padding: 0; }
     .hud-consumable img { width: 26px; height: 26px; }
     .hud-cooldown { inset: 5px 0; }
-    .hud-effect { font-size: 12px; height: 34px; }
+    .hud-effect { font-size: 12px; }
+    #objective-guide:not([hidden]) + #consumable-hud .hud-effect[data-effect="shimmer"] { position: static; }
     #field-menu { padding: 2px 3px; width: 166px; bottom: calc(16px * var(--hud-scale) + 7px); right: 8px; max-height: calc(100% - 48px); font-size: 14px; }
     #field-menu button:not([hidden]) { height: 22px; }
     #field-menu hr { margin: 3px 8px; }
@@ -330,7 +343,10 @@ body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
     #bar-status { top: auto; bottom: calc(100% + 6px); left: 8px; right: 8px; height: auto; pointer-events: none; }
     #notifications { padding: 4px 8px; background: #301f29ef; }
     #notifications.showing:not(.expanded) { pointer-events: none; }
-    #consumable-hud-anchor:has(+ #bar-container .showing) #consumable-hud { bottom: 36px; }
+    #field-hud { --frame: 0px; }
+    /* A phone notification takes a row below the slots. Wrap the clue onto fewer lines. */
+    #field-hud:has(+ #bar-container .showing) { margin-bottom: 30px; }
+    #field-hud:has(+ #bar-container .showing) #objective-guide { width: 280px; }
 }
 @media (prefers-reduced-motion: no-preference) {
     #field-menu, #population, #emoteMenu.active { animation: field-menu-in 150ms ease-out; }
@@ -349,14 +365,10 @@ body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
 @keyframes field-pointer { from { translate: -6px 0; } }
 @keyframes field-hit { 50% { filter: brightness(1.35); } }
 
-/* Only the quest selector intercepts input over the world. */
 #objective-guide:not([hidden]) {
-    position: absolute;
-    top: 8px;
-    right: 8px;
+    margin-right: calc(var(--frame) + 8px);
     z-index: 3;
     width: min(265px, 42%);
-    pointer-events: none;
     color: #fff1be;
     background: #34242bef;
     border: 2px solid #d5a367;
@@ -364,8 +376,10 @@ body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
     font: 16px/1.15 GraphicPixel, monospace;
 }
 #canvasborder:has(#bubbles .dialogue-bubble) #objective-guide:not([hidden]) {
-    top: auto;
-    bottom: calc(20px * var(--hud-scale) + 10px);
+    margin-top: auto;
+}
+#canvasborder:has(#bubbles .dialogue-bubble) #objective-guide:not([hidden]) + #consumable-hud {
+    margin-top: 0;
 }
 #objective-guide button:not([hidden]),
 #objective-guide select {
@@ -382,7 +396,8 @@ body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
 }
 #objective-guide select[hidden] { display: none; }
 #objective-guide span { display: block; padding: 6px 9px; }
-@media (max-width: 600px), (max-height: 390px) {
-    #objective-guide:not([hidden]) { font-size: 14px; }
-    #objective-guide span { padding: 4px 6px; }
+@media (max-width: 1000px), (max-height: 390px) {
+    #objective-guide:not([hidden]) { font-size: 14px; line-height: 1; }
+    #objective-guide select, #objective-guide button:not([hidden]) { padding: 4px 8px; }
+    #objective-guide span { padding: 3px 6px; }
 }

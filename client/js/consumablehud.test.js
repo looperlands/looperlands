@@ -24,14 +24,15 @@ function element() {
 }
 function setup(slots = [7]) {
     let Hud;
-    const bar = element();
-    bar.insertAdjacentElement = (_, anchor) => { bar.anchor = anchor; };
-    const document = {hidden: false, getElementById: () => bar, createElement: element};
+    const fieldHud = element();
+    const guide = element();
+    fieldHud.appendChild(guide);
+    const document = {hidden: false, getElementById: id => id === 'field-hud' ? fieldHud : null, createElement: element};
     vm.runInNewContext(fs.readFileSync(require.resolve('./consumablehud'), 'utf8'), {
         document, Date, setInterval, clearInterval, define: factory => { Hud = factory(); },
     });
     const app = {settings: {getInventorySlots: () => slots}, cooldownMap: {}, consumeItem: jest.fn(), game: {player: {isDead: false}}};
-    return {hud: new Hud(app), app, document, slots, bar};
+    return {hud: new Hud(app), app, document, slots, fieldHud, guide};
 }
 const pie = {image: 'item-pie', description: 'Pie', qty: 3, consumable: true};
 const effectText = (hud, id = 'fish') => {
@@ -40,6 +41,13 @@ const effectText = (hud, id = 'fish') => {
 };
 beforeEach(() => {jest.useFakeTimers(); jest.setSystemTime(1000);});
 afterEach(() => jest.useRealTimers());
+
+test('quick slots mount after the guide and leave it in place on teardown', () => {
+    const {hud, fieldHud, guide} = setup();
+    expect(fieldHud.children).toEqual([guide, hud.root]);
+    hud.destroy();
+    expect(fieldHud.children).toEqual([guide]);
+});
 
 test('a server-confirmed taco shows 2x XP for 60 seconds independently of its cooldown', () => {
     const {hud} = setup([]);

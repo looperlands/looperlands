@@ -526,11 +526,6 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
     			</div>
                 <button id="christmas-postcard-button" type="button" aria-label="World camera"
                     aria-haspopup="dialog" aria-keyshortcuts="P" title="Take a world photo (P)" hidden></button>
-                <div id="objective-guide" hidden>
-                    <button type="button" hidden>Stop locating</button>
-                    <select aria-label="Quest to follow" hidden></select>
-                    <span role="status"></span>
-                </div>
                 <div id="shadow-preview">
                     <time id="time"></time>
                     <div id="shadow-preview-clock" hidden>
@@ -582,6 +577,14 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 				</div>
 				<button type="button" id="minigameprompt" class="clickable" aria-keyshortcuts="E"><kbd aria-hidden="true">E</kbd></button>
                 <button type="button" class="clickable" id="turtle-surf-scores">Global highscores</button>
+                <div id="field-hud">
+                    <div id="resources" class="hidden pixel-corners-bottom"></div>
+                    <div id="objective-guide" hidden>
+                        <button type="button" hidden>Stop locating</button>
+                        <select aria-label="Quest to follow" hidden></select>
+                        <span role="status"></span>
+                    </div>
+                </div>
                 <div id="bar-container" class="clickable">
                     <button id="vitals" type="button" data-action="character" title="Character (B)">
                         <span id="healthbar" aria-hidden="true">
@@ -697,7 +700,6 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 					<div id="projectileContainer"></div>
 				</div>
 
-				<div id="resources" class="hidden pixel-corners-bottom"></div>
 				<div id="resources-minigame" class="hidden">
 					<div id="resource-text"></div>
 				</div>

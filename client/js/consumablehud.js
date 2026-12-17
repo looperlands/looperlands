@@ -9,11 +9,8 @@ define(function () {
             this.pending = new Set();
             this.effects = new Map();
             this.effectPanels = new Map();
-            const bar = document.getElementById('bar-container');
-            if (!bar) return;
-            this.anchor = document.createElement('div');
-            this.anchor.id = 'consumable-hud-anchor';
-            bar.insertAdjacentElement('beforebegin', this.anchor);
+            const fieldHud = document.getElementById('field-hud');
+            if (!fieldHud) return;
             this.root = document.createElement('div');
             this.root.id = 'consumable-hud';
             this.root.setAttribute('aria-label', 'Consumables and active effects');
@@ -28,7 +25,7 @@ define(function () {
             this.effectsRoot.setAttribute('aria-label', 'Active effects');
             this.root.appendChild(this.slots);
             this.root.appendChild(this.effectsRoot);
-            this.anchor.appendChild(this.root);
+            fieldHud.appendChild(this.root);
             this.buttons = new Map();
             this.tick(Date.now());
             this.interval = setInterval(() => this.tick(Date.now()), 250);
@@ -216,7 +213,6 @@ define(function () {
         destroy() {
             clearInterval(this.interval);
             this.root?.remove();
-            this.anchor?.remove();
         }
     }
     return ConsumableHud;
