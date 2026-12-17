@@ -3,12 +3,12 @@ const cls = {};
 vm.runInNewContext(fs.readFileSync(require.resolve('../../server/js/lib/class'), 'utf8'), {exports: cls});
 global.Types = {};
 const Types = require('../../shared/js/gametypes');
-function setup() {
+function setup(Bakery) {
     let TileActions;
     const axios = {post: jest.fn(async () => ({data: {success: true}}))};
     vm.runInNewContext(fs.readFileSync(require.resolve('./tileactions'), 'utf8'), {
         Class: cls.Class, Types, axios, console, setTimeout, clearTimeout, setInterval, clearInterval,
-        define: (_, factory) => {TileActions = factory();},
+        define: (_, factory) => {TileActions = factory(Types, undefined, Bakery);},
     });
     const actor = {id: 1, orientation: Types.Orientations.DOWN, isDead: false,
         isMoving: jest.fn(() => false), currentAnimation: {name: 'idle_down'},
@@ -31,6 +31,25 @@ test('inspecting scenery twice opens the reading panel without starting a stage 
     expect(game.app.showReadingPopup).toHaveBeenCalledWith('The well', 'A teaspoon falls.');
     expect(axios.post).not.toHaveBeenCalled();
 });
+test('the nearby pie tin opens a local game and releases it on world change', async () => {
+    const bakery = {open: jest.fn(), close: jest.fn()};
+    const {actions, game, axios} = setup(jest.fn(() => bakery));
+    const tile = {gridX: 4, gridY: 2, inspection: {name: 'Share a pie', view: 'rye-pie'}};
+    game.map = {authoringActions: {'4.2': tile}, findNearestActionTileAround: () => tile};
+    game.runTileAction = jest.fn();
+    game.isNearTileAction = () => false;
+    expect(actions.inspectAt(4, 2)).toBe(false);
+    game.isNearTileAction = () => true;
+    expect(actions.inspectAt(3, 2)).toBe(false);
+    expect(actions.inspectAt(4, 2)).toBe(true);
+    expect(game.runTileAction).toHaveBeenCalledWith(tile);
+    actions.executeStage(tile, await actions.findCurrentStage(tile));
+    expect(bakery.open).toHaveBeenCalledWith(tile);
+    actions.destroy();
+    expect(bakery.close).toHaveBeenCalledWith(false);
+    expect(axios.post).not.toHaveBeenCalled();
+});
+
 test('a map board opens the local area map without changing a quest or sending a stage', async () => {
     const {actions, game, axios} = setup();
     game.app = {toggleMiniMap: jest.fn()};

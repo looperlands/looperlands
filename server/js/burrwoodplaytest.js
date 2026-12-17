@@ -4,7 +4,7 @@ const {books, questFor, villagePortraits} = require('./quests/burrwood-bestiary'
 const map = require('../maps/world_server_burrwood.json');
 const {quests} = require('../../tools/quests/burrwood.json');
 const wildlife = quests.find(q => q.id === 'BURR_PHOTOS');
-const jobs = [...quests, questFor(map), villagePortraits(map, wildlife)];
+const jobs = [...quests, ...require('../world-definitions/burrwood-bakery').quests, questFor(map), villagePortraits(map, wildlife)];
 const byId = Object.fromEntries(jobs.map(q => [q.id, q]));
 const stages = [];
 function add(group, id, label, x, y, check, setup = {}) {
@@ -51,6 +51,8 @@ for (const id of books) {
 }
 
 const world = 'Village and dungeons';
+add(world, 'bakery-quest', 'Room for One More', 134, 441, 'Serve a pie at each table size. Return to Rye for two tarts.', {quest: 'BURR_SLICES'});
+add(world, 'bakery', 'Rye Bakery · A Fair Slice', 134, 441, 'Tap the pie below you or press E. Make three pieces with two full cuts and check the wish bonus.');
 add(world, 'tickets', 'Two blue tickets', 107, 121, 'Watch the lunch crowd and meet Purl and Tansy. Ask for a local story, then follow a lead.', {time: '11:20'});
 add(world, 'crossings', 'West market gossip', 75, 120, 'Listen by the parcel cart as the orchard and east post rounds cross.', {time: '15:15'});
 add(world, 'timetable', 'The missing minute', 36, 121, 'Ask Purl about his ticket. Find Vellum and compare their accounts with Fenn’s.', {time: '07:00'});

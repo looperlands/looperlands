@@ -10,7 +10,7 @@ const {quests} = require('../../tools/quests/burrwood.json');
 const map = require('../maps/world_server_burrwood.json');
 const client = require('../../client/maps/world_client_burrwood.json');
 const wildlife = quests.find(q => q.id === 'BURR_PHOTOS');
-const jobs = [...quests, questFor(map), villagePortraits(map, wildlife)];
+const jobs = [...quests, ...require('../world-definitions/burrwood-bakery').quests, questFor(map), villagePortraits(map, wildlife)];
 const definitions = Object.fromEntries(jobs.map(q => [q.id, q]));
 const scenes = Object.fromEntries(client.scenes.map(s => [s.id, {...s, isOutOfBounds(x, y) {
     return x < s.x || y < s.y || x >= s.x + s.w || y >= s.y + s.h;

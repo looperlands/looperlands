@@ -42,7 +42,7 @@ function validate(doc,map,available={}) {
         if(!/^[a-z][a-zA-Z0-9_-]{0,79}$/.test(id)||['constructor','prototype','__proto__'].includes(id))fail('Use a safe action ID.');
         if (a.type === 'inspect') {
             if (Object.keys(a).some(key => !['type', 'name', 'prompt', 'message', 'view'].includes(key))) fail('Inspections cannot change the world.');
-            if (a.view !== undefined && !['text', 'map', 'letters'].includes(a.view)) fail('Choose a reading, the area map or collected letters.');
+            if (a.view !== undefined && !['text', 'map', 'letters', 'rye-pie'].includes(a.view)) fail('Choose a supported inspection view.');
             text(a.name, 'inspection title', 80);
             text(a.prompt, 'inspection prompt', 42);
             if (a.view !== 'map' || a.message !== undefined) text(a.message, 'inspection text', 600);
@@ -136,7 +136,7 @@ function applyMap(map, doc) {
         if (definition?.type === 'inspect') {
             const {name, prompt, message, view} = definition;
             entry.inspection = view === 'map' ? {name: prompt, view} : {name: prompt, readingTitle: name, message};
-            if (view === 'letters') entry.inspection.view = view;
+            if (view === 'letters' || view === 'rye-pie') entry.inspection.view = view;
         }
         for (let y = p.y; y < p.y + p.height; y++) {
             for (let x = p.x; x < p.x + p.width; x++) authoringActions[x + '.' + y] = entry;

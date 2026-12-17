@@ -819,7 +819,8 @@
     "lookPieTin": {
       "type": "inspect",
       "name": "A family measure",
-      "prompt": "Inspect the pie tin",
+      "prompt": "Share a pie",
+      "view": "rye-pie",
       "message": "There’s a tiny pawprint in the flour. Rye’s grandmother measured pastry in pawfuls. The recipe grew a little every year until the pies stopped fitting through the kitchen door."
     },
     "lookWorkshop": {
@@ -1387,6 +1388,13 @@
       "x": 147,
       "y": 439,
       "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookPieTin",
+      "x": 133,
+      "y": 442,
+      "width": 4,
       "height": 1
     },
     {

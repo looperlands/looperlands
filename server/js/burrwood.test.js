@@ -420,3 +420,60 @@ test('the bakery lift needs Rye’s testimony and three Crust Thieves, independe
     expect(quests.hasCompletedQuest('BURR_PIE', data)).toBe(true);
     expect(data.gameData.items[kind('tart')]).toBe(2);
 });
+
+function bakery() {
+    const {broker, data, talk, giver} = adventure();
+    const player = Object.assign(broker.player, {x: 134, y: 441, hasEnteredGame: true});
+    const worlds = () => ({burrwood: {getPlayerById: () => player}});
+    let serve;
+    require('../world-definitions/burrwood-bakery').installHttp({
+        post(path, handler) {
+            expect(path).toBe('/session/:sessionId/rye-pie');
+            serve = (level, cuts) => handler({params: {sessionId: 'player'}, body: {level, cuts, score: 1300}},
+                {sendStatus: code => code, json: value => value});
+        }
+    }, {cache: broker.cache, worlds});
+    return {player, data, talk, giver, serve};
+}
+
+test('Rye shares her bakery with Burr’s investigation and pays once for four distinct party sizes in any order', async () => {
+    const {talk, data, giver, serve} = bakery();
+    expect(await serve(1, [[161,310],[338,128]])).toBe(204);
+    await talk('rye', 'plates', 'serve');
+    expect(quests.hasQuest('BURR_SLICES', data)).toBe(true);
+    giver('burr');
+    await talk('rye', 'burr');
+    expect(data.gameData.choices).toContain('burr:brush');
+    expect((await talk('rye')).options.map(option => option.goto)).not.toContain('tarts');
+    expect(await serve(1, [[15,165],[195,345]])).toMatchObject({served:false, done:0});
+    expect(await serve(20, [[302,90],[121,274],[13,193]])).toMatchObject({done:1, nextTable:3});
+    expect(await serve(17, [[192,342],[11,160],[260,85]])).toMatchObject({done:1});
+    expect(await serve(1, [[0,90],[180,270]])).toMatchObject({done:2, nextTable:4});
+    expect(await serve(8, [[0,180],[90,270]])).toMatchObject({done:3, nextTable:5});
+    expect(await serve(13, [[72,195],[63,255],[195,345]])).toMatchObject({done:4, nextTable:null});
+    expect(data.gameData.items[kind('tart')]).toBeUndefined();
+    await talk('rye', 'tarts');
+    expect(quests.hasCompletedQuest('BURR_SLICES', data)).toBe(true);
+    expect((await talk('rye')).options.map(option => option.goto)).not.toContain('tarts');
+    expect(await serve(1, [[161,310],[338,128]])).toBe(204);
+    expect(data.gameData.items[kind('tart')]).toBe(2);
+});
+
+test('the bakery checks the live player and cuts and lets a failed save be retried', async () => {
+    const {player, talk, serve, data} = bakery();
+    await talk('rye', 'plates', 'serve');
+    player.x = 142;
+    expect(await serve(1, [[161,310],[338,128]])).toBe(409);
+    Object.assign(player, {x:147, y:439});
+    expect(await serve(0, [[161,310],[338,128]])).toBe(400);
+    expect(await serve(1, [0,240,120])).toBe(400);
+    expect(await serve(20, [[161,310],[338,128]])).toBe(400);
+    expect(data.gameData.choices).toEqual([]);
+    require('./dao').registerChoice.mockResolvedValueOnce(false);
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+        expect(await serve(1, [[161,310],[338,128]])).toBe(503);
+    } finally { error.mockRestore(); }
+    expect(data.gameData.choices).toEqual([]);
+    expect(await serve(1, [[161,310],[338,128]])).toMatchObject({done:1});
+});

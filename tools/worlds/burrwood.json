@@ -669,6 +669,44 @@
               ]
             },
             {
+              "text": "Who are the extra plates for?",
+              "goto": "plates",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_SLICES"
+                }
+              ]
+            },
+            {
+              "text": "Remind me about the tables.",
+              "goto": "tables",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_SLICES"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_SLICES"
+                },
+                {
+                  "if_not": "quest_ready",
+                  "quest": "BURR_SLICES"
+                }
+              ]
+            },
+            {
+              "text": "All four tables have eaten!",
+              "goto": "tarts",
+              "conditions": [
+                {
+                  "if": "quest_ready",
+                  "quest": "BURR_SLICES"
+                }
+              ]
+            },
+            {
               "text": "About the spines in Burr’s pie…",
               "goto": "burr",
               "conditions": [
@@ -702,6 +740,46 @@
         },
         "intro": {
           "text": "“Usually. I sent a pie back to Burr in Briarberry, northwest of the square. He looked quite put out.”"
+        },
+        "plates": {
+          "text": "“I set out three plates. Then Tansy brought a chair. Fenn brought another. Bobbin’s still trying to fit his boat through the door. Can you serve a pie to each table of three, four, five and six?”",
+          "options": [
+            {
+              "text": "Pass me the pie server.",
+              "goto": "serve",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_SLICES"
+                }
+              ]
+            },
+            {
+              "text": "Maybe later.",
+              "goto": "hello"
+            }
+          ]
+        },
+        "serve": {
+          "text": "“Tap the pies on the left. Pick any level for each table size. Get one special order completely right per table. Nobody’s measuring the slices, I promise.”",
+          "actions": [
+            {
+              "type": "handout_quest",
+              "quest": "BURR_SLICES"
+            }
+          ]
+        },
+        "tables": {
+          "text": "“Check your Journal for the tables still waiting. Pick a level with that many guests and fill one special order. A guest who just wants a fair slice doesn’t count. Come back when everyone’s eaten.”"
+        },
+        "tarts": {
+          "text": "“You found room for everyone. Even the boat!” Rye opens a little box. “Two Bramble Tarts. One for you, one for whoever turns up next.”",
+          "actions": [
+            {
+              "type": "complete_quest",
+              "quest": "BURR_SLICES"
+            }
+          ]
         }
       }
     },

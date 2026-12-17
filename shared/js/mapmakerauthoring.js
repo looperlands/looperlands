@@ -34,6 +34,7 @@
         'music.play':{label:'Play music',fields:[ref('music','Music','music')]}
     };
     const dialogueConditions={
+        quest_ready:{label:'Quest ready to report',field:'quest',source:'quests'},
         quest_open:{label:'Quest received',field:'quest',source:'quests'},quest_completed:{label:'Quest completed',field:'quest',source:'quests'},
         choice_made:{label:'Choice remembered',field:'choice'},has_item:{label:'Inventory contains',field:'item',source:'items',amount:true},
         killed_mob:{label:'Mob defeats at least',field:'mob',source:'mobs',amount:true},is_level:{label:'Player level at least',field:'level',number:true}
@@ -55,7 +56,8 @@
         return c.not?!result:result;
     }
     function dialogueCondition(c,s){const type=c.if_not||c.if;let result=false;
-        if(type==='quest_open')result=[...(s.openQuests||[]),...(s.completedQuests||[])].includes(c.quest);
+        if(type==='quest_ready')result=(s.readyQuests||[]).includes(c.quest)&&!(s.completedQuests||[]).includes(c.quest);
+        if(type==='quest_open')result=[...(s.readyQuests||[]),...(s.openQuests||[]),...(s.completedQuests||[])].includes(c.quest);
         if(type==='quest_completed')result=(s.completedQuests||[]).includes(c.quest);
         if(type==='choice_made')result=(s.choices||[]).includes(c.choice);
         if(type==='has_item')result=(s.items?.[c.item]||0)>=(c.amount||1);
