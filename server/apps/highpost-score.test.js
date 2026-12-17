@@ -35,3 +35,29 @@ test('excludes classic, CPU, duplicate identity, inactive, changed ownership, an
     expect(settle(match,seats,result)).toEqual([]);
     expect(seats.every(s => s.platform.recordMinigameScore.mock.calls.length === 0)).toBe(true);
 });
+
+test.each([[undefined, true], ['', true], ['1', true], ['0', false]])(
+    'registers the High Post leaderboard with HIGH_POST_RANKED_ENABLED=%s: %s',
+    (setting, enabled) => {
+        const previous = process.env.HIGH_POST_RANKED_ENABLED;
+        try {
+            if (setting === undefined) delete process.env.HIGH_POST_RANKED_ENABLED;
+            else process.env.HIGH_POST_RANKED_ENABLED = setting;
+
+            jest.isolateModules(() => {
+                const {boards, highPostBoard} = require('../js/minigameboards');
+                const {startSettlement: start} = require('./highpost-score');
+                const HighPostTable = require('./highpost');
+                expect(boards.has(highPostBoard)).toBe(enabled);
+                expect(new HighPostTable({}).snapshot(-1).rankings).toBe(enabled);
+                const seats = [seat('a'), seat('b')];
+                expect(Boolean(start(seats, true))).toBe(enabled);
+                expect(start(seats, false)).toBeNull();
+                expect(start([seats[0], {...seats[1], cpu: true}], true)).toBeNull();
+            });
+        } finally {
+            if (previous === undefined) delete process.env.HIGH_POST_RANKED_ENABLED;
+            else process.env.HIGH_POST_RANKED_ENABLED = previous;
+        }
+    }
+);
