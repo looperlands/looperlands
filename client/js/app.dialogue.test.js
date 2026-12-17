@@ -1,5 +1,11 @@
 const fs = require('fs');
 const vm = require('vm');
+jest.mock('../../server/js/discord', () => ({}));
+jest.mock('../../server/js/dao', () => ({}));
+jest.mock('../../server/js/quests/quests', () => ({hasCompletedQuest: () => false}));
+jest.mock('../../server/js/formulas', () => ({}));
+const DialogueController = require('../../server/js/dialoguecontroller');
+
 let methods;
 vm.runInNewContext(fs.readFileSync(require.resolve('./app'), 'utf8'), {
     setTimeout: jest.fn(), Class: {extend: definition => definition}, define: (_, factory) => {methods = factory();},
@@ -32,7 +38,7 @@ test('holding Enter after reveal does not confirm a choice', () => {
 let storageMethods;
 const localStorage = {getItem: jest.fn(), setItem: jest.fn()};
 vm.runInNewContext(fs.readFileSync(require.resolve('./storage'), 'utf8'), {
-    localStorage, Class: {extend: definition => definition}, define: factory => {storageMethods = factory();}
+    localStorage, Class: {extend: definition => definition}, define: (_, factory) => {storageMethods = factory(require('../../shared/js/dialoguereplies'));}
 });
 
 function conversation(nftId = 'avatar', walletId = 'wallet') {
@@ -64,32 +70,32 @@ test('accepted choices survive a reload and reordering for this avatar, NPC, map
     const game = conversation();
     const first = game.open(question);
     first.onChoice(yes);
-    expect(first.isTaken(yes)).toBe(false);
+    expect(first.isComplete(yes)).toBe(false);
     expect(localStorage.setItem).not.toHaveBeenCalled();
     game.accept();
     const again = conversation();
     const reopened = again.open({...question, options: [no, {...yes}]});
-    expect(reopened.isTaken({...yes})).toBe(true);
-    expect(reopened.isTaken(no)).toBe(false);
-    expect(reopened.isTaken({...yes, goto: 'other'})).toBe(false);
-    expect(again.open({...question, text: 'Another question'}).isTaken(yes)).toBe(false);
-    expect(again.open(question, 7).isTaken(yes)).toBe(false);
-    expect(again.open(question, 42, 'main').isTaken(yes)).toBe(false);
-    expect(conversation('other').open(question).isTaken(yes)).toBe(false);
-    expect(conversation('avatar', 'other').open(question).isTaken(yes)).toBe(false);
+    expect(reopened.isComplete({...yes})).toBe(true);
+    expect(reopened.isComplete(no)).toBe(false);
+    expect(reopened.isComplete({...yes, goto: 'other'})).toBe(false);
+    expect(again.open({...question, text: 'Another question'}).isComplete(yes)).toBe(false);
+    expect(again.open(question, 7).isComplete(yes)).toBe(false);
+    expect(again.open(question, 42, 'main').isComplete(yes)).toBe(false);
+    expect(conversation('other').open(question).isComplete(yes)).toBe(false);
+    expect(conversation('avatar', 'other').open(question).isComplete(yes)).toBe(false);
 });
 
 test('one visible authored reply is remembered through a new greeting, navigation is never marked', () => {
     const game = conversation();
     game.open({...question, replyGroup: 'pier', options: [yes]}).onChoice(yes);
     game.accept();
-    expect(game.open({...question, replyGroup: 'pier', text: 'Welcome back!'}).isTaken(yes)).toBe(true);
-    expect(game.open({...question, replyGroup: 'shop'}).isTaken(yes)).toBe(false);
+    expect(game.open({...question, replyGroup: 'pier', text: 'Welcome back!'}).isComplete(yes)).toBe(true);
+    expect(game.open({...question, replyGroup: 'shop'}).isComplete(yes)).toBe(false);
     const next = {text: 'Continue', goto: 'next'};
     const navigation = game.open({text: 'Go on', options: [next]});
     navigation.onChoice(next);
     game.accept();
-    expect(navigation.isTaken(next)).toBe(false);
+    expect(navigation.isComplete(next)).toBe(false);
     expect(localStorage.setItem).toHaveBeenCalledTimes(1);
 });
 
@@ -99,7 +105,44 @@ test('unavailable storage still allows replies and in-session checkmarks', () =>
     const game = conversation();
     game.open(question).onChoice(yes);
     game.accept();
-    expect(game.open(question).isTaken(yes)).toBe(true);
+    expect(game.open(question).isComplete(yes)).toBe(true);
+});
+
+test('Tansy’s story is checked only after both follow-ups are accepted, even across reloads', () => {
+    const tree = require('../../tools/worlds/burrwood.json').dialogues.find(d => d.id === 'burrwood_tansy');
+    const cache = new Map([['player', {gameData: {choices: []}}]]);
+    const controller = new DialogueController(cache);
+    controller.dialogueTrees.burrwood = [{...tree, localBuilder: true}];
+    const talk = () => controller.processDialogueTree('burrwood', tree.npc, cache, 'player');
+    const choose = (game, node, target) => {
+        const option = node.options.find(o => o.goto === target);
+        game.open(node).onChoice(option);
+        expect(controller.goto('burrwood', tree.npc, target, cache, 'player')).toBe(true);
+        game.accept();
+        return talk();
+    };
+
+    const game = conversation();
+    const hello = talk();
+    const story = hello.options.find(o => o.goto === 'story');
+    const questions = choose(game, hello, 'story');
+    expect(game.open(hello).isComplete(story)).toBe(false);
+    choose(game, questions, 'personal');
+
+    const again = conversation();
+    const reopened = talk();
+    expect(again.open(reopened).isComplete(story)).toBe(false);
+    const followUps = choose(again, reopened, 'story');
+    const menu = again.open(followUps);
+    const [personal, aside] = followUps.options;
+    expect(menu.isComplete(personal)).toBe(true);
+    expect(menu.isComplete(aside)).toBe(false);
+    menu.onChoice(aside);
+    expect(again.open(reopened).isComplete(story)).toBe(false);
+    again.accept();
+    const complete = conversation().open(hello);
+    expect(complete.isComplete(story)).toBe(true);
+    expect(complete.isComplete(hello.options.find(o => o.goto === 'tip'))).toBe(false);
 });
 
 test('rereading a letter returns to its position in the drawer', () => {
