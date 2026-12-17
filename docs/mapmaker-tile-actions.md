@@ -26,6 +26,33 @@ In **Place on map**, click the built map or enter Tile X/Y and select **Place at
 
 Progress is shared or personal according to the definition. The local provider commits the stage revision, inventory costs/rewards and XP together. Stale/concurrent attempts cannot award the same transition twice. Completed sequence progress persists in the local game-data volume. Interactions also run in production using the Platform's atomic transaction API. Deploy the Platform sequence extension before the game update; the game never substitutes local player state for live inventory. Commit the saved definitions and placements, then deploy to ship them.
 
+## Give identical signs different text
+
+Reuse the same sign tile for the artwork, but give each message its own inspect action ID. A placement references an action; it does not override its text. If two placements reference the same ID, changing the message changes both signs.
+
+For a map whose local source is `tools/tiles/<map>.json`, add two entries to its existing `actions` object:
+
+```json
+{
+  "millSign": {
+    "type": "inspect",
+    "name": "Mill lane",
+    "prompt": "Read sign",
+    "message": "Oak Hall is across the bridge."
+  },
+  "pierSign": {
+    "type": "inspect",
+    "name": "Fishing pier",
+    "prompt": "Read sign",
+    "message": "Please leave room for other anglers."
+  }
+}
+```
+
+Add one `width: 1`, `height: 1` placement per sign, with its own `action` ID and walkable `x`/`y` tile beside the artwork. If the map's placements are already managed in `tools/interactions/library.json`, edit its existing map entry there instead of creating a second copy.
+
+Build the map and start a [fresh local playtest](mapmaker-sessions.md). Read both signs, change only one message, rebuild, and make sure the other sign still shows its original text. This workflow does not need external Tiled templates.
+
 ## Reuse and appearance
 
 New interactions are shared definitions in `tools/interactions/library.json`. Select another map to place the same definition again. The editor shows the placement count and affected maps. Rule changes affect every placement; each placed tile keeps independent progress. A definition placed on another map cannot be deleted until those placements are removed.
