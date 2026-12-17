@@ -9,6 +9,7 @@ var util = require('util'),
 const addMidwayStations = require('./midwaytriggers');
 const addBowlingLane = require('./bowlinglanetrigger');
 const addChessChairs = require('./chesschairtriggers');
+const addHighPostTable = require('./highposttrigger');
     
 var source = process.argv[2],
     destination = process.argv[3],
@@ -25,7 +26,7 @@ function main() {
         const mapId = path.basename(destination).match(/^world_(?:client|server)_([A-Za-z0-9_-]+)(?:\.json)?$/)?.[1];
         const withStations = addMidwayStations(processMap(json, {mode: mode || "server"}), mapId);
         // All exports reuse the same trigger placement, including the worker script.
-        const map = mapId === 'duckville' ? addChessChairs(addBowlingLane(withStations), mapId) : withStations;
+        const map = mapId === 'duckville' ? addChessChairs(addBowlingLane(withStations), mapId) : addHighPostTable(withStations, mapId);
         const jsonMap = JSON.stringify(map);
         
         if(mode === "client") {
