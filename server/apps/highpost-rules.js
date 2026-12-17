@@ -50,16 +50,19 @@ class HighPostRules {
         this.last = { shown: shown.map(card => card ? project(card, true) : null),
             faceDown: faceDown.map(Boolean), winner: null };
         if (shown.some(Boolean)) this.roundCount++;
-        this.pot.push(...faceDown.filter(Boolean), ...shown.filter(Boolean));
+        for (const cards of [faceDown, shown]) {
+            cards.forEach((card, seat) => { if (card) this.pot.push({card, seat}); });
+        }
         if (!shown.some(Boolean)) {
-            this.finish(null, 'exhausted');
+            for (const {card, seat} of this.pot.splice(0)) this.players[seat].won.push(card);
+            this.finish(null, 'standoff');
             return;
         }
         const ranks = shown.map(card => card ? score(card) : 0);
         if (ranks[0] !== ranks[1]) {
             const winner = ranks[0] > ranks[1] ? 0 : 1;
             this.last.winner = winner;
-            this.players[winner].won.push(...this.pot.splice(0));
+            this.players[winner].won.push(...this.pot.splice(0).map(entry => entry.card));
             if (!holdings(this.players[1 - winner]).length) this.finish(winner, 'exhausted');
             else if (this.lastRound) this.finishByPoints();
         }

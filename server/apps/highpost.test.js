@@ -114,6 +114,28 @@ test('a tied last round waits for another reveal before awarding the pot and cou
     expect(game.result).toEqual({winner:1,reason:'exhausted',points:[0,13],roundCount:2});
 });
 
+test('a full-deck standoff restores the tie pile to its original owners', () => {
+    const byRank = new Map();
+    for (const card of createCards()) {
+        const rank = score(card);
+        if (!byRank.has(rank)) byRank.set(rank, []);
+        byRank.get(rank).push(card);
+    }
+    const piles = [0, 1].map(seat => ({
+        draw: [...byRank.values()].flatMap(cards => cards.slice(seat * cards.length / 2, (seat + 1) * cards.length / 2)),
+        won: [], hand: []
+    }));
+    const game = new HighPostRules({piles});
+    game.lastRound = true;
+    for (let flip = 0; flip < 28 && !game.result; flip++) {
+        game.ready(0);
+        game.ready(1);
+    }
+    expect(game.result).toMatchObject({winner:null, reason:'standoff', points:[223,223]});
+    expect(game.snapshot().potSize).toBe(0);
+    expect(new Set(piles.flatMap(pile => pile.won.map(card => card.id))).size).toBe(54);
+});
+
 test('actual table settlement publishes both completed human scores only when the board is enabled', () => {
     const {boards,highPostBoard} = require('../js/minigameboards');
     const before = boards.get(highPostBoard);
