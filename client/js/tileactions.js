@@ -1,4 +1,4 @@
-define(['../../shared/js/gametypes', 'photowall'], function (_, PhotoWall) {
+define(['../../shared/js/gametypes', 'photowall', 'rye-bakery'], function (_, PhotoWall, RyeBakery) {
     return Class.extend({
         init: function (game) {
             this.game = game;
@@ -11,6 +11,7 @@ define(['../../shared/js/gametypes', 'photowall'], function (_, PhotoWall) {
             if (this.isDisposed) return;
             this.isDisposed = true;
             this.wall?.close();
+            this.bakery?.close(false);
             Object.values(this.actionAnimations).forEach(cleanup => cleanup());
             this.actionAnimations = {};
             this.stageDefinitions = {};
@@ -25,6 +26,15 @@ define(['../../shared/js/gametypes', 'photowall'], function (_, PhotoWall) {
         isCurrent: function (context) {
             return !this.isDisposed && this.game.mapId === context.mapId &&
                 this.game.sessionId === context.sessionId && this.game.player === context.player;
+        },
+
+        inspectAt: function (x, y) {
+            const {game} = this;
+            if (this.isDisposed || game.map.authoringActions?.[x + '.' + y]?.inspection?.view !== 'rye-pie') return false;
+            const tile = game.map.findNearestActionTileAround(x, y, 0);
+            if (!tile || !game.isNearTileAction(tile)) return false;
+            game.runTileAction(tile);
+            return true;
         },
 
         findCurrentStage: function (tileAction) {
@@ -74,7 +84,10 @@ define(['../../shared/js/gametypes', 'photowall'], function (_, PhotoWall) {
             }
 
             if (stage.waiting) {
-                if (stage.view === 'photo-wall') {
+                if (stage.view === 'rye-pie') {
+                    this.bakery ||= new RyeBakery(this.game);
+                    this.bakery.open(tileAction);
+                } else if (stage.view === 'photo-wall') {
                     this.wall ||= new PhotoWall(this.game);
                     this.wall.open(tileAction);
                 } else if (stage.view === 'letters') {

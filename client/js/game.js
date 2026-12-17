@@ -10130,6 +10130,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             this.startFishing(fishablePos.gridX, fishablePos.gridY);
                         }
                     } else {
+                        if (!pos.keyboard && this.tileActions?.inspectAt(pos.x, pos.y)) {
+                            this.previousClickPosition = {};
+                            return;
+                        }
                         const z = !pos.keyboard && (this.getZoningOrientation(pos.x, pos.y)
                             || this.getClickSceneExitOrientation(pos.x, pos.y));
                         if (z) {

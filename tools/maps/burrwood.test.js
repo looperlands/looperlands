@@ -145,6 +145,17 @@ test('public lore and area map prompts have reachable landings in front of their
     expect(new Set(stories).size).toBe(58);
 });
 
+test('Rye’s tin and both table pies share the game and the original family story', () => {
+    const doc = require('../tiles/burrwood.json');
+    const builder = require('../../server/js/localtilebuilder');
+    const {authoringActions} = builder.applyMap({}, builder.validate(doc, client));
+    for (const key of ['147.439', '133.442', '134.442', '135.442', '136.442']) {
+        expect(authoringActions[key].inspection).toMatchObject({
+            view: 'rye-pie', readingTitle: 'A family measure', message: expect.stringContaining('pawprint')
+        });
+    }
+});
+
 test('every writing desk has its own note within reach directly in front of the chart', () => {
     const doc = require('../tiles/burrwood.json');
     const {authoringActions} = require('../../server/js/localtilebuilder').applyMap({}, doc);

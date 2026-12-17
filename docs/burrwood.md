@@ -78,6 +78,16 @@ After Mallow opens Oak Hall, walk north past Sedge to the sorting drawers at **2
 
 The eight wooden boards with a red pin open the area map at your position. Look beside the south bank of Stump Square, at Briarberry and Heron Steps, down in Moleworks and Spore Warrens, near Seven Falls, in the Upside Down and in the Quartz Choir.
 
+### Rye Bakery · A Fair Slice
+
+Enter the bakery at **98, 115**. Stand beside the pies on the left table or the family tin at **147, 439** and tap **Share a pie** or press **E**. Open **?** for the story of Rye’s grandmother.
+
+Drag a straight line anywhere across the pie. The preview extends to both edges of the crust. Release to lock in the cut. Three guests arrive for levels 1–7. Tansy joins for levels 8–12, Fenn for 13–16 and Bobbin for 17–20. Use two cuts for three or four guests, three cuts for five or six. Intersections change the number of pieces. Each guest needs exactly one piece. Choose **New pie** to start the same level over. Rye automatically matches pieces to guests for the highest bonus, breaking ties in favour of more complete special orders. A tick appears beside each fulfilled wish.
+
+**Serve** any split. Equal shares earn 1,000 points for any table size. The more uneven the split, the fewer points you earn. The guests split a further 300 bonus points equally across all special wishes. The 20 pies are freely selectable, with a personal best for each in this browser. You can retry without spending items or advancing the story.
+
+For the optional **Room for One More** quest, ask Rye **Who are the extra plates for?** and offer to serve. Pick one level for each table size, in any order. Fulfil one guest’s entire special order at each table. A guest who only wants a fair slice does not count. The Journal tracks each table once. Return to Rye for two Bramble Tarts.
+
 ### Between the trees
 
 Six friendly animals walk short routes in the woods. They start moving when a player comes within six tiles of the route, so you can watch without blocking the path. Approach and press **E** to spend a moment with one or leave quietly. These visits are independent of the postal mystery. The [forest guide](Burrwood-Walkthrough.html#wildlife) shows each route.
@@ -288,6 +298,7 @@ Returning after a restart? If you have the pin alone, ask Rudder for the postcar
 5. **The Flood That Grew Feet** — Finish The Night Shift, then talk to Loam again at **25, 282**. Look for Bogbloom’s pink gills and water lily in the side chamber southwest of Reed, near **133, 305**. Defeat the boss, pick up the tide gear and deliver it to Loam for three Bramble tarts.
 6. **A Bite for Bobbin** — Meet Bobbin at **79, 121**. Stand at **81, 122** and click **81, 123**. Catch one Alder dace after accepting the job and show it to Bobbin for two Bramble tarts. Relaunch with the same avatar. The rod and fish stay in the bag and you can cast again.
 7. **Hold Still, Burrwood!** — Start the [photo walk](Burrwood-Walkthrough.html#PHOTOS) with Iris at **99, 82**. Take a picture, retake it and check the same entry in the Journal. Rejoin with the same avatar. Finish the eleven portraits and return for two jars of Lantern Honey. See [Iris’s photo books](#iriss-photo-books) for the other two books.
+8. **Room for One More** — Visit [Rye Bakery](#rye-bakery--a-fair-slice) at **98, 115**. Accept the job, serve the four different table sizes, then rejoin with the same avatar. Check the Journal and collect the two tarts from Rye once. The dialogue about Burr’s pie stays available throughout.
 
 </details>
 

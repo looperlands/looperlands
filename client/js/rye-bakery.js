@@ -1,0 +1,382 @@
+define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, partition, chord, cutLimit, radius, wrap}, {board, trim}) {
+    const guests = ['Burr', 'Clove', 'Pip', 'Tansy', 'Fenn', 'Bobbin'];
+    const storageKey = 'burrwood.rye.whole-cuts.best';
+    const scoreKey = (level, i) => i + '-' + level.orders.length;
+    const names = {blue: 'blueberries', red: 'raspberries', total: 'berries'};
+
+    function orderText(level, kind, target) {
+        const all = level.berries.filter(b => b.kind === kind).length;
+        if (target === 1) return '1 ' + names[kind].replace(/ies$/, 'y');
+        return (target === 0 ? 'No' : target === all ? 'All' : target) + ' ' + names[kind];
+    }
+
+    function reaction(part, ideal, i) {
+        if (!part.happy) return ['My berries!', 'Oh dear…', 'Wrong order!', 'Oh crumbs!', 'Try again?', 'Fishy…'][i];
+        if (part.size < ideal * .875) return ['Just a nibble?', 'So little!', 'Still hungry…', 'A crumb?', 'That’s all?', 'So tiny!'][i];
+        if (part.size > ideal * 1.125) return ['A feast!', 'For me alone?', 'I’ll share!', 'For two!', 'Too much!', 'Big catch!'][i];
+        return ['Just right!', 'Lovely!', 'Yum!', 'Perfect!', 'Delicious!', 'A keeper!'][i];
+    }
+
+    // Rough steel sliding over the tin, then a porcelain tap per plate.
+    function serveSound(context, count) {
+        const rate = 22050;
+        const buffer = context.createBuffer(1, rate, rate);
+        const pcm = buffer.getChannelData(0);
+        let low = 0;
+        for (let i = 0; i < pcm.length; i++) {
+            const t = i / rate, noise = Math.random() * 2 - 1;
+            low += .24 * (noise - low);
+            if (t < .45) {
+                pcm[i] = Math.sin(Math.PI * t / .45) * (.2 * (noise-low) * (.65 + .35*Math.sin(115*t))
+                    + .08 * Math.sin(2*Math.PI*t*(590+320*t)));
+            } else {
+                const gap = .45 / count, n = Math.floor((t-.45)/gap), age = t-.45-gap*n;
+                if (n < count) pcm[i] = Math.sin(2*Math.PI*age*[784,988,1175,1319,1568,1976][n]) * .36 * Math.exp(-32*age);
+            }
+        }
+        return buffer;
+    }
+
+    function bestScores() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(storageKey));
+            return levels.map((level, i) => {
+                const score = saved?.[scoreKey(level, i)];
+                return Number.isInteger(score) ? score : 0;
+            });
+        } catch { /* Storage is optional. */ }
+        return levels.map(() => 0);
+    }
+
+    function layout() {
+        const dialog = document.createElement('dialog');
+        dialog.className = 'rye';
+        dialog.setAttribute('aria-label', 'Rye Bakery • A Fair Slice');
+        dialog.innerHTML = `
+            <header>
+                <img src="img/1/item-burrwood_tart.png" alt="">
+                <div><small>Rye Bakery</small><h2>A Fair Slice</h2></div>
+                <nav>
+                    <button class="prev" aria-label="Previous level">‹</button>
+                    <b></b>
+                    <button class="next" aria-label="Next level">›</button>
+                </nav>
+                <button class="help" aria-label="How to play">?</button>
+                <button class="exit" aria-label="Close bakery">×</button>
+            </header>
+            <main>
+                <canvas width="256" height="256" tabindex="0" aria-label="Pie. Drag across and release to cut. Space previews a cut, arrows aim, Enter cuts."></canvas>
+                <section>
+                    <div class="orderbook">
+                        <h3>Today's guests</h3>
+                        ${guests.map((name,i) => `<article>
+                            <div class="portrait" style="background-image:url('img/1/burrwood_${name.toLowerCase()}.png')"></div>
+                            <div class="order"><strong><i style="background:${trim[i]}">${i+1}</i> ${name}</strong><div></div></div>
+                            <canvas width="48" height="48" hidden></canvas>
+                        </article>`).join('')}
+                    </div>
+                    <div class="report" aria-live="polite"></div>
+                    <div class="rye-controls">
+                        <button class="reset">New pie</button>
+                        <button class="serve">Serve</button>
+                    </div>
+                </section>
+            </main>
+            <aside hidden>
+                <h3>A Fair Slice</h3>
+                <p>Drag anywhere across the pie. Your knife cuts all the way from crust to crust. Aim while holding, then release to cut. Each cut is permanent. New pie restarts this level.</p>
+                <p>Make one piece per guest using the fewest cuts. Two cuts can make three or four pieces. For five or six pieces you get three cuts. Watch what happens when the lines cross.</p>
+                <p>Equal areas earn up to 1,000 points. Rye serves the pieces to earn the best wish bonus, up to 300. Each berry goes with the piece holding its centre.</p>
+                <p>Press Space to preview a line. Left and right rotate it, up and down move it. Hold Shift for bigger steps. Enter cuts. Escape cancels a preview.</p>
+                <h4></h4><p class="story"></p>
+                <button>Back to the pie</button>
+            </aside>`;
+        return dialog;
+    }
+
+    return class RyeBakery {
+        constructor(game) {
+            this.game = game;
+            this.best = bestScores();
+            this.index = 0;
+            this.dialog = layout();
+            const find = selector => this.dialog.querySelector(selector);
+            this.canvas = find('main > canvas');
+            this.art = board(this.canvas);
+            this.report = find('.report');
+            this.seats = Array.from(this.dialog.querySelectorAll('article'));
+            this.serve = find('.serve');
+            this.reset = find('.reset');
+            this.prev = find('.prev');
+            this.next = find('.next');
+            this.label = find('nav b');
+            this.help = find('aside');
+
+            for (const type of ['click', 'mousemove', 'touchstart', 'touchmove', 'keyup', 'keydown']) {
+                this.dialog.addEventListener(type, event => event.stopPropagation());
+            }
+            this.dialog.oncancel = event => {
+                event.preventDefault();
+                if (!this.help.hidden) this.instructions(false);
+                else if (this.preview || this.origin) this.cancelPreview();
+                else this.close();
+            };
+            find('.exit').onclick = () => this.close();
+            find('.help').onclick = () => this.instructions(this.help.hidden);
+            find('aside button').onclick = () => this.instructions(false);
+            this.prev.onclick = () => this.start(this.index - 1);
+            this.next.onclick = () => this.start(this.index + 1);
+            this.reset.onclick = () => this.start(this.index);
+            this.serve.onclick = () => {
+                if (this.served && this.nextIndex === null) this.close();
+                else if (this.served) this.start(this.nextIndex);
+                else this.finish();
+            };
+            this.canvas.onpointerdown = event => {
+                if (!event.isPrimary || event.button !== 0 || !this.canCut()) return;
+                const origin = this.position(event);
+                if (Math.hypot(origin.x, origin.y) > radius + 12) return;
+                this.canvas.setPointerCapture(event.pointerId);
+                this.origin = origin;
+                this.preview = null;
+                this.update();
+            };
+            this.canvas.onpointermove = event => {
+                if (!event.isPrimary || !this.origin) return;
+                this.preview = chord(this.origin, this.position(event));
+                this.update();
+            };
+            this.canvas.onpointerup = event => {
+                if (!event.isPrimary || !this.origin) return;
+                this.preview = chord(this.origin, this.position(event));
+                this.commit();
+            };
+            this.canvas.onlostpointercapture = () => {
+                if (this.origin) this.cancelPreview();
+            };
+            this.canvas.onkeydown = event => this.keyboard(event);
+        }
+
+        open(tile) {
+            if (this.dialog.open) return;
+            this.tile = tile;
+            this.help.querySelector('h4').textContent = tile.inspection.readingTitle;
+            this.help.querySelector('.story').textContent = tile.inspection.message;
+            this.game.keyboardHandler?.handleBlur();
+            document.body.append(this.dialog);
+            this.dialog.showModal();
+            this.start(this.index);
+            this.watch = setInterval(() => {
+                if (this.game.disconnected || this.game.player?.isDead || !this.game.isNearTileAction(tile)) this.close(false);
+            }, 200);
+        }
+
+        close(rearm = true) {
+            if (!this.dialog.open) return;
+            clearInterval(this.watch);
+            cancelAnimationFrame(this.frame);
+            this.dialog.close();
+            this.dialog.remove();
+            if (rearm && this.game.isNearTileAction(this.tile)) {
+                this.game.showTileActionBubble(this.tile, this.tile.inspection);
+            }
+        }
+
+        instructions(open) {
+            this.help.hidden = !open;
+            this.dialog.querySelector('main').inert = open;
+            this.dialog.querySelector('nav').inert = open;
+            (open ? this.help.querySelector('button') : this.canvas).focus({preventScroll:true});
+        }
+
+        start(index) {
+            cancelAnimationFrame(this.frame);
+            this.index = index;
+            this.level = levels[index];
+            this.nextIndex = (index + 1) % levels.length;
+            this.seats.forEach((seat, i) => { seat.hidden = i >= this.level.orders.length; });
+            this.rows = this.seats.slice(0, this.level.orders.length);
+            this.dialog.dataset.guests = this.rows.length;
+            this.origin = null;
+            this.preview = null;
+            this.cuts = [];
+            this.limit = cutLimit(this.level);
+            this.result = null;
+            this.summary = null;
+            this.served = false;
+            this.label.textContent = 'Level ' + (index + 1) + ' / ' + levels.length;
+            this.prev.disabled = index === 0;
+            this.next.disabled = index === levels.length - 1;
+            this.reset.textContent = 'New pie';
+            this.serve.textContent = 'Serve';
+            this.dialog.classList.remove('served');
+            this.dialog.classList.toggle('still', this.game.app.settings.getReducedMotion());
+            this.instructions(false);
+            this.rows.forEach((row, i) => {
+                row.querySelector('canvas').hidden = true;
+                const description = row.querySelector('.order div');
+                description.replaceChildren();
+                const order = Object.entries(this.level.orders[i]);
+                if (!order.length) description.textContent = 'Just a fair slice';
+                for (const [kind, target] of order) {
+                    const wish = document.createElement('span');
+                    wish.dataset.kind = kind;
+                    wish.textContent = orderText(this.level, kind, target);
+                    description.append(wish);
+                }
+            });
+            this.update();
+        }
+
+        position(event) {
+            const rect = this.canvas.getBoundingClientRect();
+            const x = (event.clientX - rect.left) / rect.width - .5;
+            const y = (event.clientY - rect.top) / rect.height - .5;
+            return {x: x * this.canvas.width, y: y * this.canvas.height};
+        }
+
+        canCut() {
+            return !this.served && this.cuts.length < this.limit;
+        }
+
+        cancelPreview() {
+            this.origin = this.preview = null;
+            this.update();
+        }
+
+        commit() {
+            if (!this.canCut()) return;
+            if (this.preview && partition(this.level, [...this.cuts, this.preview])) {
+                this.cuts.push(this.preview);
+                this.result = divide(this.level, this.cuts);
+            }
+            this.cancelPreview();
+        }
+
+        keyboard(event) {
+            if (!this.canCut() || this.origin) return;
+            const step = event.shiftKey ? 5 : 1;
+            if (event.key === ' ') {
+                this.preview ||= [90, 270];
+            } else if (this.preview && event.key === 'Enter') {
+                this.commit();
+                event.preventDefault();
+                return;
+            } else if (this.preview && event.key.startsWith('Arrow')) {
+                const [a, b] = this.preview;
+                const delta = ['ArrowUp','ArrowLeft'].includes(event.key) ? -step : step;
+                const rotate = ['ArrowLeft','ArrowRight'].includes(event.key);
+                const next = [wrap(a + delta), wrap(b + (rotate ? delta : -delta))];
+                if (partition(this.level, [next])) this.preview = next;
+            } else return;
+            event.preventDefault();
+            this.update();
+        }
+
+        update() {
+            const {level, cuts, preview, result, limit} = this;
+            const target = level.orders.length;
+            const trial = preview && partition(level, [...cuts, preview]);
+            const count = (trial || partition(level, cuts)).length;
+            const remaining = limit - cuts.length - Number(!!trial);
+            const warning = count + remaining > target || (remaining === 0 && count !== target);
+            this.art.draw(level, cuts, result, {preview, warning: warning || !trial});
+            this.reset.disabled = !cuts.length && !preview;
+            this.serve.disabled = !result;
+            let hint = 'Drag across the pie. Release to cut.';
+            if (preview && !trial) hint = 'Choose a different line.';
+            else if (warning) hint = remaining || trial ? 'Aim for ' + target + ' pieces.' : 'Try again with a new pie.';
+            else if (result) hint = 'Rye matched each piece to a guest.';
+            else if (trial) hint = this.origin ? 'Release to make this cut.' : 'Press Enter to make this cut.';
+            const summary = '<b>' + count + ' / ' + target + ' pieces</b> <small>' + cuts.length + ' / ' + limit + ' cuts</small><p>' + hint + '</p>';
+            if (summary !== this.summary) {
+                this.summary = summary;
+                this.report.innerHTML = summary;
+            }
+            if (!result) return;
+            this.rows.forEach((row, i) => {
+                row.querySelectorAll('span').forEach(wish => {
+                    const kind = wish.dataset.kind;
+                    const count = result.slices[i].counts[kind];
+                    wish.classList.toggle('met', count === level.orders[i][kind]);
+                    wish.dataset.count = count;
+                });
+            });
+        }
+
+        finish() {
+            const {result} = this;
+            if (!result) return;
+            this.served = true;
+            this.serve.disabled = true;
+            this.best[this.index] = Math.max(this.best[this.index], result.score);
+            try { localStorage.setItem(storageKey, JSON.stringify(Object.fromEntries(levels.map((level, i) => [scoreKey(level, i), this.best[i]])))); } catch { /* Session only. */ }
+            const audio = this.game.audioManager;
+            if (audio?.enabled && audio.volumes.sound) audio.soundscape?.playCue(ctx => serveSound(ctx, result.slices.length), {gain:.65, pan:0});
+            const progress = this.recordServing();
+            const start = performance.now();
+            const animate = now => {
+                const t = this.dialog.classList.contains('still') ? 1 : Math.min(1, Math.max(0, (now-start)/650));
+                this.art.draw(this.level, this.cuts, result, {progress: t});
+                if (t < 1) this.frame = requestAnimationFrame(animate);
+                else {
+                    this.showResult(result);
+                    const cuts = this.cuts;
+                    progress.then(status => {
+                        if (this.dialog.open && this.cuts === cuts && status) this.showQuest(status);
+                    });
+                }
+            };
+            this.frame = requestAnimationFrame(animate);
+        }
+
+        async recordServing() {
+            if (this.game.mapId !== 'burrwood') return;
+            try {
+                const response = await axios.post('/session/' + this.game.sessionId + '/rye-pie',
+                    {level: this.index + 1, cuts: this.cuts}, {timeout: 5000});
+                if (response.status !== 204) return response.data;
+            } catch {
+                return {failed: true};
+            }
+        }
+
+        showQuest(status) {
+            const note = this.report.querySelector('small');
+            if (status.failed) {
+                note.textContent = 'Check Journal';
+                return;
+            }
+            note.textContent = status.done + '/' + status.total + ' tables';
+            if (!status.nextTable) {
+                this.serve.textContent = 'Return to Rye';
+                this.nextIndex = null;
+            } else if (status.served) {
+                this.nextIndex = levels.findIndex(level => level.orders.length === status.nextTable);
+                this.serve.textContent = status.nextTable + ' guests';
+            } else {
+                note.textContent = 'Fill one order';
+            }
+        }
+
+        showResult(result) {
+            this.dialog.classList.add('served');
+            this.rows.forEach((row, i) => {
+                const part = result.slices[i];
+                const plate = row.querySelector('canvas');
+                plate.hidden = false;
+                this.art.plate(plate, part);
+                const description = row.querySelector('.order div');
+                description.textContent = reaction(part, result.ideal, i);
+                const size = document.createElement('span');
+                size.textContent = (part.size * 100).toFixed(1) + '%';
+                description.append(size);
+            });
+            this.report.innerHTML = '<b>' + result.score + ' points</b> <small>Best ' + this.best[this.index] +
+                '</small><p>Fairness ' + result.fair + ' &nbsp; Wishes +' + result.bonus + '</p>';
+            this.reset.textContent = 'Retry';
+            this.serve.textContent = this.index === levels.length - 1 ? 'First pie' : 'Next pie';
+            this.serve.disabled = false;
+        }
+    };
+});
