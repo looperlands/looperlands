@@ -126,7 +126,7 @@ test('fractional camera motion moves opaque canopy and roots continuously on bot
     }
 });
 
-test.each([1, 2, 3])('Burrwood oaks stay on the terrain grid at %dx during camera motion and sway', async scale => {
+test.each([1, 2, 3])('Burrwood roots and trunks stay on the terrain grid while both crowns sway smoothly at %dx', async scale => {
     const s = setup();
     const {parallax} = require('../../tools/worlds/burrwood.json').atmosphere.find(row => row.parallax?.placements?.length);
     const layers = parallax.layers.filter(layer => layer.placed);
@@ -137,7 +137,6 @@ test.each([1, 2, 3])('Burrwood oaks stay on the terrain grid at %dx during camer
         casterClip: {left: 0, top: 0, right: 320, bottom: 240}};
     s.renderer.shadowBodies(s.state, view);
     await flush();
-    const positions = new Set();
     for (const flipX of [false, true]) for (const time of [0, 1700, 3600, 5200]) {
         tree.flipX = flipX;
         view.parallaxTime = time;
@@ -147,24 +146,33 @@ test.each([1, 2, 3])('Burrwood oaks stay on the terrain grid at %dx during camer
         const draws = [];
         s.ctx.translate.mockClear();
         s.ctx.drawImage.mockImplementation((image, x, y, w, h) => {
-            expect(s.ctx.imageSmoothingEnabled).toBe(false);
             if (flipX) {
                 [x, y] = s.ctx.translate.mock.calls.at(-1);
                 x -= w;
             }
-            draws.push([x, y, w, h]);
+            draws.push({x, y, w, h, smoothing: s.ctx.imageSmoothingEnabled});
         });
         s.renderer.ground(s.ctx, s.state, view);
         s.renderer.entries(s.state, view).forEach(entry => entry.draw(s.ctx));
-        s.renderer.foreground(s.ctx, s.state, view);
-        expect(draws).toHaveLength(4);
-        expect(draws).toEqual(bodies.map(body => [
-            (body.x + Math.round(-view.cameraX)) * scale, (body.y + Math.round(-view.cameraY)) * scale,
-            body.width * scale, body.height * scale
-        ]));
-        positions.add(bodies.at(-1).x);
+        expect(draws).toEqual(bodies.slice(0, 2).map(body => ({
+            x: (body.x + Math.round(-view.cameraX)) * scale, y: (body.y + Math.round(-view.cameraY)) * scale,
+            w: body.width * scale, h: body.height * scale, smoothing: false
+        })));
+        // Hold the camera still to isolate sway from scrolling.
+        const crownsAt = parallaxTime => {
+            draws.length = 0;
+            s.renderer.foreground(s.ctx, s.state, {...view, parallaxTime});
+            expect(draws).toHaveLength(2);
+            return draws.slice();
+        };
+        const before = crownsAt(time), after = crownsAt(time + 1000 / 60);
+        for (const [i, crown] of before.entries()) {
+            expect(crown.smoothing).toBe(true);
+            const movement = Math.hypot(after[i].x - crown.x, after[i].y - crown.y);
+            expect(movement).toBeGreaterThan(0);
+            expect(movement).toBeLessThan(1);
+        }
     }
-    expect(positions.size).toBeGreaterThan(1);
 });
 
 test('overlapping crowns draw the same opaque foreground when a player walks underneath', async () => {
