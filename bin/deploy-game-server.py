@@ -189,17 +189,19 @@ for(const filename of [history,spool]){
 
     def prepare_handoffs(self, expected, revision):
         # Match the installed requester exactly. A lost response could mean tickets
-        # were issued, so only retry an explicit rejection for in-flight requests.
+        # were issued. Unsaved XP can also mean an increment went unacknowledged.
         prefix = b'Live update rejected (HTTP 409): '
+        retryable = {prefix + reason.encode(): reason for reason in (
+            'Player requests are still finishing', 'New experience pending during handoff')}
         for attempt in range(4):
             try:
                 return self.request('reboot-handoffs', {'expectedRevision': expected, 'revision': revision})
             except CommandFailed as error:
                 message = error.stderr.strip()
-                if message == prefix + b'Player requests are still finishing':
+                if message in retryable:
                     if attempt == 3:
-                        raise DeploymentError('Player requests are still finishing') from error
-                    print('Waiting for in-flight player requests before reboot.', flush=True)
+                        raise DeploymentError(retryable[message]) from error
+                    print(retryable[message] + '. Retrying reboot handoff.', flush=True)
                     self.sleep(1)
                     continue
                 for reason in ('Equipment experience is not saved yet', 'Player experience is not saved yet',

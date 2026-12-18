@@ -86,8 +86,10 @@ class NFTWeapon {
                 xp => dao.saveNFTWeaponExperience(this.walletId, this.nftId, xp),
                 xp => { this.experience = xp; }
             );
+            return true;
         } catch (error) {
             console.error("Error synching experience", this.walletId, this.nftId, error);
+            return false;
         }
     }
 

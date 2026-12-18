@@ -339,11 +339,27 @@ class DeploymentTests(unittest.TestCase):
         self.assertIn(('cancel-reboot', {'expectedRevision': OLD}), self.docker.actions)
         self.assertFalse(any('up' in call for call in self.docker.calls))
 
+    def test_new_rewards_and_player_requests_share_one_handoff_retry_limit(self):
+        self.docker.method = 'reboot'
+        self.docker.handoff_errors = [
+            b'Live update rejected (HTTP 409): Player requests are still finishing',
+            *[b'Live update rejected (HTTP 409): New experience pending during handoff'] * 3,
+        ]
+        with self.assertRaisesRegex(deployment.DeploymentError, 'New experience pending during handoff'):
+            self.execute()
+        self.assertEqual(self.docker.delays, [1, 1, 1, 1])
+        self.assertIn(('cancel-reboot', {'expectedRevision': OLD}), self.docker.actions)
+        self.assertFalse(any('up' in call for call in self.docker.calls))
+
     def test_unsaved_progress_aborts_immediately(self):
         self.docker.method = 'reboot'
-        self.docker.handoff_errors = [b'Live update rejected (HTTP 409): Player experience is not saved yet']
-        with self.assertRaisesRegex(deployment.DeploymentError, 'Player experience is not saved yet'): self.execute()
-        self.assertFalse(any('up' in call for call in self.docker.calls))
+        for owner in ('Player', 'Equipment'):
+            with self.subTest(owner=owner):
+                reason = owner + ' experience is not saved yet'
+                self.docker.handoff_errors = [b'Live update rejected (HTTP 409): ' + reason.encode()]
+                with self.assertRaisesRegex(deployment.DeploymentError, reason): self.execute()
+                self.assertIn(('cancel-reboot', {'expectedRevision': OLD}), self.docker.actions)
+                self.assertFalse(any('up' in call for call in self.docker.calls))
 
     def test_failed_handoff_cancels_and_does_not_recreate(self):
         self.docker.method = 'reboot'; self.docker.failure = 'reboot-handoffs'
@@ -466,6 +482,17 @@ class MultiServiceDeploymentTests(unittest.TestCase):
         for server in self.docker.servers.values():
             self.assertEqual(sum(deployment.ANNOUNCE in call for call in server.calls), 1)
             self.assertNotIn('reboot-handoffs', [name for name, _ in server.actions])
+
+    def test_second_server_can_finish_new_xp_without_replaying_the_first_reboot(self):
+        first, second = self.docker.servers.values()
+        first.method = second.method = 'reboot'
+        second.handoff_errors = [b'Live update rejected (HTTP 409): New experience pending during handoff\n']
+        self.assertEqual(self.execute(), {'gameserver': 'reboot', 'gameserver2': 'reboot'})
+        self.assertEqual([call[-1] for call in self.docker.calls if 'up' in call], ['gameserver', 'gameserver2'])
+        for server, attempts in ((first, 1), (second, 2)):
+            self.assertEqual(sum(deployment.ANNOUNCE in call for call in server.calls), 1)
+            self.assertEqual([body for action, body in server.actions if action == 'reboot-handoffs'],
+                [{'expectedRevision': OLD, 'revision': NEW}] * attempts)
 
     def test_missing_or_ambiguous_second_server_stops_before_changing_the_first(self):
         for containers in ([], ['old2', 'new2']):

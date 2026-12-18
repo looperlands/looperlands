@@ -974,8 +974,10 @@ module.exports = Player = Character.extend({
                     }
                 }
             );
+            return true;
         } catch (error) {
             console.error("Error synching avatar experience", this.nftId, error);
+            return false;
         }
     },
 

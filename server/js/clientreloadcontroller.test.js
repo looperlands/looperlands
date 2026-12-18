@@ -196,6 +196,37 @@ test('combat delays a client reload without blocking updates for players elsewhe
     expect(f.controller.busy(f.player)).toBe(true);
 });
 
+test('a late weapon reward cancels every prepared ticket before one clean reboot retry', async () => {
+    const f = fixture();
+    const equipment = {accumulatedExperience: 5, syncExperience: jest.fn()
+        .mockResolvedValueOnce(true)
+        .mockImplementationOnce(async () => { equipment.accumulatedExperience = 0; return true; })};
+    const second = {...f.player, id: 8, walletId: 'other', sessionId: 'd'.repeat(40), getNFTWeapon: () => equipment};
+    f.world.players[second.id] = second;
+    f.server.cache.set(second.sessionId, {...f.server.cache.get(SESSION), entityId: second.id, walletId: second.walletId});
+
+    await expect(f.controller.reboot(REVISION)).rejects.toThrow('New experience pending during handoff');
+    expect(f.controller.rebooting).toBe(false);
+    expect(f.emit).not.toHaveBeenCalled();
+    expect(f.player.invincible).toBe(false);
+    expect(second.invincible).toBe(false);
+    expect(JSON.parse(fs.readFileSync(f.options.file))).toEqual([]);
+    await expect(f.controller.reboot(REVISION)).resolves.toBe(2);
+    expect(f.emit).toHaveBeenCalledTimes(2);
+    f.controller.cancelReboot();
+});
+
+test('an unconfirmed save takes precedence over late rewards on the other asset', async () => {
+    const f = fixture();
+    f.player.accumulatedExperience = 12;
+    f.player.syncExperience.mockResolvedValue(false);
+    f.equipment.accumulatedExperience = 5;
+    f.equipment.syncExperience.mockResolvedValue(true);
+    await expect(f.controller.reboot(REVISION)).rejects.toThrow('Player experience is not saved yet');
+    expect(f.emit).not.toHaveBeenCalled();
+    expect(f.controller.rebooting).toBe(false);
+});
+
 test('a failed reboot preparation releases every issued ticket and flushes writes even without online humans', async () => {
     const f = fixture();
     f.flush.mockResolvedValueOnce().mockRejectedValueOnce(new Error('offline'));

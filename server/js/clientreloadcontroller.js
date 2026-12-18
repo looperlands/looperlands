@@ -59,12 +59,17 @@ class ClientReloadController {
     }
 
     async savePlayer(player) {
-        await player.syncExperience?.();
+        const playerSynced = await player.syncExperience?.();
         // Weapons and equipped tools both use the player's nftWeapon slot.
         const item = player.getNFTWeapon?.();
-        await item?.syncExperience?.();
-        if (item?.accumulatedExperience > 0) throw new Error('Equipment experience is not saved yet');
-        if (player.accumulatedExperience > 0) throw new Error('Player experience is not saved yet');
+        const itemSynced = await item?.syncExperience?.();
+        // A failed increment is put back in the queue. Only a confirmed flush
+        // lets us identify the remaining XP as new rewards safe to submit.
+        const equipmentPending = item?.accumulatedExperience > 0;
+        const playerPending = player.accumulatedExperience > 0;
+        if (itemSynced === false || (equipmentPending && itemSynced !== true)) throw new Error('Equipment experience is not saved yet');
+        if (playerSynced === false || (playerPending && playerSynced !== true)) throw new Error('Player experience is not saved yet');
+        if (equipmentPending || playerPending) throw new Error('New experience pending during handoff');
     }
 
     unfreeze(player) {
