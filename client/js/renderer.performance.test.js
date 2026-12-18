@@ -8,7 +8,7 @@ function setup() {
     let now = 0;
     function context(id) {
         const ctx = {imageSmoothingEnabled: false};
-        for (const method of ['clearRect','save','restore','translate','scale','rotate','beginPath','moveTo','lineTo','closePath','fill','fillRect','arc','rect','clip','strokeText','fillText','drawImage']) {
+        for (const method of ['clearRect','save','restore','translate','scale','rotate','beginPath','moveTo','quadraticCurveTo','stroke','ellipse','lineTo','closePath','fill','fillRect','arc','rect','clip','strokeText','fillText','drawImage']) {
             ctx[method] = jest.fn((...args) => operations.push({id, method, args}));
         }
         ctx.measureText = jest.fn(text => ({width: text.length * 8, actualBoundingBoxAscent: 12, actualBoundingBoxDescent: 3}));
@@ -329,6 +329,28 @@ test('effect lights use the current overhead mask inside the native scene lighti
     expect(draw).toHaveBeenCalledWith(worker.canvases.lighting.ctx,{active:true},{cameraX:10,cameraY:21,scale:1,sources:{overhead:worker.canvases.highEntities}});
     expect(worker.canvases.highEntities.ctx.drawImage).toHaveBeenCalledWith(worker.canvases.high,0,0);
     draw.mockClear();worker.send(frame());expect(draw).not.toHaveBeenCalled();
+});
+
+test('the line and bobber are painted over terrain, beneath players and high parallax', () => {
+    const worker = setup(), packet = frame(10.25, 20.75);
+    worker.send({type: 'registerExtension', module: 'fishing-renderer-worker.js'});
+    worker.sandbox.self.RendererExtensions.register('parallax-entities', {layer: 'entities', entries: () => [
+        {y: 48, renderAbove: true, draw: ctx => ctx.drawImage('canopy', 0, 0)}
+    ]});
+    vm.runInContext(`sprites.float = {image: {width: 16}, width: 16, height: 16, offsetX: 0, offsetY: 0,
+        sourceScale: 1, animationData: {idle: {length: 1, row: 0}}}`, worker.sandbox);
+    const cast = {tip: {x: 54, y: 32}, spriteName: 'float', gridX: 2, gridY: 1, landAt: 0};
+    packet.extensions = {fishing: {casts: [cast], size: 16, now: 1000}, 'parallax-entities': {}};
+    worker.send(packet);
+    const world = worker.canvases.entities.ctx;
+    expect(world.translate).toHaveBeenCalledWith(-10, -21);
+    expect(world.drawImage.mock.calls.map(([image]) => image)).toEqual([worker.canvases.background, {width: 16}, {avatar: true}]);
+    expect(world.quadraticCurveTo.mock.invocationCallOrder[0]).toBeGreaterThan(world.drawImage.mock.invocationCallOrder[0]);
+    expect(world.quadraticCurveTo.mock.invocationCallOrder[0]).toBeLessThan(world.drawImage.mock.invocationCallOrder[1]);
+    expect(worker.canvases.highEntities.ctx.drawImage).toHaveBeenCalledWith('canopy', 0, 0);
+    const layers = worker.canvases.combined.ctx.drawImage.mock.calls.map(([image]) => image);
+    expect(layers[0]).toBe(worker.canvases.entities);
+    expect(layers.indexOf(worker.canvases.highEntities)).toBeGreaterThan(0);
 });
 
 test('an overhead animation follows its scenery above the player while ordinary effects keep their depth', () => {
@@ -952,7 +974,7 @@ test('frame packets keep animated commands and toggled layers but omit static ar
         syncedLights: true, extensionData: {}, canvas: {width: 1440, height: 672},
         context: {clearRect() {}, save() {}, restore() {}, translate() {}},
         drawToggledLayers: jest.fn(), drawPathingCells() {}, drawEntities: () => [[], []],
-        drawFloats() {}, drawCombatInfo: () => [], drawDebugInfo() {}, cursorController: {update: () => false}
+        updateFishingCasts() {}, drawCombatInfo: () => [], drawDebugInfo() {}, cursorController: {update: () => false}
     });
     renderer.renderFrame(); offset = 1; renderer.renderFrame();
     const messages = renderer.worker.postMessage.mock.calls.map(([message]) => message);
