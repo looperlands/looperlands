@@ -72,7 +72,7 @@ Look for robins pecking in the grass northeast of the striped balloon and hedgeh
 
 ### Small discoveries
 
-Walk up to an object and press **E** or tap its prompt. You can revisit [58 pieces of local history](Burrwood-Walkthrough.html#inspections) at any time. Each of the twelve desks with a chart and quill holds a different note. Try Pip’s flight plan at **35, 554** or the delivery book in Oak Hall. Two wells far apart have a story in common. None of these readings spends items or advances a quest.
+Walk up to an object and press **E** or tap its prompt. You can revisit [59 pieces of local history](Burrwood-Walkthrough.html#inspections) at any time. Each of the twelve desks with a chart and quill holds a different note. Try Pip’s flight plan at **35, 554** or the delivery book in Oak Hall. Two wells far apart have a story in common. None of these readings spends items or advances a quest.
 
 After Mallow opens Oak Hall, walk north past Sedge to the sorting drawers at **28, 434**. Press **E** or tap **Browse collected letters** to see how many of the 13 envelopes this avatar has opened. Select a title to read it again. The postcard counts once, even if you stamp it again. Desk notes and other scenery are separate.
 

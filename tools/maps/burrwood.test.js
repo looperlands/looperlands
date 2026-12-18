@@ -143,7 +143,7 @@ test('public lore and area map prompts have reachable landings in front of their
         } else stories.push(prompt.message);
     }
     expect(boards).toHaveLength(8);
-    expect(new Set(stories).size).toBe(58);
+    expect(new Set(stories).size).toBe(59);
 });
 
 test('the millrace has two whole lamps and three barrels along the left wall', () => {

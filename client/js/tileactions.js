@@ -1,4 +1,4 @@
-define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench'], function (_, PhotoWall, RyeBakery, MillBench) {
+define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'wren-boot'], function (_, PhotoWall, RyeBakery, MillBench, WrenBoot) {
     return Class.extend({
         init: function (game) {
             this.game = game;
@@ -106,6 +106,8 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench'], f
                     }
                 } else if (stage.view === 'map') {
                     this.game.app.toggleMiniMap();
+                } else if (this.game.mapId === 'burrwood' && tileAction.action === 'lookWrenBoot') {
+                    this.game.app.showReadingPopup(stage.readingTitle, stage.message, WrenBoot.inspect(this.game));
                 } else if (stage.readingTitle) {
                     this.game.app.showReadingPopup(stage.readingTitle, stage.message);
                 } else if (stage.message) {
