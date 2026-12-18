@@ -1,4 +1,6 @@
 define(function () {
+    // Let the server's 30s Platform request finish before abandoning a session.
+    const SESSION_TIMEOUT_MS = 35000;
     class ClientUpdates {
         constructor(app, options = {}) {
             this.app = app;
@@ -40,8 +42,37 @@ define(function () {
             }, 100);
         }
 
+        async loadCharacter() {
+            const overlay = this.document.getElementById('client-recovery');
+            const retry = this.document.getElementById('client-recovery-retry');
+            while (true) {
+                try {
+                    const result = await this.app.storage.loadData({timeout: SESSION_TIMEOUT_MS});
+                    if (overlay) overlay.hidden = true;
+                    return result;
+                } catch (error) {
+                    // This response leaves the session unused. Wait for the player
+                    // instead of repeatedly requesting an expensive save.
+                    if (!retry || error.response?.status !== 503 || error.response.data?.status !== false) throw error;
+                    this.document.getElementById('client-recovery-title').textContent = 'Connecting to LooperLands';
+                    this.recoveryStatus('We couldn’t load your saved progress. Try again with this character.');
+                    this.document.getElementById('client-recovery-reconnect').hidden = false;
+                    retry.hidden = false;
+                    await new Promise(resolve => {
+                        retry.onclick = () => {
+                            retry.onclick = null;
+                            retry.hidden = true;
+                            this.recoveryStatus('Loading your character…');
+                            resolve();
+                        };
+                        retry.focus();
+                    });
+                }
+            }
+        }
+
         async loadSession() {
-            if (!this.recovering) return this.app.storage.loadData();
+            if (!this.recovering) return this.loadCharacter();
             const deadline = this.now() + 120000;
             this.recoveryTimer = this.later(() => this.failRecovery(), 120000);
             while (!this.recoveryFailed && this.now() < deadline) {
@@ -50,7 +81,7 @@ define(function () {
                     const update = await this.request('/client-update?from=' + this.revision);
                     if (!/^[a-f0-9]{40}$/.test(update.revision || '') || !update.ready || update.serverRevision !== update.revision) throw new Error('Server is starting');
                     this.recoveryStatus('Restoring your character…');
-                    const result = await this.app.storage.loadData({timeout: 10000});
+                    const result = await this.app.storage.loadData({timeout: SESSION_TIMEOUT_MS});
                     if (this.recoveryFailed || this.now() >= deadline) break;
                     this.recoveryStatus('Loading the updated game assets…');
                     return result;

@@ -443,8 +443,8 @@ WS.socketIOServer = Server.extend({
                 return;
             }
 
-            const body = req.body;
-            if (body.x === undefined || body.y === undefined || body.map === undefined) {
+            const {x, y, map} = req.body;
+            if (x === undefined || y === undefined || map === undefined) {
                 res.status(400).json({
                     status: false,
                     error: "Invalid teleport request",
@@ -453,22 +453,23 @@ WS.socketIOServer = Server.extend({
                 return;
             }
 
-            body.nftId = sessionData.nftId;
-            body.walletId = sessionData.walletId;
-            body.mapId = body.map;
-            body.xp = sessionData.xp;
-            body.title = sessionData.title;
-            body.f2p = sessionData.f2p;
-            body.trait = sessionData.trait;
-            body.localDoorAccess = sessionData.localDoorAccess;
-            // A map crossing must never accept a wall grant from the browser.
-            body.wallGrant = sessionData.wallGrant;
-            body.movementSpeedLimit = sessionData.movementSpeedLimit;
-            // The browser can request a destination, never a different avatar form.
-            body.avatar = sessionData.avatar;
+            // Only the destination comes from the browser. In particular, never
+            // accept a save, recovery state or source-session id in the payload.
             const sourcePlayer = activePlayer(sessionId);
-            body.holidayPreview = sourcePlayer ? sourcePlayer.holidayPreview : sessionData.holidayPreview;
-            delete body.map;
+            const body = {
+                x, y, mapId: map, travelFrom: sessionId,
+                nftId: sessionData.nftId,
+                walletId: sessionData.walletId,
+                xp: sessionData.xp,
+                title: sessionData.title,
+                f2p: sessionData.f2p,
+                trait: sessionData.trait,
+                localDoorAccess: sessionData.localDoorAccess,
+                wallGrant: sessionData.wallGrant,
+                movementSpeedLimit: sessionData.movementSpeedLimit,
+                avatar: sessionData.avatar,
+                holidayPreview: sourcePlayer ? sourcePlayer.holidayPreview : sessionData.holidayPreview
+            };
 
             let responseJson = await newSession(body, true);
 
@@ -486,87 +487,68 @@ WS.socketIOServer = Server.extend({
                 });
                 return;
             }
-            //console.log("Session Data for session id", sessionId, sessionData);
-            const nftId = sessionData.nftId;
-            const walletId = sessionData.walletId;
-            const isDirty = sessionData.isDirty;
-
-            let parsedSaveData = undefined;
-            let weapon;
-            let avatarGameData;
-
-            const reloadData = this.clientReloads?.data(sessionData);
+            const {nftId, walletId, travelFrom} = sessionData;
             const reloadPending = sessionData.resumeState?.expiresAt > Date.now();
-            if (isDirty === true && !reloadPending) {
-                res.status(409).json({
+            if (sessionData.isDirty === true && !reloadPending) {
+                return res.status(409).json({
                     status: false,
                     error: "Your wallet has an active session",
                     user: null
                 });
-                return;
-            } else {
-                weapon = await dao.loadWeapon(walletId, nftId);
-                if (reloadData) {
-                    avatarGameData = reloadData;
-                } else if (sessionData.f2p === true) {
-                    avatarGameData = {
-                        mobKills: {},
-                        items: {},
-                        quests: {},
-                        consumables: {}
-                    }
-                } else {
-                    try {
-                        avatarGameData = await dao.loadAvatarGameData(nftId);
-                        if (!avatarGameData) throw new Error('Avatar game data is unavailable');
-                    } catch (error) {
-                        return res.status(503).json({status: false, error: 'Game data unavailable. Please try again.', user: null});
+            }
+
+            const loadProgress = () => {
+                const reload = this.clientReloads?.data(sessionData);
+                if (reload) return reload;
+                if (sessionData.f2p === true) return {mobKills: {}, items: {}, quests: {}, consumables: {}};
+
+                // The original socket stays live until the destination is ready.
+                // Its kill totals include the current, not-yet-flushed batch.
+                const source = travelFrom && cache.get(travelFrom);
+                if (source?.isDirty && source.walletId === walletId && source.nftId === nftId) {
+                    const player = activePlayer(travelFrom);
+                    const mobKills = source.gameData?.mobKills;
+                    if (player?.hasEnteredGame && !player.disconnected && player.sessionId === travelFrom && mobKills) {
+                        return dao.loadAvatarGameData(nftId, {mobKills});
                     }
                 }
+                return dao.loadAvatarGameData(nftId);
+            };
 
-                sessionData.isDirty = true;
-                sessionData.gameData = avatarGameData;
-                cache.set(sessionId, sessionData);
+            let weapon, gameData, ensName, name;
+            try {
+                [weapon, gameData, ensName] = await Promise.all([
+                    dao.loadWeapon(walletId, nftId),
+                    loadProgress(),
+                    ens.getEnsName(walletId)
+                ]);
+                if (!gameData) throw new Error('Avatar game data is unavailable');
+                name = await ens.getEns(walletId);
+            } catch (error) {
+                return res.status(503).json({status: false, error: 'Game data unavailable. Please try again.', user: null});
             }
 
-            sessionData.ensName = await ens.getEnsName(walletId);
-            let name = await ens.getEns(walletId);
-            sessionData.resolvedName = name;
+            // A second login may have revoked the ticket while we were loading.
+            const current = cache.get(sessionId);
+            if (!current) return res.status(404).json({status: false, error: 'Session expired', user: null});
+            if (current.isDirty && !reloadPending) {
+                return res.status(409).json({status: false, error: 'Your wallet has an active session', user: null});
+            }
+            delete sessionData.travelFrom;
+            Object.assign(sessionData, {isDirty: true, gameData, ensName, resolvedName: name});
             cache.set(sessionId, sessionData);
 
-            if (parsedSaveData === undefined) {
-                //console.log("Save data is undefined, creating new save data for " + name);
-                parsedSaveData = {
-                    looperlands: true,
-                    nftId: nftId,
-                    walletId: walletId,
-                    hasAlreadyPlayed: sessionData.xp > 0,
-                    player: {
-                        name: name,
-                        weapon: "",
-                        armor: nftId.replace("0x", "NFT_"),
-                        image: ""
-                    },
-                    achievements: {
-                        unlocked: [],
-                        ratCount: 0,
-                        skeletonCount: 0,
-                        totalKills: 0,
-                        totalDmg: 0,
-                        totalRevives: 0
-                    }
-                };
-            }
-            parsedSaveData.player.name = name;
-            parsedSaveData.player.armor = nftId.replace("0x", "NFT_");
-            parsedSaveData.player.weapon = weapon;
-            parsedSaveData.nftId = nftId;
-            parsedSaveData.walletId = walletId;
-            parsedSaveData.mapId = sessionData.mapId;
-            parsedSaveData.f2p = sessionData.f2p;
-            parsedSaveData.localAllowAllDoors = require('./localdooraccess').allowAll(sessionData);
-
-            res.status(200).json(parsedSaveData);
+            res.status(200).json({
+                looperlands: true,
+                nftId,
+                walletId,
+                hasAlreadyPlayed: sessionData.xp > 0,
+                player: {name, weapon, armor: nftId.replace("0x", "NFT_"), image: ""},
+                achievements: {unlocked: [], ratCount: 0, skeletonCount: 0, totalKills: 0, totalDmg: 0, totalRevives: 0},
+                mapId: sessionData.mapId,
+                f2p: sessionData.f2p,
+                localAllowAllDoors: require('./localdooraccess').allowAll(sessionData)
+            });
         });
 
         app.get("/session/:sessionId/inventory", async (req, res) => {

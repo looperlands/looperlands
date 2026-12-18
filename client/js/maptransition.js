@@ -77,11 +77,12 @@ define(['map', 'storage'], function (Mapx, Storage) {
                 context.phase = 'session';
                 const storage = new Storage(context.sessionId);
                 try {
-                    await storage.loadData({timeout: 15000});
+                    // A disconnected source requires the same full read as login.
+                    await storage.loadData({timeout: 35000});
                 } catch (error) {
-                    // The GET may have consumed its ticket before its response was
-                    // lost. The original socket remains alive until adoption.
-                    context.sessionId = null;
+                    // A save failure leaves the ticket unused. A lost response
+                    // can mean the server consumed it, so rotate in that case.
+                    if (error.response?.status !== 503 || error.response.data?.status !== false) context.sessionId = null;
                     throw error;
                 }
                 if (storage.data.mapId !== context.destination.map) throw new Error('Destination map did not match session');

@@ -421,13 +421,14 @@ const saveMobKillEvent = async function (avatarId, mobId) {
   MOB_KILL_QUEUE.push({ nftId: avatarId, mob: mobId, amount: 1 });
 }
 
-const loadAvatarGameData = async function (avatarId, retry) {
+const loadAvatarGameData = async function (avatarId, options = {}) {
+  const {mobKills: travelKills, retries = MAX_RETRY_COUNT} = typeof options === 'number' ? {retries: options} : options;
   try {
-    const response = await platformClient.getGameData(avatarId);
-    printResponseJSON('getGameData', response);
-    let responseData = response;
+    const responseData = await platformClient.getGameData(avatarId, {includeKills: !travelKills});
+    printResponseJSON('getGameData', responseData);
 
-    let mobKills = responseData.kills;
+    const mobKills = travelKills ?? responseData.kills;
+    if (!mobKills || typeof mobKills !== 'object') throw new Error('Missing avatar kill progress');
     let items = responseData.items.reduce((avatarItems, itemCount) => {
       const itemId = itemCount.item;
       if (itemId) {
@@ -460,17 +461,9 @@ const loadAvatarGameData = async function (avatarId, retry) {
       choices: choices,
     };
   } catch (error) {
-    if (retry === undefined) {
-      retry = MAX_RETRY_COUNT;
-    }
-    retry -= 1;
-    if (retry > 0) {
-      console.log("Retry " + retry);
-      return loadAvatarGameData(avatarId, retry);
-    } else {
-      console.error("loadAvatarGameData", error);
-      throw error;
-    }
+    if (retries > 1) return loadAvatarGameData(avatarId, {mobKills: travelKills, retries: retries - 1});
+    console.error("loadAvatarGameData", error);
+    throw error;
   }
 }
 

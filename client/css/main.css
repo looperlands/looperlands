@@ -2306,8 +2306,10 @@ footer div  {display:inline-block;}
 }
 
 #client-recovery { position: fixed; inset: 0; z-index: 30000; display: grid; place-items: center; padding: 24px; background: #21151f; color: #fff2cf; font-family: 'GraphicPixel', sans-serif; text-align: center; }
-#client-recovery[hidden], #client-recovery-reconnect[hidden] { display: none; }
+#client-recovery[hidden], #client-recovery-reconnect[hidden], #client-recovery-retry[hidden] { display: none; }
 .client-recovery-card { padding: 24px; max-width: 440px; border: 3px solid #b99761; background: #3f2a35; }
 .client-recovery-card h1 { margin: 0 0 16px; color: #f1ce92; font-size: 24px; }
 .client-recovery-card p { font-size: 16px; line-height: 1.5; }
+#client-recovery-retry { display: block; margin: 20px auto 4px; padding: 10px 24px; font: inherit; color: #28151a; background: #f1ce92; border: 2px solid #fff2cf; box-shadow: 0 3px #8f593b; cursor: pointer; }
+#client-recovery-retry:focus-visible { outline: 2px solid #fff2cf; outline-offset: 4px; }
 #client-recovery-reconnect { display: inline-block; margin-top: 12px; color: #f1ce92; }
