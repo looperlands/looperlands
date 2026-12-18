@@ -401,3 +401,64 @@ body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
     #objective-guide select, #objective-guide button:not([hidden]) { padding: 4px 8px; }
     #objective-guide span { padding: 3px 6px; }
 }
+
+
+/* One compact transport next to the clock and camera, inside the scaled game frame. */
+#now-playing {
+    display: none;
+    position: absolute;
+    top: 10px;
+    left: 116px;
+    z-index: 3;
+    height: 36px;
+    box-sizing: border-box;
+    background: #2b202cef;
+    color: #fff0c1;
+    border: 2px solid #d59a5f;
+    box-shadow: inset 0 -2px #654039, inset 0 2px #865335;
+    filter: drop-shadow(0 2px #1e1522);
+    font: 16px/1 GraphicPixel, monospace;
+    text-shadow: 0 2px #1b1221;
+    image-rendering: pixelated;
+}
+body.game:not(.death, .settings, .inventory) #now-playing:not([hidden]) {
+    display: flex;
+    align-items: center;
+}
+#now-playing button {
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
+    color: #ffda80;
+    width: 36px;
+    height: 100%;
+    flex: none;
+    touch-action: manipulation;
+}
+#now-playing :is([hidden], .track-home:disabled svg + svg, .track-home:enabled svg:first-child) { display: none; }
+#now-playing svg { width: 20px; height: 20px; shape-rendering: crispEdges; filter: drop-shadow(0 2px #201221); }
+#now-playing .track-home:disabled svg:first-child { width: 26px; height: 26px; }
+#now-playing .track-next { border-right: 2px solid #956344; background: #653d34; }
+#now-playing button:enabled { cursor: pointer; }
+#now-playing button:enabled:hover { background: #8c5135; color: #fff7da; }
+#now-playing button:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+#now-playing button:active svg { translate: 0 2px; }
+#now-playing .track-info { padding: 1px 2px 0 9px; }
+#now-playing .track-progress { background: #72504b; height: 2px; margin-top: 3px; }
+#now-playing .track-progress i { display: block; height: 100%; background: #85d9b1; transform-origin: left; }
+@media (max-width: 1000px) {
+    #now-playing {
+        top: 56px;
+        left: 10px;
+        max-width: calc(58% - 22px);
+        height: auto;
+        min-height: 32px;
+        font-size: 14px;
+    }
+    #now-playing .track-info { padding-block: 4px; }
+    #now-playing button { height: auto; align-self: stretch; }
+}
+#shadow-preview.active ~ #now-playing { top: 60px; left: 10px; }

@@ -1,5 +1,5 @@
 
-define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'objective-guide', 'burrwood-guide'], function($, App, ClientUpdates, FieldMenu, MenuNavigation, ObjectiveGuide, BurrwoodGuide) {
+define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'objective-guide', 'burrwood-guide', 'nowplaying'], function($, App, ClientUpdates, FieldMenu, MenuNavigation, ObjectiveGuide, BurrwoodGuide, NowPlaying) {
     var app, game;
 
     var initApp = function() {
@@ -231,6 +231,8 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
     		game.setup('#bubbles', canvas, background, foreground, input);
     		game.setStorage(app.storage);
     		app.setGame(game);
+            game.nowPlaying = new NowPlaying(document.getElementById('now-playing'),
+                () => game.audioManager.nextTrack(), () => game.audioManager.followAreaMusic());
 
             const preview = new URLSearchParams(window.location.search);
             const glowMode = preview.get('emissiveGlow');
