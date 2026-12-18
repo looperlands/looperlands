@@ -1362,8 +1362,15 @@
             {
               "text": "Why do you keep a ticket with no time on it?",
               "goto": "aside"
+            },
+            {
+              "text": "Does the ferry take royalty?",
+              "goto": "fishing"
             }
           ]
+        },
+        "fishing": {
+          "text": "The Lotus Crown boards where the reeds grow thick below Toothmark Dam. Pays in petals. The duck eats my wages."
         },
         "personal": {
           "text": "This pier used to have twelve boards. The thirteenth is my boat."
@@ -1537,8 +1544,15 @@
             {
               "text": "Why save the darkest berries for Nib?",
               "goto": "aside"
+            },
+            {
+              "text": "Who stole the berries off your hook?",
+              "goto": "fishing"
             }
           ]
+        },
+        "fishing": {
+          "text": "A fish in a crown of petals! Bent my level 2 rod double. Ask Purl at the ferry about his royal passenger."
         },
         "personal": {
           "text": "My gran planted a hedge round the old road. The road came back. The hedge stayed."
@@ -1623,8 +1637,15 @@
             {
               "text": "How do you deliver a parcel with no address?",
               "goto": "aside"
+            },
+            {
+              "text": "Ever delivered a letter to a fish?",
+              "goto": "fishing"
             }
           ]
+        },
+        "fishing": {
+          "text": "One for the Willow Veil, tied to Bobbin’s Willow Rod. Ask Mothkin by the Dry Sock Inn what came back."
         },
         "personal": {
           "text": "My fastest route is west along the little bridge. My favourite one goes past the jam."
@@ -2015,8 +2036,15 @@
             {
               "text": "Why is one loaf heavier than the others?",
               "goto": "aside"
+            },
+            {
+              "text": "Did anything beat the ducks to a loaf?",
+              "goto": "fishing"
             }
           ]
+        },
+        "fishing": {
+          "text": "The Warden of the Falls! Oona saw it from the road east of the lotus house. She recommends a level 3 rod and a dry hat."
         },
         "personal": {
           "text": "Oona knows when it’ll rain. I know when to butter the roof."
@@ -2094,8 +2122,15 @@
             {
               "text": "Can you measure rain with a soup mug?",
               "goto": "aside"
+            },
+            {
+              "text": "Why are there crumbs in the rain gauge?",
+              "goto": "fishing"
             }
           ]
+        },
+        "fishing": {
+          "text": "Kip’s flying rye. East past the lotus house, cast where the spray soaks the pier even in sunshine. I saw the Warden jump there."
         },
         "personal": {
           "text": "The frogs say tomorrow will be lovely. They would."
@@ -3223,8 +3258,15 @@
             {
               "text": "Who were the tiny socks on the line for?",
               "goto": "aside"
+            },
+            {
+              "text": "What came back on Rill’s line?",
+              "goto": "fishing"
             }
           ]
+        },
+        "fishing": {
+          "text": "One golden thread. Cast from the little pier where the river bends in Kingfisher Reach. See if you can find the rest of that tail."
         },
         "personal": {
           "text": "My first stitch is still up there. A tiny green cross, right where the pilot keeps a spare sock."

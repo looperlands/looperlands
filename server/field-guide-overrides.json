@@ -62,7 +62,7 @@
     "hint": "Look for a light beyond the breaking waves at either beach."
   },
   "tidecrown": {
-    "hint": "Cast from either dock to find the ruler of the southern sea."
+    "hint": "The long-eared agent in eastern Town took a curious report."
   },
   "emberguppy": {
     "hint": "Head north from the Desert and cast into the first lava flow in Lavaland."
@@ -77,7 +77,16 @@
     "hint": "Cast into the lava just west of the miner in northeast Lavaland."
   },
   "calderawyrm": {
-    "hint": "Cast into the lava that winds around the northern edge of Lavaland."
+    "hint": "A rainbow-tailed cat in the Forest found a note."
+  },
+  "willowveil": {
+    "hint": "Ask Rill, the footpost runner at the Heron Steps, for a local story."
+  },
+  "lotuscrown": {
+    "hint": "Ask Moss, the berry picker in Briarberry Covert, for a local story."
+  },
+  "fallwarden": {
+    "hint": "Ask Kip, the bread pilot in the Flying Yard, for a local story."
   },
   "cobtrashbag": {
     "hint": "Try fishing in the bathtub."
