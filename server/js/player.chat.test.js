@@ -1,22 +1,26 @@
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
+const ActivityTracker = require('./activitytracker');
 const vm = require('vm');
 global.Types = {};
 const Types = require('../../shared/js/gametypes');
 const Utils = require('./utils');
 
-function createPlayer() {
+function createPlayer(id = 1) {
     const chat = { addMessage: jest.fn() };
     const module = { exports: {} };
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'player.js'), 'utf8'), {
         module,
         process: { env: {} },
+        clearTimeout,
         Character: { extend: methods => methods },
         FormatChecker: function () {},
         require: name => {
             switch (name) {
                 case '../../shared/js/gametypes': return Types;
                 case './utils': return Utils;
+                case './fishingequipment': return require('./fishingequipment');
                 case './formulas': return {level: () => 1};
                 case './message': return {
                     Chat: function (player, message) { this.message = message; },
@@ -37,7 +41,7 @@ function createPlayer() {
     });
     const player = module.exports;
     const connection = {
-        id: 1,
+        id,
         listen: jest.fn(),
         onClose: jest.fn(),
         sendUTF8: jest.fn(),
@@ -49,7 +53,7 @@ function createPlayer() {
     player.name = 'Farmer';
     player.broadcastToZone = jest.fn();
     player.resetTimeout = jest.fn();
-    return { player, chat, connection, receive: connection.listen.mock.calls[0][0] };
+    return { player, chat, connection, receive: connection.listen.mock.calls[0][0], disconnect: connection.onClose.mock.calls[0][0] };
 }
 
 test('server broadcasts and stores all 4000 characters including newlines', async () => {
@@ -114,17 +118,42 @@ test('preview commands from older clients never reach chat history, gifts or wor
     expect(player.broadcastToZone).not.toHaveBeenCalled();
 });
 
-test('a second connection cannot reuse an active authenticated session', async () => {
-    const { player, connection, receive } = createPlayer();
-    player.hasEnteredGame = false;
-    const session = { mapId: 'main', entityId: 'other-connection' };
-    player.server = { id:'world_main', server: {
-        cache: { get: () => session },
-        worldsMap: { main: { getPlayerById: () => ({hasEnteredGame:true}) } }
-    } };
-    await receive([Types.Messages.HELLO, 'Forged title', 1, 1, 'existing-session']);
-    expect(connection.close).toHaveBeenCalledWith('This session already has an active player');
-    expect(player.hasEnteredGame).toBe(false);
+test('rejecting a duplicate connection keeps kill tracking active until the original disconnects', async () => {
+    const original = createPlayer(1);
+    const duplicate = createPlayer(2);
+    duplicate.player.hasEnteredGame = false;
+    const sessionId = 'existing-session';
+    const session = {mapId: 'm88n', entityId: original.connection.id, walletId: 'wallet', nftId: 'looper'};
+    Object.assign(original.player, session, {sessionId, level: 75, isBot: () => false});
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'll-duplicate-'));
+    const storeActivity = jest.fn(async rows => ({accepted: rows.map(row => row.id)}));
+    const activity = new ActivityTracker({storeActivity}, {
+        enabled: true, timer: false, now: () => 10000, spool: path.join(directory, 'activity.jsonl')
+    });
+    try {
+        const world = {id: 'world_m88n', getPlayerById: () => original.player};
+        world.server = {activity, cache: new Map([[sessionId, session]]), worldsMap: {m88n: world}};
+        original.player.server = world;
+        duplicate.player.server = world;
+        activity.start(original.player);
+
+        await duplicate.receive([Types.Messages.HELLO, 'Forged title', 1, 1, sessionId]);
+        expect(duplicate.connection.close).toHaveBeenCalledWith('This session already has an active player');
+        expect(duplicate.player.hasEnteredGame).toBe(false);
+        duplicate.disconnect();
+
+        const kill = {target: String(Types.Entities.SHARKBOSS), quantity: 1, enemyLevel: 88};
+        activity.record(original.player, 'kill', kill);
+        original.disconnect();
+        activity.record(original.player, 'kill', {...kill, enemyLevel: 89});
+        await activity.flush();
+        expect(storeActivity).toHaveBeenCalledWith([
+            expect.objectContaining({sessionId, type: 'kill', data: {...kill, avatarLevel: 75}})
+        ]);
+    } finally {
+        await activity.close();
+        fs.rmSync(directory, {recursive: true, force: true});
+    }
 });
 
 test('a session cannot authenticate in a different map', async () => {
