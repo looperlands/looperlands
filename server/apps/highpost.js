@@ -1,3 +1,4 @@
+const { highPostPosition } = require('../../shared/js/cabinet-cues');
 const { Messages } = require('../../shared/js/gametypes');
 const { contains } = require('../../shared/js/gameplayzones');
 const { HighPostRules, score } = require('./highpost-rules');
@@ -23,10 +24,22 @@ function sameTableOwner(seat, player) {
 class HighPostTable {
     static fromMap(world) {
         const trigger = Object.values(world.map.triggers || {}).find(entry => entry.minigame === 'highpost');
-        return trigger ? new HighPostTable(trigger) : null;
+        if (!trigger) return null;
+        return new HighPostTable(trigger, Date.now, () => {
+            const room = world.map.getSceneAt(trigger.x, trigger.y);
+            if (!room) return;
+            for (const listener of Object.values(world.players)) {
+                if (listener.hasEnteredGame && !listener.isDead && !listener.disconnected && !listener.isBot() &&
+                    highPostPosition(trigger.x, trigger.y, trigger.w, listener.x, listener.y).gain > 0 &&
+                    world.map.getSceneAt(listener.x, listener.y) === room) {
+                    listener.send([Messages.CABINET_CUE, trigger.id, 'reveal', 2]);
+                }
+            }
+        });
     }
 
-    constructor(trigger, clock = Date.now) {
+    constructor(trigger, clock = Date.now, onReveal) {
+        this.onReveal = onReveal;
         this.trigger = trigger;
         this.clock = clock;
         this.reset();
@@ -149,6 +162,7 @@ class HighPostTable {
             this.nextFlip = this.clock() + REVEAL_MS;
             if (manual && this.settlement) this.settlement.manualReveals++;
             settle(this.settlement, this.seats, this.game.result);
+            this.onReveal?.();
         }
         return true;
     }

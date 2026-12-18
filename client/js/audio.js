@@ -154,6 +154,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
             this.soundscape.update([...(map?.ambientSounds || []), ...sceneSounds], this.listenerPosition(),
                 !!(active && (!game.minigameLoaded || game.arcadeSession?.keepRoomAudio)), bowlingVoice);
             this.updateBowlingSpectator();
+            game.pinballRoomAudio?.updateVolume();
         },
 
         listenerPosition: function () {

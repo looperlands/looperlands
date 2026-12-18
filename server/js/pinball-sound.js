@@ -2,6 +2,8 @@ const {Messages} = require('../../shared/js/gametypes');
 const {interval, validCue, cueGroup} = require('../../shared/js/pinball-cues');
 const {PINBALL_TABLES} = require('../../client/js/pinball-tables');
 
+const {sameAudioScene} = require('../../shared/js/cabinet-cues');
+
 const nextCueAt = new WeakMap();
 
 function present(player) {
@@ -29,7 +31,7 @@ module.exports = function relayPinballCue(player, cabinetId, type, note, now = D
     const message = [Messages.PINBALL_CUE, cabinetId, type, note];
     for (const listener of Object.values(world.players)) {
         if (listener !== player && present(listener) &&
-            world.map.getSceneAt(listener.x, listener.y) === room) {
+            sameAudioScene(cabinet.minigame, room, world.map.getSceneAt(listener.x, listener.y))) {
             listener.send(message);
         }
     }

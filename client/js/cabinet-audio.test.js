@@ -66,3 +66,24 @@ test('mechanical button sounds are dry transients rather than sustained notes', 
     expect(pinball.slice(-100).every(x=>Math.abs(x)<.01)).toBe(true);
     expect(cueBuffer(context,'chess','button',3)).toBeNull();
 });
+
+test('High Post pans from the centre of the table and leaves seated audio to the game', () => {
+    const table = require('../maps/world_client_burrwood.json').triggers.find(t => t.minigame === 'highpost');
+    const room = {}, playCue = jest.fn();
+    const game = {started:true, player:{gridX:15,gridY:758},
+        audioManager:{enabled:true, volumes:{sound:1}, soundscape:{playCue}},
+        map:{mapId:'burrwood', triggers:{tile:{...table,width:table.w}}, getCurrentScene:()=>room}};
+    const reveal = () => play(game, table.id, 'reveal', 2);
+    reveal();
+    expect(playCue.mock.calls[0][1].pan).toBeCloseTo(.39);
+    expect(playCue.mock.calls[0][0](context).getChannelData(0).some(sample => Math.abs(sample) > .1)).toBe(true);
+    game.player.gridX = 21;
+    reveal();
+    expect(playCue.mock.calls[1][1].pan).toBeCloseTo(-.39);
+    game.player.gridX = 30;
+    reveal();
+    game.player.gridX = 18;
+    game.minigameLoaded = true;
+    reveal();
+    expect(playCue).toHaveBeenCalledTimes(2);
+});
