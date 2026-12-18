@@ -22,7 +22,7 @@ function setup() {
     }
     const game = Object.assign(Object.create(modules.game.prototype), {
         sessionId: 'session', player: {id: 1, isFishing: false, orientation: 'right',
-            getWeaponName: () => 'rod', getOrientationTo: () => 'right', idle: jest.fn(),
+            getWeaponName: () => 'rod', getOrientationTo: () => 'right', hasTarget: () => false, idle: jest.fn(),
             animate: jest.fn()},
         map: {getBaseLakeName: () => undefined, getLakeName: () => 'm88nDreamPond1', isDoor: () => false, isColliding: () => true}, floats: {}, fish: {},
         fishingData: {fishName: null, fishPos: 0}, renderer: {scale: 1}, camera: {isVisible: () => true},
@@ -116,6 +116,78 @@ test('a successful catch clears its escape timer and allows another cast immedia
     expect(game.client.sendFishingResult).toHaveBeenCalledTimes(1);
     expect(game.showNotification).not.toHaveBeenCalled();
     expect(game.audioManager.playSound).not.toHaveBeenCalledWith('fishingsuccess');
+});
+
+async function reelAtShore(offset = 0) {
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    const {game, axios} = shoreFixture();
+    axios.get.mockResolvedValue(catchResponse);
+    game.startFishing(2, 4);
+    await settle();
+    jest.advanceTimersByTime(6000);
+    game.fishingData.fishPos = game.fishingData.targetPos - 12 + offset;
+    game.clickFishingBar();
+    return {game, axios};
+}
+
+test('reeling a catch recasts once at the original tile and leaves the next bite to the player', async () => {
+    const {game, axios} = await reelAtShore();
+    expect(game.client.sendFishingResult).toHaveBeenCalledWith(true, false);
+    expect(axios.get).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(2000);
+    await settle();
+    expect(axios.get).toHaveBeenCalledTimes(2);
+    expect(axios.get).toHaveBeenLastCalledWith('/session/session/requestFish/m88nDreamPond1/2/4');
+    expect(game.floats[1]).toMatchObject({gridX: 2, gridY: 4});
+    jest.advanceTimersByTime(6000);
+    expect(game.app.showFishing).toHaveBeenCalledTimes(2);
+    expect(game.client.sendFishingResult).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(30000);
+    expect(game.client.sendFishingResult).toHaveBeenLastCalledWith(false, false);
+    expect(axios.get).toHaveBeenCalledTimes(2);
+    expect(game.player.isFishing).toBe(false);
+});
+
+test('a mistimed reel keeps the failure feedback visible before trying the same spot again', async () => {
+    const {game, axios} = await reelAtShore(-1);
+    expect(game.client.sendFishingResult).toHaveBeenCalledWith(false, false);
+    expect(game.app.holdFishing).toHaveBeenCalledWith(false);
+    jest.advanceTimersByTime(1999);
+    expect(axios.get).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(1);
+    await settle();
+    expect(axios.get).toHaveBeenCalledTimes(2);
+    expect(game.floats[1]).toMatchObject({gridX: 2, gridY: 4});
+});
+
+test.each([
+    ['stopping fishing', game => game.stopFishing()],
+    ['walking away', game => { game.player.gridX++; }],
+    ['starting to move', game => { game.player.path = [[2, 2], [3, 2]]; }],
+    ['switching weapons', game => { game.player.getWeaponName = () => 'sword1'; }],
+    ['entering combat', game => { game.player.hasTarget = () => true; }],
+    ['starting a minigame', game => { game.arcadeSession = {}; }],
+    ['dying', game => { game.player.isDead = true; }],
+    ['disconnecting', game => { game.disconnected = true; }],
+    ['changing maps', game => { game.mapTransition = {active: true}; }],
+    ['changing sessions', game => { game.sessionId = 'new-session'; }],
+])('%s after reeling prevents the automatic cast', async (_, interrupt) => {
+    const {game, axios} = await reelAtShore();
+    interrupt(game);
+    jest.advanceTimersByTime(3000);
+    expect(axios.get).toHaveBeenCalledTimes(1);
+    expect(game.client.sendFishingResult).toHaveBeenCalledTimes(1);
+    expect(game.player.isFishing).toBe(false);
+});
+
+test('a manual cast takes precedence even if the new spot rejects it', async () => {
+    const {game, axios} = await reelAtShore();
+    axios.get.mockResolvedValueOnce({data: {allowed: false, reqLevel: 7}});
+    game.startFishing(3, 2);
+    await settle();
+    jest.advanceTimersByTime(3000);
+    expect(axios.get).toHaveBeenCalledTimes(2);
+    expect(game.player.isFishing).toBe(false);
 });
 
 test('a successful local result waits for the server award and cannot submit twice', async () => {
