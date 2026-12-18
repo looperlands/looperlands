@@ -55,6 +55,15 @@ test('deferred world sprites register metadata without starting an image request
     expect(renderWorker.postMessage).toHaveBeenCalledWith(expect.objectContaining({spriteName: 'rat'}));
 });
 
+test('custom fishing bobbers register their icon with the worker without a second main-thread request', () => {
+    const name = 'item-NFT_344a35ef18eafc0708b2e42b14443db0990fa39977d9347fb256905cbd5ba819';
+    const {requests, renderWorker} = createSprite(name, undefined, true, false, {assetType: 'float'});
+    expect(requests).toHaveLength(0);
+    expect(renderWorker.postMessage).toHaveBeenCalledWith(expect.objectContaining({
+        spriteName: name, src: 'https://looperlands.sfo3.digitaloceanspaces.com/assets/fishingrod/1/token-hash_icon.png'
+    }));
+});
+
 test('a main-thread drawing requests deferred artwork once and waits for it to load', () => {
     const {sprite, requests, renderWorker} = createSprite('item-float', undefined, false, true);
     expect(sprite.getImage()).toBeNull();

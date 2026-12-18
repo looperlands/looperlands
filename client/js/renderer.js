@@ -1220,29 +1220,24 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 return combatTextData;
             },
     
-            drawFishingFloat: function(float) {
-                if (!this.camera.isVisiblePosition(float.gridX, float.gridY, 2)) return;
-                const caster = this.game.getEntityById(float.id);
-                if (caster && (caster.isDead || !caster.isVisible() ||
-                    Math.abs(caster.gridX - float.gridX) + Math.abs(caster.gridY - float.gridY) > 2)) return;
-                const sprites = this.game.sprites;
-                this.context.save();
-                this.context.scale(this.scale, this.scale);
-                const bobber = sprites['float-' + float.rodName] || sprites[float.spriteName];
-                FishingCast.draw(this.context, float, caster, sprites[float.rodName], bobber,
-                    this.tilesize, this.game.currentTime, this.game.app.settings.getReducedMotion());
-                this.context.restore();
-            },
-    
-            drawFloats: function() {
-                var self = this;
-    
-                this.game.forEachFloat(function(float){
-                    self.drawFishingFloat(float);
+            updateFishingCasts: function() {
+                const casts = [];
+                const {sprites, currentTime} = this.game;
+                this.game.forEachFloat(float => {
+                    if (!this.camera.isVisiblePosition(float.gridX, float.gridY, 2)) return;
+                    const caster = this.game.getEntityById(float.id);
+                    if (caster && (caster.isDead || !caster.isVisible() ||
+                        Math.abs(caster.gridX - float.gridX) + Math.abs(caster.gridY - float.gridY) > 2)) return;
+                    const bobber = sprites['float-' + float.rodName] || sprites[float.spriteName];
+                    casts.push(FishingCast.frame(float, caster, sprites[float.rodName], bobber?.name, this.tilesize, currentTime));
                 });
-    
+                if (casts.length && !this.fishingRegistered) {
+                    this.registerExtension('fishing-renderer-worker.js');
+                    this.fishingRegistered = true;
+                }
+                this.setExtensionData('fishing', casts.length ? {casts, size: this.tilesize, now: currentTime} : null);
             },
-    
+
             drawLights: function() {
               return {
                   "type": "render",
@@ -1346,7 +1341,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 }
                 renderData.push(drawEntitiesData);
     
-                this.drawFloats();
+                this.updateFishingCasts();
     
                 let combatInfoTextData = this.drawCombatInfo();
                 let textData = []

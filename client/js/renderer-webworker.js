@@ -1347,7 +1347,7 @@ function drawEntities(drawEntitiesData, skyOptions, shadowSurface, scene) {
         const banks = terrain?.walkable?.bankTiles;
         if (waterPainter && banks?.length) drawTileAnimation('background', banks, cameraX, cameraY, ctx);
         rendererExtensions?.draw('ground', ctx, frameExtensions, {...drawEntitiesData, scale: 1,
-            sources: {background: canvases.background, tiles: terrain?.tiles,
+            sources: {background: canvases.background, tiles: terrain?.tiles, getSprite: loadedSprite,
                 walkable: terrain?.walkable, groundAt: snow?.groundAt},
             fireLights: lights.concat(tileLights)});
         if (snow?.animatedProps?.length) drawTileAnimation('background', snow.animatedProps, cameraX, cameraY, ctx);
@@ -1466,18 +1466,23 @@ function pointForeground(view, scenery) {
     return {canvas, regions};
 }
 
-function drawEntitySprite(ctx, entity, draw, scale) {
-    const {spriteName, sx, sy, sW, sH, dx, dy, dW, dH, a, renderAbove} = draw;
+function loadedSprite(spriteName) {
     const sprite = sprites[spriteName];
     if (!sprite) {
-        console.log('no sprite', spriteName);
+        if (spriteName) console.log('no sprite', spriteName);
         return;
     }
     if (sprite.image === undefined) {
         sprite.load();
         return;
     }
-    if (sprite.groundAnchorPending) return;
+    if (!sprite.groundAnchorPending) return sprite;
+}
+
+function drawEntitySprite(ctx, entity, draw, scale) {
+    const {spriteName, sx, sy, sW, sH, dx, dy, dW, dH, a, renderAbove} = draw;
+    const sprite = loadedSprite(spriteName);
+    if (!sprite) return;
     try {
         if (entity.hitFeel && spriteName !== 'shadow16' && !renderAbove && !a) {
             if (!self.HitFeelRenderer) importScripts('hitfeel-worker.js');
