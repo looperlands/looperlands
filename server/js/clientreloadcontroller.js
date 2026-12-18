@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const {hasUnconfirmedExperience} = require('./experiencesync');
 
 // Reload tickets are server-authored, short-lived and consumed by one socket.
 // The mounted chat directory also carries tickets across an announced reboot.
@@ -59,17 +60,17 @@ class ClientReloadController {
     }
 
     async savePlayer(player) {
-        const playerSynced = await player.syncExperience?.();
+        await player.syncExperience?.();
         // Weapons and equipped tools both use the player's nftWeapon slot.
         const item = player.getNFTWeapon?.();
-        const itemSynced = await item?.syncExperience?.();
-        // A failed increment is put back in the queue. Only a confirmed flush
-        // lets us identify the remaining XP as new rewards safe to submit.
-        const equipmentPending = item?.accumulatedExperience > 0;
-        const playerPending = player.accumulatedExperience > 0;
-        if (itemSynced === false || (equipmentPending && itemSynced !== true)) throw new Error('Equipment experience is not saved yet');
-        if (playerSynced === false || (playerPending && playerSynced !== true)) throw new Error('Player experience is not saved yet');
-        if (equipmentPending || playerPending) throw new Error('New experience pending during handoff');
+        await item?.syncExperience?.();
+        this.checkExperience(player, item);
+    }
+
+    checkExperience(player, item = player.getNFTWeapon?.()) {
+        if (hasUnconfirmedExperience(item)) throw new Error('Equipment experience is not saved yet');
+        if (hasUnconfirmedExperience(player)) throw new Error('Player experience is not saved yet');
+        if (item?.accumulatedExperience > 0 || player.accumulatedExperience > 0) throw new Error('New experience pending during handoff');
     }
 
     unfreeze(player) {
@@ -194,6 +195,8 @@ class ClientReloadController {
             }
             await this.flush();
             if (this.rebootPending !== issued) throw new Error('Reboot cancelled');
+            // Shared kill rewards can reach a frozen player while others save.
+            for (const {player} of issued) this.checkExperience(player);
             for (const {player, id} of issued) player.connection._connection.emit('server-reboot', {revision, sessionId: id});
             return issued.length;
         } catch (error) {

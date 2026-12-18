@@ -197,6 +197,24 @@ describe.each(['avatar', 'weapon', 'tool'])('%s XP persistence', kind => {
     });
 });
 
+test('a later unconfirmed kill reward during a weapon save blocks automatic handoff retries', async () => {
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+        const save = jest.fn().mockRejectedValue(new Error('response lost'));
+        const avatar = createAsset('avatar', save);
+        const weapon = createAsset('weapon', async () => {
+            await avatar.addXp(550);
+            return 10040;
+        });
+        avatar.owner.getNFTWeapon = () => weapon.owner;
+        await weapon.addXp(40);
+        const reload = new ClientReloadController({}, jest.fn(), {file: path.join(__dirname, 'unused-spool')});
+        await expect(reload.savePlayer(avatar.owner)).rejects.toThrow('Player experience is not saved yet');
+        expect(save).toHaveBeenCalledTimes(1);
+        expect(avatar.owner.accumulatedExperience).toBe(550);
+    } finally { errors.mockRestore(); }
+});
+
 test('different assets can persist independently', async () => {
     const first = deferred(), second = deferred();
     const a = createAsset('weapon', jest.fn().mockReturnValue(first.promise));
