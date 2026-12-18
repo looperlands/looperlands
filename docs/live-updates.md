@@ -117,9 +117,17 @@ For a reboot, the server creates durable tickets for all active human players,
 blocks new player actions, and tells clients to wait for the target server
 revision and loaded worlds. Tickets are stored alongside chat history in
 client-reloads.json (or CLIENT_RELOAD_SPOOL_PATH within that same volume).
-A failed handoff aborts recreation and cancels the freeze. The new server reads
-paid-avatar game data from the backend; free-player state travels in the
-ticket. A reboot resets world simulation state and briefly interrupts play.
+If requests are still finishing or new XP arrived during a confirmed save,
+the server revokes the attempt's tickets and unfreezes players. Deployment
+retries just that service's handoff up to three times, one second apart,
+without repeating the announcement. An unconfirmed XP increment, a lost
+handoff response or an exhausted retry limit aborts recreation. Older servers
+cannot distinguish late rewards from failed writes, so their unsaved XP
+errors still stop deployment.
+
+The new server reads paid-avatar game data from the backend. Free-player
+state travels in the ticket. A reboot resets world simulation state and
+briefly interrupts play.
 
 The spool contains private session data and is written with mode 0600.
 Keep it on the existing private volume; do not upload it as a CI artifact.
