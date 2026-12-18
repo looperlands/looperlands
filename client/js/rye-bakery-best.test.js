@@ -8,17 +8,21 @@ const ranked = 'burrwood.rye.ranked-cuts.best';
 const legacy = 'burrwood.rye.whole-cuts.best';
 
 function openBakery(data, api = {post: jest.fn()}) {
-    const element = {querySelector: () => ({}), querySelectorAll: () => [],
+    const nodes = {};
+    const element = {open: true, dataset: {}, classList: {remove() {}, toggle() {}},
+        querySelector: key => nodes[key] ||= {focus() {}, querySelector: element.querySelector}, querySelectorAll: () => [],
         setAttribute: () => {}, addEventListener: () => {}};
     const localStorage = {getItem: key => data[key] ?? null,
         setItem: (key, value) => { data[key] = value; }};
     let Bakery;
     vm.runInNewContext(source, {
-        define: (_, factory) => { Bakery = factory(pie, {board: () => ({}), trim: []}); },
-        document: {createElement: () => element},
+        define: (_, factory) => { Bakery = factory(pie, {board: () => ({draw() {}}), trim: []}); },
+        document: {createElement: () => element}, window: {}, cancelAnimationFrame() {},
         localStorage, axios: api, performance: {now: () => 0}, requestAnimationFrame: () => 0
     });
-    return new Bakery({mapId: 'burrwood', sessionId: 'test'});
+    const bakery = new Bakery({mapId: 'burrwood', sessionId: 'test', app: {settings: {getReducedMotion: () => true}}});
+    bakery.newGame();
+    return bakery;
 }
 
 test('loads legacy records on the ranked scale without writing either key', () => {
@@ -49,4 +53,41 @@ test('a normal serving saves the new map without adding the legacy bonus again o
     expect(openBakery(data).best.slice(0, 2)).toEqual([1204,1300]);
     expect(api.post).toHaveBeenCalledTimes(1);
     expect(api.post.mock.calls[0][1]).toEqual({level: 1, cuts: bakery.cuts});
+});
+
+test('only the current game contributes to the total and the next pie skips served levels', async () => {
+    const data = {[ranked]: '{"0-3":1400,"1-3":1400}'};
+    const bakery = openBakery(data);
+    const scores = pie.levels.map(() => null);
+    scores[0] = 673;
+    scores[1] = 1200;
+    await bakery.confirmServing({runId: 'current', scores});
+    expect(bakery.count.textContent).toBe('2/20 served');
+    expect(bakery.total.textContent).toBe('Total ' + (1873).toLocaleString());
+    expect(bakery.nextIndex).toBe(2);
+    expect(openBakery(data).gameBest).toBe(0);
+    bakery.start(19);
+    await bakery.confirmServing({runId: 'current', scores: scores.with(19, 1100)});
+    expect(bakery.nextIndex).toBe(2);
+});
+
+test('retries an unconfirmed final serving on the same game and starts the next at zero', async () => {
+    const data = {};
+    const scores = pie.levels.map(() => 1100);
+    const api = {post: jest.fn().mockResolvedValue({data: {runId: 'current', scores, scoreStatus: 'saved'}})};
+    const bakery = openBakery(data, api);
+    bakery.cuts = [[0,90],[180,270]];
+    bakery.result = pie.divide(pie.levels[0], bakery.cuts);
+    scores[0] = bakery.result.score;
+    bakery.served = true;
+    await bakery.confirmServing({runId: 'current', scores, scoreStatus: 'unavailable'});
+    expect(bakery.serve.textContent).toBe('Retry save');
+    await bakery.serve.onclick();
+    expect(api.post.mock.calls[0][1]).toEqual({level: 1, cuts: bakery.cuts, runId: 'current'});
+    expect(bakery.serve.textContent).toBe('New game');
+    expect(openBakery(data).gameBest).toBe(21573);
+    bakery.serve.onclick();
+    expect(bakery.count.textContent).toBe('0/20 served');
+    expect(bakery.total.textContent).toBe('Total 0');
+    expect(bakery.runId).toBeUndefined();
 });

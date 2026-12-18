@@ -18,10 +18,8 @@ const boards = new Map([
     [bowlingBoard, {name: 'Nexus Bowling', metric: 'Best solo ten-frame game', unit: 'points', direction: 'desc', source: 'server', min: 0, max: 300}],
     ...(highPostRanked ? [[highPostBoard, {name: 'High Post', metric: 'Highest card value in one completed two-player game',
         unit: 'points', direction: 'desc', source: 'server', min: 0, max: 446}]] : []),
-    ...ryePie.levels.map((_, index) =>
-        [ryePie.scoreBoard(index + 1), {name: 'A Fair Slice · Pie ' + (index + 1),
-            metric: 'Best serving · even slices, fulfilled wishes and fewer cuts',
-            unit: 'points', direction: 'desc', source: 'server', min: 0, max: ryePie.maxScore}]),
+    [ryePie.scoreBoard, {name: 'A Fair Slice', metric: 'Highest total across all ' + ryePie.levels.length + ' pies in one game',
+        unit: 'points', direction: 'desc', source: 'server', min: 0, max: ryePie.maxGameScore}],
     ...[['solo', 'Solo', 15], ['cpu', 'vs CPU', 8], ['duel', 'Two players', 8]].map(([mode, label, max]) =>
         ['pocketpool.' + mode, {name: 'Pocket Pool · ' + label, metric: 'Most balls pocketed in one uninterrupted turn',
             unit: 'balls', singularUnit: 'ball', direction: 'desc', source: 'client', min: 1, max}]),
