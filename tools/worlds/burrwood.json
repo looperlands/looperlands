@@ -9,8 +9,60 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Pike hands you a pencil covered in tooth marks. “Everyone has an opinion about my dam. See that wheel? It turns even when the main river’s dry.”",
+          "text": "Pike hands you a pencil covered in tooth marks. “See that wheel? The little brook can turn it even when the main river’s dry.”",
           "options": [
+            {
+              "text": "Why does the wheel keep catching?",
+              "goto": "catch",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_RUN"
+                },
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_MILL"
+                }
+              ]
+            },
+            {
+              "text": "Where are the spare gears?",
+              "goto": "bench",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_MILL"
+                },
+                {
+                  "if_not": "quest_ready",
+                  "quest": "BURR_MILL"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_MILL"
+                }
+              ]
+            },
+            {
+              "text": "The gears mesh. Try it now!",
+              "goto": "brake",
+              "conditions": [
+                {
+                  "if": "quest_ready",
+                  "quest": "BURR_MILL"
+                }
+              ]
+            },
+            {
+              "text": "Where does the hatch lead?",
+              "goto": "race",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_MILL"
+                }
+              ]
+            },
             {
               "text": "Who wants the dam gone?",
               "goto": "intro",
@@ -85,6 +137,53 @@
         },
         "safe": {
           "text": "Pike cuts a little door into a hollow log. “Sedge said sorry. I said I’d take it in timber. I’m building the children a post office. Letters only.”"
+        },
+        "catch": {
+          "text": "“The river came back with a kick! Stripped the teeth clean off my gears and snapped the belts. Can you mend the drives while I hold the brake?”",
+          "options": [
+            {
+              "text": "I’ll fit the gears.",
+              "goto": "fit",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_RUN"
+                },
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_MILL"
+                }
+              ]
+            },
+            {
+              "text": "Maybe later.",
+              "goto": "hello"
+            }
+          ]
+        },
+        "bench": {
+          "text": "“In the workshop just north of me. I laid the spares out on the back bench. Get each drive turning, test the mill, then come tell me to take the brake off.”"
+        },
+        "fit": {
+          "text": "“In the workshop just north of me. I laid the spares out on the back bench. Get each drive turning, test the mill, then come tell me to take the brake off.”",
+          "actions": [
+            {
+              "type": "handout_quest",
+              "quest": "BURR_MILL"
+            }
+          ]
+        },
+        "brake": {
+          "text": "Pike lifts the brake. One turn, two, then a steady rush. “Hear that clunk? The hatch on the right of my workshop just lifted. Go see what the current brought back!”",
+          "actions": [
+            {
+              "type": "complete_quest",
+              "quest": "BURR_MILL"
+            }
+          ]
+        },
+        "race": {
+          "text": "“Down to the millrace! Take the hatch on the right of my workshop. I used to race paper boats down there.”"
         }
       }
     },

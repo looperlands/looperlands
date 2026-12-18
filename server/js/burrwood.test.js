@@ -344,7 +344,7 @@ test.each(['slow', 'raft'])('the %s rescue needs the visits, repairs and a plan,
     expect((await talk('mallow', ending)).text).toContain(answer === 'raft' ? 'Captain Minnow' : 'swims alone');
     expect((await talk('fenn')).options.map(o => o.goto)).toContain('thanks');
     expect(JSON.stringify(data.gameData)).toEqual(before);
-    expect((await talk('pike')).options.map(option => option.goto)).toEqual(['brook', 'safe']);
+    expect((await talk('pike')).options.map(option => option.goto)).toEqual(['catch', 'brook', 'safe']);
     expect(giver('sedge')).toBe('');
     expect(data.gameData.items[kind('cordial')]).toBe(2);
 
@@ -476,4 +476,56 @@ test('the bakery checks the live player and cuts and lets a failed save be retri
     } finally { error.mockRestore(); }
     expect(data.gameData.choices).toEqual([]);
     expect(await serve(1, [[161,310],[338,128]])).toMatchObject({done:1});
+});
+
+test.each([false, true])('Pike only releases the brake for a verified repair after the river returns (f2p %s)', async f2p => {
+    const {broker, data, talk} = adventure();
+    data.f2p = f2p;
+    const map = require('../maps/world_server_burrwood.json');
+    const scene = require('../world-definitions/burrwood-mill').createScene({map, server: {cache: broker.cache}});
+    const hatch = {sessionId: 'player', x: 39, y: 478};
+    const player = Object.assign(broker.player, {x: 32, y: 472, hasEnteredGame: true});
+    expect(scene.canTeleport(hatch, 50, 483)).toBe(false);
+    const worlds = () => ({burrwood: {getPlayerById: () => player}});
+    let fit;
+    require('../world-definitions/burrwood-mill').installHttp({
+        post(path, handler) {
+            expect(path).toBe('/session/:sessionId/mill-gears');
+            fit = attempts => handler({params: {sessionId: 'player'}, body: {attempts}}, {sendStatus: code => code});
+        }
+    }, {cache: broker.cache, worlds});
+    const solution = [
+        {small: [4, 5], large: [6, 7], belt: [], cross: []},
+        {small: [5, 6, 7, 14], large: [8, 9, 15], belt: [], cross: []},
+        {small: [10, 11, 12], large: [6, 8], belt: [1], cross: []},
+        {small: [4, 5, 11, 12], large: [3, 6, 10, 13], belt: [0], cross: [2]},
+        {small: [1, 7, 8, 11, 12, 13, 14, 15], large: [4, 6], belt: [1, 2], cross: [3]}
+    ];
+    expect((await talk('pike')).options.map(o => o.goto)).not.toContain('catch');
+    expect(await fit(solution)).toBe(409);
+    data.gameData.quests.COMPLETED = [{questKey: 'BURR_RUN'}];
+    await talk('pike', 'catch', 'fit');
+    expect((await talk('pike')).options.map(o => o.goto)).not.toContain('brake');
+    expect(await fit([5, 6, 2])).toBe(400);
+    expect(await fit(solution.slice(0, -1))).toBe(400);
+    const wrongBelt = {...solution[3], belt: [2], cross: [0]};
+    expect(await fit([...solution.slice(0, 3), wrongBelt, solution[4]])).toBe(400);
+    expect((await talk('pike')).options.map(o => o.goto)).not.toContain('brake');
+    player.y = 480;
+    expect(await fit(solution)).toBe(409);
+    player.y = 472;
+    expect(await fit(solution)).toBe(204);
+    const recorded = [...data.gameData.choices];
+    expect(await fit(solution)).toBe(204);
+    expect(scene.packet(player).mill.jammed).toBe(true);
+    expect(scene.canTeleport(hatch, 50, 483)).toBe(false);
+    await talk('pike', 'brake');
+    expect(scene.packet(player).mill.open).toBe(true);
+    expect(scene.canTeleport(hatch, 50, 483)).toBe(true);
+    expect(quests.hasCompletedQuest('BURR_STAMP', data)).toBe(false);
+    expect(quests.hasCompletedQuest('BURR_MILL', data)).toBe(true);
+    expect(quests.hasCompletedQuest('BURR_RUN', data)).toBe(true);
+    expect(data.gameData.choices).toEqual(recorded);
+    expect(await fit(solution)).toBe(409);
+    expect((await talk('pike')).options.map(o => o.goto)).not.toContain('brake');
 });

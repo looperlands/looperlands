@@ -10,6 +10,7 @@ define(['penguincrossing', 'photowall'], function (PenguinCrossing, PhotoWall) {
         },
         update(renderer, config, game) {
             this.attach(renderer);
+            if (game?.map) game.map.mill = config?.mill;
             if (game?.map) game.map.photoWallTile = config?.rendererExtensions?.find(extension => extension.id === 'photo-wall')?.data;
             PhotoWall?.syncDisplay(renderer, game?.client, config?.photoWallRevision);
             game?.client?.syncHolidayPreviewActors?.(config?.holidayPreviewActors || []);

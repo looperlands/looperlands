@@ -45,6 +45,11 @@ define(['../../shared/js/placedfxconfig', 'new-year-showtime-worker'], function 
             const rows=this.rows.map(row=>{
                 const epoch=row.attackingMob===undefined?this.epoch:this.activations[row.id];
                 const phase=Config.phase(row,Number.isFinite(epoch)?serverTime-epoch:null);
+                if (row.id === 'wheel0' && this.game.map?.mill?.jammed) {
+                    const beat = Math.floor(now / 100) % 24;
+                    // The paddles catch, strain against the brake and fall back.
+                    phase.effectMs = [0, 84, 167, 250, 167, 84][beat] || 0;
+                }
                 return {...row,...Config.hitRegion(row,phase.cycle,this.seed),seed:Config.effectSeed(row,phase.cycle,this.seed,epoch),phase};
             });
             const effects=rows.map(row=>({effect:row.effect,sprite:row.sprite,x:(row.x+row.width/2)*16,y:(row.y+row.height/2)*16,scale:row.scale,palette:row.palette,seed:row.seed,options:row.options,hue:row.hue || 0,removeBackdrop:row.background!=='original',time:reduced?200:row.phase.effectMs}));

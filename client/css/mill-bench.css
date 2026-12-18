@@ -1,0 +1,214 @@
+dialog.mill-bench {
+    --ink: #1d1424;
+    --gold: #ffd372;
+    --mint: #80f5cd;
+    --unit: min(1px, .1vw, .148svh);
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    font: calc(19 * var(--unit))/1.2 GraphicPixel, sans-serif;
+    color: #fff1d2;
+    text-align: left;
+    text-shadow: 0 2px var(--ink);
+    box-sizing: border-box;
+    width: 50em;
+    max-width: 98vw;
+    max-height: 98svh;
+    padding: 1.05em;
+    border: .2em solid var(--ink);
+    background: #482737;
+    box-shadow: inset 0 0 0 .14em #ffcd75, inset 0 0 0 .3em #ad5635, inset 0 0 0 .42em #732f2f,
+        inset 0 0 0 .55em #31192a, 0 .35em #160f20;
+    user-select: none; -webkit-tap-highlight-color: transparent;
+    image-rendering: pixelated;
+    overscroll-behavior: contain;
+}
+.mill-bench[open] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 13.8em;
+    gap: .85em 1em;
+    align-items: stretch;
+}
+.mill-bench::backdrop { background: #0e0e22ad; }
+.mill-bench * { box-sizing: border-box; margin: 0; padding: 0; font: inherit; color: inherit; text-shadow: inherit; }
+.mill-bench [hidden] { display: none !important; }
+.mill-bench button {
+    position: relative; touch-action: manipulation; cursor: pointer;
+    background: #824334; border: .13em solid var(--ink); min-height: 2.25em; padding: 0 .4em .15em;
+    box-shadow: inset 0 .13em #d78145, inset 0 -.22em #522439;
+}
+.mill-bench button:disabled { cursor: default; }
+.mill-bench button:enabled:active { transform: translateY(2px); }
+.mill-bench button:focus-visible { outline: .14em solid #fff4bc; outline-offset: -.14em; z-index: 8; }
+.mill-bench header, .mill-bench nav, .mill-bench .readout, .mill-bench .edits { display: flex; align-items: center; gap: .6em; }
+.mill-bench header, .mill-bench .readout { grid-column: 1 / -1; }
+.mill-bench header { gap: .95em; }
+.mill-bench header img { height: 3.9em; border: .13em solid var(--ink); box-shadow: 0 .12em #97503d; }
+.mill-bench small { color: var(--gold); }
+.mill-bench h2 { font: 1.78em/1.15 AdvoCut, GraphicPixel, sans-serif; text-shadow: 0 .1em #200f20; }
+.mill-bench nav { position: relative; margin-left: auto; gap: .45em; }
+.mill-bench nav::before { content: ''; position: absolute; width: 100%; height: .3em; background: #bf6843; border-block: .12em solid var(--ink); }
+.mill-bench nav button, .mill-bench .exit { width: 2.25em; }
+.mill-bench nav button { background: #422333; color: #ce9581; box-shadow: inset 0 .12em #925443, inset 0 -.12em #311827; }
+.mill-bench nav .passed, .mill-bench .test:enabled {
+    background: #176765; box-shadow: inset 0 .15em #57d69f, inset 0 -.21em #103e4a; color: #dbffe6;
+}
+.mill-bench nav [aria-current=step] {
+    background: #ec983d; color: #3e1c29; text-shadow: 0 1px #ffcd75;
+    box-shadow: inset 0 .14em #fff197, inset 0 -.2em #a24a2d;
+}
+.mill-bench .frame {
+    position: relative; align-self: center; padding: .5em;
+    background: #875341; border: .16em solid var(--ink);
+    box-shadow: inset 0 0 0 .11em #dc9750, inset 0 -.25em #4a2d36, 0 .15em #2f1724;
+}
+.mill-bench .plate {
+    position: relative; aspect-ratio: 3 / 2; container-type: inline-size;
+    outline: .16em solid #21152a;
+    background-color: #1c3441;
+    background-image:
+        radial-gradient(circle at center, #5e8a8c94 0 4%, transparent 5%),
+        linear-gradient(#54768725 1px, transparent 1px),
+        linear-gradient(90deg, #54768725 1px, transparent 1px),
+        linear-gradient(135deg, #28515a, transparent 54%, #111d34);
+    background-position: center;
+    background-size: calc(100% / 18) calc(100% / 12), calc(100% / 18) calc(100% / 12), calc(100% / 18) calc(100% / 12), 100% 100%;
+    box-shadow: inset 0 0 0 .22em #122133, inset 0 0 1.6em .2em #0d1e36;
+}
+.mill-bench .plate::before, .mill-bench .plate::after {
+    content: ''; position: absolute; inset: .6em; pointer-events: none;
+    background:
+        linear-gradient(#c48246 0 0) top left, linear-gradient(#c48246 0 0) top right,
+        linear-gradient(#c48246 0 0) bottom left, linear-gradient(#c48246 0 0) bottom right;
+    background-size: 1.5em .12em;
+    background-repeat: no-repeat;
+}
+.mill-bench .plate::after { background-size: .12em 1.5em; }
+.mill-bench .part {
+    display: block; width: 100%; aspect-ratio: 1;
+    background: url('../img/1/mill-gears.png') no-repeat 0 0 / 600% 300%;
+    image-rendering: pixelated; pointer-events: none;
+}
+.mill-bench .small { background-position: 40% 0; }
+.mill-bench .large { background-size: 300% 150%; }
+.mill-bench .water { background-position: 60% 0; }
+.mill-bench .output { background-position: 80% 0; }
+.mill-bench .running { background-position: 100% 0; }
+.mill-bench .post { background-position: 40% 50%; }
+.mill-bench .seized { background-position: 60% 50%; }
+.mill-bench .socket { background-position: 80% 50%; }
+.mill-bench .link { background-position: 100% 50%; }
+.mill-bench .belt { background-position: 0 100%; }
+.mill-bench .cross { background-position: 20% 100%; }
+.mill-bench .turn { background-position: 40% 100%; }
+.mill-bench .ccw { transform: scaleX(-1); }
+.mill-bench .lamp { background-position: 100% 100%; width: 2.6em; flex: none; }
+
+.mill-bench .plate > .shaft, .mill-bench .plate > .lane {
+    position: absolute; translate: -50% -50%; width: calc(100% / 9); aspect-ratio: 1; min-height: 0;
+    display: grid; place-items: center; border: none; box-shadow: none; padding: 0; background: none;
+}
+.mill-bench .plate i { position: absolute; }
+.mill-bench .plate .fitted, .mill-bench .plate .fixed { z-index: 1; }
+.mill-bench .plate .lane { z-index: 3; }
+.mill-bench .plate .lane[aria-pressed=true]:hover::after { content: ''; width: 73%; aspect-ratio: 1; border: 2px dashed #ffe49a; }
+.mill-bench .plate .big::after { content: ''; position: absolute; width: 200%; aspect-ratio: 1; border-radius: 50%; }
+.mill-bench .plate svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mill-bench .plate path { pointer-events: stroke; cursor: pointer; stroke: #f09b56; stroke-width: .2; filter: drop-shadow(0 .08px #100f23); }
+.mill-bench .plate path.guide { stroke: #71cec9; stroke-width: .085; stroke-dasharray: .3 .2; }
+.mill-bench .plate .moving { stroke: #ffd262; stroke-dasharray: .41 .09; animation: mill-belt .42s linear infinite; }
+.mill-bench .plate .backwards { animation-direction: reverse; }
+/* The 32px sprite has a 26px pitch diameter. The teeth extend past it. */
+.mill-bench .plate .wheel, .mill-bench .plate .ghost { width: calc(100% * 32 / 26); }
+.mill-bench .plate .large { width: calc(100% * 64 / 26); }
+.mill-bench .plate .wheel { filter: drop-shadow(0 .16em #101525); }
+.mill-bench .plate .powered .wheel { animation: mill-turn 7s linear infinite; }
+.mill-bench .plate .big .wheel { animation-duration: 14s; }
+.mill-bench .plate .reverse .wheel { rotate: 22.5deg; animation-direction: reverse; }
+.mill-bench .plate .big.reverse .wheel { rotate: 11.25deg; }
+.mill-bench .plate .turn {
+    width: 95%; background-color: var(--ink); clip-path: circle(27%);
+}
+.mill-bench .plate .fixed b {
+    position: absolute; top: 113%; z-index: 1; background: #121b2d; color: #72ffed;
+    font-size: 3.1cqw; line-height: 1.18; box-shadow: 0 .12em #0d1523; padding: .05em .26em .15em; white-space: nowrap;
+}
+.mill-bench .plate .above b { top: auto; bottom: 113%; }
+.mill-bench .plate .side b {
+    top: 50%; left: 140%; translate: -50% -50%; rotate: 90deg; font-size: 3cqw;
+}
+.mill-bench .plate .mill b { color: #ecc4ff; }
+.mill-bench .plate .right b { color: #beff92; }
+.mill-bench .plate .wrong b, .mill-bench .warning { color: #ff9988; }
+.mill-bench .plate .wrong .turn, .mill-bench .plate.jammed .turn { background-color: #b1293f; }
+.mill-bench .plate .ghost { display: none; opacity: .53; }
+.mill-bench .plate .clash { filter: saturate(0) sepia(1) hue-rotate(308deg) saturate(6); }
+.mill-bench .plate button:focus-visible .ghost { display: block; }
+@keyframes mill-turn { to { transform: rotate(1turn); } }
+@keyframes mill-belt { to { stroke-dashoffset: -.5; } }
+.mill-bench.still .plate * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .mill-bench .plate * { animation: none !important; } }
+@media (hover: hover) {
+    .mill-bench button:enabled:hover { filter: brightness(1.2); }
+    .mill-bench .plate button:hover .ghost { display: block; }
+    .mill-bench .plate button:enabled:hover { z-index: 4; }
+}
+
+.mill-bench section { display: flex; flex-direction: column; gap: .55em; }
+/* Keep the parts and board still when the repair order swaps with a hint. */
+.mill-bench .brief { min-height: 6.85em; }
+.mill-bench .rack { flex: 1; }
+.mill-bench h3 { font: 1.18em/1.1 AdvoCut, GraphicPixel, sans-serif; color: var(--gold); margin-bottom: .4em; }
+.mill-bench .brief p { line-height: 1.25; }
+.mill-bench .key { margin-top: .65em; color: #e8cbb1; }
+.mill-bench .key span { display: flex; align-items: center; gap: .5em; font-size: .9em; }
+.mill-bench .key i { width: 1.8em; }
+.mill-bench .stock { display: grid; grid-template-columns: repeat(2, 1fr); gap: .46em; }
+.mill-bench .stock button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: .92em; padding: .28em .1em .45em;
+    background: #342032; box-shadow: inset 0 0 0 .11em #734039, 0 .12em #9c5844;
+}
+.mill-bench .stock i { width: 2.95em; }
+.mill-bench .stock .small { scale: .8; }
+.mill-bench .stock b { position: absolute; top: .18em; right: .35em; color: var(--gold); }
+.mill-bench .stock [aria-pressed=true], .mill-bench .hint[aria-pressed=true] {
+    background-color: #75402f; box-shadow: inset 0 0 0 .13em #ffcd6a, 0 .12em #9a513b; color: #ffef98;
+}
+.mill-bench .edits { gap: .32em; }
+.mill-bench .edits button { flex: 1; }
+.mill-bench .edits button:disabled, .mill-bench .stock button:disabled, .mill-bench .test:disabled { opacity: .55; }
+.mill-bench .readout { background: #301d30; border: .12em solid var(--ink); box-shadow: 0 .1em #95533d;
+    padding: .4em .55em .4em .2em; gap: .35em; min-height: 3.85em; }
+.mill-bench output { flex: 1; }
+.mill-bench .success { color: var(--mint); }
+.mill-bench .test { width: 8em; flex: none; }
+@media (orientation: portrait), (max-width: 720px) and (min-height: 560px) {
+    dialog.mill-bench[open] {
+        --unit: min(2.1px, .235vw, .115svh);
+        font-size: calc(18 * var(--unit)); grid-template-columns: 1fr;
+        width: min(98vw, 25em); padding: .8em; gap: .75em;
+    }
+    .mill-bench header { gap: .58em; flex-wrap: wrap; }
+    .mill-bench header img { height: 2.65em; }
+    .mill-bench header .exit { margin-left: auto; }
+    .mill-bench h2 { font-size: 1.38em; }
+    .mill-bench nav { order: 2; width: 100%; justify-content: space-evenly; }
+    .mill-bench nav::before { width: 80%; }
+    .mill-bench nav button { min-height: 2em; width: 2.4em; }
+    .mill-bench .plate .fixed b { font-size: 3.8cqw; }
+    .mill-bench .plate .turn { width: 107%; }
+    .mill-bench .stock { display: flex; justify-content: center; }
+    .mill-bench .stock button { flex: 1; max-width: 50%; font-size: .84em; }
+    .mill-bench .stock b { right: .2em; }
+    .mill-bench .rack h3 { display: none; }
+    .mill-bench .key { display: none; }
+    .mill-bench .plate .side b { font-size: 3.35cqw; }
+    .mill-bench .brief { min-height: 5.65em; }
+    .mill-bench .readout { flex-wrap: wrap; }
+    .mill-bench .readout output { min-height: 3.65em; }
+    .mill-bench .readout .test { width: 100%; }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+    dialog.mill-bench { --unit: min(2px, .1vw, .148svh); }
+}

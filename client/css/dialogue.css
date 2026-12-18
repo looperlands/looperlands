@@ -200,3 +200,62 @@
     vertical-align: middle;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23142529' d='M7 0h3v4H9v1H8v1H7v1H6v1H5v1H2V8H1V7H0V3h3v1h1V3h1V2h1V1h1z'/%3E%3Cpath fill='%23339b70' d='M7 1h2v2H8v1H7v1H6v1H5v1H4v1H3V7H2V6H1V4h1v1h1v1h1V5h1V4h1V3h1z'/%3E%3Cpath fill='%239aff9b' d='M7 1h2v1H8v1H7v1H6v1H5v1H4v1H3V6H2V5H1V4h2v1h1V4h1V3h1V2h1z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
+
+/* A fixed slot keeps the note and Close button still throughout the turn. */
+#dialogue-popup.has-discovery .header { align-items: center; gap: 20px; padding-top: 24px; }
+#dialogue-popup .discovery-card {
+    position: relative;
+    flex: none;
+    width: 116px;
+    height: 144px;
+    perspective: 540px;
+}
+.discovery-card::before, .discovery-face {
+    position: absolute;
+    inset: 0;
+    border: 3px solid #e8ad59;
+    box-shadow: 0 0 0 2px #271623, 0 4px 0 2px #221723, inset 0 0 0 3px #55313a, inset 0 0 0 4px #f4c578;
+    background: radial-gradient(ellipse at 50% 40%, #397074, #183543 60%, #162937);
+    color: #ffe499;
+    image-rendering: pixelated;
+    backface-visibility: hidden;
+}
+.discovery-card::before {
+    content: "";
+    background: url(../img/3/item-burrwood_letter.png) center / 64px no-repeat,
+        repeating-linear-gradient(45deg, #612833 0 5px, #733539 5px 10px);
+    transform: rotateY(-180deg);
+}
+.discovery-face { display: grid; align-content: center; justify-items: center; gap: 4px; }
+.discovery-face img { width: 80px; height: 80px; image-rendering: pixelated; }
+.discovery-face span { font-size: 16px; text-shadow: 0 2px #122133; }
+@media (prefers-reduced-motion: no-preference) {
+    .discovery-card.flip::before { animation: discovery-seal 720ms ease-in-out both; }
+    .discovery-card.flip .discovery-face { animation: discovery-item 720ms ease-in-out both; }
+    #dialogue-popup.has-discovery .discovery-card.flip ~ .dialogue-copy {
+        animation: discovery-copy 720ms ease-out both;
+    }
+}
+@keyframes discovery-seal {
+    0% { transform: translateY(8px) rotateY(0deg) scale(.9); }
+    24% { transform: rotateY(0deg); }
+    100% { transform: rotateY(-180deg); }
+}
+@keyframes discovery-item {
+    0%, 24% { transform: rotateY(180deg); }
+    100% { transform: rotateY(0deg); }
+}
+@keyframes discovery-copy { 0%, 60% { opacity: 0; } 100% { opacity: 1; } }
+@media (max-width: 520px) and (min-height: 480px) {
+    #dialogue-popup.has-discovery .header { flex-direction: column; padding: 22px 22px 0; gap: 16px; }
+    #dialogue-popup.has-discovery #dialogue-speaker { text-align: center; }
+}
+@media (max-height: 480px) {
+    #dialogue-popup.has-discovery { top: 5%; max-height: 90%; }
+    #dialogue-popup.has-discovery .header { padding: 14px 40px 0 18px; gap: 14px; }
+    #dialogue-popup.has-discovery #dialogue-speaker { font-size: 16px; margin-bottom: 5px; }
+    #dialogue-popup.has-discovery #question { font-size: 14px; line-height: 1.35; }
+    #dialogue-popup.has-discovery .body { padding: 4px 18px 12px; }
+    #dialogue-popup.has-discovery .discovery-card { width: 98px; height: 116px; }
+    .discovery-face img { width: 64px; height: 64px; }
+}

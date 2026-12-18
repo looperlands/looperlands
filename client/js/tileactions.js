@@ -1,4 +1,4 @@
-define(['../../shared/js/gametypes', 'photowall', 'rye-bakery'], function (_, PhotoWall, RyeBakery) {
+define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench'], function (_, PhotoWall, RyeBakery, MillBench) {
     return Class.extend({
         init: function (game) {
             this.game = game;
@@ -10,6 +10,7 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery'], function (_, Ph
         destroy: function () {
             if (this.isDisposed) return;
             this.isDisposed = true;
+            this.mill?.close(false);
             this.wall?.close();
             this.bakery?.close(false);
             Object.values(this.actionAnimations).forEach(cleanup => cleanup());
@@ -30,7 +31,9 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery'], function (_, Ph
 
         inspectAt: function (x, y) {
             const {game} = this;
-            if (this.isDisposed || game.map.authoringActions?.[x + '.' + y]?.inspection?.view !== 'rye-pie') return false;
+            if (this.isDisposed) return false;
+            const view = game.map.authoringActions?.[x + '.' + y]?.inspection?.view;
+            if (view !== 'rye-pie' && view !== 'mill-gears') return false;
             const tile = game.map.findNearestActionTileAround(x, y, 0);
             if (!tile || !game.isNearTileAction(tile)) return false;
             game.runTileAction(tile);
@@ -84,7 +87,10 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery'], function (_, Ph
             }
 
             if (stage.waiting) {
-                if (stage.view === 'rye-pie') {
+                if (stage.view === 'mill-gears' && (this.game.map.mill?.active || this.game.map.mill?.open)) {
+                    this.mill ||= new MillBench(this.game);
+                    this.mill.open(tileAction);
+                } else if (stage.view === 'rye-pie') {
                     this.bakery ||= new RyeBakery(this.game);
                     this.bakery.open(tileAction);
                 } else if (stage.view === 'photo-wall') {
@@ -159,7 +165,17 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery'], function (_, Ph
                                 }
                             } else {
                                 if (response.data?.readingTitle) {
-                                    this.game.app.showReadingPopup(response.data.readingTitle, response.data.message);
+                                    const {success, activity, readingTitle, message} = response.data;
+                                    // Only the committed claim carries an activity. Rereads and retries never award a bottle.
+                                    if (success && this.game.mapId === 'burrwood' && activity?.action === 'millGinBarrel' &&
+                                        activity.failed === false && activity.quantity === 1) {
+                                        this.game.app.showReadingPopup('Added to inventory', message, {
+                                            name: 'Kiln Gin', quantity: activity.quantity, image: 'img/3/item-burrwood_gin.png'
+                                        });
+                                        this.game.audioManager?.playSound('loot');
+                                    } else {
+                                        this.game.app.showReadingPopup(readingTitle, message);
+                                    }
                                 }
                                 this.refreshInventory();
                             }

@@ -41,3 +41,17 @@ test('quest rewards use the same rounded XP for credit, notification, and event'
     expect(player.server.pushToPlayer).toHaveBeenCalledWith(player, expect.objectContaining({xp: 13}));
     expect(player.playerEventBroker.questCompleteEvent).toHaveBeenCalledWith(quest, 13);
 });
+
+test('Pike opens the hatch without granting XP or repeat rewards', () => {
+    const methods = loadMethods('./player', {
+        './looperlandsplatformclient.js': {LooperLandsPlatformClient: class {}},
+        './message': {QuestComplete: function (name, text, xp) {this.xp = xp;}}
+    });
+    const player = {playerClassModifiers: {xp: 1.25}, handleExperience: jest.fn(),
+        server: {pushToPlayer: jest.fn()}, playerEventBroker: {questCompleteEvent: jest.fn()}};
+    const [mill] = require('../world-definitions/burrwood-mill').quests;
+    methods.handleCompletedQuests.call(player, [mill, mill]);
+    expect(player.handleExperience).not.toHaveBeenCalled();
+    expect(player.playerEventBroker.questCompleteEvent).toHaveBeenCalledTimes(1);
+    expect(player.playerEventBroker.questCompleteEvent).toHaveBeenCalledWith(mill, 0);
+});
