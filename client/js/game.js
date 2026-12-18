@@ -10997,10 +10997,15 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             },
 
             resize: function () {
-                var newScale = this.renderer.getScaleFactor();
-
-                this.renderer.rescale(newScale);
+                const {gridW, gridH} = this.renderer.camera;
+                this.renderer.rescale();
                 this.camera = this.renderer.camera;
+                // With camera following off, rotation can leave the player outside the new view.
+                if ((gridW !== this.camera.gridW || gridH !== this.camera.gridH) &&
+                    this.player && !this.canUseCenteredCamera() && !this.scriptedSequence?.cameraActive &&
+                    !this.arcadeSession && !this.penguinCrossing?.active && !this.camera.isVisible(this.player)) {
+                    this.focusPlayer();
+                }
 
                 this.renderer.renderStaticCanvases();
                 this.app.initEquipmentIcons();

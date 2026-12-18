@@ -19,7 +19,7 @@ function setup() {
     const app = {
         menuNavigation: {isSuspended: jest.fn(), activePanel: () => panel},
         hideWindows: jest.fn(), hideChat: jest.fn(), progressionCards: {closeAll: jest.fn()},
-        toggleInventory: jest.fn(),
+        toggleInventory: jest.fn(), browserFullscreenAvailable: () => false,
     };
     return {menu: new FieldMenu(app), app, key, button, panel};
 }
@@ -87,4 +87,26 @@ test('switching input changes hints without activating a selection or bypassing 
     menu.activate(button);
     expect(app.toggleInventory).not.toHaveBeenCalled();
     expect(menu.isOpen()).toBe(false);
+});
+
+test('browser fullscreen follows the current browser state when the menu reopens', () => {
+    const {app, menu} = setup();
+    const button = {dataset: {action: 'fullscreen'}};
+    const find = menu.root.querySelector;
+    menu.root.querySelector = s => s.includes('fullscreen') ? button : find(s);
+    menu.open();
+    expect(button.hidden).toBe(true);
+    app.browserFullscreenAvailable = () => true;
+    app.isBrowserFullscreen = () => false;
+    app.setBrowserFullscreen = jest.fn();
+    menu.open();
+    expect(button.textContent).toBe('Full screen');
+    menu.activate(button);
+    expect(app.setBrowserFullscreen).toHaveBeenCalledWith(true);
+    expect(menu.isOpen()).toBe(false);
+    app.isBrowserFullscreen = () => true;
+    menu.open();
+    expect(button.textContent).toBe('Exit full screen');
+    menu.activate(button);
+    expect(app.setBrowserFullscreen).toHaveBeenLastCalledWith(false);
 });

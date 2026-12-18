@@ -14,10 +14,13 @@ define(function() {
         },
     
         rescale: function() {
-            var factor = this.renderer.mobile && !this.renderer.wideView ? 1 : 2;
+            var factor = this.renderer.mobile && this.renderer.scale !== 1 ? 1 : 2;
         
             this.gridW = 15 * factor;
-            this.gridH = 7 * factor;
+            // Render the last partial row too. The canvas clips it at the HUD.
+            this.gridH = this.renderer.viewportHeight
+                ? Math.ceil(this.renderer.viewportHeight / (this.renderer.tilesize * this.renderer.scale))
+                : 7 * factor;
 
             this.checkBounds();
 

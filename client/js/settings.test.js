@@ -22,7 +22,7 @@ function setup(saved = {}) {
     document.querySelector=()=>options;
     const reducedMotion = {matches: false};
     const window = {matchMedia: jest.fn(() => reducedMotion)};
-    const app = {toggleSettings: jest.fn(), fitGameToViewport: jest.fn(), game: {combatFeedback: {clear: jest.fn()}, audioManager: {enable: jest.fn(), disable: jest.fn()}}};
+    const app = {toggleSettings: jest.fn(), fitGameToViewport: jest.fn(), usesMobileLayout: () => false, game: {combatFeedback: {clear: jest.fn()}, audioManager: {enable: jest.fn(), disable: jest.fn()}}};
     const $ = () => ({css: jest.fn(), width: () => 600, height: () => 400});
     const GameSettings = vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'settings.js'), 'utf8') + '\nGameSettings;', {
         localStorage, document, window, $, console,
@@ -325,4 +325,14 @@ test('previewing a renderer does not persist it and submitting Display restores 
     listener(elements.get('settingsForm'), 'submit')({preventDefault: jest.fn()});
     expect(app.game.renderer.previewEnhancedLighting).toBeUndefined();
     expect(setup(Object.fromEntries(values)).settings.getEnhancedLighting()).toBe(false);
+});
+
+test('reapplying unchanged mobile preferences never re-enters browser fullscreen', () => {
+    const {app, settings} = setup();
+    Object.assign(app, {usesMobileLayout: () => true, setBrowserFullscreen: jest.fn(), resizeUi: jest.fn()});
+    settings.setFullscreen(true);
+    settings.setFullscreen(false);
+    settings.setFullscreen(true);
+    expect(app.setBrowserFullscreen.mock.calls).toEqual([[false], [true]]);
+    expect(app.resizeUi).toHaveBeenCalledTimes(2);
 });

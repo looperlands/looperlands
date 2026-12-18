@@ -35,6 +35,9 @@ define(function () {
             this.app.hideChat();
             this.app.progressionCards.closeAll();
             this.album.hidden = this.camera.hidden = !this.app.christmasPostcards?.available;
+            const fullscreen = this.root.querySelector('[data-action="fullscreen"]');
+            fullscreen.hidden = !this.app.browserFullscreenAvailable();
+            if (!fullscreen.hidden) fullscreen.textContent = this.app.isBrowserFullscreen() ? 'Exit full screen' : 'Full screen';
             const hints = this.root.querySelector('[data-action="hints"]');
             const guide = this.app.game?.objectiveGuide;
             hints.hidden = !guide?.available();
@@ -83,6 +86,7 @@ define(function () {
 
             const fromMenu = this.root.contains(button);
             this.close();
+            if (action === 'fullscreen') return app.setBrowserFullscreen(!app.isBrowserFullscreen());
             if (action !== 'chat') app.hideChat();
             if (action === 'character') app.progressionCards.close('weapon');
             else if (action === 'weapon') app.progressionCards.close('avatar');

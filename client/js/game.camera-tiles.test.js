@@ -384,3 +384,19 @@ test('a nearby return pan keeps control until the last frame and distant reveals
     expectTerrainAt(h.frame(1650), h.map, 90, 80);
     expect(h.game.getViewScene()).toBe(h.scenes[1]);
 });
+
+test('rotating to landscape keeps the player on screen with camera following off', () => {
+    const {game, camera, viewport} = setup(false);
+    game.app = {initEquipmentIcons: jest.fn()};
+    const renderer = game.renderer;
+    Object.assign(renderer, {canvas: {}, backcanvas: {}, forecanvas: {}, context: {}, foreground: {}, background: {},
+        upscaledRendering: true, viewportHeight: 1005, renderStaticCanvases: jest.fn()});
+    Object.assign(viewport, {innerWidth: 390, innerHeight: 844});
+    Object.assign(game.player, {x: 160, y: 352, gridX: 10, gridY: 22});
+    game.resize();
+    expect(camera.isVisible(game.player)).toBe(true);
+    Object.assign(viewport, {innerWidth: 844, innerHeight: 390});
+    renderer.viewportHeight = 188;
+    game.resize();
+    expect(camera.isVisible(game.player)).toBe(true);
+});

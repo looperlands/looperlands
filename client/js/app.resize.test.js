@@ -23,7 +23,7 @@ function fittedScale(container) {
     return Number(container.style.transform.match(/scale\(([^)]+)\)/)[1]);
 }
 
-test('mobile startup and rotation center the entire frame in the visible viewport', () => {
+test('framed startup and rotation center the entire game in the visible viewport', () => {
     const viewport = {width: 390, height: 760, offsetLeft: 0, offsetTop: 0};
     const {app, container} = setup({viewport});
     app.fitGameToViewport();
@@ -69,8 +69,8 @@ test('disabling fullscreen resets an old fit while retaining viewport centering'
 
 test.each([
     ['missing container', null],
-    ['portrait container with no layout width', {offsetWidth: 0, offsetHeight: 258, style: {}}],
-    ['portrait container with no layout height', {offsetWidth: 480, offsetHeight: 0, style: {}}],
+    ['container with no layout width', {offsetWidth: 0, offsetHeight: 258, style: {}}],
+    ['container with no layout height', {offsetWidth: 480, offsetHeight: 0, style: {}}],
 ])('%s does not write an invalid transform', (name, container) => {
     const {app} = setup({container});
     expect(() => app.fitGameToViewport()).not.toThrow();
@@ -120,4 +120,78 @@ test('fitting is safe before a game exists', () => {
     app.fitGameToViewport = jest.fn();
     app.resizeUi();
     expect(app.fitGameToViewport).toHaveBeenCalledTimes(1);
+});
+
+test('a phone uses the visible area above the HUD and releases the layout when fullscreen is disabled', () => {
+    const viewport = {width: 390, height: 844, offsetLeft: 0, offsetTop: 0};
+    const {app, container, document, window} = setup({viewport});
+    window.matchMedia = () => ({matches: true});
+    container.offsetWidth = 480;
+    container.classList = {toggle: jest.fn(), contains: () => true};
+    container.style.setProperty = (_, height) => { container.offsetHeight = parseInt(height) + 34; };
+    container.style.removeProperty = jest.fn();
+    document.getElementById = id => id === 'bar-container' ? {offsetHeight: 34} : container;
+    const renderer = {getScaleFactor: () => 2, rescale: jest.fn()};
+    app.game = {renderer};
+
+    app.resizeUi();
+    expect(renderer.viewportHeight).toBe(1005);
+    expect(fittedScale(container) * container.offsetHeight).toBeCloseTo(844);
+    Object.assign(viewport, {width: 844, height: 390});
+    app.resizeUi();
+    expect(renderer.viewportHeight).toBe(188);
+    expect(fittedScale(container) * container.offsetHeight).toBeCloseTo(390);
+    expect(container.classList.toggle).toHaveBeenLastCalledWith('mobile-fullscreen', true);
+
+    app.settings.getFullscreen = () => false;
+    app.resizeUi();
+    expect(container.classList.toggle).toHaveBeenLastCalledWith('mobile-fullscreen', false);
+    expect(container.style.removeProperty).toHaveBeenCalledWith('--map-height');
+    expect(renderer.viewportHeight).toBeNull();
+});
+
+test('first world tap requests hidden navigation only once, even after a manual exit', async () => {
+    const {app, window, document} = setup();
+    window.matchMedia = () => ({matches: true});
+    const root = document.documentElement = {requestFullscreen: jest.fn()};
+    document.exitFullscreen = jest.fn();
+    app.enterFullscreenOnFirstTap();
+    expect(root.requestFullscreen).toHaveBeenCalledWith({navigationUI: 'hide'});
+    document.fullscreenElement = root;
+    await app.setBrowserFullscreen(false);
+    expect(document.exitFullscreen).toHaveBeenCalledTimes(1);
+    document.fullscreenElement = null;
+    app.enterFullscreenOnFirstTap();
+    expect(root.requestFullscreen).toHaveBeenCalledTimes(1);
+    await app.setBrowserFullscreen(true);
+    expect(root.requestFullscreen).toHaveBeenCalledTimes(2);
+});
+
+test('unsupported and denied browser fullscreen leave mobile fitting enabled', async () => {
+    const {app, window, document, frames} = setup();
+    window.matchMedia = () => ({matches: true});
+    document.documentElement = {};
+    expect(app.browserFullscreenAvailable()).toBeFalsy();
+    document.documentElement.requestFullscreen = jest.fn().mockRejectedValue(new Error('denied'));
+    document.documentElement.webkitRequestFullscreen = jest.fn();
+    document.fullscreenEnabled = false;
+    expect(app.browserFullscreenAvailable()).toBe(false);
+    document.fullscreenEnabled = true;
+    await app.setBrowserFullscreen(true);
+    expect(frames).toHaveLength(1);
+    expect(app.settings.getFullscreen()).toBe(true);
+    app.enterFullscreenOnFirstTap();
+    expect(document.documentElement.requestFullscreen).toHaveBeenCalledTimes(1);
+});
+
+test('WebKit fullscreen can enter and exit without returning a promise', async () => {
+    const {app, window, document} = setup();
+    window.matchMedia = () => ({matches: true});
+    const root = document.documentElement = {webkitRequestFullscreen: jest.fn()};
+    document.webkitExitFullscreen = jest.fn();
+    await app.setBrowserFullscreen(true);
+    expect(root.webkitRequestFullscreen).toHaveBeenCalledTimes(1);
+    document.webkitFullscreenElement = root;
+    await app.setBrowserFullscreen(false);
+    expect(document.webkitExitFullscreen).toHaveBeenCalledTimes(1);
 });

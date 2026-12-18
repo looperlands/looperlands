@@ -18,7 +18,7 @@ function setup() {
     const blocked = jest.fn(() => false);
     const game = {
         keyboardHandler: {movementIsBlocked: blocked, handleMovement: jest.fn(), cancelMomentum: jest.fn()},
-        app: {center: jest.fn(), setMouseCoordinates: jest.fn()}, click: jest.fn(),
+        app: {center: jest.fn(), enterFullscreenOnFirstTap: jest.fn(), setMouseCoordinates: jest.fn()}, click: jest.fn(),
     };
     const setInterval = jest.fn(() => 1), clearInterval = jest.fn();
     const TouchListener = vm.runInNewContext(`${fs.readFileSync(require.resolve('./touchListener'), 'utf8')}\nTouchListener;`, {
@@ -50,6 +50,7 @@ test('tap invokes world click on release, while a drag only drives movement', ()
     expect(touch.direction).toEqual({dx: 0, dy: 0});
     fire('pointerup');
     expect(game.click).not.toHaveBeenCalled();
+    expect(game.app.enterFullscreenOnFirstTap).toHaveBeenCalledTimes(1);
     expect(clearInterval).toHaveBeenCalledWith(1);
     expect(game.keyboardHandler.cancelMomentum).not.toHaveBeenCalled();
 });

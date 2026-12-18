@@ -100,7 +100,7 @@
     padding: 8px 14px;
     pointer-events: none;
 }
-@media (min-width: 801px) {
+@media (min-width: 1001px), (min-width: 801px) and (pointer: fine) {
     #notifications {
         position: absolute;
         inset: auto 0 0;
@@ -334,7 +334,7 @@ body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
     #field-menu button:not([hidden]) { height: 22px; }
     #field-menu hr { margin: 3px 8px; }
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1000px) and (pointer: coarse) {
     #bar-container { background-position-y: calc(-48 * var(--px)); font-size: 15px; }
     #health-amount { font-size: 13px; }
     #bar-container #playercount { left: calc(137 * var(--px)); right: auto; width: calc(28 * var(--px)); font-size: 13px; }
@@ -347,6 +347,12 @@ body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
     /* A phone notification takes a row below the slots. Wrap the clue onto fewer lines. */
     #field-hud:has(+ #bar-container .showing) { margin-bottom: 30px; }
     #field-hud:has(+ #bar-container .showing) #objective-guide { width: 280px; }
+}
+/* Allow a full touch target for the browser fullscreen action and its label. */
+.mobile-fullscreen #field-menu { width: 210px; box-sizing: border-box; }
+@media (orientation: portrait) and (max-width: 1000px) {
+    .mobile-fullscreen #field-menu { width: 238px; font-size: 18px; }
+    .mobile-fullscreen #field-menu button:not([hidden]) { height: 48px; }
 }
 @media (prefers-reduced-motion: no-preference) {
     #field-menu, #population, #emoteMenu.active { animation: field-menu-in 150ms ease-out; }

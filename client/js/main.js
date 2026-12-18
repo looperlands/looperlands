@@ -449,6 +449,8 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
             const resize = app.scheduleResize.bind(app);
             window.addEventListener('resize', resize);
             window.addEventListener('orientationchange', resize);
+            document.addEventListener('fullscreenchange', resize);
+            document.addEventListener('webkitfullscreenchange', resize);
             window.visualViewport?.addEventListener('resize', resize);
             window.visualViewport?.addEventListener('scroll', resize);
             app.resizeUi();
