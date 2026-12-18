@@ -1,6 +1,8 @@
-define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, partition, chord, cutLimit, radius, wrap, scoreBoard}, {board, trim}) {
+define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, partition, chord, cutLimit, radius, wrap, scoreBoard, maxScore}, {board, trim}) {
     const guests = ['Burr', 'Clove', 'Pip', 'Tansy', 'Fenn', 'Bobbin'];
     const storageKey = 'burrwood.rye.ranked-cuts.best';
+    const legacyStorageKey = 'burrwood.rye.whole-cuts.best';
+    const legacyCutBonus = 100;
     const scoreKey = (level, i) => i + '-' + level.orders.length;
     const names = {blue: 'blueberries', red: 'raspberries', total: 'berries'};
 
@@ -37,15 +39,27 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
         return buffer;
     }
 
-    function bestScores() {
+    function readScores(key) {
         try {
-            const saved = JSON.parse(localStorage.getItem(storageKey));
-            return levels.map((level, i) => {
-                const score = saved?.[scoreKey(level, i)];
-                return Number.isInteger(score) ? score : 0;
-            });
+            return JSON.parse(localStorage.getItem(key));
         } catch { /* Storage is optional. */ }
-        return levels.map(() => 0);
+        return null;
+    }
+
+    function validScore(score, limit) {
+        return Number.isInteger(score) && score > 0 && score <= limit ? score : 0;
+    }
+
+    function bestScores() {
+        const saved = readScores(storageKey);
+        const legacy = readScores(legacyStorageKey);
+        return levels.map((level, i) => {
+            const key = scoreKey(level, i);
+            const currentBest = validScore(saved?.[key], maxScore);
+            const oldBest = validScore(legacy?.[key], maxScore - legacyCutBonus);
+            // The old game required minimum cuts, but did not award their bonus.
+            return Math.max(currentBest, oldBest ? oldBest + legacyCutBonus : 0);
+        });
     }
 
     function layout() {
