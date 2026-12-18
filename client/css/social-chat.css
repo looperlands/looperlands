@@ -144,7 +144,7 @@
 
 @media(max-width:1500px),(max-height:870px) {#canvasborder {--hud-scale:2;}}
 @media(max-width:1000px) {#canvasborder {--hud-scale:1;}}
-@media(max-width:800px) {
+@media(max-width:800px), (max-width:1000px) and (pointer:coarse) {
     #canvasborder {--hud-scale:2;}
 }
 @media(max-width:1100px) {

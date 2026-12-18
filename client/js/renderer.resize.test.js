@@ -81,3 +81,23 @@ test('app resize is safe before sprites load and selects them once initialized',
     expect(renderer.canvas).toEqual({width: 480, height: 224});
     expect(container.style.left).toBe('422px');
 });
+
+test('portrait adds rows and landscape retains a wide shot without stretching or losing scene bounds', () => {
+    const {renderer, camera, sandbox} = setup();
+    const bounds = camera.bounds;
+    Object.assign(renderer, {game: {}, context: {}, foreground: {}, background: {},
+        initFont: jest.fn(), initFPS: jest.fn(), viewportHeight: 1005});
+    sandbox.window = {innerWidth: 390, innerHeight: 844};
+    renderer.rescale();
+    expect(camera).toMatchObject({gridW: 15, gridH: 32});
+    expect(renderer.canvas).toEqual({width: 480, height: 1005});
+    expect(renderer.forecanvas).toEqual(renderer.canvas);
+    expect(renderer.worker.postMessage).toHaveBeenLastCalledWith({type: 'setCanvasSize', ...renderer.canvas});
+    renderer.viewportHeight = 188;
+    sandbox.window = {innerWidth: 844, innerHeight: 390};
+    renderer.rescale();
+    expect(camera).toMatchObject({gridW: 30, gridH: 12});
+    expect(renderer.canvas).toEqual({width: 480, height: 188});
+    expect(renderer.forecanvas).toEqual(renderer.canvas);
+    expect(camera.bounds).toBe(bounds);
+});

@@ -218,7 +218,10 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
 
             rescale: function(factor) {
                 this.scale = this.getScaleFactor();
-                if (this.mobile && this.wideView) this.scale = 1;
+                // Native fullscreen can reset page zoom. Keep a wide shot in
+                // landscape even when the phone now uses the 480px canvas.
+                const landscape = this.viewportHeight && window.innerWidth > window.innerHeight;
+                if (this.mobile && (this.wideView || landscape)) this.scale = 1;
     
                 this.createCamera();
     
@@ -245,7 +248,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 }
     
                 var width = this.camera.gridW * this.tilesize * this.scale,
-                    height = this.camera.gridH * this.tilesize * this.scale;
+                    height = this.viewportHeight || this.camera.gridH * this.tilesize * this.scale;
                 // Setting canvas dimensions clears every layer, even when unchanged.
                 if (this.canvasSizeInitialized && this.canvas.width === width && this.canvas.height === height) return;
                 this.canvas.width = width;

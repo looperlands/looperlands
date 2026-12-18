@@ -1857,18 +1857,80 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             });
         },
 
+        usesMobileLayout: function () {
+            return window.matchMedia?.('(pointer: coarse)').matches || this.isTablet;
+        },
+
+        browserFullscreenAvailable: function () {
+            const root = document.documentElement;
+            if (!this.usesMobileLayout() || !this.settings.getFullscreen()) return false;
+            if (root.requestFullscreen) return document.fullscreenEnabled !== false;
+            return !!root.webkitRequestFullscreen && document.webkitFullscreenEnabled !== false;
+        },
+
+        isBrowserFullscreen: function () {
+            return (document.fullscreenElement || document.webkitFullscreenElement) === document.documentElement;
+        },
+
+        enterFullscreenOnFirstTap: function () {
+            if (!this.fullscreenAttempted && this.browserFullscreenAvailable()) this.setBrowserFullscreen(true);
+        },
+
+        setBrowserFullscreen: async function (enabled) {
+            // A browser or wallet can deny fullscreen even when the API exists.
+            this.fullscreenAttempted = true;
+            const root = document.documentElement;
+            try {
+                if (enabled && !this.isBrowserFullscreen() && this.browserFullscreenAvailable()) {
+                    if (root.requestFullscreen) await root.requestFullscreen({navigationUI: 'hide'});
+                    else await root.webkitRequestFullscreen();
+                } else if (!enabled && this.isBrowserFullscreen()) {
+                    if (document.exitFullscreen) await document.exitFullscreen();
+                    else await document.webkitExitFullscreen();
+                }
+            } catch {
+                // Keep the edge-to-edge layout and allow a retry from the menu.
+                this.scheduleResize();
+            }
+        },
+
+        sizeMobileViewport: function () {
+            const container = document.getElementById('container');
+            const renderer = this.game.renderer;
+            const mobile = this.usesMobileLayout() && this.settings.getFullscreen();
+            if (!container || !renderer || (!mobile && !container.classList?.contains('mobile-fullscreen'))) return;
+            container.classList.toggle('mobile-fullscreen', mobile);
+            if (!mobile) {
+                renderer.viewportHeight = null;
+                container.style.removeProperty('--map-height');
+                return;
+            }
+
+            // Preserve the HUD's sprite scale and size the camera in canvas pixels.
+            const viewport = window.visualViewport;
+            const width = viewport ? viewport.width : window.innerWidth;
+            const height = viewport ? viewport.height : window.innerHeight;
+            const mapWidth = document.getElementById('canvasborder').offsetWidth;
+            const barHeight = document.getElementById('bar-container').offsetHeight;
+            if (!mapWidth || width <= 0 || height <= 0) return;
+            const availableHeight = Math.round(height * mapWidth / width) - barHeight;
+            // Keep a playable minimum when a keyboard covers most of the view.
+            renderer.viewportHeight = Math.max(Math.round(mapWidth / 4), availableHeight);
+            container.style.setProperty('--map-height', renderer.viewportHeight + 'px');
+        },
+
         fitGameToViewport: function () {
             const container = document.getElementById('container');
-            // Portrait mode hides the frame. Wait for a visible layout to fit it.
             if (!container || !container.offsetWidth || !container.offsetHeight) return;
 
             const viewport = window.visualViewport;
             const width = viewport ? viewport.width : window.innerWidth;
             const height = viewport ? viewport.height : window.innerHeight;
             if (width <= 0 || height <= 0) return;
-            const scale = this.settings.getFullscreen()
-                ? Math.min(width / container.offsetWidth, height / container.offsetHeight) * 0.95
-                : 1;
+            const fit = Math.min(width / container.offsetWidth, height / container.offsetHeight);
+            const mobile = this.usesMobileLayout();
+            let scale = mobile ? Math.min(1, fit) : 1;
+            if (this.settings.getFullscreen()) scale = mobile ? fit : fit * 0.95;
 
             // Safari can resize its visible viewport after the orientation event.
             // Use that same viewport for both fitting and centering the whole HUD.
@@ -1883,6 +1945,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
 
         resizeUi: function () {
             if (this.game) {
+                this.sizeMobileViewport();
                 if (this.game.started) {
                     this.game.resize();
                     this.initHealthBar();

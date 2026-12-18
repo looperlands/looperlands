@@ -256,8 +256,14 @@ class GameSettings {
     }
 
     setFullscreen(enabled) {
+        const changed = enabled !== this.getFullscreen();
         localStorage.setItem('fullscreen', enabled ? 'true' : 'false');
-        this.app.fitGameToViewport();
+        if (changed && this.app.usesMobileLayout()) {
+            this.app.setBrowserFullscreen(enabled);
+            this.app.resizeUi();
+        } else {
+            this.app.fitGameToViewport();
+        }
     }
 
     setRenderMyText(enabled) {

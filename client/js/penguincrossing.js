@@ -39,6 +39,10 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
             const width = viewportWidth * scale;
             this.hud.style.zoom = String(1 / scale);
             this.hud.style.setProperty('--ice-width', width + 'px');
+            const height = (viewport?.height || window.innerHeight) * scale;
+            const stacked = height >= width;
+            this.hud.style.setProperty('--ice-height', height + 'px');
+            this.dialog.classList.toggle('stacked', stacked);
             this.dialog.classList.toggle('compact', width <= 850);
             const map = this.renderer.canvas.getBoundingClientRect();
             const cabinet = this.game.arcadeSession === this;
@@ -51,7 +55,7 @@ define(['penguinice', 'winter-penguin-board-worker'], function (ice, board) {
             // Use the outer margin for the controls on a narrow cabinet screen.
             this.hud.style.setProperty('--ice-right', cabinet && width <= 850 ? '8px' : (right + 12) + 'px');
             const overlap = Math.max(0, map.right - this.hud.getBoundingClientRect().left + 8 / scale);
-            this.hudShare = map.width ? overlap / map.width : 0;
+            this.hudShare = !stacked && map.width ? overlap / map.width : 0;
         }
 
         open(cabinet) {

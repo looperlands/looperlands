@@ -50,6 +50,7 @@ class TouchListener {
                 game.app.center();
                 game.app.setMouseCoordinates(event);
                 game.click();
+                game.app.enterFullscreenOnFirstTap();
             }
         });
         for (const type of ['pointercancel', 'lostpointercapture']) {
