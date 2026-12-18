@@ -51,7 +51,7 @@ class HighPostRules {
             faceDown: faceDown.map(Boolean), winner: null };
         if (shown.some(Boolean)) this.roundCount++;
         for (const cards of [faceDown, shown]) {
-            cards.forEach((card, seat) => { if (card) this.pot.push({card, seat}); });
+            cards.forEach((card, seat) => { if (card) this.pot.push({card, seat, blind: cards === faceDown}); });
         }
         if (!shown.some(Boolean)) {
             for (const {card, seat} of this.pot.splice(0)) this.players[seat].won.push(card);
@@ -59,7 +59,15 @@ class HighPostRules {
             return;
         }
         const ranks = shown.map(card => card ? score(card) : 0);
-        if (ranks[0] !== ranks[1]) {
+        const tied = ranks[0] === ranks[1];
+        // Preserve the order on each side. Even a repeat tie must not expose
+        // a blind card's face or id until somebody wins the whole stack.
+        if (tie || tied) {
+            this.last.stack = this.pot.map(({card, seat, blind}) => ({
+                seat, blind, face: blind && tied ? null : card.face
+            }));
+        }
+        if (!tied) {
             const winner = ranks[0] > ranks[1] ? 0 : 1;
             this.last.winner = winner;
             this.players[winner].won.push(...this.pot.splice(0).map(entry => entry.card));

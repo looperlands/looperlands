@@ -48,6 +48,33 @@ test('both authenticated players commit before reveal; spectators never get priv
     expect(c.inbox.at(-1).active.roundCount).toBe(1);
 });
 
+test.each(['join', 'join-classic'])('%s enters the final round at five minutes', action => {
+    const {table, advance} = setup();
+    table.command(visitor('A'), action);
+    table.command(visitor('B'), action);
+    expect(table.snapshot(0).secondsRemaining).toBe(300);
+    advance(299_999);
+    table.tick();
+    expect(table.game.lastRound).toBe(false);
+    expect(table.snapshot(1).secondsRemaining).toBe(1);
+    advance(1);
+    table.tick();
+    expect(table.game.lastRound).toBe(true);
+    expect(table.snapshot(0).secondsRemaining).toBe(0);
+});
+
+test('Classic flips both top cards on the same tap against the CPU', () => {
+    const {table} = setup();
+    const a = visitor('A');
+    table.command(a, 'join-classic');
+    table.command(a, 'cpu');
+    table.command(a, 'ready');
+    const {active} = a.inbox.at(-1);
+    expect(active.roundCount).toBe(1);
+    expect(active.last.shown.every(card => Number.isInteger(card.face))).toBe(true);
+    expect(active.seats.some(s => s.ready)).toBe(false);
+});
+
 test('CPU reveal has pacing and Last Round resolves in bounded time', () => {
     const {table,advance} = setup();
     const a = visitor('A');
@@ -60,7 +87,7 @@ test('CPU reveal has pacing and Last Round resolves in bounded time', () => {
     advance(100);
     table.tick();
     expect(table.game.roundCount).toBe(1);
-    advance(8 * 60_000);
+    advance(5 * 60_000);
     for(let i=0;!table.game.result && i<54;i++) {
         advance(1100);
         table.tick();
@@ -95,6 +122,61 @@ test('a fresh authenticated session can only reclaim an unexpired seat belonging
     expect(table.seats[0].player).toBeNull();
     table.tick();
     expect(table.game).toBeNull();
+});
+
+test.each(['join', 'join-classic'])('%s shows both seats the whole stack only after a player wins it', action => {
+    const {table} = setup();
+    const a = visitor('A'), b = visitor('B');
+    table.command(a, action);
+    table.command(b, action);
+    const piles = [[5, 6, 12, 0, 3], [18, 19, 24, 15, 16]].map(faces => ({
+        draw: faces.map(face => ({face, id: face})), hand: [], won: []
+    }));
+    table.game = new HighPostRules({piles, strategic: action === 'join'});
+    table.command(a, 'ready', 3);
+    table.command(b, 'ready', 16);
+    expect(table.game.pot).toHaveLength(2);
+    table.command(a, 'ready', 0);
+    for (const player of [a, b]) {
+        expect(player.inbox.at(-1).active.last.stack.map(c => c.face)).toEqual([3, 16]);
+    }
+    table.command(b, 'ready', 15);
+    for (const player of [a, b]) {
+        const {active, seat} = player.inbox.at(-1);
+        expect(active.last.winner).toBe(0);
+        const stack = active.last.stack;
+        expect(stack.map(c => c.face)).toEqual(action === 'join' ? [3, 16, 6, 19, 0, 15] : [3, 16, 0, 15, 12, 24]);
+        expect(stack.map(c => c.blind)).toEqual([false, false, true, true, false, false]);
+        expect(active.seats[1 - seat].hand.every(c => c.face === null)).toBe(true);
+    }
+});
+
+test('a second tie keeps every blind card private until the entire stack is awarded', () => {
+    const piles = [[0, 4, 10, 3, 12], [14, 18, 23, 17, 25]].map(faces => ({
+        draw: faces.map(face => ({face, id: face})), hand: [], won: []
+    }));
+    const game = new HighPostRules({piles});
+    const flip = () => { game.ready(0); game.ready(1); };
+    flip();
+    flip();
+    const before = game.snapshot().last;
+    for (const seat of [0, 1, -1]) {
+        const {last, potSize} = game.snapshot(seat);
+        expect(potSize).toBe(6);
+        expect(last.winner).toBeNull();
+        expect(last.stack.map(c => c.face)).toEqual([12, 25, null, null, 10, 23]);
+        expect(last.stack.filter(c => c.blind)).toEqual([
+            {seat: 0, face: null, blind: true}, {seat: 1, face: null, blind: true}
+        ]);
+    }
+    flip();
+    for (const seat of [0, 1, -1]) {
+        const {last, potSize} = game.snapshot(seat);
+        expect(last.winner).toBe(0);
+        expect(potSize).toBe(0);
+        expect(last.stack.map(c => c.face)).toEqual([12, 25, 3, 17, 10, 23, 4, 18, 0, 14]);
+    }
+    expect(before.stack.map(c => c.face)).toEqual([12, 25, null, null, 10, 23]);
 });
 
 test('a tied last round waits for another reveal before awarding the pot and counting points', () => {
@@ -150,7 +232,7 @@ test('actual table settlement publishes both completed human scores only when th
         table.command(a,'ready',table.game.players[0].hand[0].id);
         table.command(b,'ready',table.game.players[1].hand[0].id);
         expect(platform.recordMinigameScore).not.toHaveBeenCalled();
-        advance(8 * 60_000);
+        advance(5 * 60_000);
         for(let i=0;!table.game.result && i<54;i++) {
             advance(1100);
             table.tick();
