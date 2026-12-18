@@ -1,17 +1,5 @@
-const {mesh, pegs} = require('../../shared/js/mill-gears');
 const {createScene} = require('./burrwood-mill');
 const map = require('../maps/world_server_burrwood.json');
-
-test('three distinct pegs must transmit torque along the four cardinal edges', () => {
-    for (const invalid of [[5, 5, 6], [4], [3], [1], ['5'], null, [2, 5, 6, 7]]) expect(mesh(invalid)).toBeNull();
-    expect(mesh([0, 2, 5]).turns).toEqual({4: 1, 0: -1, 5: -1});
-    const solutions = [];
-    for (const i of pegs) for (const j of pegs) for (const k of pegs) {
-        if (i < j && j < k && mesh([i, j, k]).solved) solutions.push([i, j, k]);
-    }
-    expect(solutions).toEqual([[2, 5, 6]]);
-    expect(mesh([5, 6, 2]).turns).toEqual({4: 1, 5: -1, 6: 1, 2: -1, 3: 1});
-});
 
 test('the same hatch admits the repaired player only, including a new session', () => {
     const cache = new Map();

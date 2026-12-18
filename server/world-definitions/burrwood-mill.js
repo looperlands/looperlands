@@ -1,5 +1,5 @@
 const {completed} = require('../js/quests/queststate');
-const {mesh} = require('../../shared/js/mill-gears');
+const {solvedAll} = require('../../shared/js/mill-gears');
 const action = 'lookWorkshop';
 const bench = require('../../tools/tiles/burrwood.json').placements.find(p => p.action === action);
 const wheel = require('../../tools/worlds/burrwood.json').placedFx.find(row => row.id === 'wheel0');
@@ -8,11 +8,11 @@ const quest = {
     id: 'BURR_MILL', name: 'A Tooth Short', mapId: 'burrwood', requiredQuest: 'BURR_RUN',
     npc: 1800000018, returnToNpc: 1800000018, requiredLevel: 1, level: 8,
     localBuilder: true, dialogueOnly: true, noExperience: true,
-    startText: 'Replace the worn gears on the back bench in Pike’s Workshop, just north of Pike.',
+    startText: 'Repair the mill drives at the back bench in Pike’s Workshop, just north of Pike.',
     returnHint: 'Tell Pike outside the workshop to release the brake.',
     endText: 'The wheel turns. The hatch on the right of the workshop leads down to the millrace.',
     objectives: [{id: 'mesh', eventType: 'TILE_ACTION', target: action, stage: 'fit',
-        label: 'Enter Pike’s Workshop at Toothmark Dam. Fit three gears at the back bench and test the drive.'}]
+        label: 'Enter Pike’s Workshop at Toothmark Dam. Repair each drive at the back bench, then test the mill.'}]
 };
 
 const inside = (x, y) => x >= 45 && x <= 55 && y >= 468 && y <= 487;
@@ -63,7 +63,7 @@ function installHttp(app, {cache, worlds}) {
             Math.max(Math.abs(player.x - bench.x), Math.abs(player.y - bench.y)) > 1 ||
             !completed(data, quest.requiredQuest) || completed(data, quest.id) ||
             !data.quests?.IN_PROGRESS?.some(q => (q.questKey || q.id) === quest.id) || busy.has(player)) return res.sendStatus(409);
-        if (!mesh(req.body?.gears)?.solved) return res.sendStatus(400);
+        if (!solvedAll(req.body?.attempts)) return res.sendStatus(400);
         const {ready} = require('../js/quests/objectives');
         if (ready(data, quest)) return res.sendStatus(204);
         busy.add(player);

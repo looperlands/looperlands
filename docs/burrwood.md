@@ -82,7 +82,11 @@ The eight wooden boards with a red pin open the area map at your position. Look 
 
 After **A River With a Return Address** (`BURR_RUN`), head west from Stump Square to Toothmark Dam. Pike’s wheel runs on the little brook before the river returns. Once the stronger current catches the worn teeth, ask Pike near **34, 116** why it sticks. This optional repair can happen before or after **The Twelfth Postcard**. It does not settle the demolition order.
 
-Enter at **33, 113**. Inspect the gears beside the back bench at **32, 471** with **E** or the touch prompt. Tap a peg to snap a spare into place or lift it out. On a keyboard, use the arrows between pegs and **Space** or **Enter** to fit one. The moving gears show the direction of the drive. With reduced motion the arrows stay visible. Test the drive, then ask Pike outside to release the brake. The workshop hatch at **39, 478** opens for that player. Look for a paper boat in the millrace and climb back at **50, 485**.
+Enter at **33, 113**. Inspect the gears beside the back bench at **32, 471** with **E** or the touch prompt. Repair five drives. Pick a part, tap a gold pin to fit a gear, and tap the part again to lift it. Broken pins cannot take gears. A large gear has twice the reach of a small one. Use the river to turn each purple mill gear in the direction of its arrow. Green means a match. The arrows stay visible with reduced motion.
+
+Touching gears reverse the spin. Blue pins take small gears. Select a belt and tap the **+** on a route between them. Open belts preserve direction and crossed belts reverse it. Opposing paths jam the drive. Use **Undo** to back out a move, **Reset** to clear this drive, or **Hint** for a nudge from Pike. On a keyboard use **1–4** to select a part, the arrow keys to move, **Space** or **Enter** to fit or lift it, and **Ctrl/Cmd+Z** to undo.
+
+**Next drive** keeps completed layouts in this browser tab when storage is available. **Test mill** checks all five on the server. Ask Pike outside to release the brake. The workshop hatch at **39, 478** opens for that player. Inspect the three barrels along the left wall, starting by the lamps. Stand beside them at **48, 475**, **48, 479** and **48, 483**. The first is empty. The second holds a returned echo. The third holds one bottle of Kiln Gin per character and Pike’s note about the paper boat. You can reread it at the barrel. It is separate from the Oak Hall letters. Climb back at **50, 485**.
 
 Local Toolbox testers can start at **A Tooth Short · Pike**, **Gears** or **Millrace**. Use the same saved character in a normal local session to check persistence. Each new suite launch creates a fresh character. Free avatars keep the repair only for the current session.
 
@@ -356,6 +360,8 @@ For terrain edits, copy the border on **both** sides of a seam. The **Loam** lay
 For trees, use a full **5 × 6** selection on **Back grove** or a free **Trees** layer in front of it. Keep the whole stamp inside one scene. Start with the northernmost trees and use a later layer for overlapping trees closer to the player. Keep ferns and loose decorations clear of trunks, piers and building entrances. The Tiled `v` property draws the canopy, sign boards and top of the arch over players. Use `c` on the separate collision layer at the base. Keep the centre of the arch open from **86, 132** through **86, 134**.
 
 The [Pixel Studio source](../art/burrwood/stump-square.pxa) contains the twelve tree variants, postern, signs, fern, carts and bread basket. Export at 1× and place each part in its matching atlas rectangle. Keep contact shadows translucent so they stay out of the height bake.
+
+The [millrace barrels](../art/burrwood/mill-barrels.pxa) are three original 32 × 32 stamps. Render the 96 × 32 Pixel Studio strip at 1× and place it at atlas pixel **576, 2400**. From left to right, the empty barrel, returned echo and gin start at GIDs **9637, 9639, 9641**.
 
 The [native atlas](../client/img/1/tilesheet_burrwood.png) is 64 tiles across. The table gives **one-based GIDs** for the top left of each stamp. Select a rectangle across rows in Tiled. Each vertical step adds 64. Use nearest-neighbour scaling for the 2× and 3× sheets.
 

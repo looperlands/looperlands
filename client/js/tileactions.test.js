@@ -384,3 +384,26 @@ test('a tap on Pike’s bench preserves the reading and only opens a nearby auth
     actions.destroy();
     expect(bench.close).toHaveBeenCalledWith(false);
 });
+
+test('the mill shows the gin card only on a successful grant, never on a reread, duplicate or failure', async () => {
+    const {actions, game, axios} = setup();
+    game.mapId = 'burrwood';
+    game.app = {showReadingPopup: jest.fn()};
+    game.audioManager = {playSound: jest.fn()};
+    const tile = {gridX: 48, gridY: 483};
+    const reading = {readingTitle: 'The third barrel', message: 'A note from Pike.'};
+    const activity = {action: 'millGinBarrel', failed: false, quantity: 1};
+    const open = async data => {
+        axios.post.mockResolvedValueOnce({data});
+        await actions.executeStage(tile, {key: 'use', revision: 0});
+    };
+    await open({success: false, ...reading, activity});
+    await open({success: true, ...reading, activity});
+    await open({success: true, message: 'Already completed.'});
+    actions.executeStage(tile, {key: 'done', waiting: true, ...reading});
+    expect(game.app.showReadingPopup.mock.calls).toEqual([
+        ['Added to inventory', reading.message, {name: 'Kiln Gin', quantity: 1, image: 'img/3/item-burrwood_gin.png'}],
+        [reading.readingTitle, reading.message]
+    ]);
+    expect(game.audioManager.playSound.mock.calls).toEqual([['loot']]);
+});

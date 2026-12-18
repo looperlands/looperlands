@@ -215,3 +215,44 @@ test.each(['burrOrder', 'burrStamp'])('only the avatar that opened %s receives i
     expect(await hydrate(other)).not.toHaveProperty('reading');
     expect(player.playerEventBroker.tileAction).toHaveBeenCalledTimes(1);
 });
+
+test('only repaired mills award the third barrel’s gin, once even after a retry and rejoin', async () => {
+    const barrel = require('../../tools/tiles/burrwood.json').actions.millGinBarrel;
+    const gin = Types.getKindFromString('burrwood_gin');
+    const quest = require('./quests/quests').hasCompletedQuest;
+    world.pushToPlayer = jest.fn();
+    controller.localSequences.definitions.one.repair = barrel;
+    const open = () => controller.executeStage('avatar', 'one', tile, null, world, 'use', 0);
+    expect((await open()).success).toBe(false);
+    expect(quest).toHaveBeenCalledWith('BURR_MILL', cache.get('session'));
+    expect(platform.readAsset('avatar').items[gin]).toBeUndefined();
+    quest.mockReturnValueOnce(true).mockReturnValueOnce(true);
+    const results = await Promise.all([open(), open()]);
+    expect(results.filter(result => result.activity)).toHaveLength(1);
+    expect(platform.readAsset('avatar').items[gin]).toBe(1);
+    const saved = new Local({root, dataDir: path.join(root, 'data')});
+    const runtime = new (require('./localtilesequences'))(cache, saved, {root, dao: {commitTileSequence: t => saved.commitTileSequence(t)}});
+    runtime.definitions.one.repair = barrel;
+    expect(await runtime.findCurrentStage('avatar', 'one', tile, world)).toMatchObject({
+        key: 'done', waiting: true, readingTitle: barrel.name, message: barrel.stages[0].message
+    });
+    expect((await runtime.executeStage('avatar', 'one', tile, null, world, 'use', 0)).success).toBe(false);
+    expect(saved.readAsset('avatar').items[gin]).toBe(1);
+    expect(await runtime.findCurrentStage('other', 'one', tile, world)).toMatchObject({key: 'use', revision: 0});
+});
+
+test('a saved playtester who took the gin before the barrels moved can still read the note', async () => {
+    const barrel = require('../../tools/tiles/burrwood.json').actions.millGinBarrel;
+    const {x, y, signature} = barrel.interaction.previousPlacement;
+    const prior = {...barrel, initialTile: 2551};
+    expect(require('./localtilebuilder').hash(require('../../shared/js/interactiontemplates').runtimeDefinition(prior))).toBe(signature);
+    const key = platform.tileSequenceKey('one', x, y, signature, 'avatar');
+    platform.change(state => {state.tileSequences = {[key]: {stage: null, revision: 1, tile: 0}};});
+    controller.localSequences.definitions.one.repair = barrel;
+    world.pushToPlayer = jest.fn();
+    const read = nftId => controller.findCurrentStage(nftId, 'one', tile, world);
+    expect(await read('avatar')).toMatchObject({key: 'done', readingTitle: barrel.name, message: barrel.stages[0].message});
+    expect(await read('other')).toMatchObject({key: 'use', revision: 0});
+    expect((await controller.executeStage('avatar', 'one', tile, null, world, 'use', 0)).success).toBe(false);
+    expect(platform.readAsset('avatar').items[Types.getKindFromString('burrwood_gin')]).toBeUndefined();
+});

@@ -12,6 +12,7 @@ const tile = (x, y) => y * server.width + x;
 const walls = new Set(server.collisions);
 const doors = new Map(server.doors.map(d => [tile(d.x, d.y), d]));
 const [entry] = main.doors.filter(d => d.tmap === 'burrwood');
+const millBarrels = ['millEmptyBarrel', 'millKnockingBarrel', 'millGinBarrel'];
 const chapters = ['BURR_MAIL', 'BURR_SKY', 'BURR_LOCKS', 'BURR_RUN'];
 
 function stamp(name) {
@@ -131,7 +132,7 @@ test('public lore and area map prompts have reachable landings in front of their
     const {authoringActions} = builder.applyMap({}, doc);
     const boards = [], stories = [];
     for (const {action, x, y} of doc.placements) {
-        if (doc.actions[action].type !== 'inspect') continue;
+        if (doc.actions[action].type !== 'inspect' || millBarrels.includes(action)) continue;
         const prompt = authoringActions[x + '.' + y].inspection;
         expect(open.has(tile(x,y)) && !doors.has(tile(x,y))).toBe(true);
         expect(client.collisions).not.toContain(tile(x,y));
@@ -143,6 +144,43 @@ test('public lore and area map prompts have reachable landings in front of their
     }
     expect(boards).toHaveLength(8);
     expect(new Set(stories).size).toBe(58);
+});
+
+test('the millrace has two whole lamps and three barrels along the left wall', () => {
+    for (const left of [46, 53]) {
+        for (let dy = 0; dy < 3; dy++) for (let dx = 0; dx < 2; dx++) {
+            const cell = tile(left + dx, 470 + dy);
+            expect([].concat(client.data[cell])).toContain(3710 + dy * client.tilesetColumns + dx);
+            if (dy === 2) expect(walls.has(cell)).toBe(true);
+        }
+    }
+    const builder = require('../../server/js/localtilebuilder');
+    const doc = require('../tiles/burrwood.json');
+    const {authoringActions} = builder.applyMap({}, builder.validate(doc, client));
+    expect(authoringActions['50.474']).toBeUndefined();
+    expect([].concat(client.data[tile(50, 474)])).not.toContain(2536);
+    expect(doc.placements.filter(p => millBarrels.includes(p.action))).toEqual(
+        millBarrels.map((action, i) => ({action, x: 48, y: 475 + 4 * i, width: 1, height: 1})));
+    for (const [index, y] of [475, 479, 483].entries()) {
+        for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
+            const cell = tile(46 + dx, y - 1 + dy);
+            expect([].concat(client.data[cell])).toContain(9637 + 2 * index + dy * client.tilesetColumns + dx);
+            expect(walls.has(cell)).toBe(true);
+        }
+    }
+    // The old gear piles reached into the aisle. Walking north from the ladder must work on both maps.
+    const clientWalls = new Set(client.collisions);
+    for (let y = 474; y <= 485; y++) {
+        for (const x of [48, 49, 50]) {
+            expect([walls.has(tile(x, y)), clientWalls.has(tile(x, y))]).toEqual([false, false]);
+        }
+    }
+    expect(authoringActions['48.475'].inspection.message).toMatch(/^Empty/);
+    expect(authoringActions['48.479'].inspection.message).toContain('You owe me one');
+    const barrel = doc.actions.millGinBarrel;
+    expect(barrel).toMatchObject({scope: 'player', repeat: 'once', interaction: {readable: true}, initialTile: 0});
+    expect(barrel.stages[0].message).toContain('paper boat');
+    expect(builder.collectible(barrel)).toBe(false);
 });
 
 test('Rye’s tin and both table pies share the game and the original family story', () => {
@@ -631,7 +669,10 @@ test('each chapter opens on foot, including shortcuts, without bypassing the nex
     }
     const interactions = require('../tiles/burrwood.json');
     for (const {x, y, action} of interactions.placements) {
-        expect(withFlight.has(tile(x, y))).toBe(true);
+        if (millBarrels.includes(action)) {
+            expect(withFlight.has(tile(x, y))).toBe(false);
+            expect(repaired.has(tile(x, y))).toBe(true);
+        } else expect(withFlight.has(tile(x, y))).toBe(true);
         expect(doors.has(tile(x, y))).toBe(false);
         expect(interactions.actions[action]).toBeDefined();
     }

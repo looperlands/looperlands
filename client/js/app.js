@@ -511,8 +511,8 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             });
         },
 
-        showReadingPopup(title, text) {
-            this.showDialoguePopup({text, options: [{text: 'Close'}]}, {readingTitle: title});
+        showReadingPopup(title, text, discovery) {
+            this.showDialoguePopup({text, options: [{text: 'Close'}], discovery}, {readingTitle: title});
         },
 
         showLetterCollection(drawer, letters, total) {
@@ -561,6 +561,19 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             playerChoicePopup.find('#dialogue-speaker').text(readingTitle || npc?.name || 'Conversation');
             playerChoicePopup.attr({'aria-hidden': 'false', 'aria-label': readingTitle || (npc?.name ? 'Conversation with ' + npc.name : 'Conversation')});
             playerChoicePopup.toggleClass('reading', !!readingTitle);
+            playerChoicePopup.find('.discovery-card').remove();
+            playerChoicePopup.toggleClass('has-discovery', !!dialogue.discovery);
+            if (dialogue.discovery) {
+                const {name, quantity, image} = dialogue.discovery;
+                const card = $('<div class="discovery-card"></div>');
+                const face = $('<div class="discovery-face"></div>');
+                face.append($('<img alt="">').attr('src', image));
+                face.append($('<span></span>').text(name + ' ×' + quantity));
+                card.append(face);
+                card.toggleClass('flip', !this.settings?.getReducedMotion?.());
+                playerChoicePopup.find('.header').prepend(card);
+                playerChoicePopup.attr('aria-label', readingTitle + ' · ' + name + ' ×' + quantity);
+            }
             playerChoicePopup.find('#close-dialogue-popup').attr('aria-label', readingTitle ? 'Close' : 'Close conversation');
             let avatarDiv = playerChoicePopup.find('#avatar');
             const setPortraitFrames = (rest, talking) => {

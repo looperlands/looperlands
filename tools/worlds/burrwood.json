@@ -139,7 +139,7 @@
           "text": "Pike cuts a little door into a hollow log. “Sedge said sorry. I said I’d take it in timber. I’m building the children a post office. Letters only.”"
         },
         "catch": {
-          "text": "“The river came back with a kick! Three worn gears lost their teeth. I’ve got the brake on. Could you fit the spares while I hold it?”",
+          "text": "“The river came back with a kick! Stripped the teeth clean off my gears and snapped the belts. Can you mend the drives while I hold the brake?”",
           "options": [
             {
               "text": "I’ll fit the gears.",
@@ -162,10 +162,10 @@
           ]
         },
         "bench": {
-          "text": "“In the workshop just north of me. Try the wheel beside the back bench. Test the gears, then come tell me to take the brake off.”"
+          "text": "“In the workshop just north of me. I laid the spares out on the back bench. Get each drive turning, test the mill, then come tell me to take the brake off.”"
         },
         "fit": {
-          "text": "“In the workshop just north of me. Try the wheel beside the back bench. Test the gears, then come tell me to take the brake off.”",
+          "text": "“In the workshop just north of me. I laid the spares out on the back bench. Get each drive turning, test the mill, then come tell me to take the brake off.”",
           "actions": [
             {
               "type": "handout_quest",

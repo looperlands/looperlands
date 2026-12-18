@@ -48,6 +48,13 @@ class LocalTileSequences {
 
     async state(r, world) {
         let state = await this.platform.getTileSequenceState(r.map, r.x, r.y, r.signature, r.owner);
+        // A moved playtest reward may already have been claimed. Reuse only completion,
+        // never the old artwork, effects or partial progress.
+        const previous = r.action.interaction?.previousPlacement;
+        if (this.platform.localPlaytest && previous && r.owner && r.action.repeat === 'once' && !state.revision) {
+            const prior = await this.platform.getTileSequenceState(r.map, previous.x, previous.y, previous.signature, r.owner);
+            if (prior.stage === null) state = {revision: prior.revision, stage: null, tile: 0};
+        }
         if (r.action.interaction && r.action.repeat === 'cooldown' && state.stage === null && state.readyAt && state.readyAt <= this.now()) {
             try {
                 state = await this.platform.resetTileSequence({mapId: r.map, ...r, expectedRevision: state.revision,
