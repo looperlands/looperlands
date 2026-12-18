@@ -47,7 +47,6 @@ class TouchListener {
             const tap = !this.dragging && !game.keyboardHandler.movementIsBlocked();
             this.reset({released: true});
             if (tap) {
-                game.app.center();
                 game.app.setMouseCoordinates(event);
                 game.click();
                 game.app.enterFullscreenOnFirstTap();

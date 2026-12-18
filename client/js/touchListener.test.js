@@ -18,11 +18,12 @@ function setup() {
     const blocked = jest.fn(() => false);
     const game = {
         keyboardHandler: {movementIsBlocked: blocked, handleMovement: jest.fn(), cancelMomentum: jest.fn()},
-        app: {center: jest.fn(), enterFullscreenOnFirstTap: jest.fn(), setMouseCoordinates: jest.fn()}, click: jest.fn(),
+        app: {enterFullscreenOnFirstTap: jest.fn(), setMouseCoordinates: jest.fn()}, click: jest.fn(),
     };
     const setInterval = jest.fn(() => 1), clearInterval = jest.fn();
+    const window = {addEventListener: (name, fn) => {windowHandlers[name] = fn;}, scrollTo: jest.fn()};
     const TouchListener = vm.runInNewContext(`${fs.readFileSync(require.resolve('./touchListener'), 'utf8')}\nTouchListener;`, {
-        document, window: {addEventListener: (name, fn) => {windowHandlers[name] = fn;}},
+        document, window,
         setInterval, clearInterval, Date,
     });
     const touch = new TouchListener(game);
@@ -30,8 +31,29 @@ function setup() {
         pointerId: 1, pointerType: 'touch', clientX: 100, clientY: 100,
         target: {tagName: 'CANVAS'}, preventDefault: jest.fn(), ...overrides,
     });
-    return {game, touch, fire, setInterval, clearInterval, blocked, windowHandlers, canvas};
+    return {game, touch, fire, setInterval, clearInterval, blocked, windowHandlers, canvas, window, document};
 }
+
+test('repeated portrait taps use the fitted map bounds without scrolling the page on release', () => {
+    const {game, fire, window, document, canvas} = setup();
+    vm.runInNewContext(fs.readFileSync(require.resolve('./app'), 'utf8'), {
+        document, window, Class: {extend: value => value},
+        define: (_, factory) => {game.app = Object.create(factory());},
+    });
+    game.app.game = game;
+    game.app.fullscreenAttempted = true;
+    game.mouse = {};
+    canvas.getBoundingClientRect = () => ({left: 0, top: 10, width: 390, height: 800});
+    game.renderer = {canvas, getWidth: () => 480, getHeight: () => 1000};
+
+    for (const clientY of [210, 610]) {
+        fire('pointerdown', {clientX: 195, clientY});
+        fire('pointerup', {clientX: 195, clientY});
+        expect(game.mouse).toEqual({x: 240, y: (clientY - 10) * 1.25});
+    }
+    expect(game.click).toHaveBeenCalledTimes(2);
+    expect(window.scrollTo).not.toHaveBeenCalled();
+});
 
 test('tap invokes world click on release, while a drag only drives movement', () => {
     const {game, touch, fire, setInterval, clearInterval} = setup();

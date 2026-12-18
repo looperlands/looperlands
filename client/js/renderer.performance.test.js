@@ -442,6 +442,26 @@ test('terrain bitmaps survive fractional camera scrolling and rebuild on tile ch
     expect(worker.state().terrain).toBe(2);
 });
 
+test('viewport changes keep the last displayed frame until the replacement can be drawn', () => {
+    const worker = setup(), output = worker.canvases.combined;
+    worker.send(frame());
+    output.ctx.drawImage.mockClear();
+    worker.send({type: 'setCanvasSize', width: 480, height: 980});
+    expect(output).toMatchObject({width: 1440, height: 672});
+
+    worker.sandbox.extension = {ready: jest.fn().mockReturnValueOnce(false).mockReturnValue(true), draw() {}};
+    vm.runInContext('rendererExtensions = extension', worker.sandbox);
+    worker.send({type: 'setCanvasSize', width: 480, height: 1005});
+    worker.send(frame());
+    expect(output).toMatchObject({width: 1440, height: 672});
+    expect(output.ctx.drawImage).not.toHaveBeenCalled();
+
+    worker.send(frame());
+    expect(output).toMatchObject({width: 480, height: 1005});
+    expect(worker.canvases.text).toMatchObject({width: 480, height: 1005});
+    expect(output.ctx.drawImage).toHaveBeenCalledWith(worker.canvases.entities, 0, 0, 480, 1005);
+});
+
 test('retained terrain rebuilds after camera, viewport and scale changes without resending tile arrays', () => {
     const worker = setup(), packet = retainTerrain(worker, frame());
     worker.send(packet);

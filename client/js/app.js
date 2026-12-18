@@ -66,10 +66,6 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             }
         },
 
-        center: function () {
-            window.scrollTo(0, 1);
-        },
-
         canStartGame: function () {
             if (this.isDesktop) {
                 return (this.game && this.game.map && this.game.map.isLoaded);
@@ -150,7 +146,6 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 protocol = protocol.replace(":", "");
                 this.game.setServerOptions(host, port, username, protocol);
 
-                this.center();
                 this.game.run(function () {
                     $('body').addClass('started');
                     self.clientUpdates?.completeRecovery?.();

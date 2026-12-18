@@ -419,7 +419,7 @@ function setSkyTerrain(scene) {
 function boundedScene(scene) {
     return scene && [scene.x, scene.y, scene.width, scene.height].every(Number.isFinite) && scene.width > 0 && scene.height > 0;
 }
-let renderScale = 1;
+let pendingCanvasSize;
 let composingWorld = false;
 let waterPainter;
 let frameExtensions;
@@ -593,17 +593,31 @@ function drawWorldEffects(ctx, frame, includeUi) {
 }
 
 function resizeWorkerLayers(scale) {
-    renderScale = scale;
-    const output = canvases.combined;
+    const output = pendingCanvasSize || canvases.combined;
+    const width = Math.ceil(output.width / scale), height = Math.ceil(output.height / scale);
     for (const id of worldLayers) {
         const canvas = canvases[id];
-        const width = Math.ceil(output.width / scale), height = Math.ceil(output.height / scale);
         if (canvas.width !== width || canvas.height !== height) {
             canvas.width = width; canvas.height = height;
             contexes[id].imageSmoothingEnabled = false;
             terrainCache.delete(id);
         }
     }
+}
+
+function applyCanvasSize() {
+    // Resizing the transferred canvas clears its pixels. Do it in the same
+    // worker task as the next draw, after any loading frames have been skipped.
+    const {width, height} = pendingCanvasSize;
+    pendingCanvasSize = null;
+    for (const id of ['combined', 'text']) {
+        const canvas = canvases[id];
+        if (canvas.width !== width) canvas.width = width;
+        if (canvas.height !== height) canvas.height = height;
+        contexes[id].imageSmoothingEnabled = false;
+    }
+    terrainCache.clear();
+    textFrameKey = undefined;
 }
 
 // Tile artwork and animation frames share one emitter at the center of the map cell.
@@ -769,6 +783,7 @@ function renderFrame(packet) {
         scheduleNextFrame();
         return;
     }
+    if (pendingCanvasSize) applyCanvasSize();
     composingWorld = true;
     frameEmissionForeground = null;
     frameTerrainBounce.length = 0;
@@ -1079,16 +1094,7 @@ onmessage = (e) => {
     } else if (e.data.type === "render") {
         renderFrame(e.data);
     } else if (e.data.type === "setCanvasSize") {
-
-        for (const id of ['combined', 'text']) {
-            const canvas = canvases[id];
-            if (canvas.width !== e.data.width) canvas.width = e.data.width;
-            if (canvas.height !== e.data.height) canvas.height = e.data.height;
-            contexes[id].imageSmoothingEnabled = false;
-        }
-        terrainCache.clear();
-        textFrameKey = undefined;
-        resizeWorkerLayers(renderScale);
+        pendingCanvasSize = e.data;
     } else if (e.data.type === 'initRenderer') {
         attachLayer('combined', e.data.canvas);
         for (const id of [...worldLayers, 'text']) attachLayer(id, new OffscreenCanvas(1, 1));
