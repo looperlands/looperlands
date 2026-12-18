@@ -50,7 +50,7 @@ function tableTutorial() {
             return ['Card locked in!', 'Both cards flip when everyone is ready.'];
         }
         if (potSize) {
-            return ['Tied! Play again for the pile.', 'Each side adds a blind card if it can.'];
+            return ['Tied! Play again for the pile.', 'Middle cards stay hidden until a win.'];
         }
         if (roundCount === firstRound) {
             return [strategic ? 'Pick one card. Keep the other.' : 'Flip the top card of your deck.',

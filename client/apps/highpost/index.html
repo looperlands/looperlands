@@ -15,7 +15,10 @@
   <header>
     <button id="help" class="link" aria-label="How to play"><i class="book"></i><span>How to play</span></button>
     <h1><img src="high-post-title.png" alt="High Post"></h1>
-    <button id="rankings" class="link" aria-label="Global high scores" hidden><i class="cup"></i><span>High scores</span></button>
+    <div class="tools">
+      <button id="rankings" class="link" aria-label="Global high scores" hidden><i class="cup"></i><span>High scores</span></button>
+      <button id="close" class="link" aria-label="Close High Post" title="Close High Post (Esc)">×</button>
+    </div>
   </header>
 
   <div id="lobby">
@@ -36,6 +39,7 @@
         <h2 id="seat0"></h2>
         <p id="pile0"></p>
         <div class="slot" id="reveal0"></div>
+        <div class="winnings" id="won0" aria-hidden="true"></div>
       </section>
       <div class="middle" aria-live="polite">
         <div class="owl" id="owl" aria-hidden="true"></div>
@@ -46,6 +50,7 @@
         <h2 id="seat1"></h2>
         <p id="pile1"></p>
         <div class="slot" id="reveal1"></div>
+        <div class="winnings" id="won1" aria-hidden="true"></div>
       </section>
     </div>
     <p id="status" class="flourish" role="status"></p>
@@ -71,8 +76,8 @@
   <p>Reveal together. The higher card takes the whole pile. Jokers beat aces, and aces beat kings.</p>
   <p><b>Two-card</b> · Pick one card and keep the other. Press 1 or 2 to play.</p>
   <p><b>Classic</b> · Flip the top card with a tap or the space bar.</p>
-  <p><b>Tie</b> · Each player adds a face-down card if available, then plays again for the pile. If your deck runs out, your winnings are shuffled back in.</p>
-  <p><b>Victory</b> · Take all the cards or lead on points after eight minutes. Finish any tie first. Cards score their rank, from jack (11) up to ace (14) and joker (15).</p>
+  <p><b>Tie</b> · Each player adds a face-down card if available, then plays again. The middle cards stay hidden through every tie. When someone wins, both players see the whole pile. If your deck runs out, your winnings are shuffled back in.</p>
+  <p><b>Victory</b> · Take all the cards or lead on points after five minutes. Finish any tie first. Cards score their rank, from jack (11) up to ace (14) and joker (15).</p>
   <form method="dialog">
     <button class="link" id="replay" hidden>Replay tutorial</button>
     <button class="key">Got it</button>

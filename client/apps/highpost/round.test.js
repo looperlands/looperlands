@@ -53,3 +53,43 @@ test('a mutual draw ends the game once without awarding another pile', () => {
     expect(describeRound(start, end).reveal).toBeFalsy();
     expect(describeRound(end, end).finish).toBe(false);
 });
+
+const {updateStacks} = require('./round');
+
+test('both cards go to the round winner, with the winning card landing on top', () => {
+    const game = match([2, 0], [12, 1]);
+    const start = game.snapshot();
+    const left = flip(game);
+    const piles = updateStacks(null, left, describeRound(start, left));
+    expect(piles.piles).toEqual([[1, 0], []]);
+    const right = flip(game);
+    const result = updateStacks(piles, right, describeRound(left, right));
+    expect(result.piles).toEqual([[1, 0], [2, 12]]);
+    const ready = updateStacks(result, right, describeRound(right, right));
+    expect(ready.piles).toEqual(result.piles);
+    expect(ready.captured).toHaveLength(0);
+    expect(updateStacks(ready, start, {reset: true}).piles).toEqual([[], []]);
+});
+
+test('the won stack includes the tied faces, both in-between cards and the final flip', () => {
+    const game = match([0, 3, 12], [14, 17, 25]);
+    const start = game.snapshot();
+    const tie = flip(game);
+    const waiting = updateStacks(null, tie, describeRound(start, tie));
+    expect(waiting.captured).toEqual([]);
+    expect(waiting.piles).toEqual([[], []]);
+    const end = flip(game);
+    const won = updateStacks(waiting, end, describeRound(tie, end));
+    expect(won.piles).toEqual([[12, 25, 3, 17, 14, 0], []]);
+    expect(won.captured.map(c => c.seat)).toEqual([0, 1, 0, 1, 1, 0]);
+    const joined = updateStacks(null, tie, {reset: true});
+    expect(updateStacks(joined, end, describeRound(tie, end)).piles).toEqual(won.piles);
+});
+
+test('a reshuffle removes won cards and a late join never guesses private faces', () => {
+    const snapshot = {seats: [{won: 4}, {won: 2}], potSize: 0};
+    const joined = updateStacks(null, snapshot, {reset: true});
+    expect(joined.piles).toEqual([[54, 54, 54, 54], [54, 54]]);
+    const refill = {...snapshot, seats: [{won: 0}, {won: 2}]};
+    expect(updateStacks(joined, refill, {}).piles).toEqual([[], [54, 54]]);
+});

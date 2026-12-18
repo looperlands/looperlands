@@ -4,7 +4,7 @@ const { HighPostRules, score } = require('./highpost-rules');
 const { highPostBoard, boards } = require('../js/minigameboards');
 const { startSettlement, settle } = require('./highpost-score');
 
-const MATCH_MS = 8 * 60_000;
+const MATCH_MS = 5 * 60_000;
 const REJOIN_MS = 60_000;
 const REVEAL_MS = 1_100;
 
@@ -127,7 +127,11 @@ class HighPostTable {
         }
         if (this.game.result) return;
         if (action === 'ready' && this.ready(seat, arg, !this.game.lastRound && this.clock() < this.deadline)) {
-            if (this.seats[1]?.cpu) this.cpuReadyAt = this.clock() + REVEAL_MS;
+            if (this.seats[1]?.cpu) {
+                // In Classic the Postmaster has no choice to think about.
+                if (this.game.strategic) this.cpuReadyAt = this.clock() + REVEAL_MS;
+                else this.autoReady(1);
+            }
             return this.publish();
         }
         if (action === 'draw' && !this.game.pot.length && !this.game.intent.some(Boolean)) {

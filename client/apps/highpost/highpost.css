@@ -77,7 +77,35 @@ h1 img { display: block; width: min(57vw, 43vh, 324px); }
 .link:is(:hover, :focus-visible):enabled { color: var(--gold); }
 .link:active:enabled { transform: translateY(2px); }
 .link:disabled { color: #b6cdc4; }
-#rankings { grid-column: 3; justify-self: end; }
+.tools { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: .75rem; }
+#close {
+    isolation: isolate;
+    position: relative;
+    font: bold 29px/1 monospace;
+    color: #ffebc5;
+    text-shadow: 0 2px var(--ink);
+}
+#close::before {
+    content: "";
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    border-radius: 5px;
+    background: #8d393b;
+    box-shadow: inset 0 2px #df7560, inset 0 -3px #622737, 0 0 0 2px var(--ink);
+    z-index: -1;
+}
+#close:hover::before { background: #bb4942; }
+@media (max-width: 860px) {
+    header .link span { display: none; }
+    .tools { gap: 0; }
+}
+@media (max-width: 520px) {
+    header { grid-template-columns: 44px 1fr auto; }
+    header h1 img { width: min(45vw, 100%); margin: auto; }
+    header h1 { min-width: 0; }
+    main:not(.playing) header h1 img { width: min(83vw, 89vh); }
+}
 i {
     display: inline-block;
     width: 1.55em;
@@ -205,6 +233,35 @@ main:not(.playing) h1 img { width: min(83vw, 89vh, 720px); }
     align-self: center;
     align-items: center;
 }
+.duel section { position: relative; }
+.winnings {
+    position: absolute;
+    bottom: calc(var(--card) * .23);
+    width: min(8.7vw, var(--card) * .7);
+    aspect-ratio: 42 / 58;
+    pointer-events: none;
+    z-index: 2;
+}
+#won0 { right: 105%; }
+#won1 { left: 105%; }
+.winnings .card {
+    position: absolute;
+    inset: 0;
+    filter: drop-shadow(0 3px 0 #07172666);
+}
+.collected .taken .slot::before, .collected .taken .slot::after { display: none; }
+@media (min-width: 861px) and (min-height: 441px) {
+    .duel { width: min(72%, 99vh, 820px); }
+}
+@media (max-width: 860px), (max-height: 440px) {
+    .winnings { bottom: -3%; width: min(12vw, var(--card) * .5); }
+    #won0 { right: auto; left: 0; }
+    #won1 { left: auto; right: 0; }
+    .duel section .slot { z-index: 3; }
+    .collected .duel section .slot { z-index: 1; }
+    .duel #reveal0 { left: 7%; }
+    .duel #reveal1 { right: 7%; }
+}
 .duel h2 {
     color: #ffb799;
     font-size: 1.6rem;
@@ -242,9 +299,14 @@ main:not(.playing) h1 img { width: min(83vw, 89vh, 720px); }
     image-rendering: pixelated;
 }
 .slot .card { position: absolute; inset: 0; }
-.blind { transform: translateX(-15%) rotate(-12deg); }
-#player1 .blind { transform: translateX(15%) rotate(12deg); }
-.taken .slot::before, .tie .slot::before {
+.slot { --side: -1; --step: 12%; --tilt: 7deg; }
+#player1 .slot { --side: 1; }
+.slot .under {
+    transform: translateX(calc(var(--side) * var(--depth) * var(--step))) rotate(calc(var(--side) * var(--depth) * var(--tilt)));
+}
+.pot-card { position: absolute; inset: 0; perspective: 700px; }
+.spread .slot::before, .spread .slot::after { display: none; }
+.taken .slot::before, .tie .slot::before, .pot-card.high::before {
     position: absolute;
     content: "";
     inset: -2%;
@@ -253,7 +315,7 @@ main:not(.playing) h1 img { width: min(83vw, 89vh, 720px); }
     box-shadow: 0 0 1.7rem #ffce4d9e;
 }
 .tie .slot::before { background: #ff865c; box-shadow: 0 0 1.4rem #ef693888; }
-.taken .slot::after, .locked .slot::after {
+.taken .slot::after, .locked .slot::after, .pot-card.high::after {
     position: absolute;
     content: "";
     width: 32%;
@@ -307,6 +369,7 @@ main:not(.playing) h1 img { width: min(83vw, 89vh, 720px); }
 #choices .card:disabled { filter: brightness(.8); }
 #choices .card.played { opacity: .18; }
 #choices .key { display: flex; gap: .3em; align-items: center; }
+#choices .key:disabled { filter: none; opacity: 1; transform: translateY(2px); }
 #finish { display: grid; justify-items: center; gap: .5rem; }
 #finish h2 { overflow-wrap: anywhere; max-width: 100%; color: var(--gold); font-size: 2.2rem; }
 #finish button { margin: .25em 0 .4em; }
@@ -332,8 +395,7 @@ dialog .key { font-size: 1.35rem; }
     header .link span { display: none; }
     header i { width: 26px; }
     .duel { width: 100%; }
-    .blind { transform: translateX(-6%) rotate(-7deg); }
-    #player1 .blind { transform: translateX(6%) rotate(7deg); }
+    .slot { --step: 6%; --tilt: 4deg; }
     #verdict { font-size: clamp(18px, 5.2vw, 29px); }
     .duel h2 { font-size: 1.36rem; }
     .duel section p { font-size: clamp(11px, 3.2vw, 15px); }
@@ -381,6 +443,7 @@ dialog .key { font-size: 1.35rem; }
     main.playing { height: max(100dvh, 270px); }
     main.playing h1 { display: none; }
     main.playing header { position: absolute; inset: var(--edge) 49% auto var(--edge); padding: 0 2%; }
+    main.playing .tools { gap: 0; }
     main.playing header .link span { display: none; }
     #table { display: grid; grid-template-columns: 55% 45%; grid-template-rows: 1fr auto auto 1fr; align-items: center; }
     .duel { grid-row: 1 / -1; width: 96%; }
@@ -410,26 +473,36 @@ dialog .key { font-size: 1.35rem; }
 .owl[data-pose="think"] { background-position-x: 80%; }
 .owl[data-pose="deal"] { background-position-x: 100%; }
 .dealt { animation: deal .36s cubic-bezier(.15,.75,.22,1.15) backwards; }
-.slot .turn { animation: turn .36s ease-out both; }
-.slot .back { animation: close-card .18s ease-in both; }
-@keyframes close-card { to { transform: rotateY(90deg) scale(1.12); visibility: hidden; } }
+/* Rotate the two faces as a single piece, with an independent lifting arc. */
+.slot .turn {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    animation: turn var(--duration) cubic-bezier(.36,.06,.24,1), lift var(--duration) ease-in-out;
+}
+.turn .card { backface-visibility: hidden; }
+.turn .card:first-child { transform: rotateY(180deg); }
+@keyframes turn {
+    from { transform: rotateY(calc(var(--side) * 180deg)); }
+    to { transform: rotateY(0deg); }
+}
+@keyframes lift {
+    40% { translate: 0 -5% 16px; rotate: calc(var(--side) * 3deg); }
+    85% { translate: 0 1%; }
+}
 .flight { position: fixed; pointer-events: none; z-index: 3; }
-.impact .taken p { animation: count .5s ease-out .24s; }
+.impact .taken p { animation: count .5s ease-out .9s; }
 @keyframes count { 40% { transform: scale(1.14); color: var(--gold); } }
-#table.impact .taken .slot { animation: pop .42s ease-out; }
+#table.impact .taken .slot { animation: winner .38s ease-in-out; }
+@keyframes winner { 45% { transform: translateY(-2%) scale(1.07); } }
 #table.impact .middle strong { animation: pop .38s ease-out; }
-#table.impact .tie .slot, #table.impact .lost .slot { animation: shake .3s ease-out; }
+#table.impact .tie .slot { animation: shake .3s ease-out; }
 .spark { position: absolute; left: 43%; top: 45%; width: 15%; pointer-events: none; background-position: 100% center; }
 @keyframes blink { 0%, 96% { background-position-x: 0%; } 93% { background-position-x: 20%; } }
 @keyframes breathe { 50% { transform: translateY(-2%) scaleY(1.015); } }
 @keyframes react { 25% { transform: translateY(3%) scaleY(.88); } 55% { transform: translateY(-10%) scaleY(1.05); } }
 @keyframes fan { from { opacity: 0; transform: translateY(17%) rotate(0deg) scale(.8); } }
 @keyframes deal { from { opacity: 0; transform: translate(32%, 34%) rotate(18deg) scale(.76); } }
-@keyframes turn {
-    0%, 50% { transform: rotateY(-90deg) scale(1.12); }
-    85% { transform: rotateY(0) scale(.96); }
-    100% { transform: none; }
-}
 @keyframes pop { 0% { transform: scale(.86); } 40% { transform: scale(1.14); } 75% { transform: scale(.98); } }
 @keyframes shake { 20%, 60% { transform: translateX(4%); } 40%, 80% { transform: translateX(-4%); } }
 @media (prefers-reduced-motion: reduce) {

@@ -7,6 +7,7 @@ const sounds = tableSounds();
 const tutorial = tableTutorial();
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const reduced = () => motion.matches || document.body.classList.contains('reduce');
+const TURN_MS = 360;
 const suits = ['hearts','diamonds','clubs','spades'];
 const cardLabel = face => face === 54 ? 'Face down' : face >= 52 ? 'Joker' : cardRank(face) + ' of ' + suits[Math.floor(face / 13)];
 
@@ -16,6 +17,9 @@ let selected = null;
 let flipTimer;
 let poseTimer;
 let round = {};
+let stacks;
+let collectTimer;
+let collected = false;
 
 function makeCard(face = 54, id = null) {
     const card = document.createElement(id === null ? 'span' : 'button');
@@ -92,7 +96,7 @@ function commit(button, id = -1) {
 
 // Keep travelling cards outside the slots. An immediate server acknowledgement
 // replaces the slot contents, but shouldn't cut a throw short.
-function flyCard(source, target, collect = false) {
+function flyCard(source, target) {
     if (reduced()) return;
     const from = source.getBoundingClientRect();
     const to = target.getBoundingClientRect();
@@ -104,12 +108,77 @@ function flyCard(source, target, collect = false) {
     Object.assign(flight.style, {left: from.left + 'px', top: from.top + 'px', width: from.width + 'px'});
     document.body.append(flight);
     const move = flight.animate([
-        {transform: collect ? 'scale(.5)' : 'rotateY(85deg)'},
-        {transform: 'translate(' + dx * .55 + 'px,' + (dy * .55 - 30) + 'px) rotate(-12deg) scale(' + (collect ? .35 : 1.05) + ')'},
-        {transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + (collect ? .05 : to.width / from.width) + ')',
-            opacity: collect ? 0 : 1}
-    ], {duration: collect ? 370 : 210, easing: 'ease-out'});
+        {transform: 'rotateY(85deg)'},
+        {transform: 'translate(' + dx * .55 + 'px,' + (dy * .55 - 30) + 'px) rotate(-12deg) scale(1.05)'},
+        {transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + to.width / from.width + ')'}
+    ], {duration: 210, easing: 'ease-out'});
     move.onfinish = () => flight.remove();
+}
+
+// The last few cards give each pile depth. Index by total won so older
+// cards stay in place as new ones land, even after a screen resize.
+function stackCard(face, index, seat) {
+    const card = makeCard(face);
+    const side = seat === 0 ? -1 : 1;
+    const angle = [12, -9, 6, -16, 11, -5, 16, -12, 4][index % 9];
+    const x = (index * 7 % 13 - 6) * side;
+    const y = index * 5 % 9 - 4;
+    card.style.transform = 'translate(' + x + '%, ' + y + '%) rotate(' + angle * side + 'deg)';
+    return card;
+}
+
+function drawStacks() {
+    stacks.piles.forEach((pile, seat) => {
+        const first = Math.max(0, pile.length - 8);
+        el('won' + seat).replaceChildren(...pile.slice(first).map((face, i) => stackCard(face, first + i, seat)));
+    });
+}
+
+function collectCards() {
+    clearTimeout(collectTimer);
+    collectTimer = null;
+    const {captured, piles} = stacks;
+    const winner = current.active.last.winner;
+    const target = el('won' + winner);
+    const pileSize = piles[winner].length;
+    const from = [0, 1].map(i => {
+        const slot = el('reveal' + i);
+        const cards = [...slot.querySelectorAll('.pot-card')];
+        return {slot: slot.getBoundingClientRect(), cards: cards.map(c => c.getBoundingClientRect())};
+    });
+    const to = target.getBoundingClientRect();
+    collected = true;
+    el('table').classList.add('collected');
+    showCards(current.active);
+    drawStacks();
+    if (reduced() || !to.width) return;
+
+    // Animate the actual stack elements from the two reveal slots. Extra
+    // tie cards travel underneath and are discarded once covered or recycled.
+    const spacing = Math.min(95, 360 / captured.length);
+    const visible = Math.min(pileSize, target.childElementCount, captured.length);
+    const settled = [...target.children].slice(target.childElementCount - visible);
+    captured.forEach(({seat, face}, i) => {
+        const source = from[seat].cards.shift() ?? from[seat].slot;
+        const dx = source.left + source.width / 2 - to.left - to.width / 2;
+        const dy = source.top + source.height / 2 - to.top - to.height / 2;
+        const scale = source.width / to.width;
+        const permanent = settled[i - captured.length + visible];
+        const card = permanent || stackCard(face, i, winner);
+        if (!permanent) target.insertBefore(card, settled[0] ?? null);
+        const lift = Math.min(74, source.height * .35) + i % 3 * 6;
+        const spin = (winner ? 1 : -1) * (seat === winner ? 16 : 24);
+        const move = card.animate([
+            {transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + scale + ')'},
+            {transform: 'translate(' + dx * .58 + 'px,' + (dy * .55 - lift) + 'px) rotate(' + spin + 'deg) scale(' + scale * .92 + ')', offset: .41},
+            {transform: card.style.transform + ' scale(.94)', offset: .88},
+            {transform: card.style.transform}
+        ], {duration: 470, delay: i * spacing, fill: 'backwards', easing: 'ease-in-out'});
+        move.onfinish = () => {
+            if (!permanent) card.remove();
+            if (i === captured.length - 1 && card.isConnected) sounds.cue('deal');
+        };
+    });
 }
 
 // Keep the unplayed card under the same finger, including on an opponent's ready update.
@@ -154,27 +223,81 @@ function deal(card) {
     return button;
 }
 
+// A two-sided card turns above the deck, so there is no empty frame.
+function placeCard(parent, face, turn) {
+    const card = makeCard(face);
+    if (!turn || reduced() || face === 54) {
+        parent.append(card);
+        return;
+    }
+    const deck = makeCard();
+    deck.setAttribute('aria-hidden', 'true');
+    const top = document.createElement('span');
+    top.className = 'turn';
+    top.style.setProperty('--duration', TURN_MS + 'ms');
+    top.append(deck.cloneNode(), card);
+    parent.append(deck, top);
+}
+
 function showCards(active, turn = false) {
     const waiting = active.seats.some(s => s.ready);
+    const last = collected ? null : active.last;
+    el('table').classList.remove('spread');
     for (let i = 0; i < 2; i++) {
         const slot = el('reveal' + i);
-        const last = waiting ? null : active.last;
-        const shown = makeCard(last?.shown[i]?.face ?? 54);
         slot.replaceChildren();
-        if (last?.faceDown[i] || waiting && active.potSize) {
-            const blind = makeCard();
-            blind.classList.add('blind');
-            slot.append(blind);
-        }
-        slot.append(shown);
-        if (turn) {
-            shown.classList.add('turn');
-            const cover = makeCard();
-            cover.classList.add('back');
-            cover.setAttribute('aria-hidden', 'true');
-            slot.append(cover);
-        }
+        const layers = last?.stack?.filter(c => c.seat === i) ?? [];
+        // The last card is the one turning on top. Until the winner is
+        // announced, even a resolved snapshot must look like a closed pile.
+        if (waiting && active.potSize) layers.push({blind: true});
+        else if (last?.shown[i]) layers.pop();
+        else if (waiting) layers.length = 0;
+        const under = layers.slice(-4);
+        under.forEach(({face, blind}, index) => {
+            const card = makeCard(blind ? 54 : face);
+            card.classList.add('under');
+            card.style.setProperty('--depth', (under.length - index) * Math.min(1, 2 / under.length));
+            slot.append(card);
+        });
+        placeCard(slot, waiting ? 54 : last?.shown[i]?.face ?? 54, turn);
     }
+}
+
+// Spread both sides of the awarded pot. Leave enough of every corner
+// exposed to read its rank and suit, adding rows for chains of ties.
+function spreadCards() {
+    const {stack, winner} = current.active.last;
+    el('table').classList.add('spread');
+    for (let seat = 0; seat < 2; seat++) {
+        const slot = el('reveal' + seat);
+        const cards = stack.filter(c => c.seat === seat);
+        const cols = Math.ceil(Math.sqrt(cards.length * 2 - 1));
+        const rows = Math.ceil(cards.length / cols);
+        const width = Math.min(1.75, slot.parentElement.clientWidth / slot.offsetWidth);
+        const scale = Math.min(.93 / rows, width * .96 / (1 + (cols - 1) * .56));
+        slot.replaceChildren();
+        cards.forEach(({face, blind}, i) => {
+            const row = Math.floor(i / cols);
+            const count = Math.min(cols, cards.length - row * cols);
+            const x = i % cols - (count - 1) / 2;
+            const y = row - (rows - 1) / 2;
+            const spot = document.createElement('span');
+            spot.className = 'pot-card';
+            if (seat === winner && i === cards.length - 1) spot.classList.add('high');
+            spot.style.transform = 'translate(' + x * 56 * scale + '%, ' + y * 105 * scale + '%) ' +
+                'rotate(' + x * 4 / rows + 'deg) scale(' + scale + ')';
+            placeCard(spot, face, blind);
+            slot.append(spot);
+            if (!reduced()) spot.animate([{transform: 'none'}, {transform: spot.style.transform}],
+                {duration: TURN_MS, easing: 'cubic-bezier(.2,.7,.25,1)'});
+        });
+    }
+    sounds.cue('flip');
+    flipTimer = setTimeout(() => {
+        flipTimer = null;
+        renderTable(current);
+        collectTimer = setTimeout(collectCards, stack.length > 6 ? 2150 : 1550);
+    }, reduced() ? 0 : TURN_MS);
 }
 
 function seats({seat, seats, active}) {
@@ -232,14 +355,11 @@ function react({seat, active, seats}) {
     pose(winner == null || !happy ? 'gasp' : 'cheer', 1150);
     if (winner == null) return;
     burst(el('reveal' + winner), active.result || bigWin ? 20 : 10);
-    if (!active.result) {
-        for (const id of ['reveal0', 'reveal1']) flyCard(el(id), el('pile' + winner), true);
-    }
 }
 
 function controls({seat, active, draws, rematches}, both) {
     const draw = el('draw');
-    draw.hidden = seat < 0 || !!active.result || !both || active.potSize > 0 || active.seats.some(s => s.ready);
+    draw.hidden = !!flipTimer || seat < 0 || !!active.result || !both || active.potSize > 0 || active.seats.some(s => s.ready);
     draw.disabled = draws.includes(seat);
     draw.textContent = draw.disabled ? 'Draw offered' : draws.includes(1 - seat) ? 'Accept draw' : 'Offer a draw';
     el('rematch').hidden = seat < 0 || !active.result || !both;
@@ -267,7 +387,7 @@ function renderTable(state) {
     seats(state);
     verdict(state);
     controls(state, both);
-    hand(state, mine?.ready || !both || selected !== null);
+    hand(state, mine?.ready || !both || selected !== null || !!flipTimer);
     el('rail').hidden = !!result;
     el('replay').hidden = !mine || !!result || active.lastRound;
     showTip(state);
@@ -286,16 +406,52 @@ function renderTable(state) {
     else status.textContent = active.strategic ? 'Choose your card' : 'Flip the top card';
 }
 
+function finishReveal() {
+    const {active} = current;
+    const spread = stacks.captured.length && active.last.stack;
+    flipTimer = spread ? setTimeout(spreadCards, 480) : null;
+    el('table').classList.add('impact');
+    renderTable(current);
+    react(current);
+    if (spread) return;
+    if (active.seats.some(p => p.ready)) {
+        showCards(active);
+        pose('think');
+        if (stacks.captured.length) collectCards();
+    } else if (stacks.captured.length) {
+        collectTimer = setTimeout(collectCards, 620);
+    }
+    if (!stacks.captured.length) drawStacks();
+}
+
+function revealCards(active) {
+    clearTimeout(flipTimer);
+    el('verdict').textContent = 'VS';
+    el('prize').textContent = '';
+    showCards(active, true);
+    sounds.cue('flip');
+    flipTimer = setTimeout(finishReveal, reduced() ? 0 : TURN_MS);
+}
+
 function receive(state) {
     const previous = current?.active;
-    current = state;
     const {active} = state;
+    if (collectTimer && active && !previous.result && (active.seats.some(s => s.ready) || active.roundCount > previous.roundCount)) {
+        collectCards();
+    }
+    current = state;
     const playing = !!active && !state.unavailable;
     el('game').classList.toggle('playing', playing);
     el('lobby').hidden = playing;
     el('table').hidden = !playing;
     el('rankings').hidden = !state.rankings;
     round = describeRound(previous, active, round);
+    if (round.reset || round.reveal) {
+        clearTimeout(collectTimer);
+        collectTimer = null;
+        collected = false;
+        el('table').classList.remove('collected');
+    }
     if (round.reset) {
         tutorial.start(state);
         el('replay').hidden = true;
@@ -306,6 +462,8 @@ function receive(state) {
         el('table').classList.remove('impact');
         pose(null);
         if (!playing) return lobby(state);
+        stacks = updateStacks(null, active, round);
+        drawStacks();
         pose('deal', 460);
         sounds.cue('deal');
     }
@@ -315,27 +473,12 @@ function receive(state) {
     // Only a new reveal earns a reaction. Publishing readiness, offers or a reconnect
     // can repeat the last reveal, including while its animation is still running.
     if (round.reveal) {
+        stacks = updateStacks(stacks, active, round);
         selected = null;
         el('draw').hidden = true;
         el('table').classList.remove('impact');
         for (const section of document.querySelectorAll('.duel section')) section.classList.remove('taken', 'lost', 'tie', 'locked');
-        el('verdict').textContent = 'VS';
-        el('prize').textContent = '';
-        showCards(active, !reduced());
-        sounds.cue('flip');
-        clearTimeout(flipTimer);
-        flipTimer = setTimeout(() => {
-            flipTimer = null;
-            el('table').classList.add('impact');
-            if (current.active.seats.some(p => p.ready)) {
-                showCards(current.active);
-                pose('think');
-            } else {
-                for (const cover of document.querySelectorAll('.back')) cover.remove();
-            }
-            renderTable(current);
-            react(current);
-        }, reduced() ? 0 : 310);
+        revealCards(active);
         return;
     }
     if (flipTimer) return;
@@ -345,12 +488,19 @@ function receive(state) {
     } else {
         selected = null;
     }
-    showCards(active);
+    if (!collectTimer) showCards(active);
     renderTable(state);
-    if (round.finish) react(state);
+    if (round.finish) {
+        if (active.result.reason === 'standoff') {
+            stacks = updateStacks(stacks, active, round);
+            drawStacks();
+        }
+        react(state);
+    }
 }
 
 for (const face of [54, 0, 54, 51]) el('fan').append(makeCard(face));
+el('close').addEventListener('click', () => post('close'));
 el('help').addEventListener('click', () => el('rules').showModal());
 el('skip').addEventListener('click', () => {
     tutorial.dismiss();
