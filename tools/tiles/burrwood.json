@@ -830,6 +830,12 @@
       "message": "A paper boat is wedged in the spokes. In faded pencil someone has added, “Water can climb if you give it a push.” The P has a long, curly tail.",
       "view": "mill-gears"
     },
+    "lookWrenBoot": {
+      "type": "inspect",
+      "name": "The boot on the shelf",
+      "prompt": "Peek under the feather",
+      "message": "A blue feather stirs. Against the lamplight you can make out a nest tucked into the cuff. Two tiny beaks open, then close. You ease the drawer shut."
+    },
     "lookFeathers": {
       "type": "inspect",
       "name": "The feather archive",
@@ -1460,6 +1466,13 @@
       "action": "lookWorkshop",
       "x": 32,
       "y": 471,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookWrenBoot",
+      "x": 83,
+      "y": 474,
       "width": 1,
       "height": 1
     },

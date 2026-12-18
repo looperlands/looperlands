@@ -3,12 +3,12 @@ const cls = {};
 vm.runInNewContext(fs.readFileSync(require.resolve('../../server/js/lib/class'), 'utf8'), {exports: cls});
 global.Types = {};
 const Types = require('../../shared/js/gametypes');
-function setup(Bakery, MillBench) {
+function setup(Bakery, MillBench, WrenBoot) {
     let TileActions;
     const axios = {post: jest.fn(async () => ({data: {success: true}}))};
     vm.runInNewContext(fs.readFileSync(require.resolve('./tileactions'), 'utf8'), {
         Class: cls.Class, Types, axios, console, setTimeout, clearTimeout, setInterval, clearInterval,
-        define: (_, factory) => {TileActions = factory(Types, undefined, Bakery, MillBench);},
+        define: (_, factory) => {TileActions = factory(Types, undefined, Bakery, MillBench, WrenBoot);},
     });
     const actor = {id: 1, orientation: Types.Orientations.DOWN, isDead: false,
         isMoving: jest.fn(() => false), currentAnimation: {name: 'idle_down'},
@@ -406,4 +406,36 @@ test('the mill shows the gin card only on a successful grant, never on a reread,
         [reading.readingTitle, reading.message]
     ]);
     expect(game.audioManager.playSound.mock.calls).toEqual([['loot']]);
+});
+
+test('the archive nest changes only Quill’s greeting for the inspecting character, without taking a quest step', async () => {
+    const saved = new Map();
+    function loadBoot() {
+        let boot;
+        vm.runInNewContext(fs.readFileSync(require.resolve('./wren-boot'), 'utf8'), {
+            define: (_, factory) => {boot = factory();},
+            localStorage: {getItem: key => saved.get(key), setItem: (key, value) => saved.set(key, value)}
+        });
+        return boot;
+    }
+    const boot = loadBoot();
+    const {actions, game, axios} = setup(undefined, undefined, boot);
+    game.mapId = 'burrwood';
+    game.app = {storage: {walletId: 'player', nftId: 'fox'}, showReadingPopup: jest.fn()};
+    const tree = require('../../tools/worlds/burrwood.json').dialogues.find(d => d.id === 'burrwood_quill');
+    const quill = {kind: tree.npc};
+    const hello = {...tree.nodes[tree.start], replyGroup: tree.start};
+    expect(boot.greeting(game, quill, hello)).toBe(hello);
+    const tile = require('../../server/js/localtilebuilder').applyMap({}, require('../../tools/tiles/burrwood.json')).authoringActions['83.474'];
+    await actions.executeStage(tile, actions.getImmediateStage(tile));
+    expect(game.app.showReadingPopup).toHaveBeenCalledWith(tile.inspection.readingTitle, tile.inspection.message,
+        expect.objectContaining({image: 'img/parallax/wren-nest.png'}));
+    expect(axios.post).not.toHaveBeenCalled();
+    const restored = loadBoot();
+    const greeting = restored.greeting(game, quill, hello);
+    expect(greeting.text).toContain('bells off the drawers');
+    expect(greeting.options).toBe(hello.options);
+    expect(restored.greeting(game, {kind: 1}, hello)).toBe(hello);
+    game.app.storage.nftId = 'owl';
+    expect(restored.greeting(game, quill, hello)).toBe(hello);
 });

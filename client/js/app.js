@@ -1,4 +1,4 @@
-define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consumablehud', 'healthbarfeedback', 'dialoguetext', 'fieldguide', 'playername', 'questcelebration', 'progressioncards', 'equipmenticon', 'cardartwork', '../../shared/js/dialogueformat', 'growthanalytics', 'fishingcatch', 'worldtime-worker', 'diagonalwipe', 'christmaspostcards', 'inventoryview', 'areamap'], function ($, Storage, SocialChat, EventBoard, PointsStore, ConsumableHud, HealthBarFeedback, DialogueText, FieldGuide, PlayerName, QuestCelebration, ProgressionCards, EquipmentIcon, CardArtwork, DialogueFormat, GrowthAnalytics, FishingCatch, WorldTime, playDiagonalWipe, ChristmasPostcards, InventoryView, AreaMap) {
+define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consumablehud', 'healthbarfeedback', 'dialoguetext', 'fieldguide', 'playername', 'questcelebration', 'progressioncards', 'equipmenticon', 'cardartwork', '../../shared/js/dialogueformat', 'growthanalytics', 'fishingcatch', 'worldtime-worker', 'diagonalwipe', 'christmaspostcards', 'inventoryview', 'areamap', 'wren-boot'], function ($, Storage, SocialChat, EventBoard, PointsStore, ConsumableHud, HealthBarFeedback, DialogueText, FieldGuide, PlayerName, QuestCelebration, ProgressionCards, EquipmentIcon, CardArtwork, DialogueFormat, GrowthAnalytics, FishingCatch, WorldTime, playDiagonalWipe, ChristmasPostcards, InventoryView, AreaMap, WrenBoot) {
 
     var App = Class.extend({
         init: function () {
@@ -495,7 +495,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             const question = dialogue.replyGroup ?? dialogue.text;
             const history = dialogue.replyGroup != null || dialogue.options.length > 1
                 ? this.storage.dialogueHistory(this.game.mapId, npcId) : null;
-            this.showDialoguePopup(dialogue, {
+            this.showDialoguePopup(WrenBoot?.greeting(this.game, npc, dialogue) ?? dialogue, {
                 npc,
                 isComplete: option => history?.isComplete(question, option) ?? false,
                 onChoice: option => {
@@ -563,11 +563,12 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 const card = $('<div class="discovery-card"></div>');
                 const face = $('<div class="discovery-face"></div>');
                 face.append($('<img alt="">').attr('src', image));
-                face.append($('<span></span>').text(name + ' ×' + quantity));
+                const label = quantity == null ? name : name + ' ×' + quantity;
+                face.append($('<span></span>').text(label));
                 card.append(face);
                 card.toggleClass('flip', !this.settings?.getReducedMotion?.());
                 playerChoicePopup.find('.header').prepend(card);
-                playerChoicePopup.attr('aria-label', readingTitle + ' · ' + name + ' ×' + quantity);
+                playerChoicePopup.attr('aria-label', readingTitle + ' · ' + label);
             }
             playerChoicePopup.find('#close-dialogue-popup').attr('aria-label', readingTitle ? 'Close' : 'Close conversation');
             let avatarDiv = playerChoicePopup.find('#avatar');
