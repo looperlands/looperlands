@@ -122,9 +122,9 @@ test('fitting is safe before a game exists', () => {
     expect(app.fitGameToViewport).toHaveBeenCalledTimes(1);
 });
 
-test('a phone uses the visible area above the HUD and releases the layout when fullscreen is disabled', () => {
+function setupPhone() {
     const viewport = {width: 390, height: 844, offsetLeft: 0, offsetTop: 0};
-    const {app, container, document, window} = setup({viewport});
+    const {app, container, document, window, frames} = setup({viewport});
     window.matchMedia = () => ({matches: true});
     container.offsetWidth = 480;
     container.classList = {toggle: jest.fn(), contains: () => true};
@@ -135,6 +135,11 @@ test('a phone uses the visible area above the HUD and releases the layout when f
     app.game = {renderer};
 
     app.resizeUi();
+    return {app, window, container, renderer, viewport, frames};
+}
+
+test('a phone uses the visible area above the HUD and releases the layout when fullscreen is disabled', () => {
+    const {app, container, renderer, viewport} = setupPhone();
     expect(renderer.viewportHeight).toBe(1005);
     expect(fittedScale(container) * container.offsetHeight).toBeCloseTo(844);
     Object.assign(viewport, {width: 844, height: 390});
@@ -148,6 +153,47 @@ test('a phone uses the visible area above the HUD and releases the layout when f
     expect(container.classList.toggle).toHaveBeenLastCalledWith('mobile-fullscreen', false);
     expect(container.style.removeProperty).toHaveBeenCalledWith('--map-height');
     expect(renderer.viewportHeight).toBeNull();
+});
+
+test('a brief toolbar resize keeps the portrait map and HUD steady, but a lasting change refits them', () => {
+    jest.useFakeTimers();
+    try {
+        const {app, window, frames, container, renderer, viewport} = setupPhone();
+        Object.assign(window, {setTimeout, clearTimeout});
+        Object.assign(app.game, {started: true, resize: jest.fn(), updateBars: jest.fn()});
+        app.initHealthBar = jest.fn();
+        const advance = ms => {
+            jest.advanceTimersByTime(ms);
+            frames.splice(0).forEach(frame => frame());
+        };
+        viewport.height = 784;
+        app.scheduleResize({type: 'resize'});
+        advance(65);
+        expect(renderer.viewportHeight).toBe(1005);
+        expect(container.style.top).toBe('422px');
+        viewport.height = 844;
+        app.scheduleResize({type: 'scroll'});
+        advance(200);
+        expect(renderer.viewportHeight).toBe(1005);
+
+        viewport.height = 784;
+        app.scheduleResize({type: 'resize'});
+        advance(200);
+        expect(container.style.top).toBe('392px');
+        expect(renderer.viewportHeight).toBe(931);
+
+        viewport.height = 844;
+        app.scheduleResize({type: 'resize'});
+        Object.assign(viewport, {width: 844, height: 390});
+        app.scheduleResize({type: 'resize'});
+        advance(16);
+        expect(renderer.viewportHeight).toBe(188);
+        app.game.resize.mockClear();
+        advance(200);
+        expect(app.game.resize).not.toHaveBeenCalled();
+    } finally {
+        jest.useRealTimers();
+    }
 });
 
 test('first world tap requests hidden navigation only once, even after a manual exit', async () => {

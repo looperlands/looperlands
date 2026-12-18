@@ -7,8 +7,6 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
         	app = new App();
             app.clientUpdates = new ClientUpdates(app);
 
-            app.center();
-
             app.clientUpdates.loadSession().then((data) => {
 
                 $("#welcome").hide();
@@ -432,7 +430,6 @@ define(['jquery', 'app', 'clientupdates', 'fieldmenu', 'menunavigation', 'object
             $('#foreground').click(function(event) {
                 event.stopPropagation();
                 if (app.menuNavigation?.back({toWorld: true})) return;
-                app.center();
                 app.setMouseCoordinates(event);
                 game.click();
                 app.hideWindows();

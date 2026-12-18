@@ -66,10 +66,6 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             }
         },
 
-        center: function () {
-            window.scrollTo(0, 1);
-        },
-
         canStartGame: function () {
             if (this.isDesktop) {
                 return (this.game && this.game.map && this.game.map.isLoaded);
@@ -150,7 +146,6 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 protocol = protocol.replace(":", "");
                 this.game.setServerOptions(host, port, username, protocol);
 
-                this.center();
                 this.game.run(function () {
                     $('body').addClass('started');
                     self.clientUpdates?.completeRecovery?.();
@@ -1862,8 +1857,20 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 });
         },
 
-        scheduleResize: function () {
+        scheduleResize: function (event) {
             if (this.resizeFrame !== undefined) return;
+            if (this.viewportTimer !== undefined) {
+                window.clearTimeout(this.viewportTimer);
+                this.viewportTimer = undefined;
+            }
+            // A hidden browser toolbar can briefly change the visible height on
+            // tap release. Let it settle without delaying rotation or fullscreen.
+            const viewport = window.visualViewport;
+            if ((event?.type === 'resize' || event?.type === 'scroll') && this.game?.started &&
+                viewport && viewport.width === this.mobileViewportWidth) {
+                this.viewportTimer = window.setTimeout(() => this.scheduleResize(), 120);
+                return;
+            }
             this.resizeFrame = window.requestAnimationFrame(() => {
                 this.resizeFrame = undefined;
                 this.resizeUi();
@@ -1914,6 +1921,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             if (!container || !renderer || (!mobile && !container.classList?.contains('mobile-fullscreen'))) return;
             container.classList.toggle('mobile-fullscreen', mobile);
             if (!mobile) {
+                this.mobileViewportWidth = null;
                 renderer.viewportHeight = null;
                 container.style.removeProperty('--map-height');
                 return;
@@ -1926,6 +1934,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             const mapWidth = document.getElementById('canvasborder').offsetWidth;
             const barHeight = document.getElementById('bar-container').offsetHeight;
             if (!mapWidth || width <= 0 || height <= 0) return;
+            this.mobileViewportWidth = width;
             const availableHeight = Math.round(height * mapWidth / width) - barHeight;
             // Keep a playable minimum when a keyboard covers most of the view.
             renderer.viewportHeight = Math.max(Math.round(mapWidth / 4), availableHeight);
