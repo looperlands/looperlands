@@ -47,6 +47,9 @@ dialog.rye {
 .rye h2 { font: 29px/1 AdvoCut, Georgia, serif; text-shadow: 0 3px #241528; }
 .rye small { color: var(--gold); font: 15px/1 GraphicPixel, sans-serif; }
 .rye header small { text-transform: uppercase; letter-spacing: 2px; }
+.rye .tally { margin-left: auto; text-align: center; white-space: nowrap; }
+.rye .tally b { display: block; font: 22px/1.1 AdvoCut, Georgia, serif; }
+.rye .tally small { letter-spacing: 0; text-transform: none; }
 .rye nav { margin-left: auto; margin-right: 12px; }
 .rye nav b { min-width: 130px; text-align: center; font-weight: normal; }
 .rye header button { font: bold 22px/1 sans-serif; }
@@ -104,7 +107,7 @@ dialog.rye {
 .rye .report { padding: 3px; }
 .rye .report b { font-size: 20px; font-weight: normal; color: var(--gold); }
 .rye .report small { float: right; line-height: 24px; }
-.rye .report p { margin-top: 6px; font-size: 16px; }
+.rye .report p { margin-top: 6px; font-size: 16px; line-height: 1.2; }
 .rye .rye-controls { gap: 6px; flex-wrap: wrap; }
 .rye .score-status:empty { display: none; }
 .rye .rye-controls button { height: 46px; }
@@ -160,6 +163,12 @@ dialog.rye {
     .rye aside { inset: 62px 8px 8px; }
     .rye aside h3 { display: block; }
 }
+@media (max-width: 680px) {
+    .rye header img, .rye .identity { display: none; }
+    .rye .tally { margin-left: 0; }
+    .rye .tally b { font-size: 17px; }
+    .rye .tally small { display: block; font-size: 12px; }
+}
 
 @media (max-height: 415px) and (min-width: 560px) {
     .rye .orderbook h3 { display: none; }
@@ -182,8 +191,8 @@ dialog.rye {
 }
 
 @media (max-width: 370px) {
-    .rye header small { display: none; }
-    .rye h2 { font-size: 16px; }
+    .rye .tally b { font-size: 15px; }
+    .rye header button { min-width: 27px; padding-inline: 4px; }
     .rye .report p { font-size: 13px; }
     .rye nav b { min-width: 75px; font-size: 12px; }
     .rye .order { font-size: 12px; }
@@ -195,6 +204,7 @@ dialog.rye {
     .rye .order { font-size: 12px; line-height: 1.05; }
     .rye .report p { display: none; }
     .rye.served .report p { display: inline; margin-left: 6px; font-size: 12px; }
+    .rye.served .report p:has(+ .score-status:not(:empty)) { display: none; }
     .rye.served .report small { display: none; }
     .rye .rye-controls button { height: 32px; }
 }

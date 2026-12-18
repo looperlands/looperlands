@@ -60,7 +60,9 @@
     const cutLimit = level => minimumCuts(level) + Number(level.orders.length > 3);
     const cutBonus = 100;
     const maxScore = 1000 + 300 + cutBonus;
-    const scoreBoard = level => 'fairslice.pie-' + level + '-v1';
+    const scoreBoard = 'fairslice.full-game-v1';
+    const maxGameScore = levels.length * maxScore;
+    const gameScore = scores => scores.reduce((total, score) => total + (score ?? 0), 0);
     const wrap = angle => (angle % 360 + 360) % 360;
 
     // Project the whole stroke onto the rim, even when both endpoints
@@ -180,5 +182,5 @@
         return {...result, ideal, fair, efficiency, score: fair + result.bonus + efficiency};
     }
 
-    return {levels, minimumCuts, cutLimit, maxScore, scoreBoard, chord, partition, divide, radius, rim, wrap};
+    return {levels, minimumCuts, cutLimit, maxScore, maxGameScore, gameScore, scoreBoard, chord, partition, divide, radius, rim, wrap};
 });

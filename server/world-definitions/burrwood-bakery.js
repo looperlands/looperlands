@@ -1,5 +1,5 @@
-const {createHash} = require('node:crypto');
-const {levels, divide, scoreBoard} = require('../../shared/js/rye-pie');
+const {randomUUID} = require('node:crypto');
+const {levels, divide, scoreBoard, gameScore} = require('../../shared/js/rye-pie');
 const {placements} = require('../../tools/tiles/burrwood.json');
 const action = 'lookPieTin';
 const tables = [...new Set(levels.map(level => level.orders.length))];
@@ -27,30 +27,47 @@ function nearPie(player) {
         player.y >= p.y - 1 && player.y <= p.y + p.height);
 }
 
-// Use one idempotency key per Looper, level and score across both game
-// servers: re-serving an equally good pie cannot create another result.
-function scoreId(boardId, nftId, score) {
-    const hex = createHash('sha256').update(JSON.stringify([boardId, nftId, score])).digest('hex');
-    return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-8' + hex.slice(13, 16) +
-        '-8' + hex.slice(17, 20) + '-' + hex.slice(20, 32);
-}
-
 function installHttp(app, {cache, worlds, platformClient}) {
-    const lastServing = new WeakMap();
-    async function recordScore(player, session, level, score) {
-        if (!platformClient || !session.nftId || !session.walletId || player.nftId !== session.nftId ||
-            player.walletId !== session.walletId || player.isBot?.()) return null;
-
-        if (Date.now() - (lastServing.get(player) ?? -Infinity) < 1500) return 'busy';
-        lastServing.set(player, Date.now());
-        const boardId = scoreBoard(level);
+    const games = new WeakMap();
+    async function recordScore(game) {
         try {
-            const receipt = await platformClient.recordMinigameScore(boardId, scoreId(boardId, session.nftId, score), session.nftId, score);
-            return receipt?.accepted === true ? 'saved' : 'unavailable';
+            const receipt = await platformClient.recordMinigameScore(scoreBoard, game.runId, game.nftId, gameScore(game.scores));
+            if (receipt?.accepted) return 'saved';
         } catch (error) {
             console.warn('Unable to save A Fair Slice score:', error.message);
-            return 'unavailable';
         }
+        return 'unavailable';
+    }
+
+    function serve(player, session, runId, level, score) {
+        const {nftId, walletId} = session;
+        if (!platformClient || !nftId || !walletId || player.nftId !== nftId ||
+            player.walletId !== walletId || player.isBot?.()) return null;
+
+        let game = games.get(player);
+        if (runId === undefined) {
+            game = {runId: randomUUID(), sessionId: player.sessionId, nftId, walletId, scores: levels.map(() => null)};
+            games.set(player, game);
+        } else if (game?.runId !== runId || game.sessionId !== player.sessionId ||
+            game.nftId !== nftId || game.walletId !== walletId) {
+            return null;
+        }
+
+        // A retry replaces one slot until the game is complete. Then only a
+        // repeat of the final serving may retry delivery, using the same UUID.
+        if (game.finalLevel) {
+            if (game.finalLevel !== level || game.scores[level - 1] !== score) return null;
+        } else {
+            game.scores[level - 1] = score;
+            if (!game.scores.includes(null)) game.finalLevel = level;
+        }
+        if (game.finalLevel && !game.delivery) {
+            game.delivery = recordScore(game).then(status => {
+                if (status !== 'saved') game.delivery = null;
+                return status;
+            });
+        }
+        return game;
     }
 
     app.post('/session/:sessionId/rye-pie', async (req, res) => {
@@ -61,15 +78,17 @@ function installHttp(app, {cache, worlds, platformClient}) {
         if (!player?.hasEnteredGame || player.sessionId !== sessionId || player.isDead ||
             player.disconnected || !nearPie(player)) return res.sendStatus(409);
 
-        const {level, cuts} = req.body || {};
+        const {level, cuts, runId} = req.body || {};
         const pie = Number.isInteger(level) && levels[level - 1];
         const serving = pie && divide(pie, cuts);
         if (!serving) return res.sendStatus(400);
+        const game = serve(player, session, runId, level, serving.score);
+        if (runId !== undefined && !game) return res.sendStatus(409);
+        const result = game ? {runId: game.runId, scores: game.scores.slice()} : {};
+        const delivery = game?.delivery;
         const active = session.gameData.quests?.IN_PROGRESS?.some(q => (q.questKey || q.id) === quest.id);
-        const ranking = recordScore(player, session, level, serving.score);
         if (!active) {
-            const scoreStatus = await ranking;
-            return scoreStatus ? res.json({scoreStatus}) : res.sendStatus(204);
+            return game ? res.json({...result, scoreStatus: await delivery}) : res.sendStatus(204);
         }
 
         const {progress} = require('../js/quests/objectives');
@@ -86,7 +105,7 @@ function installHttp(app, {cache, worlds, platformClient}) {
         if (latest?.nftId !== session.nftId || latest?.mapId !== session.mapId) return res.sendStatus(409);
         const steps = progress(latest.gameData, quest);
         const next = steps.findIndex(step => !step.done);
-        return res.json({scoreStatus: await ranking, done: steps.filter(step => step.done).length, total: steps.length,
+        return res.json({...result, scoreStatus: await delivery, done: steps.filter(step => step.done).length, total: steps.length,
             served: steps[index].done, nextTable: next < 0 ? null : tables[next]});
     });
 }
