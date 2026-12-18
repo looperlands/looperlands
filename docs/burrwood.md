@@ -544,7 +544,30 @@ The [Looporia arch](../art/looporia/town-arch.pxa) at **33, 198** uses its exist
 
 ### Music and scenery
 
-Burrwood has seven original looping pieces. The post office square, forest, mill, canopy, underground, hearth and flying yard each have a theme. All 32 scenes select a Burrwood track. The 38 local sound placements share nine loops for birds, flowing water, deep springs, the falls, the hearth, sails, the nursery, the old waterwheel and the rustling leaves of the Letterwood. Story splashes use **burrwood-splash**. Use both MP3 and Ogg when updating a music track or a story sound.
+Burrwood’s 32 scenes use 16 themes. The 14 loops in **The Second Post** follow the pace of each area. Crossing between scenes with the same theme keeps the music playing. The opening call from Stump Square returns in a minor key in the Letterwood.
+
+| Track | Music ID | Scenes |
+| --- | --- | --- |
+| First Post | `burrwoodpostmark` | Stump Square |
+| Two Hares Ahead | `burrwoodbramble` | Briarberry Covert, The Heron Steps |
+| Cogs and Catkins | `burrwoodcogs` | Toothmark Dam, Pike’s Workshop |
+| The Willow Line | `burrwoodwillow` | Kingfisher Reach, Trout Run, Sundew Mere |
+| One More Chair | `burrwoodsupper` | Rye Bakery, The Dry Sock Inn, The Long Table |
+| Paper on the Wind | `burrwoodkites` | The Rookery, Kite Crossing, Crown Post |
+| Catch a Thermal | `burrwoodthermal` | The Flying Yard, Seven Falls |
+| Sky Beneath Our Feet | `burrwoodmirror` | The Upside Down |
+| The Night Shift | `burrwoodshift` | Moleworks, Copperroot, Dewmill |
+| Under the Glowcaps | `burrwoodspores` | Spore Warrens, Glowcap Basin |
+| Velvet and Wax | `burrwoodvelvet` | Under the Table, Lost Post |
+| Chorus in the Stone | `burrwoodprism` | Quartz Choir, Amethyst Choir |
+| The Furnace Crown | `burrwoodkiln` | The Last Kiln |
+| The Unsent | `burrwoodunsent` | The Letterwood |
+
+To see track names, open **Settings → Audio**, select **Show music player** and save. Use the arrow to skip through the map’s tracks. The return arrow brings back the area theme. A new area theme also clears the skip. The player stays hidden during streams and scripted music.
+
+Oak Hall and Feather Archive keep `burrwoodhearth`. The Root Cellar and The Siphon keep `burrwoodunder`. All seven earlier themes remain available in Mapmaker. Set scene music in the [world definition](../tools/worlds/burrwood.json) and append new IDs to [the client music list](../client/js/audio.js) to preserve numeric track selections.
+
+The 38 local sound placements share nine loops for birds, flowing water, deep springs, the falls, the hearth, sails, the nursery, the old waterwheel and the rustling leaves of the Letterwood. Story splashes use **burrwood-splash**. Use both MP3 and Ogg when updating a music track or a story sound.
 
 The Living World renderer parts grass as you walk past it. Try **76, 127**. At a pier, stand still for a few seconds with fishing inactive to skip a stone.
 

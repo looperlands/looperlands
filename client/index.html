@@ -466,6 +466,10 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 										<input type="checkbox" id="streamMusicEnabled" name="streamMusicEnabled" value="true">
 										<label for="streamMusicEnabled">Music streams</label>
 									</li>
+                                    <li>
+                                        <input type="checkbox" id="showMusicPlayer" name="showMusicPlayer" value="true">
+                                        <label for="showMusicPlayer">Show music player</label>
+                                    </li>
 								</ul>
 							</section>
 						</div>
@@ -550,6 +554,27 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                     <button type="button" id="renderer-preview" hidden title="Switch between enhanced lighting and Canvas">Renderer</button>
                     <button type="button" id="moonwave-preview" hidden title="Cast a ripple of moonlight from your current position">Moonwave</button>
                     <button type="button" id="shadow-proxy-toggle" hidden disabled>Loading shadow proxies…</button>
+                </div>
+                <div id="now-playing" role="group" aria-label="Music player" hidden>
+                    <button type="button" class="track-next" aria-label="Next track" title="Next track">
+                        <svg viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M1 1h2v1h1v1h2v1h1v1h2v2H7v1H6v1H4v1H3v1H1zm8 0h2v10H9z"/></svg>
+                    </button>
+                    <div class="track-info">
+                        <span role="status" aria-atomic="true"></span>
+                        <div class="track-progress" aria-hidden="true"><i></i></div>
+                    </div>
+                    <button type="button" class="track-home" aria-label="Return to area music" title="Return to area music" disabled>
+                        <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+                            <path fill="#130f21" d="M5 0h6v1h2v1h1v1h1v2h1v6h-1v2h-1v1h-1v1h-2v1H5v-1H3v-1H2v-1H1v-2H0V5h1V3h1V2h1V1h2z"/>
+                            <path fill="#514052" d="M5 1h6v1h2v1h1v2h1v6h-1v2h-1v1h-2v1H5v-1H3v-1H2v-2H1V5h1V3h1V2h2z"/>
+                            <path fill="#251e35" d="M5 2h6v1h2v2h1v6h-1v2h-2v1H5v-1H3v-2H2V5h1V3h2z"/>
+                            <path fill="#94b7b2" d="M4 3h2v1H4v2H3V4h1zm8 7h1v2h-1v1h-2v-1h2z"/>
+                            <path fill="#ec8b42" d="M6 5h4v1h1v4h-1v1H6v-1H5V6h1z"/>
+                            <path fill="#ffe698" d="M7 6h2v1h1v2H9v1H7V9H6V7h1z"/>
+                            <path fill="#431f31" d="M7 7h2v2H7z"/>
+                        </svg>
+                        <svg viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M4 1h1v2h5v1h1v5h-1v1H5V8h4V5H5v2H4V6H3V5H2V4H1V3h1V2h2z"/></svg>
+                    </button>
                 </div>
     			<div id="bubbles">
     			</div>

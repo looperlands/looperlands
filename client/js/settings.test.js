@@ -326,3 +326,14 @@ test('previewing a renderer does not persist it and submitting Display restores 
     expect(app.game.renderer.previewEnhancedLighting).toBeUndefined();
     expect(setup(Object.fromEntries(values)).settings.getEnhancedLighting()).toBe(false);
 });
+
+test('the compact music player is opt-in and only Save persists the choice', () => {
+    const {settings, app, elements, values} = setup();
+    expect(elements.get('showMusicPlayer').checked).toBe(false);
+    elements.get('showMusicPlayer').checked = true;
+    settings.setSettings();
+    expect(app.game.audioManager.enable).toHaveBeenLastCalledWith({showMusicPlayer: false});
+    listener(elements.get('settingsForm'), 'submit')({preventDefault: jest.fn()});
+    expect(app.game.audioManager.enable).toHaveBeenLastCalledWith({showMusicPlayer: true});
+    expect(setup(Object.fromEntries(values)).elements.get('showMusicPlayer').checked).toBe(true);
+});
