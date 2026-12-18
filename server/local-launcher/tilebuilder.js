@@ -31,7 +31,7 @@
         if (a.type === 'inspect') {
             const body = section(form,'Inspect scenery','Players can read this as often as they like. It never advances a quest.');
             field(body,'Nearby prompt',current,'prompt');
-            field(body,'Show',current,'view',{choices:[{id:'text',name:'Reading'},{id:'map',name:'Area map'},{id:'letters',name:'Collected letters'},{id:'rye-pie',name:'Rye Bakery pie'}],change:render}).value=current.view || 'text';
+            field(body,'Show',current,'view',{choices:[{id:'text',name:'Reading'},{id:'map',name:'Area map'},{id:'letters',name:'Collected letters'},{id:'rye-pie',name:'Rye Bakery pie'},{id:'mill-gears',name:'Pike’s gears'}],change:render}).value=current.view || 'text';
             if (current.view === 'map') body.append(el('p','Opens the area map at the player’s position.'));
             else {
                 field(body,'Text',current,'message',{multiline:true});

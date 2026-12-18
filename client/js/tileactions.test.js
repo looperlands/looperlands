@@ -3,12 +3,12 @@ const cls = {};
 vm.runInNewContext(fs.readFileSync(require.resolve('../../server/js/lib/class'), 'utf8'), {exports: cls});
 global.Types = {};
 const Types = require('../../shared/js/gametypes');
-function setup(Bakery) {
+function setup(Bakery, MillBench) {
     let TileActions;
     const axios = {post: jest.fn(async () => ({data: {success: true}}))};
     vm.runInNewContext(fs.readFileSync(require.resolve('./tileactions'), 'utf8'), {
         Class: cls.Class, Types, axios, console, setTimeout, clearTimeout, setInterval, clearInterval,
-        define: (_, factory) => {TileActions = factory(Types, undefined, Bakery);},
+        define: (_, factory) => {TileActions = factory(Types, undefined, Bakery, MillBench);},
     });
     const actor = {id: 1, orientation: Types.Orientations.DOWN, isDead: false,
         isMoving: jest.fn(() => false), currentAnimation: {name: 'idle_down'},
@@ -362,4 +362,25 @@ test('the sorting drawer counts opened envelopes once, excluding scenery and unr
     open();
     expect(game.app.showLetterCollection).toHaveBeenLastCalledWith(expect.anything(), [postcard], 13);
     expect(axios.post).not.toHaveBeenCalled();
+});
+
+test('a tap on Pike’s bench preserves the reading and only opens a nearby authorised game', async () => {
+    const bench = {open: jest.fn(), close: jest.fn()};
+    const {actions, game} = setup(undefined, jest.fn(() => bench));
+    const tile = {gridX: 32, gridY: 471, inspection: {view: 'mill-gears', readingTitle: 'Spokes', message: 'A paper boat.'}};
+    game.map = {authoringActions: {'32.471': tile}, findNearestActionTileAround: () => tile};
+    game.app = {showReadingPopup: jest.fn()};
+    game.runTileAction = t => actions.executeStage(t, actions.getImmediateStage(t));
+    game.isNearTileAction = () => false;
+    expect(actions.inspectAt(32, 471)).toBe(false);
+    game.isNearTileAction = () => true;
+    expect(actions.inspectAt(31, 471)).toBe(false);
+    expect(actions.inspectAt(32, 471)).toBe(true);
+    expect(game.app.showReadingPopup).toHaveBeenCalledWith('Spokes', 'A paper boat.');
+    expect(bench.open).not.toHaveBeenCalled();
+    game.map.mill = {active: true};
+    expect(actions.inspectAt(32, 471)).toBe(true);
+    expect(bench.open).toHaveBeenCalledWith(tile);
+    actions.destroy();
+    expect(bench.close).toHaveBeenCalledWith(false);
 });

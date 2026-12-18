@@ -78,6 +78,14 @@ After Mallow opens Oak Hall, walk north past Sedge to the sorting drawers at **2
 
 The eight wooden boards with a red pin open the area map at your position. Look beside the south bank of Stump Square, at Briarberry and Heron Steps, down in Moleworks and Spore Warrens, near Seven Falls, in the Upside Down and in the Quartz Choir.
 
+### Pike’s Workshop · A Tooth Short
+
+After **A River With a Return Address** (`BURR_RUN`), head west from Stump Square to Toothmark Dam. Pike’s wheel runs on the little brook before the river returns. Once the stronger current catches the worn teeth, ask Pike near **34, 116** why it sticks. This optional repair can happen before or after **The Twelfth Postcard**. It does not settle the demolition order.
+
+Enter at **33, 113**. Inspect the gears beside the back bench at **32, 471** with **E** or the touch prompt. Tap a peg to snap a spare into place or lift it out. On a keyboard, use the arrows between pegs and **Space** or **Enter** to fit one. The moving gears show the direction of the drive. With reduced motion the arrows stay visible. Test the drive, then ask Pike outside to release the brake. The workshop hatch at **39, 478** opens for that player. Look for a paper boat in the millrace and climb back at **50, 485**.
+
+Local Toolbox testers can start at **A Tooth Short · Pike**, **Gears** or **Millrace**. Use the same saved character in a normal local session to check persistence. Each new suite launch creates a fresh character. Free avatars keep the repair only for the current session.
+
 ### Rye Bakery · A Fair Slice
 
 Enter the bakery at **98, 115**. Stand beside the pies on the left table or the family tin at **147, 439** and tap **Share a pie** or press **E**. Open **?** for the story of Rye’s grandmother.

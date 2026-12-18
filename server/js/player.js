@@ -165,8 +165,9 @@ module.exports = Player = Character.extend({
             Types.Messages.CHAT, Types.Messages.CHAT_SEND, Types.Messages.CHAT_SYNC].includes(action)) return;
 
         const doors = self.server.scenes?.get?.('collection-doors');
-        if (doors && [Types.Messages.MOVE, Types.Messages.LOOTMOVE, Types.Messages.SUMMON_FOLLOW].includes(action) &&
-            !doors.canWalk(self, message[1], message[2])) return;
+        const mill = self.server.scenes?.get?.('burrwood-mill');
+        if ((doors || mill) && [Types.Messages.MOVE, Types.Messages.LOOTMOVE, Types.Messages.SUMMON_FOLLOW].includes(action) &&
+            (doors?.canWalk(self, message[1], message[2]) === false || mill?.canWalk(self, message[1], message[2]) === false)) return;
 
         if (action === Types.Messages.HELLO) {
             if (self.entering || self.server.server.clientReloads?.rebooting) return;
@@ -235,6 +236,7 @@ module.exports = Player = Character.extend({
                 self.updatePosition();
             }
 
+            mill?.checkSpawn(self);
             if (doors) {
                 await doors.checkSpawn(self, playerCache, platformClient);
                 if (self.disconnected) return;
@@ -652,7 +654,7 @@ module.exports = Player = Character.extend({
 
             const playerSession = self.server.server.cache.get(self.sessionId);
             const allowAllDoors = require('./localdooraccess').allowAll(playerSession);
-            if (doors && !allowAllDoors && !doors.canTeleport(self, x, y)) {
+            if (!allowAllDoors && (doors?.canTeleport(self, x, y) === false || mill?.canTeleport(self, x, y) === false)) {
                 self.send(new Messages.Teleport(self).serialize());
                 return;
             }
@@ -1387,9 +1389,9 @@ module.exports = Player = Character.extend({
         }
         for (quest of completedQuests) {
             if (!this.completedQuestsIDs.includes(quest.id)) {
-                let xpReward = Formulas.xpPercentageOfLevel(quest.level, 5);
+                let xpReward = quest.noExperience ? 0 : Formulas.xpPercentageOfLevel(quest.level, 5);
                 xpReward = Math.ceil(xpReward * this.playerClassModifiers.xp);
-                this.handleExperience(xpReward);
+                if (!quest.noExperience) this.handleExperience(xpReward);
                 let msg = new Messages.QuestComplete(quest.name, quest.endText, xpReward, quest.medal, quest.reward ? {
                     item: quest.reward.item, amount: quest.reward.amount,
                     name: Properties[Types.getKindAsString(quest.reward.item)]?.inventoryDescription

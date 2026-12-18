@@ -173,7 +173,7 @@ test('every writing desk has its own note within reach directly in front of the 
 });
 
 test('interior furniture leaves every open floor tile reachable from the village', () => {
-    const reachable = explore([...chapters, 'BURR_FLIGHT']);
+    const reachable = explore([...chapters, 'BURR_FLIGHT', 'BURR_MILL']);
     const rooms = server.scenes.filter(scene => scene.y >= 420 && scene.y < 500);
     expect(rooms).toHaveLength(6);
     const isolated = [];
@@ -618,7 +618,13 @@ test('each chapter opens on foot, including shortcuts, without bypassing the nex
     });
     expect(stage(tile(86, 134))).toBe(0);
     const withFlight = explore([...chapters, 'BURR_FLIGHT']);
-    expect([...doors.keys()].filter(cell => !withFlight.has(cell))).toEqual([]);
+    expect(withFlight.has(tile(39, 478))).toBe(true);
+    expect(withFlight.has(tile(50, 483))).toBe(false);
+    const repaired = explore([...chapters, 'BURR_FLIGHT', 'BURR_MILL']);
+    expect(repaired.has(tile(50, 473))).toBe(true);
+    expect(doors.get(tile(50, 485))).toMatchObject({tx: 38, ty: 478});
+    expect(doors.get(tile(50, 485)).tquest).toBeUndefined();
+    expect([...doors.keys()].filter(cell => !repaired.has(cell))).toEqual([]);
     expect(server.staticChests.filter(c => !withFlight.has(tile(c.x, c.y)))).toEqual([]);
     for (const {origin, route} of require('../npcs/burrwood.json').npcs) {
         for (const {x, y} of [origin, ...route]) expect(all.has(tile(x, y))).toBe(true);

@@ -826,8 +826,9 @@
     "lookWorkshop": {
       "type": "inspect",
       "name": "The backwards wheel",
-      "prompt": "Inspect the spokes",
-      "message": "A paper boat is wedged in the spokes. In faded pencil someone has added, “Water can climb if you give it a push.” The P has a long, curly tail."
+      "prompt": "Inspect the gears",
+      "message": "A paper boat is wedged in the spokes. In faded pencil someone has added, “Water can climb if you give it a push.” The P has a long, curly tail.",
+      "view": "mill-gears"
     },
     "lookFeathers": {
       "type": "inspect",

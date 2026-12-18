@@ -1,0 +1,85 @@
+dialog.mill-bench {
+    --pitch: min(92px, 18vw, (94dvh - 114px) / 3);
+    position: fixed; inset: 0; margin: auto; padding: 20px;
+    width: fit-content; max-width: 96vw; max-height: 96dvh;
+    border: 4px solid #251728; color: #fff0c2; background: #482539;
+    box-shadow: inset 0 0 0 3px #eb9953, inset 0 0 0 6px #8d4335, 0 7px #211524;
+    font: 18px/1.2 GraphicPixel, sans-serif;
+    user-select: none; overscroll-behavior: contain; text-align: left;
+}
+.mill-bench[open] {display: grid; gap: 14px 22px; grid-template-columns: auto 240px;}
+.mill-bench::backdrop {background: #140f26aa;}
+.mill-bench * {box-sizing: border-box; margin: 0; padding: 0; font: inherit; color: inherit;}
+.mill-bench header, .mill-bench .buttons, .mill-bench .stock {display: flex; align-items: center; justify-content: space-between;}
+.mill-bench header {grid-column: 1 / -1;}
+.mill-bench small, .mill-bench output {color: #ffce78;}
+.mill-bench h2 {font-size: 27px;}
+.mill-bench section {display: flex; flex-direction: column; justify-content: space-between; gap: 10px;}
+.mill-bench output {min-height: 3.6em;}
+.mill-bench button {touch-action: manipulation; cursor: pointer; border: 2px solid #211524; min-height: 42px;
+    min-width: 42px; padding: 0 10px 3px; background: #804638; box-shadow: inset 0 2px #c47449, inset 0 -4px #542938;}
+.mill-bench .test {background: #24706a; box-shadow: inset 0 2px #5abca0, inset 0 -4px #15434a;}
+.mill-bench button:focus-visible {outline: 2px solid #ffed94; outline-offset: -3px; z-index: 2;}
+.mill-bench button:hover {filter: brightness(1.25);}
+.mill-bench .plate {display: grid; grid-template-columns: repeat(4, var(--pitch)); align-self: center;
+    padding: 9px; background: repeating-linear-gradient(#22404a 0 3px, #233743 3px 19px, #1d2c3b 19px 21px);
+    border: 3px solid #211628; box-shadow: inset 0 0 0 3px #89503b, inset 0 0 0 5px #392537;}
+.mill-bench .plate > * {position: relative; width: var(--pitch); height: var(--pitch); display: grid; place-items: center;
+    background: none; box-shadow: none; padding: 0; border: 0;}
+.mill-bench .plate > .peg:before {position: absolute; content: ''; width: 17%; height: 17%; background: #ffcb71; border: 3px solid #1c1527;
+    box-shadow: inset 0 -4px #bf6d39, 0 0 0 4px #527078, 0 0 0 6px #1c1527;}
+.mill-bench .bolt:before {content: ''; width: 32%; height: 10%; background: #122032; box-shadow: 0 2px #476572;}
+.mill-bench i {display: block; width: 40px; height: 40px; background: url('../img/1/mill-gears.png') 0 0 / 300% 100%; image-rendering: pixelated;}
+.mill-bench .stock:before {content:''; width: 44px; height: 44px; background: url('../img/1/mill-gears.png') 100% 0 / 300% 100%; image-rendering: pixelated;}
+.mill-bench .used {opacity: .2;}
+.mill-bench .stock b {white-space: nowrap;}
+.mill-bench .plate span:empty {display:none;}
+.mill-bench .plate i {display: none; position: absolute; width: 114%; height: 114%; pointer-events: none;}
+.mill-bench .fixed i, .mill-bench .fitted i {display: block;}
+.mill-bench .fixed i {background-position: 50% 0;}
+.mill-bench .offset i {rotate: 22.5deg;}
+.mill-bench .live i {animation: mill-turn 6s linear infinite;}
+.mill-bench .reverse i {animation-direction: reverse;}
+.mill-bench .fixed b, .mill-bench .plate span:not(:empty) {position: absolute; background: #171528; padding: 0 4px; color: #fff4bd; z-index: 1;}
+.mill-bench .fixed b {bottom: 0; font-size: 15px;}
+.mill-bench .plate span:not(:empty) {font: bold min(22px, var(--pitch) * .3)/1.2 sans-serif; border-radius: 50%;}
+@keyframes mill-turn { to {transform: rotate(360deg);} }
+.mill-bench.still i {animation: none;}
+@media (prefers-reduced-motion: reduce) { .mill-bench .live i {animation: none;} }
+@media (max-width: 670px) and (orientation: portrait) {
+    .mill-bench[open] {grid-template-columns: auto; gap: 10px; padding: 16px; font-size: 16px;}
+    .mill-bench section {width: calc(4 * var(--pitch) + 24px);}
+    .mill-bench output {min-height: 2.4em;}
+}
+@media (max-height: 460px) and (orientation: landscape) {
+    .mill-bench[open] {padding: 12px; gap: 6px 14px; font-size: 15px; grid-template-columns: auto 215px;}
+    .mill-bench section {gap: 4px;}
+    .mill-bench h2 {font-size: 20px;}
+}
+/* The game starts touch devices at half scale. Keep the plate and
+   controls large enough to play without zooming. */
+@media (pointer: coarse) and (orientation: portrait) and (min-width: 560px) {
+    dialog.mill-bench[open] {
+        --pitch: min(19vw, 168px, 12dvh);
+        grid-template-columns: auto;
+        padding: 30px; gap: 22px; font-size: 32px;
+    }
+    .mill-bench h2 {font-size: 46px;}
+    .mill-bench section {width: calc(4 * var(--pitch) + 24px); gap: 22px;}
+    .mill-bench .stock i, .mill-bench .stock:before {width: 72px; height: 72px;}
+    .mill-bench .fixed b {font-size: 25px;}
+    .mill-bench .plate span:not(:empty) {font-size: 34px;}
+    .mill-bench header button, .mill-bench .buttons button {height: 88px; min-width: 88px; padding: 0 20px;}
+}
+@media (pointer: coarse) and (orientation: landscape) and (min-width: 1080px) {
+    dialog.mill-bench[open] {
+        --pitch: min(15vw, 175px, (94dvh - 180px) / 3);
+        grid-template-columns: auto 455px;
+        padding: 30px; gap: 22px; font-size: 30px;
+    }
+    .mill-bench h2 {font-size: 38px;}
+    .mill-bench .stock i, .mill-bench .stock:before {width: 62px; height: 62px;}
+    .mill-bench .fixed b {font-size: 24px;}
+    .mill-bench .plate span:not(:empty) {font-size: 32px;}
+    .mill-bench header button, .mill-bench .buttons button {height: 84px; min-width: 84px; padding: 0 20px;}
+}

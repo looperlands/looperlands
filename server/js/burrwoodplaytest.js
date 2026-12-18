@@ -4,7 +4,7 @@ const {books, questFor, villagePortraits} = require('./quests/burrwood-bestiary'
 const map = require('../maps/world_server_burrwood.json');
 const {quests} = require('../../tools/quests/burrwood.json');
 const wildlife = quests.find(q => q.id === 'BURR_PHOTOS');
-const jobs = [...quests, ...require('../world-definitions/burrwood-bakery').quests, questFor(map), villagePortraits(map, wildlife)];
+const jobs = [...quests, ...require('../world-definitions/burrwood-mill').quests, ...require('../world-definitions/burrwood-bakery').quests, questFor(map), villagePortraits(map, wildlife)];
 const byId = Object.fromEntries(jobs.map(q => [q.id, q]));
 const stages = [];
 function add(group, id, label, x, y, check, setup = {}) {
@@ -33,6 +33,9 @@ for (const boat of [false, true]) {
 }
 
 const side = 'Side stories';
+add(side, 'mill-start', 'A Tooth Short · Pike', 32, 116, 'Ask Pike about the wheel. Enter the workshop just north of him.', {finished: ['BURR_RUN']});
+add(side, 'mill-bench', 'A Tooth Short · Gears', 32, 472, 'Inspect the gears. Test the drive, then return to Pike to release the brake.', {quest: 'BURR_MILL'});
+add(side, 'mill-hatch', 'A Tooth Short · Millrace', 38, 478, 'Step right through the open hatch. Use the ladder to return.', {finished: ['BURR_MILL']});
 add(side, 'pie', 'Pie With a Side of Spines', 42, 44, 'Follow the route to Rye Bakery, then hunt Crust Thieves.', {quest: 'BURR_PIE'});
 add(side, 'boots', 'A Pair of Left Feet', 132, 116, 'Ask Sorrel about the boot, then find Quill in the archive.', {quest: 'BURR_BOOT', finished: ['BURR_MAIL']});
 add(side, 'flight', 'Six Seats for Seven', 40, 546, 'Talk to Dimple, test the wind and visit Thimble.', {quest: 'BURR_FLIGHT'});
