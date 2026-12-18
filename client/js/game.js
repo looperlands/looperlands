@@ -11584,6 +11584,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 const isCurrent = () => self.player === player && self.map === map && self.sessionId === sessionId && !self.mapTransition?.active;
                 if (!isCurrent()) return;
                 if (!this.player.isFishing && !this.fishingRequest) {
+                    // A manual cast supersedes the queued recast even if the request is denied.
+                    clearTimeout(this.uniFishTimeout);
                     this.removeFloat(player.id);
                     clearTimeout(this.fishingBarTimeout);
                     this.app.hideFishing();
@@ -11610,7 +11612,6 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         const waitMin = 6000,
                             waitMax = 12000;
                         let waitDuration = Math.random() * (waitMax - waitMin) + waitMin;
-                        clearTimeout(self.uniFishTimeout);
                         self.uniFishTimeout = setTimeout(function () {
                             if (!isCurrent() || !player.isFishing) return;
                             self.playCatchFish(response.data.fish, response.data.difficulty, response.data.speed, response.data.bullseyeSize);
@@ -11661,6 +11662,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             stopFishing: function () {
                 this.removeFloat(this.player.id);
+                if (!this.player.isFishing) {
+                    clearTimeout(this.uniFishTimeout);
+                    return;
+                }
                 this.finishFishing(false, false, false);
             },
 
@@ -11729,13 +11734,28 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 let minBullseyePos = minTargetPos + this.fishingData.bullseyeRelPos;
                 let maxBullseyePos = minBullseyePos + this.fishingData.bullseyeHeight;
 
-                if (clickPos >= minTargetPos && clickPos < maxTargetPos) {
-                    this.finishFishing(true, false, clickPos >= minBullseyePos && clickPos < maxBullseyePos);
-                } else {
+                const caught = clickPos >= minTargetPos && clickPos < maxTargetPos;
+                const holdDuration = caught ? 0 : 2000;
+                if (!caught) {
                     this.audioManager.playSound("fishingfail");
                     this.showNotification("Failed to catch " + this.fishingData.fishName);
-                    this.finishFishing(false, 2000, false);
                 }
+                this.finishFishing(caught, holdDuration, caught && clickPos >= minBullseyePos && clickPos < maxBullseyePos);
+
+                // Only an active reel continues fishing. An unanswered bite ends the sequence.
+                if (float) this.scheduleFishingRecast(float, holdDuration || 1000);
+            },
+
+            scheduleFishingRecast: function (float, delay) {
+                const {player, map, sessionId} = this;
+                const {gridX, gridY, pathRequestId} = player;
+                this.uniFishTimeout = setTimeout(() => {
+                    if (!this.started || this.disconnected || this.player !== player || this.map !== map || this.sessionId !== sessionId) return;
+                    if (player.isDead || player.gridX !== gridX || player.gridY !== gridY || player.pathRequestId !== pathRequestId
+                        || player.path != null || player.pendingPathRequestId != null || player.hasTarget()) return;
+                    if (player.switchingWeapon || player.getWeaponName() !== float.rodName || this.arcadeSession || this.minigameLoaded) return;
+                    if (map.getLakeName(float.gridX, float.gridY)) this.startFishing(float.gridX, float.gridY);
+                }, delay);
             },
 
             msToTime: function (duration) {
