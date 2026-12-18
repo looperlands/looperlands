@@ -1,15 +1,5 @@
 {
   "version": 1,
-  "chessChairs": [
-    {"id": 1402, "x": 144, "y": 140},
-    {"id": 1403, "x": 147, "y": 140}
-  ],
-  "midwayStations": [
-    {"id": 1358, "x": 142, "y": 137, "minigame": "skeeball.nexus"},
-    {"id": 1359, "x": 144, "y": 137, "minigame": "crossing.nexus"},
-    {"id": 1361, "x": 146, "y": 137, "minigame": "duckshot.nexus"},
-    {"id": 910078, "x": 26, "y": 192, "minigame": "duckshot.nexus"}
-  ],
   "rules": [],
   "dialogues": [
     {
@@ -874,6 +864,132 @@
         "areaWidth": 3,
         "areaHeight": 2
       }
+    },
+    {
+      "id": "fx_5",
+      "name": "Snowflake burst",
+      "effect": "ice/snowflake-burst",
+      "x": 90,
+      "y": 2,
+      "width": 32,
+      "height": 19,
+      "scale": 0.5,
+      "background": "transparent",
+      "hazard": {
+        "warningMs": 750,
+        "activeMs": 2000,
+        "cooldownMs": 750,
+        "damage": 50,
+        "tickMs": 500,
+        "impactMs": 0,
+        "placement": "random",
+        "areaWidth": 2,
+        "areaHeight": 2
+      }
+    },
+    {
+      "id": "fx_6",
+      "name": "Blizzard vortex",
+      "effect": "ice/blizzard-vortex",
+      "x": 147,
+      "y": 60,
+      "width": 25,
+      "height": 20,
+      "scale": 0.5,
+      "background": "transparent",
+      "hazard": {
+        "warningMs": 750,
+        "activeMs": 2000,
+        "cooldownMs": 750,
+        "damage": 150,
+        "tickMs": 500,
+        "impactMs": 0,
+        "placement": "random",
+        "areaWidth": 2,
+        "areaHeight": 3
+      }
+    },
+    {
+      "id": "fx_7",
+      "name": "Ice spikes",
+      "effect": "ice/ice-spikes",
+      "x": 110,
+      "y": 55,
+      "width": 30,
+      "height": 10,
+      "scale": 0.5,
+      "background": "transparent",
+      "hazard": {
+        "warningMs": 750,
+        "activeMs": 2000,
+        "cooldownMs": 1000,
+        "damage": 250,
+        "tickMs": 500,
+        "impactMs": 0,
+        "placement": "random",
+        "areaWidth": 3,
+        "areaHeight": 2
+      }
+    },
+    {
+      "id": "fx_8",
+      "name": "Blizzard vortex",
+      "effect": "ice/blizzard-vortex",
+      "x": 90,
+      "y": 21,
+      "width": 26,
+      "height": 25,
+      "scale": 0.5,
+      "background": "transparent",
+      "hazard": {
+        "warningMs": 750,
+        "activeMs": 2000,
+        "cooldownMs": 1000,
+        "damage": 100,
+        "tickMs": 500,
+        "impactMs": 0,
+        "placement": "random",
+        "areaWidth": 2,
+        "areaHeight": 3
+      }
+    }
+  ],
+  "chessChairs": [
+    {
+      "id": 1402,
+      "x": 144,
+      "y": 140
+    },
+    {
+      "id": 1403,
+      "x": 147,
+      "y": 140
+    }
+  ],
+  "midwayStations": [
+    {
+      "id": 1358,
+      "x": 142,
+      "y": 137,
+      "minigame": "skeeball.nexus"
+    },
+    {
+      "id": 1359,
+      "x": 144,
+      "y": 137,
+      "minigame": "crossing.nexus"
+    },
+    {
+      "id": 1361,
+      "x": 146,
+      "y": 137,
+      "minigame": "duckshot.nexus"
+    },
+    {
+      "id": 910078,
+      "x": 26,
+      "y": 192,
+      "minigame": "duckshot.nexus"
     }
   ],
   "scenes": [
