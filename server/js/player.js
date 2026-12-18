@@ -747,7 +747,7 @@ module.exports = Player = Character.extend({
         cancelFishing(self);
         delete self.pendingCompanionFollow;
         self.server.server.clientReloads?.disconnected(self);
-        self.server.server.activity?.stop(self.sessionId);
+        self.server.server.activity?.stop(self);
         self.server.server.eventEquipment?.unregister(self);
         self.server.server?.socialChat?.unregister(self);
         if (self.loopringTimeout) {

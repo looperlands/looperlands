@@ -23,6 +23,18 @@ test('only one session per wallet is sampled within a server',async()=>{
  expect(tracker.sessions.size).toBe(1);expect(tracker.pending[0].nftId).toBe('looper-one');
  now+=10000;tracker.tick();await tracker.storageQueue;expect(tracker.pending.at(-1).nftId).toBe('looper-two');
 });
+test('a replaced player cannot record kills or stop tracking for its replacement', async () => {
+ const replacement = {...player, mapId: 'm88n'};
+ tracker.start(player);
+ tracker.start(replacement);
+ tracker.record(player, 'kill', {target:'13', quantity:1});
+ tracker.stop(player);
+ tracker.record(replacement, 'kill', {target:'14', quantity:1});
+ await tracker.flush();
+ expect(client.storeActivity).toHaveBeenCalledWith([
+  expect.objectContaining({type:'kill', mapId:'m88n', sessionId:player.sessionId})
+ ]);
+});
 test('ambiguous responses and restarts retry the original IDs',async()=>{
  tracker.start(player);tracker.record(player,'tile',{action:'farm',stage:'harvest',target:'tomato',quantity:3});await tracker.storageQueue;const id=tracker.pending[0].id;
  client.storeActivity.mockRejectedValueOnce(new Error('timeout'));await expect(tracker.flush()).rejects.toThrow('timeout');
