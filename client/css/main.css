@@ -2150,6 +2150,7 @@ footer div  {display:inline-block;}
 /* The map and bubble overlay share the same origin and visible height. */
 #container.mobile-fullscreen { width: max-content; height: auto; clip-path: none; }
 .mobile-fullscreen #canvasborder {
+    --hud-frame: 0px;
     padding: 0;
     background: none;
     width: calc(480px * var(--hud-scale));
@@ -2161,7 +2162,6 @@ footer div  {display:inline-block;}
     margin-bottom: calc(-1 * var(--map-height));
     overflow: hidden;
 }
-.mobile-fullscreen #field-hud { --frame: 0px; }
 .mobile-fullscreen #bar-container { top: 0; }
 @media (max-width: 1000px) {
     .mobile-fullscreen #canvasborder { width: 480px; }

@@ -1,7 +1,14 @@
 /* Keep the atlas and its 480x17 footprint. The phone strip occupies
    a separate 240x17 row in the same sheet. All coordinates are sprite pixels. */
-#bar-container {
+#canvasborder {
     --px: calc(1px * var(--hud-scale));
+    --hud-frame: calc(5 * var(--px));
+    --chat-badge-size: calc(8px + 4 * var(--px));
+    --chat-badge-offset: calc(var(--chat-badge-size) - 2 * var(--px));
+    /* Leave room for the badge outline and a gap without moving controls on arrival. */
+    --hud-bottom: calc(17 * var(--px) + var(--hud-frame) + var(--chat-badge-offset) + 4px);
+}
+#bar-container {
     --sheet: url(../img/1/barsheet.png);
     position: relative;
     top: calc(-1 * var(--px));
@@ -137,7 +144,7 @@
 #population:not([hidden]) {
     position: absolute;
     right: calc(36px * var(--hud-scale));
-    bottom: calc(17px * var(--hud-scale) + 10px);
+    bottom: var(--hud-bottom);
     z-index: 96;
     padding: 10px 24px;
     color: var(--field-text);
@@ -168,6 +175,14 @@
     background: var(--sheet) calc(var(--x) * var(--px)) calc(-17 * var(--px)) / calc(480 * var(--px)) auto no-repeat;
 }
 #chatbutton { --x: -102; }
+#chatbutton.sc-unread::after {
+    position: absolute;
+    top: calc(-1 * var(--chat-badge-offset));
+    right: 2px;
+    min-width: var(--chat-badge-size);
+    height: var(--chat-badge-size);
+    font-size: calc(10px + 2 * var(--px));
+}
 #achievementsbutton { --x: -144; }
 #inventorybutton { --x: -186; }
 #field-menu-toggle { --x: -228; }
@@ -178,10 +193,9 @@
 
 /* Leave the bar and frame below the stack. Only controls capture map input. */
 #field-hud {
-    --frame: calc(5px * var(--hud-scale));
     --slot-size: 44px;
     position: absolute;
-    inset: 5px 0 calc(17px * var(--hud-scale) + var(--frame) + 6px);
+    inset: 5px 0 var(--hud-bottom);
     display: flex;
     flex-direction: column;
     align-items: flex-end;
@@ -190,13 +204,13 @@
 }
 #consumable-hud {
     min-height: var(--slot-size);
-    margin: auto calc(var(--frame) + 8px) 0;
+    margin: auto calc(var(--hud-frame) + 8px) 0;
     z-index: 11;
     pointer-events: auto;
     display: flex;
     align-items: flex-end;
     gap: 6px;
-    max-width: calc(100% - 2 * var(--frame) - 16px);
+    max-width: calc(100% - 2 * var(--hud-frame) - 16px);
     font: 14px GraphicPixel, sans-serif;
     color: #ffe3a1;
 }
@@ -252,7 +266,7 @@ body:is(.settings, .field-guide-open) #consumable-hud,
 
 #field-menu {
     position: absolute;
-    bottom: calc(24px * var(--hud-scale));
+    bottom: var(--hud-bottom);
     right: calc(9px * var(--hud-scale));
     width: calc(132px + 32px * var(--hud-scale));
     padding: 8px 6px;
@@ -263,7 +277,7 @@ body:is(.settings, .field-guide-open) #consumable-hud,
     color: var(--field-text);
     font: calc(11px + 3px * var(--hud-scale))/1 GraphicPixel, monospace;
     text-shadow: 0 2px #1f1520;
-    max-height: calc(100% - 34px * var(--hud-scale));
+    max-height: calc(100% - var(--hud-bottom) - 8px);
     overflow: auto;
     scrollbar-width: thin;
     scrollbar-color: #9c6647 var(--field-panel);
@@ -330,7 +344,7 @@ body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
     .hud-cooldown { inset: 5px 0; }
     .hud-effect { font-size: 12px; }
     #objective-guide:not([hidden]) + #consumable-hud .hud-effect[data-effect="shimmer"] { position: static; }
-    #field-menu { padding: 2px 3px; width: 166px; bottom: calc(16px * var(--hud-scale) + 7px); right: 8px; max-height: calc(100% - 48px); font-size: 14px; }
+    #field-menu { padding: 2px 3px; width: 166px; right: 8px; font-size: 14px; }
     #field-menu button:not([hidden]) { height: 22px; }
     #field-menu hr { margin: 3px 8px; }
 }
@@ -340,10 +354,10 @@ body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
     #bar-container #playercount { left: calc(137 * var(--px)); right: auto; width: calc(28 * var(--px)); font-size: 13px; }
     #bar-container #emoteMenuToggle { right: calc(61 * var(--px)); }
     #playercount .people-label, #hud-progress { display: none; }
-    #bar-status { top: auto; bottom: calc(100% + 6px); left: 8px; right: 8px; height: auto; pointer-events: none; }
+    #bar-status { top: auto; bottom: calc(100% + var(--chat-badge-offset) + 2px); left: 8px; right: 8px; height: auto; pointer-events: none; }
     #notifications { padding: 4px 8px; background: #301f29ef; }
     #notifications.showing:not(.expanded) { pointer-events: none; }
-    #field-hud { --frame: 0px; }
+    #canvasborder { --hud-frame: 0px; }
     /* A phone notification takes a row below the slots. Wrap the clue onto fewer lines. */
     #field-hud:has(+ #bar-container .showing) { margin-bottom: 30px; }
     #field-hud:has(+ #bar-container .showing) #objective-guide { width: 280px; }
@@ -372,7 +386,7 @@ body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
 @keyframes field-hit { 50% { filter: brightness(1.35); } }
 
 #objective-guide:not([hidden]) {
-    margin-right: calc(var(--frame) + 8px);
+    margin-right: calc(var(--hud-frame) + 8px);
     z-index: 3;
     width: min(265px, 42%);
     color: #fff1be;
