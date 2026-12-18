@@ -247,3 +247,21 @@ test('actual table settlement publishes both completed human scores only when th
         else boards.delete(highPostBoard);
     }
 });
+
+test('only a public reveal makes a sound near the Burrwood table', () => {
+    const {triggers} = require('../maps/world_server_burrwood.json');
+    const room = {};
+    const near = visitor('near'), far = {...visitor('far'), x: 30}, outside = {...visitor('outside'), y: 757};
+    near.send = jest.fn();
+    const table = HighPostTable.fromMap({players: {near, far, outside},
+        map: {triggers, getSceneAt: (x, y) => y === 758 ? room : null}});
+    const a = visitor('a'), b = visitor('b');
+    table.command(a, 'join');
+    table.command(b, 'join');
+    table.command(a, 'ready', a.inbox.at(-1).active.seats[0].hand[0].id);
+    expect(near.send).not.toHaveBeenCalled();
+    table.command(b, 'ready', b.inbox.at(-1).active.seats[1].hand[0].id);
+    expect(near.send.mock.calls).toEqual([[[require('../../shared/js/gametypes').Messages.CABINET_CUE, 92007, 'reveal', 2]]]);
+    expect(far.inbox).toEqual([]);
+    expect(outside.inbox).toEqual([]);
+});
