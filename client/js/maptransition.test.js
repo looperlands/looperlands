@@ -44,6 +44,7 @@ test('travel loads map and session once, updates URL without navigation, and wai
     await turn();
     expect(f.order).toEqual(['ticket', 'session', 'adopt', 'connect']);
     expect(f.storageLoad).toHaveBeenCalledTimes(1);
+    expect(f.storageLoad).toHaveBeenCalledWith({timeout: 35000});
     expect(f.http.post).toHaveBeenCalledWith('/session/old/teleport', {map: 'destination', x: 7, y: 9}, {timeout: 15000});
     expect(f.history.replaceState).toHaveBeenCalledWith(null, '', 'https://game.test/?sessionId=new-1&test=1#hud');
     expect(f.transition.active).toBe(true);
@@ -94,6 +95,20 @@ test('a fast map waits for black before adoption and for a drawn destination fra
     expect(transition.start({map: 'again'})).toBe(trip);
     reveal();
     expect(await trip).toBe(true);
+});
+
+test('retrying a game-data 503 uses the unconsumed ticket without writing the destination twice', async () => {
+    const f = fixture();
+    f.storageLoad.mockRejectedValueOnce({response: {status: 503, data: {status: false, user: null}}});
+    const pending = f.transition.start({map: 'destination'});
+    f.maps[0].resolve();
+    expect(await pending).toBe(false);
+    const retry = f.transition.retry();
+    await turn();
+    f.transition.complete();
+    expect(await retry).toBe(true);
+    expect(f.http.post).toHaveBeenCalledTimes(1);
+    expect(f.storages.map(storage => storage.sessionId)).toEqual(['new-1', 'new-1']);
 });
 
 test('a lost session response rotates its possibly consumed ticket using the still-live original session', async () => {

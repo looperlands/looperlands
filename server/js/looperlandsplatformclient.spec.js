@@ -247,6 +247,17 @@ describe('LooperLandsPlatformClient', () => {
   });
 
   describe('handleError', () => {
+    it('keeps the transport code without logging the Axios request or API headers', () => {
+      const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        expect(() => client.handleError({request: {}, code: 'ECONNRESET', config: {headers: {'x-api-key': 'test'}}}))
+          .toThrow('No response received (ECONNRESET)');
+        expect(log).not.toHaveBeenCalled();
+      } finally {
+        log.mockRestore();
+      }
+    });
+
     it('should throw an error with a custom message', () => {
       const error = { response: { status: 404 } };
 
@@ -673,6 +684,42 @@ describe('LooperLandsPlatformClient', () => {
   });
 
   describe('getGameData', () => {
+    it('can wait for a slow save on the keep-alive socket used by a music poll', async () => {
+      const http = require('node:http');
+      const sockets = new Set();
+      const save = {kills: {2: 100}, items: [], quests: [], choices: []};
+      const server = http.createServer((request, response) => {
+        sockets.add(request.socket);
+        response.setHeader('Content-Type', 'application/json');
+        if (request.url.startsWith('/api/game/asset/data/')) {
+          setTimeout(() => response.end(JSON.stringify(save)), 300);
+        } else {
+          response.end('{}');
+        }
+      });
+      // Shorten the agent's idle timer to reproduce the five-second cutoff in CI.
+      const agent = new http.Agent({keepAlive: true, timeout: 150});
+      await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+      try {
+        client.client = jest.requireActual('axios').create({
+          baseURL: 'http://127.0.0.1:' + server.address().port, httpAgent: agent, proxy: false
+        });
+        await client.loadMusic('duckville');
+        await client.getEquipped('avatar');
+        await expect(client.getGameData('avatar')).resolves.toEqual(save);
+        expect(sockets.size).toBe(1);
+      } finally {
+        agent.destroy();
+        await new Promise(resolve => server.close(resolve));
+      }
+    });
+
+    it('can request fresh inventory and quests without a kill recount on map travel', async () => {
+      client.client.get.mockResolvedValue({data: {items: [], quests: [], choices: []}});
+      await client.getGameData('nft123', {includeKills: false});
+      expect(client.client.get).toHaveBeenCalledWith('/api/game/asset/data/nft123?includeKills=0', {timeout: 30000});
+    });
+
     it('should send a GET request to retrieve game data and return response data', async () => {
       const nftId = 'nft123';
       const responseData = { gameData: 'some game data' };
@@ -681,7 +728,7 @@ describe('LooperLandsPlatformClient', () => {
 
       const result = await client.getGameData(nftId);
 
-      expect(client.client.get).toHaveBeenCalledWith(`/api/game/asset/data/${nftId}`);
+      expect(client.client.get).toHaveBeenCalledWith(`/api/game/asset/data/${nftId}`, {timeout: 30000});
       expect(result).toEqual(responseData);
     });
 
@@ -695,7 +742,7 @@ describe('LooperLandsPlatformClient', () => {
 
       await client.getGameData(nftId);
 
-      expect(client.client.get).toHaveBeenCalledWith(`/api/game/asset/data/${nftId}`);
+      expect(client.client.get).toHaveBeenCalledWith(`/api/game/asset/data/${nftId}`, {timeout: 30000});
       expect(client.handleError).toHaveBeenCalledWith(error);
     });
   });

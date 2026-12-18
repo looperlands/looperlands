@@ -38,7 +38,7 @@ test('loading an avatar restores a paused photo book without moving other quests
     const book = {questKey: 'BURR_PHOTOS', status: 'IN_PROGRESS'};
     const other = {questKey: 'BURR_MAIL', status: 'IN_PROGRESS'};
     const choices = ['iris-book:BURR_PHOTOS:1:paused'];
-    const dao = loadDao(async () => ({items: [], quests: [book, other], choices}));
+    const dao = loadDao(async () => ({kills: [], items: [], quests: [book, other], choices}));
     const data = await dao.loadAvatarGameData('avatar');
     expect(data.quests).toEqual({IN_PROGRESS: [other], IRIS_PAUSED: [{...book, status: 'IRIS_PAUSED'}]});
 });
@@ -48,4 +48,22 @@ test('explicit retries work without a DAO method receiver', async () => {
     const {loadAvatarGameData} = loadDao(getGameData);
     await expect(loadAvatarGameData('avatar', 2)).resolves.toMatchObject({items: {}, quests: {}});
     expect(getGameData).toHaveBeenCalledTimes(2);
+});
+
+test('a map crossing keeps server-side kills, including kills awaiting persistence, and reloads the rest', async () => {
+    const mobKills = {12: 78};
+    const getGameData = jest.fn().mockResolvedValue({items: [{item: 'gold', quantity: 42}], quests: [], choices: ['opened']});
+    const dao = loadDao(getGameData);
+    await expect(dao.loadAvatarGameData('avatar', {mobKills})).resolves.toEqual({
+        mobKills, choices: ['opened'], quests: {}, items: {gold: 42}
+    });
+    expect(getGameData).toHaveBeenCalledWith('avatar', {includeKills: false});
+    // An older platform still sends persisted totals.
+    getGameData.mockResolvedValue({kills: {12: 76}, items: [], quests: []});
+    await expect(dao.loadAvatarGameData('avatar', {mobKills})).resolves.toMatchObject({mobKills: {12: 78}});
+});
+
+test('a fresh login cannot use a partial response without kill history', async () => {
+    const dao = loadDao(async () => ({items: [], quests: [], choices: []}));
+    await expect(dao.loadAvatarGameData('avatar')).rejects.toThrow();
 });

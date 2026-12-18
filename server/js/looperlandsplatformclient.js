@@ -479,10 +479,12 @@ class LooperLandsPlatformClient {
         }
     }
 
-    async getGameData(nftId) {
+    async getGameData(nftId, {includeKills = true} = {}) {
         try {
-            const url = `/api/game/asset/data/${nftId}`;
-            const response = await this.client.get(url);
+            const url = '/api/game/asset/data/' + encodeURIComponent(nftId) + (includeKills ? '' : '?includeKills=0');
+            // A pooled socket previously used by a timed request (e.g. music)
+            // can otherwise destroy this read at the agent's 5s idle timeout.
+            const response = await this.client.get(url, {timeout: 30000});
             return response.data;
         } catch (error) {
             this.handleError(error);
@@ -631,9 +633,8 @@ class LooperLandsPlatformClient {
             // that falls out of the range of 2xx
             throw new Error(`HTTP error! status: ${error.response.status}`);
         } else if (error.request) {
-            // The request was made but no response was received
-            console.error(error);
-            throw new Error('No response received');
+            // The raw Axios error also contains the Platform API key.
+            throw new Error('No response received' + (error.code ? ' (' + error.code + ')' : ''));
         } else {
             // Something happened in setting up the request that triggered an Error
             throw error;

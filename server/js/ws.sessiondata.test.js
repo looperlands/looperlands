@@ -8,7 +8,7 @@ function route(path, data) {
     const offset = start < 0 ? doubleQuotedStart : start;
     const end = source.indexOf('\n        app.get(', offset + 1);
     let handler;
-    const cache = {get: () => data, set: jest.fn()};
+    const cache = {get: jest.fn(() => data), set: jest.fn()};
     const dao = {loadWeapon: jest.fn().mockResolvedValue('sword'), loadAvatarGameData: jest.fn()};
     const ens = {getEnsName: jest.fn().mockResolvedValue('name.eth'), getEns: jest.fn().mockResolvedValue('Player')};
     vm.runInNewContext(source.slice(offset, end), {
@@ -72,3 +72,66 @@ test('missing quest progress denies access with a single response', async () => 
     expect(r.res.json).toHaveBeenCalledTimes(1);
     expect(r.res.json).toHaveBeenCalledWith(false);
 });
+
+test('login starts weapon and game-data reads together and consumes the ticket only after both succeed', async () => {
+    const data = {nftId: 'avatar', walletId: 'wallet', isDirty: false};
+    const r = route('/session/:sessionId', data);
+    let resolveWeapon;
+    r.dao.loadWeapon.mockReturnValue(new Promise(resolve => {resolveWeapon = resolve;}));
+    r.dao.loadAvatarGameData.mockResolvedValue({items: {}, quests: {}, mobKills: {}});
+    const pending = r.run();
+    expect(r.dao.loadAvatarGameData).toHaveBeenCalledTimes(1);
+    expect(r.cache.set).not.toHaveBeenCalled();
+    resolveWeapon('sword');
+    await pending;
+    expect(r.res.json).toHaveBeenCalledWith(expect.objectContaining({player: expect.objectContaining({weapon: 'sword'})}));
+    expect(data.isDirty).toBe(true);
+});
+
+test.each([['revoked', 404], ['consumed', 409]])('a ticket %s during a slow login cannot be reused', async (mode, code) => {
+    const data = {nftId: 'avatar', walletId: 'wallet', isDirty: false};
+    const r = route('/session/:sessionId', data);
+    r.dao.loadAvatarGameData.mockResolvedValue({items: {}, quests: {}, mobKills: {}});
+    const pending = r.run();
+    r.cache.get.mockReturnValue(mode === 'revoked' ? undefined : {...data, isDirty: true});
+    await pending;
+    expect(r.res.status).toHaveBeenLastCalledWith(code);
+    expect(r.cache.set).not.toHaveBeenCalled();
+});
+
+test.each(['live', 'disconnected', 'different wallet', 'different avatar', 'unused ticket', 'different session'])(
+    'portal refreshes the save and only inherits kill progress from the same live session (%s)', async mode => {
+        const session = {nftId: 'avatar', walletId: 'wallet', mapId: 'm88n', isDirty: true, entityId: 7,
+            gameData: {mobKills: {11: 50000}, items: {42: 2}, quests: {}, choices: ['old']}};
+        const sessions = new Map([['origin', session]]);
+        const player = {sessionId: 'origin', hasEnteredGame: true};
+        const cache = {get: key => sessions.get(key), set: (key, value) => sessions.set(key, value)};
+        const fresh = {items: {42: 1}, choices: ['fresh'], quests: {}};
+        const dao = {loadWeapon: async () => 'sword', loadAvatarGameData: jest.fn(async (_, options) => ({
+            ...fresh, mobKills: options?.mobKills || {11: 40000}
+        }))};
+        let teleport, load;
+        vm.runInNewContext(source.slice(source.indexOf("        app.post('/session/:sessionId/teleport'"),
+            source.indexOf('        app.get("/session/:sessionId/inventory"')), {
+            app: {post: (_, fn) => {teleport = fn;}, get: (_, fn) => {load = fn;}},
+            cache, dao, require, activePlayer: () => mode === 'disconnected' ? undefined : player,
+            ens: {getEnsName: async () => null, getEns: async () => 'Tester'},
+            newSession: async body => {cache.set('destination', {...body, isDirty: false}); return {sessionId: 'destination'};}
+        });
+        const res = {status: jest.fn().mockReturnThis(), json: jest.fn(), send: jest.fn()};
+        await teleport({params: {sessionId: 'origin'}, body: {x: 1, y: 1, map: 'main', travelFrom: 'other',
+            gameData: {mobKills: {11: 999999}}, resumeState: {expiresAt: Date.now() + 10000}}}, res);
+        const ticket = cache.get('destination');
+        expect(ticket.gameData).toBeUndefined();
+        expect(ticket.resumeState).toBeUndefined();
+        if (mode === 'different avatar') session.nftId = 'other';
+        if (mode === 'different wallet') session.walletId = 'other';
+        if (mode === 'unused ticket') session.isDirty = false;
+        if (mode === 'different session') player.sessionId = 'different';
+        session.gameData.mobKills[11]++;
+        await load({params: {sessionId: 'destination'}}, res);
+        expect(res.status).toHaveBeenLastCalledWith(200);
+        expect(dao.loadAvatarGameData).toHaveBeenCalledTimes(1);
+        expect(ticket.gameData).toEqual({...fresh, mobKills: {11: mode === 'live' ? 50001 : 40000}});
+        expect(ticket.travelFrom).toBeUndefined();
+    });
