@@ -3,14 +3,13 @@
     --bag-row: 54px;
     --bag-gap: 6px;
     --bag-inset: 24px;
-    --bag-bottom: calc(12px + 17px * var(--hud-scale, 2));
     display: none;
     position: absolute;
-    inset: var(--bag-inset) 0 var(--bag-bottom);
+    inset: var(--bag-inset) 0 var(--hud-bottom);
     margin: auto;
     box-sizing: border-box;
     width: min(862px, 100% - 2 * var(--bag-inset));
-    height: min(446px, 100% - var(--bag-bottom) - var(--bag-inset));
+    height: min(446px, 100% - var(--hud-bottom) - var(--bag-inset));
     z-index: 9999;
     flex-direction: column;
     padding: 0 12px 10px;
@@ -225,7 +224,6 @@ body:not([data-menu-input=gamepad]) #inventory .bag-pad { display: none; }
 @media (max-width: 1000px) {
     #inventory {
         --bag-inset: 12px;
-        --bag-bottom: 32px;
         --bag-row: 32px;
         --bag-gap: 3px;
         padding: 2px 6px 4px;

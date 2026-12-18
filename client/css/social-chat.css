@@ -9,7 +9,7 @@
     font:16px/1.4 GraphicPixel,sans-serif; text-align:left; overflow:visible;
     user-select:text;
 }
-#chatbox.social-chat.active {display:flex; flex-direction:column; bottom:calc(24px * var(--hud-scale) + 8px);}
+#chatbox.social-chat.active {display:flex; flex-direction:column; bottom:var(--hud-bottom);}
 #chatbox.social-chat.sc-expanded {width:calc(100% - 40px); height:calc(100% - 90px);}
 #chatbox.social-chat [hidden] {display:none!important;}
 #chatbox.social-chat * {box-sizing:border-box;}
@@ -118,8 +118,25 @@
 #chatbox.social-chat .sc-dm-row {width:100%;display:flex;align-items:center;gap:12px;padding:14px 0;text-align:left;border-bottom:1px solid #60414e;}
 #chatbox.social-chat .sc-dm-preview {font:13px/1.5 GraphicPixel,sans-serif;color:#d0b9c3;margin:5px 0 0;padding:0;max-height:40px;overflow:hidden;overflow-wrap:anywhere;}
 #chatbox.social-chat .sc-badge,#chatbox.social-chat #chat-unread {padding:0 5px;border-radius:3px;background:#e7c37b;color:#35272e;font-size:12px;}
-#chatbutton.sc-unread:after,.ll-arcade-world-chat.sc-unread:after {content:attr(data-unread-count);display:grid;place-items:center;min-width:16px;height:16px;box-sizing:border-box;padding:0 3px;border:1px solid #35212d;background:#ffc967;color:#261c25;font:bold 11px/1 ui-monospace,monospace;font-variant-numeric:tabular-nums;pointer-events:none;}
-#chatbutton.sc-unread:after {position:absolute;bottom:calc(100% - 6px);right:0;}
+#chatbutton.sc-unread::after,
+.ll-arcade-world-chat.sc-unread::after {
+    content: attr(data-unread-count);
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 3px;
+    background: #ffda66;
+    color: #271523;
+    font: 800 14px/1 system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    text-shadow: none;
+    --rim: #241422;
+    box-shadow: inset 0 2px #fff2aa, inset 0 -2px #ed943d,
+        -2px 0 var(--rim), 2px 0 var(--rim), 0 -2px var(--rim), 0 2px var(--rim);
+    pointer-events: none;
+}
 .ll-arcade-world-chat.sc-unread {display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
 #chatbox.social-chat .sc-profile-shade {position:absolute;inset:44px 0 0;background:#130d15ba;display:grid;place-items:center;z-index:4;padding:16px;}
 #chatbox.social-chat .sc-profile-card {position:relative;max-width:100%;width:320px;max-height:100%;overflow:auto;padding:22px;background:#33242e;border:1px solid #a77f58;border-radius:4px;box-shadow:0 10px 40px #0007;}
@@ -154,7 +171,7 @@
 @media(max-width:1000px),(max-height:540px) {
     #canvasborder #emoteMenu {width:254px;}
     #canvasborder #emoteMenu .emote {width:44px;height:44px;}
-    #chatbox.social-chat,#chatbox.social-chat.active {right:8px;left:8px;width:auto;bottom:calc(16px * var(--hud-scale) + 7px);height:calc(100% - 16px * var(--hud-scale) - 16px);}
+    #chatbox.social-chat,#chatbox.social-chat.active {right:8px;left:8px;width:auto;bottom:var(--hud-bottom);height:calc(100% - var(--hud-bottom) - 9px);}
     #chatbox.social-chat #chat-expand {display:none;}
     #chatbox.social-chat .sc-panel-controls button {width:32px;height:32px;}
     #chatbox.social-chat .sc-tabs {gap:5px;}
