@@ -88,6 +88,7 @@ class GameSettings {
         document.getElementById('fishCatchCardsEnabled').checked = this.getFishCatchCardsEnabled();
         document.getElementById('musicEnabled').checked = this.getMusicEnabled();
         document.getElementById('streamMusicEnabled').checked = this.getStreamMusicEnabled();
+        document.getElementById('showMusicPlayer').checked = this.getShowMusicPlayer();
         document.getElementById('centeredCamera').checked = this.getCenteredCamera();
         document.getElementById('animatedTiles').checked = this.getAnimatedTiles();
         document.getElementById('highlightTargetTiles').checked = this.getHighlightTargetTiles();
@@ -200,10 +201,14 @@ class GameSettings {
         return localStorage.getItem('streamMusicEnabled') === 'true';
     }
 
+    getShowMusicPlayer() {
+        return localStorage.getItem('showMusicPlayer') === 'true';
+    }
+
     setMusicEnabled(enabled) {
         localStorage.setItem('musicEnabled', enabled ? 'true' : 'false');
         if (enabled) {
-            this.app.game.audioManager.enable();
+            this.app.game.audioManager.enable({showMusicPlayer: this.getShowMusicPlayer()});
         } else {
             this.app.game.audioManager.disable();
         }
@@ -394,6 +399,7 @@ class GameSettings {
             ? document.getElementById('movementSpeedLimit').value : this.getMovementSpeedLimit());
         if (this.getCombatEffectsEnabled()) this.app.game?.combatFeedback?.clear();
         this.app.game?.audioManager?.setVolumes?.(this.getAudioVolumes());
+        if (savePreview) localStorage.setItem('showMusicPlayer', String(document.getElementById('showMusicPlayer').checked));
         this.setMusicEnabled(document.getElementById('musicEnabled').checked);
         this.setStreamMusicEnabled(document.getElementById('streamMusicEnabled').checked);
         this.setCenteredCamera(document.getElementById('centeredCamera').checked);

@@ -355,6 +355,9 @@ test('each indoor flame is decorative, visible and lit at its wick or firebox', 
 test('Burrwood scenes, locations and story cues use dedicated audio', () => {
     const root = path.resolve(__dirname, '../../client/audio');
     const tracks = new Set(atmosphere.map(scene => scene.music));
+    const {music} = require('../../server/js/localzonebuilder').catalog(path.resolve(__dirname, '../..'));
+    expect(atmosphere.map(row => row.sceneId).sort()).toEqual(client.scenes.map(scene => String(scene.id)).sort());
+    expect(music.map(track => track.id)).toEqual(expect.arrayContaining([...tracks]));
     const sounds = new Set(sequences.flatMap(sequence => sequence.steps)
         .filter(step => step.type === 'sound').map(step => step.value));
     for (const [folder, names] of [['music', tracks], ['sounds', sounds]]) {

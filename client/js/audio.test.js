@@ -76,7 +76,7 @@ function setup({safari = true, webAudio = true, howler = true, local = true, mp3
     vm.runInContext(fs.readFileSync(require.resolve('./thunder-sound'), 'utf8'), sandbox);
     sandbox.define = (dependencies, factory) => {sandbox.AudioManager = factory(sandbox.Area, sandbox.MusicPlayer, sandbox.AmbientConfig, sandbox.Soundscape, sandbox.FishingSounds, sandbox.BowlingClatter, require('../../shared/js/cabinet-cues'), sandbox.thunderSound);};
     vm.runInContext(fs.readFileSync(require.resolve('./audio'), 'utf8'), sandbox);
-    const manager = new sandbox.AudioManager({renderer: {mobile}, player: {gridX: 1, gridY: 1}});
+    const manager = new sandbox.AudioManager({renderer: {mobile}, playerPositionReady: true, player: {gridX: 1, gridY: 1}});
     const dispatch = event => documentListeners.get(event)?.forEach(callback => callback());
     return {manager, media, effects, timers, intervals, sandbox, dispatch};
 }
@@ -438,6 +438,21 @@ test('empty stream polls cannot restart a track deliberately faded out for death
     expect(sound.play).toHaveBeenCalledTimes(1);
 });
 
+test('area music waits for the spawn tile before loading the first scene', () => {
+    const {manager, media} = setup();
+    manager.addArea(0, 0, 10, 10, 'forest');
+    manager.addArea(10, 0, 10, 10, 'village');
+    manager.game.playerPositionReady = false;
+    manager.enable();
+    expect(media).toHaveLength(0);
+
+    manager.game.player = {gridX: 15, gridY: 5};
+    manager.game.playerPositionReady = true;
+    manager.updateMusic();
+    expect(media[0].src).toBe('audio/music/village.mp3');
+    expect(media[0].play).toHaveBeenCalledTimes(1);
+});
+
 test('scene music overrides ordinary areas, supports silence/inheritance and preserves scripted priority', () => {
     const {manager} = setup();
     const entity = {gridX: 2, gridY: 2};
@@ -676,4 +691,99 @@ test('both chess effects use Sound Effects volume on decoded Safari audio and HT
             else expect(manager.sounds[name][0].volume).toBe(0);
         }
     }
+});
+
+function sceneMusic() {
+    const {manager, media} = setup();
+    const sceneOrder = ['burrwoodpostmark', 'burrwoodbramble', 'burrwoodbramble', 'missing', 'burrwoodkiln', '']
+        .map(authoringMusic => ({authoringMusic}));
+    manager.game.map = {mapId: 'burrwood', sceneOrder, getCurrentScene: player => sceneOrder[player.gridX]};
+    manager.game.player.gridX = 0;
+    manager.game.nowPlaying = {setTrack: jest.fn()};
+    manager.enable({showMusicPlayer: true});
+    return {manager, media, game: manager.game, display: manager.game.nowPlaying.setTrack};
+}
+
+test('skipping cycles through distinct map tracks and stays put until the area theme changes', () => {
+    const {manager, game, media, display} = sceneMusic();
+    expect(media[0].src).toBe('audio/music/burrwoodpostmark.mp3');
+    manager.nextTrack();
+    expect(media[0].src).toBe('audio/music/burrwoodbramble.mp3');
+    manager.nextTrack();
+    expect(media[0].src).toBe('audio/music/burrwoodkiln.mp3');
+    game.player.gridY++;
+    manager.updateMusic();
+    expect(media[0].load).toHaveBeenCalledTimes(3);
+    manager.nextTrack();
+    expect(media[0].src).toBe('audio/music/burrwoodpostmark.mp3');
+    manager.nextTrack();
+    game.player.gridX = 1;
+    manager.updateMusic();
+    expect(display).toHaveBeenLastCalledWith(expect.objectContaining({queue: expect.objectContaining({theme: 'burrwoodbramble'})}));
+    expect(media[0].load).toHaveBeenCalledTimes(5);
+    manager.nextTrack();
+    game.player.gridX = 2;
+    manager.updateMusic();
+    expect(media[0].src).toBe('audio/music/burrwoodkiln.mp3');
+    manager.followAreaMusic();
+    expect(media[0].src).toBe('audio/music/burrwoodbramble.mp3');
+    manager.nextTrack();
+    game.player.gridX = 0;
+    manager.updateMusic();
+    expect(media[0].src).toBe('audio/music/burrwoodpostmark.mp3');
+    expect(media).toHaveLength(1);
+});
+
+test('the player yields to streams, scripted cues, silent areas and disabled game audio', () => {
+    const {manager, media, game, display} = sceneMusic();
+    manager.nextTrack();
+    manager.playStreamMusic('radio.mp3');
+    manager.nextTrack();
+    expect(display).toHaveBeenLastCalledWith(null);
+    expect(media[0].paused).toBe(true);
+    manager.playStreamMusic(null);
+    expect(media[0].src).toBe('audio/music/burrwoodpostmark.mp3');
+    game.scriptedSequence = {music: 'forest'};
+    manager.updateMusic();
+    manager.nextTrack();
+    expect(display).toHaveBeenLastCalledWith(null);
+    expect(media[0].src).toBe('audio/music/forest.mp3');
+    game.scriptedSequence = null;
+    manager.updateMusic();
+    manager.nextTrack();
+    manager.enable({showMusicPlayer: false});
+    expect(media[0].src).toBe('audio/music/burrwoodpostmark.mp3');
+    expect(display).toHaveBeenLastCalledWith(null);
+    manager.enable({showMusicPlayer: true});
+    game.player.gridX = 5;
+    manager.updateMusic();
+    manager.nextTrack();
+    expect(display).toHaveBeenLastCalledWith(null);
+    expect(manager.currentMusic).toBeNull();
+    game.player.gridX = 1;
+    manager.updateMusic();
+    manager.disable();
+    manager.nextTrack();
+    expect(media[0].paused).toBe(true);
+    expect(display).toHaveBeenLastCalledWith(null);
+});
+
+test('ordinary music areas support skipping without carrying a choice across maps or into a scripted area', () => {
+    const {manager, media} = setup({mp3: false});
+    const game = manager.game;
+    game.map = {mapId: 'one', musicAreas: [{id: 'forest'}, {id: 'village'}]};
+    manager.addArea(0, 0, 5, 5, 'village');
+    manager.enable({showMusicPlayer: true});
+    manager.nextTrack();
+    expect(media[0].src).toBe('audio/music/forest.ogg');
+    game.map = {mapId: 'two', musicAreas: [{id: 'village'}]};
+    manager.updateMusic();
+    manager.nextTrack();
+    expect(media[0].src).toBe('audio/music/village.ogg');
+    manager.areas.unshift({contains: () => true, musicName: 'guitar'});
+    game.worldMusicAreas = [manager.areas[0]];
+    manager.updateMusic();
+    manager.nextTrack();
+    expect(manager.currentMusic.name).toBe('guitar');
+    expect(manager.currentMusic.queue).toBeUndefined();
 });
