@@ -1602,6 +1602,19 @@
       "front": 39,
       "depth": 11,
       "slope": 0.28
+    },
+    {
+      "name": "Dry Sock Inn coat pegs",
+      "bounds": [
+        352,
+        2528,
+        384,
+        2560
+      ],
+      "front": 31,
+      "depth": 2,
+      "slope": 0.35,
+      "raisedAbove": 32
     }
   ]
 }
