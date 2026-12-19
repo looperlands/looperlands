@@ -8873,7 +8873,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                     self.client.onNotify(function (text, details) {
                         if (details?.fieldGuide) self.app.fieldGuide?.recordMonsters(details.fieldGuide);
-                        if (text) {
+                        if (details?.secrets?.length) {
+                            for (const title of details.secrets) self.app.fieldGuide.revealSecret(title);
+                        } else if (text) {
                             self.showNotification(text);
                         }
                     });
@@ -9480,6 +9482,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
                 axios.get(url).then(function (response) {
                     if (!isCurrent()) return;
+                    if (response.data?.solved) self.showMysterySolved(response.data.solved);
                     if (response.data?.questCompleted) {
                         self.destroyBubble(npc.id);
                         if (self.conversationHold.npc === npc.id) self.conversationHold.stop();
@@ -11070,7 +11073,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             },
 
             showMysterySolved: function (title) {
-                this.showNotification('Mystery solved · ' + title + ' · Field Guide');
+                this.app.fieldGuide.revealSecret(title, 'Mystery solved');
                 this.audioManager.playSound('achievement');
             },
 

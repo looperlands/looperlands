@@ -376,6 +376,70 @@
 .fg-mysteries li:has(s) .fg-mystery-mark { background-position-x: 33.333%; }
 .fg-mysteries li p { grid-column: 2; font-size: 16px; padding-bottom: 8px; }
 .fg-mysteries li:focus-visible { outline: 2px solid #3374b2; outline-offset: -2px; }
+
+/* Keep discoveries in view alongside the reading or conversation that unlocked them. */
+.fg-secret-status {
+    position: absolute;
+    z-index: 21;
+    bottom: var(--hud-bottom);
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100% - 24px);
+    pointer-events: none;
+}
+#dialogue-popup.dialogue-bottom.active ~ .fg-secret-status {
+    bottom: auto;
+    top: calc(var(--hud-frame) + 10px);
+}
+#canvasborder:has(.fg-secret) #dialogue-popup.reading:not(.dialogue-bottom) {
+    max-height: calc(88% - var(--hud-bottom) - 92px);
+}
+.fg-secret {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 3px 14px;
+    padding: 8px 14px;
+    border: 8px solid transparent;
+    border-image: url('../img/common/panel.png') 12 fill / 8px;
+    box-shadow: 0 5px 0 #1b101c55;
+    image-rendering: pixelated;
+    text-shadow: 0 2px #261422;
+}
+.fg-secret::before {
+    content: "";
+    grid-row: 1 / 3;
+    width: 106px;
+    height: 40px;
+    background: url('../img/journal/mysteries.png') center / contain no-repeat;
+}
+.fg-secret-label { color: #ffda68; font: 15px/1.1 GraphicPixel, sans-serif; }
+.fg-secret-title { color: #fff3d4; font: 25px/1.1 AdvoCut, GraphicPixel, sans-serif; overflow-wrap: anywhere; }
+.fg-secret .fg-mystery-mark { grid-area: 1 / 3 / 3; background-position-x: 33.333%; }
+@media (max-width: 1000px), (max-height: 480px) {
+    .fg-secret { grid-template-columns: auto auto minmax(0, 1fr) auto; padding: 4px 8px; gap: 8px; border-width: 6px; }
+    .fg-secret::before { grid-row: auto; width: 54px; height: 22px; }
+    .fg-secret-label { font-size: 14px; }
+    .fg-secret-title { font-size: 19px; }
+    .fg-secret .fg-mystery-mark { grid-area: auto; width: 22px; height: 22px; }
+    #canvasborder:has(.fg-secret) #dialogue-popup.reading:not(.dialogue-bottom) {
+        max-height: calc(88% - var(--hud-bottom) - 52px);
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .fg-secret-animated { animation: fg-secret-arrive 380ms ease-out, fg-secret-leave 260ms ease-in 4.2s forwards; }
+    .fg-secret-animated .fg-secret-title { animation: fg-secret-name 420ms steps(10) 200ms backwards; }
+    .fg-secret-animated .fg-mystery-mark { animation: fg-secret-seal 650ms ease-in-out 220ms backwards; }
+}
+@keyframes fg-secret-arrive { from { opacity: 0; transform: translateY(-14px) scale(.93); } }
+@keyframes fg-secret-leave { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes fg-secret-name { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes fg-secret-seal {
+    0%, 39% { background-position-x: 0; }
+    40% { transform: scaleX(0); background-position-x: 33.333%; }
+    75% { transform: scale(1.3); }
+}
 .fg-summary, .fg-legend {
     display: flex;
     flex-wrap: wrap;

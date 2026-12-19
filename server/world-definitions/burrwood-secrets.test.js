@@ -194,7 +194,10 @@ test.each(passages)('$id only admits the inspecting actor once and has a free, e
     expect(house.canTeleport(player, x, y)).toBe(false);
     expect(await inspect(route.entrance, 'enter')).toBeUndefined();
     const {token} = await inspect(route.entrance);
-    await inspect(route.entrance, token);
+    const opened = await inspect(route.entrance, token);
+    expect(opened.passageDiscovered).toBe(true);
+    expect(opened.solved).toBeUndefined();
+    expect((await inspect(route.entrance)).passageDiscovered).toBeUndefined();
     expect(await inspect(route.entrance, 'enter')).toEqual({destination: {x, y}});
     expect(house.canTeleport({...player}, x, y)).toBe(false);
     expect(house.canTeleport(player, x, y)).toBe(true);
@@ -236,6 +239,17 @@ test('no remote solves, false success on write failure or duplicate notices on r
     expect((await read()).mysteries.some(m => m.answer)).toBe(false);
     const replies = await Promise.all([inspect('lookBerryBarrel', token), inspect('lookBerryBarrel', token)]);
     expect(replies.filter(r => r.solved)).toHaveLength(1);
+});
+
+test('walking away during a successful write still returns the one-time solve to that player', async () => {
+    const {move, inspect, store} = fixture();
+    move(tile('lookBerryBarrel'));
+    const {token} = await inspect('lookBerryBarrel');
+    store.add.mockImplementationOnce(async () => move(tile('lookSignpost')));
+    expect((await inspect('lookBerryBarrel', token)).solved).toBe('An Hour of Peace');
+    expect(await inspect('lookBerryBarrel')).toBeUndefined();
+    move(tile('lookBerryBarrel'));
+    expect((await inspect('lookBerryBarrel')).solved).toBeUndefined();
 });
 
 test('temporary discoveries never enter the persistent outbox', async () => {

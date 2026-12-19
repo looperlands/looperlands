@@ -220,7 +220,12 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
             this.root = node('div', 'field-guide'); this.root.hidden = true;
             this.root.setAttribute('role', 'dialog'); this.root.setAttribute('aria-modal', 'true'); this.root.setAttribute('aria-label', 'Journal');
             for (const type of ['click', 'mousedown', 'touchstart', 'touchend', 'wheel']) this.root.addEventListener(type, event => event.stopPropagation());
+            this.secrets = [];
+            this.secretStatus = node('div', 'fg-secret-status');
+            this.secretStatus.setAttribute('role', 'status');
+            this.secretStatus.setAttribute('aria-atomic', 'true');
             document.body.append(this.root);
+            document.getElementById('canvasborder').append(this.secretStatus);
             this.onKeyboard = event => this.keyboard(event);
             document.addEventListener('keydown', this.onKeyboard, true);
             this.onDetailsPosition = () => this.positionDetails();
@@ -306,6 +311,25 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
             this.render();
             this.root.querySelector('.journal-tab[aria-pressed=true]')?.focus();
             this.load();
+        }
+        revealSecret(title, label = 'Secret uncovered') {
+            this.secrets.push({title, label});
+            if (this.secrets.length === 1) this.showNextSecret();
+        }
+        showNextSecret() {
+            this.secretStatus.replaceChildren();
+            if (!this.secrets.length) return;
+            const {title, label} = this.secrets[0];
+            const card = node('div', 'fg-secret');
+            if (!this.app.settings.getReducedMotion()) card.classList.add('fg-secret-animated');
+            const mark = node('span', 'fg-mystery-mark');
+            mark.setAttribute('aria-hidden', 'true');
+            card.append(node('span', 'fg-secret-label', label), node('strong', 'fg-secret-title', title), mark);
+            this.secretStatus.append(card);
+            this.secretTimer = setTimeout(() => {
+                this.secrets.shift();
+                this.showNextSecret();
+            }, 4500);
         }
         monsterReveals() {
             const avatar = !this.app.storage?.f2p && this.app.storage?.nftId;
@@ -566,6 +590,8 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
         }
         destroy() {
             this.close(); clearInterval(this.timer); this.request++;
+            clearTimeout(this.secretTimer);
+            this.secretStatus.remove();
             document.removeEventListener('keydown', this.onKeyboard, true);
             window.removeEventListener('resize', this.onDetailsPosition);
             this.root.remove();

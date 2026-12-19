@@ -104,7 +104,21 @@ test('an initial credited defeat earns both cues and reconciled history stays qu
     await Promise.all([guide.record(player, 'defeat', 'boss'), guide.record(player, 'defeat', 'boss')]);
     const boss = project(collection, guide.facts(session)).entries.find(entry => entry.name === 'Secret boss');
     expect(player.send).toHaveBeenCalledTimes(1);
-    expect(player.send.mock.calls[0][0][2]).toEqual({fieldGuide: [{id: boss.id, discovered: true, completed: true}]});
+    expect(player.send.mock.calls[0][0][2]).toEqual({fieldGuide: [{id: boss.id, discovered: true, completed: true}], secrets: [boss.name]});
+});
+test('secret discoveries are announced once, separately from later defeat or catch credit', async () => {
+    await guide.record(player, 'encounter', 'boss');
+    await guide.record(player, 'defeat', 'boss');
+    await guide.record(player, 'obtain', 'cobkoi');
+    await guide.record(player, 'catch', 'cobkoi');
+    expect(player.send.mock.calls.map(([packet]) => packet[2]?.secrets)).toEqual([
+        ['Secret boss'], undefined, ['Koi'], undefined
+    ]);
+});
+test('an older completion already reveals a secret even without a separate discovery fact', async () => {
+    session.gameData.fieldGuide.push(flag('boss', 'completed'));
+    await guide.record(player, 'encounter', 'boss');
+    expect(player.send).not.toHaveBeenCalled();
 });
 test('gifts reveal fish without proving a catch and a catch both reveals and completes it', async () => {
     await guide.record(player, 'obtain', 'cobguppy');

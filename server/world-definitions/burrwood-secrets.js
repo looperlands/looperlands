@@ -70,8 +70,10 @@ class Mysteries {
             data: {open: !!facts?.includes(shelf.fact)}}]};
     }
 
-    dialogue(player, npc, node) {
+    dialogue(player, npc, node, recordedChoices = []) {
         this.offers.delete(player);
+        const resolved = residentStories.find(story => recordedChoices.includes(story.choice));
+        if (resolved) node = {...node, solved: resolved.title};
         const name = Types.getKindAsString(npc.kind);
         if (node.quest || node.questCompleted || !node.text) return node;
         const group = name === 'burrwood_mallow' ? 'hello' : node.replyGroup;
@@ -130,14 +132,14 @@ class Mysteries {
         const {guide} = this;
         const current = () => {
             const context = guide.context(player.sessionId);
-            if (!guide.closing && context?.player === player && !player.isDead && !player.disconnected && inReach()) return context.session;
+            if (!guide.closing && context?.player === player && !player.isDead && !player.disconnected) return context.session;
         };
         const initial = current();
-        if (!initial) return;
+        if (!initial || !inReach()) return;
         if (!initial.f2p && !initial.fieldGuideLoaded) await guide.reconcile(player);
         return guide.serial(player, async () => {
             const session = current();
-            if (!session) return;
+            if (!session || !inReach()) return;
             const facts = guide.facts(session);
             for (const mystery of mysteries) {
                 const step = available(mystery, facts, matches);
@@ -153,8 +155,11 @@ class Mysteries {
                 if (step.route) result.enter = true;
                 if (!known) {
                     const saved = await guide.save(player, [step.fact], session);
+                    // The interaction was in reach when committed. Walking away during the write
+                    // must not lose the one-time reveal. Entering still needs a fresh grant.
                     if (!current()) return;
                     if (saved.includes(mystery.complete)) result.solved = mystery.title;
+                    else if (step.route && saved.includes(step.fact)) result.passageDiscovered = true;
                 }
                 return result;
             }

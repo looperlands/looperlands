@@ -43,7 +43,7 @@ function burrwoodScenery(action = 'lookBookcase') {
     const tile = {...game.map.authoringActions[x + '.' + y], gridX: x, gridY: y};
     game.map.findNearestActionTileAround = () => tile;
     game.isNearTileAction = jest.fn(() => true);
-    game.app = {showDialoguePopup: jest.fn(), showReadingPopup: jest.fn()};
+    game.app = {showDialoguePopup: jest.fn(), showReadingPopup: jest.fn(), fieldGuide: {revealSecret: jest.fn()}};
     game.audioManager = {playSound: jest.fn()};
     game.travelThroughLocalDoor = jest.fn();
     game.showMysterySolved = jest.fn();
@@ -94,12 +94,24 @@ test('walking past Burrwood scenery only previews its prompt, and a nearby tap k
     expect(game.showMysterySolved).toHaveBeenCalledWith('A mystery');
 });
 
+test.each(['distance', 'player', 'session', 'map'])('a recorded solve can outlive the reading but stays with its player (%s)', async reason => {
+    const {actions, game, axios, inspect} = burrwoodScenery('lookStarRoom');
+    const request = deferredRequest(axios);
+    const pending = inspect();
+    if (reason === 'distance') game.isNearTileAction.mockReturnValue(false);
+    else leaveMap(actions, game, reason);
+    request.resolve({data: {text: 'The answer', solved: 'After Lights Out'}});
+    await pending;
+    expect(game.showMysterySolved).toHaveBeenCalledTimes(reason === 'distance' ? 1 : 0);
+    expect(game.app.showReadingPopup).not.toHaveBeenCalled();
+});
+
 test('a bookcase needs explicit confirmation and a separate server grant before travelling', async () => {
     const {game, axios, tile, x, y, inspect, choose} = burrwoodScenery();
     const offer = {data: {choice: 'Pull the book', token: 'offered-token'}};
     const destination = {x: 86, y: 29};
     axios.post.mockResolvedValueOnce(offer).mockResolvedValueOnce(offer)
-        .mockResolvedValueOnce({data: {text: 'The case slides.', enter: true}})
+        .mockResolvedValueOnce({data: {text: 'The case slides.', enter: true, passageDiscovered: true}})
         .mockResolvedValueOnce({data: {destination}});
     await inspect();
     expect(game.app.showDialoguePopup).toHaveBeenCalledWith({
@@ -107,6 +119,7 @@ test('a bookcase needs explicit confirmation and a separate server grant before 
     }, expect.objectContaining({readingTitle: tile.inspection.readingTitle}));
     await choose(1);
     expect(axios.post).toHaveBeenCalledTimes(1);
+    expect(game.app.fieldGuide.revealSecret).not.toHaveBeenCalled();
     await inspect();
     await choose(0);
     expect(axios.post).toHaveBeenLastCalledWith('/session/session/inspect', {x, y, choice: 'offered-token'}, expect.anything());
@@ -114,7 +127,10 @@ test('a bookcase needs explicit confirmation and a separate server grant before 
         text: 'The case slides.', options: [{text: 'Step through'}, {text: 'Leave it'}]
     });
     expect(game.travelThroughLocalDoor).not.toHaveBeenCalled();
+    expect(game.app.fieldGuide.revealSecret).toHaveBeenCalledWith(tile.inspection.readingTitle, 'Hidden passage found');
+    expect(game.showMysterySolved).not.toHaveBeenCalled();
     await choose(0);
+    expect(game.app.fieldGuide.revealSecret).toHaveBeenCalledTimes(1);
     expect(axios.post).toHaveBeenLastCalledWith('/session/session/inspect', {x, y, choice: 'enter'}, expect.anything());
     expect(game.travelThroughLocalDoor).toHaveBeenCalledTimes(1);
     expect(game.travelThroughLocalDoor).toHaveBeenCalledWith({...destination, orientation: Types.Orientations.UP});

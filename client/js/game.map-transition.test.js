@@ -49,7 +49,7 @@ function setup() {
     const app = Object.assign(Object.create(modules.app.prototype), {storage, sessionId: storage.sessionId,
         settings: {getRenderText: () => true}, socialChat: {close: jest.fn()},
         closeChoicesPopup: jest.fn(), hideWindows: jest.fn(), hideFishing: jest.fn(),
-        fieldGuide: {close: jest.fn()}, eventBoard: {close: jest.fn()}, refreshConsumableHud: jest.fn(),
+        fieldGuide: {close: jest.fn(), revealSecret: jest.fn()}, eventBoard: {close: jest.fn()}, refreshConsumableHud: jest.fn(),
         initAchievementList: jest.fn(), initUnlockedAchievements: jest.fn(), showPlayerClassSelection: jest.fn(),
     });
     const renderer = Object.assign(Object.create(modules.renderer.prototype), {
@@ -594,20 +594,33 @@ test('only a successful choice in the current conversation records history', asy
     expect(record).toHaveBeenCalledTimes(1);
 });
 
+test('a resident story reveals the secret once and still plays the resolution on a reread', async () => {
+    const state = setup(), {game, http, app} = state, npc = npcFixture(state);
+    http.get.mockResolvedValueOnce({data: {text: 'The answer', solved: 'In Bloom'}})
+        .mockResolvedValueOnce({data: {text: 'The answer'}});
+    game.checkForQuests(npc);
+    await flush();
+    expect(app.fieldGuide.revealSecret).toHaveBeenCalledWith('In Bloom', 'Mystery solved');
+    game.checkForQuests(npc);
+    await flush();
+    expect(game.createBubble).toHaveBeenCalledTimes(2);
+    expect(app.fieldGuide.revealSecret).toHaveBeenCalledTimes(1);
+    expect(game.audioManager.playSound.mock.calls.filter(([name]) => name === 'achievement')).toHaveLength(1);
+});
+
 test.each([undefined, 'A mystery'])('a mystery reply delivers its own NPC line without restarting dialogue (solved=%s)', async solved => {
     const state = setup(), {game, http} = state, npc = npcFixture(state);
     const record = jest.fn(), release = jest.fn();
     game.conversationHold.start.mockReturnValue(release);
     game.makeNpcTalk = jest.fn();
-    game.showNotification = jest.fn();
     http.get.mockResolvedValueOnce({data: {text: 'That was my first letter.', solved}});
     game.makeChoice(npc.id, 'mystery-reply', record);
     await flush();
     expect(record).toHaveBeenCalledTimes(1);
     expect(game.createBubble).toHaveBeenCalledWith(npc.id, 'That was my first letter.', undefined, {dialogue: true, onDismiss: release});
-    expect(game.showNotification).toHaveBeenCalledTimes(solved ? 1 : 0);
+    expect(game.app.fieldGuide.revealSecret).toHaveBeenCalledTimes(solved ? 1 : 0);
     if (solved) {
-        expect(game.showNotification).toHaveBeenCalledWith(expect.stringContaining(solved));
+        expect(game.app.fieldGuide.revealSecret).toHaveBeenCalledWith(solved, 'Mystery solved');
         expect(game.audioManager.playSound).toHaveBeenCalledWith('achievement');
     }
     jest.advanceTimersByTime(1000);
@@ -626,6 +639,7 @@ test('a late mystery reply cannot credit another player or speak in their conver
     expect(record).not.toHaveBeenCalled();
     expect(game.createBubble).not.toHaveBeenCalled();
     expect(game.showNotification).not.toHaveBeenCalled();
+    expect(game.app.fieldGuide.revealSecret).not.toHaveBeenCalled();
 });
 
 test('a rejected mystery reply releases the NPC and invites a retry without recording history', async () => {

@@ -14,6 +14,8 @@ const quests = require('./quests/quests');
 const DialogueController = require('./dialoguecontroller');
 const {PlayerEventBroker} = require('./quests/playereventbroker');
 const {definitions} = require('./worlddefinitions');
+const {residentStories} = require('../world-definitions/burrwood-mysteries');
+const secrets = require('../world-definitions/burrwood-secrets');
 const kind = id => Types.getKindFromString('burrwood_' + id);
 
 beforeAll(() => {
@@ -37,17 +39,23 @@ function adventure() {
     player.playerEventBroker = broker;
     broker.setPlayer(player);
     const dialogue = new DialogueController(cache);
+    const mysteries = secrets.createScene({server: {fieldGuide: {context: () => null}}});
     const giver = who => quests.handleMapmakerNPCClick(cache, 'player', kind(who));
     const talk = async (who, ...answers) => {
         const npc = kind(who);
         const session = ['burrwood', npc, cache, 'player', who];
         await broker.npcTalked(npc, '', who);
-        let node = dialogue.processDialogueTree(...session);
+        const speak = () => {
+            const recorded = [];
+            const node = dialogue.processDialogueTree(...session, choice => recorded.push(choice));
+            return mysteries.dialogue(player, {kind: npc}, node, recorded);
+        };
+        let node = speak();
         for (const answer of answers) {
             expect(node.replyGroup).toBeTruthy();
             expect(node.options.map(option => option.goto)).toContain(answer);
             expect(dialogue.goto('burrwood', npc, answer, cache, 'player', who)).toBe(true);
-            node = dialogue.processDialogueTree(...session);
+            node = speak();
         }
         return node;
     };
@@ -101,11 +109,12 @@ test.each(tales)('%s needs two independent accounts in either order and unlocks 
             await talk(a, 'story', 'aside');
             expect(await replies(witness)).not.toContain(story);
             expect(await replies(b)).toContain('aside');
-            await talk(b, 'aside');
+            expect((await talk(b, 'aside')).solved).toBeUndefined();
             expect(await replies(friend)).not.toContain(story + 'After');
             expect(await replies(witness)).toContain(story);
-            await talk(witness, story);
-            await talk(witness, story);
+            const resolution = residentStories.find(entry => entry.choice === 'burr:tale:' + story);
+            expect((await talk(witness, story)).solved).toBe(resolution.title);
+            expect((await talk(witness, story)).solved).toBeUndefined();
             expect((await talk(friend, story + 'After')).text).toBeTruthy();
             expect(data.gameData.choices).toEqual([a, b, story].map(id => 'burr:tale:' + id));
             expect(data.gameData.quests).toEqual({});

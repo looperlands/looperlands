@@ -92,12 +92,14 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
             try {
                 const {data} = await axios.post('/session/' + context.sessionId + '/inspect',
                     {x: tile.gridX, y: tile.gridY, choice}, {timeout: 8000});
+                if (!this.isCurrent(context)) return;
+                if (data.solved) game.showMysterySolved(data.solved);
+                if (data.passageDiscovered) game.app.fieldGuide.revealSecret(stage.readingTitle, 'Hidden passage found');
                 if (!current()) return;
                 if (data.destination) {
                     return await game.travelThroughLocalDoor({...data.destination,
                         orientation: data.leaving ? Types.Orientations.DOWN : Types.Orientations.UP});
                 }
-                if (data.solved) game.showMysterySolved(data.solved);
                 const readingTitle = stage.readingTitle;
                 if (data.choice || data.enter) {
                     if (data.enter && choice) game.audioManager.playSound('chest');
