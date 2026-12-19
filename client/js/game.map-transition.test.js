@@ -594,6 +594,53 @@ test('only a successful choice in the current conversation records history', asy
     expect(record).toHaveBeenCalledTimes(1);
 });
 
+test.each([undefined, 'A mystery'])('a mystery reply delivers its own NPC line without restarting dialogue (solved=%s)', async solved => {
+    const state = setup(), {game, http} = state, npc = npcFixture(state);
+    const record = jest.fn(), release = jest.fn();
+    game.conversationHold.start.mockReturnValue(release);
+    game.makeNpcTalk = jest.fn();
+    game.showNotification = jest.fn();
+    http.get.mockResolvedValueOnce({data: {text: 'That was my first letter.', solved}});
+    game.makeChoice(npc.id, 'mystery-reply', record);
+    await flush();
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(game.createBubble).toHaveBeenCalledWith(npc.id, 'That was my first letter.', undefined, {dialogue: true, onDismiss: release});
+    expect(game.showNotification).toHaveBeenCalledTimes(solved ? 1 : 0);
+    if (solved) {
+        expect(game.showNotification).toHaveBeenCalledWith(expect.stringContaining(solved));
+        expect(game.audioManager.playSound).toHaveBeenCalledWith('achievement');
+    }
+    jest.advanceTimersByTime(1000);
+    expect(game.makeNpcTalk).not.toHaveBeenCalled();
+});
+
+test('a late mystery reply cannot credit another player or speak in their conversation', async () => {
+    const state = setup(), {game, http} = state, npc = npcFixture(state);
+    const record = jest.fn(), reply = deferred();
+    game.showNotification = jest.fn();
+    http.get.mockReturnValueOnce(reply.promise);
+    game.makeChoice(npc.id, 'mystery-reply', record);
+    game.player = state.actor(8);
+    reply.resolve({data: {text: 'Old reply', solved: 'A mystery'}});
+    await flush();
+    expect(record).not.toHaveBeenCalled();
+    expect(game.createBubble).not.toHaveBeenCalled();
+    expect(game.showNotification).not.toHaveBeenCalled();
+});
+
+test('a rejected mystery reply releases the NPC and invites a retry without recording history', async () => {
+    const state = setup(), {game, http} = state, npc = npcFixture(state);
+    const record = jest.fn();
+    game.showNotification = jest.fn();
+    http.get.mockRejectedValueOnce(new Error('offline'));
+    game.makeChoice(npc.id, 'mystery-reply', record);
+    await flush();
+    expect(game.conversationHold.stop).toHaveBeenCalled();
+    expect(game.showNotification).toHaveBeenCalledWith(expect.stringMatching(/ask again/i));
+    expect(record).not.toHaveBeenCalled();
+    expect(game.createBubble).not.toHaveBeenCalled();
+});
+
 test('world clicks stop at the input boundary while a postcard is open', () => {
     const {game} = setup();
     game.app.christmasPostcards = {isOpen: () => true};

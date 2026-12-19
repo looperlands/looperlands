@@ -52,6 +52,7 @@ function register(target) {
     target.register('burrwood', require('./burrwood-mill'));
     target.register('burrwood', require('./burrwood-bakery'));
     target.register('burrwood', require('./burrwood-hints'));
+    target.register('burrwood', require('./burrwood-secrets'));
     const BurrwoodHouse = require('./burrwood-house');
     target.register('burrwood', {id: 'collection-doors', createScene: world => new BurrwoodHouse(world)});
 }

@@ -241,6 +241,66 @@ test('only repaired mills award the third barrel’s gin, once even after a retr
     expect(await runtime.findCurrentStage('other', 'one', tile, world)).toMatchObject({key: 'use', revision: 0});
 });
 
+test.each([
+    ['starParcels', 'burrwood_starletter'],
+    ['foldedTowels', 'burrwood_sockpin']
+])('%s gives exactly one keepsake per character at its real location, including after a restart', async (action, name) => {
+    const source = require('../../tools/tiles/burrwood.json');
+    const {x, y} = source.placements.find(p => p.action === action);
+    const spot = {gridX: x, gridY: y, action: 'forged'};
+    const item = Types.getKindFromString(name);
+    const collectables = require('./collectables');
+    expect(collectables.isTransferable(item)).toBe(false);
+    expect(collectables.isConsumable(item)).toBe(false);
+    const runtime = store => new (require('./localtilesequences'))(cache, store, {
+        dao: {commitTileSequence: transaction => store.commitTileSequence(transaction)}
+    });
+    let game = runtime(platform);
+    world.pushToPlayer = jest.fn();
+    const claim = () => game.executeStage(player.nftId, 'burrwood', spot, 'forged', world, 'use', 0);
+    const read = () => game.findCurrentStage(player.nftId, 'burrwood', spot, world);
+    cache.get('session').mapId = 'burrwood';
+    expect((await claim()).success).toBe(false);
+    Object.assign(player, {x, y});
+    expect(await read()).toMatchObject({key: 'use', revision: 0});
+    expect(platform.readAsset('avatar').items[item]).toBeUndefined();
+    const claims = await Promise.all([claim(), claim()]);
+    expect(claims.filter(result => result.reward).map(result => result.reward)).toEqual([{item: String(item), amount: 1}]);
+    expect(cache.get('session').gameData.items[item]).toBe(1);
+    const saved = new Local({root, dataDir: path.join(root, 'data')});
+    game = runtime(saved);
+    expect(await read()).toMatchObject({key: 'done', readingTitle: source.actions[action].name});
+    expect((await claim()).success).toBe(false);
+    expect(saved.readAsset('avatar').items[item]).toBe(1);
+
+    player.nftId = 'second';
+    cache.set('session', {nftId: 'second', mapId: 'burrwood', gameData: {items: {}}});
+    saved.change(state => {saved.asset(state, 'second');});
+    expect((await claim()).reward.item).toBe(String(item));
+    expect(saved.readAsset('second').items[item]).toBe(1);
+    expect(saved.readAsset('avatar').items[item]).toBe(1);
+});
+
+test('temporary characters with the same avatar keep separate one-time chest claims', async () => {
+    const action = require('../../tools/tiles/burrwood.json').actions.foldedTowels;
+    const item = Types.getKindFromString('burrwood_sockpin');
+    controller.localSequences.definitions.one.repair = action;
+    world.pushToPlayer = jest.fn();
+    cache.get('session').f2p = true;
+    const other = world.players[2] = {...player, id: 2, sessionId: 'other'};
+    cache.set('other', {nftId: 'avatar', f2p: true, mapId: 'one', gameData: {items: {}}});
+    const claim = actor => controller.executeStage('avatar', 'one', tile, null, world, 'use', 0, actor);
+    const otherClaims = await Promise.all([claim(other), claim(other)]);
+    expect(otherClaims.filter(result => result.reward)).toHaveLength(1);
+    expect(cache.get('other').gameData.items[item]).toBe(1);
+    expect(cache.get('session').gameData.items[item]).toBeUndefined();
+    expect((await controller.findCurrentStage('avatar', 'one', tile, world, other)).key).toBe('done');
+    expect((await claim(player)).reward.item).toBe(String(item));
+    expect(cache.get('session').gameData.items[item]).toBe(1);
+    expect(platform.readAsset('avatar').items[item]).toBeUndefined();
+    expect(platform.state.tileSequences).toBeUndefined();
+});
+
 test('a saved playtester who took the gin before the barrels moved can still read the note', async () => {
     const barrel = require('../../tools/tiles/burrwood.json').actions.millGinBarrel;
     const {x, y, signature} = barrel.interaction.previousPlacement;

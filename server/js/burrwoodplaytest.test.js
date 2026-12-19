@@ -68,6 +68,14 @@ test.each(jobs.map(q => [q.id, q]))('%s has a public target for every step and h
     }
 });
 
+test.each(require('../world-definitions/burrwood-passages').passages)('quest directions lead out of $id without revealing it outside', route => {
+    const data = setup({}), exit = require('../../tools/tiles/burrwood.json').placements.find(p => p.action === route.exit);
+    const {goals} = hints(data, definitions, world, route.arrival);
+    expect(goals.length).toBeGreaterThan(0);
+    for (const goal of goals) expect(goal).toMatchObject({x: exit.x, y: exit.y, clue: expect.stringMatching(/south doorway/)});
+    expect(hints(data, definitions, world, {x: 86, y: 121}).goals.some(g => g.x === exit.x && g.y === exit.y)).toBe(false);
+});
+
 test('the first field guide stays on open routes and both endings lead back outdoors', () => {
     const data = setup({quest: 'BURR_FIELD_GUIDE', steps: 1});
     const subject = hints(data, definitions, world).goals.find(goal => goal.active);

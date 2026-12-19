@@ -11053,11 +11053,25 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 axios.get(url).then(function (response) {
                     if (!isCurrent()) return;
                     onAccepted?.();
+                    if (response.data?.text) {
+                        self.showNpcLine(npc, response.data.text);
+                        if (response.data.solved) self.showMysterySolved(response.data.solved);
+                        return;
+                    }
                     setTimeout(() => {
                         if (!isCurrent()) return;
                         self.makeNpcTalk(npc);
                     }, 500);
-                }).catch(() => { if (isCurrent()) self.conversationHold.stop(); });
+                }).catch(() => {
+                    if (!isCurrent()) return;
+                    self.conversationHold.stop();
+                    if (String(choice).startsWith('mystery-')) self.showNotification('Could not save your reply. Please ask again.');
+                });
+            },
+
+            showMysterySolved: function (title) {
+                this.showNotification('Mystery solved · ' + title + ' · Field Guide');
+                this.audioManager.playSound('achievement');
             },
 
             showNewQuestPopup: function (quest) {

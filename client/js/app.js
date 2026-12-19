@@ -539,7 +539,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             });
         },
 
-        showDialoguePopup(dialogue, {npc, onChoice, readingTitle, isComplete, selectedIndex = 0}) {
+        showDialoguePopup(dialogue, {npc, onChoice, readingTitle, isComplete, selectedIndex = 0, placement}) {
             let playerChoicePopup = $('#dialogue-popup');
             this.dialogueText?.cancel();
             if (!playerChoicePopup.hasClass('active')) {
@@ -556,6 +556,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             playerChoicePopup.find('#dialogue-speaker').text(readingTitle || npc?.name || 'Conversation');
             playerChoicePopup.attr({'aria-hidden': 'false', 'aria-label': readingTitle || (npc?.name ? 'Conversation with ' + npc.name : 'Conversation')});
             playerChoicePopup.toggleClass('reading', !!readingTitle);
+            playerChoicePopup.toggleClass('dialogue-bottom', placement === 'bottom');
             playerChoicePopup.find('.discovery-card').remove();
             playerChoicePopup.toggleClass('has-discovery', !!dialogue.discovery);
             if (dialogue.discovery) {

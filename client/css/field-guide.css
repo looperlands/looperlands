@@ -21,6 +21,63 @@
 .field-guide .journal-tab{background:#341e28;border:1px solid #b86f50;color:#c9a57b;padding:8px 20px;min-height:44px}
 .field-guide .journal-tab[aria-pressed="true"]{background:#533642;color:#fce045;border-bottom:3px solid #d2ba2f}
 .field-guide .journal-tab:hover{background:#68404b}
+.fg-pages {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+.fg-pages .fg-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    line-height: 1.2;
+}
+.fg-pages .fg-button span { font-size: 13px; white-space: nowrap; }
+.fg-mysteries {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    color: var(--field-text);
+}
+.fg-mysteries li {
+    break-inside: avoid;
+    display: grid;
+    grid-template-columns: 24px 1fr;
+    align-content: start;
+    gap: 4px 10px;
+    padding: 9px 5px;
+    border-bottom: 1px solid var(--field-line);
+    overflow-wrap: anywhere;
+}
+.fg-mystery-mark {
+    text-align: center;
+    color: var(--field-gold);
+    background: var(--field-inset);
+    border: 1px solid #945c50;
+    line-height: 22px;
+    height: 24px;
+}
+.fg-mysteries li:has(s) .fg-mystery-mark { color: #b4ffba; background: #124440; border-color: #629a79; }
+.fg-mysteries s { color: #b4e799; text-decoration: line-through; }
+.fg-mysteries p { grid-column: 2; color: var(--field-muted); font: 15px/1.45 GraphicPixel, monospace; padding: 0; }
+.fg-mysteries li:focus-visible { outline: 2px solid #fce045; outline-offset: -2px; }
+@media (min-height: 541px) {
+    .field-guide .fg-panel:has(.fg-pages) { height: min(590px, 100dvh - 106px); }
+}
+@media (min-width: 761px) {
+    .fg-mysteries ol { columns: 2; column-gap: 24px; }
+}
+@media (max-width: 480px) {
+    .field-guide .fg-panel:has(.fg-pages) { width: calc(100vw - 28px); padding-inline: 10px; }
+    .fg-panel:has(.fg-pages) .journal-tabs { flex-wrap: wrap; }
+    .fg-panel:has(.fg-pages) .fg-summary { flex-wrap: wrap; flex-direction: row; gap: 0 10px; flex-basis: 100%; }
+    .field-guide .fg-pages .fg-button { padding: 5px 8px; font-size: 13px; }
+}
+@media (max-height: 540px) {
+    .fg-mysteries { flex: none; overflow: visible; }
+}
 .journal-quest-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 .journal-quest-detail .journal-step{color:#ffdc84;font-weight:bold;margin:12px 0 4px}
 .journal-step + .journal-description{color:#fff3da;border-left:3px solid #ffdc84;padding-left:10px;margin-top:4px}

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mysteries &amp; Secrets · Burrwood</title>
+  <link rel="icon" href="/img/1/item-burrwood_starletter.png">
+  <link rel="stylesheet" href="./burrwood-mysteries.css">
+  <script defer src="./burrwood-mysteries.js"></script>
+</head>
+<body>
+  <aside id="rail">
+    <div class="brand"><img src="/img/1/item-burrwood_starletter.png" alt=""><div>Burrwood<small>Field notes</small></div><button id="close" aria-label="Close index">×</button></div>
+    <div class="progress"><div><strong id="total"></strong><small>Checklist</small></div><progress id="meter" aria-label="Mysteries marked solved"></progress><p id="storage">Saved on this device, separate from the game.</p></div>
+    <label class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" type="search" aria-label="Search mysteries" placeholder="Search title, place or villager"></label>
+    <nav id="index" aria-label="Mystery index"></nav>
+    <a id="back" href="./burrwood.html">← Burrwood test suite</a>
+  </aside>
+  <main>
+    <header>
+      <button id="menu" aria-controls="rail" aria-expanded="false">☰ &nbsp;Index</button>
+      <div class="crumb">Field Guide <span>/</span> <b>Mysteries &amp; Secrets</b></div>
+      <div class="switch" role="group" aria-label="Detail level"><button id="hints">Hints only</button><button id="full">Walkthrough</button></div>
+    </header>
+    <p id="notice" role="status">Opening Burrwood…</p>
+    <article hidden>
+      <div class="title">
+        <div><small id="kind"></small><h1 id="title" tabindex="-1"></h1></div>
+        <button id="done" aria-pressed="false"></button>
+      </div>
+      <section id="hint" hidden>
+        <img src="/img/1/item-burrwood_letter.png" alt="">
+        <small>First clue</small><p id="clue"></p>
+        <button id="reveal">Show this walkthrough →</button>
+      </section>
+      <div id="route">
+        <div class="left">
+          <section class="atlas" aria-label="Selected stop">
+            <div class="map">
+              <canvas tabindex="0" aria-label="Drag to pan or use arrow keys. Use plus and minus to zoom."></canvas>
+              <div class="controls"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div>
+              <button id="center" title="Recenter map">Recenter</button>
+            </div>
+            <div class="caption" aria-live="polite"><strong id="place"></strong><span id="coords"></span></div>
+          </section>
+          <p id="legend"></p>
+          <section id="access"><h2>Getting there</h2><p></p></section>
+          <p class="keys">Coordinates show column, then row. Use <kbd>E</kbd> or tap the nearby prompt. Press <kbd>J</kbd> in Burrwood for your in-game progress.</p>
+        </div>
+        <section>
+          <h2>How to solve it</h2>
+          <p id="tip"></p>
+          <div id="steps"></div>
+          <details id="solution"><summary>Reveal the answer</summary><p></p></details>
+        </section>
+      </div>
+      <footer><a id="prev"></a><a id="next"></a></footer>
+    </article>
+  </main>
+</body>
+</html>

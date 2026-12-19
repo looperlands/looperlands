@@ -86,6 +86,60 @@ test('entry status distinguishes encountering a monster from beating it', () => 
 test('receiving a fish does not label it caught', () => {
     expect(Guide.status({...encountered, category: 'fish', completion: 'catch'})).toBe('Obtained · Not caught');
 });
+function fieldGuidePages(mysteries) {
+    let Journal;
+    const element = tag => ({
+        tag, children: [], dataset: {},
+        append(...nodes) {this.children.push(...nodes);},
+        hasChildNodes() {return !!this.textContent || this.children.length > 0;},
+        setAttribute(key, value) {this[key] = value;},
+        addEventListener(event, handler) {this[event] = handler;}
+    });
+    vm.runInNewContext(fs.readFileSync(require.resolve('./fieldguide'), 'utf8'), {
+        document: {createElement: element}, define: (_, factory) => {Journal = factory({}, {});}
+    });
+    const flatten = item => [item, ...item.children.flatMap(flatten)];
+    const guide = Object.assign(Object.create(Journal.prototype), {
+        data: {totals: {total: 1}, mysteries, temporary: true},
+        guidePage: 'collection', selected: 'monster',
+        section: category => element(category),
+        render() {
+            const panel = element('section');
+            this.renderGuide(panel);
+            this.nodes = flatten(panel);
+        }
+    });
+    guide.render();
+    return guide;
+}
+test('the Guide tracks mysteries separately and only crosses off titles when the answer arrives', () => {
+    const guide = fieldGuidePages([{title: 'A second voice'}, {title: 'Another hour', answer: 'The clock was slow.'}]);
+    const page = key => guide.nodes.find(item => item.dataset.fgFocus === 'page-' + key);
+    const answers = () => guide.nodes.filter(item => item.tag === 'p').map(item => item.textContent);
+    const solved = () => guide.nodes.filter(item => item.tag === 's').map(item => item.textContent);
+    expect(page('collection')['aria-pressed']).toBe('true');
+    expect(page('mysteries').children[0].textContent).toBe('1 / 2 solved');
+    expect(answers()).toEqual([]);
+    page('mysteries').click();
+    expect(guide.selected).toBeNull();
+    expect(page('mysteries')['aria-pressed']).toBe('true');
+    expect(guide.nodes.some(item => item.textContent === 'A second voice')).toBe(true);
+    expect(solved()).toEqual(['Another hour']);
+    expect(answers()).toEqual(['The clock was slow.']);
+    expect(guide.nodes.some(item => item.textContent?.includes('this session'))).toBe(true);
+    guide.data.mysteries[0].answer = 'The well echoed.';
+    guide.render();
+    expect(page('mysteries').children[0].textContent).toBe('2 / 2 solved');
+    expect(solved()).toEqual(['A second voice', 'Another hour']);
+    expect(answers()).toEqual(['The well echoed.', 'The clock was slow.']);
+    page('collection').click();
+    expect(answers()).toEqual([]);
+});
+test('maps without mysteries keep the original collection without extra controls', () => {
+    const {nodes} = fieldGuidePages();
+    expect(nodes.some(item => item.tag === 'nav')).toBe(false);
+    expect(nodes.map(item => item.tag)).toEqual(expect.arrayContaining(['items', 'fish', 'monsters']));
+});
 test('tall sprite frames fit the slot without revealing other rows of the atlas', () => {
     const style = Guide.spriteStyle('bat');
     expect(style.height).toBe('48px');
@@ -143,6 +197,12 @@ test('a response from the previous map cannot appear after the player changes ma
     await request;
     expect(instance.data).toBeUndefined();
     expect(instance.render).not.toHaveBeenCalled();
+
+    instance.guidePage = 'mysteries';
+    const next = instance.load();
+    resolve({data: {map: 'second', entries: []}});
+    await next;
+    expect(instance.guidePage).toBe('collection');
 });
 test('Escape closes the guide and keyboard events never reach movement handlers', () => {
     const guide = {opened: true, close: jest.fn()};

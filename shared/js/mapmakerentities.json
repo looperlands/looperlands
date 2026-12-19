@@ -6202,5 +6202,69 @@
     "client": {
       "showSparks": true
     }
+  },
+  {
+    "id": "burrwood_starletter",
+    "kind": 1800000128,
+    "type": "item",
+    "name": "Wisp’s Star Letter",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_starletter",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Wisp’s Star Letter",
+      "consumable": false,
+      "effectDescription": "A folded night sky. Turn it towards the light and three letters shine through."
+    },
+    "client": {
+      "showSparks": true
+    }
+  },
+  {
+    "id": "burrwood_sockpin",
+    "kind": 1800000129,
+    "type": "item",
+    "name": "Kit’s Sock Pin",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_sockpin",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Kit’s Sock Pin",
+      "consumable": false,
+      "effectDescription": "Two enamel socks on one brass pin. The smaller one barely covers a toe."
+    },
+    "client": {
+      "showSparks": true
+    }
   }
 ]

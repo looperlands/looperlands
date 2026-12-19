@@ -1109,6 +1109,124 @@
           "triggerMode": "activate"
         }
       ]
+    },
+    "lookBookcase": {
+      "type": "inspect",
+      "name": "An uneven shelf",
+      "prompt": "Check the books",
+      "message": "Every book here has a return date except one. Its brass spine is warm. A curved scratch runs across the floorboards."
+    },
+    "lookCoatPeg": {
+      "type": "inspect",
+      "name": "The last peg",
+      "prompt": "Check the coat pegs",
+      "message": "The other pegs have little brass numbers. This one has a small arrow, worn smooth at the tip."
+    },
+    "lookStarRoom": {
+      "type": "inspect",
+      "name": "The night desk",
+      "prompt": "Study the chart",
+      "message": "Someone has filled this desk with little sheets of blue paper. Each has a different night sky."
+    },
+    "lookInnRoom": {
+      "type": "inspect",
+      "name": "The drying basket",
+      "prompt": "Look in the basket",
+      "message": "The basket holds a single boot. Little socks hang above it in every colour of the rainbow."
+    },
+    "leaveStarRoom": {
+      "type": "inspect",
+      "name": "The bookcase",
+      "prompt": "Return to the clubhouse",
+      "message": "The low door opens back into the clubhouse."
+    },
+    "leaveInnRoom": {
+      "type": "inspect",
+      "name": "The way back",
+      "prompt": "Return to the inn",
+      "message": "Warm light spills in from the inn."
+    },
+    "starParcels": {
+      "type": "sequence",
+      "name": "A parcel in blue",
+      "interaction": {
+        "template": "chest",
+        "readable": true
+      },
+      "scope": "player",
+      "repeat": "once",
+      "cooldownSeconds": 60,
+      "initialTile": 0,
+      "completedName": "Read Wisp’s note",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Check the parcels",
+          "duration": 0.6,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [
+            {
+              "item": "1800000128",
+              "amount": 1
+            }
+          ],
+          "xp": 0,
+          "tile": 0,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "A blue envelope slips out of the parcel stack. Wisp has written, “We made a second sky for you. Hold it up to a lamp.”",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "foldedTowels": {
+      "type": "sequence",
+      "name": "Between the towels",
+      "interaction": {
+        "template": "chest",
+        "readable": true
+      },
+      "scope": "player",
+      "repeat": "once",
+      "cooldownSeconds": 60,
+      "initialTile": 0,
+      "completedName": "Read Kit’s tag",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Lift the folded towels",
+          "duration": 0.6,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [
+            {
+              "item": "1800000129",
+              "amount": 1
+            }
+          ],
+          "xp": 0,
+          "tile": 0,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "Two tiny enamel socks swing from a brass pin. One is half the size of the other. The tag reads, “For you. A pair doesn’t have to match. Love, Kit.”",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
     }
   },
   "placements": [
@@ -1795,6 +1913,62 @@
       "action": "millGinBarrel",
       "x": 48,
       "y": 483,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookBookcase",
+      "x": 19,
+      "y": 746,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookCoatPeg",
+      "x": 151,
+      "y": 474,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookStarRoom",
+      "x": 121,
+      "y": 490,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookInnRoom",
+      "x": 164,
+      "y": 490,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "leaveStarRoom",
+      "x": 121,
+      "y": 496,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "leaveInnRoom",
+      "x": 164,
+      "y": 496,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "starParcels",
+      "x": 126,
+      "y": 494,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "foldedTowels",
+      "x": 159,
+      "y": 493,
       "width": 1,
       "height": 1
     }

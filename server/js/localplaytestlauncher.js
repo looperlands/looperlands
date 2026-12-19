@@ -132,6 +132,7 @@ function installLocalLauncher(app, options) {
     require('./localtoolboxassets').install(app, path.resolve(__dirname, '../..'));
     app.get(/^\/local$/, (req, res) => res.redirect('/local/'));
     app.use('/local', express.static(path.resolve(__dirname, '../local-launcher'), {index: 'index.html', maxAge: 0}));
+    app.get('/local/api/burrwood-mysteries', (req, res) => res.json(require('./burrwoodwalkthrough')()));
     app.get('/local/api/catalog', (req, res) => {
         const data = getCatalog();
         if (!data.maps.length) {catalog = null; return res.status(503).json({error: 'Maps are still loading. Try again shortly.'});}

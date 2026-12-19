@@ -16,6 +16,17 @@ For a prepared local run, open **Playtest → Burrwood test suite** in the Toolb
 
 Press **X** for the Journal. An active quest shows the next task or where to report. Reopen a completed entry for the directions to the next chapter. If you meet a witness early, ask about the local trouble for directions to the quest giver.
 
+Open the [Mysteries & Secrets walkthrough](http://127.0.0.1:8010/local/burrwood-mysteries.html) from the Burrwood test suite for a map of each stop, conversation choices, and optional answers. Its checklist is local to your browser.
+
+Press **J** and choose **Mysteries & Secrets** to see 23 optional discoveries. The guide includes all seven resident stories. It crosses off the ones you’ve already solved and lets you reread their answers. Unsolved entries show only a vague title. Follow up on local stories, inspect odd details and revisit places when you learn something new. One mystery requires Woodland Folk clubhouse access. The other 22 are on public routes.
+
+<details>
+<summary>Local mystery checks (spoilers)</summary>
+
+The **Clubhouse bookshelf** and **Dry Sock Inn** stages start beside a hidden passage. Inspect the object, try the extra action and step through. Check the guide before and after examining the object at the far end of the room. The answer should appear only after that last inspection. Follow the paper stars to the parcels in the Night School for [Wisp’s Star Letter](../art/burrwood/star-letter.pxa), or the red thread to the folded towels in the Wash House for [Kit’s Sock Pin](../art/burrwood/sock-pin.pxa). Each keepsake belongs to the character who found it. Inspect the same spot again to reread the note. Only the first visit to that spot grants an item, even if the room mystery was already solved. Free-to-play characters keep their items for the session. Walk south to the exit and use **E** to return. The **Stump Square post** stage lets you check a repeat inspection without changing rooms.
+
+</details>
+
 Coordinates are **column, row**. East increases the column, south increases the row. Villagers patrol near the listed positions. Click a villager to speak. Look for Mallow, the squirrel with the mailbag, in front of the teal doors. Read the petition at **82, 117** and try the fallen apples beside the wagons. The canopy and caves are reached through doors inside the same map.
 
 The striped balloon just east of the bakery at **106, 115** takes you to the Flying Yard. This route is open from the start. Look for Pip under the glider. Follow the east road to the lotus house on Sundew Mere and keep going to Seven Falls. Walk back west past the lotus house to Pip. Use the western basket at **24, 546** for Stump Square.
@@ -560,7 +571,7 @@ The [Looporia arch](../art/looporia/town-arch.pxa) at **33, 198** uses its exist
 
 ### Music and scenery
 
-Burrwood’s 32 scenes use 16 themes. The 14 loops in **The Second Post** follow the pace of each area. Crossing between scenes with the same theme keeps the music playing. The opening call from Stump Square returns in a minor key in the Letterwood.
+Burrwood’s 34 scenes use 16 themes. The 14 loops in **The Second Post** follow the pace of each area. Crossing between scenes with the same theme keeps the music playing. The opening call from Stump Square returns in a minor key in the Letterwood.
 
 | Track | Music ID | Scenes |
 | --- | --- | --- |

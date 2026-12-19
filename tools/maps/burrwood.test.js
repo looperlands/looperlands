@@ -7,12 +7,16 @@ const main = require('../../server/maps/world_server_main.json');
 const fishing = require('../../server/js/fishingareas');
 const {atmosphere, placedFx, waterSurfaces, ambientSounds, sequences} = require('../worlds/burrwood.json');
 const {bodies} = require('./height_profiles/burrwood.json');
+const {passages} = require('../../server/world-definitions/burrwood-passages');
 
 const tile = (x, y) => y * server.width + x;
 const walls = new Set(server.collisions);
 const doors = new Map(server.doors.map(d => [tile(d.x, d.y), d]));
 const [entry] = main.doors.filter(d => d.tmap === 'burrwood');
 const millBarrels = ['millEmptyBarrel', 'millKnockingBarrel', 'millGinBarrel'];
+const roomClues = {stars: 'lookStarRoom', inn: 'lookInnRoom'};
+const roomGifts = {stars: 'starParcels', inn: 'foldedTowels'};
+const roomActions = new Set(passages.flatMap(p => [p.entrance, roomClues[p.id], roomGifts[p.id], p.exit]));
 const chapters = ['BURR_MAIL', 'BURR_SKY', 'BURR_LOCKS', 'BURR_RUN'];
 
 function stamp(name) {
@@ -132,7 +136,7 @@ test('public lore and area map prompts have reachable landings in front of their
     const {authoringActions} = builder.applyMap({}, doc);
     const boards = [], stories = [];
     for (const {action, x, y} of doc.placements) {
-        if (doc.actions[action].type !== 'inspect' || millBarrels.includes(action)) continue;
+        if (doc.actions[action].type !== 'inspect' || millBarrels.includes(action) || roomActions.has(action)) continue;
         const prompt = authoringActions[x + '.' + y].inspection;
         expect(open.has(tile(x,y)) && !doors.has(tile(x,y))).toBe(true);
         expect(client.collisions).not.toContain(tile(x,y));
@@ -210,9 +214,47 @@ test('every writing desk has its own note within reach directly in front of the 
     expect(new Set(notes).size).toBe(notes.length);
 });
 
-test('interior furniture leaves every open floor tile reachable from the village', () => {
+test.each(passages)('$id opens only by inspection and has a walkable clue and exit', route => {
+    const {placements, actions} = require('../tiles/burrwood.json');
+    const village = explore([]);
+    const scene = server.scenes.find(s => s.id === route.scene);
+    const prompt = (action, type = 'inspect') => {
+        const found = placements.filter(p => p.action === action);
+        expect(found).toHaveLength(1);
+        const [p] = found;
+        expect(actions[action].type).toBe(type);
+        expect(placements.filter(other => other.x === p.x && other.y === p.y)).toHaveLength(1);
+        expect(doors.has(tile(p.x, p.y))).toBe(false);
+        return p;
+    };
+    const entrance = prompt(route.entrance);
+    expect(village.has(tile(entrance.x, entrance.y))).toBe(true);
+    const closed = new Set([...walls, ...server.doors.filter(d => d.tcollection).map(d => tile(d.x, d.y))]);
+    expect(explore([], closed).has(tile(entrance.x, entrance.y))).toBe(!route.private);
+    const inside = explore([], walls, route.arrival);
+    const gift = prompt(roomGifts[route.id], 'sequence');
+    expect(gift).toMatchObject({width: 1, height: 1});
+    for (let x = gift.x - 1; x <= gift.x + 1; x++) {
+        for (let y = gift.y - 1; y <= gift.y + 1; y++) expect(inBounds(scene, x, y)).toBe(true);
+    }
+    for (const {x, y} of [route.arrival, prompt(roomClues[route.id]), gift, prompt(route.exit)]) {
+        expect(server.scenes.filter(s => inBounds(s, x, y))).toEqual([scene]);
+        expect(walls.has(tile(x, y)) || doors.has(tile(x, y))).toBe(false);
+        expect(inside.has(tile(x, y))).toBe(true);
+    }
+    const floor = [];
+    for (let y = scene.y; y < scene.y + scene.h; y++) {
+        for (let x = scene.x; x < scene.x + scene.w; x++) {
+            if (!walls.has(tile(x, y))) floor.push(tile(x, y));
+        }
+    }
+    expect(inside).toEqual(new Set(floor));
+    expect(floor.some(cell => village.has(cell))).toBe(false);
+});
+
+test('interior furniture leaves every ordinary room reachable from the village', () => {
     const reachable = explore([...chapters, 'BURR_FLIGHT', 'BURR_MILL']);
-    const rooms = server.scenes.filter(scene => scene.y >= 420 && scene.y < 500);
+    const rooms = server.scenes.filter(s => s.y >= 420 && s.y < 500 && !passages.some(p => p.scene === s.id));
     expect(rooms).toHaveLength(6);
     const isolated = [];
     for (const room of rooms) {
@@ -412,8 +454,8 @@ test('Burrwood scenes, locations and story cues use dedicated audio', () => {
     }
 });
 
-function explore(completed, blocked = walls) {
-    const reachable = new Set([tile(entry.tx, entry.ty)]);
+function explore(completed, blocked = walls, start = {x: entry.tx, y: entry.ty}) {
+    const reachable = new Set([tile(start.x, start.y)]);
     for (const cell of reachable) {
         const door = doors.get(cell);
         if (door) {
@@ -672,7 +714,10 @@ test('each chapter opens on foot, including shortcuts, without bypassing the nex
         if (millBarrels.includes(action)) {
             expect(withFlight.has(tile(x, y))).toBe(false);
             expect(repaired.has(tile(x, y))).toBe(true);
-        } else expect(withFlight.has(tile(x, y))).toBe(true);
+        } else {
+            const throughPassage = passages.some(p => action === p.exit || action === roomClues[p.id] || action === roomGifts[p.id]);
+            expect(withFlight.has(tile(x, y))).toBe(!throughPassage);
+        }
         expect(doors.has(tile(x, y))).toBe(false);
         expect(interactions.actions[action]).toBeDefined();
     }
