@@ -1,4 +1,4 @@
-define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'wren-boot'], function (_, PhotoWall, RyeBakery, MillBench, WrenBoot) {
+define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'wren-boot', 'burrwood-river-road'], function (_, PhotoWall, RyeBakery, MillBench, WrenBoot, RiverRoad) {
     return Class.extend({
         init: function (game) {
             this.game = game;
@@ -110,6 +110,7 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
                     });
                     return;
                 }
+                if (RiverRoad.present(game, tile.action, stage, data, current)) return;
                 const text = choice ? data.text : [stage.message, data.text].filter(Boolean).join('\n\n');
                 game.app.showReadingPopup(readingTitle, text);
             } catch {

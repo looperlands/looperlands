@@ -539,7 +539,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             });
         },
 
-        showDialoguePopup(dialogue, {npc, onChoice, readingTitle, isComplete, selectedIndex = 0, placement}) {
+        showDialoguePopup(dialogue, {npc, onChoice, readingTitle, isComplete, selectedIndex = 0, placement, illustration}) {
             let playerChoicePopup = $('#dialogue-popup');
             this.dialogueText?.cancel();
             if (!playerChoicePopup.hasClass('active')) {
@@ -663,6 +663,8 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 }
             });
             if (readingTitle) this.dialogueText.finish();
+            this.dialogueIllustration = illustration;
+            if (illustration) question.append(illustration);
             reveal.off('click.dialogue').on('click.dialogue', event => {
                 this.dialogueText.finish();
                 event.preventDefault(); event.stopImmediatePropagation();
@@ -776,6 +778,8 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
 
         hideChoicesPopup() {
             this.dialogueText?.cancel();
+            this.dialogueIllustration?.remove();
+            this.dialogueIllustration = null;
             let playerChoicePopup = $('#dialogue-popup');
             playerChoicePopup.addClass('hidden').removeClass('active');
             document.getElementById('dialogue-popup')?.setAttribute('aria-hidden', 'true');

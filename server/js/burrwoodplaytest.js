@@ -1,6 +1,7 @@
 // Local-only fixtures. Stage IDs select authored setups, never client-supplied quest flags.
 const {flag} = require('./quests/objectives');
 const {books, questFor, villagePortraits} = require('./quests/burrwood-bestiary');
+const {placements} = require('../../tools/tiles/burrwood.json');
 const map = require('../maps/world_server_burrwood.json');
 const {quests} = require('../../tools/quests/burrwood.json');
 const wildlife = quests.find(q => q.id === 'BURR_PHOTOS');
@@ -10,6 +11,24 @@ const stages = [];
 function add(group, id, label, x, y, check, setup = {}) {
     stages.push({group, id, label, x, y, check, ...setup});
 }
+const river = 'River Road';
+function stop(action, label, check, setup, id = action) {
+    const {x, y} = placements.find(p => p.action === action);
+    add(river, id, label, x, y, check, setup);
+}
+stop('turnWinch', 'Toothmark Dam · Winch', 'Press E to turn the handle. Compare the sound after Pike releases the brake.', {finished: ['BURR_RUN']});
+stop('flyPaperPlane', 'Kite Crossing · Wind test', 'Try an early launch and a delivery on the gust. Check the binoculars to the west.', {finished: ['BURR_MAIL']});
+stop('knockPipe', 'Moleworks · Speaking pipe', 'Listen to the pipe before fitting the washers. Walk west to the cart and helmet.', {finished: ['BURR_SKY']});
+stop('lookGlowNewt', 'Spore Warrens · Lamp trail', 'Photograph the newt with P. Follow the glowcaps east, then north.', {finished: ['BURR_SKY']});
+stop('floatTestBoat', 'The Siphon · Practice run', 'Launch a paper boat. Walk east to Minnow and check that both plans are still open.', {quest: 'BURR_RUN'});
+stop('lookRescueKit', 'The Siphon · Relief crew', 'Read Rudder’s note and head east to the ladder.', {finished: ['BURR_RUN']});
+stop('lookRiverBottle', 'Trout Run · Swim drawing', 'Uncork the bottle and check the drawing. The landing is northwest.', {finished: ['BURR_STAMP']});
+stop('lookRiverBottle', 'Trout Run · Sail drawing', 'Compare the drawing with the swim ending.', {finished: ['BURR_STAMP'], boat: true}, 'river-sail');
+stop('turnWinch', 'Toothmark Dam · Repaired', 'Turn the winch again with the mill running.', {finished: ['BURR_MILL']}, 'river-mended');
+stop('knockPipe', 'Moleworks · Repaired', 'Try the pipe after Loam gets both washers.', {finished: ['BURR_LOCKS']}, 'river-quiet');
+add(river, 'river-oak', 'Fallen oak', 66, 120, 'Walk behind the log west of Stump Square and compare it with the split logs in Pike’s Workshop.');
+add(river, 'river-kindling', 'Pike’s Workshop · Kindling', 18, 485, 'Check the logs in the southwest corner, then visit the workbench to the north.');
+
 const story = 'River mystery';
 add(story, 'start', 'Stump Square', 86, 121, 'Toggle hints with H or the menu. Follow the postmarks to Mallow.');
 add(story, 'witnesses', 'Two witnesses', 59, 118, 'Cross west into Toothmark Dam. The trail should continue to Pike.', {quest: 'BURR_MAIL'});

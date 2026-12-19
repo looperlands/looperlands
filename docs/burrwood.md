@@ -14,6 +14,8 @@ Press **H** or choose **Menu → Show hints**. Pick a quest above the clue. A do
 
 For a prepared local run, open **Playtest → Burrwood test suite** in the Toolbox. Choose a stage to launch with hints on, an unused local character, the appropriate quest history, items and a separate test wallet. Each launch starts fresh and replaces the previous suite session. The local clock is shared. Only clubhouse and private dungeon scenarios use the authoring door override.
 
+The **River Road** group has 12 shortcuts. Press **E** to inspect. Compare the winch and speaking pipe before and after repairs, then try the two Trout Run drawings. At Kite Crossing, press **E** again when the centre of the plane reaches the green band. At the Siphon, float a practice boat before choosing a rescue plan. In Spore Warrens, close the reading and press **P** to frame the newt. Two more stops take you to the fallen oak and Pike’s stack of logs.
+
 Press **X** for the Journal. An active quest shows the next task or where to report. Reopen a completed entry for the directions to the next chapter. If you meet a witness early, ask about the local trouble for directions to the quest giver.
 
 Open the [Mysteries & Secrets walkthrough](http://127.0.0.1:8010/local/burrwood-mysteries.html) from the Burrwood test suite for a map of each stop, conversation choices, and optional answers. Its checklist is local to your browser.
@@ -83,7 +85,7 @@ Look for robins pecking in the grass northeast of the striped balloon and hedgeh
 
 ### Small discoveries
 
-Walk up to an object and press **E** or tap its prompt. You can revisit [59 pieces of local history](Burrwood-Walkthrough.html#inspections) at any time. Each of the twelve desks with a chart and quill holds a different note. Try Pip’s flight plan at **35, 554** or the delivery book in Oak Hall. Two wells far apart have a story in common. None of these readings spends items or advances a quest.
+Walk up to an object and press **E** or tap its prompt. You can revisit the [original 59 readings](Burrwood-Walkthrough.html#inspections) and seven River Road stops at any time. Each of the twelve desks with a chart and quill holds a different note. Try Pip’s flight plan at **35, 554** or the delivery book in Oak Hall. Two wells far apart have a story in common. None of these readings spends items or advances a quest.
 
 After Mallow opens Oak Hall, walk north past Sedge to the sorting drawers at **28, 434**. Press **E** or tap **Browse collected letters** to see how many of the 13 envelopes this avatar has opened. Select a title to read it again. The postcard counts once, even if you stamp it again. Desk notes and other scenery are separate.
 
@@ -433,6 +435,10 @@ On the **Tideline** layer, fill grass and sand all the way to the clay edge when
 [Seven Falls](../art/burrwood/seven-falls.pxa) has four 304 × 224 frames at 172 ms. Copy the full first frame to GID 4225. For each local tile `(x, y)`, look up `gid = 4225 + x + 64 * y` in the client map's `animated` table. Only cells with `slideAmount` 256 have space for more frames. For those cells copy the same tile from frames 1–3 to `gid + 16 * frame`. Whole-frame pastes would overwrite the static columns.
 
 ### Pixel Studio exports
+
+The [River Road index](../art/burrwood/river-road/index.csv) lists the 48 prop projects and their atlas origins. Export four 32 × 32 poses horizontally at 1× with no padding. Stamp only the first 2 × 2 tiles on the **River Road** layer. The four cells advance by 32 pixels at the same interval. Keep the top row high and the base solid on land. The bottle and boat sit on existing water. The separate FallenOak and Kindling stamps replace GIDs 1985 and 4013. Keep Kindling in Furnishings in sync.
+
+Export both frames of [Trial runs](../art/burrwood/river-road/TrialRuns.pxa) and [Minnow’s drawings](../art/burrwood/river-road/MinnowsDrawings.pxa) separately at 1× to `client/img/parallax`. Their filenames are `burrwood-gust.png`, `burrwood-eddy.png`, `burrwood-swim.png` and `burrwood-sail.png`, respectively.
 
 Burrwood NPCs, including [Iris](../art/burrwood/iris.pxa), [Pike](../art/burrwood/pike.pxa), [Bobbin](../art/burrwood/bobbin.pxa) and the roaming animals, use 128 × 192 sheets. Export four 32 × 32 frames per row in this order — `idle_down`, `idle_up`, `idle_right`, `walk_down`, `walk_up`, `walk_right`. Keep the front-facing idle first for portraits. The client mirrors the right-facing rows for leftward movement. Keep the sprite definitions in `client/sprites` and the entity registry in sync.
 
