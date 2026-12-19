@@ -206,7 +206,7 @@ class LocalPlatformClient {
             if (asset.wallet !== wallet.toLowerCase() || !nftId.startsWith('0x')) continue;
             const kind = Types.getKindFromString(nftId.replace(/^0x/, 'NFT_'));
             if (kind === undefined) continue;
-            const row = {nftId, xp: asset.xp};
+            const row = {nftId, xp: asset.xp, trait: asset.trait};
             if (Types.isWeapon(kind)) inventory.weapons.push(row);
             else if (Types.isSpecialItem(kind)) inventory.tools.push(row);
             // Local companions need a running companion client, not just ownership.

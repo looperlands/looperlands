@@ -82,7 +82,7 @@ test('directional selection, direct slot assignment and Back respect the invento
     potion.consumable = true;
     potion.addEventListener('bag-assign', event => assignments.push(event.detail));
     bag.children = [first, element('second', 60, 0), potion, element('fourth', 60, 60)];
-    app.inventoryView = {cancelAssignment: jest.fn().mockReturnValueOnce(true)};
+    app.inventoryView = {back: jest.fn().mockReturnValueOnce(true)};
     document.body.classList.add('inventory');
     nav.panelChanged();
     press('ArrowDown');

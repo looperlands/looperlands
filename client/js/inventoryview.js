@@ -22,10 +22,11 @@ define(['cardartwork'], function (CardArtwork) {
         return image;
     }
 
-    function gearIcon(app, item, category) {
+    // The slot and its tag have independent image lifetimes but share one asset lookup.
+    function gearArtwork(app, item, category) {
         const data = item.dynamicNFTData;
         if (category === 'Companions') {
-            return icon(data ? 'https://looperlands.sfo3.digitaloceanspaces.com/assets/companion/1/' +
+            return () => icon(data ? 'https://looperlands.sfo3.digitaloceanspaces.com/assets/companion/1/' +
                 data.tokenHash + '.png' : 'img/1/' + item.nftId + '.png');
         }
         let sprite = item.nftId;
@@ -35,8 +36,11 @@ define(['cardartwork'], function (CardArtwork) {
             app.dynamicNFTData[sprite] = data;
             url = setDynamicNFTIconURL(data, app, sprite);
         }
-        if (category === 'Tools') return icon(url);
+        if (category === 'Tools') return () => icon(url);
+        return () => weaponIcon(app.game, sprite, url, data);
+    }
 
+    function weaponIcon(game, sprite, url, data) {
         // Ranged weapons use a frame of the gameplay sheet instead of a separate icon.
         const image = node('img', '');
         image.draggable = false;
@@ -45,7 +49,7 @@ define(['cardartwork'], function (CardArtwork) {
             image.onerror = null;
             const sheet = data ? url.replace('/3/', '/1/').replace('_icon.png', '.png') : 'img/1/' + sprite + '.png';
             const art = node('span', 'bag-art');
-            if (await CardArtwork.renderSpriteSlot(art, app.game, sprite, sheet)) {
+            if (await CardArtwork.renderSpriteSlot(art, game, sprite, sheet)) {
                 image.replaceWith(art);
                 return;
             }
@@ -61,11 +65,31 @@ define(['cardartwork'], function (CardArtwork) {
         return image;
     }
 
+    // These are hints about the equipped trait. Combat and fishing resolve it on the server.
+    const traitHints = new Map([
+        ['speed', 'Shortens the delay between attacks as the weapon levels up.'],
+        ['crit', 'Critical hits deal triple damage.'],
+        ['aoe', 'Can hit nearby enemies and heal you from the extra damage.'],
+        ['upper_hand', 'Can double the width of the fishing target and its bullseye.'],
+        ['lucky', 'Can roll a second catch and keep the rarer fish.'],
+        ['double_catch', 'Can land two fish in a single cast.']
+    ]);
+
+    function traitLabel(trait) {
+        if (!trait || trait === 'null') return '';
+        const label = trait === 'aoe' ? 'Area of Effect' : trait === 'crit' ? 'Critical' :
+            trait.replace(/_/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase());
+        return 'Trait · ' + label;
+    }
+
     class InventoryView {
         constructor(app) {
             this.app = app;
             this.content = document.getElementById('inventorycontent');
+            this.content.dataset.map = app.game.mapId;
             this.entries = [];
+            this.itemNames = new Map(Types.mapmakerEntities?.filter(entry => entry.type === 'item')
+                .map(entry => [String(entry.kind), entry.name]));
             this.cooling = new Set();
             this.content.replaceChildren(this.message('Loading inventory…'));
         }
@@ -97,30 +121,48 @@ define(['cardartwork'], function (CardArtwork) {
             }
 
             const sections = node('div', 'bag-sections');
+            this.groups = [];
             for (const category of ['Weapons', 'Tools', 'Items', 'Companions']) {
                 const entries = this.entries.filter(entry => entry.category === category);
                 const section = node('section', 'bag-section');
-                const heading = node('h2', 'bag-heading', category);
-                heading.append(node('span', 'bag-total', entries.length));
+                section.dataset.category = category;
+                const heading = button('bag-heading', category, () => {
+                    this.expanded = this.expanded === category ? null : category;
+                    this.filter();
+                });
+                heading.textContent = category;
+                if (entries.length) heading.title = 'Expand ' + category.toLowerCase();
+                heading.setAttribute('aria-pressed', 'false');
+                heading.disabled = !entries.length;
+                const total = node('span', 'bag-total', entries.length);
+                heading.append(total);
                 const grid = node('div', 'bag-grid');
                 grid.id = 'inventory-' + category.toLowerCase();
+                heading.setAttribute('aria-controls', grid.id);
                 grid.setAttribute('role', 'group');
                 grid.setAttribute('aria-label', category);
                 if (entries.length) grid.append(...entries.map(entry => entry.button));
                 else grid.append(node('span', 'bag-empty', 'Empty'));
                 section.append(heading, grid);
                 sections.append(section);
+                this.groups.push({section, heading, grid, total, entries, category});
             }
-            this.name = node('strong', 'bag-name');
-            this.details = node('span', 'bag-details');
-            this.action = node('span', 'bag-action');
-            this.summary = node('div', 'bag-summary');
-            this.summary.setAttribute('role', 'status');
-            this.summary.append(this.action, this.name, this.details);
-            this.content.replaceChildren(sections, this.summary);
+            this.search = node('input', 'bag-search');
+            this.search.type = 'search';
+            this.search.placeholder = 'Find item';
+            this.search.setAttribute('aria-label', 'Find item');
+            this.search.addEventListener('input', () => this.filter());
+            this.search.addEventListener('keydown', event => {
+                if (event.isComposing || !['Enter', 'ArrowDown'].includes(event.key)) return;
+                event.preventDefault();
+                this.selected?.button.focus();
+            });
+            this.noMatches = this.message('No matches. Try a different name or effect.');
+            this.noMatches.hidden = true;
+            sections.append(this.noMatches);
 
             this.consumables = new Map(this.entries.filter(entry => entry.consumable).map(entry => [entry.id, entry]));
-            if (this.consumables.size) this.createSlots();
+            this.content.replaceChildren(this.search, sections, this.createTag());
             const note = node('p', 'bag-note', 'Built-in attacks hide your weapon. Keep one equipped for damage, traits and weapon XP.');
             note.id = 'weapon-appearance-notice';
             note.setAttribute('role', 'note');
@@ -133,6 +175,75 @@ define(['cardartwork'], function (CardArtwork) {
             }
         }
 
+        createTag() {
+            this.picture = node('div', 'bag-picture');
+            this.name = node('strong', 'bag-name');
+            this.meta = node('span', 'bag-meta');
+            this.attribute = node('strong', 'bag-attribute');
+            this.details = node('span', 'bag-details');
+            this.notes = node('span', 'bag-notes');
+            this.cooldown = node('span', 'bag-cooldown');
+            this.info = node('div', 'bag-info');
+            this.info.setAttribute('role', 'status');
+            this.info.append(this.name, this.meta, this.attribute, this.details, this.notes, this.cooldown);
+            this.action = node('button', 'bag-action');
+            this.action.type = 'button';
+            this.action.addEventListener('click', () => this.selected?.button.click());
+            this.assignButton = node('button', 'bag-assign');
+            this.assignButton.type = 'button';
+            this.assignButton.addEventListener('click', () => {
+                if (!this.cancelAssignment()) this.chooseSlot(this.selected);
+            });
+            const tag = node('aside', 'bag-summary');
+            tag.setAttribute('aria-label', 'Item details');
+            tag.append(this.picture, this.info, this.action, this.assignButton);
+            if (this.consumables.size) tag.append(this.createSlots());
+            return tag;
+        }
+
+        filter() {
+            clearTimeout(this.hoverTimer);
+            const query = this.search.value.trim().toLowerCase();
+            let first;
+            for (const {section, heading, grid, total, entries, category} of this.groups) {
+                const expanded = category === this.expanded;
+                heading.setAttribute('aria-pressed', String(expanded));
+                if (entries.length) heading.title = expanded ? 'Show all categories' : 'Expand ' + category.toLowerCase();
+                heading.setAttribute('aria-label', expanded ? 'Show all categories' : category);
+                let count = 0;
+                for (const entry of entries) {
+                    entry.button.hidden = Boolean(this.expanded && !expanded) || !entry.searchText.includes(query);
+                    if (entry.button.hidden) continue;
+                    if (!first) first = entry;
+                    count++;
+                }
+                grid.scrollTop = 0;
+                total.textContent = count;
+                section.hidden = !expanded && !count && !!(query || this.expanded);
+            }
+            this.noMatches.hidden = !!first;
+            if (first) this.inspect(first);
+            else {
+                this.selected?.button.classList.remove('selected');
+                this.selected = null;
+                this.picture.replaceChildren();
+                this.name.textContent = 'Nothing found';
+                this.meta.textContent = this.attribute.textContent = this.details.textContent = '';
+                this.notes.textContent = this.cooldown.textContent = '';
+                this.action.hidden = this.assignButton.hidden = true;
+            }
+        }
+
+        back() {
+            if (this.cancelAssignment()) return true;
+            if (this.search?.value) this.search.value = '';
+            else if (this.expanded) this.expanded = null;
+            else return false;
+            this.filter();
+            this.selected.button.focus();
+            return true;
+        }
+
         addGear(item, category) {
             const companion = category === 'Companions';
             const equipped = !companion && item.nftId === this.app.game.player.getWeaponName?.();
@@ -141,28 +252,35 @@ define(['cardartwork'], function (CardArtwork) {
             const name = item.name || item.weaponName || fallback;
             const level = Number.isFinite(item.level) && item.level > 0 ? 'Level ' + item.level : '';
             const adjusted = level && Number.isFinite(item.normalLevel) && item.normalLevel > 0 && item.normalLevel !== item.level;
-            const details = [
-                adjusted ? level + ' (base ' + item.normalLevel + ')' : level,
-                typeof item.class === 'string' && item.class,
-                item.trait,
+            const meta = adjusted ? level + ' (base ' + item.normalLevel + ')' : level;
+            const trait = typeof item.trait === 'string' ? item.trait.trim().toLowerCase() : '';
+            const notes = [
+                typeof item.class === 'string' && item.class !== 'null' && item.class,
                 Number.isFinite(item.xp) && item.xp >= 0 && item.xp.toLocaleString('en-US') + ' XP'
             ].filter(Boolean).join(' · ');
             const action = () => companion ? this.app.summonInventoryCompanion(item) : this.app.equipInventoryItem(item);
-            const entry = {id: item.nftId, name, category, details, verb: companion ? 'Call' : equipped ? 'Equipped' : 'Equip'};
-            this.add(entry, gearIcon(this.app, item, category), action);
+            const entry = {id: item.nftId, name, category, meta, attribute: traitLabel(trait), notes,
+                details: traitHints.get(trait) || '', equipped, verb: companion ? 'Call' : equipped ? 'Equipped' : 'Equip'};
+            this.add(entry, gearArtwork(this.app, item, category), action);
             if (level) entry.button.append(node('span', 'bag-level', item.level));
             if (equipped) entry.button.classList.add('equipped');
         }
 
         addItem(id, item) {
             const category = Types.isTool(Number(id)) ? 'Tools' : 'Items';
-            // Older inventory records include the effect in the display name.
-            const [name, ...description] = (item.description || Types.getKindAsString(Number(id)) || 'Item').split(' - ');
-            const details = [description.join(' - '), item.effect, item.qty + ' in your bag'].filter(Boolean).join(' · ');
-            const verb = item.maxCooldown ? 'Use · ' + item.maxCooldown / 1000 + 's cooldown' : 'Use';
-            const entry = {id, name, category, details, consumable: item.consumable, verb: item.consumable ? verb : ''};
+            // Legacy items store "name - effect". Mapmaker supplies a separate name and description.
+            const fish = !/^\d+$/.test(id);
+            const authoredName = item.name || this.itemNames.get(id);
+            const [label, ...legacyEffect] = (item.description || '').split(' - ');
+            const name = authoredName || (fish ? AltNames.getName(id) : label || Types.getKindAsString(Number(id))) || 'Item';
+            const notes = authoredName && item.description !== name ? item.description : '';
+            const details = item.effect || (!authoredName && legacyEffect.join(' - ')) || (fish ? label : '');
+            const cooldown = item.consumable && item.maxCooldown ? item.maxCooldown / 1000 + 's cooldown' : '';
+            const entry = {id, name, category, details, notes, cooldown, meta: item.qty + ' in your bag',
+                attribute: details && item.consumable ? 'Effect' : '',
+                consumable: item.consumable, verb: item.consumable ? 'Use' : ''};
             const url = 'img/3/' + item.image + '.png';
-            this.add(entry, icon(url), () => {
+            this.add(entry, () => icon(url), () => {
                 if (!item.consumable || this.app.game.player?.isDead) return;
                 if (this.app.cooldownMap[id] > Date.now() && !this.app.consumableHud.extensionSeconds(id)) return;
                 this.app.consumeItem(id);
@@ -183,17 +301,15 @@ define(['cardartwork'], function (CardArtwork) {
             entry.button.addEventListener('dragstart', event => event.dataTransfer.setData('text/plain', id));
             entry.button.addEventListener('bag-assign', ({detail}) => {
                 if (detail) this.assign(entry, detail);
-                else {
-                    this.slotNumber = null;
-                    this.assigning = entry;
-                    this.inspect(entry);
-                    this.slots[0].button.focus();
-                }
+                else this.chooseSlot(entry);
             });
         }
 
-        add(entry, image, action) {
-            const label = [entry.verb, entry.name, entry.details].filter(Boolean).join(' ');
+        add(entry, artwork, action) {
+            const label = [entry.verb, entry.name, entry.meta, entry.attribute, entry.details, entry.notes, entry.cooldown]
+                .filter(Boolean).join(' ');
+            entry.searchText = (entry.category + ' ' + label).toLowerCase();
+            entry.artwork = artwork;
             const control = button(entry.consumable ? 'item consumable' : 'item', label, () => {
                 if (this.assigning) return this.cancelAssignment();
                 this.inspect(entry);
@@ -202,48 +318,90 @@ define(['cardartwork'], function (CardArtwork) {
             });
             control.id = 'item_' + entry.id;
             control.dataset.item = entry.id;
+            control.dataset.name = entry.name;
             control.dataset.category = entry.category;
-            control.append(image);
+            control.append(artwork());
             control.addEventListener('focus', () => this.inspect(entry));
-            control.addEventListener('pointermove', event => {
-                if (!this.assigning && !event.buttons && control !== document.activeElement) {
-                    control.focus({preventScroll: true});
-                }
+            // Passing across another slot on the way to the tag should not change its action.
+            control.addEventListener('pointerenter', event => {
+                if (event.pointerType === 'touch' || event.buttons || this.assigning) return;
+                clearTimeout(this.hoverTimer);
+                this.hoverTimer = setTimeout(() => {
+                    if (this.assigning || control.hidden) return;
+                    if (document.activeElement === this.search) this.inspect(entry);
+                    else control.focus({preventScroll: true});
+                }, 140);
             });
+            control.addEventListener('pointerleave', () => clearTimeout(this.hoverTimer));
             entry.button = control;
             this.entries.push(entry);
         }
 
         inspect(entry) {
+            clearTimeout(this.hoverTimer);
+            if (this.assigning) entry = this.assigning;
+            if (entry !== this.selected) {
+                this.picture.replaceChildren(entry.artwork());
+                this.picture.dataset.category = entry.category;
+            }
             if (this.selected) this.selected.button.classList.remove('selected');
             this.selected = entry;
             entry.button.classList.add('selected');
-            this.summary.scrollTop = 0;
+            this.info.scrollTop = 0;
             this.name.textContent = entry.name;
-            this.action.textContent = entry.bonus ? 'Extend +' + entry.bonus + 's' : this.cooling.has(entry) ? 'Cooling down' : entry.verb;
+            this.meta.textContent = entry.meta;
+            this.attribute.textContent = entry.attribute || '';
             this.details.textContent = entry.details;
+            this.notes.textContent = entry.notes || '';
+            this.cooldown.textContent = entry.cooldown || '';
+            const cooldown = this.cooling.has(entry) && !entry.bonus;
+            const choosing = !!(this.assigning || this.slotNumber);
+            this.action.textContent = entry.bonus ? 'Extend +' + entry.bonus + 's' : cooldown ? 'Cooling down' : entry.verb;
+            this.action.hidden = choosing || !entry.verb;
+            this.action.disabled = cooldown || !!entry.equipped;
+            this.assignButton.hidden = !choosing && !entry.consumable;
+            this.assignButton.textContent = choosing ? 'Cancel' : 'Assign slot';
+            this.assignButton.dataset.choosing = String(choosing);
             if (this.assigning) {
-                this.name.textContent = this.assigning.name;
-                this.action.textContent = '';
+                this.attribute.textContent = '';
                 this.details.textContent = 'Choose a quick slot.';
             } else if (this.slotNumber) {
-                this.action.textContent = '';
+                this.attribute.textContent = '';
                 this.details.textContent = entry.consumable ? 'Assign to slot ' + this.slotNumber : 'Choose a consumable.';
             }
         }
 
+        chooseSlot(entry) {
+            if (!entry?.consumable) return;
+            this.slotNumber = null;
+            this.setAssigning(entry);
+            this.inspect(entry);
+            this.slots[0].button.focus();
+        }
+
+        setAssigning(entry) {
+            this.assigning = entry;
+            this.search.disabled = !!entry;
+            for (const group of this.groups) group.heading.disabled = !!entry || !group.entries.length;
+        }
+
         createSlots() {
             const row = node('div', 'bag-slots');
-            const label = node('span', 'bag-slot-label', 'Quick access slots');
-            label.append(node('span', 'bag-keyboard', 'Q or 1–4'), node('span', 'bag-pad', 'X to assign'));
-            row.append(label);
+            row.setAttribute('role', 'group');
+            row.setAttribute('aria-label', 'Quick slots');
             this.slots = [];
             for (let number = 1; number <= 4; number++) {
                 const slot = button('slot', 'Slot ' + number, () => {
                     if (this.assigning) return this.assign(this.assigning, number);
                     // Picking a slot first never spends an item, even with a mixed input sequence.
                     this.slotNumber = number;
-                    this.consumables.values().next().value.button.focus();
+                    const match = [...this.consumables.values()].find(entry => !entry.button.hidden);
+                    if (!match) {
+                        this.search.value = '';
+                        this.expanded = null;
+                        this.filter();
+                    }
+                    (match || this.consumables.values().next().value).button.focus();
                 });
                 slot.id = 'consumableSlot' + number;
                 const container = node('span', 'itemContainer');
@@ -261,8 +419,8 @@ define(['cardartwork'], function (CardArtwork) {
                 this.slots.push({button: slot, container});
                 row.append(slot);
             }
-            this.content.append(row);
             this.updateSlots();
+            return row;
         }
 
         updateSlots() {
@@ -278,8 +436,12 @@ define(['cardartwork'], function (CardArtwork) {
         cancelAssignment() {
             if (!this.assigning && !this.slotNumber) return false;
             const entry = this.assigning || this.selected;
-            this.assigning = null;
+            this.setAssigning(null);
             this.slotNumber = null;
+            if (!entry) {
+                this.search.focus();
+                return true;
+            }
             this.inspect(entry);
             entry.button.focus();
             return true;
@@ -288,16 +450,15 @@ define(['cardartwork'], function (CardArtwork) {
         assign(entry, number) {
             if (!entry?.consumable || !Number.isInteger(number) || number < 1 || number > 4) return;
             const slots = this.app.settings.getInventorySlots() || [];
-            slots[number - 1] = Number(entry.id);
+            slots[number - 1] = /^\d+$/.test(entry.id) ? Number(entry.id) : entry.id;
             this.app.settings.setInventorySlots(slots);
             this.app.consumableHud?.tick(Date.now());
             this.updateSlots();
-            this.assigning = null;
+            this.setAssigning(null);
             this.slotNumber = null;
             this.inspect(entry);
             entry.button.focus();
-            this.action.textContent = 'Slot ' + number;
-            this.details.textContent = 'Assigned to slot ' + number;
+            this.attribute.textContent = 'Assigned to slot ' + number;
         }
 
         updateCooldowns() {
@@ -324,6 +485,7 @@ define(['cardartwork'], function (CardArtwork) {
         }
 
         destroy() {
+            clearTimeout(this.hoverTimer);
             clearInterval(this.timer);
             this.content.replaceChildren();
         }

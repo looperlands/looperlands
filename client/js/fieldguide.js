@@ -1,5 +1,12 @@
 define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, MonsterReveals) {
-    const categories = {items: ['Items', 'collected'], fish: ['Fish', 'caught'], monsters: ['Monsters', 'defeated']};
+    const categories = {items: ['Items', 'collected', 'parcel'], fish: ['Fish', 'caught', 'fish'], monsters: ['Monsters', 'defeated', 'sword']};
+    // Cover illustrations are independent of earned medals and objective progress.
+    const questEmblems = {
+        FISHERMAN_QUEST_1: 'fish', BURR_FISH: 'fish', BURR_PORTRAITS: 'camera', BURR_PHOTOS: 'camera',
+        BURR_FIELD_GUIDE: 'book', BURR_MILL: 'gear', BURR_SLICES: 'pie', BURR_PIE: 'pie',
+        BURR_MAIL: 'letter', BURR_SKY: 'parcel', BURR_LOCKS: 'gear', BURR_RUN: 'water',
+        BURR_BOOT: 'boot', BURR_FLIGHT: 'feather', BURR_SHIFT: 'lantern', BURR_STAMP: 'stamp', BURR_HUNT: 'sword'
+    };
     function node(tag, className, text) {
         const element = document.createElement(tag);
         if (className) element.className = className;
@@ -20,6 +27,7 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
     }
     function mysteryList(mysteries) {
         const viewport = node('div', 'fg-mysteries');
+        viewport.dataset.fgScroll = 'mysteries';
         const list = node('ol');
         list.setAttribute('aria-label', 'Mysteries & Secrets');
         for (const [index, {title, answer}] of mysteries.entries()) {
@@ -27,7 +35,7 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
             // Menu navigation follows focusable rows, even before any answers are unlocked.
             row.tabIndex = 0;
             row.dataset.fgFocus = 'mystery-' + index;
-            const mark = node('span', 'fg-mystery-mark', answer ? '✓' : '?');
+            const mark = node('span', 'fg-mystery-mark');
             mark.setAttribute('role', 'img');
             mark.setAttribute('aria-label', answer ? 'Solved' : 'Unsolved');
             row.append(mark, node(answer ? 's' : 'span', '', title));
@@ -37,12 +45,26 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
         viewport.append(list);
         return viewport;
     }
+    function progressLine(complete, total, verb) {
+        const progress = node('span', 'fg-progress', complete + ' / ' + total + ' ' + verb);
+        progress.style.setProperty('--progress', (total ? 100 * complete / total : 0) + '%');
+        return progress;
+    }
     function filterQuests(quests, filter, map) {
         return quests.filter(quest => filter === 'current-map' ? quest.mapIds?.includes(map) : filter === 'all' || quest.status === filter);
     }
-    function questStatus(quest) {
-        if (quest.status === 'COMPLETED') return '✓ Completed';
-        return quest.readyToReport ? 'Ready to report' : 'In progress';
+    function questIcon(quest) {
+        const emblem = questEmblems[quest.id];
+        const award = !emblem && medal(quest);
+        if (award) return award;
+        const icon = node('span', 'journal-icon');
+        icon.dataset.emblem = emblem || 'scroll';
+        icon.setAttribute('aria-hidden', 'true');
+        return icon;
+    }
+    function questStatusLine(quest) {
+        if (quest.status === 'COMPLETED') return node('span', 'journal-complete', 'Completed');
+        return node('span', 'journal-progress', quest.readyToReport ? 'Ready to report' : 'In progress');
     }
     function portraitGrid(quest, detail) {
         const photos = quest.objectives;
@@ -70,8 +92,8 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
             grid.append(card);
         }
         const next = photos.findIndex(step => !step.done);
-        const status = next < 0 ? questStatus(quest) : 'Choose a portrait for directions';
-        detail.append(node('p', 'journal-step', done + ' / ' + photos.length + '  ·  ' + status), hint, grid);
+        const prompt = next < 0 ? 'portraits' : '· Choose a portrait for directions';
+        detail.append(node('p', 'journal-step', done + ' / ' + photos.length + ' ' + prompt), hint, grid);
         choose(next);
     }
 
@@ -114,6 +136,80 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
         const frame = node('span', 'journal-medal' + (quest.status === 'COMPLETED' ? ' journal-medal-earned' : ''));
         frame.setAttribute('aria-hidden', 'true');
         const art = node('span', 'journal-medal-art'); Object.assign(art.style, style); frame.append(art); return frame;
+    }
+
+    function questHeading(quest) {
+        const heading = node('header', 'journal-heading');
+        const title = node('div', 'journal-title');
+        title.append(node('h2', '', quest.name), questStatusLine(quest));
+        if (quest.level) title.append(node('span', 'journal-level', 'Level ' + quest.level));
+        heading.append(title);
+
+        const award = medal(quest);
+        if (award) heading.append(award);
+        const target = typeof Types !== 'undefined' ? Types.getKindAsString(quest.target) || quest.target : quest.target;
+        const spriteName = sprites['item-' + target] ? 'item-' + target : target;
+        const style = spriteStyle(spriteName, 64);
+        if (style) {
+            const viewport = node('span', 'journal-target'), sprite = node('span', 'fg-sprite');
+            Object.assign(sprite.style, style);
+            animateIdle(sprite, sprites[spriteName]);
+            viewport.setAttribute('aria-hidden', 'true');
+            viewport.append(sprite);
+            heading.append(viewport);
+        }
+        return heading;
+    }
+
+    function description(value) {
+        const text = Array.isArray(value) ? value.join('\n') : String(value || '');
+        return node('p', 'journal-description', text.replace(/<br\s*\/?\s*>/gi, '\n').replace(/<[^>]*>/g, ''));
+    }
+
+    function questDetails(quest) {
+        const detail = node('aside', 'journal-quest-detail');
+        detail.setAttribute('aria-label', 'Quest details');
+        detail.dataset.fgScroll = 'detail-' + quest.id;
+        detail.append(questHeading(quest));
+        const active = quest.status === 'IN_PROGRESS';
+        if (!quest.objectives?.length) {
+            detail.append(description(quest.longDesc || quest.desc));
+        } else if (quest.objectives.every(step => step.photoName && step.amount === 1 && (active || step.done))) {
+            portraitGrid(quest, detail);
+            return detail;
+        } else appendObjectives(detail, quest, active);
+
+        const landscape = node('div', 'journal-landscape');
+        if (quest.id === 'BURR_MILL') landscape.dataset.scene = 'mill';
+        else if (questEmblems[quest.id] === 'fish' || quest.type === 'CATCH_FISH') landscape.dataset.scene = 'pond';
+        detail.append(landscape);
+        return detail;
+    }
+
+    function appendObjectives(detail, quest, active) {
+        const next = active && quest.objectives.find(step => !step.done);
+        const highlighted = next && next.label === quest.desc ? next : null;
+        if (next) {
+            const step = node('p', 'journal-step', 'Next step');
+            if (highlighted?.amount > 1) step.append(objectiveCount(highlighted));
+            detail.append(step);
+        }
+        detail.append(description(quest.desc || quest.longDesc));
+
+        const objectives = node('ul', 'journal-objectives');
+        for (const objective of quest.objectives) {
+            // Older saves can predate steps added to a completed quest.
+            if (!active && !objective.done) continue;
+            if (highlighted === objective) continue;
+            const item = node('li', objective.done ? 'journal-complete' : 'journal-pending');
+            item.append(node('span', '', objective.label), objectiveCount(objective));
+            objectives.append(item);
+        }
+        if (objectives.children.length) detail.append(objectives);
+        if (active && quest.longDesc && quest.longDesc !== quest.desc) detail.append(description(quest.longDesc));
+    }
+    function objectiveCount(objective) {
+        return node('span', 'journal-count', objective.count + ' / ' + objective.amount);
     }
 
     class Journal {
@@ -204,7 +300,13 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
             else if (event.shiftKey && document.activeElement === first) {event.preventDefault(); last?.focus();}
             else if (!event.shiftKey && document.activeElement === last) {event.preventDefault(); first?.focus();}
         }
-        switchView(view) {this.view = view; this.error = false; this.render(); this.load();}
+        switchView(view) {
+            this.view = view;
+            this.error = false;
+            this.render();
+            this.root.querySelector('.journal-tab[aria-pressed=true]')?.focus();
+            this.load();
+        }
         monsterReveals() {
             const avatar = !this.app.storage?.f2p && this.app.storage?.nftId;
             const key = 'field-guide:reveals:' + (avatar ? 'avatar:' + avatar : 'session:' + this.app.sessionId);
@@ -242,22 +344,18 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
             this.revealObserver?.disconnect();
             const active = document.activeElement, focus = active?.dataset?.fgFocus;
             const wasInside = this.root.contains(active);
-            const scroll = {root: this.root.scrollTop, mysteries: this.root.querySelector('.fg-mysteries')?.scrollTop,
-                grids: [...this.root.querySelectorAll('.fg-sections, .fg-section')].map(element => element.scrollTop)};
+            const scroll = new Map([...this.root.querySelectorAll('[data-fg-scroll]')].map(element => [element.dataset.fgScroll, element.scrollTop]));
             this.root.replaceChildren();
             const panel = node('section', 'fg-panel');
+            panel.dataset.map = this.mapId;
             panel.append(node('h1', 'fg-title', 'Journal'));
             const close = button('', () => this.close(), 'fg-close'); close.dataset.fgFocus = 'close'; close.setAttribute('aria-label', 'Close Journal');
             close.append(node('span', 'fg-close-sprite')); panel.append(close);
             const tabs = node('nav', 'journal-tabs'); tabs.setAttribute('aria-label', 'Journal sections');
             for (const [view, title] of [['quests', 'Quests'], ['field-guide', 'Field Guide']]) {
                 const tab = button(title, () => this.switchView(view), 'journal-tab');
+                tab.dataset.emblem = view === 'quests' ? 'scroll' : 'book';
                 tab.setAttribute('aria-pressed', String(this.view === view)); tab.dataset.fgFocus = 'tab-' + view; tabs.append(tab);
-            }
-            if (this.view === 'field-guide' && this.data && this.guidePage !== 'mysteries') {
-                const totals = this.data.totals, summary = node('div', 'fg-summary');
-                summary.append(node('span', '', totals.discovered + ' / ' + totals.total + ' discovered'), node('span', '', totals.completed + ' / ' + totals.total + ' completed'));
-                tabs.append(summary);
             }
             panel.append(tabs);
             if (this.view === 'quests') {
@@ -277,9 +375,12 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
             this.positionDetails();
             this.showVisibleReveals();
         }
-        renderGuide(panel) {
-            const {mysteries, temporary} = this.data;
+        guideHeader(showMysteries) {
+            const {mysteries, totals} = this.data;
+            const header = node('div', 'fg-guide-header');
             if (mysteries?.length) {
+                const solved = mysteries.filter(entry => entry.answer).length;
+                const progress = progressLine(solved, mysteries.length, 'solved');
                 const pages = node('nav', 'fg-pages');
                 pages.setAttribute('aria-label', 'Field Guide pages');
                 for (const [key, title] of [['collection', 'Collection'], ['mysteries', 'Mysteries & Secrets']]) {
@@ -290,22 +391,35 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
                     });
                     page.dataset.fgFocus = 'page-' + key;
                     page.setAttribute('aria-pressed', String(this.guidePage === key));
-                    if (key === 'mysteries') {
-                        const solved = mysteries.filter(entry => entry.answer).length;
-                        page.append(node('span', '', solved + ' / ' + mysteries.length + ' solved'));
-                    }
+                    if (key === 'mysteries' && !showMysteries) page.append(progress);
                     pages.append(page);
                 }
-                panel.append(pages);
+                header.append(pages);
+                if (showMysteries) {
+                    const summary = node('div', 'fg-mystery-progress');
+                    summary.append(progress);
+                    header.append(summary);
+                    return header;
+                }
             }
+            const summary = node('div', 'fg-summary');
+            summary.append(node('span', '', totals.discovered + ' / ' + totals.total + ' discovered'), node('span', '', totals.completed + ' / ' + totals.total + ' completed'));
+            header.append(summary);
+            return header;
+        }
+        renderGuide(panel) {
+            const {mysteries, temporary} = this.data;
+            const showMysteries = mysteries?.length && this.guidePage === 'mysteries';
+            panel.append(this.guideHeader(showMysteries));
             const legend = node('footer', 'fg-legend');
-            if (mysteries?.length && this.guidePage === 'mysteries') {
+            if (showMysteries) {
                 panel.append(mysteryList(mysteries));
             } else {
                 const sections = node('div', 'fg-sections');
+                sections.dataset.fgScroll = 'sections';
                 for (const category of Object.keys(categories)) sections.append(this.section(category));
                 panel.append(sections);
-                legend.textContent = '✓ Complete   • Discovered   ? Undiscovered';
+                for (const label of ['✓ Complete', '• Discovered', '? Undiscovered']) legend.append(node('span', '', label));
                 if (this.data.bonusDiscoveries) legend.append(node('span', '', 'Bonus discoveries: ' + this.data.bonusDiscoveries));
                 if (!this.data.totals.total) legend.append(node('span', '', 'No standard entries published for this map.'));
             }
@@ -315,25 +429,31 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
         restoreFocus(focus, wasInside, scroll) {
             const next = [...this.root.querySelectorAll('[data-fg-focus]')].find(element => element.dataset.fgFocus === focus);
             (next || (wasInside ? this.root.querySelector('button') : null))?.focus({preventScroll: true});
-            this.root.scrollTop = scroll.root;
-            if (scroll.mysteries) this.root.querySelector('.fg-mysteries')?.scrollTo(0, scroll.mysteries);
-            [...this.root.querySelectorAll('.fg-sections, .fg-section')].forEach((element, index) => {element.scrollTop = scroll.grids[index] || 0;});
+            for (const element of this.root.querySelectorAll('[data-fg-scroll]')) {
+                const top = scroll.get(element.dataset.fgScroll);
+                if (top !== undefined) element.scrollTop = top;
+                else if (element.classList.contains('journal-quest-list')) {
+                    element.querySelector('[aria-pressed=true]')?.scrollIntoView({block: 'nearest'});
+                }
+            }
         }
         renderQuests(panel, message, failure) {
+            const content = node('div', 'journal-quests');
+            const index = node('div', 'journal-index');
+            content.append(index);
             const tools = node('div', 'journal-quest-tools');
             for (const [value, title] of [['IN_PROGRESS', 'In progress'], ['COMPLETED', 'Completed'], ['current-map', 'Current map'], ['all', 'All quests']]) {
                 const filter = button(title, () => {this.questFilter = value; this.render();});
                 filter.dataset.fgFocus = 'quest-filter-' + value;
                 filter.setAttribute('aria-pressed', String(value === this.questFilter)); tools.append(filter);
             }
-            panel.append(tools);
+            index.append(tools);
             if (message) {
                 const notice = node('div', 'fg-notice', message); notice.setAttribute('role', failure ? 'alert' : 'status');
                 if (failure) notice.append(button('Retry', () => this.load()));
-                panel.append(notice);
+                index.append(notice);
             }
             const entries = filterQuests(this.quests || [], this.questFilter, this.app.game.mapId);
-            const content = node('div', 'journal-quests');
             if (!entries.length) {
                 const hasHistory = this.questFilter === 'IN_PROGRESS' && this.quests?.some(quest =>
                     quest.status === 'COMPLETED' && quest.objectives?.length && quest.mapIds?.includes(this.app.game.mapId));
@@ -342,9 +462,16 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
                     COMPLETED: 'No completed quests yet.',
                     IN_PROGRESS: hasHistory ? 'No active quests. Check Completed for the last directions you received.' : null
                 };
-                content.append(node('p', 'fg-empty', this.quests ? empty[this.questFilter] || 'No quests here yet. Talk to the people you meet.' : 'Loading quests…'));
+                if (!message) {
+                    const text = empty[this.questFilter] || 'No quests here yet. Talk to the people you meet.';
+                    index.append(node('p', 'fg-empty', this.quests ? text : 'Loading quests…'));
+                }
+                content.append(node('div', 'journal-landscape'));
+                panel.append(content);
+                return;
             }
             const list = node('div', 'journal-quest-list'); list.setAttribute('aria-label', 'Quest log');
+            list.dataset.fgScroll = 'list-' + this.questFilter;
             const selected = entries.find(quest => quest.id === this.selectedQuest) || entries[0];
             const listKey = this.questFilter + ':' + entries.map(quest => quest.id + quest.status).join(',');
             if (listKey !== this.questListKey) list.classList.add('journal-enter');
@@ -353,69 +480,26 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
                 const row = button('', () => {this.selectedQuest = quest.id; this.render();}, 'journal-quest');
                 row.dataset.fgFocus = 'quest-' + quest.id; row.setAttribute('aria-pressed', String(quest === selected));
                 row.style.setProperty('--quest-delay', Math.min(list.children.length * 40, 200) + 'ms');
-                const award = medal(quest); if (award) row.append(award);
                 const text = node('div', 'journal-quest-label');
-                text.append(node('strong', '', quest.name), node('span', '', questStatus(quest)));
+                text.append(node('strong', '', quest.name), questStatusLine(quest));
                 if (quest.status !== 'COMPLETED' && Number.isFinite(quest.amount) && quest.amount > 0) {
                     text.append(node('small', '', (quest.progressCount || 0) + ' / ' + quest.amount));
                 }
-                row.append(text);
+                row.append(questIcon(quest), text);
                 list.append(row);
             }
-            content.append(list);
-            if (selected) {
-                const detail = node('aside', 'journal-quest-detail'); detail.setAttribute('aria-label', 'Quest details');
-                const artwork = node('div', 'journal-quest-artwork'), award = medal(selected);
-                if (award) artwork.append(award);
-                const target = typeof Types !== 'undefined' ? Types.getKindAsString(selected.target) || selected.target : selected.target;
-                const spriteName = sprites['item-' + target] ? 'item-' + target : target;
-                const style = spriteStyle(spriteName), definition = sprites[spriteName];
-                if (style) {
-                    const viewport = node('span', 'journal-target'), sprite = node('span', 'fg-sprite');
-                    Object.assign(sprite.style, style, {transform: 'scale(' + Math.min(2, 80 / Math.max(definition.width, definition.height)) + ')'});
-                    animateIdle(sprite, definition);
-                    viewport.setAttribute('aria-hidden', 'true'); viewport.append(sprite); artwork.append(viewport);
-                }
-                const hasSteps = selected.objectives?.length;
-                if (!hasSteps && artwork.children.length) detail.append(artwork);
-                detail.append(node('h2', '', selected.name));
-                const active = selected.status === 'IN_PROGRESS';
-                if (hasSteps && selected.objectives.every(step => step.photoName && step.amount === 1 && (active || step.done))) {
-                    portraitGrid(selected, detail);
-                    content.append(detail);
-                    panel.append(content);
-                    return;
-                }
-                const next = hasSteps && active && selected.objectives.find(step => !step.done);
-                const label = next ? 'Next step' : questStatus(selected);
-                detail.append(node('p', hasSteps && active ? 'journal-step' : '', label));
-                const description = value => node('p', 'journal-description',
-                    String(value || '').replace(/<br\s*\/?\s*>/gi, '\n').replace(/<[^>]*>/g, ''));
-                if (hasSteps) {
-                    detail.append(description(selected.desc || selected.longDesc));
-                    const objectives = node('ul', 'journal-objectives');
-                    for (const objective of selected.objectives) {
-                        // Older saves can predate steps added to a completed quest.
-                        if (!active && !objective.done) continue;
-                        if (next === objective && selected.desc === objective.label) {
-                            if (objective.amount > 1) detail.append(node('p', '', objective.count + ' / ' + objective.amount));
-                            continue;
-                        }
-                        objectives.append(node('li', '', (objective.done ? '✓ ' : '') + objective.label + ' · ' + objective.count + ' / ' + objective.amount));
-                    }
-                    if (objectives.children.length) detail.append(objectives);
-                    if (active && selected.longDesc && selected.longDesc !== selected.desc) detail.append(description(selected.longDesc));
-                    if (artwork.children.length) detail.append(artwork);
-                } else detail.append(description(selected.longDesc || selected.desc));
-                if (selected.level) detail.append(node('p', '', 'Level ' + selected.level));
-                content.append(detail);
-            }
+            index.append(list);
+            content.append(questDetails(selected));
             panel.append(content);
         }
         section(category) {
-            const [title, verb] = categories[category], section = node('section', 'fg-section'); section.setAttribute('aria-label', title);
+            const [title, verb, emblem] = categories[category], section = node('section', 'fg-section'); section.setAttribute('aria-label', title);
+            section.dataset.fgScroll = category;
             const required = this.data.entries.filter(entry => entry.category === category && !entry.bonus);
-            section.append(node('h2', '', title), node('p', 'fg-category-progress', required.filter(entry => entry.state === 'completed').length + ' / ' + required.length + ' ' + verb));
+            const heading = node('h2', '', title);
+            heading.dataset.emblem = emblem;
+            const complete = required.filter(entry => entry.state === 'completed').length;
+            section.append(heading, progressLine(complete, required.length, verb));
             const entries = this.data.entries.filter(entry => entry.category === category), slots = node('div', 'fg-slots');
             const reveals = category === 'monsters' && this.monsterReveals();
             for (const entry of entries) {

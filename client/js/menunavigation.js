@@ -147,7 +147,7 @@ define(function () {
             const app = this.app, panel = this.activePanel();
             if (!panel) return false;
             if (toWorld) app.fieldMenu.forget();
-            else if (panel.id === 'inventory' && app.inventoryView?.cancelAssignment()) return true;
+            else if (panel.id === 'inventory' && app.inventoryView?.back()) return true;
             if (panel.id === 'christmas-postcard') panel.close();
             else if (panel.id === 'field-menu') app.fieldMenu.close();
             else if (panel.id === 'chat-profile') app.socialChat.closeProfile();

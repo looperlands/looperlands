@@ -1471,7 +1471,7 @@ module.exports = Player = Character.extend({
         let self = this;
         let buffData = Lakes.getBuffByFish(fish);
         if (buffData) {
-            let buffDuration = 1000 * 60 * 10;
+            let buffDuration = buffData.duration;
             let newBuff = true;
 
             if (self.consumableBuff) {
