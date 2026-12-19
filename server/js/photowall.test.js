@@ -54,7 +54,7 @@ test('a live game uses the signed session, never the loopback flag or supplied i
 
 test('view-only members see the gallery without updating avatar inventory or exposing owner controls', async () => {
     const {platform, request, session} = setup();
-    platform.photoWall.mockResolvedValue({...gallery, readOnly: true});
+    platform.photoWall.mockResolvedValue({...gallery, myEntries: [gallery.mine], readOnly: true});
     expect(await request('view')).toEqual({slots: [{label: 'Pico', pixels}], capacity: 30, waitingCount: 0, readOnly: true});
     expect(session.gameData.items[frames.get(book)]).toBe(1);
 });
@@ -65,7 +65,7 @@ test('paid hang and free replacement use the trusted session and publish only th
     const result = await request('hang', book, requestId, pixels, true);
     expect(platform.photoWall).toHaveBeenCalledWith({action: 'hang', book, requestId, pixels, consentToDisplay: true},
         expect.objectContaining({wallGrant: 'signed-grant'}));
-    expect(result).toEqual({slots: [{label: 'Pico', pixels}], mine: gallery.mine, books: [], capacity: 30, waitingCount: 0});
+    expect(result).toEqual({slots: [{label: 'Pico', pixels}], mine: gallery.mine, myEntries: [gallery.mine], books: [], capacity: 30, waitingCount: 0});
     expect(session.gameData.items[frames.get(book)]).toBe(0);
     expect(house.photoWallRevision).toBe(1);
     await request('replace', 1, pixels, true);
@@ -74,6 +74,25 @@ test('paid hang and free replacement use the trusted session and publish only th
     expect(house.photoWallRevision).toBe(2);
     await request('withdraw', 1);
     expect(platform.photoWall).toHaveBeenLastCalledWith({action: 'withdraw', entryId: 1}, expect.objectContaining({wallGrant: 'signed-grant'}));
+});
+
+test('owned prints keep their separate positions and expose only the entry ID and position to the client', async () => {
+    const {platform, request, session} = setup();
+    const slots = Array(6).fill(gallery.slots[0]);
+    const myEntries = [{id: 4, position: 2}, {id: 10, position: 7}];
+    platform.photoWall.mockResolvedValue({...gallery, slots, waitingCount: 1, books: [book],
+        balances: {...gallery.balances, BURR_PHOTOS: 2}, myEntries: myEntries.map(entry => ({...entry, wallet: 'private'}))});
+    const view = await request('view');
+    expect(view.myEntries).toEqual(myEntries);
+    expect(view.mine).toEqual(myEntries[0]);
+    expect(view.books).toEqual([{book, name: 'Wildlife', quantity: 2}]);
+    expect(session.gameData.items[frames.get(book)]).toBe(2);
+    for (const invalid of [null, {}, [null], [{id: 0, position: 1}], [...myEntries, {id: 10, position: 8}],
+        [...myEntries, {id: 11, position: 7}], [{id: 1, position: 31}]]) {
+        platform.photoWall.mockResolvedValueOnce({...gallery, myEntries: invalid});
+        expect(await request('view')).toEqual({error: 'unavailable'});
+    }
+    expect(session.gameData.items[frames.get(book)]).toBe(2);
 });
 
 test('the clubhouse shows empty frames without a grant and never requests private prints', async () => {

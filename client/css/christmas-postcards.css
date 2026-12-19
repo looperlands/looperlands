@@ -471,11 +471,26 @@ dialog.photo-wall {
 .wall-grid figcaption { background: #ffe0a2; color: #46262a; margin-top: 5px; font-weight: bold; }
 @media (max-width: 520px) {
     .wall-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .photo-wall h2 { font-size: 20px; }
 }
 
 .photo-wall .wall-grid img { display: block; width: 100%; aspect-ratio: 184 / 100; object-fit: contain; image-rendering: pixelated; }
 .photo-wall .wall-grid button span { display: block; padding: 4px; color: #ffe0a2; }
+.photo-wall .wall-grid button.wall-selected { border-color: #ffda84; box-shadow: 0 0 0 2px #ffda84; }
+.photo-wall .wall-grid .wall-selected span { background: #ffda84; color: #46262a; }
+.photo-wall .wall-balance { display: inline-block; margin: 0 8px; color: #ffe0a2; }
 .photo-wall select { max-width: 100%; min-height: 44px; padding: 6px; background: #211721; color: #ffe0a2; font: inherit; }
+.wall-print-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin: 10px 0;
+    padding: 8px 0;
+    border-block: 1px solid #75462f;
+}
+.wall-print-controls span { color: #ffda84; }
 .photo-wall > canvas { width: 100%; max-height: 55dvh; object-fit: contain; }
 dialog.wall-viewer { width: min(96vw, 1280px); max-width: none; }
 .wall-viewer > canvas { max-height: 70dvh; cursor: zoom-out; }

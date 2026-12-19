@@ -36,24 +36,37 @@ function wallRequest(action, data) {
     return payload;
 }
 
+function validEntries(entries, {slots, waitingCount}) {
+    return Array.isArray(entries) && entries.every((entry, index) => {
+        const previous = entries[index - 1];
+        return Number.isSafeInteger(entry?.id) && entry.id > (previous?.id ?? 0) &&
+            Number.isSafeInteger(entry.position) && entry.position > (previous?.position ?? 0) &&
+            (entry.position <= slots.length || (entry.position > 6 && entry.position <= 6 + waitingCount));
+    });
+}
+
 function readResult(result, action) {
     if (result?.error) return {error: Object.hasOwn(wallErrors, result.error) ? wallErrors[result.error] : 'unavailable'};
     if (action === 'display') {
         return Array.isArray(result?.prints) && result.prints.length <= 6 && result.prints.every(isPrint)
             ? {prints: result.prints} : {error: 'unavailable'};
     }
-    const {slots, books, waitingCount, capacity, mine, balances} = result;
+    const {slots, books, waitingCount, capacity, balances} = result;
     if (!Array.isArray(slots) || slots.length > 6 || !slots.every(s => isPrint(s.pixels) && typeof s.label === 'string') ||
-        !Number.isSafeInteger(waitingCount) || !Number.isSafeInteger(capacity)) return {error: 'unavailable'};
+        !Number.isSafeInteger(waitingCount) || !Number.isSafeInteger(capacity) ||
+        waitingCount < 0 || waitingCount > capacity - 6) return {error: 'unavailable'};
     const gallery = {slots: slots.map(({label, pixels}) => ({label, pixels})), waitingCount, capacity};
     if (result.readOnly === true && action === 'view') return {...gallery, readOnly: true};
+    // Platform and the game servers can be upgraded independently.
+    const {myEntries = result.mine ? [result.mine] : []} = result;
     if (!Array.isArray(books) || !books.every(book => frames.has(book)) ||
-        (mine && (!Number.isSafeInteger(mine.position) || !Number.isSafeInteger(mine.id))) ||
+        !validEntries(myEntries, gallery) ||
         ![...frames.keys()].every(id => Number.isSafeInteger(balances?.[id]) && balances[id] >= 0)) return {error: 'unavailable'};
+    const entries = myEntries.map(({id, position}) => ({id, position}));
     return {
         ...gallery, balances,
-        mine: mine && {id: mine.id, position: mine.position},
-        books: books.map(book => ({book, name: require('./quests/quests').questsByID[book].name}))
+        myEntries: entries, mine: entries[0],
+        books: books.map(book => ({book, name: require('./quests/quests').questsByID[book].name, quantity: balances[book]}))
     };
 }
 
