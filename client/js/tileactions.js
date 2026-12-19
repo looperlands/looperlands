@@ -32,8 +32,10 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
         inspectAt: function (x, y) {
             const {game} = this;
             if (this.isDisposed) return false;
-            const view = game.map.authoringActions?.[x + '.' + y]?.inspection?.view;
-            if (view !== 'rye-pie' && view !== 'mill-gears') return false;
+            const inspection = game.map.authoringActions?.[x + '.' + y]?.inspection;
+            const view = inspection?.view;
+            if (view !== 'rye-pie' && view !== 'mill-gears' &&
+                !(game.mapId === 'burrwood' && inspection?.readingTitle && !view)) return false;
             const tile = game.map.findNearestActionTileAround(x, y, 0);
             if (!tile || !game.isNearTileAction(tile)) return false;
             game.runTileAction(tile);
@@ -81,6 +83,44 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
             }
         },
 
+        async inspectScenery(tile, stage, choice) {
+            if (this.inspecting) return;
+            const context = this.captureContext(), game = this.game;
+            const current = () => this.isCurrent(context) && !game.player.isDead && game.isNearTileAction(tile);
+            if (!current()) return;
+            this.inspecting = true;
+            try {
+                const {data} = await axios.post('/session/' + context.sessionId + '/inspect',
+                    {x: tile.gridX, y: tile.gridY, choice}, {timeout: 8000});
+                if (!current()) return;
+                if (data.destination) {
+                    return await game.travelThroughLocalDoor({...data.destination,
+                        orientation: data.leaving ? Types.Orientations.DOWN : Types.Orientations.UP});
+                }
+                if (data.solved) game.showMysterySolved(data.solved);
+                const readingTitle = stage.readingTitle;
+                if (data.choice || data.enter) {
+                    if (data.enter && choice) game.audioManager.playSound('chest');
+                    const proceed = {text: data.enter ? 'Step through' : data.choice};
+                    game.app.showDialoguePopup({text: data.text || stage.message, options: [proceed, {text: 'Leave it'}]}, {
+                        readingTitle, placement: data.enter ? 'bottom' : undefined,
+                        onChoice: option => {
+                            if (option === proceed && current()) this.inspectScenery(tile, stage, data.enter ? 'enter' : data.token);
+                        }
+                    });
+                    return;
+                }
+                const text = choice ? data.text : [stage.message, data.text].filter(Boolean).join('\n\n');
+                game.app.showReadingPopup(readingTitle, text);
+            } catch {
+                if (!current()) return;
+                game.app.showReadingPopup(stage.readingTitle, stage.message);
+                game.showNotification('Could not check the Field Guide. Inspect again to retry.');
+            } finally {
+                this.inspecting = false;
+            }
+        },
+
         executeStage: function (tileAction, stage, selectedItem) {
             if(this.isDisposed || !stage || stage.inProgress) {
                 return;
@@ -108,6 +148,8 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
                     this.game.app.toggleMiniMap();
                 } else if (this.game.mapId === 'burrwood' && tileAction.action === 'lookWrenBoot') {
                     this.game.app.showReadingPopup(stage.readingTitle, stage.message, WrenBoot.inspect(this.game));
+                } else if (this.game.mapId === 'burrwood' && tileAction.inspection && !stage.view && stage.readingTitle) {
+                    return this.inspectScenery(tileAction, stage);
                 } else if (stage.readingTitle) {
                     this.game.app.showReadingPopup(stage.readingTitle, stage.message);
                 } else if (stage.message) {
@@ -167,12 +209,12 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
                                 }
                             } else {
                                 if (response.data?.readingTitle) {
-                                    const {success, activity, readingTitle, message} = response.data;
-                                    // Only the committed claim carries an activity. Rereads and retries never award a bottle.
-                                    if (success && this.game.mapId === 'burrwood' && activity?.action === 'millGinBarrel' &&
-                                        activity.failed === false && activity.quantity === 1) {
+                                    const {success, reward, readingTitle, message} = response.data;
+                                    const item = success && reward && Types.mapmakerEntities.find(entry =>
+                                        entry.type === 'item' && entry.kind === Number(reward.item));
+                                    if (item) {
                                         this.game.app.showReadingPopup('Added to inventory', message, {
-                                            name: 'Kiln Gin', quantity: activity.quantity, image: 'img/3/item-burrwood_gin.png'
+                                            name: item.name, quantity: reward.amount, image: 'img/3/' + item.sprite.id + '.png'
                                         });
                                         this.game.audioManager?.playSound('loot');
                                     } else {

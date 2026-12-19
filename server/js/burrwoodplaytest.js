@@ -61,6 +61,9 @@ add(world, 'crossings', 'West market gossip', 75, 120, 'Listen by the parcel car
 add(world, 'timetable', 'The missing minute', 36, 121, 'Ask Purl about his ticket. Find Vellum and compare their accounts with Fenn’s.', {time: '07:00'});
 add(world, 'petal', 'Wildlife patrol', 103, 109, 'Watch Petal hop north of the balloon. Block the trail and step aside.');
 add(world, 'supper', 'The Long Table', 46, 762, 'Wait for Tansy to reach the table. Watch the pie arrive and the lamp light.', {time: '19:31'});
+add(world, 'books', 'Clubhouse bookshelf', 19, 746, 'Inspect the books, explore beyond the shelf and check Mysteries in the Field Guide.', {time: '21:00'});
+add(world, 'coats', 'Dry Sock Inn', 151, 474, 'Check the pegs, explore the nook and return to the inn.');
+add(world, 'postmark', 'Stump Square post', 88, 121, 'Read the post twice. Check your Field Guide before and after the second visit.');
 add(world, 'copper', 'Copperroot', 10, 650, 'Explore the public cavern route and check the return lift.');
 for (const [id, label, x, y] of [
     ['moth', 'Under the Table', 100, 770], ['post', 'Lost Post', 12, 833], ['mill', 'Dewmill', 153, 806],

@@ -14,6 +14,8 @@ Discovery and completion are separate lifetime facts for each Looper. Facing a m
 
 Unknown entries show question marks and approved hints. Secret entries are omitted from guide responses and standard totals until discovered; they remain bonuses after discovery. Excluded entries never appear or count.
 
+On Burrwood, **Field Guide → Mysteries & Secrets** has its own solved count, separate from the collection totals. The guide response includes an ordered `mysteries` list. Each unsolved mystery has only a vague `title`. Once the player solves it, the server includes its `answer` and the guide crosses off the title, leaving the answer underneath to read again. For the seven resident stories, the guide reads the same saved dialogue choices that Sloe uses. Hearing both clues leaves a story open until the player hears its resolution. Existing saves need no migration or replay. Maps without mysteries open the collection directly.
+
 Permanently non-attackable creatures are omitted from the generated catalog and totals, using `nonCombat: true` in server mob properties. The `friendly` flag alone is insufficient: it also marks attackable targets that are immune to area damage. Harvest targets and enemies that become hostile remain eligible. Spawning alone does not grant discovery.
 
 The game builds map membership once at startup from the actual server/client map exports: roaming and placed mobs, their positive-chance drops, chests, fishing-tile lake species, harvest yields/rare drops/returned seeds, and rewards from quests available at that map's NPCs. Boss adds are included. Pickup variants that award the same inventory item share one entry. Main has no fishing tiles, so its Fish section is empty. Maps remain separate.

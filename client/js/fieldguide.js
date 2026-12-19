@@ -18,6 +18,25 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
     function remaining(entry) {
         return entry.state === 'unknown' ? entry.hint : {obtain: 'Collect this item', loot: 'Loot from a defeated monster', catch: 'Catch one yourself', defeat: 'Defeat this monster'}[entry.completion];
     }
+    function mysteryList(mysteries) {
+        const viewport = node('div', 'fg-mysteries');
+        const list = node('ol');
+        list.setAttribute('aria-label', 'Mysteries & Secrets');
+        for (const [index, {title, answer}] of mysteries.entries()) {
+            const row = node('li');
+            // Menu navigation follows focusable rows, even before any answers are unlocked.
+            row.tabIndex = 0;
+            row.dataset.fgFocus = 'mystery-' + index;
+            const mark = node('span', 'fg-mystery-mark', answer ? '✓' : '?');
+            mark.setAttribute('role', 'img');
+            mark.setAttribute('aria-label', answer ? 'Solved' : 'Unsolved');
+            row.append(mark, node(answer ? 's' : 'span', '', title));
+            if (answer) row.append(node('p', '', answer));
+            list.append(row);
+        }
+        viewport.append(list);
+        return viewport;
+    }
     function filterQuests(quests, filter, map) {
         return quests.filter(quest => filter === 'current-map' ? quest.mapIds?.includes(map) : filter === 'all' || quest.status === filter);
     }
@@ -124,6 +143,7 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
             this.app.game.keyboardHandler?.handleBlur();
             this.opened = true; this.root.hidden = false; document.body.classList.add('field-guide-open');
             this.view = view;
+            this.guidePage = 'collection';
             $('#achievementsbutton').addClass('active');
             this.mapId = this.app.game.mapId; this.data = null; this.selected = null;
             this.render('Opening your Journal…');
@@ -157,6 +177,7 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
                 }
                 const unchanged = JSON.stringify(this.data) === JSON.stringify(response.data);
                 this.data = response.data;
+                if (!this.data.mysteries?.length) this.guidePage = 'collection';
                 if (!quiet || !unchanged || this.error || this.newMonsterProgress) this.render();
                 this.newMonsterProgress = false;
                 this.error = false;
@@ -177,7 +198,7 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
                 return;
             }
             if (event.key !== 'Tab') return;
-            const controls = [...this.root.querySelectorAll('button, input, select')].filter(element => !element.disabled);
+            const controls = [...this.root.querySelectorAll('button, input, select, [tabindex="0"]')].filter(element => !element.disabled);
             const first = controls[0], last = controls[controls.length - 1];
             if (!this.root.contains(document.activeElement)) {event.preventDefault(); first?.focus();}
             else if (event.shiftKey && document.activeElement === first) {event.preventDefault(); last?.focus();}
@@ -221,7 +242,8 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
             this.revealObserver?.disconnect();
             const active = document.activeElement, focus = active?.dataset?.fgFocus;
             const wasInside = this.root.contains(active);
-            const scroll = {root: this.root.scrollTop, grids: [...this.root.querySelectorAll('.fg-sections, .fg-section')].map(element => element.scrollTop)};
+            const scroll = {root: this.root.scrollTop, mysteries: this.root.querySelector('.fg-mysteries')?.scrollTop,
+                grids: [...this.root.querySelectorAll('.fg-sections, .fg-section')].map(element => element.scrollTop)};
             this.root.replaceChildren();
             const panel = node('section', 'fg-panel');
             panel.append(node('h1', 'fg-title', 'Journal'));
@@ -232,7 +254,7 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
                 const tab = button(title, () => this.switchView(view), 'journal-tab');
                 tab.setAttribute('aria-pressed', String(this.view === view)); tab.dataset.fgFocus = 'tab-' + view; tabs.append(tab);
             }
-            if (this.view === 'field-guide' && this.data) {
+            if (this.view === 'field-guide' && this.data && this.guidePage !== 'mysteries') {
                 const totals = this.data.totals, summary = node('div', 'fg-summary');
                 summary.append(node('span', '', totals.discovered + ' / ' + totals.total + ' discovered'), node('span', '', totals.completed + ' / ' + totals.total + ' completed'));
                 tabs.append(summary);
@@ -247,16 +269,7 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
                 if (failure) notice.append(button('Retry', () => this.load()));
                 panel.append(notice);
             }
-            if (this.data) {
-                const sections = node('div', 'fg-sections');
-                for (const category of Object.keys(categories)) sections.append(this.section(category));
-                panel.append(sections);
-                const legend = node('footer', 'fg-legend', '✓ Complete   • Discovered   ? Undiscovered');
-                if (this.data.bonusDiscoveries) legend.append(node('span', '', 'Bonus discoveries: ' + this.data.bonusDiscoveries));
-                if (this.data.temporary) legend.append(node('span', '', 'Free-to-play: progress lasts for this session.'));
-                if (!this.data.totals.total) legend.append(node('span', '', 'No standard entries published for this map.'));
-                panel.append(legend);
-            }
+            if (this.data) this.renderGuide(panel);
             this.root.append(panel);
             const selected = this.data?.entries.find(entry => entry.id === this.selected);
             if (selected) this.root.append(this.entryDetails(selected));
@@ -264,10 +277,46 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
             this.positionDetails();
             this.showVisibleReveals();
         }
+        renderGuide(panel) {
+            const {mysteries, temporary} = this.data;
+            if (mysteries?.length) {
+                const pages = node('nav', 'fg-pages');
+                pages.setAttribute('aria-label', 'Field Guide pages');
+                for (const [key, title] of [['collection', 'Collection'], ['mysteries', 'Mysteries & Secrets']]) {
+                    const page = button(title, () => {
+                        this.guidePage = key;
+                        this.selected = null;
+                        this.render();
+                    });
+                    page.dataset.fgFocus = 'page-' + key;
+                    page.setAttribute('aria-pressed', String(this.guidePage === key));
+                    if (key === 'mysteries') {
+                        const solved = mysteries.filter(entry => entry.answer).length;
+                        page.append(node('span', '', solved + ' / ' + mysteries.length + ' solved'));
+                    }
+                    pages.append(page);
+                }
+                panel.append(pages);
+            }
+            const legend = node('footer', 'fg-legend');
+            if (mysteries?.length && this.guidePage === 'mysteries') {
+                panel.append(mysteryList(mysteries));
+            } else {
+                const sections = node('div', 'fg-sections');
+                for (const category of Object.keys(categories)) sections.append(this.section(category));
+                panel.append(sections);
+                legend.textContent = '✓ Complete   • Discovered   ? Undiscovered';
+                if (this.data.bonusDiscoveries) legend.append(node('span', '', 'Bonus discoveries: ' + this.data.bonusDiscoveries));
+                if (!this.data.totals.total) legend.append(node('span', '', 'No standard entries published for this map.'));
+            }
+            if (temporary) legend.append(node('span', '', 'Free-to-play: progress lasts for this session.'));
+            if (legend.hasChildNodes()) panel.append(legend);
+        }
         restoreFocus(focus, wasInside, scroll) {
             const next = [...this.root.querySelectorAll('[data-fg-focus]')].find(element => element.dataset.fgFocus === focus);
             (next || (wasInside ? this.root.querySelector('button') : null))?.focus({preventScroll: true});
             this.root.scrollTop = scroll.root;
+            if (scroll.mysteries) this.root.querySelector('.fg-mysteries')?.scrollTo(0, scroll.mysteries);
             [...this.root.querySelectorAll('.fg-sections, .fg-section')].forEach((element, index) => {element.scrollTop = scroll.grids[index] || 0;});
         }
         renderQuests(panel, message, failure) {

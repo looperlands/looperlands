@@ -2,6 +2,7 @@ const {isLocalPlaytest} = require('../js/localplaytest');
 
 const photoWall = require('../js/photowallroom');
 const {allowAll} = require('../js/localdooraccess');
+const {Passages} = require('./burrwood-passages');
 
 const {woodlandKey} = require('../js/looperholdings');
 const collection = 'Woodland Folk';
@@ -13,6 +14,7 @@ const at = (point, x, y) => point.x === x && point.y === y;
 class BurrwoodHouse {
     constructor(world) {
         this.world = world;
+        this.passages = new Passages(world.map);
         this.permissions = new WeakMap();
         this.doors = Object.values(world.map?.doors || {}).filter(d => d.tcollection === collection);
         this.rooms = this.doors.map(door => world.map.getSceneAt?.(door.tx, door.ty)).filter(Boolean);
@@ -47,12 +49,15 @@ class BurrwoodHouse {
     }
 
     canWalk(player, x, y) {
-        return this.room(player.x, player.y) === this.room(x, y);
+        return this.room(player.x, player.y) === this.room(x, y) &&
+            this.passages.room(player.x, player.y) === this.passages.room(x, y);
     }
 
     canTeleport(player, x, y) {
         const grant = this.permissions.get(player);
         this.permissions.delete(player);
+        const crossing = this.passages.crossing(player, x, y);
+        if (crossing !== undefined) return crossing;
         if (!this.room(x, y)) return true;
         if (grant && grant.until >= Date.now() && at(player, grant.door.x, grant.door.y) &&
             grant.door.tx === x && grant.door.ty === y) return true;
@@ -62,7 +67,8 @@ class BurrwoodHouse {
     }
 
     async checkSpawn(player, session, platform) {
-        if (!this.room(player.x, player.y) && !this.room(player.lastCheckpoint?.x, player.lastCheckpoint?.y)) return;
+        const privateRoom = point => point && (this.room(point.x, point.y) || this.passages.room(point.x, point.y)?.private);
+        if (!privateRoom(player) && !privateRoom(player.lastCheckpoint)) return;
         try {
             if (!player.isBot() && await this.owns(session, platform)) return;
         } catch { /* Leave public play available if the inventory is offline. */ }

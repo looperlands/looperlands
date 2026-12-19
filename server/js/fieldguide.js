@@ -168,8 +168,9 @@ class FieldGuide {
             const facts = this.facts(current.session);
             if (!facts.has(visitFlag(map))) return res.status(403).json({error: 'Explore this map before opening its Field Guide.'});
             const collection = this.catalog.maps[map] || {edition: '1', entries: []};
+            const mysteries = this.worlds()[map]?.scenes?.get('mysteries')?.list(facts, current.session.gameData.choices);
             return res.json({map, maps: [...new Set([current.player.mapId, ...[...facts].filter(value => value.startsWith('field-guide:map:')).map(value => value.slice('field-guide:map:'.length))])],
-                temporary: !!current.session.f2p, ...project(collection, facts)});
+                temporary: !!current.session.f2p, ...project(collection, facts), ...(mysteries && {mysteries})});
         } catch (error) {
             console.error('[field-guide]', error.message);
             return res.status(503).json({error: 'Your Field Guide is temporarily unavailable. Please retry.'});

@@ -4999,6 +4999,34 @@
       ]
     },
     {
+      "sceneId": "959",
+      "cycle": false,
+      "dayDarkness": 0.51,
+      "nightDarkness": 0.51,
+      "color": "#171845",
+      "music": "burrwoodmirror",
+      "particles": [
+        {
+          "type": "dust",
+          "count": 5
+        }
+      ]
+    },
+    {
+      "sceneId": "960",
+      "cycle": false,
+      "dayDarkness": 0.34,
+      "nightDarkness": 0.34,
+      "color": "#39223c",
+      "music": "burrwoodhearth",
+      "particles": [
+        {
+          "type": "dust",
+          "count": 3
+        }
+      ]
+    },
+    {
       "sceneId": "204",
       "cycle": true,
       "dayDarkness": 0.05,

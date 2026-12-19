@@ -1125,8 +1125,10 @@ WS.socketIOServer = Server.extend({
             catch (error) {return res.status(409).json({error: error.message});}
 
             if (behaviorDialogue?.inWorld) return res.status(202).json({text: behaviorDialogue.text});
+            const mysteries = world.scenes?.get('mysteries');
+            const withQuestions = node => mysteries?.dialogue(player, npc, node) || node;
             const builderQuest = !dialogueController.findDialogueTree(sessionData.mapId,npcId,npcKey)?.localBuilder && quests.handleMapmakerNPCClick(cache, sessionId, parseInt(npcId));
-            if (builderQuest) return res.status(202).json(builderQuest);
+            if (builderQuest) return res.status(202).json(withQuestions(builderQuest));
 
             if (dialogueController.hasDialogueTree(sessionData.mapId, npcId, npcKey)) {
                 if (!await dialogueController.commitBookTransition(sessionData.mapId, npcId, cache, sessionId, npcKey)) {
@@ -1134,7 +1136,7 @@ WS.socketIOServer = Server.extend({
                 }
                 let node = dialogueController.processDialogueTree(sessionData.mapId, npcId, cache, sessionId, npcKey)
                 if (node) {
-                    res.status(202).json(world.npcBehavior?.decorateDialogue(npc, node, behaviorDialogue) || node);
+                    res.status(202).json(withQuestions(world.npcBehavior?.decorateDialogue(npc, node, behaviorDialogue) || node));
                     return
                 }
             }
@@ -1184,6 +1186,23 @@ WS.socketIOServer = Server.extend({
             const npc = npcForPlayer(world, player, npcId, req.query.entityId);
             if (!npc) return res.sendStatus(409);
             const npcKey = npc.behaviorState?.key || 'placed:' + npc.id;
+            const mysteries = world.scenes?.get('mysteries');
+            if (mysteries && gotoNode.startsWith('mystery-')) {
+                try {
+                    const reply = await mysteries.reply(player, npc, gotoNode);
+                    if (!reply?.text) return res.sendStatus(409);
+                    const current = cache.get(sessionId);
+                    if (current?.currentNpcKey === npcKey) {
+                        current.currentNode = null;
+                        current.dialogueTransitions = [];
+                        cache.set(sessionId, current);
+                    }
+                    return res.json(reply);
+                } catch (error) {
+                    console.error('[mysteries] Unable to save reply:', error.message);
+                    return res.sendStatus(503);
+                }
+            }
             if (!dialogueController.goto(sessionData.mapId, npcId, gotoNode, cache, sessionId, npcKey)) return res.sendStatus(409);
 
             res.status(200).json({});
@@ -1616,7 +1635,7 @@ WS.socketIOServer = Server.extend({
                 return res.status(403).send({success: false, message: 'Invalid tile action.'});
             }
             try {
-                const stage = await tileActionsController.findCurrentStage(session.nftId, body.map, body.tileAction, world);
+                const stage = await tileActionsController.findCurrentStage(session.nftId, body.map, body.tileAction, world, player);
                 res.status(200).send(stage);
             } catch (error) {
                 console.error('[tileStage] stage lookup failed', error.message);
@@ -1656,7 +1675,7 @@ WS.socketIOServer = Server.extend({
             if (!player?.hasEnteredGame || player.sessionId !== sessionId || !Number.isInteger(tile?.gridX) || !Number.isInteger(tile?.gridY) || Math.max(Math.abs(player.x - tile.gridX), Math.abs(player.y - tile.gridY)) > 1) {
                 return res.status(403).send({success: false, message: 'Move next to the tile to use it.'});
             }
-            const result = await tileActionsController.executeStage(sessionData.nftId, body.map, body.tileAction, body.item, world, body.expectedStage, body.expectedRevision);
+            const result = await tileActionsController.executeStage(sessionData.nftId, body.map, body.tileAction, body.item, world, body.expectedStage, body.expectedRevision, player);
             if (result?.success && result.activity) {
                 try { self.activity.record(player, 'tile', result.activity); }
                 catch (error) { console.error('[activity] tile recording failed', error.message); }

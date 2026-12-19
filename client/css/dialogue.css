@@ -181,6 +181,11 @@
 #dialogue-popup.reading .body { padding: 6px 22px 18px; }
 #dialogue-popup.reading .dialogue-progress { display: none; }
 
+/* Leave the scene above the player visible while a passage opens. */
+#dialogue-popup.dialogue-bottom { top: auto; bottom: 3%; max-height: 47%; }
+#dialogue-popup.dialogue-bottom #choices { display: flex; gap: 12px; }
+#dialogue-popup.dialogue-bottom .choice { flex: 1; text-align: center; }
+
 @media (prefers-reduced-motion: reduce) {
     #dialogue-popup, #dialogue-popup.hidden { transition-duration: 80ms; }
     #dialogue-popup #avatar.dialogue-speaking,
@@ -228,7 +233,14 @@
 }
 .discovery-face { display: grid; align-content: center; justify-items: center; gap: 4px; }
 .discovery-face img { width: 80px; height: 80px; image-rendering: pixelated; }
-.discovery-face span { font-size: 16px; text-shadow: 0 2px #122133; }
+.discovery-face span {
+    padding-inline: 8px;
+    font-size: 15px;
+    line-height: 1.1;
+    text-align: center;
+    text-wrap: balance;
+    text-shadow: 0 2px #122133;
+}
 @media (prefers-reduced-motion: no-preference) {
     .discovery-card.flip::before { animation: discovery-seal 720ms ease-in-out both; }
     .discovery-card.flip .discovery-face { animation: discovery-item 720ms ease-in-out both; }
@@ -258,4 +270,5 @@
     #dialogue-popup.has-discovery .body { padding: 4px 18px 12px; }
     #dialogue-popup.has-discovery .discovery-card { width: 98px; height: 116px; }
     .discovery-face img { width: 64px; height: 64px; }
+    .discovery-face span { font-size: 13px; }
 }

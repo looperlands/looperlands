@@ -91,6 +91,7 @@ test.each([
     expect(await start()).toBe(false);
     expect((await fetch(baseUrl + '/local/')).status).toBe(404);
     expect((await fetch(baseUrl + '/local/api/catalog')).status).toBe(404);
+    expect((await fetch(baseUrl + '/local/api/burrwood-mysteries')).status).toBe(404);
     expect((await post()).status).toBe(404);
     expect(platform.prepareSession).not.toHaveBeenCalled();
     expect(createSession).not.toHaveBeenCalled();
@@ -144,6 +145,32 @@ test('a stage supplies its own identity and progress and refuses unrecognised st
     expect(platform.seedTestCharacter).toHaveBeenCalledWith(avatar, expect.objectContaining({items: expect.objectContaining({'1800000042': 2})}));
     expect(createSession.mock.calls[0][0].body).toMatchObject({mapId: 'burrwood', x: 145, y: 284, localDoorAccess: 'local'});
     expect(createSession.mock.calls[0][0].body.walletId).not.toBe(wallet);
+});
+
+test('the local walkthrough follows Field Guide order and points to the actual story stops', async () => {
+    await start();
+    const response = await fetch(baseUrl + '/local/api/burrwood-mysteries');
+    expect(response.status).toBe(200);
+    const {entries, finale} = await response.json();
+    const {stories, residentStories} = require('../world-definitions/burrwood-mysteries');
+    expect(entries.map(e => e.title)).toEqual([...stories, ...residentStories].map(e => e.title));
+    const map = require('../maps/world_server_burrwood.json');
+    const walls = new Set(map.collisions);
+    expect(new Set(entries.map(e => e.id)).size).toBe(23);
+    for (const entry of [...entries, finale]) {
+        expect(entry.hint).toBeTruthy();
+        expect(entry.answer).toBeTruthy();
+        for (const stop of entry.stops) {
+            expect(stop.title).toBeTruthy();
+            expect(walls.has(stop.x + map.width * stop.y)).toBe(false);
+            expect(map.scenes.some(s => s.x <= stop.x && s.x + s.w > stop.x && s.y <= stop.y && s.y + s.h > stop.y)).toBe(true);
+        }
+    }
+    expect(entries.flatMap(e => e.stops.filter(s => s.icon).map(s => s.icon))).toEqual(['item-burrwood_starletter', 'item-burrwood_sockpin']);
+    const ticket = entries.find(e => e.id === 'minute');
+    expect(ticket.stops.map(s => s.npc)).toEqual(['burrwood_purl', 'burrwood_vellum', 'burrwood_fenn', 'burrwood_sloe']);
+    expect(ticket.stops[3].optional).toBe(true);
+    expect(finale.stops.map(s => s.npc)).toEqual(['burrwood_sloe', 'burrwood_tansy']);
 });
 
 test('a basic sword can start a session without creating an NFT weapon', async () => {
