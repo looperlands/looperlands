@@ -36,6 +36,16 @@ test('the exact mapmaker identity loads local game data and bundled avatar art',
     await expect(client.getNFT('0xunknown')).rejects.toMatchObject({code: 'local_asset_sprite_unavailable'});
 });
 
+test('inventory returns each owned weapon and rod with its own trait', async () => {
+    const rod = '0x344a35ef18eafc0708b2e42b14443db0990fa39977d9347fb256905cbd5ba819';
+    client.prepareSession({walletId: wallet, nftId: weapon, xp: 101, trait: 'crit'});
+    client.prepareSession({walletId: wallet, nftId: rod, xp: 25, trait: 'upper_hand'});
+    await expect(client.getInventory(wallet)).resolves.toMatchObject({
+        weapons: [{nftId: weapon, trait: 'crit', xp: 101}],
+        tools: [{nftId: rod, trait: 'upper_hand', xp: 25}]
+    });
+});
+
 test('progress, inventory, quests, choices and equipment survive an adapter restart', async () => {
     await client.increaseExperience(avatar, 20);
     await client.storeInventoryTransaction([{nftId: avatar, item: '100', amount: 3}]);

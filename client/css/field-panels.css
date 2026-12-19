@@ -296,28 +296,6 @@ body:is([data-menu-input=keyboard], [data-menu-input=gamepad])
 #playerClassSelection .class-container { width: auto; padding: 0; }
 #playerClassSelection .navigation-buttons { display: flex; justify-content: center; gap: 8px; }
 
-/* Preserve the Journal's quest details and scroll restoration on refresh. */
-.field-guide { background: transparent; }
-.field-guide .fg-panel {
-    width: min(920px, 88vw, 165dvh);
-    height: min(424px, 36vw, 100dvh - 106px);
-    padding: 30px 18px 16px;
-    margin-bottom: 24px;
-}
-.field-guide .fg-title { color: #f5d365; }
-.field-guide .journal-tabs { margin-bottom: 12px; }
-.field-guide .journal-quest-tools { margin-bottom: 12px; }
-.field-guide .fg-empty { font: 16px/1.4 GraphicPixel, monospace; color: var(--field-muted); }
-.field-guide .fg-legend { color: var(--field-muted); }
-.field-guide .fg-button { font-size: 15px; }
-.field-guide .journal-quest-label strong { font-size: 16px; }
-.field-guide .journal-quest-label :is(span, small) { font-size: 13px; }
-.field-guide .fg-button[aria-pressed="true"], .field-guide .journal-quest[aria-pressed="true"] {
-    outline: none;
-    background-color: #ffda95;
-}
-.field-guide .fg-slot.fg-selected { outline: none; background-color: #765041; }
-
 /* Shop and contextual choices keep their existing interaction states. */
 #shop-popup, #shop-confirmation {
     top: 5%;
@@ -382,7 +360,6 @@ body:is([data-menu-input=keyboard], [data-menu-input=gamepad])
     #settings #player-name-status { grid-column: 1 / -1; }
 }
 @media (min-width: 1501px) and (min-height: 871px) {
-    .field-guide .fg-panel { width: min(1100px, 165dvh); height: min(590px, 36vw); }
     #settings .settings-list li { min-height: 36px; }
     #settings .settings-panel h2 { font-size: 21px; margin: 12px 0; }
 }
@@ -415,9 +392,6 @@ body:is([data-menu-input=keyboard], [data-menu-input=gamepad])
     #instructions th, #instructions td { padding: 4px; }
     #shop-popup { width: 80%; }
     #shop-confirmation:not(.hidden) { left: 50%; width: 74%; transform: translateX(-50%); }
-}
-@media (max-height: 540px) {
-    .field-guide .fg-panel { width: 100%; height: auto; margin: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
     .settings #settings, #instructions.active, #miniMap,

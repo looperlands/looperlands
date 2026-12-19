@@ -24,7 +24,21 @@ test.each(consumables)('giftable %s dispatches exactly one inventory effect', na
     expect(Collectables.getCollectAmount(kind)).toBeGreaterThan(0);
     expect(Collectables.getCollectItem(kind)).toBeDefined();
     expect(Collectables.getCooldownData(kind)).toBeDefined();
-    Collectables.getEffectDescription(kind);
+    const description = Collectables.getEffectDescription(kind);
+    expect(description || Collectables.getInventoryDescription(kind).split(' - ')[1]).toBeTruthy();
+});
+
+test('inventory descriptions distinguish what a consumable does from how soon it can be used again', () => {
+    const tea = Types.Entities.M88NHELIOISLANDICEDTEA, lamp = Types.Entities.M88NLAMP;
+    const boost = jest.fn(), summon = jest.fn();
+    const player = {releaseNpc: summon, playerClassModifiers: {applyTemporaryModifierWithTimeout: boost}};
+    Collectables.consume(tea, player);
+    expect(boost).toHaveBeenCalledWith('xp', 4, 180000);
+    expect(Collectables.getEffectDescription(tea)).toBe('XP ×4 for 180s');
+    Collectables.consume(lamp, player);
+    expect(summon).toHaveBeenCalledWith(Types.Entities.M88NGENIE, 15000);
+    expect(Collectables.getEffectDescription(lamp)).toBe('Summons a genie for 15s');
+    expect(Collectables.getCooldownData(lamp).duration).toBe(180000);
 });
 
 test('potions preserve healing and companion items are harmless without a companion', () => {
@@ -47,6 +61,7 @@ test('potions preserve healing and companion items are harmless without a compan
 test('consumable fish retain descriptions and gift eligibility while ordinary fish are excluded', () => {
     expect(Collectables.isConsumable('cobparadisefish')).toBe(true);
     expect(Collectables.getInventoryDescription('cobparadisefish')).toBe('5% hp');
+    expect(Collectables.getEffectDescription('cobparadisefish')).toBe('+5% max health for 10 min');
     expect(Lakes.getBuffByFish('cobguppy')).toBe(false);
     expect(Collectables.isConsumable('cobguppy')).toBe(false);
     expect(Collectables.getCollectItem('cobparadisefish')).toBe('cobparadisefish');

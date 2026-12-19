@@ -23,7 +23,7 @@ function setup() {
     const document = {createElement: tag => {
         const events = {};
         return {
-            tag, children: [], dataset: {}, classList: {add: jest.fn(), remove: jest.fn(), toggle: jest.fn()},
+            tag, value: '', children: [], dataset: {}, classList: {add: jest.fn(), remove: jest.fn(), toggle: jest.fn()},
             style: {setProperty: jest.fn(), removeProperty: jest.fn()},
             setAttribute(key, value) { this[key] = value; },
             addEventListener(name, callback) { events[name] = callback; },
@@ -47,9 +47,9 @@ function setup() {
     const axios = {get: jest.fn(), post: jest.fn().mockResolvedValue({})};
     let InventoryView, app, slots;
     const renderSpriteSlot = jest.fn().mockResolvedValue(true);
-    const context = {document, Types, axios, console: {error: jest.fn()}, Date, setInterval, clearInterval};
+    const context = {document, Types, axios, console: {error: jest.fn()}, Date, setInterval, clearInterval, setTimeout, clearTimeout};
     vm.runInNewContext(fs.readFileSync(require.resolve('./inventoryview'), 'utf8'), {
-        ...context,
+        ...context, AltNames: require('../../shared/js/altnames'),
         loadAssetSprites: data => data.nftId.replace('0x', 'NFT_'),
         setDynamicNFTIconURL: data => '/assets/' + data.assetType + '/3/' + data.tokenHash + '.png',
         define: (deps, factory) => { InventoryView = factory({renderSpriteSlot}); }
@@ -112,6 +112,58 @@ test('one click reaches a companion even with more gear than fits in a section',
     expect(axios.post).toHaveBeenCalledWith('/session/test/newBot', {botNftId: '0x123'});
 });
 
+test('a large category opens to a searchable grid and back restores the overview', async () => {
+    const {app, open, all, find, document} = setup();
+    const inventory = Array.from({length: 100}, (_, n) => ({nftId: 'gear' + n, name: 'Gear ' + n}));
+    await open({inventory, items});
+    const heading = all().find(node => node['aria-controls'] === 'inventory-weapons');
+    const grid = find('inventory-weapons');
+    grid.scrollTop = 500;
+    heading.click();
+    expect(heading['aria-pressed']).toBe('true');
+    expect(find('item_' + gold).hidden).toBe(true);
+    expect(grid.children.filter(item => !item.hidden)).toHaveLength(100);
+    const search = all().find(node => node.type === 'search');
+    search.value = ' Gear 99 ';
+    search.emit('input');
+    expect(grid.scrollTop).toBe(0);
+    expect(grid.children.filter(item => !item.hidden)).toEqual([find('item_gear99')]);
+    search.emit('keydown', {key: 'Enter', preventDefault: jest.fn()});
+    expect(document.activeElement).toBe(find('item_gear99'));
+    expect(app.inventoryView.back()).toBe(true);
+    expect(grid.children.filter(item => !item.hidden)).toHaveLength(100);
+    expect(app.inventoryView.back()).toBe(true);
+    expect(heading['aria-pressed']).toBe('false');
+    expect(find('item_' + gold).hidden).toBe(false);
+    expect(app.inventoryView.back()).toBe(false);
+    expect(app.game.client.sendEquipInventory).not.toHaveBeenCalled();
+});
+
+test('searching effects and assigning from the tag never spends a consumable', async () => {
+    const {app, open, all, find} = setup();
+    await open({items});
+    const search = all().find(node => node.type === 'search');
+    const tag = name => all().find(node => node.className === 'bag-' + name);
+    search.value = '50 hp';
+    search.emit('input');
+    expect(tag('name').textContent).toBe('Consumable resource');
+    tag('assign').click();
+    expect(search.disabled).toBe(true);
+    find('consumableSlot1').click();
+    expect(search.disabled).toBe(false);
+    expect(app.settings.getInventorySlots()).toEqual([Number(gold)]);
+    find('consumableSlot2').click();
+    search.value = 'unknown item';
+    search.emit('input');
+    expect(tag('action').hidden).toBe(true);
+    expect(app.inventoryView.back()).toBe(true);
+    expect(app.consumeItem).not.toHaveBeenCalled();
+    search.value = 'resource';
+    search.emit('input');
+    tag('action').click();
+    expect(app.consumeItem).toHaveBeenCalledWith(gold);
+});
+
 test('direct, two-step, mouse and drag assignments persist slots and never consume an item', async () => {
     const {app, open, find, document} = setup();
     await open({items});
@@ -131,6 +183,22 @@ test('direct, two-step, mouse and drag assignments persist slots and never consu
     expect(app.consumableHud.tick).toHaveBeenCalledTimes(4);
     expect(app.consumeItem).not.toHaveBeenCalled();
     expect(app.isInventoryVisible).toBe(true);
+});
+
+test('the detail card keeps the four quick slots below Assign across selections', async () => {
+    const {open, all, find} = setup();
+    await open({items});
+    find('item_' + gold).focus();
+    const tag = all().find(node => node['aria-label'] === 'Item details');
+    const slots = tag.children.at(-1);
+    expect(tag.children.at(-2).hidden).toBe(false);
+    expect(tag.children.at(-2).textContent).toBe('Assign slot');
+    expect(slots['aria-label']).toBe('Quick slots');
+    expect(slots.children).toEqual([1, 2, 3, 4].map(number => find('consumableSlot' + number)));
+    find('item_' + Types.Entities.M88NSHOVEL).focus();
+    expect(tag.children.at(-1)).toBe(slots);
+    await open({inventory: [{nftId: 'sword1'}]});
+    expect(find('consumableSlot1')).toBeUndefined();
 });
 
 test('back cancels a quick-slot choice and restores focus without using the item', async () => {
@@ -216,11 +284,17 @@ test('gear shows equipped state, level adjustments, trait, class and XP without 
     const text = name => all().find(node => node.className === name).textContent;
     expect(text('bag-name')).toBe('Sword');
     expect(text('bag-action')).toBe('Equipped');
-    expect(text('bag-details')).toBe('Level 8 (base 12) · Rare · speed · 12,600 XP');
+    expect(text('bag-meta')).toBe('Level 8 (base 12)');
+    expect(text('bag-attribute')).toBe('Trait · Speed');
+    expect(text('bag-details')).toContain('between attacks');
+    expect(text('bag-notes')).toBe('Rare · 12,600 XP');
     expect(find('weapon-appearance-notice').hidden).toBe(false);
     find('item_fishingrod').focus();
     expect(text('bag-action')).toBe('Equip');
-    expect(text('bag-details')).toBe('Level 2 · Lucky');
+    expect(text('bag-meta')).toBe('Level 2');
+    expect(text('bag-attribute')).toBe('Trait · Lucky');
+    expect(text('bag-details')).toContain('rarer fish');
+    expect(text('bag-notes')).toBe('');
     expect(app.game.client.sendEquipInventory).not.toHaveBeenCalled();
     app.game.player.canHoldWeapon = true;
     app.updateWeaponAppearanceNotice();
@@ -231,15 +305,47 @@ test('unlevelled starter gear omits placeholder stats but keeps its trait', asyn
     const {open, find} = setup();
     await open({inventory: [{nftId: 'axe', weaponName: 'Axe', level: -1, normalLevel: -1, xp: -1, trait: 'regular'}]});
     const axe = find('item_axe');
-    expect(axe['aria-label']).toBe('Equip Axe regular');
+    expect(axe['aria-label']).toBe('Equip Axe Trait · Regular');
     expect(axe.children.some(child => child.className === 'bag-level')).toBe(false);
+});
+
+test('trait names and item effects are searchable without mixing their descriptions or cooldowns', async () => {
+    const {app, open, all, find} = setup();
+    const text = name => all().find(node => node.className === name).textContent;
+    const stew = Types.Entities.GRAVEYARD_STEW;
+    await open({special: [{nftId: 'fishingrod', name: 'Willow rod', trait: 'upper_hand'}], items: {
+        [stew]: {qty: 4, consumable: true, description: 'The spoon moves.', effect: 'Restores 75 HP', maxCooldown: 30000},
+        cobparadisefish: {qty: 2, consumable: 'hp', description: '5% hp', effect: '+5% max health for 10 min'}
+    }});
+    expect(text('bag-attribute')).toBe('Trait · Upper Hand');
+    expect(text('bag-details')).toContain('bullseye');
+    const search = all().find(node => node.type === 'search');
+    search.value = 'upper hand';
+    search.emit('input');
+    expect(find('item_fishingrod').hidden).toBe(false);
+    search.value = '75 HP';
+    search.emit('input');
+    expect(text('bag-name')).toBe('Graveyard Stew');
+    expect(text('bag-attribute')).toBe('Effect');
+    expect(text('bag-details')).toBe('Restores 75 HP');
+    expect(text('bag-notes')).toBe('The spoon moves.');
+    expect(text('bag-cooldown')).toBe('30s cooldown');
+    search.value = 'max health';
+    search.emit('input');
+    expect(text('bag-name')).toBe('paradise fish');
+    expect(text('bag-cooldown')).toBe('');
+    expect(text('bag-notes')).toBe('');
+    find('item_cobparadisefish').emit('bag-assign', {detail: 1});
+    expect(app.settings.getInventorySlots()).toEqual(['cobparadisefish']);
+    expect(app.consumeItem).not.toHaveBeenCalled();
 });
 
 test('inspecting legacy consumables keeps the effect and full quantity together', async () => {
     const {app, open, all} = setup();
     await open({items: {[gold]: {...items[gold], description: 'Dessert - Restores 75 HP', effect: '', qty: 123}}});
     expect(all().find(node => node.className === 'bag-name').textContent).toBe('Dessert');
-    expect(all().find(node => node.className === 'bag-details').textContent).toBe('Restores 75 HP · 123 in your bag');
+    expect(all().find(node => node.className === 'bag-details').textContent).toBe('Restores 75 HP');
+    expect(all().find(node => node.className === 'bag-meta').textContent).toBe('123 in your bag');
     expect(app.consumeItem).not.toHaveBeenCalled();
 });
 

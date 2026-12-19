@@ -1,4 +1,49 @@
 const Types = require("../../shared/js/gametypes");
+const {describe} = require('../../shared/js/itemeffects');
+
+// Keep scripted effects editable as scripts in the Toolbox. The preview and
+// the gameplay callback share the same amounts and durations.
+function heal(amount) {
+    return {
+        effectDescription: describe([{type: 'heal', amount}]),
+        onConsume(player) { player.regenHealthBy(amount); }
+    };
+}
+
+function modifier(stat, multiplier, duration) {
+    const effectDescription = stat === 'fishing'
+        ? 'Fishing target ' + multiplier + '% for ' + duration / 1000 + 's'
+        : describe([{type: 'modifier', stat, multiplier, duration}]);
+    return {
+        effectDescription,
+        onConsume(player) { player.playerClassModifiers.applyTemporaryModifierWithTimeout(stat, multiplier, duration); }
+    };
+}
+
+function companionModifier(stat, multiplier, duration) {
+    const effect = modifier(stat, multiplier, duration);
+    return {
+        effectDescription: 'Companion ' + effect.effectDescription,
+        onConsume(player) {
+            const companion = player.getBot();
+            if (companion) effect.onConsume(companion);
+        }
+    };
+}
+
+function summon(kind, name, duration) {
+    return {
+        effectDescription: 'Summons ' + name + ' for ' + duration / 1000 + 's',
+        onConsume(player) { player.releaseNpc(kind, duration); }
+    };
+}
+
+function dropOverride(kind, name, duration) {
+    return {
+        effectDescription: 'Enemies drop ' + name + ' for ' + duration / 1000 + 's',
+        onConsume(player) { player.setDropOverride(kind, duration); }
+    };
+}
 
 let Properties = {
     rat: {
@@ -3423,7 +3468,7 @@ let Properties = {
             duration: 180000
         },
         inventoryDescription: "Liquid loopium",
-        effectDescription: "Immunity for 3 minutes",
+        effectDescription: "Invincible for " + Types.timeouts[Types.Entities.FIREFOX] / 1000 + "s",
         onConsume: function(player){
             player.startInvincibility();
         }
@@ -3436,6 +3481,7 @@ let Properties = {
             duration: 60000
         },
         inventoryDescription: "Caged rat",
+        effectDescription: "Releases a rat.",
         onConsume: function(player) {
             player.releaseMob(Types.Entities.RAT);
         }
@@ -3464,9 +3510,7 @@ let Properties = {
         },
         inventoryDescription: "Special Easter Egg",
         respawnDelay: 42069741,
-        onConsume: function(player) {
-            player.releaseNpc(Types.Entities.M88NSAGE, 20000);
-        }
+        ...summon(Types.Entities.M88NSAGE, 'a sage', 20000)
     },
     m88negg2: {
         collectable: true,
@@ -3477,9 +3521,7 @@ let Properties = {
         },
         inventoryDescription: "Special Easter Egg",
         respawnDelay: 42069741,
-        onConsume: function(player) {
-            player.releaseNpc(Types.Entities.M88NSAGE2, 20000);
-        }
+        ...summon(Types.Entities.M88NSAGE2, 'a sage', 20000)
     },
     m88negg3: {
         collectable: true,
@@ -3490,9 +3532,7 @@ let Properties = {
         },
         inventoryDescription: "Special Easter Egg",
         respawnDelay: 42069741,
-        onConsume: function(player) {
-            player.releaseNpc(Types.Entities.M88NSAGE3, 20000);
-        }
+        ...summon(Types.Entities.M88NSAGE3, 'a sage', 20000)
     },
     m88negg4: {
         collectable: true,
@@ -3503,9 +3543,7 @@ let Properties = {
         },
         inventoryDescription: "Special Easter Egg",
         respawnDelay: 42069741,
-        onConsume: function(player) {
-            player.releaseNpc(Types.Entities.M88NSAGE4, 20000);
-        }
+        ...summon(Types.Entities.M88NSAGE4, 'a sage', 20000)
     },
     m88negg5: {
         collectable: true,
@@ -3516,9 +3554,7 @@ let Properties = {
         },
         inventoryDescription: "Special Easter Egg",
         respawnDelay: 42069741,
-        onConsume: function(player) {
-            player.releaseNpc(Types.Entities.M88NSAGE5, 20000);
-        }
+        ...summon(Types.Entities.M88NSAGE5, 'a sage', 20000)
     },
     m88negg6: {
         collectable: true,
@@ -3529,9 +3565,7 @@ let Properties = {
         },
         inventoryDescription: "Special Easter Egg",
         respawnDelay: 42069741,
-        onConsume: function(player) {
-            player.releaseNpc(Types.Entities.M88NSAGE6, 20000);
-        }
+        ...summon(Types.Entities.M88NSAGE6, 'a sage', 20000)
     },
     m88negg7: {
         collectable: true,
@@ -3542,9 +3576,7 @@ let Properties = {
         },
         inventoryDescription: "Special Easter Egg",
         respawnDelay: 42069741,
-        onConsume: function(player) {
-            player.releaseNpc(Types.Entities.M88NSAGE7, 20000);
-        }
+        ...summon(Types.Entities.M88NSAGE7, 'a sage', 20000)
     },
     m88nfabergeegg: {
         collectable: true,
@@ -3555,9 +3587,7 @@ let Properties = {
         },
         inventoryDescription: "Golden Faberge Egg",
         respawnDelay: 42069741,
-        onConsume: function(player) {
-            player.releaseNpc(Types.Entities.M88NSAGE7, 20000);
-        }
+        ...summon(Types.Entities.M88NSAGE7, 'a sage', 20000)
     },
     m88nlamp: {
         collectable: true,
@@ -3568,9 +3598,7 @@ let Properties = {
         },
         inventoryDescription: "Mysterious Lamp",
         respawnDelay: 42069741,
-        onConsume: function(player) {
-            player.releaseNpc(Types.Entities.M88NGENIE, 15000);
-        }
+        ...summon(Types.Entities.M88NGENIE, 'a genie', 15000)
     },
     m88nprizes: {
         collectable: true,
@@ -3581,6 +3609,7 @@ let Properties = {
         },
         inventoryDescription: "Mysterious Prizes",
         respawnDelay: 60000,
+        effectDescription: "Releases piñata balloons.",
         onConsume: function(player) {
             player.releaseMob(Types.Entities.M88NPINATABALLOONS);
         }
@@ -3594,6 +3623,7 @@ let Properties = {
         },
         inventoryDescription: "Brown Bag",
         respawnDelay: 10000,
+        effectDescription: "Drops dirt.",
         onConsume: function(player) {
             player.releaseItem(Types.Entities.M88NDIRT);
         }
@@ -3608,6 +3638,7 @@ let Properties = {
         },
         inventoryDescription: "Black Bag",
         respawnDelay: 10000,
+        effectDescription: "Drops a boarding ticket.",
         onConsume: function(player) {
             player.releaseItem(Types.Entities.M88NTICKET);
         }
@@ -3622,6 +3653,7 @@ let Properties = {
         },
         inventoryDescription: "Golden Bag",
         respawnDelay: 10000,
+        effectDescription: "Drops a golden ticket.",
         onConsume: function(player) {
             player.releaseItem(Types.Entities.M88NGOLDENTICKET);
         }
@@ -3635,6 +3667,7 @@ let Properties = {
         },
         inventoryDescription: "Gem Bag",
         respawnDelay: 10000,
+        effectDescription: "Drops a gem.",
         onConsume: function(player) {
             player.releaseItem(Types.Entities.M88NGEM);
         }
@@ -3648,6 +3681,7 @@ let Properties = {
         },
         inventoryDescription: "Lucky Bag",
         respawnDelay: 10000,
+        effectDescription: "Drops a taco.",
         onConsume: function(player) {
             player.releaseItem(Types.Entities.M88NTACO);
         }
@@ -3661,6 +3695,7 @@ let Properties = {
         },
         inventoryDescription: "Medic Bag",
         respawnDelay: 9900000,
+        effectDescription: "Drops a first aid kit.",
         onConsume: function(player) {
             player.releaseItem(Types.Entities.FIRSTAIDKIT);
         }
@@ -3674,6 +3709,7 @@ let Properties = {
         },
         inventoryDescription: "Medic Bag 2",
         respawnDelay: 9900000,
+        effectDescription: "Drops Strange Yellow Liquid.",
         onConsume: function(player) {
             player.releaseItem(Types.Entities.STRANGEYELLOWLIQUID);
         }
@@ -3687,6 +3723,7 @@ let Properties = {
         },
         inventoryDescription: "Armor Ruck Sack",
         respawnDelay: 9900000,
+        effectDescription: "Drops Kevlar Armor.",
         onConsume: function(player) {
             player.releaseItem(Types.Entities.M88NKEVLARARMOR);
         }
@@ -3700,6 +3737,7 @@ let Properties = {
         },
         inventoryDescription: "Melee Ruck Sack",
         respawnDelay: 9900000,
+        effectDescription: "Drops Brass Knuckles.",
         onConsume: function(player) {
             player.releaseItem(Types.Entities.M88NBRASSKNUCKLES);
         }
@@ -3713,6 +3751,7 @@ let Properties = {
         },
         inventoryDescription: "Range Ruck Sack",
         respawnDelay: 9900000,
+        effectDescription: "Drops a grenade.",
         onConsume: function(player) {
             player.releaseItem(Types.Entities.M88NGRENADE);
         }
@@ -3726,9 +3765,7 @@ let Properties = {
         },
         inventoryDescription: "Duffle Bag",
         respawnDelay: 9900000,
-        onConsume: function(player) {
-            player.releaseNpc(Types.Entities.M88NMOBILEBARTENDER, 30000);
-        }
+        ...summon(Types.Entities.M88NMOBILEBARTENDER, 'a bartender', 30000)
     },
     m88nmimosa: {
         collectable: true,
@@ -3738,9 +3775,7 @@ let Properties = {
             duration: 60000
         },
         inventoryDescription: "Mimosa",
-        onConsume: function(player){
-            player.setDropOverride(Types.Entities.GOLD, 20000);
-        }
+        ...dropOverride(Types.Entities.GOLD, '1 gold', 20000)
     },
     m88nchampagne: {
         collectable: true,
@@ -3750,9 +3785,7 @@ let Properties = {
             duration: 60000
         },
         inventoryDescription: "Glass of Champagne",
-        onConsume: function(player){
-            player.setDropOverride(Types.Entities.GOLD2, 20000);
-        }
+        ...dropOverride(Types.Entities.GOLD2, '10 gold', 20000)
     },
     m88nchampagnebottle: {
         collectable: true,
@@ -3762,9 +3795,7 @@ let Properties = {
             duration: 60000
         },
         inventoryDescription: "Bottle of Champagne",
-        onConsume: function(player){
-            player.setDropOverride(Types.Entities.GOLD3, 20000);
-        }
+        ...dropOverride(Types.Entities.GOLD3, '50 gold', 20000)
     },
     m88nshine: {
         collectable: true,
@@ -3774,9 +3805,7 @@ let Properties = {
             duration: 300000
         },
         inventoryDescription: "Shot of m88nshine",
-        onConsume: function(player){
-            player.setDropOverride(Types.Entities.M88NGEM, 10000);
-        }
+        ...dropOverride(Types.Entities.M88NGEM, 'a gem', 10000)
     },
     m88ndirtymartini: {
         collectable: true,
@@ -3786,9 +3815,7 @@ let Properties = {
             duration: 300000
         },
         inventoryDescription: "Dirty Martini",
-        onConsume: function(player){
-            player.setDropOverride(Types.Entities.M88NDIRT, 10000);
-        }
+        ...dropOverride(Types.Entities.M88NDIRT, 'dirt', 10000)
     },
     m88nmanamaitai: {
         collectable: true,
@@ -3798,9 +3825,7 @@ let Properties = {
             duration: 60000
         },
         inventoryDescription: "Mana Mai Tai",
-        onConsume: function(player){
-            player.setDropOverride(Types.Entities.MANACRYSTAL, 10000);
-        }
+        ...dropOverride(Types.Entities.MANACRYSTAL, 'a mana crystal', 10000)
     },
     m88nparadisehurricane: {
         collectable: true,
@@ -3810,9 +3835,7 @@ let Properties = {
             duration: 60000
         },
         inventoryDescription: "Paradise Hurricane",
-        onConsume: function(player){
-            player.setDropOverride(Types.Entities.WOOD, 10000);
-        }
+        ...dropOverride(Types.Entities.WOOD, 'wood', 10000)
     },
     m88nnexussangria: {
         collectable: true,
@@ -3822,9 +3845,7 @@ let Properties = {
             duration: 60000
         },
         inventoryDescription: "Nexus Sangria",
-        onConsume: function(player){
-            player.setDropOverride(Types.Entities.ORE, 10000);
-        }
+        ...dropOverride(Types.Entities.ORE, 'iron ore', 10000)
     },
     m88nsunsetdaiquiri: {
         collectable: true,
@@ -3834,9 +3855,7 @@ let Properties = {
             duration: 360000
         },
         inventoryDescription: "Sunset Daiquiri",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('xp', 3, 180000);
-        }
+        ...modifier('xp', 3, 180000)
     },
     m88nhelioislandicedtea: {
         collectable: true,
@@ -3846,9 +3865,7 @@ let Properties = {
             duration: 360000
         },
         inventoryDescription: "Helio Island Iced Tea",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('xp', 4, 180000);
-        }
+        ...modifier('xp', 4, 180000)
     },
     m88nmermaidmojito: {
         collectable: true,
@@ -3858,9 +3875,7 @@ let Properties = {
             duration: 180000
         },
         inventoryDescription: "Mermaid Mojito",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('xp', 5, 180000);
-        }
+        ...modifier('xp', 5, 180000)
     },
     m88nwhiskey: {
         collectable: true,
@@ -3870,9 +3885,7 @@ let Properties = {
             duration: 600000
         },
         inventoryDescription: "The Good Whiskey",
-        onConsume: function(player){
-            player.setDropOverride(Types.Entities.M88NDRSGME, 10000);
-        }
+        ...dropOverride(Types.Entities.M88NDRSGME, 'DRS’d GME', 10000)
     },
     m88nfries: {
         collectable: true,
@@ -3942,9 +3955,7 @@ let Properties = {
             duration: 360000
         },
         inventoryDescription: "Big Salad",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('xp', 2, 300000);
-        }
+        ...modifier('xp', 2, 300000)
     },
     candycorntreat: {
         collectable: true,
@@ -3978,9 +3989,7 @@ let Properties = {
             duration: 20000
         },
         inventoryDescription: "Protection Pop",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('meleeDamageTaken', 0.5, 30000);
-        }
+        ...modifier('meleeDamageTaken', 0.5, 30000)
     },
     chocolatetreat: {
         collectable: true,
@@ -3990,9 +3999,7 @@ let Properties = {
             duration: 20000
         },
         inventoryDescription: "Freaky Fudge",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('meleeDamageDealt', 2, 20000);
-        }
+        ...modifier('meleeDamageDealt', 2, 20000)
     },
     spidertrick: {
         collectable: true,
@@ -4002,9 +4009,7 @@ let Properties = {
             duration: 10000
         },
         inventoryDescription: "Spider!",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('moveSpeed', 10, 10000);
-        }
+        ...modifier('moveSpeed', 10, 10000)
     },
     headstonetrick: {
         collectable: true,
@@ -4014,9 +4019,7 @@ let Properties = {
             duration: 10000
         },
         inventoryDescription: "Here Lies You",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('moveSpeed', 1, 10000);
-        }
+        ...modifier('moveSpeed', 1, 10000)
     },
     skullnbonestrick: {
         collectable: true,
@@ -4027,6 +4030,7 @@ let Properties = {
         },
         inventoryDescription: "Do Not Open",
         respawnDelay: 60000,
+        effectDescription: "Releases Bones.",
         onConsume: function(player) {
             player.releaseMob(Types.Entities.M88NBONER);
         }
@@ -4039,9 +4043,7 @@ let Properties = {
             duration: 20000
         },
         inventoryDescription: "Candy Bucket",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('meleeDamageDealt', 10, 20000);
-        }
+        ...modifier('meleeDamageDealt', 10, 20000)
     },
     m88nturkeyleg: {
         collectable: true,
@@ -4063,9 +4065,7 @@ let Properties = {
             duration: 300000
         },
         inventoryDescription: "Turkey Dinner",
-        onConsume: function(player){
-            player.setDropOverride(Types.Entities.M88NTURKEYLEG, 10000);
-        }
+        ...dropOverride(Types.Entities.M88NTURKEYLEG, 'a turkey leg', 10000)
     },
     m88nturkeyfeather: {
         collectable: true,
@@ -4076,6 +4076,7 @@ let Properties = {
         },
         inventoryDescription: "Magical Turkey Feather",
         respawnDelay: 90000,
+        effectDescription: "Releases a turkey.",
         onConsume: function(player) {
             player.releaseMob(Types.Entities.M88NTURKEY);
         }
@@ -4160,9 +4161,7 @@ let Properties = {
             duration: 60000
         },
         inventoryDescription: "Wizard's Hat",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('stealth', 2, 30000);
-        }
+        ...modifier('stealth', 2, 30000)
     },
     m88nbrassknuckles: {
         collectable: true,
@@ -4184,9 +4183,7 @@ let Properties = {
             duration: 90000
         },
         inventoryDescription: "Kevlar Armor",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('meleeDamageTaken', 0.5, 30000);
-        }
+        ...modifier('meleeDamageTaken', 0.5, 30000)
     },
     m88ngrenade: {
         collectable: true,
@@ -4297,9 +4294,7 @@ let Properties = {
             duration: 60000
         },
         inventoryDescription: "Holy Hand Grenade",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('rangedDamageDealt', 20, 60000);
-        }
+        ...modifier('rangedDamageDealt', 20, 60000)
     },
     m88ngoldknuckles: {
         collectable: true,
@@ -4310,9 +4305,7 @@ let Properties = {
             duration: 60000
         },
         inventoryDescription: "Gold Knuckles",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('meleeDamageDealt', 20, 60000);
-        }
+        ...modifier('meleeDamageDealt', 20, 60000)
     },
     m88ngoldenchalis: {
         collectable: true,
@@ -4323,9 +4316,7 @@ let Properties = {
             duration: 60000
         },
         inventoryDescription: "Golden Chalis",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('meleeDamageDealt', 30, 60000);
-        }
+        ...modifier('meleeDamageDealt', 30, 60000)
     },
     m88ndrsgme: {
         collectable: true,
@@ -4347,9 +4338,7 @@ let Properties = {
         },
         inventoryDescription: "For minor cuts and scrapes",
         respawnDelay: 500000,
-        onConsume: function(player){
-            player.regenHealthBy(300);
-        }
+        ...heal(300)
     },
     firstaidkit: {
         collectable: true,
@@ -4360,9 +4349,7 @@ let Properties = {
         },
         inventoryDescription: "Full first aid kit",
         respawnDelay: 1500000,
-        onConsume: function(player){
-            player.regenHealthBy(2400);
-        }
+        ...heal(2400)
     },
     cigarette: {
         collectable: true,
@@ -4576,12 +4563,7 @@ let Properties = {
             group: "meleeDamageDealt",
             duration: 10000
         },
-        onConsume: function(player) {
-            const bot = player.getBot()
-            if (bot) {
-                bot.playerClassModifiers.applyTemporaryModifierWithTimeout('meleeDamageDealt', 10, 180000);
-            }
-        }        
+        ...companionModifier('meleeDamageDealt', 10, 180000)
     },
     m88ndiamondblunt: {
         collectable: true,
@@ -4592,12 +4574,7 @@ let Properties = {
             group: "meleeDamageDealt",
             duration: 10000
         },
-        onConsume: function(player) {
-            const bot = player.getBot()
-            if (bot) {
-                bot.playerClassModifiers.applyTemporaryModifierWithTimeout('meleeDamageDealt', 10, 300000);
-            }
-        }        
+        ...companionModifier('meleeDamageDealt', 10, 300000)
     },
     m88nmail: {
         respawnDelay: 9900000
@@ -4614,9 +4591,7 @@ let Properties = {
         },
         inventoryDescription: "Steak",
         respawnDelay: 9900000,
-        onConsume: function(player){
-            player.regenHealthBy(450);
-        }
+        ...heal(450)
     },
     m88npotato: {
         collectable: true,
@@ -4627,9 +4602,7 @@ let Properties = {
         },
         inventoryDescription: "Potato",
         respawnDelay: 9900000,
-        onConsume: function(player){
-            player.regenHealthBy(300);
-        }
+        ...heal(300)
     },
     m88nbrewski: {
         collectable: true,
@@ -4640,9 +4613,7 @@ let Properties = {
         },
         inventoryDescription: "Brewski",
         respawnDelay: 9900000,
-        onConsume: function(player){
-            player.regenHealthBy(150);
-        }
+        ...heal(150)
     },
     m88npie: {
         collectable: true,
@@ -4653,9 +4624,7 @@ let Properties = {
         },
         inventoryDescription: "Pie",
         respawnDelay: 9900000,
-        onConsume: function(player){
-            player.regenHealthBy(600);
-        }
+        ...heal(600)
     },
     m88nseeds: {
         collectable: true,
@@ -4670,11 +4639,13 @@ let Properties = {
     m88nshovel: {
         collectable: true,
         inventoryDescription: "Shovel",
+        effectDescription: "Prepares soil for planting.",
         respawnDelay: 9900000
     },
     m88nwatercan: {
         collectable: true,
         inventoryDescription: "Water Can",
+        effectDescription: "Waters planted crops.",
         respawnDelay: 9900000
     },
     m88nticket: {
@@ -4690,45 +4661,35 @@ let Properties = {
         consumable: true,
         inventoryDescription: "Worm",
         respawnDelay: 9900000,
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('fishing', 10, 30000);
-        }
+        ...modifier('fishing', 10, 30000)
     },
     m88nsourworm: {
         collectable: true,
         consumable: true,
         inventoryDescription: "Sour Gummy Worm",
         respawnDelay: 9900000,
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('fishing', 20, 60000);
-        }
+        ...modifier('fishing', 20, 60000)
     },
     m88nsourworm2: {
         collectable: true,
         consumable: true,
         inventoryDescription: "Sour Gummy Worm",
         respawnDelay: 9900000,
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('fishing', 30, 120000);
-        }
+        ...modifier('fishing', 30, 120000)
     },
     m88ngoldworm: {
         collectable: true,
         consumable: true,
         inventoryDescription: "Gold Worm",
         respawnDelay: 9900000,
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('fishing', 40, 180000);
-        }
+        ...modifier('fishing', 40, 180000)
     },
     m88ndiamondworm: {
         collectable: true,
         consumable: true,
         inventoryDescription: "Diamond Worm",
         respawnDelay: 9900000,
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('fishing', 50, 30000);
-        }
+        ...modifier('fishing', 50, 30000)
     },
     m88nrose: {
         collectable: true,
@@ -4771,6 +4732,7 @@ let Properties = {
             duration: 10000
         },
         inventoryDescription: "Strange Yellow Liquid",
+        effectDescription: "Invincible for " + Types.timeouts[Types.Entities.FIREFOX] / 1000 + "s",
         onConsume: function(player){
             player.startInvincibility();
         }
@@ -5290,7 +5252,12 @@ Properties.getHitPoints = function(kind, levelOffset) {
 };
 
 // Preserve built-in scripted behavior while applying data authored in the Toolbox.
-for (const entry of Types.mapmakerEntities) Properties[entry.id] = {...Properties[entry.id], ...entry.gameplay};
+for (const entry of Types.mapmakerEntities) {
+    const item = {...Properties[entry.id], ...entry.gameplay};
+    // A replacement effect must not inherit the original script's tooltip.
+    if (Array.isArray(entry.gameplay?.consumeEffects)) item.effectDescription = entry.gameplay.effectDescription;
+    Properties[entry.id] = item;
+}
 
 Properties.getLevel = function(kind) {
     let retLevel = Properties[Types.getKindAsString(kind)].level;
@@ -5382,7 +5349,10 @@ Properties.getInventoryDescription = function(kind) {
 Properties.getEffectDescription = function(kind) {
     const item = Properties[Types.getKindAsString(kind)];
     let retDescription = item?.effectDescription;
-    if (!retDescription && Array.isArray(item?.consumeEffects)) retDescription = require('../../shared/js/itemeffects').describe(item.consumeEffects);
+    if (!retDescription && Array.isArray(item?.consumeEffects)) retDescription = describe(item.consumeEffects);
+    if (!retDescription && item?.range && item.damage) {
+        retDescription = 'Damage ×' + item.damage + ' · Range ' + item.range + ' tiles';
+    }
     if (item?.cooldown?.extendOnce) {
         const timing = require('../../shared/js/itemeffects').extensionTiming(item.consumeEffects, item.cooldown);
         const seconds = timing.bonusMs / 1000;

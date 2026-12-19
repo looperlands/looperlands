@@ -705,7 +705,7 @@ Lakes.isConsumable = function(fishName) {
 };
 
 Lakes.getBuffByFish = function(fishName) {
-    let buffObj = {};
+    let buffObj = {duration: 10 * 60 * 1000};
     let buff = Lakes.isConsumable(fishName);
     if (buff) {
         buffObj.stat = buff;
@@ -728,8 +728,11 @@ Lakes.getInventoryDescription = function(fishName){
     return description ? description.percent + "% " + description.stat : false;
 };
 
-Lakes.getEffectDescription = function(fishName){
-    return;
+Lakes.getEffectDescription = function(fishName) {
+    const buff = Lakes.getBuffByFish(fishName);
+    if (!buff) return;
+    const stat = {hp: 'max health', atk: 'attack', exp: 'XP'}[buff.stat];
+    return '+' + buff.percent + '% ' + stat + ' for ' + buff.duration / 60000 + ' min';
 };
 
 Lakes.getCooldownData = function(fishName){
