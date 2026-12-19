@@ -765,7 +765,7 @@
       "type": "inspect",
       "name": "The upside-down oak",
       "prompt": "Look through the lens",
-      "message": "Through the brass tube, Oak Hall hangs upside down over the clouds. A pencilled warning reads, “The first person to spot the river running uphill must check the lens before hoisting the flood flag.”"
+      "message": "Through the brass binoculars, Oak Hall hangs upside down over the clouds. A pencilled warning reads, “The first person to spot the river running uphill must check the lens before hoisting the flood flag.”"
     },
     "lookChute": {
       "type": "inspect",
@@ -1227,6 +1227,48 @@
           "triggerMode": "activate"
         }
       ]
+    },
+    "turnWinch": {
+      "type": "inspect",
+      "name": "The third tooth",
+      "prompt": "Turn the winch",
+      "message": "Pike has tied a scrap of red wool to every third tooth. The handle still fits your paw."
+    },
+    "flyPaperPlane": {
+      "type": "inspect",
+      "name": "Air mail trials",
+      "prompt": "Launch a paper plane",
+      "message": "Cob’s basket is across the gap. Launch when the plane reaches the green band."
+    },
+    "knockPipe": {
+      "type": "inspect",
+      "name": "The speaking pipe",
+      "prompt": "Knock on the pipe",
+      "message": "Two dents close together, another a paw’s width away. The brass rings all the way down to Pea’s shift."
+    },
+    "lookGlowNewt": {
+      "type": "inspect",
+      "name": "A very still sitter",
+      "prompt": "Watch the ember newt",
+      "message": "A pair of bright eyes blinks on the stone. Beside the jar, Iris has left a tip. “Press P for a picture. Give him time to find his best side.” An arrow of blue caps leads east, then north towards Reed."
+    },
+    "floatTestBoat": {
+      "type": "inspect",
+      "name": "The cork run",
+      "prompt": "Float the paper boat",
+      "message": "Minnow has folded a boat from a delivery slip. “One practice run each. No passengers.”"
+    },
+    "lookRescueKit": {
+      "type": "inspect",
+      "name": "Last one out",
+      "prompt": "Check the rescue kit",
+      "message": "The helmet smells of pennies. Someone has wound the rope into a perfect spiral, with the loose end pointing towards the ladder to the east."
+    },
+    "lookRiverBottle": {
+      "type": "inspect",
+      "name": "A drawing in a bottle",
+      "prompt": "Uncork the bottle",
+      "message": "A rolled scrap of paper slips out. The ink is still wet."
     }
   },
   "placements": [
@@ -1969,6 +2011,55 @@
       "action": "foldedTowels",
       "x": 159,
       "y": 493,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "turnWinch",
+      "x": 27,
+      "y": 114,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "flyPaperPlane",
+      "x": 79,
+      "y": 185,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "knockPipe",
+      "x": 51,
+      "y": 300,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookGlowNewt",
+      "x": 105,
+      "y": 302,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "floatTestBoat",
+      "x": 38,
+      "y": 374,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookRescueKit",
+      "x": 73,
+      "y": 390,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookRiverBottle",
+      "x": 128,
+      "y": 396,
       "width": 1,
       "height": 1
     }

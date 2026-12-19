@@ -5,10 +5,12 @@ global.Types = {};
 const Types = require('../../shared/js/gametypes');
 function setup(Bakery, MillBench, WrenBoot) {
     let TileActions;
+    const RiverRoad = vm.runInNewContext(fs.readFileSync(require.resolve('./burrwood-river-road'), 'utf8'),
+        {define: (_, factory) => factory(), setTimeout});
     const axios = {post: jest.fn(async () => ({data: {success: true}}))};
     vm.runInNewContext(fs.readFileSync(require.resolve('./tileactions'), 'utf8'), {
         Class: cls.Class, Types, axios, console, setTimeout, clearTimeout, setInterval, clearInterval,
-        define: (_, factory) => {TileActions = factory(Types, undefined, Bakery, MillBench, WrenBoot);},
+        define: (_, factory) => {TileActions = factory(Types, undefined, Bakery, MillBench, WrenBoot, RiverRoad);},
     });
     const actor = {id: 1, orientation: Types.Orientations.DOWN, isDead: false,
         isMoving: jest.fn(() => false), currentAnimation: {name: 'idle_down'},
@@ -54,6 +56,26 @@ function burrwoodScenery(action = 'lookBookcase') {
     };
     return {actions, game, axios, tile, x, y, inspect, choose};
 }
+
+test.each([true, false])('the winch sounds different on the third tooth with the brake engaged: %s', async jammed => {
+    const {game, inspect} = burrwoodScenery('turnWinch');
+    game.map.mill = {jammed};
+    await inspect();
+    jest.advanceTimersByTime(500);
+    expect(game.audioManager.playSound.mock.calls.flat()).toEqual(['chess-tap', 'chess-tap', jammed ? 'chess-check' : 'toast-clink']);
+});
+
+test('pipe replies use the current reading and stop when the player leaves', async () => {
+    const {game, axios, inspect, choose} = burrwoodScenery('knockPipe');
+    axios.post.mockResolvedValue({data: {text: 'Repaired'}});
+    await inspect();
+    await choose(0);
+    expect(game.app.showReadingPopup).toHaveBeenCalledWith('The speaking pipe', 'Repaired');
+    game.isNearTileAction.mockReturnValue(false);
+    jest.advanceTimersByTime(2000);
+    expect(game.audioManager.playSound).toHaveBeenCalledTimes(1);
+    expect(axios.post).toHaveBeenCalledTimes(1);
+});
 
 test('walking past Burrwood scenery only previews its prompt, and a nearby tap keeps the original reading', async () => {
     const {actions, game, axios, tile, x, y} = burrwoodScenery('lookStarRoom');

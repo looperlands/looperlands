@@ -2,6 +2,7 @@ const Types = require('../../shared/js/gametypes');
 const DialogueReplies = require('../../shared/js/dialoguereplies');
 const {flag, publicEntryId} = require('../js/fieldguidecatalog');
 const {npcForPlayer} = require('../js/npcinteraction');
+const {completed, hasChoices} = require('../js/quests/queststate');
 const {placements} = require('../../tools/tiles/burrwood.json');
 const {passages, near} = require('./burrwood-passages');
 const {stories, residentStories} = require('./burrwood-mysteries');
@@ -18,6 +19,23 @@ const mysteries = stories.map(({id, title, answer, steps}) => {
     })};
 });
 const shelf = mysteries.flatMap(m => m.steps).find(step => step.room === 'stars');
+
+// These readings reflect the visitor's story without adding Field Guide facts.
+function riverReading(action, data) {
+    if (action === 'knockPipe' && completed(data, 'BURR_LOCKS')) {
+        return {text: 'The rattle is gone. No echo. No dripping. Pea has chalked a tiny tick beside each of the two new washers.'};
+    }
+    if (!completed(data, 'BURR_RUN')) return {};
+    if (action === 'lookRescueKit') {
+        return {text: 'A new note in Rudder’s hand reads, “Twelve tails accounted for. If you have my pin, take the east ladder. Leave the wet rope out to dry.”'};
+    }
+    if (action === 'lookRiverBottle') {
+        return hasChoices(data, ['burr:boat']) ?
+            {drawing: 'sail', text: 'Minnow drew a boat with a postage stamp for a sail. In tiny letters along the keel, “Special delivery. All twelve of us.”'} :
+            {drawing: 'swim', text: 'Twelve little fish swim across the paper. The one in front has signed her name in bubbles. Minnow.'};
+    }
+    return {};
+}
 
 // Return the next eligible interaction, or let a player reread an earlier
 // clue. A later question at the same NPC takes precedence over a recap.
@@ -102,7 +120,9 @@ class Mysteries {
             const destination = doors.leave(player, exit);
             return destination && {destination, leaving: true};
         }
-        if (!mysteries.some(m => m.steps.some(step => step.action === tile.action))) return {};
+        if (!mysteries.some(m => m.steps.some(step => step.action === tile.action))) {
+            return riverReading(tile.action, this.guide.context(player.sessionId)?.session.gameData);
+        }
         return this.interact(player, () => near(player, tile), row => row.action === tile.action, choice);
     }
 

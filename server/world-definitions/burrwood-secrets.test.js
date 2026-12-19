@@ -12,6 +12,23 @@ const secrets = require('./burrwood-secrets');
 const House = require('./burrwood-house');
 const tile = action => placements.find(p => p.action === action);
 
+test.each([['swim', []], ['sail', ['burr:boat']]])('the %s drawing and repairs follow the visiting player without recording facts', async (drawing, choices) => {
+    const {cache, move, inspect, store} = fixture({choices});
+    move(tile('lookRiverBottle'));
+    expect(await inspect('lookRiverBottle')).toEqual({});
+    const session = cache.get('one');
+    session.gameData.quests = {FINISHED: [{questKey: 'BURR_RUN'}], COMPLETED: [{questKey: 'BURR_LOCKS'}]};
+    cache.set('one', session);
+    expect(await inspect('lookRiverBottle')).toMatchObject({drawing});
+    expect(await inspect('lookRescueKit')).toBeUndefined();
+    move(tile('lookRescueKit'));
+    expect((await inspect('lookRescueKit')).text).toContain('Rudder');
+    move(tile('knockPipe'));
+    expect((await inspect('knockPipe')).text).toContain('rattle is gone');
+    expect(store.add).not.toHaveBeenCalled();
+    expect(cache.get('one')).toEqual(session);
+});
+
 function fixture({f2p = false, saved = [], choices} = {}) {
     const cache = new NodeCache({checkperiod: 0});
     const player = {id: 1, nftId: 'oak', walletId: 'wallet', sessionId: 'one', mapId: 'burrwood', hasEnteredGame: true,

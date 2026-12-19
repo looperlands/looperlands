@@ -129,6 +129,33 @@ test('the mother bat and its animated face cover the walkable passage together',
     }
 });
 
+test('River Road uses complete four-frame stamps with walk-behind tops and solid bases', () => {
+    const first = 10369, stride = client.tilesetColumns;
+    const starts = new Set(), fragments = new Map();
+    client.data.forEach((stack, index) => {
+        for (const id of [].concat(stack)) {
+            if (id < first || id >= first + 12 * stride) continue;
+            const dx = (id - first) % 8, dy = Math.floor((id - first) / stride) % 2;
+            expect(dx).toBeLessThan(2);
+            const start = id - dx - stride * dy;
+            const origin = index - dx - client.width * dy;
+            const afloat = start === 11025 || start === 11033;
+            const animation = client.animated[start];
+            expect(animation).toMatchObject({frames: 4, slideAmount: 32, d: expect.any(Number)});
+            expect(client.animated[id]).toEqual(animation);
+            expect(client.high.includes(id)).toBe(!afloat && dy === 0);
+            expect(walls.has(index)).toBe(afloat || dy === 1);
+            expect(client.collisions.includes(index)).toBe(walls.has(index));
+            const key = start + ':' + origin;
+            if (!fragments.has(key)) fragments.set(key, new Set());
+            fragments.get(key).add(id);
+            starts.add(start);
+        }
+    });
+    expect(starts.size).toBe(48);
+    for (const ids of fragments.values()) expect(ids.size).toBe(4);
+});
+
 test('public lore and area map prompts have reachable landings in front of their landmarks', () => {
     const doc = require('../tiles/burrwood.json');
     const builder = require('../../server/js/localtilebuilder');
@@ -147,7 +174,7 @@ test('public lore and area map prompts have reachable landings in front of their
         } else stories.push(prompt.message);
     }
     expect(boards).toHaveLength(8);
-    expect(new Set(stories).size).toBe(59);
+    expect(new Set(stories).size).toBe(66);
 });
 
 test('the millrace has two whole lamps and three barrels along the left wall', () => {
@@ -589,7 +616,7 @@ test('Oak Hall names the destination before travel and keeps each approach open'
 });
 
 test('towers, sorting cabinets and telescopes cover a player behind them and block their bases', () => {
-    const art = new Map([['Mail chute', 5], ['Sorting drawers', 2], ['Brass telescope', 6]]);
+    const art = new Map([['Mail chute', 3], ['Sorting drawers', 2], ['Brass telescope', 3]]);
     for (const [name, count] of art) {
         const rows = stamp(name);
         const starts = client.data.flatMap((cell, i) => [].concat(cell).includes(rows[0][0]) ? [i] : []);

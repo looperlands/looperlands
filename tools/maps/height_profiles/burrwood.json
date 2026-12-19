@@ -1615,6 +1615,558 @@
       "depth": 2,
       "slope": 0.35,
       "raisedAbove": 32
+    },
+    {
+      "name": "River Road Winch",
+      "bounds": [
+        0,
+        2592,
+        32,
+        2624
+      ],
+      "front": 15,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Toolbox",
+      "bounds": [
+        128,
+        2592,
+        160,
+        2624
+      ],
+      "front": 17,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Sawbuck",
+      "bounds": [
+        256,
+        2592,
+        288,
+        2624
+      ],
+      "front": 14,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Oilcan",
+      "bounds": [
+        384,
+        2592,
+        416,
+        2624
+      ],
+      "front": 14,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Gear Crate",
+      "bounds": [
+        512,
+        2592,
+        544,
+        2624
+      ],
+      "front": 17,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Apron",
+      "bounds": [
+        640,
+        2592,
+        672,
+        2624
+      ],
+      "front": 21,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Forge",
+      "bounds": [
+        768,
+        2592,
+        800,
+        2624
+      ],
+      "front": 21,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Bellows",
+      "bounds": [
+        896,
+        2592,
+        928,
+        2624
+      ],
+      "front": 12,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Kettle",
+      "bounds": [
+        0,
+        2624,
+        32,
+        2656
+      ],
+      "front": 16,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Kite String",
+      "bounds": [
+        128,
+        2624,
+        160,
+        2656
+      ],
+      "front": 19,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Parachute",
+      "bounds": [
+        256,
+        2624,
+        288,
+        2656
+      ],
+      "front": 10,
+      "depth": 6,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Nest",
+      "bounds": [
+        384,
+        2624,
+        416,
+        2656
+      ],
+      "front": 9,
+      "depth": 6,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Inkwell",
+      "bounds": [
+        512,
+        2624,
+        544,
+        2656
+      ],
+      "front": 15,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Seal Press",
+      "bounds": [
+        640,
+        2624,
+        672,
+        2656
+      ],
+      "front": 18,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Scales",
+      "bounds": [
+        768,
+        2624,
+        800,
+        2656
+      ],
+      "front": 17,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Paper Planes",
+      "bounds": [
+        896,
+        2624,
+        928,
+        2656
+      ],
+      "front": 11,
+      "depth": 6,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Mailbag",
+      "bounds": [
+        0,
+        2656,
+        32,
+        2688
+      ],
+      "front": 12,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Chart",
+      "bounds": [
+        128,
+        2656,
+        160,
+        2688
+      ],
+      "front": 7,
+      "depth": 6,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Repair Kit",
+      "bounds": [
+        256,
+        2656,
+        288,
+        2688
+      ],
+      "front": 9,
+      "depth": 6,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Weather Vane",
+      "bounds": [
+        384,
+        2656,
+        416,
+        2688
+      ],
+      "front": 25,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Flags",
+      "bounds": [
+        512,
+        2656,
+        544,
+        2688
+      ],
+      "front": 23,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Birdhouse",
+      "bounds": [
+        640,
+        2656,
+        672,
+        2688
+      ],
+      "front": 24,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Binoculars",
+      "bounds": [
+        768,
+        2656,
+        800,
+        2688
+      ],
+      "front": 21,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Pinwheel",
+      "bounds": [
+        896,
+        2656,
+        928,
+        2688
+      ],
+      "front": 23,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Minecart",
+      "bounds": [
+        0,
+        2688,
+        32,
+        2720
+      ],
+      "front": 15,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Helmet",
+      "bounds": [
+        128,
+        2688,
+        160,
+        2720
+      ],
+      "front": 15,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Pipe",
+      "bounds": [
+        256,
+        2688,
+        288,
+        2720
+      ],
+      "front": 21,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Pickaxe",
+      "bounds": [
+        384,
+        2688,
+        416,
+        2720
+      ],
+      "front": 17,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Gauges",
+      "bounds": [
+        512,
+        2688,
+        544,
+        2720
+      ],
+      "front": 16,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Drill Rack",
+      "bounds": [
+        640,
+        2688,
+        672,
+        2720
+      ],
+      "front": 16,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Pump",
+      "bounds": [
+        768,
+        2688,
+        800,
+        2720
+      ],
+      "front": 21,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Water Butt",
+      "bounds": [
+        896,
+        2688,
+        928,
+        2720
+      ],
+      "front": 20,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Ore",
+      "bounds": [
+        0,
+        2720,
+        32,
+        2752
+      ],
+      "front": 10,
+      "depth": 6,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Fungi",
+      "bounds": [
+        128,
+        2720,
+        160,
+        2752
+      ],
+      "front": 17,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Fireflies",
+      "bounds": [
+        256,
+        2720,
+        288,
+        2752
+      ],
+      "front": 17,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Cairn",
+      "bounds": [
+        384,
+        2720,
+        416,
+        2752
+      ],
+      "front": 15,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Geode",
+      "bounds": [
+        512,
+        2720,
+        544,
+        2752
+      ],
+      "front": 12,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Newt",
+      "bounds": [
+        640,
+        2720,
+        672,
+        2752
+      ],
+      "front": 8,
+      "depth": 6,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Lifebuoy",
+      "bounds": [
+        768,
+        2720,
+        800,
+        2752
+      ],
+      "front": 21,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Rope",
+      "bounds": [
+        896,
+        2720,
+        928,
+        2752
+      ],
+      "front": 7,
+      "depth": 6,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Net",
+      "bounds": [
+        0,
+        2752,
+        32,
+        2784
+      ],
+      "front": 19,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Floats",
+      "bounds": [
+        128,
+        2752,
+        160,
+        2784
+      ],
+      "front": 12,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Trap",
+      "bounds": [
+        512,
+        2752,
+        544,
+        2784
+      ],
+      "front": 12,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Oars",
+      "bounds": [
+        640,
+        2752,
+        672,
+        2784
+      ],
+      "front": 19,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Diving Helmet",
+      "bounds": [
+        768,
+        2752,
+        800,
+        2784
+      ],
+      "front": 18,
+      "depth": 9,
+      "slope": 0.32
+    },
+    {
+      "name": "River Road Fish",
+      "bounds": [
+        896,
+        2752,
+        928,
+        2784
+      ],
+      "front": 13,
+      "depth": 9,
+      "slope": 0.32
     }
   ]
 }
