@@ -34,7 +34,7 @@ test('all books are offered initially; an existing wildlife book occupies the on
     const guide = questFor(map), residents = villagePortraits(map,wildlife), tree = irisDialogue([wildlife,guide,residents]);
     expect(tree.nodes.hello.options.map(o=>o.goto)).toEqual(['BURR_PHOTOS',id,'BURR_PORTRAITS']);
     expect(tree.nodes[id].options[0].conditions).toContainEqual({if_not:'iris_book_active'});
-    expect(wildlife.objectives).toHaveLength(11);
+    expect(wildlife.objectives).toHaveLength(16);
     expect(residents.objectives).toHaveLength(44);
     expect(residents.objectives.map(o => o.photoName)).toEqual(expect.arrayContaining(['Fernwick', 'Peat', 'Clove']));
     expect(residents.objectives.some(o => o.photoName === 'Petal')).toBe(false);

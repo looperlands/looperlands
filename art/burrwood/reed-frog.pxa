@@ -1,0 +1,1027 @@
+PXA 2
+SIZE 64 32
+NAME "Burrwood · Reed frog"
+PAL #172b39 #155047 #1a7954 #45a34b #88cd49 #dbec65 #fff597 #fffff0 #f2b744 #f88745 #bb5447 #fea598
+LAYER animal "Reed frog" 1 0
+PART body 10 7
+SPAN 3 0 44555
+SPAN 2 1 4534444
+SPAN 1 2 344344333
+SPAN 0 3 3333333366
+SPAN 0 4 2323226666
+SPAN 0 5 122226666
+SPAN 2 6 11888
+ENDPART
+PART head 11 7
+SPAN 2 0 4555544
+SPAN 1 1 544444443
+SPAN 0 2 4444444444
+SPAN 0 3 44433433333
+SPAN 0 4 33332333333
+SPAN 1 5 1222222211
+SPAN 2 6 88666668
+ENDPART
+PART haunch 7 7
+SPAN 2 0 455
+SPAN 1 1 54443
+SPAN 0 2 443343
+SPAN 0 3 432333
+SPAN 0 4 3322234
+SPAN 0 5 2221223
+SPAN 1 6 11111
+ENDPART
+PART kick 7 8
+SPAN 5 0 43
+SPAN 4 1 443
+SPAN 3 2 332
+SPAN 2 3 332
+SPAN 1 4 332
+SPAN 0 5 221
+SPAN 0 6 893
+SPAN 0 7 99
+ENDPART
+PART eye 5 5
+SPAN 1 0 555
+SPAN 0 1 48784
+SPAN 0 2 48004
+SPAN 0 3 38003
+SPAN 1 4 363
+ENDPART
+PART blink 5 5
+SPAN 2 1 44
+SPAN 1 2 4443
+SPAN 0 3 31113
+SPAN 1 4 363
+ENDPART
+PART throat 4 4
+SPAN 1 0 66
+SPAN 0 1 6677
+SPAN 0 2 6666
+SPAN 1 3 88
+ENDPART
+PART puff 8 8
+SPAN 2 0 6666
+SPAN 1 1 677776
+SPAN 0 2 67777666
+SPAN 0 3 67766666
+SPAN 0 4 66666666
+SPAN 0 5 86666888
+SPAN 1 6 888888
+SPAN 2 7 8888
+ENDPART
+PART smallPuff 6 5
+SPAN 1 0 6666
+SPAN 0 1 677766
+SPAN 0 2 677666
+SPAN 0 3 666668
+SPAN 1 4 8888
+ENDPART
+PART feet 4 4
+SPAN 1 0 3
+SPAN 1 1 2
+SPAN 0 2 8989
+SPAN 0 3 9.9
+ENDPART
+PART leg 4 4
+SPAN 1 0 332
+SPAN 0 1 4322
+SPAN 0 2 321
+SPAN 0 3 8899
+ENDPART
+PART tongue 11 2
+SPAN 0 0 BBBBBBBBBBB
+SPAN 0 1 AAAAAAAAAAA
+ENDPART
+PART flat 1 1
+ENDPART
+PART fly 5 4
+SPAN 1 0 7.7
+SPAN 2 1 A
+SPAN 1 2 000
+SPAN 2 3 0
+ENDPART
+ANIM habitat "Call, spring and catch a gnat" 11
+FRAME f000 91 CLEAR KEY
+CEL animal
+USE gnat flat 19 28
+PIVOT gnat 2 2
+USE tongue flat 25 22
+PIVOT tongue 0 1
+ROTATE tongue -17
+USE far feet 23 24
+PIVOT far 1 1
+USE body body 13 19
+PIVOT body 4 5
+USE throat throat 21 21
+PIVOT throat 2 0
+USE other eye 22 15
+PIVOT other 2 4
+USE head head 16 17
+PIVOT head 3 5
+USE eye eye 17 14
+PIVOT eye 2 4
+USE foot feet 12 24
+PIVOT foot 1 2
+USE hip haunch 11 21
+PIVOT hip 4 2
+USE arm leg 18 24
+PIVOT arm 2 0
+FRAME f001 91 FROM f000 INBETWEEN
+FRAME f002 91 FROM f001 INBETWEEN
+FRAME f003 91 FROM f002 INBETWEEN
+FRAME f004 91 FROM f003 INBETWEEN
+FRAME f005 91 FROM f004 INBETWEEN
+CEL animal
+AT body 13 18
+SWAP throat smallPuff
+AT other 22 14
+AT head 16 16
+AT eye 17 13
+FRAME f006 91 FROM f005 INBETWEEN
+CEL animal
+SWAP throat puff
+AT throat 20 19
+FRAME f007 91 FROM f006 KEY
+FRAME f008 91 FROM f007 INBETWEEN
+FRAME f009 91 FROM f008 INBETWEEN
+FRAME f010 91 FROM f009 INBETWEEN
+FRAME f011 91 FROM f010 INBETWEEN
+FRAME f012 91 FROM f011 INBETWEEN
+CEL animal
+SWAP throat smallPuff
+AT throat 21 21
+FRAME f013 91 FROM f012 INBETWEEN
+CEL animal
+AT body 13 19
+SWAP throat throat
+AT other 22 15
+AT head 16 17
+AT eye 17 14
+FRAME f014 91 FROM f013 INBETWEEN
+FRAME f015 91 FROM f014 INBETWEEN
+FRAME f016 91 FROM f015 INBETWEEN
+CEL animal
+SWAP other blink
+SWAP eye blink
+FRAME f017 91 FROM f016 INBETWEEN
+CEL animal
+SWAP other eye
+SWAP eye eye
+FRAME f018 91 FROM f017 INBETWEEN
+FRAME f019 91 FROM f018 KEY
+CEL animal
+AT body 13 21
+SWAP other blink
+AT other 22 17
+AT head 16 19
+SWAP eye blink
+AT eye 17 16
+FRAME f020 91 FROM f019 INBETWEEN
+CEL animal
+AT body 13 19
+SWAP other eye
+AT other 22 15
+AT head 16 17
+SWAP eye eye
+AT eye 17 14
+FRAME f021 91 FROM f020 INBETWEEN
+CEL animal
+AT gnat 22 24
+AT tongue 28 18
+AT far 26 19
+AT body 16 14
+AT throat 24 17
+AT other 25 10
+AT head 19 12
+AT eye 20 9
+AT foot 12 19
+ROTATE foot 30
+SWAP hip kick
+AT hip 12 15
+AT arm 27 18
+ROTATE arm -62
+FRAME f022 91 FROM f021 INBETWEEN
+CEL animal
+AT gnat 24 20
+AT tongue 30 14
+AT far 28 15
+AT body 18 10
+AT throat 26 13
+AT other 27 6
+AT head 21 8
+AT eye 22 5
+AT foot 14 15
+AT hip 14 11
+AT arm 29 14
+FRAME f023 91 FROM f022 KEY
+CEL animal
+AT gnat 27 18
+AT tongue 33 12
+AT far 31 13
+AT body 21 8
+AT throat 29 11
+AT other 30 4
+AT head 24 6
+AT eye 25 3
+AT foot 17 13
+AT hip 17 9
+AT arm 32 12
+FRAME f024 91 FROM f023 INBETWEEN
+CEL animal
+AT gnat 29 18
+AT tongue 35 12
+AT far 33 13
+AT body 23 8
+AT throat 31 11
+AT other 32 4
+AT head 26 6
+AT eye 27 3
+AT foot 19 13
+AT hip 19 9
+AT arm 34 12
+FRAME f025 91 FROM f024 INBETWEEN
+CEL animal
+AT gnat 32 20
+AT tongue 38 14
+AT far 36 15
+AT body 26 10
+AT throat 34 13
+AT other 35 6
+AT head 29 8
+AT eye 30 5
+AT foot 22 15
+AT hip 22 11
+AT arm 37 14
+FRAME f026 91 FROM f025 KEY
+CEL animal
+AT gnat 34 24
+AT tongue 40 18
+AT far 38 19
+AT body 28 14
+AT throat 36 17
+AT other 37 10
+AT head 31 12
+AT eye 32 9
+AT foot 24 19
+AT hip 24 15
+AT arm 39 18
+FRAME f027 91 FROM f026 INBETWEEN
+CEL animal
+AT gnat 37 28
+AT tongue 43 22
+AT far 41 24
+AT body 31 21
+AT throat 39 21
+SWAP other blink
+AT other 40 17
+AT head 34 19
+SWAP eye blink
+AT eye 35 16
+AT foot 30 24
+ROTATE foot 0
+SWAP hip haunch
+AT hip 29 21
+AT arm 36 24
+ROTATE arm 0
+FRAME f028 91 FROM f027 INBETWEEN
+CEL animal
+AT body 31 19
+SWAP other eye
+AT other 40 15
+AT head 34 17
+SWAP eye eye
+AT eye 35 14
+FRAME f029 91 FROM f028 INBETWEEN
+FRAME f030 91 FROM f029 INBETWEEN
+CEL animal
+AT body 31 21
+SWAP other blink
+AT other 40 17
+AT head 34 19
+SWAP eye blink
+AT eye 35 16
+FRAME f031 91 FROM f030 INBETWEEN
+CEL animal
+AT body 31 19
+SWAP other eye
+AT other 40 15
+AT head 34 17
+SWAP eye eye
+AT eye 35 14
+FRAME f032 91 FROM f031 INBETWEEN
+CEL animal
+AT gnat 40 23
+AT tongue 46 17
+AT far 44 18
+AT body 34 13
+AT throat 42 16
+AT other 43 9
+AT head 37 11
+AT eye 38 8
+AT foot 30 18
+ROTATE foot 30
+SWAP hip kick
+AT hip 30 14
+AT arm 45 17
+ROTATE arm -62
+FRAME f033 91 FROM f032 INBETWEEN
+CEL animal
+AT gnat 42 19
+AT tongue 48 13
+AT far 46 14
+AT body 36 9
+AT throat 44 12
+AT other 45 5
+AT head 39 7
+AT eye 40 4
+AT foot 32 14
+AT hip 32 10
+AT arm 47 13
+FRAME f034 91 FROM f033 KEY
+CEL animal
+AT gnat 45 18
+AT tongue 51 12
+AT far 49 13
+AT body 39 8
+AT throat 47 11
+AT other 48 4
+AT head 42 6
+AT eye 43 3
+AT foot 35 13
+AT hip 35 9
+AT arm 50 12
+FRAME f035 91 FROM f034 INBETWEEN
+CEL animal
+AT gnat 47 19
+AT tongue 53 13
+AT far 51 14
+AT body 41 9
+AT throat 49 12
+AT other 50 5
+AT head 44 7
+AT eye 45 4
+AT foot 37 14
+AT hip 37 10
+AT arm 52 13
+FRAME f036 91 FROM f035 INBETWEEN
+CEL animal
+AT gnat 50 23
+AT tongue 56 17
+AT far 54 18
+AT body 44 13
+AT throat 52 16
+AT other 53 9
+AT head 47 11
+AT eye 48 8
+AT foot 40 18
+AT hip 40 14
+AT arm 55 17
+FRAME f037 91 FROM f036 INBETWEEN
+CEL animal
+AT gnat 52 28
+AT tongue 58 22
+AT far 56 24
+AT body 46 21
+AT throat 54 21
+SWAP other blink
+AT other 55 17
+AT head 49 19
+SWAP eye blink
+AT eye 50 16
+AT foot 45 24
+ROTATE foot 0
+SWAP hip haunch
+AT hip 44 21
+AT arm 51 24
+ROTATE arm 0
+FRAME f038 91 FROM f037 INBETWEEN
+CEL animal
+AT body 46 19
+SWAP other eye
+AT other 55 15
+AT head 49 17
+SWAP eye eye
+AT eye 50 14
+FRAME f039 91 FROM f038 INBETWEEN
+FRAME f040 91 FROM f039 INBETWEEN
+FRAME f041 91 FROM f040 KEY
+CEL animal
+SWAP other blink
+SWAP eye blink
+FRAME f042 91 FROM f041 INBETWEEN
+CEL animal
+SWAP other eye
+SWAP eye eye
+FRAME f043 91 FROM f042 INBETWEEN
+FRAME f044 91 FROM f043 INBETWEEN
+CEL animal
+AT body 46 18
+SWAP throat smallPuff
+AT other 55 14
+AT head 49 16
+AT eye 50 13
+FRAME f045 91 FROM f044 INBETWEEN
+CEL animal
+SWAP throat puff
+AT throat 53 19
+FRAME f046 91 FROM f045 INBETWEEN
+FRAME f047 91 FROM f046 INBETWEEN
+CEL animal
+SWAP throat smallPuff
+AT throat 54 21
+FRAME f048 91 FROM f047 INBETWEEN
+CEL animal
+AT body 46 19
+SWAP throat throat
+AT other 55 15
+AT head 49 17
+AT eye 50 14
+FRAME f049 91 FROM f048 INBETWEEN
+FRAME f050 91 FROM f049 INBETWEEN
+CEL animal
+SWAP other blink
+SWAP eye blink
+FRAME f051 91 FROM f050 INBETWEEN
+CEL animal
+SWAP other eye
+SWAP eye eye
+FRAME f052 91 FROM f051 INBETWEEN
+FRAME f053 91 FROM f052 KEY
+FRAME f054 91 FROM f053 INBETWEEN
+CEL animal
+TURN gnat FX
+AT gnat 51 28
+PIVOT gnat -2 2
+TURN tongue FX
+AT tongue 45 22
+ROTATE tongue 17
+TURN far FX
+AT far 44 24
+PIVOT far 2 1
+TURN body FX
+AT body 48 19
+PIVOT body 5 5
+TURN throat FX
+AT throat 46 21
+PIVOT throat 1 0
+TURN other FX
+AT other 44 15
+TURN head FX
+AT head 44 17
+PIVOT head 7 5
+TURN eye FX
+AT eye 49 14
+TURN foot FX
+AT foot 55 24
+PIVOT foot 2 2
+TURN hip FX
+AT hip 53 21
+PIVOT hip 2 2
+TURN arm FX
+AT arm 49 24
+PIVOT arm 1 0
+FRAME f055 91 FROM f054 INBETWEEN
+FRAME f056 91 FROM f055 INBETWEEN
+CEL animal
+SWAP gnat fly
+AT gnat 32 21
+PIVOT gnat 2 2
+FRAME f057 91 FROM f056 INBETWEEN
+CEL animal
+AT gnat 31 20
+FRAME f058 91 FROM f057 INBETWEEN
+CEL animal
+AT gnat 30 19
+FRAME f059 91 FROM f058 INBETWEEN
+CEL animal
+AT gnat 30 16
+FRAME f060 91 FROM f059 INBETWEEN
+CEL animal
+AT gnat 30 15
+FRAME f061 91 FROM f060 INBETWEEN
+CEL animal
+AT gnat 31 15
+FRAME f062 91 FROM f061 INBETWEEN
+CEL animal
+AT gnat 32 17
+FRAME f063 91 FROM f062 INBETWEEN
+CEL animal
+AT gnat 33 19
+FRAME f064 91 FROM f063 KEY
+CEL animal
+AT gnat 34 20
+SWAP tongue tongue
+AT tongue 35 22
+PIVOT tongue 10 1
+FRAME f065 91 FROM f064 INBETWEEN
+CEL animal
+SWAP gnat flat
+AT gnat 51 28
+PIVOT gnat -2 2
+FRAME f066 91 FROM f065 INBETWEEN
+CEL animal
+SWAP tongue flat
+AT tongue 45 22
+PIVOT tongue 0 1
+FRAME f067 91 FROM f066 INBETWEEN
+FRAME f068 91 FROM f067 INBETWEEN
+FRAME f069 91 FROM f068 INBETWEEN
+CEL animal
+AT body 48 21
+SWAP other blink
+AT other 44 17
+AT head 44 19
+SWAP eye blink
+AT eye 49 16
+FRAME f070 91 FROM f069 INBETWEEN
+CEL animal
+AT body 48 19
+SWAP other eye
+AT other 44 15
+AT head 44 17
+SWAP eye eye
+AT eye 49 14
+FRAME f071 91 FROM f070 INBETWEEN
+CEL animal
+AT gnat 48 24
+AT tongue 42 18
+AT far 41 19
+AT body 45 14
+AT throat 43 17
+AT other 41 10
+AT head 41 12
+AT eye 46 9
+AT foot 55 19
+ROTATE foot -30
+SWAP hip kick
+AT hip 52 15
+AT arm 40 18
+ROTATE arm 62
+FRAME f072 91 FROM f071 INBETWEEN
+CEL animal
+AT gnat 45 20
+AT tongue 39 14
+AT far 38 15
+AT body 42 10
+AT throat 40 13
+AT other 38 6
+AT head 38 8
+AT eye 43 5
+AT foot 52 15
+AT hip 49 11
+AT arm 37 14
+FRAME f073 91 FROM f072 INBETWEEN
+CEL animal
+AT gnat 42 18
+AT tongue 36 12
+AT far 35 13
+AT body 39 8
+AT throat 37 11
+AT other 35 4
+AT head 35 6
+AT eye 40 3
+AT foot 49 13
+AT hip 46 9
+AT arm 34 12
+FRAME f074 91 FROM f073 KEY
+CEL animal
+AT gnat 40 18
+AT tongue 34 12
+AT far 33 13
+AT body 37 8
+AT throat 35 11
+AT other 33 4
+AT head 33 6
+AT eye 38 3
+AT foot 47 13
+AT hip 44 9
+AT arm 32 12
+FRAME f075 91 FROM f074 INBETWEEN
+CEL animal
+AT gnat 37 20
+AT tongue 31 14
+AT far 30 15
+AT body 34 10
+AT throat 32 13
+AT other 30 6
+AT head 30 8
+AT eye 35 5
+AT foot 44 15
+AT hip 41 11
+AT arm 29 14
+FRAME f076 91 FROM f075 INBETWEEN
+CEL animal
+AT gnat 34 24
+AT tongue 28 18
+AT far 27 19
+AT body 31 14
+AT throat 29 17
+AT other 27 10
+AT head 27 12
+AT eye 32 9
+AT foot 41 19
+AT hip 38 15
+AT arm 26 18
+FRAME f077 91 FROM f076 INBETWEEN
+CEL animal
+AT gnat 31 28
+AT tongue 25 22
+AT far 24 24
+AT body 28 21
+AT throat 26 21
+SWAP other blink
+AT other 24 17
+AT head 24 19
+SWAP eye blink
+AT eye 29 16
+AT foot 35 24
+ROTATE foot 0
+SWAP hip haunch
+AT hip 33 21
+AT arm 29 24
+ROTATE arm 0
+FRAME f078 91 FROM f077 INBETWEEN
+CEL animal
+AT body 28 19
+SWAP other eye
+AT other 24 15
+AT head 24 17
+SWAP eye eye
+AT eye 29 14
+FRAME f079 91 FROM f078 INBETWEEN
+FRAME f080 91 FROM f079 INBETWEEN
+FRAME f081 91 FROM f080 INBETWEEN
+FRAME f082 91 FROM f081 INBETWEEN
+CEL animal
+SWAP other blink
+SWAP eye blink
+FRAME f083 91 FROM f082 INBETWEEN
+CEL animal
+SWAP other eye
+SWAP eye eye
+FRAME f084 91 FROM f083 INBETWEEN
+FRAME f085 91 FROM f084 INBETWEEN
+CEL animal
+AT body 28 21
+SWAP other blink
+AT other 24 17
+AT head 24 19
+SWAP eye blink
+AT eye 29 16
+FRAME f086 91 FROM f085 INBETWEEN
+CEL animal
+AT body 28 19
+SWAP other eye
+AT other 24 15
+AT head 24 17
+SWAP eye eye
+AT eye 29 14
+FRAME f087 91 FROM f086 INBETWEEN
+CEL animal
+AT gnat 29 24
+AT tongue 23 18
+AT far 22 19
+AT body 26 14
+AT throat 24 17
+AT other 22 10
+AT head 22 12
+AT eye 27 9
+AT foot 36 19
+ROTATE foot -30
+SWAP hip kick
+AT hip 33 15
+AT arm 21 18
+ROTATE arm 62
+FRAME f088 91 FROM f087 INBETWEEN
+CEL animal
+AT gnat 26 21
+AT tongue 20 15
+AT far 19 16
+AT body 23 11
+AT throat 21 14
+AT other 19 7
+AT head 19 9
+AT eye 24 6
+AT foot 33 16
+AT hip 30 12
+AT arm 18 15
+FRAME f089 91 FROM f088 KEY
+CEL animal
+AT gnat 24 19
+AT tongue 18 13
+AT far 17 14
+AT body 21 9
+AT throat 19 12
+AT other 17 5
+AT head 17 7
+AT eye 22 4
+AT foot 31 14
+AT hip 28 10
+AT arm 16 13
+FRAME f090 91 FROM f089 INBETWEEN
+CEL animal
+AT gnat 21 18
+AT tongue 15 12
+AT far 14 13
+AT body 18 8
+AT throat 16 11
+AT other 14 4
+AT head 14 6
+AT eye 19 3
+AT foot 28 13
+AT hip 25 9
+AT arm 13 12
+FRAME f091 91 FROM f090 INBETWEEN
+CEL animal
+AT gnat 19 19
+AT tongue 13 13
+AT far 12 14
+AT body 16 9
+AT throat 14 12
+AT other 12 5
+AT head 12 7
+AT eye 17 4
+AT foot 26 14
+AT hip 23 10
+AT arm 11 13
+FRAME f092 91 FROM f091 INBETWEEN
+CEL animal
+AT gnat 16 21
+AT tongue 10 15
+AT far 9 16
+AT body 13 11
+AT throat 11 14
+AT other 9 7
+AT head 9 9
+AT eye 14 6
+AT foot 23 16
+AT hip 20 12
+AT arm 8 15
+FRAME f093 91 FROM f092 INBETWEEN
+CEL animal
+AT gnat 14 24
+AT tongue 8 18
+AT far 7 19
+AT body 11 14
+AT throat 9 17
+AT other 7 10
+AT head 7 12
+AT eye 12 9
+AT foot 21 19
+AT hip 18 15
+AT arm 6 18
+FRAME f094 91 FROM f093 INBETWEEN
+CEL animal
+AT gnat 11 28
+AT tongue 5 22
+AT far 4 24
+AT body 8 21
+AT throat 6 21
+SWAP other blink
+AT other 4 17
+AT head 4 19
+SWAP eye blink
+AT eye 9 16
+AT foot 15 24
+ROTATE foot 0
+SWAP hip haunch
+AT hip 13 21
+AT arm 9 24
+ROTATE arm 0
+FRAME f095 91 FROM f094 INBETWEEN
+CEL animal
+AT body 8 19
+SWAP other eye
+AT other 4 15
+AT head 4 17
+SWAP eye eye
+AT eye 9 14
+FRAME f096 91 FROM f095 INBETWEEN
+FRAME f097 91 FROM f096 INBETWEEN
+FRAME f098 91 FROM f097 INBETWEEN
+CEL animal
+AT body 8 18
+SWAP throat smallPuff
+AT throat 4 21
+PIVOT throat 3 0
+AT other 4 14
+AT head 4 16
+AT eye 9 13
+FRAME f099 91 FROM f098 INBETWEEN
+CEL animal
+SWAP throat puff
+AT throat 3 19
+PIVOT throat 5 0
+FRAME f100 91 FROM f099 INBETWEEN
+FRAME f101 91 FROM f100 KEY
+FRAME f102 91 FROM f101 INBETWEEN
+FRAME f103 91 FROM f102 INBETWEEN
+FRAME f104 91 FROM f103 INBETWEEN
+FRAME f105 91 FROM f104 INBETWEEN
+CEL animal
+SWAP throat smallPuff
+AT throat 4 21
+PIVOT throat 3 0
+FRAME f106 91 FROM f105 INBETWEEN
+CEL animal
+AT body 8 19
+SWAP throat throat
+AT throat 6 21
+PIVOT throat 1 0
+AT other 4 15
+AT head 4 17
+AT eye 9 14
+FRAME f107 91 FROM f106 INBETWEEN
+CEL animal
+SWAP other blink
+SWAP eye blink
+FRAME f108 91 FROM f107 INBETWEEN
+CEL animal
+SWAP other eye
+SWAP eye eye
+FRAME f109 91 FROM f108 INBETWEEN
+FRAME f110 91 FROM f109 INBETWEEN
+FRAME f111 91 FROM f110 INBETWEEN
+FRAME f112 91 FROM f111 INBETWEEN
+FRAME f113 91 FROM f112 INBETWEEN
+FRAME f114 91 FROM f113 INBETWEEN
+FRAME f115 91 FROM f114 INBETWEEN
+CEL animal
+TURN gnat N
+AT gnat 12 28
+PIVOT gnat 2 2
+TURN tongue N
+AT tongue 18 22
+ROTATE tongue -17
+TURN far N
+AT far 16 24
+PIVOT far 1 1
+TURN body N
+AT body 6 19
+PIVOT body 4 5
+TURN throat N
+AT throat 14 21
+PIVOT throat 2 0
+TURN other N
+AT other 15 15
+TURN head N
+AT head 9 17
+PIVOT head 3 5
+TURN eye N
+AT eye 10 14
+TURN foot N
+AT foot 5 24
+PIVOT foot 1 2
+TURN hip N
+AT hip 4 21
+PIVOT hip 4 2
+TURN arm N
+AT arm 11 24
+PIVOT arm 2 0
+FRAME f116 91 FROM f115 INBETWEEN
+FRAME f117 91 FROM f116 INBETWEEN
+FRAME f118 91 FROM f117 INBETWEEN
+FRAME f119 91 FROM f118 INBETWEEN
+FRAME f120 91 FROM f119 INBETWEEN
+FRAME f121 91 FROM f120 INBETWEEN
+FRAME f122 91 FROM f121 INBETWEEN
+FRAME f123 91 FROM f122 INBETWEEN
+FRAME f124 91 FROM f123 INBETWEEN
+FRAME f125 91 FROM f124 INBETWEEN
+CEL animal
+AT body 6 21
+SWAP other blink
+AT other 15 17
+AT head 9 19
+SWAP eye blink
+AT eye 10 16
+FRAME f126 91 FROM f125 INBETWEEN
+CEL animal
+AT body 6 19
+SWAP other eye
+AT other 15 15
+AT head 9 17
+SWAP eye eye
+AT eye 10 14
+FRAME f127 91 FROM f126 INBETWEEN
+CEL animal
+AT gnat 13 23
+AT tongue 19 17
+AT far 17 18
+AT body 7 13
+AT throat 15 16
+AT other 16 9
+AT head 10 11
+AT eye 11 8
+AT foot 3 18
+ROTATE foot 30
+SWAP hip kick
+AT hip 3 14
+AT arm 18 17
+ROTATE arm -62
+FRAME f128 91 FROM f127 KEY
+CEL animal
+AT gnat 14 19
+AT tongue 20 13
+AT far 18 14
+AT body 8 9
+AT throat 16 12
+AT other 17 5
+AT head 11 7
+AT eye 12 4
+AT foot 4 14
+AT hip 4 10
+AT arm 19 13
+FRAME f129 91 FROM f128 INBETWEEN
+CEL animal
+AT gnat 16 18
+AT tongue 22 12
+AT far 20 13
+AT body 10 8
+AT throat 18 11
+AT other 19 4
+AT head 13 6
+AT eye 14 3
+AT foot 6 13
+AT hip 6 9
+AT arm 21 12
+FRAME f130 91 FROM f129 INBETWEEN
+CEL animal
+AT gnat 17 19
+AT tongue 23 13
+AT far 21 14
+AT body 11 9
+AT throat 19 12
+AT other 20 5
+AT head 14 7
+AT eye 15 4
+AT foot 7 14
+AT hip 7 10
+AT arm 22 13
+FRAME f131 91 FROM f130 INBETWEEN
+CEL animal
+AT gnat 18 23
+AT tongue 24 17
+AT far 22 18
+AT body 12 13
+AT throat 20 16
+AT other 21 9
+AT head 15 11
+AT eye 16 8
+AT foot 8 18
+AT hip 8 14
+AT arm 23 17
+FRAME f132 91 FROM f131 INBETWEEN
+CEL animal
+AT gnat 19 28
+AT tongue 25 22
+AT far 23 24
+AT body 13 21
+AT throat 21 21
+SWAP other blink
+AT other 22 17
+AT head 16 19
+SWAP eye blink
+AT eye 17 16
+AT foot 12 24
+ROTATE foot 0
+SWAP hip haunch
+AT hip 11 21
+AT arm 18 24
+ROTATE arm 0
+FRAME f133 91 FROM f132 KEY
+CEL animal
+AT body 13 19
+SWAP other eye
+AT other 22 15
+AT head 16 17
+SWAP eye eye
+AT eye 17 14
+FRAME f134 91 FROM f133 INBETWEEN
+FRAME f135 91 FROM f134 INBETWEEN
+FRAME f136 91 FROM f135 INBETWEEN
+FRAME f137 91 FROM f136 INBETWEEN
+FRAME f138 91 FROM f137 INBETWEEN
+FRAME f139 91 FROM f138 INBETWEEN
+CEL animal
+SWAP other blink
+SWAP eye blink
+FRAME f140 91 FROM f139 INBETWEEN
+CEL animal
+SWAP other eye
+SWAP eye eye
+FRAME f141 91 FROM f140 INBETWEEN
+FRAME f142 91 FROM f141 INBETWEEN
+FRAME f143 91 FROM f142 INBETWEEN
+BONE body animal body PARENT -
+BONE head animal head PARENT body
+BONE throat animal throat PARENT body
+BONE hip animal hip PARENT body
+BONE eye animal eye PARENT head
+BONE other animal other PARENT head
+BONE arm animal arm PARENT body
+BONE foot animal foot PARENT hip
+BONE far animal far PARENT body
+BONE tongue animal tongue PARENT head
+BONE gnat animal gnat PARENT -
+END

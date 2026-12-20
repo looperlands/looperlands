@@ -157,7 +157,7 @@ test('visiting forest animals and leaving them alone are both independent of que
     expect(data.gameData.quests).toEqual({});
 });
 
-test('Iris needs all eleven distinct portraits, including real butterflies and both duck species, in any order', async () => {
+test('Iris credits each species once across habitats and needs all sixteen portraits in any order', async () => {
     const {broker, data, giver} = adventure();
     const photos = require('./quests/photographs');
     const {placedFx} = require('../../tools/worlds/burrwood.json');
@@ -173,7 +173,7 @@ test('Iris needs all eleven distinct portraits, including real butterflies and b
     expect(giver('iris').quest.id).toBe('BURR_PHOTOS');
     await broker.npcTalked(kind('petal'), '', 'petal');
     await snap('fx:pondDucks1', 'fx:unknown', '874');
-    expect(latest()).toMatchObject({done: 0, total: 11});
+    expect(latest()).toMatchObject({done: 0, total: 16});
     await snap('fx:skipper0');
     expect(latest()).toMatchObject({done: 1, added: ['Copper butterfly']});
     await snap('fx:skipper0');
@@ -196,7 +196,7 @@ test('Iris needs all eleven distinct portraits, including real butterflies and b
     expect(data.gameData.choices).toHaveLength(3);
     await snap('850', '851', '850');
     expect(latest().done).toBe(4);
-    expect(giver('iris').text).toContain('4 of 11');
+    expect(giver('iris').text).toContain('4 of 16');
     // Reload just the durable game data and move two actors into the same shot.
     const restored = JSON.parse(JSON.stringify(data.gameData));
     broker.cache.get('player').gameData = data.gameData = restored;
@@ -214,7 +214,19 @@ test('Iris needs all eleven distinct portraits, including real butterflies and b
         Object.assign(player, {x, y});
         await snap('fx:' + id);
     }
-    expect(latest()).toMatchObject({done: 11, returnHint: expect.stringContaining('Iris')});
+    expect(latest().done).toBe(11);
+    expect(latest().returnHint).toBeUndefined();
+    expect(giver('iris').text).toContain('11 of 16');
+    await snap('fx:sky-jay-1');
+    expect(latest().done).toBe(11); // The treetops are out of frame.
+    for (const id of ['sky-jay-1', 'sky-jay-0', 'river-otter-3', 'glow-snail-2', 'fox-kit-1', 'reed-frog-0']) {
+        const {x, y, name} = placedFx.find(row => row.id === id);
+        Object.assign(player, {x, y});
+        await snap('fx:' + id);
+        if (id === 'sky-jay-0') expect(latest()).toMatchObject({done: 12, added: [], duplicate: true});
+        else expect(latest().added).toEqual([name]);
+    }
+    expect(latest()).toMatchObject({done: 16, returnHint: expect.stringContaining('Iris')});
     expect(data.gameData.items[kind('honey')]).toBeUndefined();
     expect(giver('iris').text).toContain('cover');
     expect(quests.hasCompletedQuest('BURR_PHOTOS', data)).toBe(true);

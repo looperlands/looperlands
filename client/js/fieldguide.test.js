@@ -332,14 +332,22 @@ test('a portrait grid keeps saved sightings and offers individual hints for the 
     const objectives = quest.objectives.map((o, i) => ({...o, amount: 1, done: i < 2}));
     const all = renderQuest({id: quest.id, name: quest.name, status: 'IN_PROGRESS', objectives});
     const cards = all.find(x => x.className === 'journal-portraits').children;
-    expect(cards).toHaveLength(11);
+    expect(cards).toHaveLength(16);
     expect(cards.filter(c => c.className.includes('taken'))).toHaveLength(2);
     const hint = all.find(x => x.className === 'journal-portrait-hint');
     expect(hint.textContent).toBe(objectives[2].label);
-    cards[7].click();
-    expect(hint.textContent).toBe(objectives[7].label);
-    expect(cards[7]['aria-pressed']).toBe('true');
+    cards.at(-1).click();
+    expect(hint.textContent).toBe(objectives.at(-1).label);
+    expect(cards.at(-1)['aria-pressed']).toBe('true');
     for (const card of cards) expect(fs.existsSync(__dirname + '/../' + card.children[0].src)).toBe(true);
+});
+
+test('a wildlife book handed in before the extra species still displays its eleven earned portraits', () => {
+    const quest = require('../../tools/quests/burrwood.json').quests.find(q => q.id === 'BURR_PHOTOS');
+    const objectives = quest.objectives.map((o, i) => ({...o, amount: 1, done: i < 11}));
+    const all = renderQuest({id: quest.id, name: quest.name, status: 'COMPLETED', objectives});
+    expect(all.find(x => x.className === 'journal-portraits').children).toHaveLength(11);
+    expect(all.map(x => x.textContent)).toContain('11 / 11 portraits');
 });
 
 describe('Burrwood illustrated pages', () => {

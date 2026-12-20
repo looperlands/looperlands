@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const Contract = require('../../shared/js/mapmakerauthoring');
+const PlacedFx = require('../../shared/js/placedfxconfig');
 const {validateScenes, applyScenes} = require('./localworldscenes');
 const {validateDialogue} = require('./localquestdialogue');
 const DialogueFormat = require('../../shared/js/dialogueformat');
@@ -26,10 +27,15 @@ function source(root, mapId) {
     if (typeof mapId !== 'string' || !/^[A-Za-z0-9_-]+$/.test(mapId) || !maps(root).includes(mapId)) fail('Choose a configured map.');
     return safe(root, 'tools/worlds/' + mapId + '.json');
 }
+// The on-disk document combines all sections. Each editor submits just one.
+function checkDocumentSize(json) {
+    if (Buffer.byteLength(json) > 384 * 1024) fail('World authoring source exceeds 384 KB.');
+}
 function readDocument(root, mapId) {
     const file = source(root, mapId);
     if (!fs.existsSync(file)) return empty();
-    const raw = fs.readFileSync(file, 'utf8');if (Buffer.byteLength(raw) > 262144) fail('World authoring source exceeds 256 KB.');
+    const raw = fs.readFileSync(file, 'utf8');
+    checkDocumentSize(raw);
     let value;try {value = JSON.parse(raw);} catch (_) {fail('Repair tools/worlds/' + mapId + '.json: invalid JSON.', 422);}
     fields(value, ['version','rules','dialogues','atmosphere','scenes','sceneBaseline','sequences','weather','ambientSounds','placedFx','waterSurfaces','midwayStations','chessChairs'], 'World authoring source');
     if (value.midwayStations !== undefined) {
@@ -49,7 +55,10 @@ function readDocument(root, mapId) {
     if (value.weather != null) require('../../client/js/sceneenvironment').weather(value.weather, mapId);
     if (value.sceneBaseline !== undefined) validateScenes(value.sceneBaseline, {width: Number.MAX_SAFE_INTEGER, height: Number.MAX_SAFE_INTEGER});
     if (value.version !== 1) fail('World authoring source requires version: 1.');
-    for (const key of Object.values(tools)) list(value[key] == null && key === 'scenes' ? [] : value[key] === undefined ? [] : value[key], 100, key);
+    for (const key of Object.values(tools)) {
+        const entries = key === 'scenes' && value[key] === null ? [] : value[key];
+        list(entries === undefined ? [] : entries, key === tools.fx ? PlacedFx.maxPlacements : 100, key);
+    }
     return {...empty(), ...value};
 }
 function reference(value, spec, catalog) {
@@ -138,7 +147,7 @@ function validateAtmosphere(entries, catalog) {
     }
     return entries;
 }
-const validate = {water:require('../../client/js/watersurfaces').validate,fx:require('../../shared/js/placedfxconfig').validate,ambient:require('../../client/js/ambientconfig').validate,events:validateRules,dialogues:validateDialogues,atmosphere:validateAtmosphere,sequences:require('./scriptedsequenceconfig').validate};
+const validate = {water:require('../../client/js/watersurfaces').validate,fx:PlacedFx.validate,ambient:require('../../client/js/ambientconfig').validate,events:validateRules,dialogues:validateDialogues,atmosphere:validateAtmosphere,sequences:require('./scriptedsequenceconfig').validate};
 let baseline;
 function bundled() {return baseline ||= require('../world-definitions').register(new (require('./worlddefinitions').WorldDefinitions)(), {local:false});}
 // A placed seasonal actor has a stable interaction key even when it stands still.
@@ -216,7 +225,9 @@ async function saveTool(root, input, beforeWrite = () => {}) {
         options.builtScenes=built.scenes||[];options.width=built.width;options.height=built.height;
     }
     if(hash(sectionValue(latest,input.tool,options))!==input.revision)fail('This section changed on disk. Reload before saving.',409);Object.assign(latest,changes);
-    const finalJson=JSON.stringify(latest,null,2)+'\n';if(Buffer.byteLength(finalJson)>262144)fail('World authoring source exceeds 256 KB.');beforeWrite();
+    const finalJson = JSON.stringify(latest, null, 2) + '\n';
+    checkDocumentSize(finalJson);
+    beforeWrite();
     const file=source(root,input.mapId);fs.mkdirSync(path.dirname(file),{recursive:true});const temp=file+'.'+crypto.randomUUID()+'.tmp';
     try{fs.writeFileSync(temp,finalJson,{flag:'wx'});fs.renameSync(temp,file);}finally{fs.rmSync(temp,{force:true});}
     return readTool(root,input.mapId,input.tool);

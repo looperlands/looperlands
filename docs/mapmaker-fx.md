@@ -17,7 +17,7 @@ Use **Preview mob attacking** to simulate the selected mob's combat state in the
 
 The map preview shows the same phase calculation used by the server: the same subtle corner marks as charged mob attacks and a countdown, brighter marks during impact, then a safe cooldown. Decorative effects have no marked damage area in the game. The editing selection outline is only a Toolbox control. Reduced motion preserves hazard warnings and countdowns while freezing decorative animation and suppressing cosmetic hit bursts.
 
-Placements are stored in `tools/worlds/<map>.json` under `placedFx`. The build validates them and exports identical placements to client JSON/JS and server JSON. Limits: 100 placements per map, 32 × 32 tiles per region, warning at least 750 ms, damage interval at least 250 ms. Players arriving or reviving mid-cycle are protected until a complete new warning cycle has begun.
+Placements are stored in `tools/worlds/<map>.json` under `placedFx`. The build validates them and exports identical placements to client JSON/JS and server JSON. A map holds up to 200 placements. The combined world file can be up to 384 KB. Regions cover up to 32 × 32 tiles. Warnings last at least 750 ms and damage ticks are at least 250 ms apart. Players arriving or reviving mid-cycle are protected until a complete new warning cycle has begun.
 
 ## Effect options and variation
 

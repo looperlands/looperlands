@@ -14,6 +14,7 @@ class PlacedFxController {
         const key = JSON.stringify(rows); if (key === this.key) return;
         this.key = key; this.rows = rows; this.epoch = this.clock(); this.seed = this.randomSeed(); this.players.clear();
         this.controlledRows = rows.filter(row => row.attackingMob !== undefined);
+        this.hazards = rows.filter(row => row.hazard);
         this.activations = new Map(this.controlledRows.map(row => [row.id, null]));
         this.revision++;
     }
@@ -60,8 +61,7 @@ class PlacedFxController {
                 state.revision = this.revision;
             }
             if (!alive) continue;
-            for (const row of this.rows) {
-                if (!row.hazard) continue;
+            for (const row of this.hazards) {
                 const epoch = row.attackingMob === undefined ? this.epoch : this.activations.get(row.id);
                 if (epoch === null) continue;
                 const phase = Config.phase(row, now-epoch), h = row.hazard;
