@@ -3,14 +3,14 @@ const cls = {};
 vm.runInNewContext(fs.readFileSync(require.resolve('../../server/js/lib/class'), 'utf8'), {exports: cls});
 global.Types = {};
 const Types = require('../../shared/js/gametypes');
-function setup(Bakery, MillBench, WrenBoot) {
+function setup(Bakery, MillBench, WrenBoot, StitchInTime) {
     let TileActions;
     const RiverRoad = vm.runInNewContext(fs.readFileSync(require.resolve('./burrwood-river-road'), 'utf8'),
         {define: (_, factory) => factory(), setTimeout});
     const axios = {post: jest.fn(async () => ({data: {success: true}}))};
     vm.runInNewContext(fs.readFileSync(require.resolve('./tileactions'), 'utf8'), {
         Class: cls.Class, Types, axios, console, setTimeout, clearTimeout, setInterval, clearInterval,
-        define: (_, factory) => {TileActions = factory(Types, undefined, Bakery, MillBench, WrenBoot, RiverRoad);},
+        define: (_, factory) => {TileActions = factory(Types, undefined, Bakery, MillBench, WrenBoot, RiverRoad, StitchInTime);},
     });
     const actor = {id: 1, orientation: Types.Orientations.DOWN, isDead: false,
         isMoving: jest.fn(() => false), currentAnimation: {name: 'idle_down'},
@@ -196,6 +196,44 @@ test.each(['map', 'session', 'player', 'destroy', 'distance', 'death'])('a late 
     await pending;
     expect(game.travelThroughLocalDoor).not.toHaveBeenCalled();
     expect(game.showNotification).not.toHaveBeenCalled();
+});
+
+test('the thread rack opens the stitch board and closes on map departure without firing a stage', async () => {
+    const board = {open: jest.fn(), close: jest.fn()};
+    const {actions, game, axios} = setup(undefined, undefined, undefined, jest.fn(() => board));
+    const tile = {gridX: 50, gridY: 546, inspection: {name: 'Stitch in Time', view: 'stitch-in-time'}};
+    game.map = {authoringActions: {'50.546': tile}, findNearestActionTileAround: () => tile};
+    game.runTileAction = jest.fn();
+    game.isNearTileAction = () => true;
+    expect(actions.inspectAt(50, 546)).toBe(true);
+    expect(game.runTileAction).toHaveBeenCalledWith(tile);
+    actions.executeStage(tile, await actions.findCurrentStage(tile));
+    expect(board.open).toHaveBeenCalledWith(tile);
+    actions.destroy();
+    expect(board.close).toHaveBeenCalledWith(false);
+    expect(axios.post).not.toHaveBeenCalled();
+});
+
+test('clicking the clubhouse wool uses a reachable side of the basket and never opens it remotely', () => {
+    const {actions, game} = setup();
+    const placement = {inspection: {view: 'stitch-in-time'}};
+    game.mapId = 'burrwood';
+    game.map = {
+        authoringActions: {'33.766': placement, '33.768': placement},
+        isColliding: (x, y) => y === 767,
+        findNearestActionTileAround: (gridX, gridY) => ({...placement, gridX, gridY})
+    };
+    game.runTileAction = jest.fn();
+    game.isNearTileAction = tile => tile.gridY === game.player.gridY;
+    for (const gridY of [768, 766]) {
+        game.player.gridY = gridY;
+        expect(actions.inspectAt(33, 767)).toBe(true);
+        expect(game.runTileAction).toHaveBeenLastCalledWith(expect.objectContaining({gridX: 33, gridY}));
+    }
+    game.player.gridY = 761;
+    expect(actions.inspectAt(33, 767)).toBe(false);
+    expect(actions.inspectAt(35, 767)).toBe(false);
+    expect(game.runTileAction).toHaveBeenCalledTimes(2);
 });
 
 test('the nearby pie tin opens a local game and releases it on world change', async () => {

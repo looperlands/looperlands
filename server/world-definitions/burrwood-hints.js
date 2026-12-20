@@ -14,6 +14,7 @@ const starts = {
     BURR_RUN: 'Find Rudder at the west wheel in the Siphon.',
     BURR_MILL: 'Ask Pike at Toothmark Dam why the waterwheel keeps catching.',
     BURR_DOCK: 'Ask Pike outside his workshop about the dock behind the waterwheel.',
+    BURR_STITCH: 'Ask Mothkin about the unfinished shawl. Try the Dry Sock Inn in the morning or the balloon landing at noon.',
     BURR_SLICES: 'Visit Rye in the yellow-roofed bakery east of Oak Hall. Ask about the extra plates.',
     BURR_PIE: 'Meet Burr beside the pie lift in Briarberry Covert.',
     BURR_BOOT: 'Find Brisk by the bridge on the Heron Steps.',
@@ -111,6 +112,13 @@ function hints(data, quests, world, player) {
             case 'KILL_MOB': return habitat(Types.getKindAsString(step.target), step.label);
             case 'CATCH_FISH': return {x: 81, y: 122, radius: 0, clue: step.label};
             case 'TILE_ACTION': {
+                if (quest.id === 'BURR_STITCH') {
+                    const inside = room?.id === 599;
+                    const station = placements.find(row => row.action === step.target &&
+                        (world.map.getSceneAt(row.x, row.y)?.id === 599) === inside);
+                    const place = inside ? 'Use the wool beside the sofa.' : 'Use the thread rack east of Pip in the Flying Yard.';
+                    return {x: station.x, y: station.y, clue: step.label + ' ' + place};
+                }
                 const tile = placements.find(row => row.action === step.target);
                 return tile ? {x: tile.x, y: tile.y, clue: step.label} : {clue: step.label};
             }

@@ -164,6 +164,7 @@ test('public lore and area map prompts have reachable landings in front of their
     const boards = [], stories = [];
     for (const {action, x, y} of doc.placements) {
         if (doc.actions[action].type !== 'inspect' || millBarrels.includes(action) || roomActions.has(action)) continue;
+        if (doc.actions[action].view === 'stitch-in-time') continue;
         const prompt = authoringActions[x + '.' + y].inspection;
         expect(open.has(tile(x,y)) && !doors.has(tile(x,y))).toBe(true);
         expect(client.collisions).not.toContain(tile(x,y));
@@ -212,6 +213,31 @@ test('the millrace has two whole lamps and three barrels along the left wall', (
     expect(barrel).toMatchObject({scope: 'player', repeat: 'once', interaction: {readable: true}, initialTile: 0});
     expect(barrel.stages[0].message).toContain('paper boat');
     expect(builder.collectible(barrel)).toBe(false);
+});
+
+test('Mothkin’s public thread rack and the Long Table basket both open the same puzzle', () => {
+    const doc = require('../tiles/burrwood.json');
+    const builder = require('../../server/js/localtilebuilder');
+    const {authoringActions} = builder.applyMap({}, builder.validate(doc, client));
+    const stations = doc.placements.filter(p => p.action === 'stitchShawl');
+    const accessible = explore([]);
+    const expected = [
+        ['Thread rack', 49, 546, 3, 0, -1],
+        ['Long Table Knitting', 32, 768, 3, 1, -1],
+        ['Long Table Knitting', 31, 766, 4, 0, 1]
+    ];
+    expect(stations).toHaveLength(expected.length);
+    for (const [name, x, y, width, offset, dy] of expected) {
+        expect(stations).toContainEqual(expect.objectContaining({x, y, width, height: 1}));
+        const base = stamp(name).at(-1);
+        for (let dx = 0; dx < width; dx++) {
+            const index = tile(x + dx, y);
+            expect([].concat(client.data[index + dy * client.width])).toContain(base[offset + dx]);
+            expect(walls.has(index) || doors.has(index) || client.collisions.includes(index)).toBe(false);
+            expect(accessible.has(index)).toBe(true);
+            expect(authoringActions[(x + dx) + '.' + y].inspection.view).toBe('stitch-in-time');
+        }
+    }
 });
 
 test('Rye’s tin and both table pies share the game and the original family story', () => {

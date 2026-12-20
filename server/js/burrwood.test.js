@@ -80,7 +80,8 @@ test('asking the travelling residents for directions or gossip never starts or a
     for (const resident of require('../npc-behaviors/burrwood.json').npcs) {
         const who = resident.kind.slice('burrwood_'.length);
         const options = (await talk(who)).options.map(o => o.goto);
-        expect(options).toEqual(who === 'tansy' ? ['tip', 'lift', 'story'] : ['tip', 'story']);
+        const extras = {tansy: ['tip', 'lift', 'story'], mothkin: ['tip', 'story', 'shawl']};
+        expect(options).toEqual(extras[who] || ['tip', 'story']);
         if (who === 'tansy') expect((await talk(who, 'lift')).text).toMatch(/Dry Sock Inn.*lift.*level 50/);
         expect((await talk(who, 'tip')).text).toBeTruthy();
         expect((await talk(who, 'story', 'personal')).text).toBeTruthy();
@@ -440,6 +441,81 @@ test('the bakery lift needs Rye’s testimony and three Crust Thieves, independe
     giver('burr');
     expect(quests.hasCompletedQuest('BURR_PIE', data)).toBe(true);
     expect(data.gameData.items[kind('tart')]).toBe(2);
+});
+
+function shawl() {
+    const {broker, data, talk} = adventure();
+    const player = Object.assign(broker.player, {x: 50, y: 546, hasEnteredGame: true});
+    const {patterns} = require('../../shared/js/stitch-board');
+    const worlds = () => ({burrwood: {getPlayerById: () => player}});
+    const params = {sessionId: 'player'};
+    const res = {sendStatus: code => code, set: () => res, json: value => value};
+    let read, save;
+    require('../world-definitions/burrwood-stitch').installHttp({
+        get(path, handler) {
+            expect(path).toBe('/session/:sessionId/stitch-in-time');
+            read = () => handler({params}, res);
+        },
+        post(path, handler) {
+            expect(path).toBe('/session/:sessionId/stitch-in-time');
+            save = (index, lines = patterns[index]?.routes) => handler({params, body: {index, lines}}, res);
+        }
+    }, {cache: broker.cache, worlds});
+    return {player, data, talk, read, save};
+}
+
+test('Mothkin’s story opens one chapter per verified square and ends in a permanent conversation', async () => {
+    const {talk, data, player, read, save} = shawl();
+    const replies = async () => (await talk('mothkin')).options.map(option => option.goto);
+    expect(read()).toEqual({active: false, chapters: []});
+    expect(await save(0)).toEqual(409);
+    await talk('mothkin', 'shawl', 'stitch');
+    expect(quests.hasQuest('BURR_STITCH', data)).toBe(true);
+    expect(read()).toEqual({active: true, chapters: []});
+    expect(await save(1)).toEqual(409);
+    for (let i = 0; i < 6; i++) {
+        expect(await replies()).toEqual(['tip', 'story', 'rack']);
+        if (i === 3) Object.assign(player, {x: 33, y: 768});
+        const pending = save(i);
+        expect(await save(i)).toBe(409);
+        const state = await pending;
+        expect(state.chapters).toHaveLength(i + 1);
+        expect(read()).toEqual(state);
+        expect(await save(i)).toEqual(state);
+        expect(data.gameData.choices).toHaveLength(i + 1);
+    }
+    expect(read().chapters[5]).toMatch(/cloth rabbit/);
+    expect(await replies()).toEqual(['tip', 'story', 'returnShawl']);
+    expect((await talk('mothkin', 'returnShawl')).text).toMatch(/Captain Thistle/);
+    expect(quests.hasCompletedQuest('BURR_STITCH', data)).toBe(true);
+    expect(await replies()).toEqual(['tip', 'story', 'passenger']);
+    expect((await talk('mothkin', 'passenger')).text).toMatch(/ticket/);
+    expect(read().active).toBe(false);
+    expect(read().chapters).toHaveLength(6);
+    expect(await save(0)).toBe(409);
+    expect(data.gameData.items).toEqual({});
+});
+
+test('the shawl rejects stale visits, misplaced or invalid stitches and lets players retry failed saves', async () => {
+    const {talk, data, player, read, save} = shawl();
+    await talk('mothkin', 'shawl', 'stitch');
+    player.x = 14;
+    expect(read()).toBe(409);
+    expect(await save(0)).toBe(409);
+    player.x = 50;
+    player.isDead = true;
+    expect(await save(0)).toBe(409);
+    player.isDead = false;
+    expect(await save('0')).toBe(400);
+    expect(await save(6)).toBe(400);
+    expect(await save(0, [[2,12], [3,18], [11,13]])).toBe(400);
+    require('./dao').registerChoice.mockResolvedValueOnce(false);
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+        expect(await save(0)).toBe(503);
+    } finally { error.mockRestore(); }
+    expect(data.gameData.choices).toEqual([]);
+    expect((await save(0)).chapters).toHaveLength(1);
 });
 
 function bakery() {

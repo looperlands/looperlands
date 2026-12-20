@@ -3336,6 +3336,58 @@
               "goto": "story"
             },
             {
+              "text": "Who’s the unfinished shawl for?",
+              "goto": "shawl",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_STITCH"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_STITCH"
+                }
+              ]
+            },
+            {
+              "text": "Where can I work on the shawl?",
+              "goto": "rack",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_STITCH"
+                },
+                {
+                  "if_not": "quest_ready",
+                  "quest": "BURR_STITCH"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_STITCH"
+                }
+              ]
+            },
+            {
+              "text": "I found a rabbit in the shawl!",
+              "goto": "returnShawl",
+              "conditions": [
+                {
+                  "if": "quest_ready",
+                  "quest": "BURR_STITCH"
+                }
+              ]
+            },
+            {
+              "text": "How’s your first passenger?",
+              "goto": "passenger",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_STITCH"
+                }
+              ]
+            },
+            {
               "text": "Who were the tiny socks on the line for?",
               "goto": "aside",
               "conditions": [
@@ -3362,7 +3414,7 @@
           ]
         },
         "tip": {
-          "text": "The west market has my favourite spools. My spare wool is by the sofa south of the long table."
+          "text": "The west market has my favourite spools. Try the thread rack east of Pip in the Flying Yard or my spare wool by the sofa in the Long Table."
         },
         "story": {
           "text": "The first balloon flew with a hundred pockets sewn together. They say you could hear the loose change all the way from the inn.",
@@ -3398,6 +3450,53 @@
         },
         "parcelAfter": {
           "text": "Every time. I kept sewing pockets for it so Rill would have to come back and walk in with me. Nobody asks the courier if they’ve eaten."
+        },
+        "shawl": {
+          "text": "My little sister asked for a shawl for our very first balloon passenger. Six squares, one for each journey. Will you help me piece it together?",
+          "options": [
+            {
+              "text": "I’ll stitch the six squares.",
+              "goto": "stitch",
+              "conditions": [
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_STITCH"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_STITCH"
+                }
+              ]
+            },
+            {
+              "text": "Maybe later.",
+              "goto": "hello"
+            }
+          ]
+        },
+        "stitch": {
+          "text": "Use the thread rack east of Pip in the Flying Yard, or the wool by the west sofa in the Long Table clubhouse. Join the matching spools and cover every peg. Bring me the shawl when you’ve done all six!",
+          "actions": [
+            {
+              "type": "handout_quest",
+              "quest": "BURR_STITCH"
+            }
+          ]
+        },
+        "rack": {
+          "text": "Take the balloon east of Rye Bakery. The Flying Yard has a thread rack east of Pip. If you have a seat at the Long Table, the wool by the sofa will work too."
+        },
+        "returnShawl": {
+          "text": "“Captain Thistle!” Mothkin tucks the shawl around the rabbit. “My sister sent him up first to make sure it was safe. Six trips it took before she’d climb in. The seventh time, we all went together.”",
+          "actions": [
+            {
+              "type": "complete_quest",
+              "quest": "BURR_STITCH"
+            }
+          ]
+        },
+        "passenger": {
+          "text": "Captain Thistle has his own seat on the balloon now. My sister’s sewn him a pocket for his ticket. He’s eaten three so far."
         }
       }
     },

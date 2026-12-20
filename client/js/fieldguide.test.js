@@ -375,6 +375,12 @@ describe('Burrwood illustrated pages', () => {
         expect(other.find(item => item.className === 'journal-landscape').dataset.scene).toBe('pond');
     });
 
+    test('Mothkin’s page illustrates the shawl with the six balls of yarn', () => {
+        const quest = quests.find(q => q.id === 'BURR_STITCH');
+        const page = renderQuest({...quest, status: 'IN_PROGRESS'}, {sprites, Types});
+        expect(page.find(item => item.className === 'journal-illustration').dataset.scene).toBe('yarn');
+    });
+
     test.each(['BURR_FIELD_GUIDE', 'BURR_PORTRAITS'])('%s shows the front of every subject and keeps directions selectable', id => {
         const quest = quests.find(q => q.id === id);
         const objectives = quest.objectives.map((o, i) => ({...o, done: i === 0}));

@@ -1,0 +1,152 @@
+dialog.stitch-game {
+    --ink: #1d1424;
+    --gold: #ffd372;
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    font: clamp(14px, min(2.35vw, 2.36svh), 19px)/1.2 GraphicPixel, sans-serif;
+    color: #fff1d2;
+    text-align: left;
+    text-shadow: 0 2px var(--ink);
+    box-sizing: border-box;
+    width: min(44em, 98vw, 107svh);
+    max-width: 98vw;
+    max-height: 98svh;
+    overflow: auto;
+    padding: 1em;
+    border: .2em solid var(--ink);
+    background: #482737;
+    box-shadow: inset 0 0 0 .14em #ffcd75, inset 0 0 0 .3em #ad5635, inset 0 0 0 .42em #732f2f,
+        inset 0 0 0 .55em #31192a, 0 .35em #160f20;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    image-rendering: pixelated;
+    overscroll-behavior: contain;
+}
+.stitch-game[open] { display: grid; gap: .55em; }
+.stitch-game::backdrop { background: #0e0e22ad; }
+.stitch-game * { box-sizing: border-box; margin: 0; padding: 0; font: inherit; color: inherit; text-shadow: inherit; }
+.stitch-game [hidden], .stitch-game.loading :is(.loom, .tally, .story, nav, .undo, .reset, .hint) { display: none; }
+.stitch-game header, .stitch-game nav, .stitch-game .controls, .stitch-game .tally {
+    display: flex; align-items: center; gap: .45em;
+}
+.stitch-game header { gap: .65em; }
+.stitch-game h2 { font: 1.65em/1.1 AdvoCut, GraphicPixel, sans-serif; text-shadow: 0 .1em #200f20; }
+.stitch-game small, .stitch-game .tally strong { color: var(--gold); }
+.stitch-game nav { margin-left: auto; gap: .25em; }
+.stitch-game button {
+    cursor: pointer; touch-action: manipulation;
+    background: #824334; border: .13em solid var(--ink); min-height: 2.25em; padding: 0 .45em .15em;
+    box-shadow: inset 0 .13em #d78145, inset 0 -.22em #522439;
+}
+.stitch-game :is(nav, header) button { width: 2.15em; }
+.stitch-game button:disabled { cursor: default; opacity: .48; }
+.stitch-game button:focus-visible { outline: .14em solid #fff4bc; outline-offset: -.14em; }
+.stitch-game button:not(.pegs button):enabled:hover { filter: brightness(1.2); }
+.stitch-game .finished, .stitch-game .next, .stitch-game [aria-pressed=true] {
+    background: #176765; box-shadow: inset 0 .15em #57d69f, inset 0 -.21em #103e4a; color: #dbffe6;
+}
+.stitch-game [aria-current=step] {
+    background: #ec983d; color: #3e1c29; text-shadow: 0 1px #ffcd75;
+    box-shadow: inset 0 .14em #fff197, inset 0 -.2em #a24a2d;
+}
+.stitch-game .leave { margin-left: auto; }
+.stitch-game .tally { justify-content: space-between; }
+/* One em inside the table corresponds to one pixel of Mothkin's 352 × 224 artwork. */
+.stitch-game .loom {
+    position: relative; container-type: inline-size; width: 100%; aspect-ratio: 352 / 224;
+    background: #422638 url('../img/burrwood-stitch-table.png') center / 100% 100% no-repeat;
+    box-shadow: 0 0 0 .15em var(--ink);
+}
+.stitch-game .loom > * { font-size: calc(100cqw / 352); position: absolute; }
+.stitch-game .skeins {
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    left: 0; top: 0; width: 46em; height: 100%; gap: 14em;
+}
+.stitch-game .skeins i {
+    width: 40em; aspect-ratio: 1; position: relative; isolation: isolate;
+    background: url('../img/burrwood-stitch-yarn.png') no-repeat var(--spool) 0 / 600% 100%;
+    filter: drop-shadow(0 2em 0 #36172f74);
+}
+.stitch-game .skeins.crowded { gap: 3em; }
+.stitch-game .crowded i { width: 33em; }
+.stitch-game .skeins i::before {
+    content: ''; position: absolute; left: 87%; top: 56%; width: 15em; height: 3em; z-index: -1;
+    transform: rotate(-17deg); background: linear-gradient(var(--shine), var(--wool) 55%, var(--shade));
+}
+.stitch-game .skeins .chosen { outline: 1em dashed #fff3cc; border-radius: 50%; }
+.stitch-game .linked i::after, .stitch-game .tip i::after, .stitch-game .skeins .linked::after, .stitch-game .pegs i {
+    position: absolute; content: ''; width: 24em; height: 24em; pointer-events: none;
+    background: url('../img/burrwood-stitch-pins.png') no-repeat 0 100% / 600% 300%;
+}
+.stitch-game .skeins .linked::after { right: -5em; bottom: -3em; background-position-x: 60%; }
+/* The basket, bobbins and tailor are the same sprites used in Burrwood. */
+.stitch-game .supplies { right: 0; top: 0; width: 48em; height: 100%; }
+.stitch-game .supplies i {
+    position: absolute; background: url('../img/1/tilesheet_burrwood.png') no-repeat;
+    background-size: 1024em 3312em;
+}
+.stitch-game .supplies .basket { left: 4em; top: 26em; width: 63em; height: 59em; background-position: -174em -542em;
+    transform: scale(.65); transform-origin: top left; }
+.stitch-game .supplies .bobbin { left: 8em; top: 79em; width: 32em; height: 32em; background-position: -128em -2624em; }
+.stitch-game .supplies .bobbin + .bobbin { left: 10em; top: 121em; background-position-x: -160em; }
+.stitch-game .supplies .tailor { left: 2em; bottom: 18em; width: 44em; height: 44em;
+    background: url('../img/1/burrwood_mothkin.png') no-repeat 0 0 / 400% 600%; }
+
+.stitch-game .pegs {
+    display: grid; left: 56em; top: 22em; width: 240em; height: 180em; touch-action: none;
+}
+.stitch-game .pegs button {
+    display: grid; place-items: center; position: relative; min-height: 0; min-width: 0; padding: 0;
+    border: none; background: none; box-shadow: none; overflow: visible; touch-action: none;
+}
+.stitch-game .pegs i { z-index: 3; }
+.stitch-game .pegs .wound i { background-position: var(--spool) 50%; }
+.stitch-game .pegs .spool i { background-position-y: 0; }
+.stitch-game .pegs .linked i::after { left: 8em; bottom: 8em; background-position-x: 40%; }
+.stitch-game .pegs .tip i::after { left: 15em; bottom: 13em; background-position-x: 20%; }
+.stitch-game .pegs button:focus-visible { outline: none; }
+.stitch-game .pegs :is(.chosen, button:focus-visible, button:hover) i {
+    outline: 1em dashed #fff6cf; outline-offset: 1em; border-radius: 50%;
+}
+.stitch-game .pegs button::before, .stitch-game .pegs button::after {
+    position: absolute; z-index: 1; pointer-events: none; left: 50%; top: 50%;
+    width: 100%; height: 7em; transform: translateY(-50%);
+}
+.stitch-game .pegs button:not([data-next=""])::before {
+    content: ''; box-shadow: 0 0 0 1em var(--ink), 0 2em var(--ink);
+    background: repeating-linear-gradient(123deg, transparent 0 3em, #32163136 3em 4em, #fffbdb44 4em 5em),
+        linear-gradient(var(--turn, 180deg), var(--shade) 0 1em, var(--wool) 1em 2em, var(--shine) 2em 3em,
+            var(--wool) 3em 5em, var(--shade) 5em);
+}
+.stitch-game .pegs button:not([data-hint=""])::after { content: ''; z-index: 2; height: 0; border-top: 1em dashed white; }
+.stitch-game .pegs [data-next=left]::before, .stitch-game .pegs [data-hint=left]::after { left: -50%; }
+.stitch-game .pegs :is([data-next=up], [data-next=down])::before {
+    --turn: 90deg; width: 7em; height: 100%; transform: translateX(-50%);
+}
+.stitch-game .pegs button:is([data-hint=up], [data-hint=down])::after {
+    width: 0; height: 100%; transform: translateX(-50%); border: none; border-left: 1em dashed white;
+}
+.stitch-game .pegs [data-next=up]::before, .stitch-game .pegs [data-hint=up]::after { top: -50%; }
+.stitch-game .story { padding: .45em .6em; background: #301c2c; border-left: .18em solid var(--gold); color: #ffe4a3; }
+.stitch-game .controls output { flex: 1; }
+.stitch-game .controls button { white-space: nowrap; }
+@media (max-width: 640px), (max-height: 490px) {
+    dialog.stitch-game { width: min(98vw, 125svh); }
+    .stitch-game header { flex-wrap: wrap; gap: .2em; }
+    .stitch-game nav { gap: .1em; }
+    .stitch-game .controls { flex-wrap: wrap; justify-content: center; }
+    .stitch-game .controls output { flex: 1 0 100%; }
+}
+@media (max-width: 535px), (max-height: 396px) {
+    .stitch-game nav { order: 2; flex-basis: 100%; justify-content: center; gap: .4em; }
+}
+@media (max-height: 490px) and (orientation: landscape) {
+    dialog.stitch-game { width: min(98vw, 194svh); padding: .78em; }
+    .stitch-game[open] { grid-template-columns: 55% 1fr; gap: .35em; }
+    .stitch-game .loom { grid-column: 1; grid-row: 1 / span 4; align-self: center; }
+    .stitch-game :is(header, .tally, .controls, .story) { grid-column: 2; }
+    .stitch-game nav { order: 2; flex-basis: 100%; justify-content: center; }
+    .stitch-game .tally { flex-wrap: wrap; justify-content: center; }
+    .stitch-game.loading[open] { display: block; }
+}

@@ -10,7 +10,8 @@ const {quests} = require('../../tools/quests/burrwood.json');
 const map = require('../maps/world_server_burrwood.json');
 const client = require('../../client/maps/world_client_burrwood.json');
 const wildlife = quests.find(q => q.id === 'BURR_PHOTOS');
-const jobs = [...quests, ...require('../world-definitions/burrwood-mill').quests, ...require('../world-definitions/burrwood-bakery').quests, questFor(map), villagePortraits(map, wildlife)];
+const jobs = [...quests, ...require('../world-definitions/burrwood-mill').quests, ...require('../world-definitions/burrwood-bakery').quests,
+    ...require('../world-definitions/burrwood-stitch').quests, questFor(map), villagePortraits(map, wildlife)];
 const definitions = Object.fromEntries(jobs.map(q => [q.id, q]));
 const scenes = Object.fromEntries(client.scenes.map(s => [s.id, {...s, isOutOfBounds(x, y) {
     return x < s.x || y < s.y || x >= s.x + s.w || y >= s.y + s.h;
@@ -85,6 +86,13 @@ test.each(['sky-jay', 'glow-snail'])('the %s trail stays in the local habitat an
     expect(local.clue).toContain(wildlife.objectives[stage.steps].photoName);
     expect(Math.abs(local.x - stage.x) + Math.abs(local.y - stage.y)).toBeLessThanOrEqual(local.radius);
     expect(goalAt({x: 86, y: 121}).clue).toBe(wildlife.objectives[stage.steps].label);
+});
+
+test('the shawl guide uses the private knitting basket only for someone already inside', () => {
+    const data = setup({quest: 'BURR_STITCH'});
+    const goalAt = player => hints(data, definitions, world, player).goals.find(g => g.id === 'BURR_STITCH');
+    expect(goalAt({x: 86, y: 121})).toMatchObject({x: 49, y: 546, clue: expect.stringContaining('Flying Yard')});
+    expect(goalAt({x: 33, y: 768})).toMatchObject({x: 32, y: 768, clue: expect.stringContaining('sofa')});
 });
 
 test('the first field guide stays on open routes and both endings lead back outdoors', () => {

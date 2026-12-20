@@ -2,6 +2,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const Types = require('../../shared/js/gametypes');
 const DialogueFormat = require('../../shared/js/dialogueformat');
 const Templates = require('../../shared/js/interactiontemplates');
+const inspectionViews = new Set(['letters', 'rye-pie', 'mill-gears', 'stitch-in-time']);
 const harvestAccessOptions = [
     {id: 'protected', name: 'Planter for 24 hours, then anyone'},
     {id: 'owner', name: 'Planter only'},
@@ -47,7 +48,7 @@ function validate(doc,map,available={}) {
         if(!/^[a-z][a-zA-Z0-9_-]{0,79}$/.test(id)||['constructor','prototype','__proto__'].includes(id))fail('Use a safe action ID.');
         if (a.type === 'inspect') {
             if (Object.keys(a).some(key => !['type', 'name', 'prompt', 'message', 'view'].includes(key))) fail('Inspections cannot change the world.');
-            if (a.view !== undefined && !['text', 'map', 'letters', 'rye-pie', 'mill-gears'].includes(a.view)) fail('Choose a supported inspection view.');
+            if (a.view !== undefined && a.view !== 'text' && a.view !== 'map' && !inspectionViews.has(a.view)) fail('Choose a supported inspection view.');
             text(a.name, 'inspection title', 80);
             text(a.prompt, 'inspection prompt', 42);
             if (a.view !== 'map' || a.message !== undefined) text(a.message, 'inspection text', 600);
@@ -144,7 +145,7 @@ function applyMap(map, doc) {
         if (definition?.type === 'inspect') {
             const {name, prompt, message, view} = definition;
             entry.inspection = view === 'map' ? {name: prompt, view} : {name: prompt, readingTitle: name, message};
-            if (view === 'letters' || view === 'rye-pie' || view === 'mill-gears') entry.inspection.view = view;
+            if (inspectionViews.has(view)) entry.inspection.view = view;
         }
         for (let y = p.y; y < p.y + p.height; y++) {
             for (let x = p.x; x < p.x + p.width; x++) authoringActions[x + '.' + y] = entry;
