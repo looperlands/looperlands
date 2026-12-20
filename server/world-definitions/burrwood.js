@@ -42,6 +42,14 @@ function register(target) {
         }
     });
     target.register('burrwood', {
+        id: 'burrwood-fleet-launch',
+        createScene() {
+            const {x, y, height} = require('../../tools/tiles/burrwood.json').placements.find(p => p.action === 'raceWalnutBoats');
+            const sign = {id: 'burrwood-fleet-launch', script: 'burrwood-fleet-launch-worker.js', data: {x, y: y + height - 1}};
+            return {packet: () => ({rendererExtensions: [sign]})};
+        }
+    });
+    target.register('burrwood', {
         id: 'wren-boot',
         createScene() {
             return {packet: () => ({rendererExtensions: [{id: 'wren-boot', script: 'wren-boot-worker.js', data: {}}]})};

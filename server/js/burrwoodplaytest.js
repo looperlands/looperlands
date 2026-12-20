@@ -12,6 +12,9 @@ function add(group, id, label, x, y, check, setup = {}) {
     stages.push({group, id, label, x, y, check, ...setup});
 }
 const river = 'River Road';
+const launch = placements.find(p => p.action === 'raceWalnutBoats');
+add(river, 'fleet', 'The Entire Fleet', launch.x - 1, launch.y + launch.height - 1,
+    'Press E or click the green sail sign on the pier to your right. Beat Purl through four bridges to Kingfisher Reach.');
 function stop(action, label, check, setup, id = action) {
     const {x, y} = placements.find(p => p.action === action);
     add(river, id, label, x, y, check, setup);

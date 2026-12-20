@@ -1,4 +1,4 @@
-define([], function () {
+define(['burrwood-river-race'], function (RiverRace) {
     // Both sheets have a 144 × 32 landscape and a 16 × 16 paper cutout on the right.
     function trial(game, name, position, duration = Infinity) {
         const canvas = document.createElement('canvas'), image = new Image();
@@ -98,5 +98,11 @@ define([], function () {
         }, 420);
     }
 
-    return {present, playActivity};
+    function launchRace(game, tile, stage, current) {
+        RiverRace.start(game, () => {
+            if (current()) game.showTileActionBubble(tile, stage);
+        });
+    }
+
+    return {present, playActivity, launchRace};
 });

@@ -1,4 +1,4 @@
-define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consumablehud', 'healthbarfeedback', 'dialoguetext', 'fieldguide', 'playername', 'questcelebration', 'progressioncards', 'equipmenticon', 'cardartwork', '../../shared/js/dialogueformat', 'growthanalytics', 'fishingcatch', 'worldtime-worker', 'diagonalwipe', 'christmaspostcards', 'inventoryview', 'areamap', 'wren-boot'], function ($, Storage, SocialChat, EventBoard, PointsStore, ConsumableHud, HealthBarFeedback, DialogueText, FieldGuide, PlayerName, QuestCelebration, ProgressionCards, EquipmentIcon, CardArtwork, DialogueFormat, GrowthAnalytics, FishingCatch, WorldTime, playDiagonalWipe, ChristmasPostcards, InventoryView, AreaMap, WrenBoot) {
+define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consumablehud', 'healthbarfeedback', 'dialoguetext', 'fieldguide', 'playername', 'questcelebration', 'progressioncards', 'equipmenticon', 'cardartwork', '../../shared/js/dialogueformat', 'growthanalytics', 'fishingcatch', 'worldtime-worker', 'diagonalwipe', 'christmaspostcards', 'inventoryview', 'areamap', 'wren-boot', 'burrwood-river-race'], function ($, Storage, SocialChat, EventBoard, PointsStore, ConsumableHud, HealthBarFeedback, DialogueText, FieldGuide, PlayerName, QuestCelebration, ProgressionCards, EquipmentIcon, CardArtwork, DialogueFormat, GrowthAnalytics, FishingCatch, WorldTime, playDiagonalWipe, ChristmasPostcards, InventoryView, AreaMap, WrenBoot, RiverRace) {
 
     var App = Class.extend({
         init: function () {
@@ -495,10 +495,13 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             const question = dialogue.replyGroup ?? dialogue.text;
             const history = dialogue.replyGroup != null || dialogue.options.length > 1
                 ? this.storage.dialogueHistory(this.game.mapId, npcId) : null;
+            const invitation = RiverRace?.invitation(this.game, npc, dialogue);
+            if (invitation) dialogue = {...dialogue, options: [...dialogue.options, invitation]};
             this.showDialoguePopup(WrenBoot?.greeting(this.game, npc, dialogue) ?? dialogue, {
                 npc,
-                isComplete: option => history?.isComplete(question, option) ?? false,
+                isComplete: option => option !== invitation && (history?.isComplete(question, option) ?? false),
                 onChoice: option => {
+                    if (invitation && option === invitation) return invitation.open();
                     this.game.makeChoice(npcId, option.goto, () => history?.record(question, option));
                     setTimeout(this.initResourcesDisplay.bind(this), 1000);
                     setTimeout(this.initResourcesDisplay.bind(this), 10000);

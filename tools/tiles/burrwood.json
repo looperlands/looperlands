@@ -1322,6 +1322,12 @@
       "prompt": "Watch the ember newt",
       "message": "A pair of bright eyes blinks on the stone. Beside the jar, Iris has left a tip. “Press P for a picture. Give him time to find his best side.” An arrow of blue caps leads east, then north towards Reed."
     },
+    "raceWalnutBoats": {
+      "type": "inspect",
+      "name": "The Entire Fleet",
+      "prompt": "Race the walnut boats",
+      "message": "Purl’s green boat is yours. Follow the current through all four bridges and beat his red sail to Kingfisher Reach."
+    },
     "floatTestBoat": {
       "type": "inspect",
       "name": "The cork run",
@@ -2125,6 +2131,13 @@
       "y": 302,
       "width": 1,
       "height": 1
+    },
+    {
+      "action": "raceWalnutBoats",
+      "x": 26,
+      "y": 121,
+      "width": 1,
+      "height": 2
     },
     {
       "action": "floatTestBoat",

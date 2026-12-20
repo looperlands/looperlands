@@ -8906,7 +8906,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     })
 
                     self.gamestart_callback();
-                    self.showFishingPrompt();
+                    self.showArrivalPrompt();
 
                     // A reconnect can put the Looper back at a game without a movement event.
                     const arrival = self.map.getCurrentTrigger(self.player);
@@ -9428,7 +9428,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.createBubble(action.id, msg, () => {
                     return this.isNearTileAction(action);
                 });
-                this.assignBubbleTo(action, -24);
+                // The pier sign stands two tiles tall. Keep its painted sail visible beneath the prompt.
+                this.assignBubbleTo(action, action.action === 'raceWalnutBoats' ? 0 : -24);
                 this.lastActionBubbleId = action.id;
             },
 
@@ -10791,7 +10792,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             resetZone: function () {
                 this.bubbleManager.clean();
                 // Scene redraws clear bubbles even when the player is still at the water.
-                if (this.playerPositionReady && this.gamepadListener) this.showFishingPrompt();
+                if (this.playerPositionReady && this.gamepadListener) this.showArrivalPrompt();
                 this.initAnimatedTiles();
                 this.renderer.renderStaticCanvases();
             },
@@ -11553,6 +11554,18 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         return {gridX: x, gridY: y, baseLake};
                     }
                 }
+            },
+
+            showArrivalPrompt: function () {
+                if (this.mapTransition?.active || this.arcadeSession || this.player.isDead || this.player.isFishing) return;
+                if (this.mapId === 'burrwood' && this.map.authoringActions) {
+                    const action = this.map.findNearestActionTileAround(this.player.gridX, this.player.gridY, 1);
+                    if (action?.action === 'raceWalnutBoats') {
+                        this.showTileActionBubble(action, this.tileActions.getImmediateStage(action));
+                        return;
+                    }
+                }
+                this.showFishingPrompt();
             },
 
             showFishingPrompt: function () {
