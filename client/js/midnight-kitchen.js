@@ -6,7 +6,7 @@ define([], function () {
         dialog.innerHTML = `
             <header>
                 <span class="cook"></span>
-                <div><small>Spore Warrens</small><h2>Morel’s Midnight Kitchen</h2></div>
+                <div><small></small><h2>Morel’s Midnight Kitchen</h2></div>
                 <button class="exit" aria-label="Close kitchen">×</button>
             </header>
             <main>
@@ -17,6 +17,7 @@ define([], function () {
                 </section>
                 <section class="ticket">
                     <h3></h3>
+                    <small class="effort" hidden></small>
                     <div class="ingredients"></div>
                     <div class="gauge" hidden><span></span><i></i></div>
                     <p class="feedback" aria-live="polite">Checking the orders…</p>
@@ -54,6 +55,7 @@ define([], function () {
             this.player = this.game.player;
             this.sessionId = this.game.sessionId;
             if (!this.nearby()) return;
+            this.find('header small').textContent = this.player.getScene?.()?.name || 'Daily orders';
             this.game.keyboardHandler?.handleBlur();
             this.draw();
             document.body.append(this.dialog);
@@ -122,6 +124,7 @@ define([], function () {
             this.find('.ingredients').replaceChildren();
             this.find('.score').textContent = order ? order.served + ' / ' + order.total + ' served' : '';
             this.find('.points').textContent = order ? order.points + ' / ' + (order.total * order.pointsPerDish) + ' points' : '';
+            this.find('.effort').hidden = !order?.ingredients.length;
             this.find('h3').textContent = order?.dish || (order ? 'The last bowl' : 'Today’s orders');
             if (!order) {
                 this.feedback.textContent = message || 'Checking the orders…';
@@ -134,18 +137,23 @@ define([], function () {
                 this.button('Finish shift', () => this.close());
                 return;
             }
-            const ready = order.ingredients.every(i => i.collected);
+            const missing = order.ingredients.filter(i => !i.collected);
+            const ready = !missing.length;
+            const count = order.ingredients.length;
+            this.find('.effort').textContent = order.effort + ' route · ' + (count - missing.length) + ' / ' + count + ' portions collected';
             this.find('h3').textContent = order.guest + ' · ' + order.dish;
             for (const item of order.ingredients) {
                 const slot = document.createElement('button');
                 const image = document.createElement('img');
-                image.src = 'img/1/item-burrwood_' + item.item + '.png';
+                const fishing = item.source === 'catch';
+                image.src = 'img/1/' + (fishing ? '' : 'item-burrwood_') + item.item + '.png';
                 image.alt = '';
                 const text = document.createElement('span');
                 const label = document.createElement('strong');
                 const hint = document.createElement('small');
                 label.textContent = item.name;
-                hint.textContent = item.collected ? ready ? 'Add to pot' : 'Collected' : item.enemy + ' · ' + item.directions;
+                if (item.collected) hint.textContent = ready ? 'Add to pot' : 'Collected';
+                else hint.textContent = fishing ? item.directions : item.enemy + ' · ' + item.directions;
                 text.append(label, hint);
                 slot.append(image, text);
                 slot.disabled = !ready;
@@ -163,14 +171,17 @@ define([], function () {
                 this.find('.ingredients').append(slot);
             }
             if (!order.active) {
-                this.feedback.textContent = message || 'Hunt both creatures per ticket. Each brings one kitchen portion. Earn ' +
+                this.feedback.textContent = message || 'Hunt both creatures for the greens. Later soups need fresh fish and stronger prey. Earn ' +
                     order.pointsPerDish + ' points per bowl.';
                 this.button('Take today’s shift', () => this.request('accept'));
             } else if (!ready) {
-                this.feedback.textContent = message || thanks + 'Hunt the missing portions. Choose Midnight Kitchen in Hints [H], then return to this pot.';
-                this.button('Go hunting', () => this.close());
+                const fishing = missing[0].source === 'catch';
+                const tip = fishing ? 'Bobbin has a free Willow Rod at the Stump Square pier.' :
+                    this.player.getScene?.()?.id === 599 ? 'Serve here or at the lakeside stall.' : 'Bring all portions back to the kettle.';
+                this.feedback.textContent = message || thanks + 'Choose Midnight Kitchen in Hints [H]. ' + tip;
+                this.button(fishing ? 'Go fishing' : 'Go hunting', () => this.close());
             } else {
-                this.feedback.textContent = message || 'Tap both portions to add them to the pot. Your regular inventory stays untouched.';
+                this.feedback.textContent = message || 'Tap each portion to add it to the pot. Your regular inventory stays untouched.';
                 this.button('Cook', () => this.request('cook'));
                 this.action.disabled = true;
             }

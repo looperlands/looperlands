@@ -11560,6 +11560,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 if (player.isDead || player.isFishing) return;
                 const spot = this.fishingInteractionSpot();
                 if (!spot) return;
+                // E prioritises the authored interaction over casting at a waterside counter.
+                if (this.map.authoringActions && this.map.findNearestActionTileAround(player.gridX, player.gridY, 1)?.inspection) return;
 
                 const label = spot.baseLake === 'mainLava' ? 'Fish in lava' : 'Fish';
                 const {gridX, gridY} = player;

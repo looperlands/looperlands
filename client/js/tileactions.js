@@ -31,6 +31,7 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
         },
 
         inspectAt: function (x, y) {
+            y = this.kitchenLandingRow(x, y);
             const {game} = this;
             if (this.isDisposed) return false;
             const inspection = game.map.authoringActions?.[x + '.' + y]?.inspection;
@@ -59,6 +60,17 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
                     console.error("Error while checking the trigger:", error);
                     throw error; // Ensure the error propagates
                 });
+        },
+
+        // The kettle, herb counter and tea tray rise above their walkable
+        // landings. Resolve taps to the same tile and reach check as E.
+        kitchenLandingRow: function (x, y) {
+            const placed = this.game.map?.authoringActions;
+            if (this.game.mapId !== 'burrwood' || !placed || placed[x + '.' + y]) return y;
+            for (let row = y + 1; row <= y + 3; row++) {
+                if (placed[x + '.' + row]?.action === 'lookMorelPot') return row;
+            }
+            return y;
         },
 
         getImmediateStage: function (tileAction) {

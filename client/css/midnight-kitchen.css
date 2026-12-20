@@ -29,6 +29,7 @@ dialog.midnight-kitchen {
 .midnight-kitchen small { display: block; font-size: .88em; color: var(--gold); }
 .midnight-kitchen h2 { font: 1.55em/1.1 AdvoCut, GraphicPixel, sans-serif; }
 .midnight-kitchen h3 { font-size: 1.18em; color: var(--gold); }
+.midnight-kitchen .effort { color: var(--mint); }
 .midnight-kitchen .cook {
     flex: none; width: 3.5em; height: 3.5em;
     background: var(--ink) url(../img/1/burrwood_morel.png) left top / 400% 600% no-repeat;
