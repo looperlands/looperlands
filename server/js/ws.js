@@ -1126,7 +1126,8 @@ WS.socketIOServer = Server.extend({
 
             if (behaviorDialogue?.inWorld) return res.status(202).json({text: behaviorDialogue.text});
             const mysteries = world.scenes?.get('mysteries');
-            const withQuestions = node => mysteries?.dialogue(player, npc, node) || node;
+            const recordedChoices = [];
+            const withQuestions = node => mysteries?.dialogue(player, npc, node, recordedChoices) || node;
             const builderQuest = !dialogueController.findDialogueTree(sessionData.mapId,npcId,npcKey)?.localBuilder && quests.handleMapmakerNPCClick(cache, sessionId, parseInt(npcId));
             if (builderQuest) return res.status(202).json(withQuestions(builderQuest));
 
@@ -1134,7 +1135,8 @@ WS.socketIOServer = Server.extend({
                 if (!await dialogueController.commitBookTransition(sessionData.mapId, npcId, cache, sessionId, npcKey)) {
                     return res.status(202).json({text: '“I couldn’t save your place. Your book hasn’t changed. Let’s try again.”'});
                 }
-                let node = dialogueController.processDialogueTree(sessionData.mapId, npcId, cache, sessionId, npcKey)
+                const node = dialogueController.processDialogueTree(sessionData.mapId, npcId, cache, sessionId, npcKey,
+                    choice => recordedChoices.push(choice));
                 if (node) {
                     res.status(202).json(withQuestions(world.npcBehavior?.decorateDialogue(npc, node, behaviorDialogue) || node));
                     return

@@ -8,6 +8,8 @@ The guide follows the player's current map. Discovered and completed totals sit 
 
 ## Progress and visibility
 
+The first time you discover a secret collection entry, solve a mystery or open a hidden passage, a banner appears in the game. Discoveries appear one at a time, even with the Journal closed. Reduced motion shows the finished banner immediately. Clues, repeat visits and loading saved progress don’t trigger a reveal. Finding a passage leaves its mystery open until you uncover the answer inside.
+
 On first contact, the monster’s question mark fades into its idle sprite when its tile comes into view in the Field Guide. The first credited defeat stamps the tile with a check mark. If both happen before you open the Journal, the stamp follows the reveal. Reduced motion shows the final tile immediately. Pending reveals follow the avatar in this browser, or the current session for free-to-play characters.
 
 Discovery and completion are separate lifetime facts for each Looper. Facing a monster reveals it; normal defeat credit completes it. Receiving a fish reveals it, while a successful personal catch completes it. An ordinary Obtain entry accepts purchases and gifts. A Loot entry requires an item dropped by a defeated monster. Consuming, selling, or gifting an item never removes completion.

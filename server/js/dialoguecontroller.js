@@ -70,7 +70,7 @@ class DialogueController {
         return true;
     }
 
-    processDialogueTree(mapId, npcId, cache, sessionId, npcKey) {
+    processDialogueTree(mapId, npcId, cache, sessionId, npcKey, onChoiceRecorded) {
         try {
             const dialogue = this.findDialogueTree(mapId, npcId, npcKey);
 
@@ -130,7 +130,7 @@ class DialogueController {
             }
 
             if (nodeActions.length > 0) {
-                this.handleNodeActions(nodeActions, cache, sessionId, sessionData);
+                this.handleNodeActions(nodeActions, cache, sessionId, sessionData, onChoiceRecorded);
             }
 
             // NodeCache returns clones. Quest actions may have written a newer
@@ -184,7 +184,7 @@ class DialogueController {
         return required;
     }
 
-    handleNodeActions(actions, cache, sessionId, sessionData) {
+    handleNodeActions(actions, cache, sessionId, sessionData, onChoiceRecorded) {
         for (let action of actions) {
 
             if (action.conditions) {
@@ -199,7 +199,7 @@ class DialogueController {
 
             switch (action.type) {
                 case 'record_choice':
-                    this.recordChoice(action, sessionData, cache, sessionId);
+                    if (this.recordChoice(action, sessionData, cache, sessionId)) onChoiceRecorded?.(action.choice);
                     break;
                 case 'give_item':
                     this.giveItem(item, amount, sessionData, action, cache, sessionId, nftId);
@@ -247,7 +247,9 @@ class DialogueController {
             sessionData.gameData.choices.push(action.choice);
             cache.set(sessionId, sessionData);
             dao.registerChoice(sessionData.nftId, action.choice);
+            return true;
         }
+        return false;
     }
 
     goto(mapId, npcId, nodeKey, cache, sessionId, npcKey) {

@@ -8,6 +8,42 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'fieldguide.js'), 'utf8'
 const unknown = {id: 'hidden', category: 'monsters', state: 'unknown', name: null, completion: 'defeat'};
 const encountered = {...unknown, id: 'known', name: 'Bat', state: 'discovered'};
 const completed = {...encountered, id: 'done', state: 'completed'};
+test('secret banners queue outside the closed Journal, honour reduced motion and leave with the game', () => {
+    jest.useFakeTimers();
+    try {
+        let Journal;
+        const element = () => ({
+            children: [], classList: new Set(), setAttribute(key, value) {this[key] = value;},
+            append(...items) {this.children.push(...items);}, replaceChildren() {this.children = [];},
+            addEventListener() {}, removeEventListener() {}, remove: jest.fn()
+        });
+        const frame = element(), document = {...element(), body: element(), createElement: element, getElementById: () => frame};
+        vm.runInNewContext(fs.readFileSync(require.resolve('./fieldguide'), 'utf8'), {
+            document, window: element(), define: (_, factory) => {Journal = factory({}, {});},
+            setTimeout, clearTimeout, setInterval, clearInterval
+        });
+        const settings = {getReducedMotion: () => false};
+        const guide = new Journal({settings, game: {started: true}});
+        const status = frame.children.find(child => child.role === 'status');
+        const banner = () => status.children[0];
+        guide.revealSecret('First story', 'Mystery solved');
+        guide.revealSecret('Koi');
+        expect(guide.root.hidden).toBe(true);
+        expect(banner().children.map(el => el.textContent)).toEqual(expect.arrayContaining(['Mystery solved', 'First story']));
+        expect(banner().classList.has('fg-secret-animated')).toBe(true);
+        settings.getReducedMotion = () => true;
+        jest.advanceTimersToNextTimer();
+        expect(banner().children.map(el => el.textContent)).toEqual(expect.arrayContaining(['Secret uncovered', 'Koi']));
+        expect(banner().classList.has('fg-secret-animated')).toBe(false);
+        jest.advanceTimersByTime(5000);
+        expect(banner()).toBeUndefined();
+        guide.revealSecret('Last story');
+        guide.destroy();
+        expect(status.remove).toHaveBeenCalled();
+        expect(jest.getTimerCount()).toBe(0);
+    } finally {jest.useRealTimers();}
+});
+
 function revealGuide() {
     let Reveals, Journal, visible;
     const storage = () => {

@@ -682,7 +682,9 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
                 if (event.shiftKey && (document.activeElement === first || document.activeElement === playerChoicePopup[0])) { last?.focus(); event.preventDefault(); }
                 else if (!event.shiftKey && document.activeElement === last) { first?.focus(); event.preventDefault(); }
             });
-            if (this.dialogueText.isTyping) playerChoicePopup.attr('tabindex', '-1').focus();
+            // Focusing Close would scroll past the start of a long reading on small screens.
+            const longReading = readingTitle && !onChoice && playerChoicePopup[0].scrollHeight > playerChoicePopup[0].clientHeight;
+            if (this.dialogueText.isTyping || longReading) playerChoicePopup.attr('tabindex', '-1').focus();
             else playerChoicePopup.find('.choice.selected').focus();
             playerChoicePopup.find('#close-dialogue-popup').off('click.dialogue').on('click.dialogue', e => {
                 this.closeChoicesPopup();

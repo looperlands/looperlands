@@ -108,17 +108,21 @@ class FieldGuide {
         if (choices.every(choice => facts.has(choice))) return Promise.resolve();
         return this.serial(player, async () => {
             const missing = await this.save(player, choices, session);
-            const found = [...entries].filter(entry => missing.includes(flag(entry.id, 'discovered')) || missing.includes(flag(entry.id, 'completed')));
+            // A completed entry is already visible, even on saves without its discovery flag.
+            const discovered = row => missing.includes(flag(row.id, 'discovered')) && !facts.has(flag(row.id, 'completed'));
+            const completed = row => missing.includes(flag(row.id, 'completed'));
+            const found = [...entries].filter(row => discovered(row) || completed(row));
             if (found.length && this.context(player.sessionId)?.player === player) {
-                const entry = found[0], completed = missing.includes(flag(entry.id, 'completed'));
-                const first = missing.includes(flag(entry.id, 'discovered'));
-                const notice = [Types.Messages.NOTIFY, (first ? 'New discovery: ' : '') + entry.name + (completed ? ' — ' + {obtain: 'collected', loot: 'looted', catch: 'caught', defeat: 'defeated'}[entry.completion] : '')];
+                const entry = found[0];
+                const notice = [Types.Messages.NOTIFY, (discovered(entry) ? 'New discovery: ' : '') + entry.name + (completed(entry) ? ' — ' + {obtain: 'collected', loot: 'looted', catch: 'caught', defeat: 'defeated'}[entry.completion] : '')];
                 const monsters = found.filter(row => row.category === 'monsters').map(row => ({
-                    id: publicEntryId(row.id),
-                    discovered: missing.includes(flag(row.id, 'discovered')),
-                    completed: missing.includes(flag(row.id, 'completed'))
+                    id: publicEntryId(row.id), discovered: discovered(row), completed: completed(row)
                 }));
-                if (monsters.length) notice.push({fieldGuide: monsters});
+                const secrets = found.filter(row => row.visibility === 'secret' && discovered(row)).map(row => row.name);
+                if (monsters.length || secrets.length) notice.push({
+                    ...(monsters.length && {fieldGuide: monsters}),
+                    ...(secrets.length && {secrets})
+                });
                 player.send(notice);
             }
         });
