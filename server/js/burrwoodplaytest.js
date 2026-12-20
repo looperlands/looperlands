@@ -63,9 +63,9 @@ add(side, 'dock-fishing', 'Toothmark Dam · Dock fishing', 15, 119, 'Cast one or
 add(side, 'pie', 'Pie With a Side of Spines', 42, 44, 'Follow the route to Rye Bakery, then hunt Crust Thieves.', {quest: 'BURR_PIE'});
 add(side, 'boots', 'A Pair of Left Feet', 132, 116, 'Ask Sorrel about the boot, then find Quill in the archive.', {quest: 'BURR_BOOT', finished: ['BURR_MAIL']});
 add(side, 'flight', 'Six Seats for Seven', 40, 546, 'Talk to Dimple, test the wind and visit Thimble.', {quest: 'BURR_FLIGHT'});
-add(side, 'stitch', 'Stitch in Time · Thread rack', 50, 546, 'Press E and stitch the six squares. Return to Mothkin by the balloon to hear the ending.', {quest: 'BURR_STITCH', time: '11:45'});
-add(side, 'stitch-clubhouse', 'Stitch in Time · Clubhouse wool', 33, 768, 'Click the wool by the west sofa or press E. All six patterns are open for practice. Ask Mothkin about the shawl to begin the story.', {time: '16:20'});
-add(side, 'stitch-final', 'Stitch in Time · Last square', 33, 768, 'Press E by the knitting basket. Finish the shawl and talk to Mothkin here after four.', {quest: 'BURR_STITCH', steps: 5, time: '16:20'});
+add(side, 'stitch', 'Stitch in Time · Thread rack', 50, 546, 'Press E and stitch the ten squares. Return to Mothkin by the balloon to hear the ending.', {quest: 'BURR_STITCH', time: '11:45'});
+add(side, 'stitch-clubhouse', 'Stitch in Time · Clubhouse wool', 33, 768, 'Click the wool by the west sofa or press E. All ten patterns are open for practice. Ask Mothkin about the shawl to begin the story.', {time: '16:20'});
+add(side, 'stitch-final', 'Stitch in Time · Last square', 33, 768, 'Press E by the knitting basket. Finish the shawl and talk to Mothkin here after four.', {quest: 'BURR_STITCH', steps: 9, time: '16:20'});
 add(side, 'draft', 'Seven Falls', 127, 544, 'Press E beside the white dandelion, then talk to Thimble.', {quest: 'BURR_FLIGHT', steps: 1});
 add(side, 'shift', 'The Night Shift', 66, 331, 'Hunt Sump Beetles and save one cordial for the hand-in.', {quest: 'BURR_SHIFT'});
 add(side, 'hunt', 'The Flood That Grew Feet', 124, 306, 'Defeat Bogbloom, collect the gear and return to Loam.', {quest: 'BURR_HUNT'});

@@ -473,9 +473,9 @@ test('Mothkin’s story opens one chapter per verified square and ends in a perm
     expect(quests.hasQuest('BURR_STITCH', data)).toBe(true);
     expect(read()).toEqual({active: true, chapters: []});
     expect(await save(1)).toEqual(409);
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 10; i++) {
         expect(await replies()).toEqual(['tip', 'story', 'rack']);
-        if (i === 3) Object.assign(player, {x: 33, y: 768});
+        if (i === 6) Object.assign(player, {x: 33, y: 768});
         const pending = save(i);
         expect(await save(i)).toBe(409);
         const state = await pending;
@@ -491,7 +491,7 @@ test('Mothkin’s story opens one chapter per verified square and ends in a perm
     expect(await replies()).toEqual(['tip', 'story', 'passenger']);
     expect((await talk('mothkin', 'passenger')).text).toMatch(/ticket/);
     expect(read().active).toBe(false);
-    expect(read().chapters).toHaveLength(6);
+    expect(read().chapters).toHaveLength(10);
     expect(await save(0)).toBe(409);
     expect(data.gameData.items).toEqual({});
 });
@@ -507,7 +507,8 @@ test('the shawl rejects stale visits, misplaced or invalid stitches and lets pla
     expect(await save(0)).toBe(409);
     player.isDead = false;
     expect(await save('0')).toBe(400);
-    expect(await save(6)).toBe(400);
+    expect(await save(6)).toBe(409);
+    expect(await save(10)).toBe(400);
     expect(await save(0, [[2,12], [3,18], [11,13]])).toBe(400);
     require('./dao').registerChoice.mockResolvedValueOnce(false);
     const error = jest.spyOn(console, 'error').mockImplementation(() => {});

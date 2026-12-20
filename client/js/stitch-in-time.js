@@ -1,14 +1,15 @@
 define(['../../shared/js/stitch-board'], function ({patterns, StitchBoard}) {
-    // The wool and pin sheets share the same six columns, in pattern order.
+    // The wool and pin sheets share the same columns, in pattern order.
     const yarn = [
         ['Pink dot', '#86264e', '#ff80a4', '#ffe0c5'], ['Gold plus', '#a34321', '#ffba43', '#fff28c'],
         ['Teal diamond', '#085b7c', '#39efe8', '#b0fff7'], ['Violet cross', '#583689', '#cc95fc', '#fbdeff'],
-        ['Green triangle', '#27623e', '#acf16a', '#f7ffbf'], ['Peach square', '#9b444c', '#ffd6ab', '#fff9ed']
+        ['Green triangle', '#27623e', '#acf16a', '#f7ffbf'], ['Peach square', '#9b444c', '#ffd6ab', '#fff9ed'],
+        ['Blue bar', '#233076', '#739fff', '#c8ebff'], ['Ivory star', '#887078', '#fff9ec', '#ffffff']
     ];
 
     function threadColor(element, color) {
         const [, shade, wool, shine] = yarn[color];
-        element.style.setProperty('--spool', color * 20 + '%');
+        element.style.setProperty('--spool', color * 100 / (yarn.length - 1) + '%');
         element.style.setProperty('--wool', wool);
         element.style.setProperty('--shade', shade);
         element.style.setProperty('--shine', shine);
@@ -182,6 +183,9 @@ define(['../../shared/js/stitch-board'], function ({patterns, StitchBoard}) {
             const {width, height, name, routes} = this.board.pattern;
             this.hintColor = -1;
             this.dialog.querySelector('.tally strong').textContent = name;
+            const basket = this.dialog.querySelector('.skeins');
+            basket.classList.toggle('crowded', routes.length >= 5);
+            basket.style.setProperty('--count', routes.length);
             this.pegs.style.gridTemplateColumns = 'repeat(' + width + ', 1fr)';
             this.pegs.style.gridTemplateRows = 'repeat(' + height + ', 1fr)';
             this.cells = Array.from({length: this.board.size}, (_, i) => {
@@ -270,7 +274,6 @@ define(['../../shared/js/stitch-board'], function ({patterns, StitchBoard}) {
                 step.classList.toggle('finished', i < this.story.chapters.length || this.drafts[i]?.solved);
                 step.setAttribute('aria-current', i === this.index ? 'step' : 'false');
             });
-            this.dialog.querySelector('.skeins').classList.toggle('crowded', routes.length >= 5);
             this.skeins.forEach((icon, color) => {
                 icon.hidden = color >= routes.length;
                 if (icon.hidden) return;

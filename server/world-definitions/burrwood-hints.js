@@ -14,7 +14,7 @@ const starts = {
     BURR_RUN: 'Find Rudder at the west wheel in the Siphon.',
     BURR_MILL: 'Ask Pike at Toothmark Dam why the waterwheel keeps catching.',
     BURR_DOCK: 'Ask Pike outside his workshop about the dock behind the waterwheel.',
-    BURR_STITCH: 'Ask Mothkin about the unfinished shawl. Try the Dry Sock Inn in the morning or the balloon landing at noon.',
+    BURR_STITCH: 'Ask Mothkin about the unfinished shawl.',
     BURR_SLICES: 'Visit Rye in the yellow-roofed bakery east of Oak Hall. Ask about the extra plates.',
     BURR_PIE: 'Meet Burr beside the pie lift in Briarberry Covert.',
     BURR_BOOT: 'Find Brisk by the bridge on the Heron Steps.',
@@ -43,12 +43,17 @@ function hints(data, quests, world, player) {
         return quests[id];
     }
 
-    function npcGoal(kind, clue) {
+    function npcGoal(kind, clue, questId) {
         const npc = actors.get(kind);
         if (!npc) return {clue};
-        // Never send a non-holder into the private clubhouse for a portrait.
-        if (world.map.getSceneAt(npc.x, npc.y)?.id === 599 && room?.id !== 599) {
+        const atTable = world.map.getSceneAt(npc.x, npc.y)?.id === 599;
+        // Never send a non-holder into the private clubhouse.
+        if (atTable && room?.id !== 599) {
             return {clue: 'This neighbour is at the Long Table. Try again after supper at 22:00.'};
+        }
+        if (questId === 'BURR_STITCH') {
+            clue += atTable ? ' She’s here at the Long Table.' :
+                ' Try the Dry Sock Inn in the morning or the balloon landing at noon.';
         }
         return {x: npc.x, y: npc.y, kind, clue};
     }
@@ -84,7 +89,7 @@ function hints(data, quests, world, player) {
     function next(quest) {
         if (!active.includes(quest.id)) {
             const clue = paused(data, quest.id) ? 'Return to Iris by Stump Pond to resume this book.' : starts[quest.id];
-            return npcGoal(quest.npc, clue);
+            return npcGoal(quest.npc, clue, quest.id);
         }
         const steps = progress(data, quest);
         const pending = steps.filter(row => !row.done);
@@ -105,7 +110,7 @@ function hints(data, quests, world, player) {
             const hunt = steps.find(row => row.eventType === 'KILL_MOB');
             return habitat(Types.getKindAsString(hunt.target), hunt.label);
         }
-        if (!step) return npcGoal(quest.returnToNpc, quest.returnHint || delivery?.label || 'Return to the quest giver.');
+        if (!step) return npcGoal(quest.returnToNpc, quest.returnHint || delivery?.label || 'Return to the quest giver.', quest.id);
         switch (step.eventType) {
             case 'NPC_TALKED': return npcGoal(step.target, step.label);
             case 'DELIVER_ITEM': return npcGoal(step.recipient.npc, step.label);

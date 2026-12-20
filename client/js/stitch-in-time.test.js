@@ -75,13 +75,13 @@ test('only a successful save unlocks a new chapter and the next pattern', async 
 });
 
 test('the last square resumes from the server and directs the player to the hand-in', async () => {
-    const chapters = ['one', 'two', 'three', 'four', 'five'];
+    const chapters = board.patterns.slice(0, -1).map(pattern => pattern.name);
     const {puzzle, axios, solve} = sewing(story(chapters));
-    axios.post.mockResolvedValueOnce(story([...chapters, 'six']));
+    axios.post.mockResolvedValueOnce(story([...chapters, 'ten']));
     await puzzle.open(rack);
-    expect(puzzle.index).toBe(5);
+    expect(puzzle.index).toBe(9);
     await solve();
-    expect(puzzle.chapter.textContent).toBe('six');
+    expect(puzzle.chapter.textContent).toBe('ten');
     expect(puzzle.output.textContent).toMatch(/Return.*Mothkin/);
     puzzle.next.click();
     expect(puzzle.dialog.open).toBe(false);

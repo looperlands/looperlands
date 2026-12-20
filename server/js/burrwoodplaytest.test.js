@@ -95,6 +95,20 @@ test('the shawl guide uses the private knitting basket only for someone already 
     expect(goalAt({x: 33, y: 768})).toMatchObject({x: 32, y: 768, clue: expect.stringContaining('sofa')});
 });
 
+test('the shawl guide recognises Mothkin at the Long Table without sending visitors into a private room', () => {
+    const quest = definitions.BURR_STITCH;
+    const tailor = {kind: quest.npc, x: 43, y: 762};
+    const dinner = {...world, npcs: [...npcs, tailor]};
+    const goalAt = (stage, player) => hints(setup(stage), definitions, dinner, player).goals.find(g => g.id === quest.id);
+    const inside = {x: 33, y: 768};
+    const finished = {quest: quest.id, steps: quest.objectives.length};
+    expect(goalAt({}, inside)).toMatchObject({...tailor, clue: expect.stringMatching(/Ask Mothkin.*Long Table/)});
+    expect(goalAt(finished, inside)).toMatchObject({...tailor, clue: expect.stringMatching(/Bring the shawl.*Long Table/)});
+    const outside = goalAt(finished, {x: 86, y: 121});
+    expect(outside.kind).toBeUndefined();
+    expect(outside.clue).toContain('after supper');
+});
+
 test('the first field guide stays on open routes and both endings lead back outdoors', () => {
     const data = setup({quest: 'BURR_FIELD_GUIDE', steps: 1});
     const subject = hints(data, definitions, world).goals.find(goal => goal.active);

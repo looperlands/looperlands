@@ -15,6 +15,17 @@ test.each(patterns)('$name can be threaded in either direction by dragging or ta
     }
 });
 
+test('each pattern after level six covers more pegs and adds more turns', () => {
+    const turns = ({routes}) => routes.reduce((count, path) => count + path.filter((peg, i) =>
+        i > 1 && peg - path[i - 1] !== path[i - 1] - path[i - 2]).length, 0);
+    expect(patterns).toHaveLength(10);
+    for (let i = 6; i < patterns.length; i++) {
+        const previous = patterns[i - 1], current = patterns[i];
+        expect(current.width * current.height).toBeGreaterThan(previous.width * previous.height);
+        expect(turns(current)).toBeGreaterThan(turns(previous));
+    }
+});
+
 const square = {width: 3, height: 3, routes: [[0, 1, 2, 5, 4, 3, 6, 7, 8]]};
 
 test('a different complete route between the same spools is a valid solution', () => {

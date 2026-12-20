@@ -138,7 +138,7 @@
 .field-guide [data-emblem=boot] { --emblem: 0 66.667%; }
 .field-guide [data-emblem=water] { --emblem: 33.333% 66.667%; }
 .field-guide [data-emblem=feather] { --emblem: 66.667% 66.667%; }
-.field-guide [data-emblem=yarn] { background: url('../img/burrwood-stitch-yarn.png') 0 0 / 600% 100% no-repeat; }
+.field-guide [data-emblem=yarn] { background: url('../img/burrwood-stitch-yarn.png') 0 0 / 800% 100% no-repeat; }
 .field-guide [data-emblem=stamp] { --emblem: 100% 66.667%; }
 .field-guide [data-emblem=lantern] { --emblem: 0 100%; }
 .field-guide [data-emblem=sword] { --emblem: 33.333% 100%; }

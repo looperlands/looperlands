@@ -1,7 +1,7 @@
 PXA 2
-SIZE 144 72
+SIZE 192 72
 NAME "Mothkin’s pegs, knots and needle"
-PAL #23172f #fff7db #86264e #cf306c #ff80a4 #ffe0c5 #a34321 #ee7820 #ffba43 #fff28c #085b7c #1398b1 #39efe8 #b0fff7 #583689 #9453cd #cc95fc #fbdeff #27623e #58a34a #acf16a #f7ffbf #9b444c #df7864 #ffd6ab #fff9ed #51486b #c2a3ae #bddcf6
+PAL #23172f #fff7db #86264e #cf306c #ff80a4 #ffe0c5 #a34321 #ee7820 #ffba43 #fff28c #085b7c #1398b1 #39efe8 #b0fff7 #583689 #9453cd #cc95fc #fbdeff #27623e #58a34a #acf16a #f7ffbf #9b444c #df7864 #ffd6ab #fff9ed #233076 #3468cb #739fff #c8ebff #887078 #d7c6bb #fff9ec #ffffff #51486b #c2a3ae #bddcf6
 LAYER pieces "Pieces" 1 0
 OUTLINE 0
 PART spool-rose 24 24
@@ -150,21 +150,67 @@ LINE 9 14 14 9 24
 LINE 10 8 8 10 25
 RECT 9 8 2 2 1
 ENDPART
+PART spool-denim 24 24
+ELLIPSE 2 3 21 21 0
+ELLIPSE 3 3 19 19 26
+ELLIPSE 4 3 17 17 27
+ELLIPSE 5 3 15 15 28
+LINE 6 7 9 4 29
+RECT 7 6 2 2 1
+RECT 10 4 4 1 29
+LINE 17 15 19 10 27
+RECT 7 10 11 3 0
+ENDPART
+PART loop-denim 24 24
+ELLIPSE 5 6 15 15 0
+ELLIPSE 6 6 13 13 26
+ELLIPSE 7 6 11 11 27
+ELLIPSE 8 6 9 9 28
+LINE 10 15 15 10 27
+LINE 9 14 14 9 28
+LINE 10 8 8 10 29
+RECT 9 8 2 2 1
+ENDPART
+PART spool-ivory 24 24
+ELLIPSE 2 3 21 21 0
+ELLIPSE 3 3 19 19 30
+ELLIPSE 4 3 17 17 31
+ELLIPSE 5 3 15 15 32
+LINE 6 7 9 4 33
+RECT 7 6 2 2 1
+RECT 10 4 4 1 33
+LINE 17 15 19 10 31
+RECT 11 6 3 11 0
+RECT 7 10 11 3 0
+LINE 9 8 15 14 0
+LINE 15 8 9 14 0
+RECT 10 9 5 5 0
+ENDPART
+PART loop-ivory 24 24
+ELLIPSE 5 6 15 15 0
+ELLIPSE 6 6 13 13 30
+ELLIPSE 7 6 11 11 31
+ELLIPSE 8 6 9 9 32
+LINE 10 15 15 10 31
+LINE 9 14 14 9 32
+LINE 10 8 8 10 33
+RECT 9 8 2 2 1
+ENDPART
 PART peg 24 24
-ELLIPSE 7 7 11 11 26
+ELLIPSE 7 7 11 11 34
 ELLIPSE 8 8 9 9 0
-RECT 10 9 2 2 27
-RECT 13 15 2 1 26
+RECT 10 9 2 2 35
+RECT 13 15 2 1 34
 ENDPART
 PART needle 24 24
 LINE 2 20 19 3 0
 LINE 3 21 21 3 0
 LINE 4 22 22 4 0
 LINE 4 23 23 4 0
-LINE 2 21 17 6 28
+LINE 2 21 17 6 36
 LINE 4 20 18 6 1
 ELLIPSE 15 0 9 9 0
-ELLIPSE 16 1 7 7 28
+ELLIPSE 16 1 7 7 36
 LINE 17 5 20 2 0
 LINE 18 6 21 3 0
 LINE 16 3 18 1 1
@@ -213,6 +259,14 @@ USE peach spool-peach 120 0
 PIVOT peach 12 12
 USE loop5 loop-peach 120 24
 PIVOT loop5 12 12
+USE denim spool-denim 144 0
+PIVOT denim 12 12
+USE loop6 loop-denim 144 24
+PIVOT loop6 12 12
+USE ivory spool-ivory 168 0
+PIVOT ivory 12 12
+USE loop7 loop-ivory 168 24
+PIVOT loop7 12 12
 USE tool0 peg 0 48
 PIVOT tool0 12 12
 USE tool1 needle 24 48
@@ -233,6 +287,10 @@ BONE apple pieces apple PARENT -
 BONE loop4 pieces loop4 PARENT -
 BONE peach pieces peach PARENT -
 BONE loop5 pieces loop5 PARENT -
+BONE denim pieces denim PARENT -
+BONE loop6 pieces loop6 PARENT -
+BONE ivory pieces ivory PARENT -
+BONE loop7 pieces loop7 PARENT -
 BONE tool0 pieces tool0 PARENT -
 BONE tool1 pieces tool1 PARENT -
 BONE tool2 pieces tool2 PARENT -

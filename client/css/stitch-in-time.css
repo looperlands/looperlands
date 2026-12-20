@@ -33,7 +33,7 @@ dialog.stitch-game {
 .stitch-game header { gap: .65em; }
 .stitch-game h2 { font: 1.65em/1.1 AdvoCut, GraphicPixel, sans-serif; text-shadow: 0 .1em #200f20; }
 .stitch-game small, .stitch-game .tally strong { color: var(--gold); }
-.stitch-game nav { margin-left: auto; gap: .25em; }
+.stitch-game nav { margin-left: auto; gap: .25em; flex-wrap: wrap; justify-content: center; }
 .stitch-game button {
     cursor: pointer; touch-action: manipulation;
     background: #824334; border: .13em solid var(--ink); min-height: 2.25em; padding: 0 .45em .15em;
@@ -65,11 +65,11 @@ dialog.stitch-game {
 }
 .stitch-game .skeins i {
     width: 40em; aspect-ratio: 1; position: relative; isolation: isolate;
-    background: url('../img/burrwood-stitch-yarn.png') no-repeat var(--spool) 0 / 600% 100%;
+    background: url('../img/burrwood-stitch-yarn.png') no-repeat var(--spool) 0 / 800% 100%;
     filter: drop-shadow(0 2em 0 #36172f74);
 }
 .stitch-game .skeins.crowded { gap: 3em; }
-.stitch-game .crowded i { width: 33em; }
+.stitch-game .crowded i { width: min(33em, calc(216em / var(--count) - 3em)); }
 .stitch-game .skeins i::before {
     content: ''; position: absolute; left: 87%; top: 56%; width: 15em; height: 3em; z-index: -1;
     transform: rotate(-17deg); background: linear-gradient(var(--shine), var(--wool) 55%, var(--shade));
@@ -77,9 +77,9 @@ dialog.stitch-game {
 .stitch-game .skeins .chosen { outline: 1em dashed #fff3cc; border-radius: 50%; }
 .stitch-game .linked i::after, .stitch-game .tip i::after, .stitch-game .skeins .linked::after, .stitch-game .pegs i {
     position: absolute; content: ''; width: 24em; height: 24em; pointer-events: none;
-    background: url('../img/burrwood-stitch-pins.png') no-repeat 0 100% / 600% 300%;
+    background: url('../img/burrwood-stitch-pins.png') no-repeat 0 100% / 800% 300%;
 }
-.stitch-game .skeins .linked::after { right: -5em; bottom: -3em; background-position-x: 60%; }
+.stitch-game .skeins .linked::after { right: -5em; bottom: -3em; background-position-x: calc(300% / 7); }
 /* The basket, bobbins and tailor are the same sprites used in Burrwood. */
 .stitch-game .supplies { right: 0; top: 0; width: 48em; height: 100%; }
 .stitch-game .supplies i {
@@ -103,8 +103,8 @@ dialog.stitch-game {
 .stitch-game .pegs i { z-index: 3; }
 .stitch-game .pegs .wound i { background-position: var(--spool) 50%; }
 .stitch-game .pegs .spool i { background-position-y: 0; }
-.stitch-game .pegs .linked i::after { left: 8em; bottom: 8em; background-position-x: 40%; }
-.stitch-game .pegs .tip i::after { left: 15em; bottom: 13em; background-position-x: 20%; }
+.stitch-game .pegs .linked i::after { left: 8em; bottom: 8em; background-position-x: calc(200% / 7); }
+.stitch-game .pegs .tip i::after { left: 15em; bottom: 13em; background-position-x: calc(100% / 7); }
 .stitch-game .pegs button:focus-visible { outline: none; }
 .stitch-game .pegs :is(.chosen, button:focus-visible, button:hover) i {
     outline: 1em dashed #fff6cf; outline-offset: 1em; border-radius: 50%;
@@ -134,12 +134,15 @@ dialog.stitch-game {
 @media (max-width: 640px), (max-height: 490px) {
     dialog.stitch-game { width: min(98vw, 125svh); }
     .stitch-game header { flex-wrap: wrap; gap: .2em; }
-    .stitch-game nav { gap: .1em; }
+    .stitch-game nav { gap: .15em; }
     .stitch-game .controls { flex-wrap: wrap; justify-content: center; }
     .stitch-game .controls output { flex: 1 0 100%; }
 }
 @media (max-width: 535px), (max-height: 396px) {
     .stitch-game nav { order: 2; flex-basis: 100%; justify-content: center; gap: .4em; }
+}
+@media (max-width: 412px), (max-height: 490px) and (orientation: landscape) {
+    .stitch-game nav { display: grid; grid-template-columns: repeat(5, auto); gap: .2em; }
 }
 @media (max-height: 490px) and (orientation: landscape) {
     dialog.stitch-game { width: min(98vw, 194svh); padding: .78em; }

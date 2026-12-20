@@ -7,8 +7,8 @@ const quest = {
     id: 'BURR_STITCH', name: 'Stitch in Time', mapId: 'burrwood',
     npc: mothkin, returnToNpc: mothkin, requiredLevel: 1, level: 2,
     localBuilder: true, dialogueOnly: true, noExperience: true,
-    startText: 'Take the balloon east of Rye Bakery to the Flying Yard. Stitch six squares at the thread rack east of Pip.',
-    returnHint: 'Bring the shawl to Mothkin. Try the Dry Sock Inn in the morning or the balloon landing at noon.',
+    startText: 'Stitch ten squares at the thread rack east of Pip in the Flying Yard or at the wool basket by the west sofa in the Long Table clubhouse.',
+    returnHint: 'Bring the shawl to Mothkin.',
     endText: 'Mothkin stitched your patch into the shawl. Ask her about its new owner whenever you like.',
     objectives: patterns.map(({name}, i) => {
         const stage = 'square-' + (i + 1);
@@ -22,7 +22,11 @@ const chapters = [
     'A river curls round the third square. Two small feet dangle over the edge of a basket.',
     'Burr’s apron has a pocket just big enough for a passenger. There’s still a crumb of pie in it.',
     'A candle shines through the basket weave. In its light, two long ears stick up behind the little feet.',
-    'The last seam opens into a pocket. A cloth rabbit peers out, one ear held on by a green cross. Show Mothkin!'
+    'A cloth rabbit peers out of the shawl, one ear held on by a green cross. A thread trails from his paw.',
+    'You follow the loose thread down to a girl on the ground. She’s tied the other end around her little finger.',
+    'There’s a folded ticket in the cloud pocket. On the back, in very small writing, “Is it scary up there?”',
+    'Two flags flutter from the basket. Someone has stitched a reply across them. “A bit. Hold my paw.”',
+    'Three pairs of feet swing over the basket now. Between two pairs of muddy boots, a pair of cloth paws. Show Mothkin!'
 ];
 
 function status(data) {
