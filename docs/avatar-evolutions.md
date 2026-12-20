@@ -1,9 +1,14 @@
-# Avatar evolutions and built-in attacks
+# Avatar and companion evolutions
 
-Creators can configure a main form and up to 20 evolutions in the platform. Each
-evolution has a unique unlock level (2–9999), a standard 160 × 288 PNG spritesheet,
-and its own `canHoldWeapon` setting. The main form has the same weapon setting.
-Missing settings retain the existing visible-weapon behavior.
+In **Creator → Forms & evolutions**, creators can configure a main form and up to
+20 evolutions per avatar or companion. Each evolution has a unique unlock level
+(2–9999) and a 160 × 288 PNG spritesheet. Each avatar form has a `canHoldWeapon`
+setting, which defaults to true. Companion attacks are part of the spritesheet.
+
+Companions use their own earned level. Until the first unlock, they keep their
+original bundled or uploaded artwork. The world and inventory show the highest
+unlocked form. Nearby players see the transformation, and the owner also gets
+the evolution card and sound.
 
 An avatar uses its highest unlocked form. Evolution is cosmetic: NFT identity,
 ownership, inventory, equipped weapon, traits, damage, attack range, projectiles,
@@ -43,6 +48,17 @@ supplies persisted avatar XP. Browser HELLO packets cannot choose a form. Map
 travel copies `avatar` from the existing server session, ignoring browser input.
 Legacy sessions without this metadata keep their existing appearance.
 
+The creator editor requests `GET /api/creator/assets?includeCompanions=true`.
+Companion forms use the same upload fields with `assetType` set to `companion`.
+They omit `canHoldWeapon` at both levels. For example, a saved evolution is
+`{"level":5,"sprite":"stage_one_key"}`.
+
+The game verifies ownership or rental when summoning a companion. The bot joins
+through a separate session, so the game loads `companion.xp`, `companion.name`
+and `companion.appearance` from `GET /api/game/asset/data/{nftId}`. The inventory
+includes the same appearance metadata and accounts for unsaved XP on the active
+companion. Older platform responses still allow base artwork.
+
 The game resolves appearance from earned avatar level, never a temporary event
 equipment level. Combat/quest rewards, persisted farming awards, and reconciled
 XP responses use the same level transition. A reward that crosses multiple
@@ -51,17 +67,37 @@ thresholds selects the highest one and produces one celebration.
 ## Game protocol
 
 The resolved appearance contains `nftId`, `tokenHash` (the selected sprite key),
-`assetType: "looper"`, `canHoldWeapon`, and `evolutionLevel` (1 for the main form).
+`assetType` (`looper` or `companion`), `canHoldWeapon`, and `evolutionLevel`
+(1 for the main avatar form). A companion keeps its base sprite until it unlocks
+a form, then receives `canHoldWeapon: false`.
 
-- WELCOME index 9 carries appearance; index 8 remains release metadata or null.
+- WELCOME index 9 carries appearance. Index 8 carries capabilities and optional release metadata.
 - Player SPAWN index 13 carries appearance, after the existing trail field.
 - `AVATAR_APPEARANCE` (70) is `[70, entityId, appearance, celebrate]`.
+  Live companion changes include the owner's entity ID (`ownerId`) and the
+  companion's earned `level`, which can exceed the unlock level.
 
 Runtime changes go to the player and nearby players. Initial login, reconnect,
 revive and late-joining observers receive the current form without replaying its
 unlock celebration. The client stores visual sprites separately from canonical
 NFT identity, so different forms cannot overwrite one another's renderer slots.
 It preserves the previous visible sprite while downloading a replacement.
+
+## Optional companion healing
+
+Players can enable **Settings → Combat → Companion → Auto-heal below 25% HP**
+and save. This defaults to off for each wallet and avatar on each device.
+Companions keep fighting as usual. On a hit that leaves the avatar alive and
+below 25% HP, a living, active companion can use one small, medium or large
+healing potion from the owner's bag. The server chooses the potion that restores
+the most missing HP and favors the smaller size in a tie. Manual and automatic
+use share the same inventory and potion cooldown. Waiting at low HP never spends
+another potion by itself.
+
+Servers advertise `companionHealing: true` in WELCOME metadata. Only then can
+the client send `COMPANION_HEALING` as `[91, boolean]` to set the preference.
+The server sends the resulting health and a private NOTIFY with
+`companionHeal` details for the bag and quick slots.
 
 ## Automatic standing alignment
 
@@ -96,9 +132,9 @@ an idle frame.
 ## Rollout and acceptance
 
 Deploy the platform backend, then the game, then the creator frontend. No database
-migration is needed; configuration is stored in existing asset options. Creator
-edits take effect when a fresh platform session loads the avatar. Existing active
-sessions keep their configuration until then.
+migration is needed. Configuration is stored in existing asset options. Creator
+edits take effect when the avatar starts a fresh session or the companion is
+summoned again. Existing active sessions keep their configuration until then.
 
 Before release, use a development creator account to upload two visibly different
 forms. Verify saved configuration after reopening the editor, including main and

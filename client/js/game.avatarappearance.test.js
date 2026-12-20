@@ -93,6 +93,26 @@ test('a runtime evolution celebrates once after artwork is ready and updates the
     expect(game.app.progressionCards.refreshAvatar).toHaveBeenCalledTimes(2);
 });
 
+test.each([true, false])('companion changes are visible to everyone and notifications are owner-only (owner=%s)', async owner => {
+    const {game, player, loaded} = setup(), companion = player(2);
+    companion.spriteName = 'NFT_bird';
+    const appearance = {nftId: '0xbird', assetType: 'companion', tokenHash: 'adult', evolutionLevel: 8,
+        canHoldWeapon: false, ownerId: owner ? game.player.id : 99, level: 11};
+    game.applyAvatarAppearance(companion, appearance, true);
+    expect(game.loadSprite).toHaveBeenCalledWith('NFT_bird__form_adult', 'adult', 'companion', '0xbird');
+    await loaded();
+    expect(companion.sprite.name).toBe('NFT_bird__form_adult');
+    expect(companion.level).toBe(11);
+    expect(companion.canHoldWeapon).toBe(false);
+    expect(game.worldFx.evolve).toHaveBeenCalledWith(companion);
+    expect(game.app.showEvolutionNotification).toHaveBeenCalledTimes(owner ? 1 : 0);
+    expect(game.audioManager.playSound).toHaveBeenCalledTimes(owner ? 1 : 0);
+    expect(game.app.initEquipmentIcons).not.toHaveBeenCalled();
+    expect(game.player.sprite.name).toBe('base');
+    game.applyAvatarAppearance(companion, appearance);
+    expect(game.worldFx.evolve).toHaveBeenCalledTimes(1);
+});
+
 test('two holders of the same NFT retain separate renderer images at different levels', async () => {
     const {game, player, appearance, loaded} = setup(), other = player(2);
     game.applyAvatarAppearance(game.player, appearance(10, 'evolved', false));

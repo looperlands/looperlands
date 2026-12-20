@@ -10,6 +10,18 @@ function heal(amount) {
     };
 }
 
+function healingPotion(size, amount) {
+    return {
+        collectable: true,
+        consumable: true,
+        cooldown: {group: 'hpPotions', duration: 60000},
+        inventoryDescription: size + ' healing potion',
+        effectDescription: 'Adds ' + amount + ' HP',
+        healingAmount: amount,
+        onConsume(player) { player.regenHealthBy(amount); }
+    };
+}
+
 function modifier(stat, multiplier, duration) {
     const effectDescription = stat === 'fishing'
         ? 'Fishing target ' + multiplier + '% for ' + duration / 1000 + 's'
@@ -3421,45 +3433,9 @@ let Properties = {
         collectItem: Types.Entities.GOLD,
         collectAmount: 300
     },
-    cpotion_s: {
-        collectable: true,
-        consumable: true,
-        cooldown: {
-            group: "hpPotions",
-            duration: 60000
-        },
-        inventoryDescription: "Small healing potion",
-        effectDescription: "Adds 75 HP",
-        onConsume: function(player){
-            player.regenHealthBy(75);
-        }
-    },
-    cpotion_m: {
-        collectable: true,
-        consumable: true,
-        cooldown: {
-            group: "hpPotions",
-            duration: 60000
-        },
-        inventoryDescription: "Medium healing potion",
-        effectDescription: "Adds 150 HP",
-        onConsume: function(player){
-            player.regenHealthBy(150);
-        }
-    },
-    cpotion_l: {
-        collectable: true,
-        consumable: true,
-        cooldown: {
-            group: "hpPotions",
-            duration: 60000
-        },
-        inventoryDescription: "Large healing potion",
-        effectDescription: "Adds 300 HP",
-        onConsume: function(player){
-            player.regenHealthBy(300);
-        }
-    },
+    cpotion_s: healingPotion('Small', 75),
+    cpotion_m: healingPotion('Medium', 150),
+    cpotion_l: healingPotion('Large', 300),
     cimmupot: {
         collectable: true,
         consumable: true,

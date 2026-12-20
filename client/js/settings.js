@@ -134,6 +134,22 @@ class GameSettings {
         });
     }
 
+    loadCompanionHealing(supported) {
+        const {walletId, nftId} = this.app.storage;
+        const input = document.getElementById('companionHealing');
+        // Spending inventory is opt-in for each wallet and avatar on this device.
+        this.companionHealingKey = supported && walletId && nftId
+            ? 'looperlands.companionHealing.' + JSON.stringify([walletId, nftId]) : null;
+        input.disabled = !this.companionHealingKey;
+        this.resetCompanionHealing();
+        if (input.checked) this.app.game.client.sendCompanionHealing(true);
+    }
+
+    resetCompanionHealing() {
+        document.getElementById('companionHealing').checked = !!this.companionHealingKey &&
+            localStorage.getItem(this.companionHealingKey) === 'true';
+    }
+
     setBuildInfo(info) {
         const element = document.getElementById('settings-build-date');
         const date = info?.builtAt && new Date(info.builtAt);
@@ -404,6 +420,11 @@ class GameSettings {
         if (this.getCombatEffectsEnabled()) this.app.game?.combatFeedback?.clear();
         this.app.game?.audioManager?.setVolumes?.(this.getAudioVolumes());
         if (savePreview) {
+            if (this.companionHealingKey) {
+                const enabled = document.getElementById('companionHealing').checked;
+                localStorage.setItem(this.companionHealingKey, String(enabled));
+                this.app.game.client.sendCompanionHealing(enabled);
+            }
             localStorage.setItem('showMusicPlayer', String(document.getElementById('showMusicPlayer').checked));
             const joinAlerts = document.getElementById('playerJoinAlertsEnabled').checked;
             localStorage.setItem('playerJoinAlertsEnabled', String(joinAlerts));

@@ -1,5 +1,14 @@
 const Types = require('../../shared/js/gametypes');
 const AltNames = require('../../shared/js/altnames');
+const Collectables = require('./collectables');
+const Properties = require('./properties');
+
+function getConsumableCooldown(world, nftId, item) {
+    const group = Collectables.getCooldownData(item).group;
+    const cooldown = group && world.getConsumeGroupCooldown(nftId, group);
+    if (!cooldown) return {cooldown: 0, items: []};
+    return {cooldown, items: Properties.getCdItemsByGroup(group).map(name => Types.getKindFromString(name))};
+}
 
 const modifierLabels = {
     xp: 'XP', meleeDamageDealt: 'melee damage', rangedDamageDealt: 'ranged damage',
@@ -49,4 +58,4 @@ function getConsumableEffects(player, now = Date.now()) {
     return {effects, effectsUpdatedAt: now};
 }
 
-module.exports = {getConsumableEffects};
+module.exports = {getConsumableEffects, getConsumableCooldown};

@@ -52,7 +52,7 @@ function setup() {
         ...context, AltNames: require('../../shared/js/altnames'),
         loadAssetSprites: data => data.nftId.replace('0x', 'NFT_'),
         setDynamicNFTIconURL: data => '/assets/' + data.assetType + '/3/' + data.tokenHash + '.png',
-        define: (deps, factory) => { InventoryView = factory({renderSpriteSlot}); }
+        define: (deps, factory) => { InventoryView = factory({renderSpriteSlot, companionSource: key => ({url: '/companion/' + key + '.png'})}); }
     });
     vm.runInNewContext(fs.readFileSync(require.resolve('./app'), 'utf8'), {
         ...context, Class: {extend: methods => methods},
@@ -231,6 +231,14 @@ test('a cooling consumable can be assigned, but only activated once its cooldown
         expect(app.isInventoryVisible).toBe(false);
         expect(jest.getTimerCount()).toBe(0);
     } finally { jest.useRealTimers(); }
+});
+
+test('an evolved companion displays its earned sprite and summons by the original ID alone', async () => {
+    const {open, all, find, axios} = setup();
+    await open({bots: [{nftId: 'NFT_123', name: 'Bud', level: 8, evolutionSprite: 'grown', dynamicNFTData: {tokenHash: 'base'}}]});
+    expect(all().some(node => node.src === '/companion/grown.png')).toBe(true);
+    find('item_NFT_123').click();
+    expect({...axios.post.mock.calls[0][1]}).toStrictEqual({botNftId: '0x123'});
 });
 
 test('only activation equips a weapon or summons a companion', async () => {

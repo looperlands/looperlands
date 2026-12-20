@@ -88,7 +88,8 @@ Types = {
         SKIPPING_STONE: 86,
         WORLD_PHOTO: 87,
         PHOTO_WALL: 88,
-        WORLD_PHOTO_PRINT: 89
+        WORLD_PHOTO_PRINT: 89,
+        COMPANION_HEALING: 91
     },
 
     Entities: {

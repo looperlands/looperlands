@@ -172,6 +172,14 @@ test.each(['weapon', 'companion', 'bot'])('dynamic %s retains legacy placement w
     expect(renderWorker.addEventListener).not.toHaveBeenCalled();
 });
 
+test('a companion form uses its own renderer slot and the companion storage directory', () => {
+    const name = 'NFT_abc__form_adult';
+    const {renderWorker} = createSprite(name, undefined, true, false, {data: avatarFrame, assetType: 'companion'});
+    expect(renderWorker.postMessage).toHaveBeenCalledWith(expect.objectContaining({
+        id: name, spriteName: name, src: 'https://looperlands.sfo3.digitaloceanspaces.com/assets/companion/1/token-hash.png'
+    }));
+});
+
 test('static avatar sheets retain legacy offsets and the existing deferred loading path', () => {
     const {sprite, requests, renderWorker} = createSprite('NFT_static', undefined, false, true, {data: avatarFrame});
     expect(sprite.groundOffsetY).toBe(0);

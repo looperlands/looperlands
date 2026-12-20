@@ -7673,6 +7673,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     console.log("Received player ID from server : " + id);
                     self.player.id = id;
                     self.playerId = id;
+                    self.app.settings?.loadCompanionHealing?.(buildInfo?.companionHealing === true);
                     self.applyAvatarAppearance(self.player, avatarAppearance);
                     // Always accept name received from the server which will
                     // sanitize and shorten names exceeding the allowed length.
@@ -8872,6 +8873,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.client.onNotify(function (text, details) {
+                        if (details?.companionHeal) self.app.onCompanionHeal(details.companionHeal);
                         if (details?.fieldGuide) self.app.fieldGuide?.recordMonsters(details.fieldGuide);
                         if (details?.secrets?.length) {
                             for (const title of details.secrets) self.app.fieldGuide.revealSecret(title);
@@ -9041,13 +9043,20 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 }
             },
 
+            ownsEvolution: function (entity, appearance) {
+                return entity === this.player || (appearance?.assetType === 'companion' &&
+                    appearance.ownerId != null && appearance.ownerId === this.player?.id);
+            },
+
             cancelAvatarAppearance: function (entity) {
                 if (!entity) return;
                 clearTimeout(entity.avatarAppearanceRequest?.revealTimer);
                 entity.avatarAppearanceRequest = null;
                 entity.pendingAvatarEvolution = null;
                 this.worldFx?.cancelEvolution?.(entity);
-                if (entity === this.player) this.app.hideEvolutionNotification?.();
+                if (this.ownsEvolution(entity, entity.avatarAppearance)) {
+                    this.app.hideEvolutionNotification?.(entity.avatarAppearance?.nftId);
+                }
             },
 
             applyAvatarAppearance: function (entity, appearance, celebrate = false) {
@@ -9056,7 +9065,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 const previous = entity.displayedAvatarAppearance || entity.avatarAppearance;
                 const identity = appearance.nftId.replace('0x', 'NFT_');
                 const visualName = identity + '__form_' + appearance.tokenHash;
-                const canHoldWeapon = appearance.canHoldWeapon !== false;
+                const companion = appearance.assetType === 'companion';
+                const notify = this.ownsEvolution(entity, appearance);
+                const canHoldWeapon = !companion && appearance.canHoldWeapon !== false;
+                // One reward can pass several thresholds. Show the earned level above the companion.
+                if (companion && Number.isInteger(appearance.level)) entity.level = appearance.level;
                 const appearanceKey = JSON.stringify([visualName, appearance.evolutionLevel, canHoldWeapon]);
                 entity.avatarAppearance = appearance;
                 entity.spriteName = identity;
@@ -9074,7 +9087,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 const sessionId = this.sessionId, map = this.map;
                 const request = {visualName, appearanceKey, sessionId, map};
                 entity.avatarAppearanceRequest = request;
-                const sprite = this.sprites[visualName] || this.loadSprite(visualName, appearance.tokenHash, 'looper', appearance.nftId);
+                const sprite = this.sprites[visualName] || this.loadSprite(visualName, appearance.tokenHash,
+                    companion ? 'companion' : 'looper', appearance.nftId);
                 if (sprite.hasShadow === undefined) sprite.hasShadow = Types.hasShadow(identity);
                 this.sprites[visualName] = sprite;
                 // Travel stops the old world, but the destination receives WELCOME before the transition ends.
@@ -9090,8 +9104,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         delete this.sprites[visualName];
                         return; // Retain the displayed form and retry from a later snapshot.
                     }
-                    const unlocked = (celebrate || entity.pendingAvatarEvolution === appearance.evolutionLevel) && previous &&
-                        previous.nftId === appearance.nftId && appearance.evolutionLevel > previous.evolutionLevel;
+                    const unlocked = (celebrate || entity.pendingAvatarEvolution === appearance.evolutionLevel) &&
+                        (previous ? previous.nftId === appearance.nftId : companion) &&
+                        appearance.evolutionLevel > (previous?.evolutionLevel ?? 1);
                     const reveal = () => {
                         if (!current()) {
                             if (entity.avatarAppearanceRequest === request) this.cancelAvatarAppearance(entity);
@@ -9124,16 +9139,16 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             this.app.initEquipmentIcons?.();
                             this.app.updateWeaponAppearanceNotice?.();
                             this.app.progressionCards?.refreshAvatar?.();
-                            if (unlocked) {
-                                this.app.showEvolutionNotification?.(appearance);
-                                this.audioManager?.playSound?.('achievement');
-                            }
+                        }
+                        if (unlocked && notify) {
+                            this.app.showEvolutionNotification?.(appearance);
+                            this.audioManager?.playSound?.('achievement');
                         }
                     };
                     if (entity.isDead || entity.isDying) {reveal(); return;}
                     const anticipation = unlocked ? this.worldFx?.evolve?.(entity) || 0 : 0;
                     if (anticipation > 0) {
-                        if (entity === this.player) this.app.showEvolutionNotification?.(appearance, true);
+                        if (notify) this.app.showEvolutionNotification?.(appearance, true);
                         request.revealTimer = setTimeout(reveal, anticipation);
                     } else reveal();
                 };
@@ -11263,6 +11278,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     const level = Number(asset.info?.currentLevel);
                     if (asset.id == null || !Number.isInteger(level) || level < 1) continue;
                     const key = asset.label + ':' + asset.id;
+                    if (asset.info === bot && asset.entity) asset.entity.level = Math.max(asset.entity.level || 1, level);
                     const previous = this.assetLevels.get(key);
                     this.assetLevels.set(key, level);
                     if (previous !== undefined && level > previous) {

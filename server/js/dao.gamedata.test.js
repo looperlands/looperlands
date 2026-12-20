@@ -23,6 +23,15 @@ test.each([undefined, {}, {items: [], quests: null}])('invalid platform data %j 
     await expect(dao.loadAvatarGameData('avatar')).rejects.toBeDefined();
 });
 
+test('only accepts companion XP and forms belonging to the requested asset', async () => {
+    const companion = {xp: 250, appearance: {nftId: '0xbird', assetType: 'companion', tokenHash: 'bird'}};
+    const dao = loadDao(async () => ({companion, kills: {}, items: [], quests: []}));
+    await expect(dao.loadAvatarGameData('0xbird')).resolves.toMatchObject({companion});
+    await expect(dao.loadAvatarGameData('0xother')).rejects.toThrow('Invalid companion');
+    companion.xp = -1;
+    await expect(dao.loadAvatarGameData('0xbird')).rejects.toThrow('Invalid companion');
+});
+
 test('platform failures propagate and a later request can load existing inventory', async () => {
     const getGameData = jest.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({
         kills: {rat: 3}, items: [{item: 'gold', quantity: 42}], quests: [{questKey: 'first', status: 'COMPLETED'}], choices: {}

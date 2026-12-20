@@ -447,7 +447,13 @@ const loadAvatarGameData = async function (avatarId, options = {}) {
     const choices = Array.isArray(responseData.choices) ? responseData.choices : [];
     require('./quests/burrwood-bestiary').applyBookChoices({quests, choices});
 
+    const companion = responseData.companion;
+    if (companion !== undefined && (companion?.appearance?.assetType !== 'companion' ||
+        companion.appearance.nftId !== avatarId || !Number.isSafeInteger(companion.xp) || companion.xp < 0)) {
+      throw new Error('Invalid companion game data');
+    }
     return {
+      ...(companion && {companion}),
       mobKills: mobKills,
       quests: quests,
       items: items,
