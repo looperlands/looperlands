@@ -325,6 +325,22 @@ test('all seven piers have animated water up to the dry planks, without a perman
     expect(placedFx.map(effect => effect.id).filter(id => /^float\d+$/.test(id))).toEqual([]);
 });
 
+test('boardwalk posts sit on a single timber edge and stay clear of both hatch lids', () => {
+    const posts = [9460, 9461, 9524, 9525];
+    const isEdge = id => (id >= 9441 && id <= 9459) || (id >= 9505 && id <= 9523) || (id >= 10311 && id <= 10325);
+    const lids = [9462, 9463, 9464];
+    const invalid = [];
+    client.data.forEach((value, cell) => {
+        if (!Array.isArray(value) || !value.some(id => id >= 92 && id <= 98)) return;
+        const count = value.filter(id => posts.includes(id)).length;
+        const oldRail = value.some(id => id >= 1675 && id <= 1678);
+        if (oldRail || count > 1 || (count && (value.filter(isEdge).length !== 1 || value.some(id => lids.includes(id))))) {
+            invalid.push({cell, value});
+        }
+    });
+    expect(invalid).toEqual([]);
+});
+
 test('outdoor scenes follow the Main clock with slightly darker wooded nights', () => {
     const clock = require('../../client/js/worldtime-worker');
     const daylight = require('../worlds/main.json').atmosphere.find(scene => scene.cycle && scene.dayNight);
@@ -571,7 +587,7 @@ test('four ponds have deep swimming lanes and more than one dry way out without 
 });
 
 test('open water along reachable banks supports casts in every direction', () => {
-    const reachable = explore([...chapters, 'BURR_FLIGHT']);
+    const reachable = explore([...chapters, 'BURR_FLIGHT', 'BURR_MILL', 'BURR_DOCK']);
     const missing = [], invalid = [];
     for (const {x, y, w, h} of client.scenes) {
         const onBank = (column, row) => column >= x && column < x + w && row >= y && row < y + h &&
@@ -592,6 +608,27 @@ test('open water along reachable banks supports casts in every direction', () =>
     expect(missing).toEqual([]);
     for (const [x, y] of [[79, 121], [89, 127], [92, 127]]) { // planks, fern and tree
         expect(server.fishingTiles[tile(x, y)]).toBeUndefined();
+    }
+});
+
+test('only Pike’s isolated landing can reach the millpool, with every exposed cast covered', () => {
+    const dock = explore([], walls, {x: 17, y: 116});
+    const beforeLift = explore([...chapters, 'BURR_FLIGHT', 'BURR_MILL']);
+    const offsets = [-2, -1, 1, 2].flatMap(d => [d, d * server.width]);
+    const targets = new Set();
+    for (const cell of dock) {
+        if (doors.has(cell)) continue;
+        for (const delta of offsets) {
+            const target = cell + delta;
+            if (exposedWater(client.data[target])) targets.add(target);
+        }
+    }
+    const pool = Object.entries(server.fishingTiles).filter(([, lake]) => lake === 'burrwoodMillpool').map(([key]) => Number(key));
+    expect(pool).toHaveLength(43);
+    expect(new Set(pool)).toEqual(targets);
+    for (const cell of pool) {
+        expect(walls.has(cell)).toBe(true);
+        expect(offsets.some(d => beforeLift.has(cell + d))).toBe(false);
     }
 });
 
@@ -731,14 +768,16 @@ test('each chapter opens on foot, including shortcuts, without bypassing the nex
     expect(repaired.has(tile(50, 473))).toBe(true);
     expect(doors.get(tile(50, 485))).toMatchObject({tx: 38, ty: 478});
     expect(doors.get(tile(50, 485)).tquest).toBeUndefined();
-    expect([...doors.keys()].filter(cell => !repaired.has(cell))).toEqual([]);
+    expect([...doors.keys()].filter(cell => !repaired.has(cell))).toEqual([tile(19, 116)]);
+    const lifted = explore([...chapters, 'BURR_FLIGHT', 'BURR_MILL', 'BURR_DOCK']);
+    expect([...doors.keys()].filter(cell => !lifted.has(cell))).toEqual([]);
     expect(server.staticChests.filter(c => !withFlight.has(tile(c.x, c.y)))).toEqual([]);
     for (const {origin, route} of require('../npcs/burrwood.json').npcs) {
         for (const {x, y} of [origin, ...route]) expect(all.has(tile(x, y))).toBe(true);
     }
     const interactions = require('../tiles/burrwood.json');
     for (const {x, y, action} of interactions.placements) {
-        if (millBarrels.includes(action)) {
+        if (millBarrels.includes(action) || action === 'millRingBell') {
             expect(withFlight.has(tile(x, y))).toBe(false);
             expect(repaired.has(tile(x, y))).toBe(true);
         } else {
@@ -1172,6 +1211,71 @@ test('quest enemies are reachable when their district opens, including the later
                 for (let y = area.y; y < area.y + area.height; y++) expect(open.has(tile(x, y))).toBe(true);
             }
         }
+    }
+});
+
+test('the flour lift connects the millrace and the isolated dock only after Pike releases it', () => {
+    const crossing = ['BURR_MILL', 'BURR_DOCK'];
+    const lift = doors.get(tile(50, 473));
+    const hatch = doors.get(tile(19, 116));
+    expect(lift).toMatchObject({tx: 17, ty: 116, tquest: 'BURR_DOCK', ttravel_prompt: expect.any(String)});
+    expect(hatch).toMatchObject({tx: 50, ty: 475, tquest: 'BURR_DOCK', ttravel_prompt: expect.any(String)});
+    const dock = {x: lift.tx, y: lift.ty};
+    const mill = {x: hatch.tx, y: hatch.ty};
+    expect(explore(['BURR_MILL']).has(tile(dock.x, dock.y))).toBe(false);
+    expect(explore(crossing).has(tile(dock.x, dock.y))).toBe(true);
+    expect(explore(crossing, walls, dock).has(tile(33, 114))).toBe(true);
+    for (const {x, y} of [dock, mill]) expect(doors.has(tile(x, y))).toBe(false);
+    const {placements, actions} = require('../tiles/burrwood.json');
+    for (const action of ['millTestRope', 'millRingBell']) {
+        const targets = placements.filter(p => p.action === action);
+        expect(targets).toHaveLength(1);
+        expect(explore(['BURR_MILL']).has(tile(targets[0].x, targets[0].y))).toBe(true);
+        expect(actions[action].repeat).toBe('immediate');
+    }
+});
+
+test('each player sees the full hatch open over the right door and a ladder at the return', () => {
+    const registry = require('../../client/js/render-extensions-worker')();
+    const worker = fs.readFileSync(require.resolve('../../client/js/burrwood-mill-worker'), 'utf8');
+    require('vm').runInNewContext(worker, {self: {RendererExtensions: registry}});
+    const swaps = (open, dockOpen) => registry.tileAppearance({'burrwood-mill': {open, dockOpen}});
+    const workshop = swaps(true, false);
+    const both = swaps(true, true);
+    expect(workshop).toHaveLength(9);
+    expect(both).toHaveLength(18);
+    for (let dy = 0; dy < 3; dy++) {
+        for (let dx = 0; dx < 3; dx++) {
+            const offset = dy * client.tilesetColumns + dx;
+            const from = 9462 + offset, to = 9465 + offset;
+            for (const [x, y] of [[38 + dx, 477 + dy], [18 + dx, 115 + dy]]) {
+                expect([].concat(client.data[tile(x, y)]).filter(id => id === from)).toEqual([from]);
+                expect(both).toContainEqual({x, y, from, to});
+            }
+            expect(workshop).toContainEqual({x: 38 + dx, y: 477 + dy, from, to});
+            expect([].concat(client.data[tile(49 + dx, 483 + dy)])).toContain(9468 + offset);
+        }
+    }
+    expect(swaps(false, false)).toEqual([]);
+});
+
+test('workshop props leave players visible at the mill controls and hatch landing', () => {
+    const {placements} = require('../tiles/burrwood.json');
+    const checkPlayer = (x, y) => {
+        for (const row of [y - 1, y]) {
+            const stack = [].concat(client.data[tile(x, row)]);
+            expect(stack.filter(id => client.high.includes(id))).toEqual([]);
+        }
+    };
+    for (const action of ['turnWinch', 'lookOldWheel', 'lookWorkshop']) {
+        const targets = placements.filter(p => p.action === action);
+        expect(targets).toHaveLength(1);
+        checkPlayer(targets[0].x, targets[0].y);
+    }
+
+    const landing = server.checkpoints.find(cp => cp.id === 58);
+    for (let x = landing.x; x < landing.x + landing.w; x++) {
+        for (let y = landing.y; y < landing.y + landing.h; y++) checkPlayer(x, y);
     }
 });
 

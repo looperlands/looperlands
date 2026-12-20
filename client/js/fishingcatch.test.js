@@ -157,6 +157,22 @@ test('odd catches show their punchline and preserve double rewards without calli
     expect(text(ui.root)).not.toContain('×2 fish');
 });
 
+test.each([
+    ['risingsack', 'Self-raising flour', 'common', 'It rose to the bait.'],
+    ['pikelunch', 'Pike’s lunch', 'common', 'He did say to throw it back.'],
+    ['pikepencil', 'Pike’s pencil', 'uncommon', 'HB. Half beaver.'],
+    ['clockduck', 'Clockwork duck', 'rare', 'Two turns for quack.'],
+    ['pocketmill', 'Pocket mill', 'epic', 'Shake for a very local flood.']
+])('the dock catch %s has a punchline with or without a card', (fish, name, rarity, caption) => {
+    const item = {...receipt, fish, name, rarity, quantity:1};
+    const {ui} = setup();
+    ui.show(item);
+    expect(text(ui.root)).toEqual(expect.arrayContaining([name, caption]));
+    const compact = setup({cards:false});
+    compact.ui.show(item);
+    expect(compact.app.game.showNotification).toHaveBeenCalledWith(expect.stringContaining(name + ' — ' + caption));
+});
+
 test('the joke survives when catch cards are off', () => {
     const {ui, app} = setup({cards:false});
     ui.show({...receipt, name:'Royal plunger', fish:'royalplunger', quantity:1});

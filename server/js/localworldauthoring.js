@@ -178,6 +178,8 @@ async function catalog(root, mapId) {
         return [...groups.values()].filter(row=>names.has(row.id)).sort((a,b)=>a.name.localeCompare(b.name));
     }
     return {...assets,mapId,customSounds:require('./localambientassets').catalog(root),quests:[...new Map(quests.map(q=>[q.id,q])).values()],routines:routines.map(r=>({id:r.key,name:r.label,npc:Types.getKindFromString(r.kind),x:r.origin.x,y:r.origin.y})).concat(seasonalActors(root, mapId)),
+        // Dialogue checks inventory keys, including catches. Loot event triggers require numeric item kinds.
+        inventory: [...assets.items, ...assets.fish],
         triggers:[...new Set([...(server.triggers||[]).map(t=>String(t.trigger)),...doors.doors.map(d=>String(d.properties.tid||'').replace(/^!/,''))].filter(Boolean))].map(id=>({id,name:id})),
         doors:doors.doors.map(d=>({id:d.id,name:(d.type==='portal'?'Portal #':'Door #')+d.id,trigger:String(d.properties.tid||'').replace(/^!/,''),inverted:String(d.properties.tid||'').startsWith('!'),x:d.tileX,y:d.tileY})),
         scenes:client.scenes||[],builtScenes:builtClient.scenes||[],width:client.width,height:client.height,collisions:server.collisions||[],music:audio('music'),sounds:audio('sounds'),bundledDialogues:bundled().dialogues(mapId).map(d=>({npc:d.npc,name:d.name||String(d.npc),start:d.start,nodeCount:Object.keys(d.nodes).length}))};

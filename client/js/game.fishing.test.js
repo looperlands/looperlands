@@ -1,5 +1,6 @@
 const fs = require('fs');
 const vm = require('vm');
+global.Types = {};
 
 function setup() {
     let barVisible = false;
@@ -587,6 +588,19 @@ test('changing the surf catch table keeps shore casts available until the water 
     expect(game.fishingInteractionSpot()).toBeUndefined();
 });
 
+test.each([[15, 119, 15, 120], [15, 119, 15, 121], [11, 115, 11, 113], [10, 117, 8, 117], [18, 118, 20, 118]])(
+    'Pike’s dock at %i,%i can cast to %i,%i',
+    (x, y, targetX, targetY) => {
+        const {game} = mapFishingFixture('burrwood', x, y);
+        const {Field} = require('./watersurfaces');
+        game.map.waterSurfaces = new Field(require('../../tools/worlds/burrwood.json').waterSurfaces,
+            require('../maps/world_client_burrwood.json'));
+        expect(game.map.isColliding(x, y)).toBe(false);
+        expect(game.map.getLakeName(targetX, targetY)).toBe('burrwoodMillpool');
+        game.click({x: targetX, y: targetY, keyboard: false});
+        expect(game.startFishing).toHaveBeenCalledWith(targetX, targetY);
+    });
+
 test.each([[49, 132], [122, 136], [100, 85], [29, 508]])('Burrwood bank %i,%i separates swimming and fishing', (x, y) => {
     const {game} = mapFishingFixture('burrwood', x, y);
     const {Field} = require('./watersurfaces');
@@ -722,7 +736,8 @@ test('a vending machine cast still needs an aligned target one or two tiles away
 test('Burrwood catches resolve to a sprite at every client scale', () => {
     const {game} = setup();
     const {fishingAreas} = require('../maps/world_client_burrwood.json');
-    const species = new Set(fishingAreas.flatMap(area => area.fish.map(row => row.item)));
+    const species = new Set([...fishingAreas.flatMap(area => area.fish.map(row => row.item)),
+        ...Object.keys(require('../../server/js/lakes').burrwoodMillpool.fish)]);
     game.sprites = {};
     for (const id of species) game.sprites[id] = require('../sprites/' + id + '.json');
     game.initFish();

@@ -44,7 +44,7 @@
             }
             const rows=state.data.catalog[definition.source]||[];
             if(definition.free){const input=field(parent,definition.label,object,key,{update});const id=tool+'-values-'+fieldId,dl=el('datalist','',{id});for(const row of rows)dl.append(el('option',row.name,{value:String(row.id)}));input.setAttribute('list',id);parent.append(dl);return input;}
-            return field(parent,definition.label,object,key,{entityType:{items:'item',mobs:'mob',npcs:'npc'}[definition.source],choices:rows.map(row=>({...row,name:row.name+' · '+row.id})),update,
+            return field(parent,definition.label,object,key,{entityType:{items:'item',inventory:'item',mobs:'mob',npcs:'npc'}[definition.source],choices:rows.map(row=>({...row,name:row.name+' · '+row.id})),update,
                 ...(tool==='events'&&definition.source==='tileActions'?{change:()=>{delete object.stage;renderEditor();}}:{})});
         }
         function formatted(parent,label,object,key,maxLength=2000){const input=field(parent,label,object,key,{multiline:true,maxLength});window.ToolboxDialogueEditor.attach(input);return input;}
@@ -90,7 +90,7 @@
             ids('openQuests','Received quests','quests');if(tool==='dialogues')ids('readyQuests','Ready to report','quests');ids('completedQuests','Completed quests','quests');
             for(const [key,label]of [['choices','Remembered choice IDs · one per line'],['triggers','Active trigger IDs · one per line']]){const value={text:setup[key].join('\n')},input=field(details,label,value,'text',{multiline:true,required:false});input.oninput=()=>{setup[key]=input.value.split('\n').map(s=>s.trim()).filter(Boolean);state.simulation=null;renderConversation();};}
             function quantities(key,label,source){const s=section(details,label);function draw(){s.replaceChildren(el('h4',label));for(const [id,amount]of Object.entries(setup[key])){const wrap=el('div','',{className:'world-quantity'}),name=state.data.catalog[source].find(r=>String(r.id)===id)?.name||id;wrap.append(el('span',name));const input=el('input','',{type:'number',min:'0',max:'100000',value:String(amount),ariaLabel:label+' '+name});input.oninput=()=>{setup[key][id]=Number(input.value);state.simulation=null;renderConversation();};wrap.append(input);button(wrap,'Remove',()=>{delete setup[key][id];draw();state.simulation=null;renderConversation();}, {className: 'destructive'});s.append(wrap);}const row=el('div','',{className:'world-quantity'}),select=el('select','',{ariaLabel:'Add '+label.toLowerCase()});for(const entry of state.data.catalog[source])select.append(el('option',entry.name+' · '+entry.id,{value:String(entry.id)}));row.append(select);window.ToolboxEntityPicker.attach(select,{type:source==='items'?'item':'mob',label:'Add '+label.toLowerCase()});button(row,'Add',()=>{if(select.value){setup[key][select.value]=(setup[key][select.value]||0)+1;draw();state.simulation=null;renderConversation();}});s.append(row);}draw();}
-            quantities('items','Inventory','items');quantities('kills','Mob defeats','mobs');
+            quantities('items','Inventory',tool==='dialogues'?'inventory':'items');quantities('kills','Mob defeats','mobs');
         }
         function simulateRule(rule){const trace=$('.rule-trace'),s=clone(state.setup),lines=[];trace.replaceChildren();const p=rule.when.options;
             if(!rule.enabled){trace.append(el('p','This rule is disabled.'));return;}

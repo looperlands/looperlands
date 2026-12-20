@@ -7,7 +7,12 @@ define(['cardartwork'], function (CardArtwork) {
         ['snapdentures', 'They bit first.'],
         ['riverwater', 'Catch and refill.'],
         ['tinyfiddle', 'For the one that got away.'],
-        ['royalplunger', 'Heir to the throne.']
+        ['royalplunger', 'Heir to the throne.'],
+        ['risingsack', 'It rose to the bait.'],
+        ['pikelunch', 'He did say to throw it back.'],
+        ['pikepencil', 'HB. Half beaver.'],
+        ['clockduck', 'Two turns for quack.'],
+        ['pocketmill', 'Shake for a very local flood.']
     ]);
     const tiers = {
         common: {reveal:650, impact:370, duration:2400, particles:8, distance:75, rays:0, scale:1},

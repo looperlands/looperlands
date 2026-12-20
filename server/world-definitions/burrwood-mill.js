@@ -15,26 +15,58 @@ const quest = {
         label: 'Enter Pike’s Workshop at Toothmark Dam. Repair each drive at the back bench, then test the mill.'}]
 };
 
-const inside = (x, y) => x >= 45 && x <= 55 && y >= 468 && y <= 487;
+const dockQuest = {
+    id: 'BURR_DOCK', name: 'Two Tugs for Up', mapId: 'burrwood', requiredQuest: quest.id,
+    npc: quest.npc, returnToNpc: quest.npc, requiredLevel: 1, level: 8,
+    localBuilder: true, dialogueOnly: true, noExperience: true, ordered: false,
+    startText: 'Help Pike test the old flour lift behind the waterwheel. Check the rope and the signal bell in either order.',
+    returnHint: 'Tell Pike outside his workshop at Toothmark Dam that both lift tests passed.',
+    endText: 'Pike unbolted the dock lift. Take the workshop hatch and use the north well in the millrace. Bring a Willow Rod! The hatch by the wheel brings you back.',
+    objectives: [
+        {id: 'rope', eventType: 'TILE_ACTION', target: 'millTestRope', stage: 'use',
+            label: 'Test the red rope in the vise on the left side of Pike’s Workshop.'},
+        {id: 'bell', eventType: 'TILE_ACTION', target: 'millRingBell', stage: 'use',
+            label: 'Take the right hatch down to the millrace. Ring the brass bell left of the north well.'}
+    ]
+};
+
+// The dock is an island in the outdoor scene. The millrace shares a scene with the workshop.
+function millArea(x, y) {
+    if (x >= 45 && x <= 55 && y >= 468 && y <= 487) return 'millrace';
+    if (x >= 9 && x <= 19 && y >= 115 && y <= 119) return 'dock';
+}
+
 function createScene(world) {
     const dataFor = player => world.server?.cache?.get(player?.sessionId)?.gameData;
-    const hatch = Object.values(world.map?.doors || {}).find(d => d.tquest === quest.id);
+    const doors = Object.values(world.map?.doors || {});
+    const hatch = doors.find(d => d.tquest === quest.id);
+    const lift = doors.filter(d => d.tquest === dockQuest.id);
+    const dockOpen = data => completed(data, quest.id) && completed(data, dockQuest.id);
     return {
         canWalk(player, x, y) {
-            return inside(player.x, player.y) === inside(x, y);
+            return millArea(player.x, player.y) === millArea(x, y);
         },
         canTeleport(player, x, y) {
-            if (!inside(x, y)) return true;
+            const target = millArea(x, y);
+            if (target === 'dock' || millArea(player.x, player.y) === 'dock') {
+                return dockOpen(dataFor(player)) && lift.some(d =>
+                    player.x === d.x && player.y === d.y && x === d.tx && y === d.ty);
+            }
+            if (target !== 'millrace') return true;
             return !!hatch && player.x === hatch.x && player.y === hatch.y && x === hatch.tx && y === hatch.ty &&
                 completed(dataFor(player), quest.id);
         },
         checkSpawn(player) {
-            if (completed(dataFor(player), quest.id)) return;
-            if (player.lastCheckpoint?.id === 57) {
+            const data = dataFor(player);
+            if (dockOpen(data)) return;
+            const repaired = completed(data, quest.id);
+            const checkpoint = player.lastCheckpoint?.id;
+            if (checkpoint === 59 || (!repaired && (checkpoint === 57 || checkpoint === 60))) {
                 player.lastCheckpoint = world.map.getCheckpoint(58);
                 world.server.cache.get(player.sessionId).checkpointId = 58;
             }
-            if (inside(player.x, player.y)) player.setPosition(38, 478);
+            const area = millArea(player.x, player.y);
+            if (area === 'dock' || (area === 'millrace' && !repaired)) player.setPosition(38, 478);
         },
         packet(player) {
             const data = dataFor(player);
@@ -43,7 +75,7 @@ function createScene(world) {
             const active = data.quests?.IN_PROGRESS?.some(q => (q.questKey || q.id) === quest.id);
             const jammed = completed(data, quest.requiredQuest) && !open;
             const rendererExtensions = [
-                {id: 'burrwood-mill', script: 'burrwood-mill-worker.js', data: {open, jammed}}
+                {id: 'burrwood-mill', script: 'burrwood-mill-worker.js', data: {open, jammed, dockOpen: dockOpen(data)}}
             ];
             if (jammed) rendererExtensions.push({id: 'burrwood-brake', script: 'burrwood-brake-worker.js', data: brake});
             return {mill: {open, jammed, active}, rendererExtensions};
@@ -80,4 +112,4 @@ function installHttp(app, {cache, worlds}) {
         }
     });
 }
-module.exports = {id: 'burrwood-mill', quests: [quest], createScene, installHttp};
+module.exports = {id: 'burrwood-mill', quests: [quest, dockQuest], createScene, installHttp};

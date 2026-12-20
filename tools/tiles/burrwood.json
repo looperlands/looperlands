@@ -1052,6 +1052,76 @@
       "prompt": "Read the lending ledger",
       "message": "“One echo, on loan to the choir every Thursday. Return in an empty barrel.” The route home to the Flying Yard runs west past the lotus house. Someone has written “west” three more times, a little smaller each time."
     },
+    "millTestRope": {
+      "type": "sequence",
+      "name": "The lift rope",
+      "interaction": {
+        "template": "blank",
+        "readable": true
+      },
+      "scope": "player",
+      "repeat": "immediate",
+      "cooldownSeconds": 60,
+      "initialTile": 0,
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Test the red rope",
+          "duration": 0.75,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 0,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "You brace a foot against the bench and pull. The vise creaks. The rope holds. A tag on the end reads “Two tugs for up, one for down.”",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "millRingBell": {
+      "type": "sequence",
+      "name": "The signal bell",
+      "interaction": {
+        "template": "blank",
+        "readable": true
+      },
+      "scope": "player",
+      "repeat": "immediate",
+      "cooldownSeconds": 60,
+      "initialTile": 0,
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Ring the lift bell",
+          "duration": 0.75,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [],
+          "xp": 0,
+          "tile": 0,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "You give the cord two tugs. Two clear notes travel up the shaft. From the dock above comes a very definite quack.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
     "millEmptyBarrel": {
       "type": "inspect",
       "name": "The first barrel",
@@ -1934,6 +2004,20 @@
       "action": "lookRoostDesk",
       "x": 58,
       "y": 599,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "millTestRope",
+      "x": 19,
+      "y": 480,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "millRingBell",
+      "x": 48,
+      "y": 473,
       "width": 1,
       "height": 1
     },

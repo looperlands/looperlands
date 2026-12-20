@@ -57,6 +57,31 @@ function burrwoodScenery(action = 'lookBookcase') {
     return {actions, game, axios, tile, x, y, inspect, choose};
 }
 
+test('the lift bell rings twice on success and never carries into another map', async () => {
+    jest.useFakeTimers();
+    try {
+        const {game, actions, axios} = setup();
+        game.mapId = 'burrwood';
+        game.app = {showReadingPopup: jest.fn(), initResourcesDisplay: jest.fn()};
+        game.audioManager = {playSound: jest.fn()};
+        const ring = async success => {
+            axios.post.mockResolvedValueOnce({data: {success, activity: {action: 'millRingBell'}, readingTitle: 'Signal bell'}});
+            await actions.executeStage({gridX: 48, gridY: 473}, {key: 'use', revision: 0});
+        };
+        await ring(false);
+        expect(game.audioManager.playSound).not.toHaveBeenCalled();
+        await ring(true);
+        jest.runOnlyPendingTimers();
+        expect(game.audioManager.playSound.mock.calls).toEqual([['toast-clink'], ['toast-clink']]);
+        await ring(true);
+        game.mapId = 'main';
+        jest.runOnlyPendingTimers();
+        expect(game.audioManager.playSound).toHaveBeenCalledTimes(3);
+    } finally {
+        jest.useRealTimers();
+    }
+});
+
 test.each([true, false])('the winch sounds different on the third tooth with the brake engaged: %s', async jammed => {
     const {game, inspect} = burrwoodScenery('turnWinch');
     game.map.mill = {jammed};

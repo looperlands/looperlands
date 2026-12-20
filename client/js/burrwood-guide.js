@@ -1,6 +1,12 @@
 define(['guide-route'], function (guideRoute) {
     // Describe the next crossing, even when the final objective is several rooms away.
     const crossings = {
+        '33,113': 'Go up the steps into Pike’s Workshop.',
+        '28,489': 'Leave Pike’s Workshop by the south door.',
+        '39,478': 'Climb down the hatch on the right to the millrace.',
+        '50,485': 'Climb the south ladder back to Pike’s Workshop.',
+        '50,473': 'Take the lift at the north well to the dock.',
+        '19,116': 'Use the hatch beside the waterwheel to return to the millrace.',
         '28,450': 'Leave Oak Hall through the south doors to Stump Square.',
         '86,115': 'Enter Oak Hall through the teal doors in Stump Square.',
         '34,434': 'Climb the upper-right ladder in Oak Hall to the Rookery.',

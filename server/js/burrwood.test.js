@@ -499,6 +499,42 @@ test('the bakery checks the live player and cuts and lets a failed save be retri
     expect(await serve(1, [[161,310],[338,128]])).toMatchObject({done:1});
 });
 
+test.each([['millTestRope', 'millRingBell'], ['millRingBell', 'millTestRope']])(
+    'Pike needs both lift tests after acceptance, starting with %s', async (first, second) => {
+        const {broker, data, talk} = adventure();
+        const choices = async () => (await talk('pike')).options.map(o => o.goto);
+        const use = (action, failed = false) => broker.tileAction({action, stage: 'use', failed});
+        expect(await choices()).not.toContain('lift');
+        data.gameData.quests.COMPLETED = [{questKey: 'BURR_MILL'}];
+        await use(second);
+        await talk('pike', 'lift', 'takeLift');
+        expect(quests.hasQuest('BURR_DOCK', data)).toBe(true);
+        await use(first);
+        await use(first);
+        await use(second, true);
+        expect(await choices()).toContain('tests');
+        expect(await choices()).not.toContain('unbolt');
+        await use(second);
+        expect(quests.hasCompletedQuest('BURR_DOCK', data)).toBe(false);
+        await talk('pike', 'unbolt');
+        expect(quests.hasCompletedQuest('BURR_DOCK', data)).toBe(true);
+        const finished = await choices();
+        expect(finished).toContain('race');
+        expect(finished).not.toContain('lift');
+        expect(finished).not.toContain('unbolt');
+    });
+
+test('Pike recognises the sandwich in the player’s inventory and lets them keep it', async () => {
+    const {broker, data, talk} = adventure();
+    const brook = await talk('pike', 'brook');
+    expect(brook.text).toMatch(/dock.*throw it back/);
+    expect(brook.options).toBeUndefined();
+    await broker.lootEvent({kind: 'pikelunch'}, 1, {source: 'catch'});
+    expect((await talk('pike', 'brook', 'lunch')).text).toMatch(/back to ME.*keep it/);
+    expect(data.gameData.items.pikelunch).toBe(1);
+    expect(data.gameData.quests).toEqual({});
+});
+
 test.each([false, true])('Pike only releases the brake for a verified repair after the river returns (f2p %s)', async f2p => {
     const {broker, data, talk} = adventure();
     data.f2p = f2p;

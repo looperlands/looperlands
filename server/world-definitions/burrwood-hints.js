@@ -13,6 +13,7 @@ const starts = {
     BURR_LOCKS: 'Find Loam by the writing desk in the northwest Moleworks.',
     BURR_RUN: 'Find Rudder at the west wheel in the Siphon.',
     BURR_MILL: 'Ask Pike at Toothmark Dam why the waterwheel keeps catching.',
+    BURR_DOCK: 'Ask Pike outside his workshop about the dock behind the waterwheel.',
     BURR_SLICES: 'Visit Rye in the yellow-roofed bakery east of Oak Hall. Ask about the extra plates.',
     BURR_PIE: 'Meet Burr beside the pie lift in Briarberry Covert.',
     BURR_BOOT: 'Find Brisk by the bridge on the Heron Steps.',

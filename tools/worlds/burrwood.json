@@ -54,6 +54,48 @@
               ]
             },
             {
+              "text": "How do I get to the dock behind the wheel?",
+              "goto": "lift",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_MILL"
+                },
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_DOCK"
+                }
+              ]
+            },
+            {
+              "text": "What do I need to check on the lift?",
+              "goto": "tests",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_DOCK"
+                },
+                {
+                  "if_not": "quest_ready",
+                  "quest": "BURR_DOCK"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_DOCK"
+                }
+              ]
+            },
+            {
+              "text": "The rope held. Did you hear the bell?",
+              "goto": "unbolt",
+              "conditions": [
+                {
+                  "if": "quest_ready",
+                  "quest": "BURR_DOCK"
+                }
+              ]
+            },
+            {
               "text": "Where does the hatch lead?",
               "goto": "race",
               "conditions": [
@@ -88,7 +130,7 @@
               ]
             },
             {
-              "text": "Why does the brook still run?",
+              "text": "What’s biting in the brook?",
               "goto": "brook"
             },
             {
@@ -127,7 +169,23 @@
           ]
         },
         "brook": {
-          "text": "“Spring water. Good for alder dace. Stand on the little pier just south of here and cast into the current. If you snag my lunch, throw it back.”"
+          "text": "“Reed loach love the spring water by the pier to the south. My sandwich went in off the dock behind the wheel. If you snag my lunch, throw it back.”",
+          "options": [
+            {
+              "text": "I caught your lunch.",
+              "goto": "lunch",
+              "conditions": [
+                {
+                  "if": "has_item",
+                  "item": "pikelunch",
+                  "amount": 1
+                }
+              ]
+            }
+          ]
+        },
+        "lunch": {
+          "text": "“I meant throw it back to ME!” Pike squeezes a drop out of the crust. “Actually, keep it. I’ll have the board it came on.”"
         },
         "news": {
           "text": "Pike sets the pencil down. “Better build her a new letterbox. The old one was delicious.”"
@@ -183,7 +241,51 @@
           ]
         },
         "race": {
-          "text": "“Down to the millrace! Take the hatch on the right of my workshop. I used to race paper boats down there.”"
+          "text": "“Down to the millrace! Take the hatch on the right of my workshop. Once the lift is running, the north well takes you up to the dock. Use the hatch by the wheel to ride back.”"
+        },
+        "lift": {
+          "text": "“The old flour lift goes up through the mill to that dock. Last time I rode it, I spent Tuesday between floors. Would you test the rope and bell before I slide the bolt back?”",
+          "options": [
+            {
+              "text": "I’ll test both.",
+              "goto": "takeLift",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_MILL"
+                },
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_DOCK"
+                }
+              ]
+            },
+            {
+              "text": "Maybe later.",
+              "goto": "hello"
+            }
+          ]
+        },
+        "takeLift": {
+          "text": "“Test the red rope in the vise on the left of my workshop. Take the hatch on the right down to the millrace and ring the brass bell beside the north well. Come tell me how it goes.”",
+          "actions": [
+            {
+              "type": "handout_quest",
+              "quest": "BURR_DOCK"
+            }
+          ]
+        },
+        "tests": {
+          "text": "“Try the red rope in the vise on the left of the workshop. Take the right hatch and ring the brass bell beside the north well.”"
+        },
+        "unbolt": {
+          "text": "“Two rings and a quack. That duck’s been waiting since Tuesday!” Pike draws back the bolt. “Step up to the north well in the millrace. Take a Willow Rod to the dock. Use the hatch by the wheel to ride back.”",
+          "actions": [
+            {
+              "type": "complete_quest",
+              "quest": "BURR_DOCK"
+            }
+          ]
         }
       }
     },
@@ -2546,8 +2648,15 @@
             {
               "text": "Who lights the lamps on your night off?",
               "goto": "aside"
+            },
+            {
+              "text": "What rang under the mill?",
+              "goto": "fishing"
             }
           ]
+        },
+        "fishing": {
+          "text": "The Bellringer! A fish with its own brass bell. Bobbin’s Willow Rod will do. Ask Sloe at Toothmark Dam where he heard it."
         },
         "personal": {
           "text": "I followed the smell of Rye’s bread. That’s why my lantern oil has a pinch of cinnamon in it."
@@ -2712,8 +2821,15 @@
             {
               "text": "Which chair marks am I still missing?",
               "goto": "marks"
+            },
+            {
+              "text": "Heard a bell underwater?",
+              "goto": "fishing"
             }
           ]
+        },
+        "fishing": {
+          "text": "Two tugs on Pike’s lift and something rang back! Help him open the lift, then fish off the dock behind his wheel."
         },
         "personal": {
           "text": "Twice. I took the whole pier board to the door and the tide brought it round again."
@@ -6929,7 +7045,8 @@
         7021, 7041, 7044, 7056, 7057, 7058, 7079, 7080, 7083, 7097, 7108, 7119, 7127, 7144,
         7152, 7153, 7154, 7163, 7167, 7168, 7185, 7186, 7187, 7188, 7189, 7192, 7195, 7197,
         7198, 7199, 7200, 7202, 7205, 7207, 7214, 7221, 7240, 7265, 7271, 7274, 7275, 7291,
-        7293, 7294, 7308, 7310, 7317, 7545, 7546, 7548, 7549, 7559, 7564, 7581
+        7293, 7294, 7308, 7310, 7317, 7545, 7546, 7548, 7549, 7559, 7564, 7581,
+        9569, 9570, 9571, 9572, 9574, 9576, 9577, 9580, 9587, 9588, 9589
       ]
     },
     {
@@ -6946,7 +7063,8 @@
         5862, 5880, 5899, 5906, 5916, 5930, 5945, 5950, 5960, 5996, 6001, 6023, 6024, 6059,
         6074, 6099, 6114, 6119, 6133, 6134, 6156, 6157, 6186, 6191, 6192, 6203, 6204, 6209,
         6219, 6235, 6346, 6347, 6398, 6399, 6400, 6438, 6439, 6517, 6577, 6644, 6645, 6658,
-        6676, 6944, 6955, 6976, 7058
+        6676, 6944, 6955, 6976, 7058,
+        9569, 9571, 9572, 9580, 9587, 10326, 10328, 10329
       ]
     },
     {
@@ -6963,7 +7081,8 @@
         5983, 6004, 6005, 6006, 6007, 6038, 6048, 6080, 6118, 6156, 6190, 6191, 6192, 6193,
         6203, 6204, 6205, 6224, 6235, 6291, 6410, 6411, 6412, 6472, 6515, 6516, 6517, 6577,
         6611, 6857, 6976, 6977, 6987, 7057, 7058, 7079, 7152, 7167, 7168, 7317, 7354, 7371,
-        7375, 7381, 7420, 7424, 7427, 7429
+        7375, 7381, 7420, 7424, 7427, 7429,
+        9569, 9571, 9572, 9574, 9587, 10327, 10331
       ]
     },
     {
@@ -6981,7 +7100,8 @@
         6355, 6370, 6371, 6399, 6407, 6410, 6421, 6422, 6448, 6473, 6505, 6506, 6516, 6552,
         6559, 6562, 6590, 6608, 6609, 6611, 6633, 6644, 6956, 7021, 7041, 7057, 7058, 7079,
         7097, 7119, 7153, 7154, 7167, 7168, 7185, 7186, 7187, 7188, 7189, 7190, 7199, 7290,
-        7291, 7292, 7314, 7364, 7462, 7463, 7467, 7468, 7469, 7470, 7474, 7481, 7484, 7516
+        7291, 7292, 7314, 7364, 7462, 7463, 7467, 7468, 7469, 7470, 7474, 7481, 7484, 7516,
+        9569, 9570, 9576, 9587, 9588, 9589, 10327
       ]
     },
     {
@@ -7005,7 +7125,8 @@
         8367,8368,8375,8376,8377,8386,8387,8388,8395,8396,8398,8399,8402,8407,
         8421,8432,8435,8436,8439,8440,8444,8445,8450,8453,8454,8461,8464,8466,
         8469,8470,8471,8472,8477,8484,8494,8495,8502,8503,8505,8507,8508,8509,
-        8522,8524,8528,8529,8532,11025,11026,11033,11034,11089,11090,11097,11098
+        8522,8524,8528,8529,8532,11025,11026,11033,11034,11089,11090,11097,11098,
+        9569, 9570, 9571, 9572, 9574, 9576, 9577, 9580, 9587, 9588, 9589
       ]
     },
     {
@@ -7032,7 +7153,8 @@
         7214, 7240, 7268, 7271, 7274, 7287, 7290, 7292, 7354, 7371, 7426, 7429, 7462, 7463,
         7480, 7492, 7545, 7549, 7602, 8221, 8507, 8587, 8599, 8638, 8639, 8647, 8657, 8666,
         8671, 8700, 8757, 8813, 8829, 8830, 8853, 8857, 8860, 8868, 8870, 8886, 8895, 8898,
-        8953
+        8953,
+        9569, 9570, 9571, 9572, 9574, 9576, 9577, 9580, 9582, 9587, 9588, 9589
       ]
     },
     {
@@ -7048,7 +7170,8 @@
         36, 37, 38, 39, 40, 41, 42, 1679, 6005, 6038, 6052, 6119, 6133, 6156,
         6192, 6193, 6203, 6204, 6235, 6407, 6410, 6411, 6552, 6559, 6572, 6573, 6608, 6611,
         6626, 6797, 6976, 6977, 7021, 7057, 7058, 7079, 7127, 7168, 7186, 7187, 7188, 7189,
-        7199, 7240, 7291, 7314, 7371, 8386, 8750, 8788, 8791, 8821, 8837, 8842, 8843
+        7199, 7240, 7291, 7314, 7371, 8386, 8750, 8788, 8791, 8821, 8837, 8842, 8843,
+        9569, 9570, 9572, 9587, 9588, 9589, 10328, 10330, 10331
       ]
     },
     {

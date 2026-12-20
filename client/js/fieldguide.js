@@ -18,7 +18,8 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
         BURR_MILL: {emblem: 'gear', scene: 12},
         BURR_SLICES: {emblem: 'pie', scene: 13},
         BURR_FIELD_GUIDE: {emblem: 'book', scene: 14},
-        BURR_PORTRAITS: {emblem: 'camera', scene: 15}
+        BURR_PORTRAITS: {emblem: 'camera', scene: 15},
+        BURR_DOCK: {emblem: 'water', scene: 16}
     };
     function node(tag, className, text) {
         const element = document.createElement(tag);
@@ -170,8 +171,9 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
 
     function chapterIllustration(scene) {
         const illustration = node('div', 'journal-illustration');
-        const positions = ['0%', '33.333333%', '66.666667%', '100%'];
-        illustration.style.backgroundPosition = positions[scene % positions.length] + ' ' + positions[Math.floor(scene / positions.length)];
+        const columns = ['0%', '33.333333%', '66.666667%', '100%'];
+        const rows = ['0%', '25%', '50%', '75%', '100%'];
+        illustration.style.backgroundPosition = columns[scene % columns.length] + ' ' + rows[Math.floor(scene / columns.length)];
         illustration.setAttribute('aria-hidden', 'true');
         return illustration;
     }
