@@ -1,11 +1,24 @@
 define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, MonsterReveals) {
     const categories = {items: ['Items', 'collected', 'parcel'], fish: ['Fish', 'caught', 'fish'], monsters: ['Monsters', 'defeated', 'sword']};
-    // Cover illustrations are independent of earned medals and objective progress.
-    const questEmblems = {
-        FISHERMAN_QUEST_1: 'fish', BURR_FISH: 'fish', BURR_PORTRAITS: 'camera', BURR_PHOTOS: 'camera',
-        BURR_FIELD_GUIDE: 'book', BURR_MILL: 'gear', BURR_SLICES: 'pie', BURR_PIE: 'pie',
-        BURR_MAIL: 'letter', BURR_SKY: 'parcel', BURR_LOCKS: 'gear', BURR_RUN: 'water',
-        BURR_BOOT: 'boot', BURR_FLIGHT: 'feather', BURR_SHIFT: 'lantern', BURR_STAMP: 'stamp', BURR_HUNT: 'sword'
+    // The scene numbers follow the rows of art/journal/burrwood.pxa.
+    const questArt = {
+        FISHERMAN_QUEST_1: {emblem: 'fish'},
+        BURR_MAIL: {emblem: 'letter', scene: 0},
+        BURR_SKY: {emblem: 'parcel', scene: 1},
+        BURR_LOCKS: {emblem: 'gear', scene: 2},
+        BURR_RUN: {emblem: 'water', scene: 3},
+        BURR_PIE: {emblem: 'pie', scene: 4},
+        BURR_BOOT: {emblem: 'boot', scene: 5},
+        BURR_FLIGHT: {emblem: 'feather', scene: 6},
+        BURR_SHIFT: {emblem: 'lantern', scene: 7},
+        BURR_STAMP: {emblem: 'stamp', scene: 8},
+        BURR_HUNT: {emblem: 'sword', scene: 9},
+        BURR_FISH: {emblem: 'fish', scene: 10},
+        BURR_PHOTOS: {emblem: 'camera', scene: 11},
+        BURR_MILL: {emblem: 'gear', scene: 12},
+        BURR_SLICES: {emblem: 'pie', scene: 13},
+        BURR_FIELD_GUIDE: {emblem: 'book', scene: 14},
+        BURR_PORTRAITS: {emblem: 'camera', scene: 15}
     };
     function node(tag, className, text) {
         const element = document.createElement(tag);
@@ -55,7 +68,7 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
         return quests.filter(quest => filter === 'current-map' ? quest.mapIds?.includes(map) : filter === 'all' || quest.status === filter);
     }
     function questIcon(quest) {
-        const emblem = questEmblems[quest.id];
+        const emblem = questArt[quest.id]?.emblem;
         const award = !emblem && medal(quest);
         if (award) return award;
         const icon = node('span', 'journal-icon');
@@ -67,34 +80,50 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
         if (quest.status === 'COMPLETED') return node('span', 'journal-complete', 'Completed');
         return node('span', 'journal-progress', quest.readyToReport ? 'Ready to report' : 'In progress');
     }
+    function portraitArt(book, id) {
+        // Iris's two map-generated books use mob names and numeric resident kinds as objective IDs.
+        const mob = book === 'BURR_FIELD_GUIDE';
+        if (mob || book === 'BURR_PORTRAITS') {
+            const name = mob ? id : Types.getKindAsString(id);
+            const sprite = node('span', mob ? 'fg-sprite journal-mob' : 'fg-sprite');
+            Object.assign(sprite.style, spriteStyle(name, mob ? 96 : 64));
+            sprite.setAttribute('aria-hidden', 'true');
+            return sprite;
+        }
+        const image = node('img');
+        image.alt = '';
+        image.addEventListener('error', () => {image.hidden = true;}, {once: true});
+        image.src = 'img/quest-photos/' + encodeURIComponent(book) + '/' + encodeURIComponent(id) + '.png';
+        return image;
+    }
     function portraitGrid(quest, detail) {
-        const photos = quest.objectives;
-        const done = photos.filter(step => step.done).length;
+        // Completed books can predate new arrivals. Only include the photos credited to that book.
+        const photos = quest.objectives.filter(step => step.done || quest.status === 'IN_PROGRESS');
+        const next = photos.findIndex(step => !step.done);
+        const prompt = 'Choose a portrait for directions';
+        if (next < 0) detail.append(description(quest.desc));
+        if (!photos.length) return;
+
         const grid = node('div', 'journal-portraits');
-        const hint = node('p', 'journal-portrait-hint', quest.desc);
+        const hint = node('p', 'journal-portrait-hint');
         hint.setAttribute('aria-live', 'polite');
         const cards = [];
         function choose(index) {
             cards.forEach((card, i) => card.setAttribute('aria-pressed', String(index === i)));
-            hint.textContent = photos[index]?.label || quest.desc;
+            hint.textContent = photos[index]?.label || prompt;
         }
         for (const [index, step] of photos.entries()) {
             const card = button('', () => choose(index), 'journal-portrait' + (step.done ? ' taken' : ''));
             card.dataset.fgFocus = 'portrait-' + quest.id + '-' + step.id;
-            const image = node('img');
-            image.alt = '';
-            image.addEventListener('error', () => {image.hidden = true;}, {once: true});
-            if (!['BURR_FIELD_GUIDE', 'BURR_PORTRAITS'].includes(quest.id)) {
-                image.src = 'img/quest-photos/' + encodeURIComponent(quest.id) + '/' + encodeURIComponent(step.id) + '.png';
-                card.append(image);
-            }
-            card.append(node('strong', '', step.photoName), node('span', step.done ? 'journal-complete' : '', step.done ? 'Taken' : 'To find'));
-            cards.push(card);
+            card.setAttribute('aria-label', step.photoName + (step.done ? ' · Taken' : ' · To find'));
+            const name = step.photoName.split(' · ')[0];
+            card.append(portraitArt(quest.id, step.id), node('strong', step.done ? 'journal-complete' : '', name));
             grid.append(card);
+            cards.push(card);
         }
-        const next = photos.findIndex(step => !step.done);
-        const prompt = next < 0 ? 'portraits' : '· Choose a portrait for directions';
-        detail.append(node('p', 'journal-step', done + ' / ' + photos.length + ' ' + prompt), hint, grid);
+        const done = photos.filter(step => step.done).length;
+        const progress = done + ' / ' + photos.length + (next < 0 ? ' portraits' : ' · ' + prompt);
+        detail.append(node('p', 'journal-step', progress), hint, grid);
         choose(next);
     }
 
@@ -139,14 +168,29 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
         const art = node('span', 'journal-medal-art'); Object.assign(art.style, style); frame.append(art); return frame;
     }
 
-    function questHeading(quest) {
-        const heading = node('header', 'journal-heading');
+    function chapterIllustration(scene) {
+        const illustration = node('div', 'journal-illustration');
+        const positions = ['0%', '33.333333%', '66.666667%', '100%'];
+        illustration.style.backgroundPosition = positions[scene % positions.length] + ' ' + positions[Math.floor(scene / positions.length)];
+        illustration.setAttribute('aria-hidden', 'true');
+        return illustration;
+    }
+
+    function questHeading(quest, scene) {
+        const heading = node('header', scene == null ? 'journal-heading' : 'journal-chapter');
         const title = node('div', 'journal-title');
-        title.append(node('h2', '', quest.name), questStatusLine(quest));
+        const status = questStatusLine(quest);
+        title.append(node('h2', '', quest.name), status);
         if (quest.level) title.append(node('span', 'journal-level', 'Level ' + quest.level));
         heading.append(title);
 
         const award = medal(quest);
+        if (scene != null) {
+            if (award && quest.status === 'COMPLETED') status.append(award);
+            heading.append(chapterIllustration(scene));
+            return heading;
+        }
+
         if (award) heading.append(award);
         const target = typeof Types !== 'undefined' ? Types.getKindAsString(quest.target) || quest.target : quest.target;
         const spriteName = sprites['item-' + target] ? 'item-' + target : target;
@@ -171,19 +215,21 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
         const detail = node('aside', 'journal-quest-detail');
         detail.setAttribute('aria-label', 'Quest details');
         detail.dataset.fgScroll = 'detail-' + quest.id;
-        detail.append(questHeading(quest));
+        const art = questArt[quest.id];
+        detail.append(questHeading(quest, art?.scene));
         const active = quest.status === 'IN_PROGRESS';
         if (!quest.objectives?.length) {
             detail.append(description(quest.longDesc || quest.desc));
-        } else if (quest.objectives.every(step => step.photoName && step.amount === 1 && (active || step.done))) {
+        } else if (quest.objectives.every(step => step.photoName && step.amount === 1)) {
             portraitGrid(quest, detail);
             return detail;
         } else appendObjectives(detail, quest, active);
 
-        const landscape = node('div', 'journal-landscape');
-        if (quest.id === 'BURR_MILL') landscape.dataset.scene = 'mill';
-        else if (questEmblems[quest.id] === 'fish' || quest.type === 'CATCH_FISH') landscape.dataset.scene = 'pond';
-        detail.append(landscape);
+        if (art?.scene == null) {
+            const landscape = node('div', 'journal-landscape');
+            if (art?.emblem === 'fish' || quest.type === 'CATCH_FISH') landscape.dataset.scene = 'pond';
+            detail.append(landscape);
+        }
         return detail;
     }
 

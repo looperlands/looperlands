@@ -261,7 +261,7 @@
 .field-guide .journal-step { display: flex; color: var(--teal); margin-bottom: -12px; }
 .journal-description { white-space: pre-wrap; }
 .field-guide .journal-description ~ .journal-description { color: var(--sepia); font-size: 16px; line-height: 1.4; }
-.journal-step + .journal-description { border-left: 4px solid #2c8571; padding-left: 12px; }
+.journal-heading ~ .journal-step + .journal-description { border-left: 4px solid #2c8571; padding-left: 12px; }
 .journal-objectives { display: grid; gap: 14px; }
 .journal-objectives li { align-items: flex-start; gap: 8px; line-height: 1.4; font-size: 16px; }
 .journal-count { margin-left: auto; padding-left: 8px; white-space: nowrap; color: var(--sepia); }
@@ -283,15 +283,51 @@
     aspect-ratio: 244 / 80;
     background: url('../img/journal/landscapes.png') center / 100% 300% no-repeat;
 }
-.fg-panel[data-map=burrwood] [data-scene=mill]::before { background-position-y: top; }
 .fg-panel[data-map=burrwood] [data-scene=pond]::before { background-position-y: bottom; }
 @container (height < 48px) {
     .journal-landscape::before { display: none; }
 }
 
-/* Photo checklists */
-.journal-portraits { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr)); gap: 6px; }
-.journal-quest-detail:has(.journal-portraits) { scroll-padding-top: 78px; }
+/* Burrwood field sketches. Keep the fine pen strokes legible when scaling down. */
+.journal-illustration {
+    width: min(100%, 416px);
+    aspect-ratio: 416 / 112;
+    image-rendering: auto;
+    align-self: center;
+    background: url('../img/journal/burrwood.png') no-repeat 0 0 / 400% 400%;
+}
+.journal-quest-detail:has(.journal-chapter) { gap: 12px; }
+.journal-chapter {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.journal-chapter .journal-title {
+    justify-content: center;
+    text-align: center;
+    gap: 2px 14px;
+    font-size: 16px;
+}
+.field-guide .journal-chapter h2 { font-size: clamp(24px, 6.5cqi, 32px); text-wrap: balance; }
+.journal-chapter .journal-level { display: flex; align-items: center; gap: 14px; }
+.journal-chapter .journal-level::before { content: ""; background: var(--rule); width: 5px; height: 5px; transform: rotate(45deg); }
+.journal-chapter .journal-medal { width: 26px; height: 26px; order: -1; }
+.journal-chapter .journal-complete:has(.journal-medal)::before { content: none; }
+.journal-chapter ~ .journal-step { margin-bottom: -6px; }
+.journal-chapter ~ .journal-objectives { gap: 10px; }
+.journal-chapter ~ .journal-description,
+.journal-chapter ~ .journal-objectives li {
+    background: repeating-linear-gradient(transparent 0 calc(1lh - 1px), #985c2e38 calc(1lh - 1px) 1lh);
+}
+
+/* The paper shows through the lighter tones. Credited portraits keep their color. */
+.journal-portraits {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 102px), 1fr));
+    gap: 8px 4px;
+}
+.journal-quest-detail:has(.journal-portraits) { container-type: size; scroll-padding-top: min(100px, 46%); }
 .field-guide .journal-portrait-hint {
     font-size: 16px;
     line-height: 1.35;
@@ -299,24 +335,45 @@
     position: sticky;
     z-index: 1;
     top: 0;
-    padding-bottom: 4px;
+    max-height: 46cqh;
+    overflow: auto;
+    padding: 4px 0 8px;
+    border-bottom: 1px solid var(--rule);
 }
 .field-guide .journal-portrait {
     display: grid;
-    place-items: center;
-    gap: 3px;
-    background: #f3cf92;
-    border: 2px solid #ba8146;
-    padding: 3px;
-    line-height: 1.2;
+    grid-template-rows: 80px auto;
+    overflow: clip;
+    justify-items: center;
+    align-items: center;
+    align-content: start;
+    text-align: center;
+    line-height: 1.25;
+    padding-bottom: 4px;
+    gap: 2px;
 }
-.journal-portrait img { width: 53px; height: 32px; object-fit: contain; }
-.journal-portrait strong { font-weight: normal; font-size: 13px; }
-.journal-portrait span { font-size: 12px; }
-.journal-portrait:not(.taken, [aria-pressed=true]) img { filter: grayscale(.85); opacity: .74; }
-.field-guide .journal-portrait.taken { background: #c1d58f; border-color: #70864b; }
-.field-guide .journal-portrait:hover { background-color: #fff1c8; }
-.field-guide .journal-portrait[aria-pressed=true] { border-color: #083836; background: var(--teal); color: #fff2bf; }
+/* The 48px mob frames leave more space below their feet than above their heads. */
+.journal-portrait:has(.journal-mob) { grid-template-rows: 92px auto; }
+.journal-portrait > :first-child {
+    grid-area: 1 / 1;
+    mix-blend-mode: multiply;
+    filter: sepia(.48) contrast(.9) brightness(1.16);
+    opacity: .87;
+}
+.journal-portrait.taken > :first-child { filter: brightness(1.1); opacity: 1; }
+.journal-mob { translate: 0 6px; }
+.journal-portrait img { width: min(100%, 72px); height: 52px; object-fit: contain; }
+.journal-portrait strong { font-weight: normal; font-size: 14px; text-wrap: balance; max-width: 100%; }
+.journal-portrait.taken strong { color: var(--teal); gap: 2px; }
+button.journal-portrait:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.journal-portrait[aria-pressed=true] strong { color: var(--teal); }
+.journal-portrait[aria-pressed=true]::before {
+    content: "";
+    grid-area: 1 / 1;
+    width: 102px;
+    height: 100%;
+    background: url('../img/journal/pencil-circle.png') center / 100% 100% no-repeat;
+}
 
 /* Field Guide pages */
 .fg-guide-header {
@@ -609,10 +666,13 @@
     .fg-panel { height: calc(100dvh - 84px); }
     .journal-tabs { position: static; justify-content: center; padding-bottom: 6px; }
     .field-guide .journal-tab, .field-guide .journal-tab[aria-pressed=true] { height: 44px; }
-    .journal-quests { grid-template-columns: minmax(0, 1fr); grid-template-rows: 40% minmax(0, 1fr); row-gap: 12px; }
+    .journal-quests { grid-template-columns: minmax(0, 1fr); grid-template-rows: fit-content(34%) minmax(0, 1fr); row-gap: 12px; }
     :is(.journal-quests, .fg-mysteries)::before, .fg-panel::after { display: none; }
     .journal-quest-detail { border-top: 2px solid var(--rule); }
-    .journal-heading { padding-top: 8px; }
+    .journal-heading, .journal-chapter { padding-top: 8px; }
+    .journal-chapter { gap: 4px; }
+    .journal-chapter .journal-title, .journal-chapter ~ .journal-step { font-size: 14px; }
+    .journal-quest-detail:has(.journal-chapter) { gap: 8px; }
     .fg-sections { display: block; }
     .fg-sections .fg-section[data-fg-scroll] { overflow: visible; border: 0; padding: 0 0 12px; }
     .fg-summary { padding-bottom: 6px; margin-bottom: 8px; }
@@ -628,7 +688,10 @@
     .fg-panel::after { display: none; }
     .fg-panel::before { border-image-width: 34px; }
     :is(.journal-quests, .fg-mysteries)::before { width: 50px; border-image-width: 38px 2px; }
-    .field-guide .journal-portrait-hint { position: static; }
+    .field-guide .journal-portrait-hint { font-size: 14px; line-height: 1.25; padding: 2px 0 4px; }
+    .journal-illustration { width: min(100%, 300px); }
+    .journal-chapter, .journal-quest-detail:has(.journal-chapter) { gap: 6px; }
+    .journal-chapter ~ .journal-step { margin: 0; }
     .fg-summary { padding-bottom: 4px; margin-bottom: 6px; }
     .fg-legend { padding-top: 4px; font-size: 12px; }
     .fg-section .fg-progress { margin-bottom: 4px; }
