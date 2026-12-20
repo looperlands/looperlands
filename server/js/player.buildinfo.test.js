@@ -22,7 +22,7 @@ function setup(manifest, environment = {}) {
 }
 
 const welcome = [Types.Messages.WELCOME, 42, 'Player', 16, 210, 41, '', 1000];
-const capabilities = {companionHealing: true};
+const capabilities = {companionHealing: true, companionSupplies: true};
 
 test('only maps with camera objectives opt clients into the shutter message', () => {
     const player = setup();

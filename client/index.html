@@ -316,8 +316,18 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 										<input type="checkbox" id="companionHealing" name="companionHealing" aria-describedby="companionHealingHint" disabled>
 										<label for="companionHealing">Auto-heal below 25% HP</label>
 									</li>
+									<li id="companionBuffOption" hidden>
+										<input type="checkbox" id="companionBuffs" aria-describedby="companionSupplyHint">
+										<label for="companionBuffs">Auto-buff on hit</label>
+									</li>
 								</ul>
 								<p class="settings-hint" id="companionHealingHint">When a hit leaves you below 25% HP, your active companion uses one healing potion from your bag. The normal potion cooldown applies.</p>
+								<details id="companionSupplies" hidden>
+									<summary>Choose extra items from your bag <span id="companionSupplyCount"></span></summary>
+									<p id="companionSupplyHint" class="settings-hint">One item per hit. Healing comes first. Active buffs and cooldowns block reuse.</p>
+									<ul id="companionSupplyList" class="settings-list"></ul>
+									<p id="companionSupplyEmpty" class="settings-hint" hidden>No extra healing items or buffs in your bag.</p>
+								</details>
 								<h2>Combat feedback</h2>
 								<ul class="settings-list">
 									<li>

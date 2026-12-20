@@ -4,8 +4,10 @@ const {describe} = require('../../shared/js/itemeffects');
 // Keep scripted effects editable as scripts in the Toolbox. The preview and
 // the gameplay callback share the same amounts and durations.
 function heal(amount) {
+    const scriptedEffects = [{type: 'heal', amount}];
     return {
-        effectDescription: describe([{type: 'heal', amount}]),
+        scriptedEffects,
+        effectDescription: describe(scriptedEffects),
         onConsume(player) { player.regenHealthBy(amount); }
     };
 }
@@ -16,19 +18,28 @@ function healingPotion(size, amount) {
         consumable: true,
         cooldown: {group: 'hpPotions', duration: 60000},
         inventoryDescription: size + ' healing potion',
-        effectDescription: 'Adds ' + amount + ' HP',
-        healingAmount: amount,
-        onConsume(player) { player.regenHealthBy(amount); }
+        ...heal(amount),
+        effectDescription: 'Adds ' + amount + ' HP'
     };
 }
 
 function modifier(stat, multiplier, duration) {
+    const scriptedEffects = [{type: 'modifier', stat, multiplier, duration}];
     const effectDescription = stat === 'fishing'
         ? 'Fishing target ' + multiplier + '% for ' + duration / 1000 + 's'
-        : describe([{type: 'modifier', stat, multiplier, duration}]);
+        : describe(scriptedEffects);
     return {
+        scriptedEffects,
         effectDescription,
         onConsume(player) { player.playerClassModifiers.applyTemporaryModifierWithTimeout(stat, multiplier, duration); }
+    };
+}
+
+function invincibility() {
+    return {
+        scriptedEffects: [{type: 'invincibility'}],
+        effectDescription: 'Invincible for ' + Types.timeouts[Types.Entities.FIREFOX] / 1000 + 's',
+        onConsume(player) { player.startInvincibility(); }
     };
 }
 
@@ -3444,10 +3455,7 @@ let Properties = {
             duration: 180000
         },
         inventoryDescription: "Liquid loopium",
-        effectDescription: "Invincible for " + Types.timeouts[Types.Entities.FIREFOX] / 1000 + "s",
-        onConsume: function(player){
-            player.startInvincibility();
-        }
+        ...invincibility()
     },
     cagedrat: {
         collectable: true,
@@ -3871,9 +3879,7 @@ let Properties = {
             duration: 60000
         },
         inventoryDescription: "French Fries - Double XP 30s",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('xp', 2, 30000);
-        }
+        ...modifier('xp', 2, 30000)
     },
     m88ntaco: {
         collectable: true,
@@ -3883,9 +3889,7 @@ let Properties = {
             duration: 120000
         },
         inventoryDescription: "Taco - Double XP 60s",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('xp', 2, 60000);
-        }
+        ...modifier('xp', 2, 60000)
     },
     m88nhotdog: {
         collectable: true,
@@ -3895,9 +3899,7 @@ let Properties = {
             duration: 180000
         },
         inventoryDescription: "Loaded Hot Dog - Double XP 90s",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('xp', 2, 90000);
-        }
+        ...modifier('xp', 2, 90000)
     },
     m88nburger: {
         collectable: true,
@@ -3907,9 +3909,7 @@ let Properties = {
             duration: 240000
         },
         inventoryDescription: "Double Burger - Double XP 120s",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('xp', 2, 120000);
-        }
+        ...modifier('xp', 2, 120000)
     },
     m88npizza: {
         collectable: true,
@@ -3919,9 +3919,7 @@ let Properties = {
             duration: 360000
         },
         inventoryDescription: "Slice of Pizza - Double XP 180s",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('xp', 2, 180000);
-        }
+        ...modifier('xp', 2, 180000)
     },
     m88nsalad: {
         collectable: true,
@@ -3941,9 +3939,7 @@ let Properties = {
             duration: 20000
         },
         inventoryDescription: "Candy Corn - Double XP 20s",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('xp', 2, 20000);
-        }
+        ...modifier('xp', 2, 20000)
     },
     candytreat: {
         collectable: true,
@@ -3953,9 +3949,7 @@ let Properties = {
             duration: 20000
         },
         inventoryDescription: "Sour Candy - Quadruple XP 20s",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('xp', 4, 20000);
-        }
+        ...modifier('xp', 4, 20000)
     },
     lollitreat: {
         collectable: true,
@@ -4029,9 +4023,7 @@ let Properties = {
             duration: 90000
         },
         inventoryDescription: "Turkey Leg - Double Range Damage 20s",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('rangedDamageDealt', 2, 20000);
-        }
+        ...modifier('rangedDamageDealt', 2, 20000)
     },
     m88nturkeydinner: {
         collectable: true,
@@ -4065,9 +4057,7 @@ let Properties = {
             duration: 90000
         },
         inventoryDescription: "Banana Cream Pie - 10x Range Damage 20s",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('rangedDamageDealt', 10, 20000);
-        }
+        ...modifier('rangedDamageDealt', 10, 20000)
     },
     m88ncherrypie: {
         collectable: true,
@@ -4077,9 +4067,7 @@ let Properties = {
             duration: 90000
         },
         inventoryDescription: "Cherry Cream Pie - 5x Range Damage 20s",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('rangedDamageDealt', 5, 20000);
-        }
+        ...modifier('rangedDamageDealt', 5, 20000)
     },
     m88nlemonpie: {
         collectable: true,
@@ -4089,9 +4077,7 @@ let Properties = {
             duration: 90000
         },
         inventoryDescription: "Lemon Cream Pie - 5x Range Damage 20s",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('rangedDamageDealt', 5, 20000);
-        }
+        ...modifier('rangedDamageDealt', 5, 20000)
     },
     m88npumpkinpie: {
         collectable: true,
@@ -4101,9 +4087,7 @@ let Properties = {
             duration: 90000
         },
         inventoryDescription: "Pumpkin Cream Pie - 5x Range Damage 20s",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('rangedDamageDealt', 5, 20000);
-        }
+        ...modifier('rangedDamageDealt', 5, 20000)
     },
     m88nfastshoes: {
         collectable: true,
@@ -4113,9 +4097,7 @@ let Properties = {
             duration: 60000
         },
         inventoryDescription: "Fast Shoes - Double Movement Speed 30s",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('moveSpeed', 2, 30000);
-        }
+        ...modifier('moveSpeed', 2, 30000)
     },
     m88nslowshoes: {
         collectable: true,
@@ -4147,9 +4129,7 @@ let Properties = {
             duration: 90000
         },
         inventoryDescription: "Brass Knuckles - 5x Melee Damage 30s",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('meleeDamageDealt', 5, 30000);
-        }
+        ...modifier('meleeDamageDealt', 5, 30000)
     },
     m88nkevlararmor: {
         collectable: true,
@@ -4169,9 +4149,7 @@ let Properties = {
             duration: 90000
         },
         inventoryDescription: "Grenade - 5x Range Damage 30s",
-        onConsume: function(player){
-            player.playerClassModifiers.applyTemporaryModifierWithTimeout('rangedDamageDealt', 5, 30000);
-        }
+        ...modifier('rangedDamageDealt', 5, 30000)
     },
     m88ngem: {
         collectable: true,
@@ -4312,7 +4290,7 @@ let Properties = {
             group: "hpPotions",
             duration: 60000
         },
-        inventoryDescription: "For minor cuts and scrapes",
+        inventoryDescription: "Bandage - For minor cuts and scrapes",
         respawnDelay: 500000,
         ...heal(300)
     },
@@ -4708,10 +4686,7 @@ let Properties = {
             duration: 10000
         },
         inventoryDescription: "Strange Yellow Liquid",
-        effectDescription: "Invincible for " + Types.timeouts[Types.Entities.FIREFOX] / 1000 + "s",
-        onConsume: function(player){
-            player.startInvincibility();
-        }
+        ...invincibility()
     },
     m88nzombiefish: {
         collectable: true,

@@ -175,6 +175,26 @@ body:not(.settings) #settings, #canvasborder #instructions:not(.active), .field-
     cursor: pointer;
 }
 #settings .settings-list input:disabled { opacity: .55; cursor: default; }
+#settings #companionBuffOption[hidden] { display: none; }
+#companionSupplies {
+    margin: 8px 0 12px;
+    background: var(--field-inset);
+    border: 1px solid #855953;
+    padding: 6px 10px;
+}
+#companionSupplies summary { cursor: pointer; color: var(--field-gold); padding: 4px 0; }
+#companionSupplyCount { color: var(--field-muted); }
+#settings #companionSupplyList { margin-top: 6px; gap: 6px 12px; }
+#settings #companionSupplyList label { display: flex; gap: 8px; align-items: center; }
+#companionSupplyList img {
+    width: 32px;
+    height: 32px;
+    flex: none;
+    object-fit: cover;
+    object-position: left center;
+    image-rendering: pixelated;
+}
+#companionSupplyList small { display: block; color: var(--field-muted); font: 14px/1.3 GraphicPixel, monospace; }
 #settings :is(.audio-volumes, .movement-speed-settings) {
     display: grid;
     gap: 8px;
