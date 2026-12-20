@@ -98,7 +98,7 @@ class PointsStoreController {
         } catch (_) {return res.status(503).json({error:'Rewards are temporarily unavailable.'});}
     }
     async refreshAsset(wallet,nftId) {
-        const asset = await this.platform.getNFT(nftId);
+        const asset = await this.platform.getAssetInfo(nftId);
         for (const id of this.cache.keys()) {
             const session = this.cache.get(id);
             if (!session?.walletId || walletKey(session.walletId) !== walletKey(wallet)) continue;

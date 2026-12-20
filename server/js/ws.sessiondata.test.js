@@ -37,6 +37,20 @@ test.each(['reject', 'undefined'])('failed session loading remains retryable: %s
     expect(data.isDirty).toBe(true);
 });
 
+test('a linked avatar and its verified weapon keep separate identities through login', async () => {
+    const data = {nftId: '0xlinked_123', walletId: 'owner', xp: 0};
+    const r = route('/session/:sessionId', data);
+    r.dao.loadWeapon.mockResolvedValue('NFT_aaaa_42');
+    r.dao.loadAvatarGameData.mockResolvedValue({items: {}});
+    await r.run();
+    expect(r.dao.loadWeapon).toHaveBeenCalledWith('owner', data.nftId);
+    expect(r.dao.loadAvatarGameData).toHaveBeenCalledWith(data.nftId);
+    expect(r.cache.set).toHaveBeenCalledWith('session', expect.objectContaining({equippedWeapon: 'NFT_aaaa_42'}));
+    expect(r.res.json).toHaveBeenCalledWith(expect.objectContaining({
+        hasAlreadyPlayed: false, player: expect.objectContaining({armor: 'NFT_linked_123', weapon: 'NFT_aaaa_42'})
+    }));
+});
+
 test('free sessions initialize empty game data without a platform request', async () => {
     const data = {nftId: '0xavatar', walletId: 'wallet', f2p: true};
     const r = route('/session/:sessionId', data);

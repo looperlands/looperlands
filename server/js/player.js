@@ -192,6 +192,12 @@ module.exports = Player = Character.extend({
                 connection.close('Game data unavailable. Please reconnect.');
                 return;
             }
+            const equipped = Types.getKindAsString(message[3]);
+            if (equipped?.startsWith('NFT_') && (equipped !== playerCache.equippedWeapon ||
+                !(Types.isWeapon(message[3]) || Types.isSpecialItem(message[3])))) {
+                connection.close('Equipment changed. Please reconnect.');
+                return;
+            }
             let resumeState;
             try { resumeState = self.server.server.clientReloads?.claim(self.sessionId, self.id); }
             catch (error) { connection.close('Client reload ticket expired. Please reconnect.'); return; }
@@ -603,28 +609,26 @@ module.exports = Player = Character.extend({
             }
         } else if (action === Types.Messages.EQUIP_INVENTORY) {
             let playerCache = self.server.server.cache.get(self.sessionId);
-            let _self = self;
-            let nftId = message[2];
-            if (nftId.startsWith("0x")) {
-                dao.walletHasNFT(playerCache.walletId, nftId).then(function (result) {
-                    item = { kind: message[1] };
-                    _self.equipItem(item);
-                    _self.broadcast(_self.equip(item.kind));
-                }).catch(function (error) {
-                    console.error("Asset validation error: " + error);
-                    item = { kind: Types.Entities.SWORD1 };
-                    _self.equipItem(item);
-                    _self.broadcast(_self.equip(item.kind));
-                });
-            } else {
-                item = { kind: message[1] };
-                if (self.getResourceAmount(item.kind) > 0 || await dao.getItemCount(playerCache.nftId, item.kind) > 0) {
-                    _self.equipItem(item);
-                    _self.broadcast(_self.equip(item.kind));
-                } else {
-                    console.log("Player " + _self.name + " tried to equip item " + nftId + " but does not have it.");
+            const kind = message[1];
+            const nftId = message[2];
+            const name = Types.getKindAsString(kind);
+            if (!playerCache || !name) return;
+            if (name.startsWith('NFT_') || nftId.startsWith('0x')) {
+                // Both assets can share an artwork hash. Check the actual equipment ID, never the avatar's.
+                if (!name.startsWith('NFT_') || name.replace('NFT_', '0x') !== nftId ||
+                    !(Types.isWeapon(kind) || Types.isSpecialItem(kind))) return;
+                try {
+                    if (await dao.walletHasNFT(playerCache.walletId, nftId, {fresh: true}) !== true) return;
+                } catch (error) {
+                    console.error('Asset validation error:', error);
+                    return;
                 }
+            } else if (!(self.getResourceAmount(kind) > 0 || await dao.getItemCount(playerCache.nftId, kind) > 0)) {
+                return;
             }
+            if (self.disconnected || self.isDead) return;
+            self.equipItem({kind});
+            self.broadcast(self.equip(kind));
         }
         else if (action === Types.Messages.TELEPORT) {
             let _self = self;

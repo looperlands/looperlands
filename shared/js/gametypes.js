@@ -12599,20 +12599,12 @@ Types.addDynamicNFT = function(nftData) {
 
     const id = hashString(nftData.nftId);
 
-    if (nftData.assetType === "looper") {
-        nftData.assetType = "armor";
-    } else if (nftData.assetType === "companion") {
-        nftData.assetType = "bot";
-    }
-
-    if(!nftData.options) {
-        nftData.options = {
-            shadow: true
-        }
-    }
-
+    // Keep platform metadata intact for subsequent reads from the shared NFT cache.
+    let type = nftData.assetType;
+    if (type === 'looper') type = 'armor';
+    if (type === 'companion') type = 'bot';
     Types.Entities[kind] = id;
-    kinds[kind] = [id, nftData.assetType, true, nftData.options];
+    kinds[kind] = [id, type, true, nftData.options ?? {shadow: true}];
     return kind;
 }
 

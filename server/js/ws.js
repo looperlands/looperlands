@@ -374,9 +374,9 @@ WS.socketIOServer = Server.extend({
                 });
             }
 
-            let walletAllowed = await dao.walletHasNFT(body.walletId, body.nftId);
+            const walletAllowed = await dao.walletHasNFT(body.walletId, body.nftId, {fresh: true});
             if (this.clientReloads?.rebooting) return res.status(503).json({status: false, error: 'Server update is in progress'});
-            if (!walletAllowed) {
+            if (walletAllowed !== true) {
                 console.error("Wallet not allowed", body.walletId, body.nftId);
                 res.status(401).json({
                     status: false,
@@ -535,7 +535,7 @@ WS.socketIOServer = Server.extend({
                 return res.status(409).json({status: false, error: 'Your wallet has an active session', user: null});
             }
             delete sessionData.travelFrom;
-            Object.assign(sessionData, {isDirty: true, gameData, ensName, resolvedName: name});
+            Object.assign(sessionData, {isDirty: true, gameData, ensName, resolvedName: name, equippedWeapon: weapon});
             cache.set(sessionId, sessionData);
 
             res.status(200).json({

@@ -11,7 +11,7 @@ function setup() {
         send:jest.fn(),maxHitPoints:100,hitPoints:50,playerClassModifiers:{maxHp:1,reloadClass:jest.fn()},getNFTWeapon:()=>({nftId:'sword',trait:'speed'})};
     const world={npcs:{2:{x:merchant.x,y:merchant.y,behaviorState:{key:merchant.key}}},getPlayerById:()=>player,pushBroadcast:jest.fn()};
     const profile={unlocks:['title:trailblazer','emote:confetti'],selectedTitle:null,rewards:[{id:'title:trailblazer',type:'title',label:'Trailblazer'}]};
-    const platform={getPointsStore:jest.fn(async()=>({...profile,balance:{available:100}})),getRewardUnlocks:jest.fn(async()=>profile),purchasePointsItem:jest.fn(async(wallet,body)=>({requestId:body.requestId,productId:body.productId,paid:100})),selectRewardTitle:jest.fn(async()=>profile),getNFT:jest.fn(async()=>({trait:'crit'}))};
+    const platform={getPointsStore:jest.fn(async()=>({...profile,balance:{available:100}})),getRewardUnlocks:jest.fn(async()=>profile),purchasePointsItem:jest.fn(async(wallet,body)=>({requestId:body.requestId,productId:body.productId,paid:100})),selectRewardTitle:jest.fn(async()=>profile),getAssetInfo:jest.fn(async()=>({trait:'crit'}))};
     const controller=new Controller(cache,()=>({main:world}),platform,{broadcastPresence:jest.fn()});
     const req={params:{sessionId:'s'},body:{requestId:crypto.randomUUID(),productId:'weapon-reroll',nftId:'sword',confirmed:true}};
     const res={status:jest.fn().mockReturnThis(),json:jest.fn().mockReturnThis()};
@@ -56,7 +56,7 @@ test('equipped weapon traits refresh without overwriting unsaved XP',async()=>{
     await f.controller.refreshAsset('0xabc','sword');expect(weapon).toEqual({nftId:'sword',trait:'crit',experience:20000,accumulatedExperience:50});
 });
 test('class readback updates modifier data and clamps health without healing',async()=>{
-    const f=setup();f.platform.getNFT.mockResolvedValue({trait:'rogue'});f.player.playerClassModifiers.reloadClass.mockImplementation(async()=>{f.player.playerClassModifiers.maxHp=.4;});
+    const f=setup();f.platform.getAssetInfo.mockResolvedValue({trait:'rogue'});f.player.playerClassModifiers.reloadClass.mockImplementation(async()=>{f.player.playerClassModifiers.maxHp=.4;});
     await f.controller.refreshAsset('0xabc','avatar');expect(f.session.trait).toBe('rogue');expect(f.player.maxHitPoints).toBe(40);expect(f.player.hitPoints).toBe(40);
 });
 test('reward title selection validates ownership in the platform and exposes failures',async()=>{
@@ -195,4 +195,20 @@ test('leaving preview during an equip request discards the selection without tou
     expect(f.res.status).toHaveBeenLastCalledWith(409);
     expect(departing.session.selectedHit).toBeUndefined();
     expect(f.platform.selectRewardHit).not.toHaveBeenCalled();
+});
+
+test('rerolling either half of a shared token changes only its own active trait', async () => {
+    const {controller, platform, player, session} = setup();
+    const weapon = {nftId: '0xlinked_123', trait: 'speed'};
+    player.getNFTWeapon = () => weapon;
+    session.trait = 'tank';
+    await controller.refreshAsset('0xabc', weapon.nftId);
+    expect(platform.getAssetInfo).toHaveBeenCalledWith(weapon.nftId);
+    expect(weapon.trait).toBe('crit');
+    expect(session.trait).toBe('tank');
+    expect(player.playerClassModifiers.reloadClass).not.toHaveBeenCalled();
+    platform.getAssetInfo.mockResolvedValue({trait: 'rogue'});
+    await controller.refreshAsset('0xabc', session.nftId);
+    expect(session.trait).toBe('rogue');
+    expect(weapon.trait).toBe('crit');
 });
