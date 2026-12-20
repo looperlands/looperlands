@@ -1,7 +1,9 @@
 define(['tumble-acorns'], function ({Match, court}) {
-    // Inside edges of the two rails in the clearing north of Tumble’s patrol.
-    const pitch = {x: 222, y: 2240, width: court.right, height: court.bottom, sceneId: 3};
+    // The path through Toothmark Dam, just north of Tumble’s patrol.
+    const center = {x: 374, y: 2256};
     const extension = 'burrwood-acorns';
+    const rail = {y: court.height + 17, powerLeft: 110, powerRight: 236, rollLeft: 251};
+    const parallaxPlanes = ['parallax-background', 'parallax-ground', 'parallax-entities', 'parallax-foreground'];
     const directions = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
 
     class TumblePitch {
@@ -17,6 +19,7 @@ define(['tumble-acorns'], function ({Match, court}) {
             this.renderer = game.renderer;
             this.match = new Match();
             this.keys = new Set();
+            this.parallax = new Map();
         }
 
         open() {
@@ -39,7 +42,6 @@ define(['tumble-acorns'], function ({Match, court}) {
             game.minigameLoaded = true;
             renderer.registerExtension(extension + '-worker.js');
             this.updateView(game.currentTime);
-            this.publish();
         }
 
         close() {
@@ -48,6 +50,9 @@ define(['tumble-acorns'], function ({Match, court}) {
             this.clearInput();
             this.renderer.forecanvas.style.touchAction = this.previousTouch;
             this.renderer.setExtensionData(extension, null);
+            for (const [id, {original, cleared}] of this.parallax) {
+                if (this.renderer.extensionData[id] === cleared) this.renderer.setExtensionData(id, original);
+            }
             this.renderer.playerRenderPose = null;
             this.renderer.camera.setPosition(this.camera.x, this.camera.y);
             this.game.arcadeSession = null;
@@ -66,10 +71,26 @@ define(['tumble-acorns'], function ({Match, court}) {
         point(event) {
             const {canvas, camera, scale} = this.renderer;
             const b = canvas.getBoundingClientRect();
-            const x = (event.clientX - b.left) * canvas.width / (b.width * scale) + camera.x - pitch.x;
-            const y = (event.clientY - b.top) * canvas.height / (b.height * scale) + camera.y - pitch.y;
-            const exit = x >= pitch.width + 2 && y >= pitch.height - 4 && x <= pitch.width + 34 && y <= pitch.height + 24;
-            return {x, y, exit};
+            const pitch = this.pitch;
+            const x = ((event.clientX - b.left) * canvas.width / (b.width * scale) + camera.x - pitch.x) / pitch.zoom;
+            const y = ((event.clientY - b.top) * canvas.height / (b.height * scale) + camera.y - pitch.y) / pitch.zoom;
+            const onRail = Math.abs(y - rail.y) <= 16;
+            let control;
+            if (onRail && x > pitch.width + 2 && x <= pitch.width + 38) control = 'exit';
+            else if (['complete', 'round'].includes(this.match.phase)) control = 'continue';
+            else if (this.match.phase === 'aim') {
+                if (onRail && x >= rail.rollLeft && x <= pitch.width + 2) control = 'roll';
+                else if (onRail && x >= rail.powerLeft - 11 && x < rail.rollLeft) control = 'power';
+                else if (x >= 0 && x <= pitch.width && y >= -6 && y <= pitch.height) control = 'aim';
+            }
+            return {x, y, control};
+        }
+
+        drag({x, y}) {
+            if (this.control === 'aim') this.match.target(x, y);
+            else if (this.control === 'power') this.match.setPower(100 * (x - rail.powerLeft) / (rail.powerRight - rail.powerLeft));
+            else return;
+            this.publish();
         }
 
         act() {
@@ -90,35 +111,28 @@ define(['tumble-acorns'], function ({Match, court}) {
             listen(surface, 'pointerdown', e => {
                 stop(e);
                 if (e.button !== 0 || !e.isPrimary || this.pointer != null) return;
-                const {x, y, exit} = this.point(e);
-                if (!exit && ['rolling', 'reply'].includes(this.match.phase)) return;
+                const point = this.point(e);
+                if (!point.control) return;
                 this.pointer = e.pointerId;
-                this.exit = exit;
+                this.control = point.control;
                 surface.setPointerCapture(e.pointerId);
-                if (!exit) {
-                    this.match.target(x, y);
-                    this.publish();
-                }
+                this.drag(point);
             });
             listen(surface, 'pointermove', e => {
                 stop(e);
-                if (!e.isPrimary || (this.pointer != null && this.exit) || this.match.phase !== 'aim') return;
-                const {x, y, exit} = this.point(e);
-                if (exit) return;
-                this.match.target(x, y);
-                this.publish();
+                if (this.pointer === e.pointerId) this.drag(this.point(e));
             });
             listen(surface, 'pointerup', e => {
                 stop(e);
                 if (this.pointer !== e.pointerId) return;
                 this.pointer = null;
-                const {x, y, exit} = this.point(e);
+                const point = this.point(e);
+                this.drag(point);
+                if (point.control !== this.control) return;
                 // Consume a mouse's compatibility click before returning control.
                 // The game's touch listener swallows that click, so never require it.
-                if (this.exit && exit) setTimeout(() => this.close(), 0);
-                if (this.exit || exit) return;
-                this.match.target(x, y);
-                this.act();
+                if (this.control === 'exit') setTimeout(() => this.close(), 0);
+                else if (this.control === 'roll' || this.control === 'continue') this.act();
             });
             for (const type of ['pointercancel', 'lostpointercapture']) listen(surface, type, e => {
                 if (this.pointer === e.pointerId) this.clearInput();
@@ -129,7 +143,14 @@ define(['tumble-acorns'], function ({Match, court}) {
                     ['INPUT', 'TEXTAREA'].includes(e.target?.tagName)) return;
                 if (e.key === 'Escape') {stop(e); this.close();}
                 else if (e.key === ' ' || e.key === 'Enter') {stop(e); if (!e.repeat) this.act();}
-                else if (directions[e.key]) {stop(e); this.keys.add(e.key);}
+                else if (directions[e.key]) {
+                    stop(e);
+                    if (!e.repeat && this.match.phase === 'aim') {
+                        this.keys.add(e.key);
+                        this.match.nudge(...directions[e.key], 0.025);
+                        this.publish();
+                    }
+                }
                 else if (e.key.length === 1) e.stopImmediatePropagation();
             });
             listen(window, 'keyup', e => {
@@ -140,20 +161,44 @@ define(['tumble-acorns'], function ({Match, court}) {
         sound(name) {this.game.audioManager?.playSound(name);}
 
         publish() {
-            this.renderer.setExtensionData(extension, {...pitch, ...this.match.snapshot()});
+            this.renderer.setExtensionData(extension, {...this.pitch, rail, ...this.match.snapshot()});
+        }
+
+        // The large oak over the throwing line is a separate placed sprite,
+        // not part of the tilesheet. Keep other trees and any new world updates.
+        clearThrowingLine() {
+            for (const id of parallaxPlanes) {
+                const original = this.renderer.extensionData?.[id];
+                if (!original || original === this.parallax.get(id)?.cleared) continue;
+                const scenes = original.scenes.map(scene => {
+                    if (scene.id !== 3 || !scene.placements) return scene;
+                    return {...scene, placements: scene.placements.filter(p => p.x !== 232 || p.y !== 940)};
+                });
+                const cleared = {...original, scenes};
+                this.parallax.set(id, {original, cleared});
+                this.renderer.setExtensionData(id, cleared);
+            }
         }
 
         updateView(time) {
-            const {camera} = this.renderer;
-            camera.setPosition(Math.round(pitch.x + (pitch.width - camera.gridW * 16) / 2),
-                Math.round(pitch.y + (pitch.height - camera.gridH * 16) / 2));
-            this.renderer.playerRenderPose = {x: pitch.x - 20, y: pitch.y + 18};
+            const {camera, canvas, scale} = this.renderer;
+            this.clearThrowingLine();
+            const width = canvas.width / scale, height = canvas.height / scale;
+            camera.setPosition(Math.round(center.x - width / 2), Math.round(center.y - height / 2));
+            const zoom = Math.min(1, width / (court.width + 88), height / (court.height + 70));
+            const resized = zoom !== this.pitch?.zoom;
+            if (resized) {
+                const x = Math.round(center.x - court.width * zoom / 2);
+                const y = Math.round(center.y - court.height * zoom / 2);
+                this.pitch = {x, y, zoom, width: court.width, height: court.height, sceneId: 3};
+                this.renderer.playerRenderPose = {x: x - Math.round(20 * zoom) - 8, y: center.y - 6};
+            }
             const dt = this.lastTime == null ? 0 : Math.max(0, Math.min(.1, (time - this.lastTime) / 1000));
             this.lastTime = time;
             const phase = this.match.phase;
             if (phase === 'aim' && this.keys.size) {
                 for (const key of this.keys) this.match.nudge(...directions[key], dt);
-            } else if (phase !== 'rolling' && phase !== 'reply') return;
+            } else if (!resized && phase !== 'rolling' && phase !== 'reply') return;
             this.match.advance(dt, () => this.sound('chess-tap'));
             if (phase !== this.match.phase && ['round', 'complete'].includes(this.match.phase)) this.sound('toast-clink');
             this.publish();

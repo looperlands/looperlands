@@ -1,81 +1,131 @@
-// Positions are in native pixels, relative to the inside of the moss rails.
+// Distances are native pixels inside the logs. The gold acorn marks the
+// center of the scoring rings on the ground, so a roll can stop on it.
 define([], function () {
+    const court = {width: 320, height: 144, radius: 6};
+    const rings = [{radius: 18, points: 5}, {radius: 34, points: 3}, {radius: 50, points: 1}];
+    const starts = [116, 28, 72];
+    const launchInset = 12;
+    const shotsPerRound = starts.length * 2;
     const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi));
     const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const step = 1 / 120, drag = 280;
+    const speedFor = d => Math.sqrt(2 * drag * d);
+    const maxSpeed = 450;
 
-    // Acorns roll a predictable distance on grass. Aim beyond the logs to bank a shot.
-    const court = {left: 0, right: 147, top: 0, bottom: 53, radius: 5.7};
-    const drag = 184;
-    function flick(from, goal, team) {
-        const d = distance(from, goal) || 1,
-            speed = Math.sqrt(2 * drag * Math.min(300, d));
-        return {...from, team, vx: ((goal.x - from.x) * speed) / d, vy: ((goal.y - from.y) * speed) / d};
+    // Logs use round ends, with the same radius as their straight sides.
+    const stump = (x, y) => ({kind: 'stump', x, y, radius: 12});
+    const rocks = (x, y) => ({kind: 'rocks', x, y, radius: 12});
+    const log = (x, y) => ({kind: 'log', x, y, radius: 6, halfLength: 18});
+    const rounds = [
+        {y: 72, obstacles: [stump(82, 44), rocks(104, 120), stump(238, 44), rocks(216, 120)]},
+        {y: 60, obstacles: [log(78, 28), stump(86, 90), log(242, 28), stump(234, 90)]},
+        {y: 84, obstacles: [rocks(82, 70), log(92, 123), stump(114, 22), rocks(238, 70), log(228, 123), stump(206, 22)]}
+    ];
+
+    function points(nut, target) {
+        const d = distance(nut, target);
+        return rings.find(ring => d <= ring.radius)?.points || 0;
     }
-    function rollNuts(nuts, dt, hit = () => {}) {
-        for (const a of nuts) {
-            if (a.team === 2) continue;
-            const speed = Math.hypot(a.vx, a.vy);
-            if (speed) {
-                const decay = Math.max(0, 1 - (drag * dt) / speed);
-                a.x += a.vx * dt * (1 + decay) * 0.5;
-                a.y += a.vy * dt * (1 + decay) * 0.5;
-                a.vx *= decay;
-                a.vy *= decay;
-            }
-            for (const [axis, lo, hi] of [
-                ['x', court.left, court.right],
-                ['y', court.top, court.bottom]
-            ]) {
-                if (a[axis] < lo || a[axis] > hi) {
-                    a[axis] = clamp(a[axis], lo, hi);
-                    a['v' + axis] *= -0.84;
-                    if (speed > 36) hit(a);
-                }
+
+    function flick(from, goal, team) {
+        const d = distance(from, goal) || 1;
+        const speed = speedFor(d);
+        return {...from, team, vx: (goal.x - from.x) * speed / d, vy: (goal.y - from.y) * speed / d};
+    }
+
+    // Intersect this step with the obstacle before reflecting. Sampling the
+    // normal after penetration would send faster rolls off a stump at a
+    // different angle, even with the same line of aim.
+    function bank(nut, obstacle, ux, uy, travel, hit) {
+        const half = obstacle.halfLength || 0, radius = court.radius + obstacle.radius;
+        const dx = obstacle.x - nut.x, dy = obstacle.y - nut.y;
+        if (Math.abs(dx) > half + radius + travel || Math.abs(dy) > radius + travel) return false;
+        let contact = Infinity, nx, ny;
+        if (half && uy) {
+            const edge = (dy - Math.sign(uy) * radius) / uy;
+            if (edge >= 0 && Math.abs(dx - edge * ux) <= half) {
+                contact = edge;
+                nx = 0;
+                ny = -Math.sign(uy);
             }
         }
-        for (let i = 0; i < nuts.length; i++)
-            for (let j = i + 1; j < nuts.length; j++) {
-                const a = nuts[i],
-                    b = nuts[j],
-                    d = distance(a, b),
-                    overlap = court.radius * 2 - d;
-                if (overlap <= 0) continue;
-                const x = d ? (a.x - b.x) / d : 1,
-                    y = d ? (a.y - b.y) / d : 0,
-                    wa = Number(a.team !== 2),
-                    wb = Number(b.team !== 2);
-                const dv = (a.vx - b.vx) * x + (a.vy - b.vy) * y;
-                const impulse = (Math.max(0, -dv) * (wa && wb ? 1.82 : 1.39)) / (wa + wb);
-                const move = (overlap + 0.001) / (wa + wb);
-                for (const [p, w] of [
-                    [a, wa],
-                    [b, -wb]
-                ]) {
-                    p.x += move * x * w;
-                    p.y += move * y * w;
-                    p.vx += impulse * x * w;
-                    p.vy += impulse * y * w;
-                }
-                if (impulse > 28) hit(a);
-            }
-        return nuts.some((p) => Math.hypot(p.vx, p.vy) > 0);
-    }
-    function nearest(nuts) {
-        const gap = (team) => Math.min(...nuts.filter((p) => p.team === team).map((p) => distance(nuts[0], p)));
-        const a = gap(0),
-            b = gap(1);
-        return Math.abs(a - b) < 0.1 || a === b ? -1 : a < b ? 0 : 1;
+        // A log has two round ends. Stumps and rocks have just one center.
+        for (const cx of half ? [dx - half, dx + half] : [dx]) {
+            const across = cx * uy - dy * ux;
+            if (Math.abs(across) >= radius) continue;
+            const entry = cx * ux + dy * uy - Math.sqrt(radius * radius - across * across);
+            if (entry < 0 || entry >= contact) continue;
+            contact = entry;
+            nx = (entry * ux - cx) / radius;
+            ny = (entry * uy - dy) / radius;
+        }
+        if (contact > travel) return false;
+        const impulse = -1.84 * (ux * nx + uy * ny);
+        const speed = Math.hypot(nut.vx, nut.vy);
+        nut.x += ux * travel + nx * impulse * (travel - contact);
+        nut.y += uy * travel + ny * impulse * (travel - contact);
+        nut.vx += nx * impulse * speed;
+        nut.vy += ny * impulse * speed;
+        if (impulse * speed > 35) hit?.();
+        return true;
     }
 
-    const aimStep = 82;
-    const ends = [
-        [93, 22],
-        [58, 38],
-        [106, 30],
-        [73, 14],
-        [46, 17]
-    ];
-    const step = 1 / 120;
+    function collide(nut, other, fixed, hit) {
+        const half = other.halfLength || 0;
+        const dx = nut.x - clamp(nut.x, other.x - half, other.x + half);
+        const dy = nut.y - other.y;
+        const limit = court.radius + (other.radius || court.radius);
+        if (dx * dx + dy * dy >= limit * limit) return;
+        const d = Math.hypot(dx, dy), x = d ? dx / d : 1, y = d ? dy / d : 0;
+        const approach = (nut.vx - (other.vx || 0)) * x + (nut.vy - (other.vy || 0)) * y;
+        const move = (limit - d) / (fixed ? 1 : 2);
+        const impulse = Math.max(0, -approach) * (fixed ? 1.84 : 0.91);
+        nut.x += move * x;
+        nut.y += move * y;
+        nut.vx += impulse * x;
+        nut.vy += impulse * y;
+        if (!fixed) {
+            other.x -= move * x;
+            other.y -= move * y;
+            other.vx -= impulse * x;
+            other.vy -= impulse * y;
+        }
+        if (impulse > 35) hit?.();
+    }
+
+    function roll(nuts, obstacles, hit) {
+        for (const nut of nuts) {
+            const speed = Math.hypot(nut.vx, nut.vy);
+            if (!speed) continue;
+            const dt = Math.min(step, speed / drag), endSpeed = Math.max(0, speed - drag * step);
+            const travel = (speed + endSpeed) * dt / 2;
+            const ux = nut.vx / speed, uy = nut.vy / speed;
+            nut.vx = ux * endSpeed;
+            nut.vy = uy * endSpeed;
+            if (!obstacles.some(obstacle => bank(nut, obstacle, ux, uy, travel, hit))) {
+                nut.x += ux * travel;
+                nut.y += uy * travel;
+            }
+        }
+        for (let i = 0; i < nuts.length; i++) {
+            const nut = nuts[i];
+            for (let j = i + 1; j < nuts.length; j++) collide(nut, nuts[j], false, hit);
+            for (const obstacle of obstacles) collide(nut, obstacle, true, hit);
+            if (nut.x < 0 || nut.x > court.width) {
+                if (Math.abs(nut.vx) > 35) hit?.();
+                const edge = clamp(nut.x, 0, court.width);
+                nut.x = edge - (nut.x - edge) * 0.84;
+                nut.vx *= -0.84;
+            }
+            if (nut.y < 0 || nut.y > court.height) {
+                if (Math.abs(nut.vy) > 35) hit?.();
+                const edge = clamp(nut.y, 0, court.height);
+                nut.y = edge - (nut.y - edge) * 0.84;
+                nut.vy *= -0.84;
+            }
+        }
+        return nuts.some(n => n.vx || n.vy);
+    }
 
     class Match {
         constructor(random = Math.random) {
@@ -86,25 +136,48 @@ define([], function () {
         }
 
         rack() {
+            const layout = rounds[this.round];
+            this.bullseye = {x: court.width / 2, y: layout.y};
+            this.obstacles = layout.obstacles;
+            this.previous = this.score.slice();
             this.turn = 0;
             this.phase = 'aim';
             this.time = 0;
-            const [x, y] = ends[this.round % ends.length];
-            this.nuts = [{x, y, vx: 0, vy: 0, team: 2}];
-            this.aim = {x: x - 13, y: y + 4};
+            this.nuts = [];
+            this.prepareThrow();
         }
 
         get origin() {
-            return {x: this.turn % 2 ? 139 : 9, y: [43, 9, 28][Math.floor(this.turn / 2)]};
+            return {x: this.turn % 2 ? court.width - launchInset : launchInset, y: starts[Math.floor(this.turn / 2)]};
+        }
+
+        prepareThrow() {
+            this.target(this.bullseye.x, this.bullseye.y);
+            this.power = Math.round(100 * speedFor(distance(this.origin, this.bullseye)) / maxSpeed);
         }
 
         target(x, y) {
             if (this.phase !== 'aim' || !Number.isFinite(x) || !Number.isFinite(y)) return;
-            this.aim = {x: clamp(x, 0, 226), y: clamp(y, -72, 125)};
+            const from = this.origin;
+            if (Math.hypot(x - from.x, y - from.y) < court.radius) return;
+            this.angle = Math.atan2(y - from.y, Math.max(0, x - from.x));
+        }
+
+        setPower(value) {
+            if (this.phase === 'aim' && Number.isFinite(value)) this.power = clamp(value, 0, 100);
         }
 
         nudge(x, y, dt) {
-            this.target(this.aim.x + x * dt * aimStep, this.aim.y + y * dt * aimStep);
+            if (this.phase !== 'aim') return;
+            this.setPower(this.power + x * dt * 40);
+            this.angle = clamp(this.angle + y * dt * 0.5, -Math.PI / 2, Math.PI / 2);
+        }
+
+        get aim() {
+            const speed = maxSpeed * Math.round(this.power) / 100;
+            const range = speed * speed / (2 * drag);
+            const from = this.origin;
+            return {x: from.x + range * Math.cos(this.angle), y: from.y + range * Math.sin(this.angle)};
         }
 
         play() {
@@ -113,7 +186,7 @@ define([], function () {
                 this.rack();
                 return true;
             }
-            if (this.phase !== 'aim' || distance(this.origin, this.aim) < 6) return false;
+            if (this.phase !== 'aim' || !Math.round(this.power)) return false;
             this.launch(this.aim);
             return true;
         }
@@ -123,35 +196,58 @@ define([], function () {
             this.phase = 'rolling';
         }
 
-        reply() {
-            const gold = this.nuts[0];
-            const nearestPlayer = this.nuts
-                .filter((n) => n.team === 0)
-                .sort((a, b) => distance(a, gold) - distance(b, gold))[0];
-            const target = this.turn === 5 && nearestPlayer.x > gold.x ? nearestPlayer : gold;
-            this.launch({x: target.x + 4 + this.random() * 20, y: target.y + this.random() * 42 - 21});
+        // Aim dots and Tumble's candidate shots use the exact same rebounds
+        // and knock-ons as live play, without moving any real acorns.
+        predict(goal, dots) {
+            const nuts = this.nuts.map(n => ({...n}));
+            const shot = flick(this.origin, goal, this.turn % 2);
+            nuts.push(shot);
+            let last = this.origin;
+            while (roll(nuts, this.obstacles)) {
+                if (dots && distance(shot, last) >= 6) {
+                    last = {x: shot.x, y: shot.y};
+                    dots.push(last);
+                }
+            }
+            if (dots) dots.push({x: shot.x, y: shot.y});
+            return nuts;
         }
 
-        // Keep the aim preview and the actual shot on the same integrator.
-        guide() {
-            const dots = [],
-                shot = flick(this.origin, this.aim, 0);
-            for (let i = 0; i < 240; i++) {
-                if (!rollNuts([shot], step) || this.nuts.some((n) => distance(shot, n) < court.radius * 2)) break;
-                if (i % 5 === 0) dots.push([shot.x, shot.y]);
+        reply() {
+            // Try the open center, both shoulders and a bank from either log.
+            // Tumble's paw slips a little even when he picks a good route.
+            const {x, y} = this.bullseye;
+            const goals = [{x, y}, {x, y: y - 28}, {x, y: y + 28}, {x: x + 24, y},
+                {x: x - 16, y: -y - 16}, {x: x - 16, y: 2 * court.height - y + 16}];
+            let best, margin = -Infinity;
+            for (const goal of goals) {
+                const scores = this.tally(this.predict(goal));
+                if (scores[1] - scores[0] > margin) {
+                    margin = scores[1] - scores[0];
+                    best = goal;
+                }
             }
-            return dots;
+            const spread = () => (this.random() - 0.5) * (52 - this.round * 6);
+            this.launch({x: best.x + spread(), y: best.y + spread()});
+        }
+
+        tally(nuts) {
+            const scores = this.previous.slice();
+            for (const nut of nuts) scores[nut.team] += points(nut, this.bullseye);
+            return scores;
         }
 
         settle() {
+            // Only resting positions count. A knock-out can take points away
+            // during this round, but never changes a completed round's total.
+            this.score = this.tally(this.nuts);
             this.turn++;
-            if (this.turn === 6) {
-                const winner = nearest(this.nuts);
-                if (winner >= 0) this.score[winner]++;
-                this.phase = this.score.includes(2) ? 'complete' : 'round';
+            if (this.turn === shotsPerRound) {
+                this.phase = this.round + 1 === rounds.length ? 'complete' : 'round';
             } else {
                 this.phase = this.turn % 2 ? 'reply' : 'aim';
-                this.timer = 0.78;
+                if (this.phase === 'aim') this.prepareThrow();
+                this.timer = 0.85;
             }
         }
 
@@ -160,7 +256,7 @@ define([], function () {
             while (this.time >= step) {
                 this.time -= step;
                 if (this.phase === 'rolling') {
-                    if (!rollNuts(this.nuts, step, impact)) this.settle();
+                    if (!roll(this.nuts, this.obstacles, impact)) this.settle();
                 } else if (this.phase === 'reply') {
                     this.timer -= step;
                     if (this.timer <= 0) this.reply();
@@ -169,15 +265,14 @@ define([], function () {
         }
 
         snapshot() {
-            const ready = this.phase === 'aim';
+            const ready = this.phase === 'aim', guide = [];
+            const power = ready ? Math.round(this.power) : null;
+            if (power) this.predict(this.aim, guide);
             return {
-                phase: this.phase,
-                score: this.score,
-                turn: this.turn,
-                nuts: this.nuts,
-                leader: nearest(this.nuts),
-                next: ready || this.phase === 'reply' ? this.origin : null,
-                guide: ready ? this.guide() : []
+                phase: this.phase, score: this.score, turn: this.turn, shotsPerRound,
+                round: this.round + 1, rounds: rounds.length,
+                nuts: this.nuts, bullseye: this.bullseye, rings, obstacles: this.obstacles,
+                next: ready || this.phase === 'reply' ? this.origin : null, guide, power
             };
         }
     }

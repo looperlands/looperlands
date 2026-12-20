@@ -2528,7 +2528,7 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Tumble nudges a teal acorn towards you. “Tap the grass to roll. Closest to gold wins the round. First to two wins the match! The little X sign takes you home.”",
+          "text": "“Tap the field to aim. Drag the power slider, then press ROLL! Or use up/down to aim, left/right for power and Space to roll. The rings score 1, 3 or 5.”",
           "options": [
             {
               "text": "Roll it back.",
@@ -2551,7 +2551,7 @@
           "text": "The acorn match resumes."
         },
         "match": {
-          "text": "“Teal is yours. Roll nearer to gold than my red caps. Best of three!”"
+          "text": "“Teal is yours. Bank off the logs and knock my reds out. Most points after three rounds wins!”"
         }
       }
     },
