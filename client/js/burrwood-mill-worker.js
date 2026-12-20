@@ -1,6 +1,21 @@
 // Personal scenery only. Both players use the same collision and door maps.
+// The open artwork sits three columns to the right of the closed stamp in the atlas.
+function millHatchTiles(x, y) {
+    return Array.from({length: 9}, (_, index) => {
+        const row = Math.floor(index / 3), col = index % 3;
+        const from = 9462 + row * 64 + col;
+        return {x: x + col - 1, y: y + row - 1, from, to: from + 3};
+    });
+}
+const workshopHatch = millHatchTiles(39, 478);
+const bothHatches = workshopHatch.concat(millHatchTiles(19, 116));
+
 self.RendererExtensions.register('burrwood-mill', {
     layer: 'ground',
+    tileAppearance({open, dockOpen}) {
+        if (!open) return [];
+        return dockOpen ? bothHatches : workshopHatch;
+    },
     draw(ctx, {open, jammed, dockOpen}, view) {
         const dock = view.sceneId === 3;
         if (view.mapId !== 'burrwood' || (!dock && view.sceneId !== 16)) return;
@@ -12,31 +27,6 @@ self.RendererExtensions.register('burrwood-mill', {
         ctx.save();
         const [x, y] = dock ? [19, 116] : [39, 478];
         ctx.translate(Math.round(x * 16 - view.cameraX), Math.round(y * 16 - view.cameraY));
-        box(-9, -9, 34, 32, ink);
-        box(-7, -7, 30, 28, brass);
-        box(-6, -6, 28, 26, ink);
-        if (dock ? dockOpen : open) {
-            for (const x of [-1, 15]) box(x, -6, 2, 26, pine);
-            for (let y = -4; y < 20; y += 7) {
-                box(-1, y, 18, 3, pine);
-                box(-1, y, 18, 1, light);
-            }
-            box(-7, -12, 30, 5, pine);
-            box(-7, -13, 30, 2, light);
-        } else {
-            for (let x = -5; x <= 16; x += 7) {
-                box(x, -5, 6, 24, pine);
-                box(x, -5, 1, 24, brass);
-            }
-            box(-9, 4, 34, 6, ink);
-            box(-8, 5, 32, 3, '#66708a');
-            box(4, 0, 8, 7, ink);
-            box(6, 2, 4, 4, pine);
-            box(2, 5, 12, 10, ink);
-            box(3, 6, 10, 7, brass);
-            box(3, 6, 10, 2, light);
-            box(7, 9, 2, 3, ink);
-        }
         if (dock) {
             // A shoal circles just beyond the northern casting tiles, clear of the player's float.
             if (view.ambienceEnabled !== false) {

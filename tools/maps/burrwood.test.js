@@ -325,6 +325,22 @@ test('all seven piers have animated water up to the dry planks, without a perman
     expect(placedFx.map(effect => effect.id).filter(id => /^float\d+$/.test(id))).toEqual([]);
 });
 
+test('boardwalk posts sit on a single timber edge and stay clear of both hatch lids', () => {
+    const posts = [9460, 9461, 9524, 9525];
+    const isEdge = id => (id >= 9441 && id <= 9459) || (id >= 9505 && id <= 9523) || (id >= 10311 && id <= 10325);
+    const lids = [9462, 9463, 9464];
+    const invalid = [];
+    client.data.forEach((value, cell) => {
+        if (!Array.isArray(value) || !value.some(id => id >= 92 && id <= 98)) return;
+        const count = value.filter(id => posts.includes(id)).length;
+        const oldRail = value.some(id => id >= 1675 && id <= 1678);
+        if (oldRail || count > 1 || (count && (value.filter(isEdge).length !== 1 || value.some(id => lids.includes(id))))) {
+            invalid.push({cell, value});
+        }
+    });
+    expect(invalid).toEqual([]);
+});
+
 test('outdoor scenes follow the Main clock with slightly darker wooded nights', () => {
     const clock = require('../../client/js/worldtime-worker');
     const daylight = require('../worlds/main.json').atmosphere.find(scene => scene.cycle && scene.dayNight);
@@ -1217,6 +1233,30 @@ test('the flour lift connects the millrace and the isolated dock only after Pike
         expect(explore(['BURR_MILL']).has(tile(targets[0].x, targets[0].y))).toBe(true);
         expect(actions[action].repeat).toBe('immediate');
     }
+});
+
+test('each player sees the full hatch open over the right door and a ladder at the return', () => {
+    const registry = require('../../client/js/render-extensions-worker')();
+    const worker = fs.readFileSync(require.resolve('../../client/js/burrwood-mill-worker'), 'utf8');
+    require('vm').runInNewContext(worker, {self: {RendererExtensions: registry}});
+    const swaps = (open, dockOpen) => registry.tileAppearance({'burrwood-mill': {open, dockOpen}});
+    const workshop = swaps(true, false);
+    const both = swaps(true, true);
+    expect(workshop).toHaveLength(9);
+    expect(both).toHaveLength(18);
+    for (let dy = 0; dy < 3; dy++) {
+        for (let dx = 0; dx < 3; dx++) {
+            const offset = dy * client.tilesetColumns + dx;
+            const from = 9462 + offset, to = 9465 + offset;
+            for (const [x, y] of [[38 + dx, 477 + dy], [18 + dx, 115 + dy]]) {
+                expect([].concat(client.data[tile(x, y)]).filter(id => id === from)).toEqual([from]);
+                expect(both).toContainEqual({x, y, from, to});
+            }
+            expect(workshop).toContainEqual({x: 38 + dx, y: 477 + dy, from, to});
+            expect([].concat(client.data[tile(49 + dx, 483 + dy)])).toContain(9468 + offset);
+        }
+    }
+    expect(swaps(false, false)).toEqual([]);
 });
 
 test('workshop props leave players visible at the mill controls and hatch landing', () => {

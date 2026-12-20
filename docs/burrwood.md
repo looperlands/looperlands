@@ -404,6 +404,8 @@ The [Tiled source](../tools/maps/tmx/burrwood.tmx) has 172 × 912 cells of 16 ×
 
 For terrain edits, copy the border on **both** sides of a seam. The **Loam** layer blends adjacent vegetation and stone. **Worn edges** has the footpath margins, **Tideline** has the banks and glints, and **Fringe** adds board edges, contact shadows and cave rims. Include a one-cell margin around turns so the diagonal joins come along. Keep the water GIDs beneath the overlays for the water renderer. Do not cover the animated cells at Seven Falls with a second ripple.
 
+The [boardwalk sheet](../art/burrwood/boardwalk-edges.pxa) has three rows at atlas **32, 147** and a fourth at **6, 161**. Use the wet or dry trim on **Fringe** and space the posts on **Rails** several planks apart. Copy the adjoining water shadow with each bevel. The water renderer reads the top tile, so preserve the local shadow variant where two water surfaces overlap. Both this sheet and the mill hatches list their export alpha values in the source.
+
 For trees, use a full **5 × 6** selection on **Back grove** or a free **Trees** layer in front of it. Keep the whole stamp inside one scene. Start with the northernmost trees and use a later layer for overlapping trees closer to the player. Keep ferns and loose decorations clear of trunks, piers and building entrances. The Tiled `v` property draws the canopy, sign boards and top of the arch over players. Use `c` on the separate collision layer at the base. Keep the centre of the arch open from **86, 132** through **86, 134**.
 
 The [Pixel Studio source](../art/burrwood/stump-square.pxa) contains the twelve tree variants, postern, signs, fern, carts and bread basket. Export at 1× and place each part in its matching atlas rectangle. Keep contact shadows translucent so they stay out of the height bake.
@@ -531,8 +533,11 @@ Export each sheet at 1× with transparency. Set the alpha of `#151022`, `#15122c
 | Bench fittings and stock | 0, 0 | 16 × 10 | 48, 152 |
 | Bench fittings and stock | 0, 10 | 16 × 2 | 32, 159 |
 | [Lift fittings](../art/burrwood/pike-lift.pxa) | 0, 0 | 6 × 2 | 42, 150 |
+| [Mill hatches](../art/burrwood/mill-hatches.pxa) | 0, 0 | 9 × 3 | 53, 147 |
 
-Place the three lift stamps on **Room details**. The first two columns fit the vise at **18, 476**, the third holds the bell at **48, 470** and the last three attach the mooring cleat at **12, 115**. Keep the rope above the bench. The mill renderer draws the dock hatch and well bolt for each player.
+Place the three lift stamps on **Room details**. The first two columns fit the vise at **18, 476**, the third holds the bell at **48, 470** and the last three attach the mooring cleat at **12, 115**. Keep the rope above the bench.
+
+Centre the closed 3 × 3 hatch on each door at **39, 478** and **19, 116** on **Room details**. Leave the top row clear for the lid. The mill renderer swaps in the second stamp as each player unlocks that route. Place the third stamp on **Landmarks** centred at **50, 484** for the climb back to the workshop.
 
 ### Clubhouse artwork
 
