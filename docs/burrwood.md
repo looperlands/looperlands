@@ -406,6 +406,10 @@ For terrain edits, copy the border on **both** sides of a seam. The **Loam** lay
 
 The [boardwalk sheet](../art/burrwood/boardwalk-edges.pxa) has three rows at atlas **32, 147** and a fourth at **6, 161**. Use the wet or dry trim on **Fringe** and space the posts on **Rails** several planks apart. Copy the adjoining water shadow with each bevel. The water renderer reads the top tile, so preserve the local shadow variant where two water surfaces overlap. Both this sheet and the mill hatches list their export alpha values in the source.
 
+The [forest crossings](../art/burrwood/forest-crossings.pxa) start at atlas **0, 174**. Each irregular span is a separate Pixel Studio part. The **Approaches** layer also holds shared sills, bank edges and shadow corners. Keep the 16 px grid aligned, apply the export alpha values in the source, and keep the original water and collision tiles under the cut corners. Check both landings at walking speed after moving a span.
+
+The [fishing pier](../art/burrwood/fishing-pier.pxa) starts at atlas **31, 31**. Stamp its four columns and two rows on **Fishing docks**, directly above each fishing area. At Seven Falls, repeat the second column once to span the wider landing. Keep the cork and posts on the sides so a cast from the middle stays visible.
+
 For trees, use a full **5 × 6** selection on **Back grove** or a free **Trees** layer in front of it. Keep the whole stamp inside one scene. Start with the northernmost trees and use a later layer for overlapping trees closer to the player. Keep ferns and loose decorations clear of trunks, piers and building entrances. The Tiled `v` property draws the canopy, sign boards and top of the arch over players. Use `c` on the separate collision layer at the base. Keep the centre of the arch open from **86, 132** through **86, 134**.
 
 The [Pixel Studio source](../art/burrwood/stump-square.pxa) contains the twelve tree variants, postern, signs, fern, carts and bread basket. Export at 1× and place each part in its matching atlas rectangle. Keep contact shadows translucent so they stay out of the height bake.
