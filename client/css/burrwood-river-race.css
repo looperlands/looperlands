@@ -1,0 +1,80 @@
+dialog.river-race {
+    --ink: #1d1424;
+    --gold: #ffda84;
+    --mint: #a0f4be;
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    font: clamp(16px, min(2.2vw, 2.62svh), 21px)/1.2 GraphicPixel, sans-serif;
+    color: #fff3d3;
+    text-align: left;
+    text-shadow: 0 2px var(--ink);
+    box-sizing: border-box;
+    width: min(96vw, 45em, 116svh);
+    max-height: 98svh;
+    padding: 1em;
+    border: .18em solid var(--ink);
+    background: #422638;
+    box-shadow: inset 0 0 0 .14em #ffcd75, inset 0 0 0 .3em #ad5635,
+        inset 0 0 0 .42em #732f2f, inset 0 0 0 .55em #31192a, 0 .35em #160f20;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    image-rendering: pixelated;
+    overscroll-behavior: contain;
+}
+.river-race::backdrop { background: #0e0e22ad; }
+.river-race * { box-sizing: border-box; margin: 0; padding: 0; font: inherit; color: inherit; text-shadow: inherit; }
+.river-race header, .river-race .helm, .river-race .route, .river-race .tally {
+    display: flex; align-items: center; gap: .6em;
+}
+.river-race [hidden] { display: none !important; }
+.river-race header { padding-bottom: .65em; }
+.river-race .fleet-mark {
+    width: 3em; height: 3em;
+    background: url('../img/burrwood/river-race.png') 25% 0 / 500% 100% no-repeat;
+}
+.river-race h2 { font: 1.65em/1.1 AdvoCut, GraphicPixel, sans-serif; color: var(--gold); }
+.river-race small, .river-race p, .river-race .tally { color: #e9c2a6; font-size: .88em; }
+.river-race .place { margin-left: auto; color: var(--mint); }
+.river-race .time { color: var(--gold); min-width: 4.7em; }
+.river-race button {
+    position: relative; touch-action: manipulation; cursor: pointer;
+    background: #824334; border: .13em solid var(--ink); min-height: 2.25em; padding: 0 .6em .12em;
+    box-shadow: inset 0 .13em #d78145, inset 0 -.22em #522439;
+}
+.river-race button:disabled { cursor: default; }
+.river-race button:enabled:active { transform: translateY(2px); }
+.river-race button:focus-visible { outline: .14em solid var(--mint); outline-offset: -.14em; }
+.river-race button.exit { width: 2.25em; }
+.river-race button.action { min-width: 7.7em; min-height: 2.8em; margin-left: auto; }
+.river-race button.action:enabled {
+    background: #176765; box-shadow: inset 0 .15em #57d69f, inset 0 -.21em #103e4a; color: #dbffe6;
+}
+.river-race canvas {
+    position: static; display: block; width: 100%; height: auto; background-color: #282031; cursor: ns-resize;
+    outline: .15em solid var(--ink); image-rendering: pixelated; touch-action: none;
+}
+.river-race canvas:focus-visible { outline-color: var(--mint); }
+.river-race .route { padding: .8em 0; font-size: .85em; }
+.river-race .channel { flex: 1; position: relative; height: .6em; background: var(--ink); }
+.river-race .channel i { display: block; height: 100%; background: #75e9a2; }
+.river-race .channel b { position: absolute; top: -.2em; width: .3em; height: 1em; background: #ff8667; box-shadow: 0 0 0 .07em var(--ink); }
+.river-race output { display: block; color: var(--gold); margin-bottom: .3em; }
+.river-race .tally { margin-top: .5em; justify-content: space-between; }
+@media (max-width: 640px) {
+    dialog.river-race { padding: .85em; }
+    .river-race h2 { font-size: 1.25em; }
+    .river-race header { gap: .25em; }
+    .river-race .fleet-mark, .river-race small { display: none; }
+    .river-race .time { min-width: auto; }
+    .river-race .helm { flex-wrap: wrap; }
+    .river-race button.action { width: 100%; }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+    dialog.river-race { font-size: clamp(12px, 3.35svh, 18px); width: min(96vw, 117svh); }
+    .river-race .fleet-mark, .river-race small, .river-race .tally { display: none; }
+    .river-race header { padding-bottom: .4em; }
+    .river-race .route { padding: .5em 0; }
+    .river-race .helm { flex-wrap: nowrap; }
+    .river-race button.action { width: auto; }
+}
