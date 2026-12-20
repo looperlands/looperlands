@@ -139,6 +139,12 @@ class DialogueController {
             sessionData = cache.get(sessionId) || sessionData;
             node = this.chooseRandomLines(node);
             node = this.filterOptions(node, sessionData);
+            // A conditional last reply can disappear. An empty array would open a menu with no buttons.
+            if (dialogue.localBuilder && node.options?.length === 0) {
+                sessionData.currentNode = null;
+                delete node.options;
+                delete node.replyGroup;
+            }
             if (node.replyGroup != null) {
                 node.options = node.options.map(option => {
                     const requiredReplies = this.requiredReplies(dialogue, nodeKey, option.goto, sessionData);

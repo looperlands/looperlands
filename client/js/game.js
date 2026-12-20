@@ -19,7 +19,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             'sundewgoby', 'ribbonroach', 'lanternbelly', 'damrunner', 'lotuscrown',
             'pebblebull', 'mistfin', 'copperwhisker', 'echoeel', 'spraywing',
             'fallwarden', 'fishpetition', 'oddsock', 'ponddecoy', 'snapdentures',
-            'riverwater', 'tinyfiddle', 'royalplunger'
+            'riverwater', 'tinyfiddle', 'royalplunger',
+            'flourfin', 'splinterbarb', 'stonesucker', 'risingsack', 'pikelunch',
+            'spindleloach', 'paddleperch', 'pikepencil', 'rivetscale', 'clockduck',
+            'glasswingkoi', 'pocketmill', 'bellringer'
         ];
         const vendingMachineLakes = new Set(['m88nDreamPond3', 'mrmchipmachine', 'mrmsodamachine']);
 

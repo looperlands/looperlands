@@ -36,7 +36,7 @@
     const dialogueConditions={
         quest_ready:{label:'Quest ready to report',field:'quest',source:'quests'},
         quest_open:{label:'Quest received',field:'quest',source:'quests'},quest_completed:{label:'Quest completed',field:'quest',source:'quests'},
-        choice_made:{label:'Choice remembered',field:'choice'},has_item:{label:'Inventory contains',field:'item',source:'items',amount:true},
+        choice_made:{label:'Choice remembered',field:'choice'},has_item:{label:'Inventory contains',field:'item',source:'inventory',amount:true},
         killed_mob:{label:'Mob defeats at least',field:'mob',source:'mobs',amount:true},is_level:{label:'Player level at least',field:'level',number:true}
     };
     const dialogueActions={record_choice:{label:'Remember a choice',field:'choice'},handout_quest:{label:'Start a quest',field:'quest',source:'quests'},complete_quest:{label:'Complete a quest',field:'quest',source:'quests'}};

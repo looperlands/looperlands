@@ -98,11 +98,18 @@ test.each([
 
 test('Burrwood discoveries cover all regional catches and every pier has a specialty', () => {
     const {fishingAreas} = require('../maps/world_server_burrwood.json');
-    const entries = loadCatalog(Types, Lakes).maps.burrwood.entries.filter(entry => entry.category === 'fish');
+    const {maps} = loadCatalog(Types, Lakes);
+    const entries = maps.burrwood.entries.filter(entry => entry.category === 'fish');
     const banks = [Lakes.burrwoodBrook, Lakes.burrwoodReeds, Lakes.burrwoodSpring];
     const species = banks.flatMap(bank => Object.keys(bank.fish));
     expect(species).toHaveLength(33);
-    expect(entries.map(entry => entry.target).sort()).toEqual(species.sort());
+    const pool = Object.keys(Lakes.burrwoodMillpool.fish);
+    expect(pool).toHaveLength(13);
+    expect(new Set(Object.values(Lakes.burrwoodMillpool.fish))).toEqual(new Set(Object.keys(require('../../shared/js/fishingauthoring').rarities)));
+    expect(entries.map(entry => entry.target).sort()).toEqual([...species, ...pool].sort());
+    for (const [map, collection] of Object.entries(maps)) {
+        if (map !== 'burrwood') expect(collection.entries.filter(row => pool.includes(row.target))).toEqual([]);
+    }
     for (const entry of entries) {
         expect(entry.completion).toBe('catch');
         expect(entry.name).not.toBe(entry.target);
@@ -110,6 +117,7 @@ test('Burrwood discoveries cover all regional catches and every pier has a speci
     }
 
     const catches = fishingAreas.flatMap(area => area.fish.map(row => row.item));
+    expect(catches.filter(item => pool.includes(item))).toEqual([]);
     expect(new Set(catches)).toEqual(new Set(species));
     const oddities = new Set(['fishpetition', 'oddsock', 'ponddecoy', 'snapdentures', 'riverwater', 'tinyfiddle', 'royalplunger']);
     expect(catches.filter(item => oddities.has(item)).sort()).toEqual([...oddities].sort());

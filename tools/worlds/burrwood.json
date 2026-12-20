@@ -54,6 +54,48 @@
               ]
             },
             {
+              "text": "How do I get to the dock behind the wheel?",
+              "goto": "lift",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_MILL"
+                },
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_DOCK"
+                }
+              ]
+            },
+            {
+              "text": "What do I need to check on the lift?",
+              "goto": "tests",
+              "conditions": [
+                {
+                  "if": "quest_open",
+                  "quest": "BURR_DOCK"
+                },
+                {
+                  "if_not": "quest_ready",
+                  "quest": "BURR_DOCK"
+                },
+                {
+                  "if_not": "quest_completed",
+                  "quest": "BURR_DOCK"
+                }
+              ]
+            },
+            {
+              "text": "The rope held. Did you hear the bell?",
+              "goto": "unbolt",
+              "conditions": [
+                {
+                  "if": "quest_ready",
+                  "quest": "BURR_DOCK"
+                }
+              ]
+            },
+            {
               "text": "Where does the hatch lead?",
               "goto": "race",
               "conditions": [
@@ -88,7 +130,7 @@
               ]
             },
             {
-              "text": "Why does the brook still run?",
+              "text": "What’s biting in the brook?",
               "goto": "brook"
             },
             {
@@ -127,7 +169,23 @@
           ]
         },
         "brook": {
-          "text": "“Spring water. Good for alder dace. Stand on the little pier just south of here and cast into the current. If you snag my lunch, throw it back.”"
+          "text": "“Reed loach love the spring water by the pier to the south. My sandwich went in off the dock behind the wheel. If you snag my lunch, throw it back.”",
+          "options": [
+            {
+              "text": "I caught your lunch.",
+              "goto": "lunch",
+              "conditions": [
+                {
+                  "if": "has_item",
+                  "item": "pikelunch",
+                  "amount": 1
+                }
+              ]
+            }
+          ]
+        },
+        "lunch": {
+          "text": "“I meant throw it back to ME!” Pike squeezes a drop out of the crust. “Actually, keep it. I’ll have the board it came on.”"
         },
         "news": {
           "text": "Pike sets the pencil down. “Better build her a new letterbox. The old one was delicious.”"
@@ -183,7 +241,51 @@
           ]
         },
         "race": {
-          "text": "“Down to the millrace! Take the hatch on the right of my workshop. I used to race paper boats down there.”"
+          "text": "“Down to the millrace! Take the hatch on the right of my workshop. Once the lift is running, the north well takes you up to the dock. Use the hatch by the wheel to ride back.”"
+        },
+        "lift": {
+          "text": "“The old flour lift goes up through the mill to that dock. Last time I rode it, I spent Tuesday between floors. Would you test the rope and bell before I slide the bolt back?”",
+          "options": [
+            {
+              "text": "I’ll test both.",
+              "goto": "takeLift",
+              "conditions": [
+                {
+                  "if": "quest_completed",
+                  "quest": "BURR_MILL"
+                },
+                {
+                  "if_not": "quest_open",
+                  "quest": "BURR_DOCK"
+                }
+              ]
+            },
+            {
+              "text": "Maybe later.",
+              "goto": "hello"
+            }
+          ]
+        },
+        "takeLift": {
+          "text": "“Test the red rope in the vise on the left of my workshop. Take the hatch on the right down to the millrace and ring the brass bell beside the north well. Come tell me how it goes.”",
+          "actions": [
+            {
+              "type": "handout_quest",
+              "quest": "BURR_DOCK"
+            }
+          ]
+        },
+        "tests": {
+          "text": "“Try the red rope in the vise on the left of the workshop. Take the right hatch and ring the brass bell beside the north well.”"
+        },
+        "unbolt": {
+          "text": "“Two rings and a quack. That duck’s been waiting since Tuesday!” Pike draws back the bolt. “Step up to the north well in the millrace. Take a Willow Rod to the dock. Use the hatch by the wheel to ride back.”",
+          "actions": [
+            {
+              "type": "complete_quest",
+              "quest": "BURR_DOCK"
+            }
+          ]
         }
       }
     },
@@ -2546,8 +2648,15 @@
             {
               "text": "Who lights the lamps on your night off?",
               "goto": "aside"
+            },
+            {
+              "text": "What rang under the mill?",
+              "goto": "fishing"
             }
           ]
+        },
+        "fishing": {
+          "text": "The Bellringer! A fish with its own brass bell. Bobbin’s Willow Rod will do. Ask Sloe at Toothmark Dam where he heard it."
         },
         "personal": {
           "text": "I followed the smell of Rye’s bread. That’s why my lantern oil has a pinch of cinnamon in it."
@@ -2712,8 +2821,15 @@
             {
               "text": "Which chair marks am I still missing?",
               "goto": "marks"
+            },
+            {
+              "text": "Heard a bell underwater?",
+              "goto": "fishing"
             }
           ]
+        },
+        "fishing": {
+          "text": "Two tugs on Pike’s lift and something rang back! Help him open the lift, then fish off the dock behind his wheel."
         },
         "personal": {
           "text": "Twice. I took the whole pier board to the door and the tide brought it round again."

@@ -90,5 +90,13 @@ define([], function () {
         return true;
     }
 
-    return {present};
+    function playActivity(game, activity, current) {
+        if (activity?.action !== 'millRingBell' || activity.failed) return;
+        game.audioManager?.playSound('toast-clink');
+        setTimeout(() => {
+            if (current()) game.audioManager?.playSound('toast-clink');
+        }, 420);
+    }
+
+    return {present, playActivity};
 });

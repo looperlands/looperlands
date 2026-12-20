@@ -113,6 +113,14 @@ Touching gears reverse the spin. Blue pins take small gears. Select a belt and t
 
 Local Toolbox testers can start at **A Tooth Short · Pike**, **Gears** or **Millrace**. Use the same saved character in a normal local session to check persistence. Each new suite launch creates a fresh character. Free avatars keep the repair only for the current session.
 
+### Toothmark Dam · Two Tugs for Up
+
+After **A Tooth Short**, ask Pike about the dock behind the waterwheel. Test the red rope in the vise on the workshop’s left side at **19, 480**. Take the right hatch down to the millrace and ring the brass bell left of the north well at **48, 473**. Use **E** or tap the prompt. The checks work in either order. The lift stays bolted until you report back to Pike outside.
+
+The reward is a two-way ride for that character. From the workshop, take the right hatch and walk north to the well at **50, 473**. Confirm travel to the dock. The hatch beside the wheel at **19, 116** goes back to the millrace. Climb the south ladder to return to the workshop.
+
+In the local Burrwood suite, search for **Two Tugs for Up**. **Pike** starts just before the offer, **Bell** has the rope checked and **Lift** starts at the unlocked well. **Dock fishing** starts on the landing with a Willow Rod.
+
 ### Rye Bakery · A Fair Slice
 
 Enter the bakery at **98, 115**. Stand beside the pies on the left table or the family tin at **147, 439** and tap **Share a pie** or press **E**. Open **?** for the story of Rye’s grandmother.
@@ -146,7 +154,7 @@ Seven [alder duck families](../art/burrwood/alder-ducks.pxa) and seven [copper t
 
 ### Fishing
 
-The [Pixel Studio collection](../art/fishing/burrwood-fish.pxa) has 26 fish. There are also seven [lost objects](../art/fishing/burrwood-oddities.pxa), each found at one pier and in its regional waters. Turn on Fish Catch Cards to see the joke. Each pier features a different selection from the surrounding waters. For the legendary fish try Kingfisher bend (Willow veil), Reed beds (Lotus crown) and Spray pier (Warden of the Falls).
+The regional waters have 26 [fish](../art/fishing/burrwood-fish.pxa) and seven [lost objects](../art/fishing/burrwood-oddities.pxa), each object found at one pier and in its regional waters. For the legendary fish try Kingfisher bend (Willow veil), Reed beds (Lotus crown) and Spray pier (Warden of the Falls). Pike’s dock adds 13 exclusive catches, bringing the Burrwood collection to 46.
 
 Speak to **Bobbin**, the otter in a straw hat on the pier just south of Oak Hall. He gives your avatar a permanent **Willow Rod** when you start **A Bite for Bobbin**. It lives in **Tools**. Click open water **one or two tiles north, south, east or west** of your feet to cast automatically. Diagonal casts do not work. The Willow Rod fishes level 1 water. A leveled rod takes priority if you own one.
 
@@ -170,7 +178,21 @@ For an eastward cast in Briarberry Covert, stand at **53, 35** and try **54, 35*
 
 At Post bridge, enable **Settings → Interface → Fish Catch Cards**. Cast at **81, 123**. When the fish reaches the green zone, click the bar or the bobber. Immediately cast on the same tile again. The first catch card should still show the fish, quantity, rarity and XP. Reel in the second catch and check that each success counts once. Miss the green zone on the next bite and verify that nothing is awarded. With cards disabled, expect a short catch message instead.
 
-When editing in Tiled, keep **Shore fishing (keep first)** below **Collision**. Paint transparent GIDs **9022** (brook), **9023** (reeds) or **9024** (spring) on open water in casting range. Leave the eight water tiles at each pier to its Mapmaker fishing area so edits to a whole lake can exclude the pier.
+#### Pike’s millpool
+
+Finish **Two Tugs for Up** and ride the lift behind the wheel at Toothmark Dam. Bobbin’s Willow Rod works here. Try **15, 119** and cast south to **15, 120** or **15, 121**. All 43 open-water targets around the landing share this level 1 catch table. The other banks at the dam still require level 2.
+
+| Rarity | [Fish](../art/fishing/pike-dock-fish.pxa) | [Lost objects](../art/fishing/pike-dock-oddities.pxa) |
+| --- | --- | --- |
+| Common | Flourfin, Splinter barb, Millstone sucker | Self-raising flour, Pike’s lunch |
+| Uncommon | Spindle loach, Paddle perch | Pike’s pencil |
+| Rare | Rivetscale | Clockwork duck |
+| Epic | Glasswing koi | Pocket mill |
+| Legendary | The Bellringer | |
+
+With **Pike’s lunch** in your inventory, ride back through the mill. Ask Pike **What’s biting in the brook?** and choose **I caught your lunch.** You keep the sandwich. For the legendary trail, ask Fernwick in Stump Square and Sloe at the dam for a local story.
+
+When editing in Tiled, keep **Shore fishing (keep first)** below **Collision**. Paint transparent GIDs **9021** (millpool), **9022** (brook), **9023** (reeds) or **9024** (spring) on open water in casting range. Reserve **9021** for water reachable only from the lift landing. The [fish sign and bait pail](../art/fishing/pike-dock-tackle.pxa) occupy three tiles starting at **15, 115**. Leave the eight water tiles at each of the seven other piers to its Mapmaker fishing area so edits to a whole lake can exclude the pier.
 
 ### Creature camps and drops
 
@@ -495,6 +517,22 @@ In Tiled, keep **Joinery** and **Rug details** below the desks and stairs. **Fur
 The [placed PixelFX](../tools/worlds/burrwood.json) supply ten indoor `fire/candle` decorations and three fires. Leave the openings clear in the furniture artwork. Export [Hearth fire](../art/burrwood/hearth.pxa) as 30 frames of 32 × 32 in one row without spacing. Use the same custom PixelFX sheet at 15 fps in the Dry Sock Inn and The Long Table (scale 1) and Rye Bakery (scale 0.8125). Keep **Render above** enabled for the rising embers.
 
 When moving a fireplace, oven, workbench or book stack, move its effects and matching Tiled lights with it. Keep the PixelFX regions centred on the candle dishes or just below the coals. Place the matching lights 12 pixels above each effect anchor and use the `fire` animation. Keep tiles behind the candle flames on the ground layer so the effects remain visible.
+
+### Pike’s Workshop and the mill landing
+
+The [roof and side bays](../art/burrwood/pike-roof.pxa) dress the shared workshop façade at **26, 107**. The [landing](../art/burrwood/pike-yard.pxa) starts at **24, 112**. Keep the existing waterwheel FX clear, the winch on the deck and the path through the front door walkable. Inside, keep the [bench fittings and stock](../art/burrwood/pike-joinery.pxa) aligned with the candle and leave the millrace return at **38, 478** visible.
+
+Export each sheet at 1× with transparency. Set the alpha of `#151022`, `#15122c`, `#311c36` and `#402336` to 70, 120, 40 and 165 respectively. Copy the following rectangles in zero-based tile coordinates.
+
+| Source | From (x, y) | Size in tiles | Atlas (x, y) |
+| --- | --- | --- | --- |
+| Roof and side bays | 0, 0 | 16 × 7 | 32, 152 |
+| Landing | 0, 0 | 19 × 8 | 0, 150 |
+| Bench fittings and stock | 0, 0 | 16 × 10 | 48, 152 |
+| Bench fittings and stock | 0, 10 | 16 × 2 | 32, 159 |
+| [Lift fittings](../art/burrwood/pike-lift.pxa) | 0, 0 | 6 × 2 | 42, 150 |
+
+Place the three lift stamps on **Room details**. The first two columns fit the vise at **18, 476**, the third holds the bell at **48, 470** and the last three attach the mooring cleat at **12, 115**. Keep the rope above the bench. The mill renderer draws the dock hatch and well bolt for each player.
 
 ### Clubhouse artwork
 

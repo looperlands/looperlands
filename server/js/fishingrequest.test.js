@@ -88,6 +88,24 @@ test('a saved inventory rod enables level one fishing without a platform tool an
     expect(player.nftWeapon).toBe(sword);
     expect(player.weapon).toBe(Types.Entities.SWORD1);
 });
+test('the Willow Rod reaches the millpool from Pike’s dock and cannot select it from the dam bank', async () => {
+    const {width, height, fishingTiles} = require('../maps/world_server_burrwood.json');
+    world.map = {width, height, getLakeName: (x, y) => fishingTiles[y * width + x]};
+    holdSword();
+    session.gameData = {items: {[Types.getKindFromString('burrwood_willowrod')]: 1}};
+    const target = {x: 15, y: 121, lakeName: 'burrwoodMillpool'};
+    Object.assign(player, {x: 25, y: 107});
+    expect((await cast(session, target)).body.allowed).toBe(false);
+    expect((await cast(session, {...target, x: 24, y: 107})).body.allowed).toBe(false);
+    expect(player.pendingFish).toBeUndefined();
+    Object.assign(player, {x: 15, y: 119});
+    const {body} = await cast(session, target);
+    expect(body).toMatchObject({allowed: true, rod: 'burrwood_willowrod'});
+    expect(Lakes.burrwoodMillpool.fish[body.fish]).toBeDefined();
+    expect(player.pendingFish).toMatchObject({lakeName: target.lakeName, name: body.fish});
+    expect(world.announceSpawnFloat).toHaveBeenCalledTimes(1);
+});
+
 test('a new angler in Burrwood gets directions to the free rod without changing other maps', async () => {
     holdSword();
     require('../world-definitions/burrwood').register(require('./worlddefinitions').definitions);

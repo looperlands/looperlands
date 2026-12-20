@@ -48,6 +48,7 @@ test.each([
     ['main', 'mainLava', 'nyan', 'miner', /lava/i],
     ['burrwood', 'burrwoodBrook', 'burrwood_rill', 'burrwood_mothkin', /Kingfisher/i],
     ['burrwood', 'burrwoodReeds', 'burrwood_moss', 'burrwood_purl', /reeds/i],
+    ['burrwood', 'burrwoodMillpool', 'burrwood_fernwick', 'burrwood_sloe', /dock/i],
     ['burrwood', 'burrwoodSpring', 'burrwood_kip', 'burrwood_oona', /spray/i]
 ])('%s splits the %s legendary between two locals and keeps the spot out of the guide', (map, lake, first, second, spot) => {
     const {staticEntities, fishingTiles} = require('../maps/world_server_' + map + '.json');

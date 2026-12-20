@@ -8,6 +8,21 @@ const tree=()=>({id:'guard_talk',name:'Gate guard',npc:40,key:'',start:'welcome'
 const atmosphere=(sceneId='*')=>({sceneId,cycle:true,dayDarkness:0,nightDarkness:0.8,color:'#142438',music:'forest',particles:[{type:'fireflies',count:12}]});
 beforeEach(()=>{root=fs.mkdtempSync(path.join(os.tmpdir(),'world-authoring-'));write('server/config.json',{maps:['one','other']});for(const id of ['one','other']){const map={width:20,height:20,tilesize:16,data:Array(400).fill(1),collisions:[],staticEntities:{'42':'guard','43':'boss'},triggers:[],doors:[],scenes:[{id:1,name:'Forest',x:1,y:1,w:10,h:10}],checkpoints:[]};write('server/maps/world_server_'+id+'.json',map);write('client/maps/world_client_'+id+'.json',map);write('tools/maps/tmx/'+id+'.tmx','<map width="20" height="20" tilewidth="16" tileheight="16"><objectgroup name="doors"><object id="7" x="32" y="48"><properties><property name="x" value="3"/><property name="y" value="3"/><property name="tid" value="boss-clear"/></properties></object></objectgroup></map>');}write('client/js/audio.js',"this.musicNames = ['forest'];this.soundNames = ['npc'];");write('client/audio/music/forest.mp3','');write('client/audio/sounds/npc.mp3','');});
 afterEach(()=>fs.rmSync(root,{recursive:true,force:true}));
+test('a local catch is a dialogue inventory condition without becoming a numeric loot trigger', async () => {
+    const file = 'server/maps/world_server_one.json';
+    const map = JSON.parse(fs.readFileSync(path.join(root, file)));
+    write(file, {...map, fishingTiles: {1: 'burrwoodMillpool'}});
+    const {catalog, revision} = await W.readTool(root, 'one', 'dialogues');
+    expect(catalog.inventory).toContainEqual({id: 'pikelunch', name: 'Pike’s lunch'});
+    expect(catalog.items.some(row => row.id === 'pikelunch')).toBe(false);
+    const conversation = tree();
+    conversation.nodes.welcome.options[0].conditions = [{if: 'has_item', item: 'pikelunch', amount: 1}];
+    const saved = await W.saveTool(root, {mapId: 'one', tool: 'dialogues', revision, entries: [conversation]});
+    const options = items => C.previewNode(saved.entries[0], 'welcome', {items}).node.options.map(row => row.text);
+    expect(options({})).toEqual(['Goodbye']);
+    expect(options({pikelunch: 1})).toEqual(['Help', 'Goodbye']);
+}, 15000);
+
 test.each(['events','dialogues','atmosphere'])('%s reads local sources with NPC, quest, scene, audio and exact gate catalogues',async(tool)=>{
     const data=await W.readTool(root,'one',tool);
     expect(data.entries).toEqual([]);

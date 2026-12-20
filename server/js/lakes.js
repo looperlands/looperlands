@@ -54,6 +54,24 @@ const Lakes = {
             royalplunger: "epic"
         }
     },
+    burrwoodMillpool: {
+        level: 1,
+        fish: {
+            flourfin: "common",
+            splinterbarb: "common",
+            stonesucker: "common",
+            risingsack: "common",
+            pikelunch: "common",
+            spindleloach: "uncommon",
+            paddleperch: "uncommon",
+            pikepencil: "uncommon",
+            rivetscale: "rare",
+            clockduck: "rare",
+            glasswingkoi: "epic",
+            pocketmill: "epic",
+            bellringer: "legendary"
+        }
+    },
     mainPonds: {
         level: 1,
         fish: {

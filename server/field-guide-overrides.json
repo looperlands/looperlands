@@ -88,6 +88,45 @@
   "fallwarden": {
     "hint": "Ask Kip, the bread pilot in the Flying Yard, for a local story."
   },
+  "flourfin": {
+    "hint": "Look for flour dust on the water behind Pike’s mill."
+  },
+  "splinterbarb": {
+    "hint": "Try the wooden dock behind the waterwheel at Toothmark Dam."
+  },
+  "stonesucker": {
+    "hint": "Fish the pool below Pike’s mill at Toothmark Dam."
+  },
+  "risingsack": {
+    "hint": "Pike lost a sack unloading grain on his dock."
+  },
+  "pikelunch": {
+    "hint": "Pike’s sandwich went overboard on the dock behind his mill."
+  },
+  "spindleloach": {
+    "hint": "Take the lift in Pike’s mill and fish off the landing."
+  },
+  "paddleperch": {
+    "hint": "Try the water beside the big wheel on Pike’s dock."
+  },
+  "pikepencil": {
+    "hint": "Pike last used it to mark a plank on the dock."
+  },
+  "rivetscale": {
+    "hint": "Check the pool behind the workshop at Toothmark Dam."
+  },
+  "clockduck": {
+    "hint": "Listen for a squeaky quack on Pike’s dock."
+  },
+  "glasswingkoi": {
+    "hint": "Cast from the dock reached through Pike’s mill."
+  },
+  "pocketmill": {
+    "hint": "Look for a tiny wheel in the pool behind the big one."
+  },
+  "bellringer": {
+    "hint": "Ask Fernwick, the lantern tender in Stump Square, for a local story."
+  },
   "cobtrashbag": {
     "hint": "Try fishing in the bathtub."
   },

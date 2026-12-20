@@ -1003,6 +1003,26 @@ describe('DialogueController - hasDialogueTree Error Handling', () => {
     });
 });
 
+test('filtering out the last authored reply ends the conversation and clears its transitions', () => {
+    const cache = new Map([['qa', {gameData: {items: {}}}]]);
+    const controller = new DialogueController(cache, {});
+    controller.dialogueTrees.main = [{npc: 40, localBuilder: true, start: 'welcome', nodes: {
+        welcome: {text: 'Welcome', options: [{text: 'Ask about the key', goto: 'key'}]},
+        key: {text: 'Lost my key.', options: [{text: 'I found it', goto: 'found', conditions: [{if: 'has_item', item: 'key'}]}]},
+        found: {text: 'Thanks!'}
+    }}];
+    const talk = () => controller.processDialogueTree('main', 40, cache, 'qa');
+    talk();
+    expect(controller.goto('main', 40, 'key', cache, 'qa')).toBe(true);
+    const end = talk();
+    expect(end.text).toBe('Lost my key.');
+    expect(end.options).toBeUndefined();
+    expect(end.replyGroup).toBeUndefined();
+    expect(cache.get('qa').dialogueTransitions).toEqual([]);
+    expect(controller.goto('main', 40, 'found', cache, 'qa')).toBe(false);
+    expect(talk().text).toBe('Welcome');
+});
+
 test('authored conversations advance through choices and Continue nodes without empty choice menus', () => {
     const cache = new Map([['qa', {nftId:'qa', gameData:{choices:[]}}]]);
     const controller = new DialogueController(cache, {});

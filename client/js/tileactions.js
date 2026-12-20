@@ -212,7 +212,10 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
                                 }
                             } else {
                                 if (response.data?.readingTitle) {
-                                    const {success, reward, readingTitle, message} = response.data;
+                                    const {success, reward, readingTitle, message, activity} = response.data;
+                                    if (success && this.game.mapId === 'burrwood') {
+                                        RiverRoad.playActivity(this.game, activity, () => this.isCurrent(context));
+                                    }
                                     const item = success && reward && Types.mapmakerEntities.find(entry =>
                                         entry.type === 'item' && entry.kind === Number(reward.item));
                                     if (item) {
