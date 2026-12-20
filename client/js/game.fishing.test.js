@@ -601,31 +601,6 @@ test.each([[15, 119, 15, 120], [15, 119, 15, 121], [11, 115, 11, 113], [10, 117,
         expect(game.startFishing).toHaveBeenCalledWith(targetX, targetY);
     });
 
-test('E serves at the lakeside stall and casts from the dry bank to its west', () => {
-    const {game} = mapFishingFixture('burrwood', 127, 135);
-    const {Field} = require('./watersurfaces');
-    game.map.waterSurfaces = new Field(require('../../tools/worlds/burrwood.json').waterSurfaces,
-        require('../maps/world_client_burrwood.json'));
-    game.map.authoringActions = require('../../server/js/localtilebuilder')
-        .applyMap({}, require('../../tools/tiles/burrwood.json')).authoringActions;
-    game.map.findNearestActionTileAround = (x, y) => game.map.authoringActions[x + '.' + y];
-    game.createBubble = jest.fn();
-    game.assignBubbleTo = jest.fn();
-    game.gamepadListener = {isActive: () => false};
-    game.forEachEntityAround = jest.fn();
-    game.interactAtTile = jest.fn();
-    game.showFishingPrompt();
-    game.interact();
-    expect(game.createBubble).not.toHaveBeenCalled();
-    expect(game.interactAtTile).toHaveBeenCalledWith(127, 135);
-    expect(game.startFishing).not.toHaveBeenCalled();
-    Object.assign(game.player, {gridX: 124, gridY: 136});
-    game.showFishingPrompt();
-    expect(game.createBubble.mock.calls[0][1]).toContain('Fish [E]');
-    game.interact();
-    expect(game.startFishing).toHaveBeenCalledWith(124, 137);
-});
-
 test.each([[49, 132], [122, 136], [100, 85], [29, 508]])('Burrwood bank %i,%i separates swimming and fishing', (x, y) => {
     const {game} = mapFishingFixture('burrwood', x, y);
     const {Field} = require('./watersurfaces');

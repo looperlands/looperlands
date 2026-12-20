@@ -930,7 +930,7 @@
       "type": "inspect",
       "name": "Morel’s Midnight Kitchen",
       "prompt": "Check the orders",
-      "message": "Morel takes orders at the lakeside stall in Kingfisher Reach, the Dry Sock Inn and the Long Table clubhouse."
+      "message": "Morel takes orders at the Dry Sock Inn, the cauldron in Spore Warrens and the Long Table clubhouse."
     },
     "lookShortPier": {
       "type": "inspect",
@@ -1819,9 +1819,9 @@
     },
     {
       "action": "lookMorelPot",
-      "x": 126,
-      "y": 135,
-      "width": 3,
+      "x": 145,
+      "y": 279,
+      "width": 1,
       "height": 1
     },
     {

@@ -94,7 +94,7 @@ test('live combat collects one portion per ingredient only after acceptance, lea
     expect(request(cook).code).toBe(409);
     await kill(curl);
     expect(goal()).toMatchObject({x: 149, y: 480});
-    expect(world.pushToPlayer.mock.lastCall[1].text).toMatch(/Kingfisher Reach.*Dry Sock Inn/);
+    expect(world.pushToPlayer.mock.lastCall[1].text).toMatch(/Dry Sock Inn.*Spore Warrens/);
     expect(request({...cook, items: [pear.item, pear.item]}).code).toBe(400);
     expect(request({...cook, items: 'anything'}).code).toBe(400);
     expect(request({action: 'serve', key, points: 500}).code).toBe(409);
@@ -115,17 +115,23 @@ test('all stations share the 15 Daily Kitchen points cap. Receipts survive resta
         memory.remember('burrwood', 'morel', player, 'old-story');
         const first = accept();
         let key;
-        const stations = [{x: 67, y: 759}, {x: 149, y: 480}, {x: 69, y: 755}];
+        const stations = [{x: 67, y: 759}, {x: 145, y: 279}, {x: 69, y: 755}];
         for (let served = 1; served <= 3; served++) {
             const order = read();
             key = order.key;
             expect(order.effort).toBe(['Short', 'Medium', 'Long'][served - 1]);
-            expect(order.ingredients).toHaveLength(served === 3 ? 3 : 2);
+            expect(order.ingredients).toHaveLength([2, 3, 5][served - 1]);
+            if (served === 3) {
+                expect(order.dish).toBe('Last Kiln hotpot');
+                expect(order.ingredients.map(i => i.item)).toEqual(['alderdace', 'acornchub', expect.stringMatching(/^(pear|curl)$/), 'chili', 'dumpling']);
+                expect(order.ingredients.every(i => !i.collected)).toBe(true);
+            }
             for (const food of order.ingredients) {
-                const {x, y} = goal();
+                const {x, y, clue} = goal();
                 Object.assign(player, {x, y});
                 if (food.source === 'catch') {
-                    expect(goal()).toMatchObject({y: 121, radius: 0, clue: expect.stringMatching(/Bobbin.*Willow Rod/)});
+                    expect(clue).toContain(food.name);
+                    expect(clue).toContain('Willow Rod');
                     expect(map.collisions).not.toContain(y * map.width + x);
                     expect(waters[map.fishingTiles[(y + 2) * map.width + x]].level).toBe(1);
                     expect(await cast(food.item, {double: true})).toMatchObject({target: food.item, rarity: 'common', quantity: 2});
@@ -142,15 +148,18 @@ test('all stations share the 15 Daily Kitchen points cap. Receipts survive resta
             expect(goal()).toMatchObject(stations[served - 1]);
             expect(read().ingredients.every(i => i.collected)).toBe(true);
             const items = order.ingredients.map(food => food.item).reverse();
-            if (served === 3) expect(request({action: 'cook', items: items.slice(1), key}).code).toBe(400);
+            if (served === 3) {
+                expect(request({action: 'cook', items: items.slice(1), key}).code).toBe(400);
+                expect(request({action: 'cook', items: items.map(i => i === 'acornchub' ? 'alderdace' : i), key}).code).toBe(400);
+            }
             expect(request({action: 'cook', items, key}).code).toBe(200);
             now += 2000;
             expect(request({action: 'serve', key}).data).toMatchObject({served, points: served * 5, servedGuest: order.guest});
             expect(request({action: 'serve', key})).toMatchObject({code: 409, data: {served, points: served * 5}});
         }
         expect(goal()).toBeUndefined();
-        Object.assign(player, {x: 127, y: 135});
-        expect(session.gameData.items).toMatchObject({alderdace: 2, acornchub: 2});
+        Object.assign(player, {x: 149, y: 480});
+        expect(session.gameData.items).toMatchObject({alderdace: 2, acornchub: 4});
         expect(read().points).toBe(15);
         expect(read().ingredients).toEqual([]);
         expect(request({action: 'accept', key: read().key}).code).toBe(409);
@@ -179,9 +188,10 @@ test.each([
     request({key: greens.key, action: 'cook', items});
     now += 2000;
     const {key, ingredients} = request({key: greens.key, action: 'serve'}).data;
-    expect(ingredients.map(i => i.item)).toEqual([species, 'cap']);
-    const cook = {key, action: 'cook', items: [species, 'cap']};
+    expect(ingredients.map(i => i.item)).toEqual([species, expect.stringMatching(/^(pear|curl)$/), 'cap']);
+    const cook = {key, action: 'cook', items: ingredients.map(i => i.item)};
     await kill(ingredients[1]);
+    await kill(ingredients[2]);
     expect(world.pushToPlayer.mock.lastCall[1].text).toContain('catch one ' + ingredients[0].name);
     await broker.lootEvent({kind: species, fieldGuideSource: 'catch'}, 1);
     await broker.lootEvent({kind: other}, 1, {source: 'catch'});
@@ -190,21 +200,27 @@ test.each([
     await broker.lootEvent({kind: species}, 1, {source: 'catch'});
     session.mapId = 'burrwood';
     expect(request(cook).code).toBe(409);
-    expect(goal()).toMatchObject({x: bank, y: 121, radius: 0});
+    expect(goal()).toMatchObject({x: 124, y: 136, radius: 0, clue: expect.stringContaining('North shore')});
     Object.assign(player, {x: 127, y: 135});
-    expect(goal()).toMatchObject({x: 124, y: 136, radius: 0, clue: expect.stringContaining('west of the stall')});
+    expect(goal()).toMatchObject({x: 124, y: 136});
+    expect(request().code).toBe(403);
+    expect(world.scenes.packet(player).rendererExtensions).toEqual([]);
     expect(waters[map.fishingTiles[137 * map.width + 124]].fish[species]).toBe('common');
     Object.assign(player, {x: bank, y: 121});
+    expect(goal()).toMatchObject({x: bank, y: 121, radius: 0});
     expect(await cast(species, {expiresAt: now - 1})).toBeNull();
     expect(goal().clue).toContain(ingredients[0].name);
     await cast(species);
     expect(goal()).toMatchObject({x: 149, y: 480});
-    Object.assign(player, {x: 127, y: 135});
-    expect(request({...cook, items: [other, 'cap']}).code).toBe(400);
+    Object.assign(player, {x: 149, y: 480});
+    expect(request({...cook, items: [other, ...cook.items.slice(1)]}).code).toBe(400);
     expect(request(cook).code).toBe(200);
     now += 2000;
     expect(request({key, action: 'serve'}).data.points).toBe(10);
-    expect(read().ingredients[0]).toMatchObject({item: other, collected: false});
+    const hotpot = read();
+    expect(hotpot.ingredients[0]).toMatchObject({item: other, collected: false});
+    expect(hotpot.ingredients[1]).toMatchObject({item: species, collected: false});
+    expect(hotpot.ingredients[2].item).not.toBe(ingredients[1].item);
     expect(session.gameData.items[species]).toBe(5);
     now += 86400000;
     await broker.lootEvent({kind: other}, 1, {source: 'catch'});
@@ -220,7 +236,7 @@ test('clubhouse guidance only appears inside and the timing window belongs to th
     Object.assign(player, {x: 156, y: 97});
     for (const food of ingredients) await kill(food);
     const cook = {key, action: 'cook', items: ingredients.map(i => i.item)};
-    for (const [x, y] of [[145, 279], [133, 479]]) {
+    for (const [x, y] of [[127, 135], [133, 479]]) {
         Object.assign(player, {x, y});
         expect(request({...cook, station: {x: 67, y: 759}}).code).toBe(403);
         expect(goal().clue).toContain('Dry Sock Inn');
@@ -228,16 +244,16 @@ test('clubhouse guidance only appears inside and the timing window belongs to th
     Object.assign(player, {x: 94, y: 117});
     expect(request().code).toBe(403);
     expect(world.scenes.packet(player).rendererExtensions).toEqual([]);
-    Object.assign(player, {x: 130, y: 135});
-    expect(goal()).toMatchObject({x: 127, y: 135, clue: expect.stringContaining('Kingfisher Reach')});
+    Object.assign(player, {x: 149, y: 280});
+    expect(goal()).toMatchObject({x: 145, y: 279, clue: expect.stringContaining('Spore Warrens')});
     expect(world.scenes.packet(player).rendererExtensions).toContainEqual({id: kitchen.id,
-        script: 'burrwood-kitchen-worker.js', data: {x: 127, y: 135}});
-    expect(request({...cook, station: {x: 127, y: 135}}).code).toBe(403);
+        script: 'burrwood-kitchen-worker.js', data: {x: 145, y: 279}});
+    expect(request({...cook, station: {x: 145, y: 279}}).code).toBe(403);
     Object.assign(player, {x: 69, y: 755});
     expect(goal().clue).toContain('bread shelves');
     expect(request(cook).code).toBe(200);
     now += 2000;
-    Object.assign(player, {x: 127, y: 135});
+    Object.assign(player, {x: 145, y: 280});
     expect(request({key, action: 'serve'})).toMatchObject({code: 409, data: {points: 0}});
     expect(request(cook).code).toBe(200);
     now += 2000;
@@ -276,4 +292,15 @@ test('failed saves never award portions or points and allow a safe retry', async
     expect(request({key, action: 'serve'}).code).toBe(503);
     expect(read().points).toBe(0);
     expect(request({key, action: 'serve'}).data.points).toBe(5);
+});
+
+test('the dungeon kitchen guides a short shift to the two nearby packs and back', async () => {
+    const {accept, player, goal, kill} = setup();
+    Object.assign(player, {x: 145, y: 280});
+    const {ingredients} = accept();
+    expect(goal()).toMatchObject({clue: expect.stringContaining('green wheel')});
+    await kill(ingredients[0]);
+    expect(goal()).toMatchObject({clue: expect.stringContaining('east tunnel')});
+    await kill(ingredients[1]);
+    expect(goal()).toMatchObject({x: 145, y: 279});
 });

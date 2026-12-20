@@ -1,4 +1,11 @@
 define([], function () {
+    function ingredientIcon(item) {
+        const image = document.createElement('img');
+        image.src = 'img/1/' + (item.source === 'catch' ? '' : 'item-burrwood_') + item.item + '.png';
+        image.alt = item.name;
+        return image;
+    }
+
     function layout() {
         const dialog = document.createElement('dialog');
         dialog.className = 'midnight-kitchen';
@@ -12,8 +19,9 @@ define([], function () {
             <main>
                 <section class="hearth">
                     <div class="score"></div>
-                    <img width="144" height="144" src="img/1/burrwood-midnight-kitchen.png" alt="">
+                    <div class="simmer"><img src="img/1/burrwood-midnight-kitchen.png" alt=""></div>
                     <strong class="points"></strong>
+                    <div class="upcoming"></div>
                 </section>
                 <section class="ticket">
                     <h3></h3>
@@ -56,6 +64,7 @@ define([], function () {
             this.sessionId = this.game.sessionId;
             if (!this.nearby()) return;
             this.find('header small').textContent = this.player.getScene?.()?.name || 'Daily orders';
+            this.find('.simmer').classList.toggle('still', this.game.app.settings.getReducedMotion());
             this.game.keyboardHandler?.handleBlur();
             this.draw();
             document.body.append(this.dialog);
@@ -88,7 +97,7 @@ define([], function () {
                 if (token !== this.pending || !this.nearby()) return;
                 const order = result.data;
                 if (order.miss) {
-                    this.feedback.textContent = 'Just missed! Try again on green. Your soup is still hot.';
+                    this.feedback.textContent = 'Just missed! Try again on green. The pot is still hot.';
                     this.game.audioManager?.playSound('chess-tap');
                     this.action.disabled = false;
                     this.action.focus();
@@ -117,11 +126,33 @@ define([], function () {
             this.action.onclick = fn || null;
         }
 
+        showNextDishes(dishes) {
+            const list = this.find('.upcoming');
+            list.replaceChildren();
+            list.hidden = !dishes.length;
+            if (!dishes.length) return;
+            const heading = document.createElement('strong');
+            heading.textContent = 'Up next';
+            list.append(heading);
+            for (const dish of dishes) {
+                const title = document.createElement('small');
+                title.textContent = dish.dish;
+                const row = document.createElement('div');
+                for (const item of dish.ingredients) {
+                    const icon = ingredientIcon(item);
+                    icon.title = item.name;
+                    row.append(icon);
+                }
+                list.append(title, row);
+            }
+        }
+
         draw(order, message) {
             this.stopHeat();
             this.order = order;
             this.mix = new Set();
             this.find('.ingredients').replaceChildren();
+            this.showNextDishes(order?.upcoming || []);
             this.find('.score').textContent = order ? order.served + ' / ' + order.total + ' served' : '';
             this.find('.points').textContent = order ? order.points + ' / ' + (order.total * order.pointsPerDish) + ' points' : '';
             this.find('.effort').hidden = !order?.ingredients.length;
@@ -144,9 +175,8 @@ define([], function () {
             this.find('h3').textContent = order.guest + ' · ' + order.dish;
             for (const item of order.ingredients) {
                 const slot = document.createElement('button');
-                const image = document.createElement('img');
+                const image = ingredientIcon(item);
                 const fishing = item.source === 'catch';
-                image.src = 'img/1/' + (fishing ? '' : 'item-burrwood_') + item.item + '.png';
                 image.alt = '';
                 const text = document.createElement('span');
                 const label = document.createElement('strong');
@@ -171,13 +201,13 @@ define([], function () {
                 this.find('.ingredients').append(slot);
             }
             if (!order.active) {
-                this.feedback.textContent = message || 'Hunt both creatures for the greens. Later soups need fresh fish and stronger prey. Earn ' +
-                    order.pointsPerDish + ' points per bowl.';
+                this.feedback.textContent = message || 'Hunt for the greens first. Catch fresh fish for the next two dishes. Each bowl earns ' +
+                    order.pointsPerDish + ' points.';
                 this.button('Take today’s shift', () => this.request('accept'));
             } else if (!ready) {
                 const fishing = missing[0].source === 'catch';
                 const tip = fishing ? 'Bobbin has a free Willow Rod at the Stump Square pier.' :
-                    this.player.getScene?.()?.id === 599 ? 'Serve here or at the lakeside stall.' : 'Bring all portions back to the kettle.';
+                    this.player.getScene?.()?.id === 599 ? 'Serve here or at the Dry Sock Inn.' : 'Bring all portions back to the kettle.';
                 this.feedback.textContent = message || thanks + 'Choose Midnight Kitchen in Hints [H]. ' + tip;
                 this.button(fishing ? 'Go fishing' : 'Go hunting', () => this.close());
             } else {

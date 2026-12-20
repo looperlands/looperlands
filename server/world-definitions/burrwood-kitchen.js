@@ -4,7 +4,7 @@ const entities = require('../../shared/js/mapmakerentities.json');
 const {placements} = require('../../tools/tiles/burrwood.json');
 const id = 'burrwood-kitchen';
 const landings = placements.filter(p => p.action === 'lookMorelPot');
-const reach = 5, inn = 18, clubhouse = 599;
+const reach = 5, warrens = 10, inn = 18, clubhouse = 599;
 const pointsPerDish = 5;
 const heat = {period: 4000, opens: 1200, closes: 2800};
 
@@ -18,7 +18,8 @@ const pear = hunt('pear', 'thornbuck', 'Hollow grove heart', 'Northeast of the D
 const curl = hunt('curl', 'fiddlefrond', 'Hollow grove nest', 'Just south of the Thornbucks in Kingfisher Reach');
 const cap = hunt('cap', 'puffcap', 'Spores', 'West side of Glowcap Basin · Lv 22');
 const chili = hunt('chili', 'cindertail', 'Spark chute', 'East side of the Last Kiln · Lv 41');
-const prey = new Map([pear, curl, cap, chili].map(food => [food.kind, food]));
+const dumpling = hunt('dumpling', 'kilnclaw', 'Cooling trough', 'Cooling trough in the Last Kiln · Lv 44');
+const prey = new Map([pear, curl, cap, chili, dumpling].map(food => [food.kind, food]));
 
 // The pier's Post bridge catch table replaces the brook on its east side.
 // Both spots accept Bobbin's level-one rod, but only the brook has chub.
@@ -27,8 +28,16 @@ const fish = [
     {item: 'acornchub', x: 77, directions: 'Stump Square bank, two steps left of Bobbin. Cast two tiles south.'}
 ].map(food => ({...food, source: 'catch', y: 121, name: getName(food.item)}));
 
-// Both species swim in the pond. This bank leaves E free for fishing, clear of the counter.
-const pondBank = {x: 124, y: 136, directions: 'Follow the shore just west of the stall. Press E at the water.'};
+const pondBank = {x: 124, y: 136, directions: 'North shore of the pond southwest of Kingfisher bridge. Press E to cast.'};
+
+function localIngredient(food, scene) {
+    if (food.source === 'catch' && (scene === inn || scene === reach)) return {...food, ...pondBank};
+    if (scene === warrens) {
+        if (food === pear) return {...food, habitat: 'Spore hollow edge', directions: 'East of the green wheel in Spore Warrens'};
+        if (food === curl) return {...food, habitat: 'Spore hollow nest', directions: 'South of the Thornbucks in the east tunnel'};
+    }
+    return food;
+}
 
 function earnedPortion(type, data) {
     if (type === 'KILL_MOB') return prey.get(data?.mob?.kind);
@@ -39,13 +48,14 @@ function earnedPortion(type, data) {
 
 const guests = ['Purl', 'Burr', 'Mothkin', 'Wick', 'Tansy', 'Pip', 'Sloe'];
 
-// The first two packs live outside the inn. Later tickets lead into the mine.
 function orders(day) {
     const seed = Date.parse(day) / 86400000;
+    const soupFish = fish[seed % 2];
+    const [soupGreen, hotpotGreen] = Math.floor(seed / 2) % 2 ? [curl, pear] : [pear, curl];
     return [
         ['Short', 'Dam keeper’s greens', pear, curl],
-        ['Medium', 'Glowcap fish soup', fish[seed % 2], cap],
-        ['Long', 'Last Kiln chowder', fish[(seed + 1) % 2], Math.floor(seed / 2) % 2 ? pear : curl, chili]
+        ['Medium', 'Glowcap fish soup', soupFish, soupGreen, cap],
+        ['Long', 'Last Kiln hotpot', fish[(seed + 1) % 2], soupFish, hotpotGreen, chili, dumpling]
     ].map(([effort, dish, ...foods], i) => ({guest: guests[(seed + i * 3) % guests.length], effort, dish, foods}));
 }
 
@@ -63,21 +73,20 @@ function createScene(world) {
     const stations = landings.map(row => ({room: room(row), row,
         center: {x: row.x + Math.floor(row.width / 2), y: row.y}}));
     const counter = stations.find(s => s.room === inn);
-    const stall = stations.find(s => s.room === reach);
+    const cauldron = stations.find(s => s.room === warrens);
 
     // The clubhouse door handles ownership. Only a player already inside
     // can use its cookware. The request never supplies a location.
     function stationAt(player) {
         const here = room(player);
-        if (here !== inn && here !== reach && here !== clubhouse) return;
+        if (here !== inn && here !== warrens && here !== clubhouse) return;
         return stations.find(({room, row}) => room === here && player.x >= row.x - 1 &&
             player.x <= row.x + row.width && player.y >= row.y - 1 && player.y <= row.y + row.height);
     }
 
     function destination(player) {
         const here = room(player);
-        // The inn is on the north bank, the stall is south of the bridge.
-        if (here === reach && player.y >= 125) return stall;
+        if (here === warrens) return cauldron;
         if (here !== clubhouse) return counter;
         const distance = ({center}) => Math.abs(center.x - player.x) + Math.abs(center.y - player.y);
         return stations.filter(s => s.room === clubhouse).sort((a, b) => distance(a) - distance(b))[0];
@@ -88,7 +97,7 @@ function createScene(world) {
         changes.set(player, (changes.get(player) || 0) + 1);
     };
 
-    // Portions belong to one ticket. A serving flag spends both at once.
+    // Portions belong to one ticket. A serving flag spends them together.
     // Count receipts directly so there is no separate balance to double credit.
     function ticket(player, day) {
         const has = flag => memory.has('burrwood', id, player, flag);
@@ -97,11 +106,15 @@ function createScene(world) {
         const served = active ? menu.filter((_, n) => has(day + ':' + n + ':served')).length : 0;
         const key = day + ':' + served;
         const order = menu[served];
+        const scene = room(player);
         const ingredients = order ? order.foods.map(food => ({
-            ...food, ...(food.source === 'catch' && room(player) === reach && pondBank),
+            ...localIngredient(food, scene),
             collected: active && has(key + ':' + food.item)
         })) : [];
-        return {day, active, key, served, total: menu.length, points: pointsPerDish * served,
+        const upcoming = menu.slice(served + 1).map(({dish, foods}) => ({
+            dish, ingredients: foods.map(({source, item, name}) => ({source, item, name}))
+        }));
+        return {day, active, key, served, total: menu.length, points: pointsPerDish * served, upcoming,
             pointsPerDish, guest: order?.guest, dish: order?.dish, effort: order?.effort, ingredients};
     }
 
@@ -148,7 +161,7 @@ function createScene(world) {
             if (!next) {
                 const station = destination(player);
                 const place = station.room === clubhouse ? 'the kettle or herb counter beside the east bread shelves' :
-                    station.room === reach ? 'the lakeside stall southwest of the Kingfisher Reach bridge' :
+                    station.room === warrens ? 'Morel’s cauldron west of the green wheel in Spore Warrens' :
                         'the right-hand soup counter in the Dry Sock Inn';
                 return {...goal, ...station.center, clue: 'Serve ' + order.dish + ' at ' + place + '.'};
             }
@@ -178,7 +191,7 @@ function createScene(world) {
                 return;
             }
             const next = current.ingredients.find(i => i !== food && !i.collected);
-            const hint = !next ? 'Serve at the Kingfisher Reach stall or the Dry Sock Inn.' :
+            const hint = !next ? 'Serve at the Dry Sock Inn or Morel’s cauldron in Spore Warrens.' :
                 next.source === 'catch' ? 'Next, catch one ' + next.name + '. ' + next.directions : 'Next, hunt a ' + next.enemy + '.';
             world.pushToPlayer(player, new Notify('Midnight Kitchen · ' + food.name + ' collected! ' + hint));
         },
@@ -187,8 +200,8 @@ function createScene(world) {
             // The Long Table already has its own kettle and herb pot.
             if (!player) return;
             const here = room(player);
-            if (here !== inn && here !== reach) return;
-            const station = here === reach ? stall : counter;
+            if (here !== inn && here !== warrens) return;
+            const station = here === warrens ? cauldron : counter;
             return {rendererExtensions: [{id, script: 'burrwood-kitchen-worker.js', data: station.center}]};
         }
     };

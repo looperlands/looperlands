@@ -58,6 +58,13 @@ test('clicking the actual authored station accepts a shift and E is rearmed afte
     const ui = actions.kitchen;
     expect(ui.dialog.open).toBe(true);
     expect(nodes['header small'].textContent).toBe('The Dry Sock Inn');
+    const [, soup, soupItems, hotpot, hotpotItems] = nodes['.upcoming'].children;
+    expect(soup.textContent).toBe('Glowcap fish soup');
+    expect(soupItems.children).toHaveLength(3);
+    expect(hotpot.textContent).toBe('Last Kiln hotpot');
+    expect(hotpotItems.children.map(img => img.title)).toEqual([
+        'Alder dace', 'Acorn chub', expect.stringMatching(/Burr Pear|Fiddle Curl/), 'Cindertail Chili', 'Claw Dumpling'
+    ]);
     expect(nodes['.ingredients'].children.every(button => button.disabled)).toBe(true);
     axios.post.mockResolvedValue({data: {...ticket, active: true}});
     await ui.action.onclick();
@@ -68,14 +75,14 @@ test('clicking the actual authored station accepts a shift and E is rearmed afte
     expect(ui.dialog.open).toBe(false);
 });
 
-test.each([[126, 135], [127, 135], [128, 135], [66, 759], [67, 759], [68, 755], [69, 755]])(
-    'the lakeside stall and clubhouse cookware open from the visible pot or E at %i,%i', async (x, y) => {
+test.each([[145, 279], [149, 480], [66, 759], [67, 759], [68, 755], [69, 755]])(
+    'the inn, dungeon and clubhouse cookware open from the visible pot or E at %i,%i', async (x, y) => {
         const {actions, game, tile, axios, ticket, nodes} = station(false, x, y);
         axios.get.mockResolvedValue({data: ticket});
         for (const row of [y - 3, y - 2, y - 1]) {
             expect(actions.inspectAt(x, row)).toBe(true);
             await new Promise(setImmediate);
-            expect(nodes['header small'].textContent).toBe(y === 135 ? 'Kingfisher Reach' : 'The Long Table');
+            expect(nodes['header small'].textContent).toBe(y === 279 ? 'Spore Warrens' : y === 480 ? 'The Dry Sock Inn' : 'The Long Table');
             expect(actions.kitchen.tile).toEqual(tile);
             actions.kitchen.close();
         }
@@ -85,42 +92,47 @@ test.each([[126, 135], [127, 135], [128, 135], [66, 759], [67, 759], [68, 755], 
         actions.destroy();
     });
 
-test('a mixed order shows the requested fish, rod help and all three portions before cooking', async () => {
-    const {actions, axios, ticket, nodes} = station(false, 127, 135);
+test('the hotpot keeps the rod hint until both fish are caught and needs all five portions', async () => {
+    const {actions, axios, ticket, nodes} = station(false, 145, 279);
     const fish = {item: 'alderdace', source: 'catch', name: 'Alder dace', directions: 'Stump Square pier. Cast two tiles south.'};
-    const mixed = {...ticket, active: true, effort: 'Long', ingredients: [fish, ...ticket.ingredients]};
+    const chub = {item: 'acornchub', source: 'catch', name: 'Acorn chub', directions: 'West bank.'};
+    const mixed = {...ticket, active: true, effort: 'Long', upcoming: [], ingredients: [fish, chub, ticket.ingredients[0],
+        {item: 'chili', name: 'Cindertail Chili'}, {item: 'dumpling', name: 'Claw Dumpling'}]};
     axios.get.mockResolvedValue({data: mixed});
-    expect(actions.inspectAt(127, 133)).toBe(true);
+    expect(actions.inspectAt(145, 277)).toBe(true);
     await new Promise(setImmediate);
     const ui = actions.kitchen;
     expect(ui.feedback.textContent).toContain('Willow Rod');
     expect(ui.action.textContent).toBe('Go fishing');
-    expect(nodes['.effort'].textContent).toContain('Long route · 0 / 3');
+    expect(nodes['.effort'].textContent).toContain('Long route · 0 / 5');
     const [image, name] = nodes['.ingredients'].children[0].children;
     expect(image.src).toBe('img/1/alderdace.png');
     expect(name.children[0].textContent).toBe('Alder dace');
     expect(name.children[1].textContent).toContain('two tiles south');
     fish.collected = true;
     await ui.request();
+    expect(ui.action.textContent).toBe('Go fishing');
+    chub.collected = true;
+    await ui.request();
     expect(ui.action.textContent).toBe('Go hunting');
+    expect(nodes['.upcoming'].hidden).toBe(true);
     for (const item of mixed.ingredients) item.collected = true;
     await ui.request();
-    const [a, b, c] = nodes['.ingredients'].children;
-    a.onclick();
-    b.onclick();
+    const slots = nodes['.ingredients'].children;
+    for (const slot of slots.slice(0, -1)) slot.onclick();
     expect(ui.action.disabled).toBe(true);
-    c.onclick();
+    slots.at(-1).onclick();
     expect(ui.action.disabled).toBe(false);
     axios.post.mockResolvedValue({data: {heat: {period: 4000, opens: 1200, closes: 2800}}});
     await ui.action.onclick();
-    expect(axios.post.mock.lastCall[1].items).toEqual(['alderdace', 'pear', 'curl']);
+    expect(axios.post.mock.lastCall[1].items).toEqual(['alderdace', 'acornchub', 'pear', 'chili', 'dumpling']);
     actions.destroy();
 });
 
-test('a remote counter, the old bench and neighbouring fixtures cannot open the kitchen', () => {
+test('a remote counter, the former lakeside stall and neighbouring fixtures cannot open the kitchen', () => {
     const {actions, axios} = station();
     expect(actions.inspectAt(67, 757)).toBe(false);
-    expect(actions.inspectAt(145, 279)).toBe(false);
+    expect(actions.inspectAt(127, 135)).toBe(false);
     expect(actions.inspectAt(147, 478)).toBe(false);
     expect(actions.inspectAt(149, 476)).toBe(false);
     expect(axios.get).not.toHaveBeenCalled();
@@ -144,6 +156,7 @@ test.each([true, false])('both portions, cooking, a miss and a confirmed serving
         .mockResolvedValueOnce({data: {...ticket, servedGuest: ticket.guest, points: 5, served: 1}});
     await ui.action.onclick();
     expect(axios.post.mock.calls[0][1]).toEqual({key: ticket.key, action: 'cook', items: ['pear', 'curl']});
+    expect(nodes['.simmer'].classList.contains('still')).toBe(still);
     expect(nodes['.gauge i'].hidden).toBe(still);
     frame(100);
     expect(ui.action.textContent).toBe('Wait…');
@@ -170,4 +183,28 @@ test('a late response cannot reopen the stove after the session changes', async 
     await new Promise(setImmediate);
     expect(actions.kitchen.dialog.open).toBe(false);
     expect(actions.kitchen.order).toBeUndefined();
+});
+
+test('the inn and dungeon pots simmer in a loop and respect reduced motion', async () => {
+    const sheet = fs.readFileSync(require.resolve('../img/1/burrwood-midnight-kitchen.png'));
+    const image = {width: sheet.readUInt32BE(16), height: sheet.readUInt32BE(20)};
+    expect(image.width / image.height).toBe(10);
+    let worker;
+    vm.runInNewContext(fs.readFileSync(require.resolve('./burrwood-kitchen-worker'), 'utf8'), {
+        self: {RendererExtensions: {register: (_, extension) => {worker = extension;}}},
+        fetch: async () => ({blob: () => sheet}), createImageBitmap: async () => image
+    });
+    await new Promise(setImmediate);
+    const ctx = {drawImage: jest.fn(), canvas: {width: 240, height: 240}};
+    const view = {mapId: 'burrwood', cameraX: 0, cameraY: 0, scale: 1};
+    const draw = (sceneId, parallaxTime, reducedMotion = false) =>
+        worker.draw(ctx, {x: 4, y: 5}, {...view, sceneId, parallaxTime, reducedMotion});
+    draw(5, 0);
+    expect(ctx.drawImage).not.toHaveBeenCalled();
+    draw(10, 0);
+    draw(10, 100);
+    draw(10, 900);
+    draw(18, 1000);
+    draw(18, 300, true);
+    expect(ctx.drawImage.mock.calls.map(call => call[1])).toEqual([0, 48, 432, 0, 0]);
 });

@@ -179,18 +179,18 @@ test('public lore and area map prompts have reachable landings in front of their
     expect(new Set(stories).size).toBe(66);
 });
 
-test('Morel’s fish stall, inn counter and clubhouse use reachable landings in front of the mapped fixtures', () => {
+test('Morel’s cauldron, inn counter and clubhouse use reachable landings in front of the mapped fixtures', () => {
     const builder = require('../../server/js/localtilebuilder');
     const doc = builder.validate(require('../tiles/burrwood.json'), client);
     const {authoringActions} = builder.applyMap({}, doc);
     const closed = new Set(walls);
     for (const [index, door] of doors) if (door.tcollection) closed.add(index);
     const publicRoute = explore([], closed);
-    const withAccess = explore([]);
+    const withAccess = explore(chapters);
     const rows = doc.placements.filter(p => p.action === 'lookMorelPot');
     expect(rows).toHaveLength(4);
     for (const [x, y, width, name, left, accessible] of [
-        [126, 135, 3, 'Crown 4', 125, true],
+        [145, 279, 1, 'Pressure gauge', 144, false],
         [148, 480, 3, 'Soup counter', 148, true],
         [66, 759, 2, 'Tea Tray', 65, false],
         [68, 755, 2, 'Long Table Herbs', 66, false]
@@ -207,7 +207,7 @@ test('Morel’s fish stall, inn counter and clubhouse use reachable landings in 
         }
     }
     expect(authoringActions['133.479'].action).toBe('lookSoup');
-    expect(authoringActions['145.279']).toBeUndefined();
+    for (const x of [126, 127, 128]) expect(authoringActions[x + '.135']).toBeUndefined();
 });
 
 test('the millrace has two whole lamps and three barrels along the left wall', () => {

@@ -95,8 +95,45 @@ SPAN 2 6 BB
 SPAN 1 7 BB
 SPAN 1 8 B
 ENDPART
-ANIM pieces_idle "Game artwork" 1
-FRAME artwork 1000 CLEAR KEY
+PART ripple 7 3
+SPAN 1 0 CEEE
+SPAN 0 1 EB...BE
+SPAN 2 2 EEE
+ENDPART
+PART bead 3 3
+SPAN 0 0 .F
+SPAN 0 1 BEC
+SPAN 0 2 .C
+ENDPART
+PART globe 5 5
+SPAN 1 0 BBB
+SPAN 0 1 BFDEC
+SPAN 0 2 BFDEC
+SPAN 0 3 CDEEC
+SPAN 1 4 CCC
+ENDPART
+PART foam 7 6
+SPAN 1 0 .BBB
+SPAN 1 1 BFFDE
+SPAN 0 2 BFDDEEC
+SPAN 0 3 BDDDEEC
+SPAN 0 4 CDEEDEC
+SPAN 1 5 CCCCB
+ENDPART
+PART burst 9 6
+SPAN 3 0 BB
+SPAN 0 1 E......B
+SPAN 0 2 B......E
+SPAN 2 4 B...B
+SPAN 3 5 EEE
+ENDPART
+PART flecks 9 6
+SPAN 0 1 B.......E
+SPAN 2 3 E
+SPAN 6 5 B
+ENDPART
+ANIM simmer "Gentle simmer" 10
+FRAME simmer0 100 CLEAR KEY
 CEL pieces
 USE wood logs 7 39
 PIVOT wood 16 3
@@ -120,6 +157,144 @@ USE steamL steam 8 6
 PIVOT steamL 2 8
 USE steamR steam 22 2
 PIVOT steamR 2 8
+USE bubble ripple 23 19
+USE pearl globe 11 11
+USE fizz bead 32 20
+FRAME simmer1 100 FROM simmer0 INBETWEEN
+CEL pieces
+AT steamL 6 5
+AT steamR 22 1
+AT truffle 13 12
+AT heat0 9 32
+AT heat1 16 31
+AT heat2 23 32
+AT heat3 30 31
+SWAP bubble bead
+AT bubble 25 18
+SWAP pearl burst
+AT pearl 8 8
+SWAP fizz ripple
+AT fizz 30 21
+FRAME simmer2 100 FROM simmer0 BREAKDOWN
+CEL pieces
+AT steamL 7 5
+AT steamR 21 1
+AT truffle 13 13
+AT heat0 9 31
+AT heat1 16 32
+AT heat2 23 31
+AT heat3 30 32
+SWAP bubble globe
+AT bubble 24 16
+SWAP pearl flecks
+AT pearl 8 7
+SWAP fizz ripple
+AT fizz 30 21
+FRAME simmer3 100 FROM simmer0 INBETWEEN
+CEL pieces
+AT steamL 7 6
+AT steamR 21 1
+AT truffle 13 13
+AT heat0 9 32
+AT heat1 16 31
+AT heat2 23 32
+AT heat3 30 31
+SWAP bubble foam
+AT bubble 23 14
+SWAP pearl ripple
+AT pearl 9 21
+SWAP fizz bead
+AT fizz 32 20
+FRAME simmer4 100 FROM simmer0 BREAKDOWN
+CEL pieces
+AT steamL 7 6
+AT steamR 21 2
+AT truffle 14 13
+AT heat0 9 31
+AT heat1 16 32
+AT heat2 23 31
+AT heat3 30 32
+SWAP bubble foam
+AT bubble 24 12
+SWAP pearl bead
+AT pearl 11 21
+SWAP fizz bead
+AT fizz 32 18
+FRAME simmer5 100 FROM simmer0 KEY
+CEL pieces
+AT steamL 6 7
+AT steamR 22 2
+AT truffle 14 12
+AT heat0 9 32
+AT heat1 16 31
+AT heat2 23 32
+AT heat3 30 31
+SWAP bubble globe
+AT bubble 25 10
+SWAP pearl ripple
+AT pearl 9 20
+SWAP fizz globe
+AT fizz 31 16
+FRAME simmer6 100 FROM simmer0 BREAKDOWN
+CEL pieces
+AT steamL 6 7
+AT steamR 22 3
+AT truffle 15 12
+AT heat0 9 31
+AT heat1 16 32
+AT heat2 23 31
+AT heat3 30 32
+SWAP bubble burst
+AT bubble 22 7
+SWAP pearl bead
+AT pearl 11 19
+SWAP fizz globe
+AT fizz 32 15
+FRAME simmer7 100 FROM simmer0 INBETWEEN
+CEL pieces
+AT steamL 5 7
+AT steamR 23 3
+AT truffle 15 11
+AT heat0 9 32
+AT heat1 16 31
+AT heat2 23 32
+AT heat3 30 31
+SWAP bubble flecks
+AT bubble 22 6
+SWAP pearl globe
+AT pearl 10 17
+SWAP fizz burst
+AT fizz 30 12
+FRAME simmer8 100 FROM simmer0 BREAKDOWN
+CEL pieces
+AT steamL 5 6
+AT steamR 23 3
+AT truffle 15 11
+AT heat0 9 31
+AT heat1 16 32
+AT heat2 23 31
+AT heat3 30 32
+SWAP bubble ripple
+AT bubble 23 20
+SWAP pearl foam
+AT pearl 9 15
+SWAP fizz flecks
+AT fizz 29 11
+FRAME simmer9 100 FROM simmer0 INBETWEEN
+CEL pieces
+AT steamL 5 6
+AT steamR 23 2
+AT truffle 14 11
+AT heat0 9 32
+AT heat1 16 31
+AT heat2 23 32
+AT heat3 30 31
+SWAP bubble bead
+AT bubble 25 20
+SWAP pearl foam
+AT pearl 10 13
+SWAP fizz ripple
+AT fizz 30 21
 BONE wood pieces wood PARENT -
 BONE heat0 pieces heat0 PARENT wood
 BONE heat1 pieces heat1 PARENT wood
@@ -131,4 +306,7 @@ BONE spoon pieces spoon PARENT cauldron
 BONE truffle pieces truffle PARENT stock
 BONE steamL pieces steamL PARENT -
 BONE steamR pieces steamR PARENT -
+BONE bubble pieces bubble PARENT stock
+BONE pearl pieces pearl PARENT stock
+BONE fizz pieces fizz PARENT stock
 END
