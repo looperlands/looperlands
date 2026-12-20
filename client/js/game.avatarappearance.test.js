@@ -282,3 +282,13 @@ describe('a paced evolution reveal', () => {
         expect(game.audioManager.playSound).toHaveBeenCalledTimes(1);
     });
 });
+
+test('a zero-XP avatar restores its verified weapon independently of first-play status', () => {
+    const {game} = setup();
+    game.storage = {hasAlreadyPlayed: () => false, data: {player: {armor: 'NFT_avatar', weapon: 'NFT_linked_123'}}};
+    game.sprites.NFT_avatar = {name: 'base'};
+    game.player.setSpriteName = name => {game.player.spriteName = name;};
+    game.player.getSpriteName = () => game.player.spriteName;
+    game.initPlayer();
+    expect(game.player.weaponName).toBe('NFT_linked_123');
+});

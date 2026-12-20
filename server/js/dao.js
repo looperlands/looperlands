@@ -78,7 +78,7 @@ const loadWeapon = async function (wallet, nft) {
       printResponseJSON('getEquipped', responseData);
       if (weapon?.startsWith("0x")) {
         // Check if wallet still owns the equipped weapon
-        let ownsWeapon = await this.walletHasNFT(wallet, weapon);
+        const ownsWeapon = await walletHasNFT(wallet, weapon, {fresh: true});
         if (ownsWeapon === true) {
           return weapon.replace("0x", "NFT_");
         } else {
@@ -98,10 +98,10 @@ const loadWeapon = async function (wallet, nft) {
   }
 }
 
-const walletHasNFT = async function (wallet, nft, retry) {
-  let cached = daoCache.get(`${wallet}_${nft}`);
-  // Event loans can end between reconnects, even within the ordinary ownership TTL.
-  if (cached !== undefined && process.env.EVENT_EQUIPMENT_ENABLED !== 'true') {
+const walletHasNFT = async function (wallet, nft, {fresh = false, retries = MAX_RETRY_COUNT} = {}) {
+  const cached = daoCache.get(`${wallet}_${nft}`);
+  // Transfers and expired loans must be reflected when starting a session or equipping gear.
+  if (!fresh && cached !== undefined && process.env.EVENT_EQUIPMENT_ENABLED !== 'true') {
     return cached;
   }
 
@@ -113,15 +113,8 @@ const walletHasNFT = async function (wallet, nft, retry) {
     return isOwner;
   } catch (error) {
     console.error("Error while validating ownership", error, wallet, nft);
-    if (retry === undefined) {
-      retry = MAX_RETRY_COUNT;
-    }
-    retry -= 1;
-    if (retry > 0) {
-      return this.walletHasNFT(wallet, nft, retry);
-    } else {
-      throw error;
-    }
+    if (retries > 1) return walletHasNFT(wallet, nft, {fresh, retries: retries - 1});
+    throw error;
   }
 };
 

@@ -6598,9 +6598,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.playerPositionReady = false;
 
                 this.player.setSpriteName(this.storage.data.player.armor);
-                if (this.storage.hasAlreadyPlayed()) {
-                    this.player.setWeaponName(this.storage.data.player.weapon);
-                }
+                // A new avatar can already have an equipped weapon with its own progress.
+                const equipped = this.storage.data.player.weapon;
+                if (typeof equipped === 'string' && equipped) this.player.setWeaponName(equipped);
 
                 const player = this.player, sessionId = this.sessionId;
                 const spriteName = player.getSpriteName();
