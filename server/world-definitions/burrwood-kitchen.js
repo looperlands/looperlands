@@ -8,42 +8,54 @@ const reach = 5, warrens = 10, inn = 18, clubhouse = 599;
 const pointsPerDish = 5;
 const heat = {period: 4000, opens: 1200, closes: 2800};
 
-function hunt(item, enemy, habitat, directions) {
+function drop(item, required, enemy, habitat, directions) {
     const lookup = key => entities.find(entry => entry.id === 'burrwood_' + key);
     const mob = lookup(enemy);
-    return {source: 'hunt', item, name: lookup(item).name, enemy: mob.name, type: mob.id, kind: mob.kind, habitat, directions};
+    const {name, kind} = lookup(item);
+    return {source: 'loot', item, required, name, kind, enemy: mob.name, type: mob.id, habitat, directions};
 }
 
-const pear = hunt('pear', 'thornbuck', 'Hollow grove heart', 'Northeast of the Dry Sock Inn in Kingfisher Reach');
-const curl = hunt('curl', 'fiddlefrond', 'Hollow grove nest', 'Just south of the Thornbucks in Kingfisher Reach');
-const cap = hunt('cap', 'puffcap', 'Spores', 'West side of Glowcap Basin · Lv 22');
-const chili = hunt('chili', 'cindertail', 'Spark chute', 'East side of the Last Kiln · Lv 41');
-const dumpling = hunt('dumpling', 'kilnclaw', 'Cooling trough', 'Cooling trough in the Last Kiln · Lv 44');
-const prey = new Map([pear, curl, cap, chili, dumpling].map(food => [food.kind, food]));
+const pear = drop('pear', 7, 'thornbuck', 'Hollow grove heart', 'Northeast of the Dry Sock Inn in Kingfisher Reach');
+const curl = drop('curl', 10, 'fiddlefrond', 'Hollow grove nest', 'Just south of the Thornbucks in Kingfisher Reach');
+const cap = drop('cap', 5, 'puffcap', 'Spores', 'West side of Glowcap Basin · Lv 22');
+const chili = drop('chili', 5, 'cindertail', 'Spark chute', 'East side of the Last Kiln · Lv 41');
+const dumpling = drop('dumpling', 4, 'kilnclaw', 'Cooling trough', 'Cooling trough in the Last Kiln · Lv 44');
 
 // The pier's Post bridge catch table replaces the brook on its east side.
 // Both spots accept Bobbin's level-one rod, but only the brook has chub.
 const fish = [
     {item: 'alderdace', x: 81, directions: 'Stump Square pier, two steps right of Bobbin. Cast two tiles south.'},
     {item: 'acornchub', x: 77, directions: 'Stump Square bank, two steps left of Bobbin. Cast two tiles south.'}
-].map(food => ({...food, source: 'catch', y: 121, name: getName(food.item)}));
+].map(food => ({...food, source: 'catch', kind: food.item, required: 2, y: 121, name: getName(food.item)}));
+
+const sources = new Map([pear, curl, cap, chili, dumpling, ...fish].map(food => [food.kind, food.source]));
 
 const pondBank = {x: 124, y: 136, directions: 'North shore of the pond southwest of Kingfisher bridge. Press E to cast.'};
 
 function localIngredient(food, scene) {
     if (food.source === 'catch' && (scene === inn || scene === reach)) return {...food, ...pondBank};
     if (scene === warrens) {
-        if (food === pear) return {...food, habitat: 'Spore hollow edge', directions: 'East of the green wheel in Spore Warrens'};
-        if (food === curl) return {...food, habitat: 'Spore hollow nest', directions: 'South of the Thornbucks in the east tunnel'};
+        if (food.item === pear.item) return {...food, habitat: 'Spore hollow edge', directions: 'East of the green wheel in Spore Warrens'};
+        if (food.item === curl.item) return {...food, habitat: 'Spore hollow nest', directions: 'South of the Thornbucks in the east tunnel'};
     }
     return food;
 }
 
-function earnedPortion(type, data) {
-    if (type === 'KILL_MOB') return prey.get(data?.mob?.kind);
-    if (type === 'LOOT_ITEM' && data?.source === 'catch' && Number.isSafeInteger(data.amount) && data.amount > 0) {
-        return fish.find(food => food.item === data.kind);
+function needsMore(food) {
+    return food.collected < food.required;
+}
+
+function progress(food) {
+    return food.name + ' ' + food.collected + '/' + food.required;
+}
+
+// Save one cumulative receipt per pickup, including double catches. Older
+// single-portion flags from kills do not count as collected loot.
+function collected(flags, key, food) {
+    for (let n = food.required; n > 0; n--) {
+        if (flags.has(key + ':' + food.item + ':' + n)) return n;
     }
+    return 0;
 }
 
 const guests = ['Purl', 'Burr', 'Mothkin', 'Wick', 'Tansy', 'Pip', 'Sloe'];
@@ -53,7 +65,7 @@ function orders(day) {
     const soupFish = fish[seed % 2];
     const [soupGreen, hotpotGreen] = Math.floor(seed / 2) % 2 ? [curl, pear] : [pear, curl];
     return [
-        ['Short', 'Dam keeper’s greens', pear, curl],
+        ['Short', 'Dam keeper’s greens', {...pear, required: 3}, curl],
         ['Medium', 'Glowcap fish soup', soupFish, soupGreen, cap],
         ['Long', 'Last Kiln hotpot', fish[(seed + 1) % 2], soupFish, hotpotGreen, chili, dumpling]
     ].map(([effort, dish, ...foods], i) => ({guest: guests[(seed + i * 3) % guests.length], effort, dish, foods}));
@@ -100,19 +112,19 @@ function createScene(world) {
     // Portions belong to one ticket. A serving flag spends them together.
     // Count receipts directly so there is no separate balance to double credit.
     function ticket(player, day) {
-        const has = flag => memory.has('burrwood', id, player, flag);
-        const active = has(day);
+        const flags = memory.flagsFor('burrwood', id, player);
+        const active = flags.has(day);
         const menu = orders(day);
-        const served = active ? menu.filter((_, n) => has(day + ':' + n + ':served')).length : 0;
+        const served = active ? menu.filter((_, n) => flags.has(day + ':' + n + ':served')).length : 0;
         const key = day + ':' + served;
         const order = menu[served];
         const scene = room(player);
         const ingredients = order ? order.foods.map(food => ({
             ...localIngredient(food, scene),
-            collected: active && has(key + ':' + food.item)
+            collected: active ? collected(flags, key, food) : 0
         })) : [];
         const upcoming = menu.slice(served + 1).map(({dish, foods}) => ({
-            dish, ingredients: foods.map(({source, item, name}) => ({source, item, name}))
+            dish, ingredients: foods.map(({source, item, name, required}) => ({source, item, name, required}))
         }));
         return {day, active, key, served, total: menu.length, points: pointsPerDish * served, upcoming,
             pointsPerDish, guest: order?.guest, dish: order?.dish, effort: order?.effort, ingredients};
@@ -130,7 +142,7 @@ function createScene(world) {
             if (!active) remember(player, day, true);
             return {data: ticket(player, day)};
         }
-        if (!active || !ingredients.every(i => i.collected)) return {status: 409, data: current};
+        if (!active || ingredients.some(needsMore)) return {status: 409, data: current};
         if (action === 'cook') {
             if (!Array.isArray(items) || items.length !== ingredients.length ||
                 !ingredients.every(i => items.includes(i.item))) return {status: 400, data: current};
@@ -156,7 +168,7 @@ function createScene(world) {
             if (!memory || !player?.nftId) return;
             const order = ticket(player, dayOf(Date.now()));
             if (!order.active || !order.ingredients.length) return;
-            const next = order.ingredients.find(i => !i.collected);
+            const next = order.ingredients.find(needsMore);
             const goal = {id, name: 'Midnight Kitchen · ' + order.guest, active: true};
             if (!next) {
                 const station = destination(player);
@@ -167,33 +179,33 @@ function createScene(world) {
             }
             if (next.source === 'catch') {
                 return {...goal, x: next.x, y: next.y, radius: 0,
-                    clue: 'Catch one ' + next.name + '. ' + next.directions + ' Bobbin has a Willow Rod at the Stump Square pier.'};
+                    clue: progress(next) + ' · Catch fresh fish. ' + next.directions + ' Bobbin has a Willow Rod at the Stump Square pier.'};
             }
             const area = world.map.mobAreas.find(a => a.type === next.type && a.name === next.habitat && a.nb > 0);
             return {...goal, ...(area && {x: area.x + Math.floor(area.width / 2), y: area.y + Math.floor(area.height / 2), radius: 4}),
-                clue: 'Defeat a ' + next.enemy + ' for one ' + next.name + '. ' + next.directions + '.'};
+                clue: progress(next) + ' · Pick up drops from ' + next.enemy + '. ' + next.directions + '.'};
         },
         event(player, type, data) {
-            const earned = earnedPortion(type, data);
-            if (!earned || !memory || !live(player, data.playerData)) return;
+            if (type !== 'LOOT_ITEM' || !data?.source || sources.get(data.kind) !== data.source ||
+                !Number.isSafeInteger(data.amount) || data.amount <= 0 || !memory || !live(player, data.playerData)) return;
             const current = ticket(player, dayOf(Date.now()));
             if (!current.active) return;
-            const food = current.ingredients.find(i => i.item === earned.item && !i.collected);
-            if (!food) return;
-            // Keep the kitchen's guaranteed portion separate from ordinary
-            // inventory rolls, trading and other quests' delivery items.
+            const food = current.ingredients.find(i => i.kind === data.kind);
+            if (!food || !needsMore(food)) return;
             const {Notify} = require('../js/message');
+            food.collected = Math.min(food.required, food.collected + data.amount);
             try {
-                remember(player, current.key + ':' + food.item);
+                remember(player, current.key + ':' + food.item + ':' + food.collected);
             } catch (error) {
                 console.error('Unable to save kitchen ingredient', error.message);
-                world.pushToPlayer(player, new Notify('Morel could not save that portion. Try again later.'));
+                world.pushToPlayer(player, new Notify('Morel could not save that pickup. Try again later.'));
                 return;
             }
-            const next = current.ingredients.find(i => i !== food && !i.collected);
-            const hint = !next ? 'Serve at the Dry Sock Inn or Morel’s cauldron in Spore Warrens.' :
-                next.source === 'catch' ? 'Next, catch one ' + next.name + '. ' + next.directions : 'Next, hunt a ' + next.enemy + '.';
-            world.pushToPlayer(player, new Notify('Midnight Kitchen · ' + food.name + ' collected! ' + hint));
+            const next = current.ingredients.find(needsMore);
+            let hint = '';
+            if (!next) hint = ' · Serve at the Dry Sock Inn or Morel’s cauldron in Spore Warrens.';
+            else if (!needsMore(food)) hint = (next.source === 'catch' ? ' · Catch ' : ' · Pick up ') + progress(next) + '.';
+            world.pushToPlayer(player, new Notify('Midnight Kitchen · ' + progress(food) + hint));
         },
         forget(player) {pots.delete(player); changes.delete(player);},
         packet(player) {

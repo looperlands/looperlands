@@ -163,6 +163,42 @@ for (const {enemy, reward, name, hp, delay, group, cooldown} of cases) {
     });
 }
 
+test('Midnight Kitchen credits a spawned Fiddle Curl once on pickup', async t => {
+    t.mock.timers.enable({apis: ['Date', 'setTimeout'], now: Date.parse('2026-12-20T12:00:00Z')});
+    const session = {nftId: 'avatar-kitchen', walletId: 'wallet', mapId: 'burrwood', gameData: {quests: {}, items: {}}};
+    const {player, world} = enterWorld(session);
+    Object.assign(player, {walletId: session.walletId, mapId: 'burrwood', x: 149, y: 480});
+    const {NpcMemory} = require('../js/npcmemory');
+    const {WorldDefinitions} = require('../js/worlddefinitions');
+    const registry = new WorldDefinitions();
+    registry.register('burrwood', require('../world-definitions/burrwood-kitchen'));
+    world.server.npcMemory = new NpcMemory();
+    world.scenes = registry.create(world);
+    // Keep the real death and pickup paths without a live spatial grid or XP.
+    world.entities[player.id] = player;
+    world.addEntity = entity => {world.entities[entity.id] = entity;};
+    for (const method of ['pushToAdjacentGroups', 'handleItemDespawn', 'distributeExp', 'handleExpMultiplierOnDeath',
+        'removeFromGroups', 'pushToPlayer']) world[method] = () => {};
+    const kitchen = world.scenes.get('burrwood-kitchen');
+    const ticket = () => kitchen.ticket(player, '2026-12-20');
+    kitchen.submit(player, {}, {key: ticket().key, action: 'accept'}, Date.now());
+
+    const mob = new MobModel(509, Types.getKindFromString('burrwood_fiddlefrond'), 4, 5);
+    mob.receiveDamage(mob.hitPoints, player.id);
+    t.mock.method(utils, 'random').mock.mockImplementationOnce(() => 1);
+    world.handleHurtEntity(mob, player, 1);
+    const [drop] = Object.values(world.items);
+    assert.equal(drop.kind, Types.getKindFromString('burrwood_curl'));
+    assert.equal(ticket().ingredients[1].collected, 0);
+
+    await player.handleMessage([Types.Messages.LOOT, drop.id]);
+    assert.equal(ticket().ingredients[1].collected, 1);
+    await player.handleMessage([Types.Messages.LOOT, drop.id]);
+    assert.equal(ticket().ingredients[1].collected, 1);
+    assert.equal(session.gameData.items[drop.kind], 1);
+    await dao.flushPendingWrites();
+});
+
 test('Burrwood loot leaves room for empty kills and potions activate on pickup', async t => {
     t.mock.timers.enable({apis: ['Date', 'setTimeout'], now: Date.now()});
     const {player, world} = enterWorld({nftId: 'potion-test', walletId: 'wallet', mapId: 'burrwood', gameData: {items: {}}});

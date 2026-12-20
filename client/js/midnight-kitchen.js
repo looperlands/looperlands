@@ -6,6 +6,10 @@ define([], function () {
         return image;
     }
 
+    function needsMore(item) {
+        return item.collected < item.required;
+    }
+
     function layout() {
         const dialog = document.createElement('dialog');
         dialog.className = 'midnight-kitchen';
@@ -139,9 +143,13 @@ define([], function () {
                 title.textContent = dish.dish;
                 const row = document.createElement('div');
                 for (const item of dish.ingredients) {
+                    const stack = document.createElement('span');
                     const icon = ingredientIcon(item);
                     icon.title = item.name;
-                    row.append(icon);
+                    const amount = document.createElement('b');
+                    amount.textContent = '×' + item.required;
+                    stack.append(icon, amount);
+                    row.append(stack);
                 }
                 list.append(title, row);
             }
@@ -168,10 +176,11 @@ define([], function () {
                 this.button('Finish shift', () => this.close());
                 return;
             }
-            const missing = order.ingredients.filter(i => !i.collected);
-            const ready = !missing.length;
-            const count = order.ingredients.length;
-            this.find('.effort').textContent = order.effort + ' route · ' + (count - missing.length) + ' / ' + count + ' portions collected';
+            const next = order.ingredients.find(needsMore);
+            const ready = !next;
+            const collected = order.ingredients.reduce((sum, item) => sum + item.collected, 0);
+            const required = order.ingredients.reduce((sum, item) => sum + item.required, 0);
+            this.find('.effort').textContent = order.effort + ' route · ' + collected + ' / ' + required + ' collected';
             this.find('h3').textContent = order.guest + ' · ' + order.dish;
             for (const item of order.ingredients) {
                 const slot = document.createElement('button');
@@ -180,16 +189,19 @@ define([], function () {
                 image.alt = '';
                 const text = document.createElement('span');
                 const label = document.createElement('strong');
+                const amount = document.createElement('span');
                 const hint = document.createElement('small');
                 label.textContent = item.name;
-                if (item.collected) hint.textContent = ready ? 'Add to pot' : 'Collected';
-                else hint.textContent = fishing ? item.directions : item.enemy + ' · ' + item.directions;
-                text.append(label, hint);
+                amount.className = 'amount';
+                amount.textContent = item.collected + ' / ' + item.required;
+                if (needsMore(item)) hint.textContent = fishing ? item.directions : item.enemy + ' · ' + item.directions;
+                else hint.textContent = ready ? 'Add to pot' : 'Collected';
+                text.append(label, amount, hint);
                 slot.append(image, text);
                 slot.disabled = !ready;
                 slot.setAttribute('aria-pressed', 'false');
                 slot.onclick = () => {
-                    if (this.pending) return;
+                    if (slot.disabled || this.pending) return;
                     if (this.mix.has(item.item)) this.mix.delete(item.item);
                     else this.mix.add(item.item);
                     const added = this.mix.has(item.item);
@@ -201,17 +213,17 @@ define([], function () {
                 this.find('.ingredients').append(slot);
             }
             if (!order.active) {
-                this.feedback.textContent = message || 'Hunt for the greens first. Catch fresh fish for the next two dishes. Each bowl earns ' +
+                this.feedback.textContent = message || 'Pick up fresh drops from mobs for this dish. Later orders need fish too. Each bowl earns ' +
                     order.pointsPerDish + ' points.';
                 this.button('Take today’s shift', () => this.request('accept'));
             } else if (!ready) {
-                const fishing = missing[0].source === 'catch';
+                const fishing = next.source === 'catch';
                 const tip = fishing ? 'Bobbin has a free Willow Rod at the Stump Square pier.' :
-                    this.player.getScene?.()?.id === 599 ? 'Serve here or at the Dry Sock Inn.' : 'Bring all portions back to the kettle.';
+                    'Pick up the drops from the listed mobs.';
                 this.feedback.textContent = message || thanks + 'Choose Midnight Kitchen in Hints [H]. ' + tip;
-                this.button(fishing ? 'Go fishing' : 'Go hunting', () => this.close());
+                this.button(fishing ? 'Go fishing' : 'Gather drops', () => this.close());
             } else {
-                this.feedback.textContent = message || 'Tap each portion to add it to the pot. Your regular inventory stays untouched.';
+                this.feedback.textContent = message || 'Tap each ingredient once to add its full stack to the pot.';
                 this.button('Cook', () => this.request('cook'));
                 this.action.disabled = true;
             }

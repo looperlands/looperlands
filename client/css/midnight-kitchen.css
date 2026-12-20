@@ -65,10 +65,17 @@ dialog.midnight-kitchen {
 .midnight-kitchen .upcoming small { margin: .4em 0 .1em; }
 .midnight-kitchen .upcoming img { width: 1.65em; height: 1.65em; }
 .midnight-kitchen .upcoming div { display: flex; justify-content: center; }
+.midnight-kitchen .upcoming span { display: grid; justify-items: center; }
+.midnight-kitchen .upcoming b { font-size: .8em; color: var(--mint); }
 .midnight-kitchen .points { color: var(--mint); }
 .midnight-kitchen .ticket, .midnight-kitchen .ingredients { display: grid; gap: .4em; }
 .midnight-kitchen .ingredients button { width: 100%; text-align: left; }
 .midnight-kitchen .ingredients img { flex: none; width: 2em; height: 2em; }
+.midnight-kitchen .ingredients button > span {
+    flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: .4em;
+}
+.midnight-kitchen .ingredients .amount { color: var(--mint); white-space: nowrap; }
+.midnight-kitchen .ingredients small { grid-column: 1 / -1; }
 .midnight-kitchen .ingredients button:disabled { background: #342037; box-shadow: none; }
 .midnight-kitchen button[aria-pressed=true], .midnight-kitchen .action.ready {
     background: #27604b; box-shadow: inset 0 .12em #7dca87, inset 0 -.22em #1c3539;
