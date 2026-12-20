@@ -21,6 +21,7 @@ const dao = require('./dao.js');
 const discord = require('./discord.js');
 const Formulas = require('./formulas.js');
 const {resolveAvatarAppearance} = require('./avatarappearance');
+const {companionOption} = require('./companionconsumables');
 const ens = require("./ens.js");
 const chat = require("./chat.js");
 const { SocialChat } = require('./socialchat');
@@ -714,6 +715,7 @@ WS.socketIOServer = Server.extend({
                         image: Collectables.getCollectableImageName(item),
                         description: Collectables.getInventoryDescription(item),
                         effect: Collectables.getEffectDescription(item),
+                        companion: companionOption(item),
                         cooldown: remainingCooldown, //this is either a date or 0
                         maxCooldown: cooldownData.duration
                     };

@@ -1517,7 +1517,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             }
         },
 
-        onCompanionHeal: function ({item, cooldown, items}) {
+        onCompanionItem: function ({item, cooldown, items}) {
             this.updateConsumableCooldown(item, {cooldown, items, consumed: true});
             this.consumableHud?.tick(Date.now());
             if (this.isInventoryVisible) this.showInventory();

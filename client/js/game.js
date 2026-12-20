@@ -7676,7 +7676,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     console.log("Received player ID from server : " + id);
                     self.player.id = id;
                     self.playerId = id;
-                    self.app.settings?.loadCompanionHealing?.(buildInfo?.companionHealing === true);
+                    self.app.settings?.loadCompanionHealing?.(buildInfo?.companionHealing === true, buildInfo?.companionSupplies === true);
                     self.applyAvatarAppearance(self.player, avatarAppearance);
                     // Always accept name received from the server which will
                     // sanitize and shorten names exceeding the allowed length.
@@ -8876,7 +8876,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.client.onNotify(function (text, details) {
-                        if (details?.companionHeal) self.app.onCompanionHeal(details.companionHeal);
+                        const companionItem = details?.companionHeal ?? details?.companionBuff;
+                        if (companionItem) self.app.onCompanionItem(companionItem);
                         if (details?.fieldGuide) self.app.fieldGuide?.recordMonsters(details.fieldGuide);
                         if (details?.secrets?.length) {
                             for (const title of details.secrets) self.app.fieldGuide.revealSecret(title);
