@@ -13,12 +13,15 @@ function activePrints(state) {
 
 function snapshot(state, session) {
     const active = activePrints(state);
-    const mine = active.find(entry => owns(entry, session));
+    const myEntries = [];
+    active.forEach((entry, index) => {
+        if (owns(entry, session)) myEntries.push({id: entry.id, position: index + 1});
+    });
     const asset = state.assets[session.nftId];
     return {
         slots: active.slice(0, visible).map(({label, pixels}) => ({label, pixels})),
         waitingCount: Math.max(0, active.length - visible), capacity,
-        mine: mine && {id: mine.id, position: active.indexOf(mine) + 1},
+        myEntries,
         books: [...frames.keys()].filter(book => asset.items[frames.get(book)] > 0),
         balances: Object.fromEntries([...frames].map(([book, item]) => [book, asset.items[item] || 0]))
     };
@@ -28,7 +31,6 @@ function hang(platform, session, {book, requestId, pixels}) {
     const receipt = platform.state.wall?.find(entry => entry.requestId === requestId && owns(entry, session));
     if (receipt) return;
     const active = activePrints(platform.state);
-    if (active.some(entry => entry.avatar === session.nftId)) return 'active';
     if (active.length >= capacity) return 'full';
     if (!(platform.state.assets[session.nftId].items[frames.get(book)] > 0)) return 'missing';
 

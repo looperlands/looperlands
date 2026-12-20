@@ -116,7 +116,7 @@ test('failed save, competing clicks, login, owner-only removal and lost replies 
     expect(results[0].mine).toEqual({id: 1, position: 1});
     expect(results[1].mine).toEqual(results[0].mine);
     expect(a.session.gameData.items[frames.get(book)]).toBe(0);
-    expect(await a.request(...a.submission(other))).toEqual({error: 'active'});
+    expect(await a.request(...shot.with(2, 'b'.repeat(32)))).toEqual({error: 'missing'});
     expect((await b.request('view')).mine).toBeUndefined();
     expect(await b.request('withdraw', 1)).toEqual({error: 'invalid'});
     platform = new LocalPlatformClient({dataDir});
@@ -130,6 +130,37 @@ test('failed save, competing clicks, login, owner-only removal and lost replies 
     expect((await back.request(...back.submission(other))).mine.id).toBe(2);
 });
 
+test('one player can spend stacked and different frames, then manage each print independently after login', async () => {
+    const a = actor(1), visitor = actor(2);
+    platform.change(state => {state.assets[a.session.nftId].items[frames.get(book)] = 2;});
+    const first = a.submission(), second = first.with(2, 'b'.repeat(32)).with(3, visitor.submission()[3]);
+    const third = a.submission(other);
+    expect((await a.request(...first)).books.map(b => [b.book, b.quantity])).toEqual([[book, 1], [other, 1]]);
+    await visitor.request(...visitor.submission());
+    const two = await a.request(...second);
+    expect(two.myEntries).toEqual([{id: 1, position: 1}, {id: 3, position: 3}]);
+    expect(two.slots.map(slot => slot.pixels)).toEqual([first[3], visitor.submission()[3], second[3]]);
+    expect(await a.request(...second)).toEqual(two);
+    expect(a.balance()).toBe(0);
+    expect((await a.request(...third)).books).toEqual([]);
+    expect(a.session.gameData.items[frames.get(other)]).toBe(0);
+    expect(await a.request(...third.with(2, 'c'.repeat(32)))).toEqual({error: 'missing'});
+    expect((await visitor.request('view')).myEntries).toEqual([{id: 2, position: 2}]);
+    expect(await visitor.request('withdraw', 3)).toEqual({error: 'invalid'});
+
+    platform = new LocalPlatformClient({dataDir});
+    const back = actor(1, false);
+    const replacement = 'C'.repeat(73600);
+    const changed = await back.request('replace', 3, replacement, true);
+    expect(changed.myEntries).toEqual([...two.myEntries, {id: 4, position: 4}]);
+    expect(changed.slots.map(slot => slot.pixels)).toEqual([first[3], visitor.submission()[3], replacement, third[3]]);
+    expect(await back.request(...second)).toEqual(changed);
+    const left = await back.request('withdraw', 3);
+    expect(left.myEntries).toEqual([{id: 1, position: 1}, {id: 4, position: 3}]);
+    expect(left.books).toEqual([]);
+    expect(await back.request(...second)).toEqual(left);
+});
+
 test('six named slots, 24 FIFO places, no owner IDs and no charge on overflow', async () => {
     const people = Array.from({length: 31}, (_, i) => actor(i));
     for (const person of people.slice(0, 30)) await person.request(...person.submission());
@@ -139,6 +170,8 @@ test('six named slots, 24 FIFO places, no owner IDs and no charge on overflow', 
     expect(Object.keys(view.slots[0])).toEqual(['label', 'pixels']);
     expect(await last.request(...last.submission())).toEqual({error: 'full'});
     expect(last.balance()).toBe(1);
+    expect(await people[0].request(...people[0].submission(other))).toEqual({error: 'full'});
+    expect((await people[0].request('view')).books).toEqual([{book: other, name: 'Portraits', quantity: 1}]);
     const queued = await people[29].request('replace', 30, last.submission()[3], true);
     expect(queued.mine.position).toBe(30);
     expect(queued.slots).toEqual(view.slots);
