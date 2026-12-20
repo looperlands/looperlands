@@ -523,15 +523,14 @@ function captureWorldPhoto(mapId, composite, player) {
             x: Math.round(player.x + tilesize / 2 - view.cameraX) * scale,
             y: Math.round(player.y + tilesize / 4 - view.cameraY) * scale
         } : null;
+        // Let the receiver close the channel. Closing here can make Firefox
+        // discard the ImageBitmap before the queued message is delivered.
         port.postMessage({bitmap, focus, subjects: view?.photoSubjects}, [bitmap]);
     } catch (error) {
         port.postMessage(null);
         console.warn('Unable to capture world photo', error);
     } finally {
-        if (!pending) {
-            photoRequest = null;
-            port.close();
-        }
+        if (!pending) photoRequest = null;
     }
 }
 
@@ -810,7 +809,6 @@ function renderFrame(packet) {
         framePointShadows = null;
         if (photoRequest) {
             photoRequest.port.postMessage(null);
-            photoRequest.port.close();
             photoRequest = null;
         }
         scheduleNextFrame();

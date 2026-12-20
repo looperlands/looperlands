@@ -840,8 +840,8 @@ test('image caches are bounded by bytes and replacing a key does not duplicate e
     expect(worker.state().cacheKeys).toHaveLength(8);
 });
 
-function mainRenderer() {
-    const sandbox = {console, _: {forEach: (values,fn) => values.forEach(fn)},
+function mainRenderer(globals = {}) {
+    const sandbox = {...globals, console, _: {forEach: (values,fn) => values.forEach(fn)},
         $: () => ({hasClass: () => false}),
         define: (dependencies,factory) => {sandbox.Renderer = factory();}};
     vm.createContext(sandbox);
@@ -1653,17 +1653,31 @@ test('lava spill reuses a bounded cutout field and lights the native world befor
 });
 
 
-test('a world photo uses a clean composite and leaves the display and subsequent frames intact', () => {
-    const worker = setup(), port = {postMessage: jest.fn(), close: jest.fn()};
-    const packet = {...frame(7, 11), mapId: 'main'};
-    worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'main', expiresAt: Date.now() + 4000}, ports: [port]});
+function photoChannel() {
+    const receiver = {close: jest.fn()}, sender = {postMessage: jest.fn(), close: jest.fn()};
+    const schedule = jest.fn(() => 1), cancel = jest.fn();
+    const renderer = mainRenderer({
+        MessageChannel: jest.fn(() => ({port1: receiver, port2: sender})),
+        setTimeout: schedule, clearTimeout: cancel
+    });
+    return {renderer, receiver, sender, expire: () => schedule.mock.calls[0][0](), cancel};
+}
+
+test('a world photo uses a clean composite and leaves the display and subsequent frames intact', async () => {
+    const worker = setup(), {renderer, receiver, sender, cancel} = photoChannel();
+    renderer.worker.postMessage.mockImplementation((data, ports) => worker.sandbox.onmessage({data, ports}));
+    renderer.game.client = {supportsPhotoQuests: true};
+    const packet = {...frame(7, 11), mapId: 'burrwood'};
+    packet.renderData.find(layer => layer.type === 'entities').entityData[0].photoActor = {id: '812', x: 40, y: 36};
+    const shot = renderer.captureWorldPhoto(packet.mapId);
     worker.setTileset(undefined);
     worker.send(packet);
-    expect(port.postMessage).not.toHaveBeenCalled();
+    expect(sender.postMessage).not.toHaveBeenCalled();
 
     worker.setTileset({tiles: true});
     worker.send(packet);
-    const [{bitmap, focus}, transfer] = port.postMessage.mock.lastCall;
+    const [data, transfer] = sender.postMessage.mock.lastCall;
+    const {bitmap, focus} = data;
     expect(focus).toEqual({x: 99, y: 75});
     expect(transfer).toEqual([bitmap]);
     expect(bitmap.photo.ctx.drawImage.mock.calls.map(([layer]) => layer)).toEqual([
@@ -1672,9 +1686,28 @@ test('a world photo uses a clean composite and leaves the display and subsequent
     expect(worker.canvases.combined.ctx.drawImage.mock.calls.map(([layer]) => layer)).toEqual([
         worker.canvases.entities, worker.canvases.text, worker.canvases.highEntities, worker.canvases.lighting
     ]);
-    expect(port.close).toHaveBeenCalledTimes(1);
+    // Firefox cannot deserialize an ImageBitmap if its sender closes before delivery.
+    expect(sender.close).not.toHaveBeenCalled();
+    expect(receiver.close).not.toHaveBeenCalled();
+    receiver.onmessage({data});
+    await expect(shot).resolves.toMatchObject({bitmap, focus, subjects: [{id: '812', points: [99, 75]}]});
+    expect(receiver.close).toHaveBeenCalledTimes(1);
+    expect(cancel).toHaveBeenCalledWith(1);
     worker.send(packet);
-    expect(port.postMessage).toHaveBeenCalledTimes(1);
+    expect(sender.postMessage).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+    ['unavailable frame', ({receiver}) => receiver.onmessage({data: null}), 'World photo unavailable'],
+    ['unreadable reply', ({receiver}) => receiver.onmessageerror(), 'World photo transfer failed'],
+    ['timeout', ({expire}) => expire(), 'Timed out']
+])('the camera releases the channel on %s', async (_, fail, reason) => {
+    const channel = photoChannel();
+    const shot = channel.renderer.captureWorldPhoto('burrwood');
+    fail(channel);
+    await expect(shot).rejects.toThrow(reason);
+    expect(channel.receiver.close).toHaveBeenCalledTimes(1);
+    expect(channel.cancel).toHaveBeenCalledWith(1);
 });
 
 test('a long exposure blends sampled clean world frames and resolves only after its shutter window', () => {
@@ -1695,7 +1728,7 @@ test('a long exposure blends sampled clean world frames and resolves only after 
     expect(samples).toHaveLength(5);
     expect(new Set(samples.map(([canvas]) => canvas)).size).toBe(1);
     expect(samples[0][0].ctx.drawImage.mock.calls).not.toContainEqual([worker.canvases.text, 0, 0]);
-    expect(port.close).toHaveBeenCalledTimes(1);
+    expect(port.close).not.toHaveBeenCalled();
 });
 
 test('a photo request cannot return a frame from another map', () => {
@@ -1703,7 +1736,8 @@ test('a photo request cannot return a frame from another map', () => {
     worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'main', expiresAt: Date.now() + 4000}, ports: [port]});
     worker.send({...frame(), mapId: 'duckville'});
     expect(port.postMessage).toHaveBeenCalledWith(null);
-    expect(port.close).toHaveBeenCalledTimes(1);
+    worker.send({...frame(), mapId: 'main'});
+    expect(port.postMessage).toHaveBeenCalledTimes(1);
 });
 
 
@@ -2054,10 +2088,10 @@ test('a lost WebGL2 device during a playtest photo never produces a Canvas photo
     worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'main', expiresAt: Date.now() + 4000}, ports: [port]});
     worker.send(packet);
     expect(port.postMessage).toHaveBeenCalledWith(null);
-    expect(port.close).toHaveBeenCalledTimes(1);
     expect(worker.canvases.combined.ctx.drawImage).not.toHaveBeenCalled();
     expect(worker.sandbox.self.postMessage).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'none', unavailable: true});
     worker.send(packet);
+    expect(port.postMessage).toHaveBeenCalledTimes(1);
     expect(worker.sandbox.self.postMessage).toHaveBeenLastCalledWith({type: 'renderBackend', backend: 'webgl2', unavailable: false});
 });
 

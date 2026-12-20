@@ -164,19 +164,19 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
             captureWorldPhoto: function(mapId, longExposure = false) {
                 const {port1, port2} = new MessageChannel();
                 const timeout = 4000;
+                let timer;
                 return new Promise((resolve, reject) => {
-                    const timer = setTimeout(() => {
-                        port1.close();
-                        reject(new Error('Timed out waiting for a world photo'));
-                    }, timeout);
+                    timer = setTimeout(() => reject(new Error('Timed out waiting for a world photo')), timeout);
                     port1.onmessage = ({data}) => {
-                        clearTimeout(timer);
-                        port1.close();
                         if (data) resolve(data);
                         else reject(new Error('World photo unavailable'));
                     };
+                    port1.onmessageerror = () => reject(new Error('World photo transfer failed'));
                     this.worker.postMessage({type: 'captureWorldPhoto', mapId, longExposure,
                         trackSubjects: this.game.client?.supportsPhotoQuests, expiresAt: Date.now() + timeout}, [port2]);
+                }).finally(() => {
+                    clearTimeout(timer);
+                    port1.close();
                 });
             },
 
