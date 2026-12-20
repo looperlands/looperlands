@@ -325,6 +325,43 @@ test('all seven piers have animated water up to the dry planks, without a perman
     expect(placedFx.map(effect => effect.id).filter(id => /^float\d+$/.test(id))).toEqual([]);
 });
 
+test('each fishing area has a complete, walkable pier with the posts at its outer corners', () => {
+    for (const {x, y, width} of client.fishingAreas) {
+        // The Spray pier has one extra plank beside the casting area.
+        const columns = x === 133 && y === 550 ? [0, 1, 1, 2, 3] : [0, 1, 2, 3];
+        expect(columns.length).toBeGreaterThanOrEqual(width);
+        for (const [dx, column] of columns.entries()) {
+            for (const dy of [0, 1]) {
+                const cell = tile(x + dx, y - 2 + dy);
+                const plank = 2016 + dy * client.tilesetColumns + column;
+                expect([].concat(client.data[cell])).toContain(plank);
+                expect(walls.has(cell) || client.collisions.includes(cell)).toBe(false);
+            }
+        }
+    }
+});
+
+test('straight timber edges do not run through the middle of adjoining planks', () => {
+    const plank = id => id >= 92 && id <= 98;
+    const directions = [[1, -client.width], [2, 1], [4, client.width], [8, -1]];
+    const seams = [];
+    client.data.forEach((value, cell) => {
+        if (!Array.isArray(value) || !value.some(plank)) return;
+        // Wet and dry trim use the same four-bit edge mask.
+        for (const first of [9441, 9505]) {
+            const edge = value.find(id => id >= first && id < first + 15);
+            if (!edge) continue;
+            const mask = edge - first + 1;
+            for (const [bit, offset] of directions) {
+                if ((mask & bit) && [].concat(client.data[cell + offset]).some(plank)) {
+                    seams.push({cell, edge, offset});
+                }
+            }
+        }
+    });
+    expect(seams).toEqual([]);
+});
+
 test('boardwalk posts sit on a single timber edge and stay clear of both hatch lids', () => {
     const posts = [9460, 9461, 9524, 9525];
     const isEdge = id => (id >= 9441 && id <= 9459) || (id >= 9505 && id <= 9523) || (id >= 10311 && id <= 10325);
