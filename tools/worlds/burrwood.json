@@ -2528,11 +2528,15 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Tumble has arranged seven acorns in a circle. He nudges the last one towards you.",
+          "text": "Tumble nudges a teal acorn towards you. “Tap the grass to roll. Closest to gold wins the round. First to two wins the match! The little X sign takes you home.”",
           "options": [
             {
               "text": "Roll it back.",
               "goto": "visit"
+            },
+            {
+              "text": "Play Tumble’s Acorns.",
+              "goto": "match"
             },
             {
               "text": "Leave quietly.",
@@ -2545,6 +2549,9 @@
         },
         "leave": {
           "text": "The acorn match resumes."
+        },
+        "match": {
+          "text": "“Teal is yours. Roll nearer to gold than my red caps. Best of three!”"
         }
       }
     },

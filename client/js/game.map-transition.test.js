@@ -406,7 +406,7 @@ test('current-map quests, partner completion and dialogue choices still update t
     expect(app.initUnlockedAchievements).toHaveBeenCalledWith([]);
     expect(game.showQuestCompleteNotification).toHaveBeenCalledTimes(1);
     jest.advanceTimersByTime(500);
-    expect(game.makeNpcTalk).toHaveBeenCalledWith(npc);
+    expect(game.makeNpcTalk).toHaveBeenCalledWith(npc, 'yes');
 });
 
 test.each([false, true])('old quest, NPC and fishing responses stay silent during and after map travel (reset=%s)', async reset => {
