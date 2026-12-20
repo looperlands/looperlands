@@ -310,6 +310,14 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 					<form id="settingsForm">
 						<div class="settings-options">
 							<section class="settings-panel" role="tabpanel" id="settings-panel-combat" data-settings-panel="combat" aria-labelledby="settings-tab-combat" tabindex="0">
+								<h2>Companion</h2>
+								<ul class="settings-list">
+									<li>
+										<input type="checkbox" id="companionHealing" name="companionHealing" aria-describedby="companionHealingHint" disabled>
+										<label for="companionHealing">Auto-heal below 25% HP</label>
+									</li>
+								</ul>
+								<p class="settings-hint" id="companionHealingHint">When a hit leaves you below 25% HP, your active companion uses one healing potion from your bag. The normal potion cooldown applies.</p>
 								<h2>Combat feedback</h2>
 								<ul class="settings-list">
 									<li>

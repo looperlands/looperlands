@@ -140,7 +140,7 @@ define(['jquery', 'animation', 'sprites', '../../shared/js/woodland-folk'], func
 				nftId = nftId.replace("0x", "NFT_");
 			}
 			// Forms share their NFT identity but need distinct renderer image slots.
-			this.loadJSON(template, assetType === "looper" ? this.name : nftId);
+			this.loadJSON(template, assetType === "looper" || assetType === "companion" ? this.name : nftId);
 		},
 
 		loadJSON: function (data, id) {

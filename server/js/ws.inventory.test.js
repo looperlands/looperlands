@@ -6,6 +6,39 @@ const _ = require('underscore');
 const {LooperLandsPlatformClient} = require('./looperlandsplatformclient');
 const source = fs.readFileSync(require.resolve('./ws'), 'utf8');
 
+test('summoning uses owned companion art and keeps inventory updates made while waiting for the bot', async () => {
+    const owner = {id: 42, x: 5, y: 8};
+    const cache = new Map([['session', {entityId: owner.id, mapId: 'map', walletId: 'wallet', gameData: {items: {potion: 2}}}]]);
+    const asset = {nftId: '0xpet', assetType: 'companion', token: {tokenHash: 'egg'}, name: 'Pet',
+        gameData: {xp: 1200}, options: {evolutions: [{level: 2, sprite: 'bird'}]}};
+    const dao = {getBots: jest.fn().mockResolvedValue([asset]), newBot: jest.fn(async () => {
+        cache.set('session', {...cache.get('session'), gameData: {items: {potion: 1}}});
+        return {sessionId: 'pet'};
+    })};
+    const Types = {addDynamicNFT: jest.fn()};
+    let summon;
+    const start = source.indexOf('        app.post("/session/:sessionId/newBot"');
+    const end = source.indexOf('        app.get("/shop/:shopId/inventory"', start);
+    vm.runInNewContext(source.slice(start, end), {
+        app: {post: (_, handler) => {summon = handler;}}, APP_URL: 'game', cache, dao, Types,
+        self: {worldsMap: {map: {getPlayerById: () => owner}}}
+    });
+    const req = {params: {sessionId: 'session'}, body: {botNftId: '0xpet', dynamicNFTData: {tokenHash: 'forged'}}};
+    const res = {status: jest.fn().mockReturnThis(), send: jest.fn()};
+    await summon(req, res);
+    const expected = {nftId: asset.nftId, assetType: 'companion', tokenHash: 'egg', options: asset.options};
+    expect(Types.addDynamicNFT).toHaveBeenCalledWith(expected);
+    expect(dao.newBot).toHaveBeenCalledWith('map', '0xpet', 1200, 'Pet', 'wallet', 42, 5, 8, 'game', expected);
+    expect(cache.get('session')).toMatchObject({gameData: {items: {potion: 1}}, botSessionId: 'pet'});
+
+    dao.getBots.mockResolvedValueOnce([{...asset, assetType: 'weapon'}]).mockRejectedValueOnce(new Error('offline'));
+    await summon(req, res);
+    expect(res.status).toHaveBeenLastCalledWith(404);
+    await summon(req, res);
+    expect(res.status).toHaveBeenLastCalledWith(503);
+    expect(dao.newBot).toHaveBeenCalledTimes(1);
+});
+
 test.each(['disconnect', 'timeout', 'http error'])('inventory returns 503 on platform %s and recovers on the next request', async failure => {
     let failing = true;
     const upstream = http.createServer((req, res) => {

@@ -26,8 +26,9 @@ define(['cardartwork'], function (CardArtwork) {
     function gearArtwork(app, item, category) {
         const data = item.dynamicNFTData;
         if (category === 'Companions') {
-            return () => icon(data ? 'https://looperlands.sfo3.digitaloceanspaces.com/assets/companion/1/' +
-                data.tokenHash + '.png' : 'img/1/' + item.nftId + '.png');
+            const sprite = item.evolutionSprite || data?.tokenHash;
+            const url = sprite ? CardArtwork.companionSource(sprite).url : 'img/1/' + item.nftId + '.png';
+            return () => icon(url);
         }
         let sprite = item.nftId;
         let url = 'img/3/item-' + sprite + '.png';

@@ -30,6 +30,43 @@ function setup(saved = {}) {
     return {settings: new GameSettings(app), values, elements, reducedMotion, app, tabs, panels, options};
 }
 
+test('companion healing requires Save and follows only the same wallet and avatar on supported servers', () => {
+    const {app, settings, elements, values} = setup();
+    const sendCompanionHealing = jest.fn();
+    app.game.client = {sendCompanionHealing};
+    app.storage = {walletId: 'owner', nftId: 'first'};
+    settings.loadCompanionHealing(true);
+    const toggle = elements.get('companionHealing');
+    expect(toggle.checked).toBe(false);
+    toggle.checked = true;
+    settings.setSettings();
+    expect(sendCompanionHealing).not.toHaveBeenCalled();
+    settings.resetCompanionHealing();
+    expect(toggle.checked).toBe(false);
+    toggle.checked = true;
+    settings.setSettings({savePreview: true});
+    expect(sendCompanionHealing).toHaveBeenLastCalledWith(true);
+    app.storage.nftId = 'second';
+    settings.loadCompanionHealing(true);
+    expect(toggle.checked).toBe(false);
+    app.storage = {walletId: 'other', nftId: 'first'};
+    settings.loadCompanionHealing(true);
+    expect(toggle.checked).toBe(false);
+
+    const next = setup(Object.fromEntries(values));
+    next.app.game.client = {sendCompanionHealing};
+    next.app.storage = {walletId: 'owner', nftId: 'first'};
+    next.settings.loadCompanionHealing(false);
+    expect(next.elements.get('companionHealing').disabled).toBe(true);
+    expect(sendCompanionHealing).toHaveBeenCalledTimes(1);
+    next.settings.loadCompanionHealing(true);
+    expect(next.elements.get('companionHealing').checked).toBe(true);
+    expect(sendCompanionHealing).toHaveBeenCalledTimes(2);
+    next.elements.get('companionHealing').checked = false;
+    next.settings.setSettings({savePreview: true});
+    expect(sendCompanionHealing).toHaveBeenLastCalledWith(false);
+});
+
 test('movement speed limit defaults to the full game ceiling without changing stored preferences', () => {
     const {settings, elements, values} = setup();
     expect(settings.getMovementSpeedLimit()).toBe(100);

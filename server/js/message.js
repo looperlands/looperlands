@@ -54,7 +54,8 @@ Messages.WorldAmbience = Message.extend({
 Messages.AvatarAppearance = Message.extend({
     init: function(player, celebrate) {
         this.playerId = player.id;
-        this.appearance = player.avatarAppearance;
+        this.appearance = player.companionOwnerId == null ? player.avatarAppearance :
+            {...player.avatarAppearance, ownerId: player.companionOwnerId, level: player.level};
         this.celebrate = celebrate === true;
     },
     serialize: function() {
@@ -420,11 +421,14 @@ Messages.DespawnFloat = Message.extend({
 });
 
 Messages.Notify = Message.extend({
-    init: function(text) {
+    init: function(text, details) {
         this.text = text;
+        this.details = details;
     },
     serialize: function() {
-        return [Types.Messages.NOTIFY, this.text];
+        const message = [Types.Messages.NOTIFY, this.text];
+        if (this.details) message.push(this.details);
+        return message;
     },
 });
 

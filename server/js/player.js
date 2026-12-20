@@ -35,6 +35,7 @@ const platform = require('./looperlandsplatformclient.js');
 const PlayerClassModifiers = require('./playerclassmodifiers.js').PlayerClassModifiers;
 const syncExperience = require('./experiencesync.js');
 const {resolveAvatarAppearance} = require('./avatarappearance');
+const {healAfterDamage} = require('./companionhealing');
 
 const LOOPERLANDS_PLATFORM_BASE_URL = process.env.LOOPERLANDS_PLATFORM_BASE_URL;
 const LOOPERLANDS_PLATFORM_API_KEY = process.env.LOOPERLANDS_PLATFORM_API_KEY;
@@ -67,6 +68,7 @@ module.exports = Player = Character.extend({
         this.fishingSpot = null;
         this.consumableBuff = {};
         this.invincible = false;
+        this.companionHealing = false;
 
         this.moveSpeed = BASE_SPEED;
         this.movementSpeedLimit = 100;
@@ -119,6 +121,10 @@ module.exports = Player = Character.extend({
         }
 
         self.resetTimeout();
+        if (action === Types.Messages.COMPANION_HEALING) {
+            if (!self.isBot()) self.companionHealing = message[1] === true;
+            return;
+        }
         if (action === Types.Messages.BEACH_WAVES) return self.server.beachWaves?.command(self, message[1], message[2], message[3]);
         if (self.beachRun) {
             if (action === Types.Messages.HIT) self.beachRun.hit(self, message[1]);
@@ -208,7 +214,8 @@ module.exports = Player = Character.extend({
             playerCache.xp = parseInt(playerCache.xp);
             self.level = Formulas.level(playerCache.xp);
             // Only the authenticated platform session supplies creator configuration.
-            self.avatarDefinition = playerCache.avatar?.nftId === self.nftId ? playerCache.avatar : null;
+            self.avatarDefinition = playerCache.avatar?.nftId === self.nftId &&
+                playerCache.avatar.assetType === (self.isBot() ? 'companion' : 'looper') ? playerCache.avatar : null;
             self.avatarAppearance = self.avatarDefinition ? resolveAvatarAppearance(self.avatarDefinition, self.level) : null;
             self.playerClassModifiers = new PlayerClassModifiers(platformClient, self.nftId, playerCache.trait);
             self.mapId = playerCache.mapId;
@@ -853,6 +860,7 @@ module.exports = Player = Character.extend({
         this.hitPoints -= damage;
         if (this.hitPoints <= 0 && this.turtleRide) this.revivePosition = this.turtleRide.dock;
         this.server.handleHurtEntity(this, mob, damage);
+        if (this.companionHealing && damage > 0) healAfterDamage(this);
 
         if (mob instanceof Player) {
             mob.incrementNFTWeaponExperience(damage);
@@ -953,7 +961,7 @@ module.exports = Player = Character.extend({
         this.avatarAppearance = appearance;
         if (this.hasEnteredGame) {
             this.broadcast(new Messages.AvatarAppearance(this,
-                !!previous && appearance.evolutionLevel > previous.evolutionLevel), false);
+                appearance.evolutionLevel > (previous?.evolutionLevel ?? 1)), false);
         }
     },
 
@@ -1039,12 +1047,12 @@ module.exports = Player = Character.extend({
             const release = require('./hotreload').current?.()?.manifest;
             const builtAt = release?.builtAt || process.env.GAME_BUILD_DATE;
             // Optional trailing metadata keeps existing clients compatible.
-            const meta = builtAt ? {builtAt, revision: release?.revision} : {};
+            const meta = {companionHealing: true, ...(builtAt && {builtAt, revision: release?.revision})};
             if (this.server?.map?.waterSurfaces) meta.skippingStone = true;
             if (photoWall.enabled(this.server?.id, this.hasWallGrant)) meta.photoWall = photoWall.tile;
             if (photographs.supported(this.server?.id)) meta.photoQuests = true;
-            if (Object.keys(meta).length) message = [...message, meta];
-            if (this.avatarAppearance) message = [...message.slice(0, 8), message[8] || null, this.avatarAppearance];
+            message = [...message, meta];
+            if (this.avatarAppearance) message.push(this.avatarAppearance);
         }
         this.connection.send(message);
     },
@@ -1676,8 +1684,7 @@ module.exports = Player = Character.extend({
         }
     },
 
-    getBot: function() {
-        let playerCache = this.server.server.cache.get(this.sessionId);
+    getBot: function(playerCache = this.server.server.cache.get(this.sessionId)) {
         if (playerCache?.botSessionId) {
             let botCache = this.server.server.cache.get(playerCache.botSessionId);
             let bot = botCache && this.server.getPlayerById(botCache.entityId);

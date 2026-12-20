@@ -20,6 +20,7 @@ const NodeCache = require("node-cache");
 const dao = require('./dao.js');
 const discord = require('./discord.js');
 const Formulas = require('./formulas.js');
+const {resolveAvatarAppearance} = require('./avatarappearance');
 const ens = require("./ens.js");
 const chat = require("./chat.js");
 const { SocialChat } = require('./socialchat');
@@ -51,7 +52,7 @@ const {buildActivityCatalog} = require('./activitycatalog');
 const dynamicnft = require('./dynamicnftcontroller.js');
 const announcement = require('./announcementcontroller.js');
 const {InventorySyncController} = require("./inventorysynccontroller.js");
-const {getConsumableEffects} = require('./consumableeffects');
+const {getConsumableEffects, getConsumableCooldown} = require('./consumableeffects');
 const PlayerClassController = require('./playerclasscontroller.js').PlayerClassController;
 const cache = new NodeCache();
 
@@ -393,10 +394,17 @@ WS.socketIOServer = Server.extend({
             let nftId = body.nftId.replace("0x", "NFT_");
             let bot = Types.isBot(Types.getKindFromString(nftId));
             if (bot) {
-                // Companions send HELLO directly without the browser's GET /session step.
                 try {
-                    body.gameData = await dao.loadAvatarGameData(body.nftId);
-                    if (!body.gameData) throw new Error('Companion game data is unavailable');
+                    // Bots skip GET /session. Use the platform's fresh snapshot, never
+                    // artwork forwarded by the bot relay. Older platforms only relay XP.
+                    const {companion, ...gameData} = await dao.loadAvatarGameData(body.nftId);
+                    body.gameData = gameData;
+                    body.avatar = companion?.appearance;
+                    if (companion) {
+                        body.f2p = false;
+                        body.xp = companion.xp;
+                        body.resolvedName = companion.name;
+                    }
                 } catch (error) {
                     return res.status(503).json({status: false, error: 'Game data unavailable. Please try again.', user: null});
                 }
@@ -580,13 +588,21 @@ WS.socketIOServer = Server.extend({
                 return res.status(503).json({error: 'inventory_unavailable'});
             }
             if (rcvInventory) {
-
+                const activeCompanion = sessionData.botSessionId && cache.get(sessionData.botSessionId);
                 const prepareItemList = async (item) => {
                     if (item) {
                         const nftId = item.nftId.replace("0x", "NFT_");
                         const kind = Types.Entities[nftId];
                         const isDynamicNFT = Types.isDynamicNFT(kind);
-                        if (kind === undefined) {
+                        const companion = item.appearance?.assetType === 'companion' && item.appearance.nftId === item.nftId
+                            ? item.appearance : undefined;
+                        if (companion) {
+                            // Inventory can be opened before the next XP batch has been saved.
+                            if (activeCompanion?.nftId === item.nftId) item.xp = Math.max(item.xp, activeCompanion.xp);
+                            if (kind === undefined) Types.addDynamicNFT(companion);
+                            if (kind === undefined || isDynamicNFT) item.dynamicNFTData = companion;
+                            delete item.appearance;
+                        } else if (kind === undefined) {
                             try {
                                 const nftData = await platformClient.getNFTDataForGame(item.nftId);
                                 Types.addDynamicNFT(nftData);
@@ -605,6 +621,7 @@ WS.socketIOServer = Server.extend({
                         } else {
                             item.level = Formulas.calculatePercentageToNextLevel(item.xp).currentLevel;
                         }
+                        if (companion) item.evolutionSprite = resolveAvatarAppearance(companion, item.level)?.tokenHash;
 
                         const eventPlayer = this.worldsMap?.[sessionData.mapId]?.getPlayerById(sessionData.entityId);
                         if (eventPlayer && Types.isWeapon(Types.getKindFromString(item.nftId))) {
@@ -1282,11 +1299,16 @@ WS.socketIOServer = Server.extend({
                 return res.status(404).send({});
             }
             
-            let botNftId = req.body.botNftId;
-            const dynamicNFTData = req.body.dynamicNFTData;
-
-            let ownedBots = await dao.getBots(sessionData.walletId);
-            let botInfo = ownedBots.find(bot => bot.nftId === botNftId);
+            const botNftId = req.body?.botNftId;
+            if (typeof botNftId !== 'string' || !botNftId) return res.status(400).send({error: 'Choose a companion.'});
+            let ownedBots;
+            try {
+                ownedBots = await dao.getBots(sessionData.walletId);
+                if (!Array.isArray(ownedBots)) throw new Error('Invalid companion list');
+            } catch {
+                return res.status(503).send({error: 'Your companions could not be loaded. Please try again.'});
+            }
+            const botInfo = ownedBots.find(bot => bot?.nftId === botNftId && bot.assetType === 'companion');
             if (botInfo) {
                 const world = self.worldsMap[sessionData.mapId];
 
@@ -1307,10 +1329,15 @@ WS.socketIOServer = Server.extend({
                     return res.status(404).send({});
                 }
 
-                let newBot = await dao.newBot(
+                // Register the same identity in both servers, even on a direct summon
+                // before the owner has opened their inventory.
+                const dynamicNFTData = {nftId: botNftId, assetType: botInfo.assetType,
+                    tokenHash: botInfo.token?.tokenHash, options: botInfo.options};
+                Types.addDynamicNFT(dynamicNFTData);
+                const newBot = await dao.newBot(
                     sessionData.mapId,
                     botNftId,
-                    botInfo.gameData.xp,
+                    botInfo.gameData?.xp ?? 0,
                     botInfo.name,
                     sessionData.walletId,
                     sessionData.entityId,
@@ -1320,8 +1347,11 @@ WS.socketIOServer = Server.extend({
                     dynamicNFTData
                 );
                 if (newBot?.sessionId) {
-                    sessionData.botSessionId = newBot.sessionId;
-                    cache.set(sessionId, sessionData);
+                    // Damage, potion use and XP can change the owner during the relay request.
+                    const current = cache.get(sessionId);
+                    if (!current || current.entityId !== owner.id) return res.status(409).send({error: 'Your session changed.'});
+                    current.botSessionId = newBot.sessionId;
+                    cache.set(sessionId, current);
                     res.status(200).send({});
                 } else {
                     res.status(500).send(newBot);
@@ -1452,21 +1482,9 @@ WS.socketIOServer = Server.extend({
                     return;
                 }
 
-                let consumed = player.consumeItem(item);
-                let itemsOnCooldown = [];
-                let cooldown = 0;
-
-                let cdGroup = Collectables.getCooldownData(item).group;
-                let playerCds = self.worldsMap[sessionData.mapId].consumeCooldowns[player.nftId];
-                if (cdGroup && playerCds) {
-                    cooldown = playerCds[cdGroup];
-                    let itemsInGroup = Properties.getCdItemsByGroup(cdGroup);
-                    for (i = 0; i < itemsInGroup.length; i++) {
-                        itemsOnCooldown[i] = Types.getKindFromString(itemsInGroup[i]);
-                    }
-                }
-
-                let response = {consumed: consumed, cooldown: cooldown, items: itemsOnCooldown,
+                const consumed = player.consumeItem(item);
+                const response = {consumed,
+                    ...getConsumableCooldown(self.worldsMap[sessionData.mapId], player.nftId, item),
                     ...getConsumableEffects(player)};
                 res.status(200).send(response);
             }

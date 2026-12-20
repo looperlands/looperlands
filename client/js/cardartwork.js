@@ -12,6 +12,10 @@ define(['sprites'], function (metadata) {
             animations: sprite.animationData || sprite.animations};
     }
 
+    function companionSource(tokenHash) {
+        return spriteSource(metadata.clotharmor, 'https://looperlands.sfo3.digitaloceanspaces.com/assets/companion/1/' + tokenHash + '.png');
+    }
+
     function sources(game, app, type) {
         const player = game.player, avatar = type === 'avatar';
         const name = avatar ? player.getSpriteName() : player.getWeaponName();
@@ -138,5 +142,5 @@ define(['sprites'], function (metadata) {
         return render(element, [source], null, {slot: true});
     }
 
-    return {sources, render, renderSpriteSlot, cancel: element => current.delete(element)};
+    return {sources, companionSource, render, renderSpriteSlot, cancel: element => current.delete(element)};
 });

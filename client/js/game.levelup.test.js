@@ -31,6 +31,7 @@ test('initial loads are silent, zero-percent upgrades celebrate all assets once 
         {label: 'Avatar', level: 5}, {label: 'Weapon', level: 4}, {label: 'Companion', level: 3}
     ]);
     expect(game.worldFx.levelUp).toHaveBeenCalledWith(companion, 'Companion');
+    expect(companion.level).toBe(3);
     expect(game.player.level).toBe(5);
 });
 test('equipment changes and new sessions establish their own baselines', () => {

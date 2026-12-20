@@ -29,6 +29,17 @@ test('a pickup updates the HUD quantity and bag cue without creating another not
     expect(doc.createElement).not.toHaveBeenCalled();
     expect(app.refreshConsumableHud).toHaveBeenCalledWith(250);
 });
+test('a companion heal immediately marks every shared slot and refreshes the open inventory', () => {
+    const {app, axios} = setup();
+    app.consumableHud = {trackCooldown: jest.fn(), tick: jest.fn()};
+    app.showInventory = jest.fn();
+    app.onCompanionHeal({item: '7', cooldown: 61000, items: [7, 8, 9]});
+    expect(app.cooldownMap).toEqual({7: 61000, 8: 61000, 9: 61000});
+    expect(app.consumableHud.trackCooldown).toHaveBeenCalledWith('7', [7, 8, 9]);
+    expect(app.showInventory).toHaveBeenCalledTimes(1);
+    expect(axios.get).not.toHaveBeenCalled();
+});
+
 test('background pickups refresh quantities without a visual cue', () => {
     const {app, doc, elements} = setup();
     doc.hidden = true;

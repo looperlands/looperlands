@@ -1025,29 +1025,37 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
         showEvolutionNotification: function (appearance, anticipating = false) {
             const notification = $('#evolution-notification');
             this.hideEvolutionNotification();
+            this.evolvingAssetId = appearance.nftId;
+            const companion = appearance.assetType === 'companion';
             notification.empty();
-            $('<div class="evolution-eyebrow">').text(anticipating ? 'A NEW FORM AWAKENS' : 'EVOLUTION COMPLETE').appendTo(notification);
+            const eyebrow = companion ? 'COMPANION EVOLUTION' : (anticipating ? 'A NEW FORM AWAKENS' : 'EVOLUTION COMPLETE');
+            $('<div class="evolution-eyebrow">').text(eyebrow).appendTo(notification);
             $('<div class="evolution-title">').text(anticipating ? 'EVOLVING...' : 'EVOLVED!').appendTo(notification);
             const body = $('<div class="evolution-body">').appendTo(notification);
             if (!anticipating) {
                 body.addClass('has-portrait');
                 const art = $('<div class="evolution-art">').appendTo(body);
                 $('<span class="evolution-pedestal" aria-hidden="true">').appendTo(art);
-                const portrait = $('<span class="evolution-sprite" role="img" aria-label="Evolved avatar">').appendTo(art)[0];
+                const portrait = $('<span class="evolution-sprite" role="img" aria-label="Evolved ' + (companion ? 'companion' : 'avatar') + '">').appendTo(art)[0];
                 const status = $('<span class="evolution-art-status">').appendTo(art)[0];
                 this.evolutionPortrait = portrait;
-                // Reveal the displayed form, never a fallback to the original avatar.
-                CardArtwork.render(portrait, CardArtwork.sources(this.game, this, 'avatar').slice(0, 1), status, {slot: true});
+                const sources = companion ? [CardArtwork.companionSource(appearance.tokenHash)] :
+                    CardArtwork.sources(this.game, this, 'avatar').slice(0, 1);
+                CardArtwork.render(portrait, sources, status, {slot: true});
             }
             const copy = $('<div class="evolution-copy">').appendTo(body);
             $('<div class="evolution-detail">').text('Level ' + appearance.evolutionLevel + ' evolution' + (anticipating ? '' : ' unlocked')).appendTo(copy);
-            $('<div class="evolution-note">').text(anticipating ? 'Your new form is awakening. Keep moving — your adventure continues.'
-                : 'Your journey continues in a powerful new form.').appendTo(copy);
+            const note = companion ? (anticipating ? 'Your companion is changing form.' : 'Your companion has a new form.')
+                : (anticipating ? 'Your new form is awakening. Keep moving — your adventure continues.'
+                    : 'Your journey continues in a powerful new form.');
+            $('<div class="evolution-note">').text(note).appendTo(copy);
             notification.toggleClass('reduced-motion', this.settings?.getReducedMotion?.() === true).addClass('active');
             this.evolutionNotificationTimeout = setTimeout(() => this.hideEvolutionNotification(), anticipating ? 10000 : 8000);
         },
 
-        hideEvolutionNotification: function () {
+        hideEvolutionNotification: function (assetId) {
+            if (assetId != null && assetId !== this.evolvingAssetId) return;
+            this.evolvingAssetId = null;
             clearTimeout(this.evolutionNotificationTimeout);
             if (this.evolutionPortrait) CardArtwork.cancel(this.evolutionPortrait);
             this.evolutionPortrait = null;
@@ -1343,7 +1351,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
         summonInventoryCompanion: function (item) {
             const session = this.storage.sessionId;
             axios.post('/session/' + session + '/newBot', {
-                botNftId: item.nftId.replace('NFT_', '0x'), dynamicNFTData: item.dynamicNFTData
+                botNftId: item.nftId.replace('NFT_', '0x')
             }).catch(error => {
                 if (this.storage.sessionId === session) {
                     this.showMessage(error?.response?.data?.error || 'Could not call your companion.');
@@ -1499,6 +1507,23 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             });
         },
 
+        updateConsumableCooldown: function (item, {cooldown, items = [], consumed}) {
+            if (cooldown) {
+                for (const id of items) this.cooldownMap[id] = Math.max(this.cooldownMap[id] || 0, cooldown);
+            }
+            if (consumed) {
+                this.highlightInventoryChange(item);
+                if (cooldown) this.consumableHud?.trackCooldown(item, items);
+            }
+        },
+
+        onCompanionHeal: function ({item, cooldown, items}) {
+            this.updateConsumableCooldown(item, {cooldown, items, consumed: true});
+            this.consumableHud?.tick(Date.now());
+            if (this.isInventoryVisible) this.showInventory();
+            else this.refreshConsumableHud();
+        },
+
         consumeItem: function (item) {
             const _this = this;
             const session = this.storage.sessionId;
@@ -1507,17 +1532,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
 
             return axios.get(consumeQuery).then(function(response) {
                 if (_this.storage.sessionId !== session) return;
-                let items = response.data.items || [];
-                let cooldown = response.data.cooldown;
-                if (cooldown && items.length > 0) {
-                    for (let i = 0; i < items.length; i++) {
-                        _this.cooldownMap[items[i]] = cooldown;
-                    }
-                }
-                if (response.data.consumed === true) {
-                    _this.highlightInventoryChange(item);
-                    if (cooldown) _this.consumableHud?.trackCooldown(item, items);
-                }
+                _this.updateConsumableCooldown(item, response.data);
                 const changedEffects = _this.consumableHud?.syncEffects(response.data.effects, response.data.effectsUpdatedAt) || [];
                 const newEffects = changedEffects.filter(effect => effect.id !== 'fish');
                 if (response.data.consumed === true && newEffects.length) {
@@ -1543,6 +1558,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
         },
 
         closeSettings: function () {
+            this.settings.resetCompanionHealing();
             $('body').removeClass('settings');
             if (!this.game.player) {
                 $('body').addClass('death');

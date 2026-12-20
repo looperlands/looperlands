@@ -84,7 +84,11 @@ function connectCompanion(cache, sessionId, eventEquipment) {
                 case './fishingequipment': return require('./fishingequipment');
                 case './message': return Messages;
                 case './utils': return {randomOrientation: () => 1};
-                case './formulas': return {level: () => 1};
+                case './formulas': return {level: xp => 1 + Math.floor(xp / 100), MAX_LEVEL: 9999};
+                case './avatarappearance': return require('./avatarappearance');
+                case './eventequipment': return {effectiveLevel: () => 999};
+                case './discord.js': return {sendMessage: jest.fn()};
+                case './gameloglore': return require('./gameloglore');
                 case './socialchat': return {gameplayNameFromSession: data => data.name};
                 case './dao.js': return {saveAvatarMapAndCheckpoint: jest.fn()};
                 case './worldclock': return {syncPlayer: jest.fn()};
@@ -131,12 +135,56 @@ test('a companion can join directly after POST /session without the browser sess
     expect(cache.get(sessionId).gameData).toEqual(gameData);
 });
 
+test('a companion uses its own platform XP and broadcasts only newly earned forms, including the first', async () => {
+    const {create, res, cache, gameData, body} = setup();
+    const appearance = {nftId: body.nftId, assetType: 'companion', tokenHash: 'base',
+        options: {evolutions: [{level: 4, sprite: 'adult'}, {level: 2, sprite: 'young'}]}};
+    gameData.companion = {xp: 99, name: 'Kingfisher', appearance};
+    body.f2p = true;
+    body.xp = 5000;
+    body.avatar = {...appearance, tokenHash: 'forged'};
+    await create();
+    const {sessionId} = res.send.mock.calls[0][0];
+    expect(cache.get(sessionId)).toMatchObject({xp: 99, resolvedName: 'Kingfisher'});
+    const {player, hello, world} = connectCompanion(cache, sessionId);
+    world.players.owner.level = 999;
+    await hello();
+    expect(player.level).toBe(1);
+    expect(player.avatarAppearance).toBeNull();
+    expect(player.broadcast).not.toHaveBeenCalled();
+    await player.handleExperience(1);
+    await player.handleExperience(1);
+    expect(player.broadcast).toHaveBeenCalledTimes(1);
+    expect(player.broadcast.mock.calls[0][0].serialize()).toEqual([Types.Messages.AVATAR_APPEARANCE, 'companion',
+        {assetType: 'companion', nftId: body.nftId, tokenHash: 'young', evolutionLevel: 2, level: 2, canHoldWeapon: false, ownerId: 'owner'}, true]);
+    await player.handleExperience(340);
+    expect(player.broadcast).toHaveBeenCalledTimes(2);
+    expect(player.broadcast.mock.calls[1][0].serialize()[2]).toMatchObject({evolutionLevel: 4, level: 5});
+    expect(player.avatarAppearance).toMatchObject({tokenHash: 'adult', evolutionLevel: 4});
+    expect(cache.get(sessionId).xp).toBe(441);
+    expect(world.players.owner.level).toBe(999);
+});
+
+test('summoning an already evolved companion loads its highest form silently for nearby players', async () => {
+    const {create, res, cache, gameData, body} = setup();
+    gameData.companion = {xp: 400, appearance: {nftId: body.nftId, assetType: 'companion', tokenHash: 'base',
+        options: {evolutions: [{level: 3, sprite: 'young'}, {level: 5, sprite: 'adult'}]}}};
+    await create();
+    const {player, hello} = connectCompanion(cache, res.send.mock.calls[0][0].sessionId);
+    await hello();
+    player._getBaseState = () => [player.id, Types.Entities.WARRIOR, 12, 20];
+    expect(new Messages.Spawn(player).serialize()[13]).toMatchObject({assetType: 'companion', tokenHash: 'adult', evolutionLevel: 5});
+    expect(player.broadcast).not.toHaveBeenCalled();
+});
+
 test('companion sessions load platform data even if a caller supplies its own game data', async () => {
     const {create, res, cache, gameData, body} = setup();
+    body.avatar = {nftId: body.nftId, assetType: 'companion', tokenHash: 'forged'};
     body.gameData = {items: {gold: 999}};
     await create();
     const {sessionId} = res.send.mock.calls[0][0];
     expect(cache.get(sessionId).gameData).toEqual(gameData);
+    expect(cache.get(sessionId).avatar).toBeUndefined();
 });
 
 test.each(['reject', 'undefined'])('companion data failure %s returns 503 without creating a session and can be retried', async failure => {

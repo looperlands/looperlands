@@ -4,7 +4,7 @@ const Types = require('../../shared/js/gametypes');
 const Collectables = require('./collectables');
 const Properties = require('./properties');
 const {PlayerClassModifiers} = require('./playerclassmodifiers');
-const {getConsumableEffects} = require('./consumableeffects');
+const {getConsumableEffects, getConsumableCooldown} = require('./consumableeffects');
 const source = fs.readFileSync(require.resolve('./ws'), 'utf8');
 
 function routes(consumed = true) {
@@ -24,7 +24,7 @@ function routes(consumed = true) {
     vm.runInNewContext(source.slice(inventoryStart, inventoryEnd) + source.slice(consumeStart, consumeEnd), {
         app: {get: (url, handler) => handlers.set(url, handler)},
         self: {worldsMap: worlds}, cache: {get: () => structuredClone(data)},
-        dao: {getInventory: async () => ({})}, _, Types, Collectables, Properties, getConsumableEffects
+        dao: {getInventory: async () => ({})}, _, Types, Collectables, Properties, getConsumableEffects, getConsumableCooldown
     });
     const res = {status: jest.fn().mockReturnThis(), json: jest.fn(), send: jest.fn()};
     return {player, world, worlds, res, consume: () => handlers.get('/session/:sessionId/consumeItem/:item')({

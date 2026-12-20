@@ -35,7 +35,8 @@ test('evolution has an accessible notification separate from the weapon appearan
     };
     const notice = {hidden: true};
     const evolved = {url: '/evolved-form.png'}, original = {url: '/original-form.png'};
-    const artwork = {sources: jest.fn(() => [evolved, original]), render: jest.fn(), cancel: jest.fn()};
+    const artwork = {sources: jest.fn(() => [evolved, original]), render: jest.fn(), cancel: jest.fn(),
+        companionSource: tokenHash => ({url: '/companion/' + tokenHash})};
     const $ = selector => selector === '#evolution-notification' ? notification : {
         0: {}, lines: [], addClass() {return this;},
         text(value) {this.value = value; return this;},
@@ -70,5 +71,12 @@ test('evolution has an accessible notification separate from the weapon appearan
     app.hideEvolutionNotification();
     expect(notification.classes.has('active')).toBe(false);
     app.game.player.canHoldWeapon = true; app.updateWeaponAppearanceNotice(); expect(notice.hidden).toBe(true);
+    app.showEvolutionNotification({nftId: '0xbird', assetType: 'companion', tokenHash: 'adult', evolutionLevel: 4});
+    expect(notification.lines).toContain('COMPANION EVOLUTION');
+    expect(artwork.render).toHaveBeenLastCalledWith(app.evolutionPortrait, [{url: '/companion/adult'}], expect.any(Object), {slot: true});
+    app.hideEvolutionNotification('0xavatar');
+    expect(notification.classes.has('active')).toBe(true);
+    app.hideEvolutionNotification('0xbird');
+    expect(notification.classes.has('active')).toBe(false);
     jest.useRealTimers();
 });
