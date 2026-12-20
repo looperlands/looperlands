@@ -69,7 +69,7 @@ A green check identifies a reply you’ve already chosen. This history stays in 
 
 Press **M** to see your region, its area names and nearby quest givers. Look for **Iris** on the north bank of Stump Pond (**99, 82**). From Stump Square, walk east past the hot-air balloon, follow the road north along the pond and turn left above the orange tree. Press **E** beside the mouse in the yellow beret. Choose any of her three books. Only one can be active at a time.
 
-- **Hold Still, Burrwood!** has 11 wildlife portraits. Try the ducks on the pond first.
+- **Hold Still, Burrwood!** has 16 wildlife portraits. Try the ducks on the pond first.
 - **A Traveller’s Guide to Burrwood** has 18 dangerous species on public routes. Photograph them alive. You can finish without entering the Woodland Folk dungeon.
 - **Faces of Burrwood** has 44 neighbours. Include your own avatar in each picture. Stand next to Iris for the first one.
 
@@ -79,7 +79,17 @@ Press **P** or use the camera in the top left. The shutter and **Retake photo** 
 
 Choose **Album** in the camera or **Menu → Photo album** to see your shots, newest first. The album saves each shutter frame in this browser for the current avatar, including retakes. Use **Download PNG** for a copy you can keep if you clear site data. Your journal tracks sightings separately.
 
-For **Hold Still, Burrwood!**, fill eleven spaces in any order. Photograph the six named friends below, one Alder duck family, one copper teal, a copper butterfly, a rosebib robin and a chestnut hedgehog. A second sighting of the same subject leaves the count alone. One picture can catch more than one subject. Take the finished book to Iris for two jars of Lantern Honey.
+For **Hold Still, Burrwood!**, fill sixteen spaces in any order. Photograph the six named friends below, one Alder duck family, one copper teal, a copper butterfly, a rosebib robin, a chestnut hedgehog and the five species in the table. One picture can catch several subjects. Each species counts once, wherever you find it. Take the finished book to Iris for two jars of Lantern Honey.
+
+| Subject | Where to watch |
+| --- | --- |
+| Reed frog | Look for a puff of yellow throat among the ferns east of Iris. |
+| Russet fox kit | Follow the road south from the return arch. Watch the grass on the right at the fork. |
+| River otter | Check the ferry pond south of Toothmark Dam for an otter cracking a mussel. |
+| Sky jay | Look north of the glider in the Flying Yard or in the treetops at the Rookery, Kite Crossing and Crown Post. |
+| Glowcap snail | Follow the upper path from the Flying Yard towards Sundew Mere. Check under the big green mushroom, or look in Spore Warrens. |
+
+These five go about their routines even when you walk close. The trail points to a local sighting when the subject lives in your current area. To try each shot locally, choose the animal under **Iris’s photo books** in the Burrwood playtest launcher. The Journal starts with the earlier portraits filled in. Books handed in before the five additions stay complete.
 
 Look for robins pecking in the grass northeast of the striped balloon and hedgehogs snuffling by the bridge south of Oak Hall. They move away if you get too close. The ducks give swimmers room too. Stand back for the easiest shot.
 
@@ -324,7 +334,7 @@ Returning after a restart? If you have the pin alone, ask Rudder for the postcar
 4. **Six Seats for Seven** — Take the balloon at **106, 115** and accept Pip’s request at **36, 546**. Ask Dimple about the six harnesses at **84, 544**. Press **E** on the white dandelion at **130, 544** to release the seeds. If you tried it before accepting, choose “Shake out another” and release the seeds again. Offer to fit the spare sling for Thimble at **133, 544**. Walk west through Sundew Mere, report to Pip and climb the glider stairs at **38, 544**. Count the pups, read the bedtime list at **86, 599** and take the balloon at **99, 600** back to the yard.
 5. **The Flood That Grew Feet** — Finish The Night Shift, then talk to Loam again at **25, 282**. Look for Bogbloom’s pink gills and water lily in the side chamber southwest of Reed, near **133, 305**. Defeat the boss, pick up the tide gear and deliver it to Loam for three Bramble tarts.
 6. **A Bite for Bobbin** — Meet Bobbin at **79, 121**. Stand at **81, 122** and click **81, 123**. Catch one Alder dace after accepting the job and show it to Bobbin for two Bramble tarts. Relaunch with the same avatar. The rod and fish stay in the bag and you can cast again.
-7. **Hold Still, Burrwood!** — Start the [photo walk](Burrwood-Walkthrough.html#PHOTOS) with Iris at **99, 82**. Take a picture, retake it and check the same entry in the Journal. Rejoin with the same avatar. Finish the eleven portraits and return for two jars of Lantern Honey. See [Iris’s photo books](#iriss-photo-books) for the other two books.
+7. **Hold Still, Burrwood!** — Start the [photo walk](Burrwood-Walkthrough.html#PHOTOS) with Iris at **99, 82**. Take a picture, retake it and check the same entry in the Journal. Rejoin with the same avatar. Finish the sixteen portraits and return for two jars of Lantern Honey. See [Iris’s photo books](#iriss-photo-books) for the other two books.
 8. **Room for One More** — Visit [Rye Bakery](#rye-bakery--a-fair-slice) at **98, 115**. Accept the job, serve the four different table sizes, then rejoin with the same avatar. Check the Journal and collect the two tarts from Rye once. The dialogue about Burr’s pie stays available throughout.
 
 </details>
@@ -443,6 +453,8 @@ Export both frames of [Trial runs](../art/burrwood/river-road/TrialRuns.pxa) and
 Burrwood NPCs, including [Iris](../art/burrwood/iris.pxa), [Pike](../art/burrwood/pike.pxa), [Bobbin](../art/burrwood/bobbin.pxa) and the roaming animals, use 128 × 192 sheets. Export four 32 × 32 frames per row in this order — `idle_down`, `idle_up`, `idle_right`, `walk_down`, `walk_up`, `walk_right`. Keep the front-facing idle first for portraits. The client mirrors the right-facing rows for leftward movement. Keep the sprite definitions in `client/sprites` and the entity registry in sync.
 
 The [robin](../art/burrwood/robin.pxa) and [hedgehog](../art/burrwood/hedgehog.pxa) use twelve 24 × 24 frames in one row. Leave space around the wildlife for a hop or scurry. If you replace an animated subject’s sprite sheet, update its target in Iris’s quest so every placement of the same artwork still counts.
+
+The [reed frog](../art/burrwood/reed-frog.pxa) and [glowcap snail](../art/burrwood/glow-snail.pxa) use 64 × 32 frames, the [fox kit](../art/burrwood/fox-kit.pxa) 80 × 32, the [river otter](../art/burrwood/river-otter.pxa) 112 × 32 and the [sky jay](../art/burrwood/sky-jay.pxa) 96 × 48. Export each 144-frame loop as a 12 × 12 grid at 1× without padding. Each frame includes room for the whole route. A 1 × 2 placement anchors the feet at the bottom of the first tile. Keep reactions and hazards off. Use the first pose for the matching Journal portrait in `client/img/quest-photos/BURR_PHOTOS/` and leave both versions outline-free.
 
 Export without preview gaps. For atlas stamps, copy only the matching rectangle into the native sheet before updating the 2× and 3× copies. Keep the following editable sources in sync with their runtime images.
 

@@ -71,6 +71,18 @@ for (const id of books) {
     add(photos, id, job.name, 99, 85, 'Follow the first subject. Take a photo with P and check the next clue.', {quest: id, finished: ['BURR_STAMP']});
     add(photos, id + '-return', 'Hand in · ' + job.name, 99, 85, 'Give the completed book to Iris and check the frame reward.', {quest: id, report: true, finished: ['BURR_STAMP']});
 }
+for (const [subject, x, y, check] of [
+    ['reed-frog', 101, 83, 'Look east along the bank. Wait for a hop or a puff of the yellow throat.'],
+    ['fox-kit', 92, 142, 'Watch the grass above the fork. The kit sniffs the ground and curls up.'],
+    ['river-otter', 49, 131, 'Face south across the ferry pond. Watch for the otter to lift a mussel.'],
+    ['sky-jay', 95, 213, 'Look just south of you on Kite Crossing. Try a shot in flight.'],
+    ['glow-snail', 127, 309, 'Look near the mushrooms in Spore Warrens. Watch the shell brighten.']
+]) {
+    const steps = wildlife.objectives.findIndex(o => o.id === subject);
+    if (steps < 0) continue; // An editor draft may omit a subject.
+    add(photos, 'photo-' + subject, wildlife.objectives[steps].photoName, x, y, check + ' Press P to take a photo.',
+        {quest: wildlife.id, steps, finished: ['BURR_STAMP']});
+}
 
 const world = 'Village and dungeons';
 add(world, 'bakery-quest', 'Room for One More', 134, 441, 'Serve a pie at each table size. Return to Rye for two tarts.', {quest: 'BURR_SLICES'});

@@ -76,6 +76,17 @@ test.each(require('../world-definitions/burrwood-passages').passages)('quest dir
     expect(hints(data, definitions, world, {x: 86, y: 121}).goals.some(g => g.x === exit.x && g.y === exit.y)).toBe(false);
 });
 
+test.each(['sky-jay', 'glow-snail'])('the %s trail stays in the local habitat and falls back to the printed clue elsewhere', id => {
+    const stage = stages.find(s => s.id === 'photo-' + id);
+    const data = setup(stage);
+    const goalAt = player => hints(data, definitions, world, player).goals.find(g => g.id === wildlife.id);
+    const local = goalAt(stage);
+    expect(local.clue).toContain(world.map.getSceneAt(stage.x, stage.y).name);
+    expect(local.clue).toContain(wildlife.objectives[stage.steps].photoName);
+    expect(Math.abs(local.x - stage.x) + Math.abs(local.y - stage.y)).toBeLessThanOrEqual(local.radius);
+    expect(goalAt({x: 86, y: 121}).clue).toBe(wildlife.objectives[stage.steps].label);
+});
+
 test('the first field guide stays on open routes and both endings lead back outdoors', () => {
     const data = setup({quest: 'BURR_FIELD_GUIDE', steps: 1});
     const subject = hints(data, definitions, world).goals.find(goal => goal.active);

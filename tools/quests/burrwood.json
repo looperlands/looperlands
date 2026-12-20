@@ -403,9 +403,9 @@
       "returnToNpc": 1800000081,
       "requiredLevel": 1,
       "level": 1,
-      "startText": "“I’m Iris. The little ones at Oak Hall want a book of our wild neighbours. My last roll came out blank. I’d left the lens cap on.”\n\n“Will you take eleven portraits? Try the robin beside me, or the ducks just south of here. Get close and tap the camera. Press X for the full list and where to look.”",
+      "startText": "“I’m Iris. The little ones at Oak Hall want a book of our wild neighbours. My last roll came out blank. I’d left the lens cap on.”\n\n“Will you take sixteen portraits? Try the robin beside me, or the ducks just south of here. Get close and tap the camera. Press X for the full list and where to look.”",
       "inProgressText": "“We’ve got {{done}} of {{amount}} portraits. Press X for the Journal and look for the empty spots. Get close, keep your subject in the frame and tap the camera. A retake counts too.”",
-      "endText": "“All eleven! Look, Petal’s ears fit on the page this time. The little ones have picked a title. Hold Still, Burrwood!”\n\n“Your name goes on the cover. Take these two jars of Lantern Honey for the walk home.”",
+      "endText": "“Every page is full! Look, Petal’s ears fit on the page this time. The little ones have picked a title. Hold Still, Burrwood!”\n\n“Your name goes on the cover. Take these two jars of Lantern Honey for the walk home.”",
       "ordered": false,
       "objectives": [
         {
@@ -484,9 +484,44 @@
           "target": "/img/map-fx/custom-908e0f45dc0b9cf950f0faa504f3a76f.png",
           "label": "Snap a chestnut hedgehog. Check the grass just east of the bridge south of Oak Hall.",
           "photoName": "Chestnut hedgehog"
+        },
+        {
+          "id": "reed-frog",
+          "eventType": "PHOTO_TAKEN",
+          "target": "/img/map-fx/custom-7fb0403ac4a2c9298a3210e193ac0188.png",
+          "label": "Look for a reed frog among the ferns on Stump Pond’s north bank, just east of Iris. Watch for its yellow throat.",
+          "photoName": "Reed frog"
+        },
+        {
+          "id": "fox-kit",
+          "eventType": "PHOTO_TAKEN",
+          "target": "/img/map-fx/custom-5c3482b75e92e4aef3a5f97c9341545c.png",
+          "label": "Follow the path south past the return arch in Stump Square. Look right at the fork for a russet fox kit sniffing the grass.",
+          "photoName": "Russet fox kit"
+        },
+        {
+          "id": "river-otter",
+          "eventType": "PHOTO_TAKEN",
+          "target": "/img/map-fx/custom-9b7aa4dbfd1a43444c65f001394aca87.png",
+          "label": "Head south from Toothmark Dam to the ferry pond. Stand on the north bank and watch for a river otter cracking a mussel.",
+          "photoName": "River otter"
+        },
+        {
+          "id": "sky-jay",
+          "eventType": "PHOTO_TAKEN",
+          "target": "/img/map-fx/custom-b1bd42eea42721de065c841aa3a85851.png",
+          "label": "Ride the striped balloon to the Flying Yard. Look for a sky jay on the grass just north of the glider, or up in the Rookery treetops.",
+          "photoName": "Sky jay"
+        },
+        {
+          "id": "glow-snail",
+          "eventType": "PHOTO_TAKEN",
+          "target": "/img/map-fx/custom-c156e02d4431a75514ae85ee82ec41e5.png",
+          "label": "From the Flying Yard, take the upper path east to Sundew Mere. Look beneath the big green mushroom by the bend. Glowcap snails also live in the caves.",
+          "photoName": "Glowcap snail"
         }
       ],
-      "returnHint": "Take all eleven portraits back to Iris in the yellow beret on the north bank of the pond behind Oak Hall.",
+      "returnHint": "Take all sixteen portraits back to Iris in the yellow beret on the north bank of the pond behind Oak Hall.",
       "reward": {
         "item": 1800000068,
         "amount": 2

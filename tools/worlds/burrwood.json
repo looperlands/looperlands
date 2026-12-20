@@ -8784,6 +8784,510 @@
       }
     },
     {
+      "id": "reed-frog-0",
+      "name": "Reed frog",
+      "x": 104,
+      "y": 84,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-7fb0403ac4a2c9298a3210e193ac0188.png",
+        "frameWidth": 64,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 11
+      }
+    },
+    {
+      "id": "reed-frog-1",
+      "name": "Reed frog",
+      "x": 68,
+      "y": 121,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-7fb0403ac4a2c9298a3210e193ac0188.png",
+        "frameWidth": 64,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 10
+      }
+    },
+    {
+      "id": "reed-frog-2",
+      "name": "Reed frog",
+      "x": 124,
+      "y": 135,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-7fb0403ac4a2c9298a3210e193ac0188.png",
+        "frameWidth": 64,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 12
+      }
+    },
+    {
+      "id": "reed-frog-3",
+      "name": "Reed frog",
+      "x": 32,
+      "y": 58,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-7fb0403ac4a2c9298a3210e193ac0188.png",
+        "frameWidth": 64,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 9
+      }
+    },
+    {
+      "id": "reed-frog-4",
+      "name": "Reed frog",
+      "x": 145,
+      "y": 393,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-7fb0403ac4a2c9298a3210e193ac0188.png",
+        "frameWidth": 64,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 11
+      }
+    },
+    {
+      "id": "reed-frog-5",
+      "name": "Reed frog",
+      "x": 94,
+      "y": 558,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-7fb0403ac4a2c9298a3210e193ac0188.png",
+        "frameWidth": 64,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 12
+      }
+    },
+    {
+      "id": "reed-frog-6",
+      "name": "Reed frog",
+      "x": 142,
+      "y": 558,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-7fb0403ac4a2c9298a3210e193ac0188.png",
+        "frameWidth": 64,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 10
+      }
+    },
+    {
+      "id": "fox-kit-0",
+      "name": "Russet fox kit",
+      "x": 92,
+      "y": 140,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-5c3482b75e92e4aef3a5f97c9341545c.png",
+        "frameWidth": 80,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 12
+      }
+    },
+    {
+      "id": "fox-kit-1",
+      "name": "Russet fox kit",
+      "x": 28,
+      "y": 136,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-5c3482b75e92e4aef3a5f97c9341545c.png",
+        "frameWidth": 80,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 10
+      }
+    },
+    {
+      "id": "fox-kit-2",
+      "name": "Russet fox kit",
+      "x": 29,
+      "y": 37,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-5c3482b75e92e4aef3a5f97c9341545c.png",
+        "frameWidth": 80,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 11
+      }
+    },
+    {
+      "id": "fox-kit-3",
+      "name": "Russet fox kit",
+      "x": 116,
+      "y": 67,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-5c3482b75e92e4aef3a5f97c9341545c.png",
+        "frameWidth": 80,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 13
+      }
+    },
+    {
+      "id": "river-otter-0",
+      "name": "River otter",
+      "x": 49,
+      "y": 134,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-9b7aa4dbfd1a43444c65f001394aca87.png",
+        "frameWidth": 112,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 10
+      }
+    },
+    {
+      "id": "river-otter-1",
+      "name": "River otter",
+      "x": 23,
+      "y": 69,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-9b7aa4dbfd1a43444c65f001394aca87.png",
+        "frameWidth": 112,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 11
+      }
+    },
+    {
+      "id": "river-otter-2",
+      "name": "River otter",
+      "x": 61,
+      "y": 393,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-9b7aa4dbfd1a43444c65f001394aca87.png",
+        "frameWidth": 112,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 9
+      }
+    },
+    {
+      "id": "river-otter-3",
+      "name": "River otter",
+      "x": 136,
+      "y": 402,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-9b7aa4dbfd1a43444c65f001394aca87.png",
+        "frameWidth": 112,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 10
+      }
+    },
+    {
+      "id": "river-otter-4",
+      "name": "River otter",
+      "x": 80,
+      "y": 554,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-9b7aa4dbfd1a43444c65f001394aca87.png",
+        "frameWidth": 112,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 12
+      }
+    },
+    {
+      "id": "river-otter-5",
+      "name": "River otter",
+      "x": 143,
+      "y": 552,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-9b7aa4dbfd1a43444c65f001394aca87.png",
+        "frameWidth": 112,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 9
+      }
+    },
+    {
+      "id": "sky-jay-0",
+      "name": "Sky jay",
+      "x": 35,
+      "y": 533,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-b1bd42eea42721de065c841aa3a85851.png",
+        "frameWidth": 96,
+        "frameHeight": 48,
+        "columns": 12,
+        "frames": 144,
+        "fps": 12
+      }
+    },
+    {
+      "id": "sky-jay-1",
+      "name": "Sky jay",
+      "x": 20,
+      "y": 244,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-b1bd42eea42721de065c841aa3a85851.png",
+        "frameWidth": 96,
+        "frameHeight": 48,
+        "columns": 12,
+        "frames": 144,
+        "fps": 11
+      }
+    },
+    {
+      "id": "sky-jay-2",
+      "name": "Sky jay",
+      "x": 21,
+      "y": 179,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-b1bd42eea42721de065c841aa3a85851.png",
+        "frameWidth": 96,
+        "frameHeight": 48,
+        "columns": 12,
+        "frames": 144,
+        "fps": 13
+      }
+    },
+    {
+      "id": "sky-jay-3",
+      "name": "Sky jay",
+      "x": 95,
+      "y": 215,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-b1bd42eea42721de065c841aa3a85851.png",
+        "frameWidth": 96,
+        "frameHeight": 48,
+        "columns": 12,
+        "frames": 144,
+        "fps": 11
+      }
+    },
+    {
+      "id": "sky-jay-4",
+      "name": "Sky jay",
+      "x": 152,
+      "y": 195,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-b1bd42eea42721de065c841aa3a85851.png",
+        "frameWidth": 96,
+        "frameHeight": 48,
+        "columns": 12,
+        "frames": 144,
+        "fps": 12
+      }
+    },
+    {
+      "id": "sky-jay-5",
+      "name": "Sky jay",
+      "x": 147,
+      "y": 250,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-b1bd42eea42721de065c841aa3a85851.png",
+        "frameWidth": 96,
+        "frameHeight": 48,
+        "columns": 12,
+        "frames": 144,
+        "fps": 10
+      }
+    },
+    {
+      "id": "glow-snail-0",
+      "name": "Glowcap snail",
+      "x": 61,
+      "y": 516,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-c156e02d4431a75514ae85ee82ec41e5.png",
+        "frameWidth": 64,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 7
+      }
+    },
+    {
+      "id": "glow-snail-1",
+      "name": "Glowcap snail",
+      "x": 30,
+      "y": 281,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-c156e02d4431a75514ae85ee82ec41e5.png",
+        "frameWidth": 64,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 8
+      }
+    },
+    {
+      "id": "glow-snail-2",
+      "name": "Glowcap snail",
+      "x": 127,
+      "y": 308,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-c156e02d4431a75514ae85ee82ec41e5.png",
+        "frameWidth": 64,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 7
+      }
+    },
+    {
+      "id": "glow-snail-3",
+      "name": "Glowcap snail",
+      "x": 140,
+      "y": 336,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-c156e02d4431a75514ae85ee82ec41e5.png",
+        "frameWidth": 64,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 6
+      }
+    },
+    {
+      "id": "glow-snail-4",
+      "name": "Glowcap snail",
+      "x": 110,
+      "y": 665,
+      "width": 1,
+      "height": 2,
+      "scale": 1,
+      "hazard": null,
+      "sprite": {
+        "image": "/img/map-fx/custom-c156e02d4431a75514ae85ee82ec41e5.png",
+        "frameWidth": 64,
+        "frameHeight": 32,
+        "columns": 12,
+        "frames": 144,
+        "fps": 7
+      }
+    },
+    {
       "id": "unsent-inkfall",
       "name": "Inkfall",
       "effect": "nature/acid-splash",

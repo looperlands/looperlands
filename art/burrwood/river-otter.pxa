@@ -1,0 +1,2041 @@
+PXA 2
+SIZE 112 32
+NAME "Burrwood · River otter"
+PAL #251d32 #442538 #66333a #934836 #b96740 #e49351 #f7bf71 #ffe5aa #fffacf #38687c #53b6bc #93ebda #67538c #b18ec7 #3b345c
+LAYER water "Ripples" 1 0
+LAYER animal "River otter" 1 0
+PART back 14 6
+SPAN 3 0 4444444
+SPAN 2 1 4555555444
+SPAN 1 2 344544444443
+SPAN 0 3 33444444333333
+SPAN 0 4 2333333332233
+SPAN 1 5 22222222212
+ENDPART
+PART tail 11 6
+SPAN 0 0 33
+SPAN 0 1 243
+SPAN 0 2 14443
+SPAN 2 3 2344443
+SPAN 4 4 2333433
+SPAN 6 5 22223
+ENDPART
+PART ear 4 4
+SPAN 1 0 333
+SPAN 0 1 3563
+SPAN 0 2 3423
+SPAN 1 3 233
+ENDPART
+PART skull 13 10
+SPAN 3 0 555555
+SPAN 2 1 566655544
+SPAN 1 2 45555555444
+SPAN 0 3 344444444444
+SPAN 0 4 3444444444666
+SPAN 0 5 3344444666611
+SPAN 0 6 3334666677771
+SPAN 1 7 23667777777
+SPAN 2 8 326677777
+SPAN 4 9 22222
+ENDPART
+PART eye 2 3
+SPAN 0 0 08
+SPAN 0 1 00
+SPAN 0 2 00
+ENDPART
+PART closed 2 2
+SPAN 0 1 00
+ENDPART
+PART whiskers 5 3
+SPAN 2 0 12
+SPAN 0 1 11
+SPAN 2 2 11
+ENDPART
+PART neck 9 9
+SPAN 1 0 44333
+SPAN 0 1 44777443
+SPAN 0 2 44777743
+SPAN 0 3 34677773
+SPAN 0 4 336777733
+SPAN 0 5 236677733
+SPAN 0 6 223666623
+SPAN 1 7 2226223
+SPAN 2 8 12222
+ENDPART
+PART paw 5 4
+SPAN 1 0 433
+SPAN 0 1 34223
+SPAN 0 2 32223
+SPAN 1 3 223
+ENDPART
+PART shell 5 5
+SPAN 2 0 D
+SPAN 1 1 DCDC
+SPAN 0 2 DDEDC
+SPAN 0 3 CCECE
+SPAN 1 4 ECE
+ENDPART
+PART hide 1 1
+ENDPART
+PART wake 25 4
+SPAN 0 0 BB....AA
+SPAN 2 1 AAA...AAA...........BBB
+SPAN 5 2 99AA......999..AA
+SPAN 8 3 AAAABBBBAAA
+ENDPART
+PART small 19 2
+SPAN 1 0 AA..............AA
+SPAN 3 1 BBBA....ABA
+ENDPART
+PART splash 5 3
+SPAN 3 0 B
+SPAN 0 1 A
+SPAN 2 2 A
+ENDPART
+ANIM habitat "Paddle, dip and crack a mussel" 10
+FRAME f000 100 CLEAR KEY
+CEL water
+USE waterTrail wake 14 24
+USE waterDrop splash 13 20
+PIVOT waterDrop 1 1
+CEL animal
+USE tail tail 13 19
+PIVOT tail 9 4
+USE back back 18 19
+PIVOT back 7 3
+USE neck neck 27 17
+PIVOT neck 4 5
+USE ear ear 27 13
+PIVOT ear 2 2
+USE head skull 28 13
+PIVOT head 4 7
+USE eye eye 35 16
+PIVOT eye 0 1
+USE whisker whiskers 32 19
+PIVOT whisker 3 1
+USE other hide 35 17
+PIVOT other 1 1
+USE mussel hide 34 16
+PIVOT mussel 1 1
+USE paw hide 31 17
+PIVOT paw 1 1
+FRAME f001 100 FROM f000 INBETWEEN
+CEL water
+AT waterDrop 13 19
+CEL animal
+ROTATE tail 6
+AT back 18 20
+FRAME f002 100 FROM f001 INBETWEEN
+CEL water
+AT waterTrail 14 25
+AT waterDrop 13 18
+CEL animal
+AT tail 13 20
+ROTATE tail 10
+AT ear 27 14
+AT head 28 14
+AT eye 35 17
+AT whisker 32 20
+FRAME f003 100 FROM f002 INBETWEEN
+CEL water
+AT waterTrail 15 25
+SWAP waterDrop hide
+AT waterDrop 14 17
+CEL animal
+AT tail 14 20
+ROTATE tail 12
+AT back 19 20
+AT neck 28 17
+AT ear 28 14
+AT head 29 14
+AT eye 36 17
+AT whisker 33 20
+AT other 36 17
+AT mussel 35 16
+AT paw 32 17
+FRAME f004 100 FROM f003 INBETWEEN
+CEL water
+AT waterTrail 15 26
+CEL animal
+AT tail 14 21
+ROTATE tail 10
+AT back 19 21
+AT neck 28 18
+AT ear 28 15
+AT head 29 15
+AT eye 36 18
+AT whisker 33 21
+AT other 36 18
+AT mussel 35 17
+AT paw 32 18
+FRAME f005 100 FROM f004 INBETWEEN
+CEL water
+SWAP waterTrail small
+AT waterTrail 20 25
+AT waterDrop 15 16
+CEL animal
+AT tail 15 20
+ROTATE tail 6
+AT back 20 21
+AT neck 29 18
+AT ear 29 14
+AT head 30 14
+AT eye 37 17
+AT whisker 34 20
+AT other 37 20
+AT mussel 36 19
+AT paw 33 20
+FRAME f006 100 FROM f005 INBETWEEN
+CEL water
+AT waterDrop 15 15
+CEL animal
+ROTATE tail 0
+AT back 20 20
+FRAME f007 100 FROM f006 INBETWEEN
+CEL water
+AT waterTrail 21 25
+AT waterDrop 16 14
+CEL animal
+AT tail 16 20
+ROTATE tail -6
+AT back 21 19
+AT neck 30 18
+AT ear 30 14
+AT head 31 14
+AT eye 38 17
+AT whisker 35 20
+AT other 38 20
+AT mussel 37 19
+AT paw 34 20
+FRAME f008 100 FROM f007 INBETWEEN
+CEL water
+AT waterTrail 22 24
+AT waterDrop 17 13
+CEL animal
+AT tail 17 19
+ROTATE tail -10
+AT back 22 19
+AT neck 31 18
+AT ear 31 13
+AT head 32 13
+AT eye 39 16
+AT whisker 36 19
+AT other 39 20
+AT mussel 38 19
+AT paw 35 20
+FRAME f009 100 FROM f008 INBETWEEN
+CEL water
+SWAP waterTrail wake
+AT waterTrail 19 24
+AT waterDrop 18 12
+CEL animal
+AT tail 18 19
+ROTATE tail -12
+AT back 23 19
+AT neck 32 18
+AT ear 32 13
+AT head 33 13
+SWAP eye closed
+AT eye 40 16
+AT whisker 37 19
+AT other 40 20
+AT mussel 39 19
+AT paw 36 20
+FRAME f010 100 FROM f009 INBETWEEN
+CEL water
+AT waterTrail 21 24
+AT waterDrop 20 11
+CEL animal
+AT tail 20 19
+ROTATE tail -10
+AT back 25 19
+AT neck 34 18
+AT ear 34 13
+AT head 35 13
+SWAP eye eye
+AT eye 42 16
+AT whisker 39 19
+AT other 42 18
+AT mussel 41 17
+AT paw 38 18
+FRAME f011 100 FROM f010 INBETWEEN
+CEL water
+AT waterTrail 22 25
+AT waterDrop 21 10
+CEL animal
+AT tail 21 20
+ROTATE tail -6
+AT back 26 19
+AT neck 35 18
+AT ear 35 14
+AT head 36 14
+AT eye 43 17
+AT whisker 40 20
+AT other 43 18
+AT mussel 42 17
+AT paw 39 18
+FRAME f012 100 FROM f011 INBETWEEN
+CEL water
+AT waterTrail 24 25
+AT waterDrop 23 9
+CEL animal
+AT tail 23 20
+ROTATE tail 0
+AT back 28 20
+AT neck 37 18
+AT ear 37 14
+AT head 38 14
+AT eye 45 17
+AT whisker 42 20
+AT other 45 18
+AT mussel 44 17
+AT paw 41 18
+FRAME f013 100 FROM f012 INBETWEEN
+CEL water
+AT waterTrail 25 26
+AT waterDrop 24 9
+CEL animal
+AT tail 24 21
+ROTATE tail 6
+AT back 29 22
+AT neck 38 19
+AT ear 38 15
+AT head 39 15
+AT eye 46 18
+AT whisker 43 21
+AT other 46 19
+AT mussel 45 18
+AT paw 42 19
+FRAME f014 100 FROM f013 INBETWEEN
+CEL water
+SWAP waterTrail small
+AT waterTrail 31 27
+SWAP waterDrop splash
+AT waterDrop 26 22
+CEL animal
+AT tail 26 22
+ROTATE tail 10
+AT back 31 22
+AT neck 40 19
+AT ear 40 16
+AT head 41 16
+AT eye 48 19
+AT whisker 45 22
+AT other 48 19
+AT mussel 47 18
+AT paw 44 19
+FRAME f015 100 FROM f014 INBETWEEN
+CEL water
+AT waterTrail 32 27
+AT waterDrop 27 21
+CEL animal
+AT tail 27 22
+ROTATE tail 12
+AT back 32 22
+AT neck 41 19
+AT ear 41 16
+AT head 42 16
+AT eye 49 19
+AT whisker 46 22
+AT other 49 21
+AT mussel 48 20
+AT paw 45 21
+FRAME f016 100 FROM f015 INBETWEEN
+CEL water
+AT waterTrail 34 27
+AT waterDrop 29 20
+CEL animal
+AT tail 29 22
+ROTATE tail 10
+AT back 34 22
+AT neck 43 19
+AT ear 43 16
+AT head 44 16
+AT eye 51 19
+AT whisker 48 22
+AT other 51 21
+AT mussel 50 20
+AT paw 47 21
+FRAME f017 100 FROM f016 INBETWEEN
+CEL water
+AT waterTrail 36 26
+SWAP waterDrop hide
+AT waterDrop 31 19
+CEL animal
+AT tail 31 21
+ROTATE tail 6
+AT back 36 22
+AT neck 45 19
+AT ear 45 15
+AT head 46 15
+AT eye 53 18
+AT whisker 50 21
+AT other 53 21
+AT mussel 52 20
+AT paw 49 21
+FRAME f018 100 FROM f017 INBETWEEN
+CEL water
+SWAP waterTrail wake
+AT waterTrail 34 26
+AT waterDrop 33 18
+CEL animal
+AT tail 33 21
+ROTATE tail 0
+AT back 38 21
+AT neck 47 19
+AT ear 47 15
+AT head 48 15
+AT eye 55 18
+AT whisker 52 21
+AT other 55 21
+AT mussel 54 20
+AT paw 51 21
+FRAME f019 100 FROM f018 INBETWEEN
+CEL water
+AT waterTrail 36 26
+AT waterDrop 35 17
+CEL animal
+AT tail 35 21
+ROTATE tail -6
+AT back 40 20
+AT neck 49 19
+AT ear 49 15
+AT head 50 15
+AT eye 57 18
+AT whisker 54 21
+AT other 57 21
+AT mussel 56 20
+AT paw 53 21
+FRAME f020 100 FROM f019 INBETWEEN
+CEL water
+AT waterTrail 38 25
+AT waterDrop 37 16
+CEL animal
+AT tail 37 20
+ROTATE tail -10
+AT back 42 20
+AT neck 51 19
+AT ear 51 14
+AT head 52 14
+AT eye 59 17
+AT whisker 56 20
+AT other 59 19
+AT mussel 58 18
+AT paw 55 19
+FRAME f021 100 FROM f020 INBETWEEN
+CEL water
+AT waterTrail 40 25
+AT waterDrop 39 15
+CEL animal
+AT tail 39 20
+ROTATE tail -12
+AT back 44 20
+AT neck 53 19
+AT ear 53 14
+AT head 54 14
+AT eye 61 17
+AT whisker 58 20
+AT other 61 19
+AT mussel 60 18
+AT paw 57 19
+FRAME f022 100 FROM f021 INBETWEEN
+CEL water
+AT waterTrail 42 25
+AT waterDrop 41 14
+CEL animal
+AT tail 41 20
+ROTATE tail -10
+AT back 46 20
+AT neck 55 19
+AT ear 55 14
+AT head 56 14
+AT eye 63 17
+AT whisker 60 20
+AT other 63 19
+AT mussel 62 18
+AT paw 59 19
+FRAME f023 100 FROM f022 INBETWEEN
+CEL water
+SWAP waterTrail small
+AT waterTrail 48 26
+AT waterDrop 43 13
+CEL animal
+AT tail 43 21
+ROTATE tail -6
+AT back 48 20
+AT neck 57 19
+AT ear 57 15
+AT head 58 15
+AT eye 65 18
+AT whisker 62 21
+AT other 65 19
+AT mussel 64 18
+AT paw 61 19
+FRAME f024 100 FROM f023 INBETWEEN
+CEL water
+AT waterTrail 50 25
+AT waterDrop 45 11
+CEL animal
+AT tail 45 20
+ROTATE tail 0
+AT back 50 20
+AT neck 59 18
+AT ear 59 14
+AT head 60 14
+AT eye 68 17
+AT whisker 65 20
+AT other 68 18
+AT mussel 67 17
+AT paw 63 18
+FRAME f025 100 FROM f024 INBETWEEN
+CEL water
+AT waterTrail 53 25
+AT waterDrop 48 10
+CEL animal
+AT tail 48 20
+ROTATE tail 6
+AT back 53 21
+AT neck 62 18
+AT ear 62 14
+AT head 63 14
+AT eye 70 17
+AT whisker 67 20
+AT other 70 20
+AT mussel 69 19
+AT paw 66 20
+FRAME f026 100 FROM f025 INBETWEEN
+CEL water
+AT waterTrail 55 26
+AT waterDrop 50 9
+CEL animal
+AT tail 50 21
+ROTATE tail 10
+AT back 55 21
+AT neck 64 18
+AT ear 64 15
+AT head 65 15
+AT eye 72 18
+AT whisker 69 21
+AT other 72 20
+AT mussel 71 19
+AT paw 68 20
+FRAME f027 100 FROM f026 INBETWEEN
+CEL water
+SWAP waterTrail wake
+AT waterTrail 53 26
+AT waterDrop 52 8
+CEL animal
+AT tail 52 21
+ROTATE tail 12
+AT back 57 21
+AT neck 66 18
+AT ear 66 15
+AT head 67 15
+AT eye 74 18
+AT whisker 71 21
+AT other 74 20
+AT mussel 73 19
+AT paw 70 20
+FRAME f028 100 FROM f027 INBETWEEN
+CEL water
+AT waterTrail 55 26
+SWAP waterDrop splash
+AT waterDrop 54 21
+CEL animal
+AT tail 54 21
+ROTATE tail 10
+AT back 59 21
+AT neck 68 18
+AT ear 68 15
+AT head 69 15
+AT eye 76 18
+AT whisker 73 21
+AT other 76 20
+AT mussel 75 19
+AT paw 72 20
+FRAME f029 100 FROM f028 INBETWEEN
+CEL water
+AT waterTrail 57 25
+AT waterDrop 56 20
+CEL animal
+AT tail 56 20
+ROTATE tail 6
+AT back 61 21
+AT neck 70 18
+AT ear 70 14
+AT head 71 14
+AT eye 78 17
+AT whisker 75 20
+AT other 78 20
+AT mussel 77 19
+AT paw 74 20
+FRAME f030 100 FROM f029 INBETWEEN
+CEL water
+AT waterTrail 59 25
+AT waterDrop 58 19
+CEL animal
+AT tail 58 20
+ROTATE tail 0
+AT back 63 20
+AT neck 72 18
+AT ear 72 15
+AT head 73 15
+AT eye 80 18
+AT whisker 77 21
+AT other 80 18
+AT mussel 79 17
+AT paw 76 18
+FRAME f031 100 FROM f030 INBETWEEN
+CEL water
+AT waterTrail 61 25
+SWAP waterDrop hide
+AT waterDrop 60 18
+CEL animal
+AT tail 60 20
+ROTATE tail -6
+AT back 65 19
+AT neck 74 18
+AT ear 74 16
+AT head 75 16
+AT eye 82 19
+AT whisker 79 22
+AT other 82 18
+AT mussel 81 17
+AT paw 78 18
+FRAME f032 100 FROM f031 INBETWEEN
+CEL water
+SWAP waterTrail small
+AT waterTrail 67 24
+AT waterDrop 62 17
+CEL animal
+AT tail 62 19
+ROTATE tail -10
+AT back 67 19
+AT neck 76 18
+AT ear 76 16
+AT head 77 16
+AT eye 84 19
+AT whisker 81 22
+AT other 84 18
+AT mussel 83 17
+AT paw 80 18
+FRAME f033 100 FROM f032 INBETWEEN
+CEL water
+AT waterTrail 69 23
+AT waterDrop 64 15
+CEL animal
+AT tail 64 18
+ROTATE tail -12
+AT back 69 18
+AT neck 78 17
+AT ear 78 16
+AT head 79 16
+AT eye 86 19
+AT whisker 83 22
+AT other 86 17
+AT mussel 85 16
+AT paw 82 17
+FRAME f034 100 FROM f033 KEY
+CEL water
+AT waterTrail 70 23
+AT waterDrop 65 14
+CEL animal
+AT tail 65 18
+ROTATE tail -10
+AT back 70 18
+AT neck 79 17
+AT ear 79 16
+AT head 80 16
+AT eye 87 19
+AT whisker 84 22
+AT other 87 17
+AT mussel 86 16
+AT paw 83 17
+FRAME f035 100 FROM f034 INBETWEEN
+CEL water
+AT waterTrail 72 24
+AT waterDrop 67 13
+CEL animal
+AT tail 67 19
+ROTATE tail -6
+AT back 72 18
+AT neck 81 17
+AT ear 81 17
+AT head 82 17
+SWAP eye closed
+AT eye 89 20
+AT whisker 86 23
+AT other 89 19
+AT mussel 88 18
+AT paw 85 19
+FRAME f036 100 FROM f035 INBETWEEN
+CEL water
+SWAP waterTrail wake
+AT waterTrail 69 24
+AT waterDrop 68 12
+CEL animal
+AT tail 68 19
+ROTATE tail 0
+AT back 73 19
+AT neck 82 17
+AT ear 82 16
+AT head 83 16
+AT eye 90 19
+AT whisker 87 22
+AT other 90 19
+AT mussel 89 18
+AT paw 86 19
+FRAME f037 100 FROM f036 INBETWEEN
+CEL water
+AT waterTrail 71 24
+AT waterDrop 70 11
+CEL animal
+AT tail 70 19
+ROTATE tail 6
+AT back 75 20
+AT neck 84 17
+AT ear 84 15
+AT head 85 15
+SWAP eye eye
+AT eye 92 18
+AT whisker 89 21
+AT other 92 19
+AT mussel 91 18
+AT paw 88 19
+FRAME f038 100 FROM f037 INBETWEEN
+CEL water
+AT waterTrail 72 25
+AT waterDrop 71 10
+CEL animal
+AT tail 71 20
+ROTATE tail 10
+AT back 76 20
+AT neck 85 17
+AT ear 85 15
+AT head 86 15
+AT eye 93 18
+AT whisker 90 21
+AT other 93 19
+AT mussel 92 18
+AT paw 89 19
+FRAME f039 100 FROM f038 INBETWEEN
+CEL water
+AT waterTrail 74 25
+AT waterDrop 73 9
+CEL animal
+AT tail 73 20
+ROTATE tail 12
+AT back 78 20
+AT neck 87 17
+AT ear 87 14
+AT head 88 14
+AT eye 95 17
+AT whisker 92 20
+AT other 95 19
+AT mussel 94 18
+AT paw 91 19
+FRAME f040 100 FROM f039 INBETWEEN
+CEL water
+AT waterTrail 75 24
+AT waterDrop 74 7
+CEL animal
+AT tail 74 19
+ROTATE tail 10
+AT back 79 19
+AT neck 88 16
+AT ear 88 13
+AT head 89 13
+AT eye 96 16
+AT whisker 93 19
+AT other 96 16
+AT mussel 95 15
+AT paw 92 16
+FRAME f041 100 FROM f040 INBETWEEN
+CEL water
+SWAP waterTrail small
+AT waterTrail 80 23
+AT waterDrop 75 6
+CEL animal
+AT tail 75 18
+ROTATE tail 6
+AT back 80 19
+AT neck 89 16
+AT ear 89 12
+AT head 90 12
+AT eye 97 15
+AT whisker 94 18
+AT other 97 16
+AT mussel 96 15
+AT paw 93 16
+FRAME f042 100 FROM f041 INBETWEEN
+CEL water
+AT waterTrail 81 23
+SWAP waterDrop splash
+AT waterDrop 76 19
+CEL animal
+AT tail 76 18
+ROTATE tail 0
+AT back 81 18
+AT neck 90 16
+AT ear 90 12
+AT head 91 12
+AT eye 98 15
+AT whisker 95 18
+AT other 98 16
+AT mussel 97 15
+AT paw 94 16
+FRAME f043 100 FROM f042 INBETWEEN
+CEL water
+AT waterDrop 76 18
+CEL animal
+ROTATE tail -6
+AT back 81 17
+FRAME f044 100 FROM f043 INBETWEEN
+CEL water
+AT waterTrail 82 22
+AT waterDrop 77 17
+CEL animal
+AT tail 77 17
+ROTATE tail -10
+AT back 82 17
+AT neck 91 16
+AT ear 91 11
+AT head 92 11
+AT eye 99 14
+AT whisker 96 17
+AT other 99 16
+AT mussel 98 15
+AT paw 95 16
+FRAME f045 100 FROM f044 INBETWEEN
+CEL water
+SWAP waterTrail wake
+AT waterTrail 78 22
+SWAP waterDrop hide
+AT waterDrop 77 16
+CEL animal
+ROTATE tail -12
+AT other 99 18
+AT mussel 98 17
+AT paw 95 18
+FRAME f046 100 FROM f045 INBETWEEN
+CEL water
+AT waterTrail 79 22
+AT waterDrop 78 15
+CEL animal
+AT tail 78 17
+ROTATE tail -10
+AT back 83 17
+AT neck 92 16
+AT ear 92 11
+AT head 93 11
+AT eye 100 14
+AT whisker 97 17
+AT other 100 18
+AT mussel 99 17
+AT paw 96 18
+FRAME f047 100 FROM f046 INBETWEEN
+CEL water
+AT waterTrail 79 23
+AT waterDrop 78 14
+CEL animal
+AT tail 78 18
+ROTATE tail -6
+AT ear 92 12
+AT head 93 12
+AT eye 100 15
+AT whisker 97 18
+FRAME f048 100 FROM f047 KEY
+CEL water
+AT waterDrop 78 13
+CEL animal
+ROTATE tail 0
+AT back 83 18
+FRAME f049 100 FROM f048 INBETWEEN
+CEL water
+AT waterTrail 79 22
+AT waterDrop 78 11
+CEL animal
+AT tail 78 17
+ROTATE tail 6
+AT neck 92 15
+AT ear 92 11
+AT head 93 11
+SWAP eye closed
+AT eye 100 14
+AT whisker 97 17
+AT other 100 17
+AT mussel 99 16
+AT paw 96 17
+FRAME f050 100 FROM f049 INBETWEEN
+CEL water
+SWAP waterTrail small
+AT waterTrail 83 23
+AT waterDrop 78 10
+CEL animal
+AT tail 78 18
+ROTATE tail 10
+AT ear 92 12
+AT head 93 12
+SWAP eye eye
+AT eye 100 15
+AT whisker 97 18
+AT other 100 15
+AT mussel 99 14
+AT paw 96 15
+FRAME f051 100 FROM f050 INBETWEEN
+CEL water
+TURN waterTrail FX
+AT waterTrail 84 23
+TURN waterDrop FX
+AT waterDrop 107 9
+PIVOT waterDrop -1 1
+CEL animal
+TURN tail FX
+AT tail 97 18
+PIVOT tail 1 4
+ROTATE tail -12
+TURN back FX
+AT back 89 18
+PIVOT back 6 3
+TURN neck FX
+AT neck 85 15
+TURN ear FX
+AT ear 90 12
+PIVOT ear 1 2
+TURN head FX
+AT head 80 12
+PIVOT head 8 7
+TURN eye FX
+AT eye 84 15
+PIVOT eye 1 1
+TURN whisker FX
+AT whisker 84 18
+PIVOT whisker 1 1
+TURN other FX
+AT other 85 15
+PIVOT other -1 1
+TURN mussel FX
+AT mussel 86 14
+PIVOT mussel -1 1
+TURN paw FX
+AT paw 89 15
+PIVOT paw -1 1
+FRAME f052 100 FROM f051 INBETWEEN
+CEL water
+AT waterDrop 107 8
+CEL animal
+ROTATE tail -10
+AT neck 86 15
+AT ear 91 11
+AT head 81 11
+AT eye 85 14
+AT whisker 85 17
+FRAME f053 100 FROM f052 INBETWEEN
+CEL water
+AT waterTrail 84 22
+AT waterDrop 107 7
+CEL animal
+AT tail 97 17
+ROTATE tail -6
+AT neck 87 14
+AT ear 92 9
+AT head 82 9
+AT eye 86 12
+AT whisker 86 15
+FRAME f054 100 FROM f053 INBETWEEN
+CEL water
+SWAP waterTrail wake
+AT waterTrail 82 22
+AT waterDrop 107 6
+CEL animal
+ROTATE tail 0
+AT back 89 17
+FRAME f055 100 FROM f054 INBETWEEN
+CEL water
+AT waterDrop 107 5
+CEL animal
+ROTATE tail 6
+AT back 89 16
+AT neck 88 13
+AT ear 93 8
+AT head 83 8
+AT eye 87 11
+AT whisker 87 14
+AT other 85 17
+AT mussel 86 16
+AT paw 89 17
+FRAME f056 100 FROM f055 INBETWEEN
+CEL water
+AT waterTrail 82 21
+AT waterDrop 107 18
+CEL animal
+AT tail 97 18
+ROTATE tail 5
+AT neck 89 13
+AT ear 94 6
+AT head 84 6
+AT eye 88 9
+AT whisker 88 12
+SWAP other paw
+AT other 81 17
+PIVOT other 3 1
+SWAP mussel shell
+AT mussel 82 16
+PIVOT mussel 3 1
+SWAP paw paw
+AT paw 85 17
+PIVOT paw 3 1
+FRAME f057 100 FROM f056 KEY
+CEL water
+AT waterDrop 107 17
+FRAME f058 100 FROM f057 INBETWEEN
+CEL water
+AT waterDrop 107 16
+FRAME f059 100 FROM f058 INBETWEEN
+CEL water
+SWAP waterTrail small
+AT waterTrail 84 22
+AT waterDrop 107 15
+CEL animal
+AT ear 94 7
+AT head 84 7
+AT eye 88 10
+AT whisker 88 13
+FRAME f060 100 FROM f059 INBETWEEN
+CEL water
+AT waterTrail 84 23
+CEL animal
+AT tail 97 19
+AT back 89 18
+AT neck 89 14
+AT ear 94 8
+AT head 84 8
+AT eye 88 11
+AT whisker 88 14
+AT other 81 16
+AT mussel 82 15
+AT paw 85 16
+FRAME f061 100 FROM f060 INBETWEEN
+CEL water
+AT waterDrop 107 14
+CEL animal
+AT back 89 19
+FRAME f062 100 FROM f061 INBETWEEN
+CEL water
+AT waterTrail 84 24
+AT waterDrop 107 13
+CEL animal
+AT ear 94 9
+AT head 84 9
+AT eye 88 12
+AT whisker 88 15
+FRAME f063 100 FROM f062 INBETWEEN
+CEL water
+SWAP waterTrail wake
+AT waterTrail 82 24
+AT waterDrop 107 12
+FRAME f064 100 FROM f063 INBETWEEN
+CEL water
+AT waterDrop 107 11
+CEL animal
+SWAP eye closed
+FRAME f065 100 FROM f064 KEY
+CEL water
+AT waterTrail 82 23
+AT waterDrop 107 10
+CEL animal
+AT ear 94 8
+AT head 84 8
+AT eye 88 11
+AT whisker 88 14
+AT other 81 18
+AT mussel 82 17
+AT paw 85 18
+FRAME f066 100 FROM f065 INBETWEEN
+CEL water
+AT waterDrop 107 9
+CEL animal
+AT back 89 18
+SWAP eye eye
+FRAME f067 100 FROM f066 INBETWEEN
+CEL water
+AT waterDrop 107 8
+CEL animal
+AT back 89 17
+FRAME f068 100 FROM f067 INBETWEEN
+CEL water
+SWAP waterTrail small
+AT waterTrail 84 22
+AT waterDrop 107 7
+CEL animal
+AT ear 94 7
+AT head 84 7
+AT eye 88 10
+AT whisker 88 13
+FRAME f069 100 FROM f068 INBETWEEN
+CEL water
+AT waterTrail 84 23
+CEL animal
+AT tail 97 20
+AT back 89 18
+AT neck 89 15
+AT ear 94 8
+AT head 84 8
+AT eye 88 11
+AT whisker 88 14
+AT other 81 19
+AT mussel 82 18
+AT paw 85 19
+FRAME f070 100 FROM f069 INBETWEEN
+CEL water
+AT waterDrop 107 20
+CEL animal
+AT other 81 17
+AT mussel 82 16
+AT paw 85 17
+FRAME f071 100 FROM f070 INBETWEEN
+CEL water
+AT waterTrail 84 24
+AT waterDrop 107 19
+CEL animal
+AT ear 94 9
+AT head 84 9
+AT eye 88 12
+AT whisker 88 15
+FRAME f072 100 FROM f071 INBETWEEN
+CEL water
+SWAP waterTrail wake
+AT waterTrail 82 24
+AT waterDrop 107 18
+CEL animal
+AT back 89 19
+FRAME f073 100 FROM f072 INBETWEEN
+CEL water
+AT waterDrop 107 17
+CEL animal
+AT back 89 20
+FRAME f074 100 FROM f073 INBETWEEN
+CEL water
+AT waterTrail 82 25
+AT waterDrop 107 16
+CEL animal
+AT ear 94 10
+AT head 84 10
+AT eye 88 13
+AT whisker 88 16
+FRAME f075 100 FROM f074 KEY
+CEL water
+AT waterDrop 107 15
+CEL animal
+SWAP eye closed
+AT other 81 19
+AT mussel 82 18
+AT paw 85 19
+FRAME f076 100 FROM f075 INBETWEEN
+CEL water
+AT waterTrail 82 26
+CEL animal
+AT tail 97 21
+AT back 89 21
+AT neck 89 16
+AT ear 94 11
+AT head 84 11
+AT eye 88 14
+AT whisker 88 17
+AT other 81 20
+AT mussel 82 19
+AT paw 85 20
+FRAME f077 100 FROM f076 INBETWEEN
+CEL water
+SWAP waterTrail small
+AT waterTrail 84 25
+AT waterDrop 107 14
+CEL animal
+AT ear 94 10
+AT head 84 10
+SWAP eye eye
+AT eye 88 13
+AT whisker 88 16
+FRAME f078 100 FROM f077 INBETWEEN
+CEL water
+AT waterDrop 107 13
+CEL animal
+AT back 89 20
+FRAME f079 100 FROM f078 INBETWEEN
+CEL water
+AT waterDrop 107 12
+CEL animal
+AT back 89 19
+FRAME f080 100 FROM f079 INBETWEEN
+CEL water
+AT waterTrail 84 24
+AT waterDrop 107 11
+CEL animal
+AT ear 94 9
+AT head 84 9
+AT eye 88 12
+AT whisker 88 15
+AT other 81 18
+AT mussel 82 17
+AT paw 85 18
+FRAME f081 100 FROM f080 INBETWEEN
+CEL water
+SWAP waterTrail wake
+AT waterTrail 82 24
+AT waterDrop 107 10
+FRAME f082 100 FROM f081 INBETWEEN
+CEL water
+AT waterDrop 107 9
+CEL animal
+AT neck 88 16
+AT ear 93 10
+AT head 83 10
+AT eye 87 13
+AT whisker 87 16
+FRAME f083 100 FROM f082 INBETWEEN
+CEL water
+AT waterTrail 82 25
+AT waterDrop 107 8
+CEL animal
+AT neck 87 17
+AT ear 92 12
+AT head 82 12
+AT eye 86 15
+AT whisker 86 18
+FRAME f084 100 FROM f083 INBETWEEN
+CEL water
+AT waterDrop 107 21
+CEL animal
+AT back 89 20
+FRAME f085 100 FROM f084 KEY
+CEL water
+AT waterTrail 82 26
+SWAP waterDrop splash
+AT waterDrop 103 21
+PIVOT waterDrop 3 1
+CEL animal
+ROTATE tail -6
+AT back 89 22
+AT neck 86 19
+AT ear 91 14
+AT head 81 14
+AT eye 85 17
+AT whisker 85 20
+SWAP other hide
+AT other 85 21
+PIVOT other -1 1
+SWAP mussel hide
+AT mussel 86 20
+PIVOT mussel -1 1
+SWAP paw hide
+AT paw 89 21
+PIVOT paw -1 1
+FRAME f086 100 FROM f085 INBETWEEN
+CEL water
+SWAP waterTrail small
+AT waterTrail 84 27
+AT waterDrop 103 20
+CEL animal
+AT tail 97 22
+ROTATE tail -10
+AT neck 85 19
+AT ear 90 16
+AT head 80 16
+AT eye 84 19
+AT whisker 84 22
+FRAME f087 100 FROM f086 INBETWEEN
+CEL water
+SWAP waterDrop hide
+AT waterDrop 107 19
+PIVOT waterDrop -1 1
+CEL animal
+ROTATE tail -12
+FRAME f088 100 FROM f087 INBETWEEN
+CEL water
+AT waterTrail 83 27
+AT waterDrop 106 18
+CEL animal
+AT tail 96 22
+ROTATE tail -10
+AT back 88 22
+AT neck 84 19
+AT ear 89 16
+AT head 79 16
+AT eye 83 19
+AT whisker 83 22
+AT other 84 21
+AT mussel 85 20
+AT paw 88 21
+FRAME f089 100 FROM f088 INBETWEEN
+CEL water
+AT waterTrail 82 26
+AT waterDrop 105 17
+CEL animal
+AT tail 95 21
+ROTATE tail -6
+AT back 87 22
+AT neck 83 19
+AT ear 88 15
+AT head 78 15
+AT eye 82 18
+AT whisker 82 21
+AT other 83 21
+AT mussel 84 20
+AT paw 87 21
+FRAME f090 100 FROM f089 INBETWEEN
+CEL water
+SWAP waterTrail wake
+AT waterTrail 78 26
+AT waterDrop 103 16
+CEL animal
+AT tail 93 21
+ROTATE tail 0
+AT back 85 21
+AT neck 81 19
+AT ear 86 15
+AT head 76 15
+AT eye 80 18
+AT whisker 80 21
+AT other 81 19
+AT mussel 82 18
+AT paw 85 19
+FRAME f091 100 FROM f090 INBETWEEN
+CEL water
+AT waterTrail 76 26
+AT waterDrop 101 15
+CEL animal
+AT tail 91 21
+ROTATE tail 6
+AT back 83 20
+AT neck 79 19
+AT ear 84 15
+AT head 74 15
+AT eye 78 18
+AT whisker 78 21
+AT other 79 19
+AT mussel 80 18
+AT paw 83 19
+FRAME f092 100 FROM f091 INBETWEEN
+CEL water
+AT waterTrail 74 25
+AT waterDrop 99 14
+CEL animal
+AT tail 89 20
+ROTATE tail 10
+AT back 81 20
+AT neck 77 19
+AT ear 82 14
+AT head 72 14
+AT eye 76 17
+AT whisker 76 20
+AT other 77 19
+AT mussel 78 18
+AT paw 81 19
+FRAME f093 100 FROM f092 INBETWEEN
+CEL water
+AT waterTrail 71 25
+AT waterDrop 96 13
+CEL animal
+AT tail 86 20
+ROTATE tail 12
+AT back 78 20
+AT neck 74 19
+AT ear 79 14
+AT head 69 14
+AT eye 73 17
+AT whisker 73 20
+AT other 74 19
+AT mussel 75 18
+AT paw 78 19
+FRAME f094 100 FROM f093 INBETWEEN
+CEL water
+AT waterTrail 68 25
+AT waterDrop 93 12
+CEL animal
+AT tail 83 20
+ROTATE tail 10
+AT back 75 20
+AT neck 71 19
+AT ear 76 14
+AT head 66 14
+AT eye 70 17
+AT whisker 70 20
+AT other 71 19
+AT mussel 72 18
+AT paw 75 19
+FRAME f095 100 FROM f094 INBETWEEN
+CEL water
+SWAP waterTrail small
+AT waterTrail 67 26
+AT waterDrop 90 11
+CEL animal
+AT tail 80 21
+ROTATE tail 6
+AT back 72 20
+AT neck 68 19
+AT ear 73 15
+AT head 63 15
+AT eye 67 18
+AT whisker 67 21
+AT other 68 21
+AT mussel 69 20
+AT paw 72 21
+FRAME f096 100 FROM f095 KEY
+CEL water
+AT waterTrail 63 25
+AT waterDrop 86 9
+CEL animal
+AT tail 76 20
+ROTATE tail 0
+AT back 68 20
+AT neck 64 18
+AT ear 69 14
+AT head 59 14
+AT eye 63 17
+AT whisker 63 20
+AT other 64 20
+AT mussel 65 19
+AT paw 68 20
+FRAME f097 100 FROM f096 INBETWEEN
+CEL water
+AT waterTrail 60 25
+AT waterDrop 83 8
+CEL animal
+AT tail 73 20
+ROTATE tail -6
+AT back 65 21
+AT neck 61 18
+AT ear 66 14
+AT head 56 14
+AT eye 60 17
+AT whisker 60 20
+AT other 61 20
+AT mussel 62 19
+AT paw 65 20
+FRAME f098 100 FROM f097 INBETWEEN
+CEL water
+AT waterTrail 56 26
+SWAP waterDrop splash
+AT waterDrop 75 21
+PIVOT waterDrop 3 1
+CEL animal
+AT tail 69 21
+ROTATE tail -10
+AT back 61 21
+AT neck 57 18
+AT ear 62 15
+AT head 52 15
+AT eye 56 18
+AT whisker 56 21
+AT other 57 20
+AT mussel 58 19
+AT paw 61 20
+FRAME f099 100 FROM f098 INBETWEEN
+CEL water
+SWAP waterTrail wake
+AT waterTrail 50 26
+AT waterDrop 71 20
+CEL animal
+AT tail 65 21
+ROTATE tail -12
+AT back 57 21
+AT neck 53 18
+AT ear 58 15
+AT head 48 15
+AT eye 52 18
+AT whisker 52 21
+AT other 53 20
+AT mussel 54 19
+AT paw 57 20
+FRAME f100 100 FROM f099 INBETWEEN
+CEL water
+AT waterTrail 46 26
+AT waterDrop 67 19
+CEL animal
+AT tail 61 21
+ROTATE tail -10
+AT back 53 21
+AT neck 49 18
+AT ear 54 15
+AT head 44 15
+AT eye 48 18
+AT whisker 48 21
+AT other 49 18
+AT mussel 50 17
+AT paw 53 18
+FRAME f101 100 FROM f100 INBETWEEN
+CEL water
+AT waterTrail 41 25
+SWAP waterDrop hide
+AT waterDrop 66 18
+PIVOT waterDrop -1 1
+CEL animal
+AT tail 56 20
+ROTATE tail -6
+AT back 48 21
+AT neck 44 18
+AT ear 49 14
+AT head 39 14
+AT eye 43 17
+AT whisker 43 20
+AT other 44 18
+AT mussel 45 17
+AT paw 48 18
+FRAME f102 100 FROM f101 INBETWEEN
+CEL water
+AT waterTrail 37 25
+AT waterDrop 62 17
+CEL animal
+AT tail 52 20
+ROTATE tail 0
+AT back 44 20
+AT neck 40 18
+AT ear 45 14
+AT head 35 14
+AT eye 39 17
+AT whisker 39 20
+AT other 40 18
+AT mussel 41 17
+AT paw 44 18
+FRAME f103 100 FROM f102 INBETWEEN
+CEL water
+AT waterTrail 33 25
+AT waterDrop 58 16
+CEL animal
+AT tail 48 20
+ROTATE tail 6
+AT back 40 19
+AT neck 36 18
+AT ear 41 14
+AT head 31 14
+AT eye 35 17
+AT whisker 35 20
+AT other 36 18
+AT mussel 37 17
+AT paw 40 18
+FRAME f104 100 FROM f103 INBETWEEN
+CEL water
+SWAP waterTrail small
+AT waterTrail 32 24
+AT waterDrop 55 15
+CEL animal
+AT tail 45 19
+ROTATE tail 10
+AT back 37 19
+AT neck 33 18
+AT ear 38 13
+AT head 28 13
+AT eye 32 16
+AT whisker 32 19
+AT other 33 18
+AT mussel 34 17
+AT paw 37 18
+FRAME f105 100 FROM f104 INBETWEEN
+CEL water
+AT waterTrail 28 23
+AT waterDrop 51 13
+CEL animal
+AT tail 41 18
+ROTATE tail 12
+AT back 33 18
+AT neck 29 17
+AT ear 34 12
+AT head 24 12
+AT eye 28 15
+AT whisker 28 18
+AT other 29 19
+AT mussel 30 18
+AT paw 33 19
+FRAME f106 100 FROM f105 INBETWEEN
+CEL water
+AT waterTrail 25 23
+AT waterDrop 48 12
+CEL animal
+AT tail 38 18
+ROTATE tail 10
+AT back 30 18
+AT neck 26 17
+AT ear 31 12
+AT head 21 12
+SWAP eye closed
+AT eye 25 15
+AT whisker 25 18
+AT other 26 19
+AT mussel 27 18
+AT paw 30 19
+FRAME f107 100 FROM f106 INBETWEEN
+CEL water
+AT waterTrail 22 24
+AT waterDrop 45 11
+CEL animal
+AT tail 35 19
+ROTATE tail 6
+AT back 27 18
+AT neck 23 17
+AT ear 28 13
+AT head 18 13
+SWAP eye eye
+AT eye 22 16
+AT whisker 22 19
+AT other 23 19
+AT mussel 24 18
+AT paw 27 19
+FRAME f108 100 FROM f107 INBETWEEN
+CEL water
+SWAP waterTrail wake
+AT waterTrail 17 24
+AT waterDrop 42 10
+CEL animal
+AT tail 32 19
+ROTATE tail 0
+AT back 24 19
+AT neck 20 17
+AT ear 25 13
+AT head 15 13
+AT eye 19 16
+AT whisker 19 19
+AT other 20 19
+AT mussel 21 18
+AT paw 24 19
+FRAME f109 100 FROM f108 INBETWEEN
+CEL water
+AT waterTrail 15 24
+AT waterDrop 40 9
+CEL animal
+AT tail 30 19
+ROTATE tail -6
+AT back 22 20
+AT neck 18 17
+AT ear 23 13
+AT head 13 13
+AT eye 17 16
+AT whisker 17 19
+AT other 18 19
+AT mussel 19 18
+AT paw 22 19
+FRAME f110 100 FROM f109 INBETWEEN
+CEL water
+AT waterTrail 13 25
+AT waterDrop 38 8
+CEL animal
+AT tail 28 20
+ROTATE tail -10
+AT back 20 20
+AT neck 16 17
+AT ear 21 14
+AT head 11 14
+AT eye 15 17
+AT whisker 15 20
+AT other 16 17
+AT mussel 17 16
+AT paw 20 17
+FRAME f111 100 FROM f110 INBETWEEN
+CEL water
+AT waterTrail 11 25
+AT waterDrop 36 7
+CEL animal
+AT tail 26 20
+ROTATE tail -12
+AT back 18 20
+AT neck 14 17
+AT ear 19 14
+AT head 9 14
+AT eye 13 17
+AT whisker 13 20
+AT other 14 17
+AT mussel 15 16
+AT paw 18 17
+FRAME f112 100 FROM f111 INBETWEEN
+CEL water
+AT waterTrail 10 24
+SWAP waterDrop splash
+AT waterDrop 31 19
+PIVOT waterDrop 3 1
+CEL animal
+AT tail 25 19
+ROTATE tail -10
+AT back 17 19
+AT neck 13 16
+AT ear 18 13
+AT head 8 13
+AT eye 12 16
+AT whisker 12 19
+AT other 13 16
+AT mussel 14 15
+AT paw 17 16
+FRAME f113 100 FROM f112 KEY
+CEL water
+SWAP waterTrail small
+AT waterTrail 11 23
+AT waterDrop 30 18
+CEL animal
+AT tail 24 18
+ROTATE tail -6
+AT back 16 19
+AT neck 12 16
+AT ear 17 12
+AT head 7 12
+AT eye 11 15
+AT whisker 11 18
+AT other 12 16
+AT mussel 13 15
+AT paw 16 16
+FRAME f114 100 FROM f113 INBETWEEN
+CEL water
+TURN waterTrail N
+AT waterTrail 10 23
+TURN waterDrop N
+AT waterDrop 5 17
+PIVOT waterDrop 1 1
+CEL animal
+TURN tail N
+AT tail 5 18
+PIVOT tail 9 4
+ROTATE tail 0
+TURN back N
+AT back 10 18
+PIVOT back 7 3
+TURN neck N
+AT neck 19 16
+TURN ear N
+AT ear 19 12
+PIVOT ear 2 2
+TURN head N
+AT head 20 12
+PIVOT head 4 7
+TURN eye N
+AT eye 27 15
+PIVOT eye 0 1
+TURN whisker N
+AT whisker 24 18
+PIVOT whisker 3 1
+TURN other N
+AT other 27 16
+PIVOT other 1 1
+TURN mussel N
+AT mussel 26 15
+PIVOT mussel 1 1
+TURN paw N
+AT paw 23 16
+PIVOT paw 1 1
+FRAME f115 100 FROM f114 INBETWEEN
+CEL water
+SWAP waterDrop hide
+AT waterDrop 5 16
+CEL animal
+ROTATE tail -6
+AT back 10 17
+AT other 27 18
+AT mussel 26 17
+AT paw 23 18
+FRAME f116 100 FROM f115 INBETWEEN
+CEL water
+AT waterTrail 10 22
+AT waterDrop 5 15
+CEL animal
+AT tail 5 17
+ROTATE tail -10
+AT ear 19 11
+AT head 20 11
+AT eye 27 14
+AT whisker 24 17
+FRAME f117 100 FROM f116 INBETWEEN
+CEL water
+SWAP waterTrail wake
+AT waterTrail 6 22
+AT waterDrop 5 14
+CEL animal
+ROTATE tail -12
+SWAP eye closed
+FRAME f118 100 FROM f117 INBETWEEN
+CEL water
+AT waterDrop 5 13
+CEL animal
+ROTATE tail -10
+SWAP eye eye
+FRAME f119 100 FROM f118 INBETWEEN
+CEL water
+AT waterTrail 6 23
+AT waterDrop 5 12
+CEL animal
+AT tail 5 18
+ROTATE tail -6
+AT ear 19 12
+AT head 20 12
+AT eye 27 15
+AT whisker 24 18
+FRAME f120 100 FROM f119 INBETWEEN
+CEL water
+AT waterDrop 5 11
+CEL animal
+ROTATE tail 0
+AT back 10 18
+AT other 27 16
+AT mussel 26 15
+AT paw 23 16
+FRAME f121 100 FROM f120 INBETWEEN
+CEL water
+AT waterTrail 6 22
+AT waterDrop 5 9
+CEL animal
+AT tail 5 17
+ROTATE tail 6
+AT neck 19 15
+AT ear 19 11
+AT head 20 11
+AT eye 27 14
+AT whisker 24 17
+AT other 27 15
+AT mussel 26 14
+AT paw 23 15
+FRAME f122 100 FROM f121 INBETWEEN
+CEL water
+SWAP waterTrail small
+AT waterTrail 11 23
+AT waterDrop 6 8
+CEL animal
+AT tail 6 18
+ROTATE tail 10
+AT back 11 18
+AT neck 20 15
+AT ear 20 12
+AT head 21 12
+AT eye 28 15
+AT whisker 25 18
+AT other 28 15
+AT mussel 27 14
+AT paw 24 15
+FRAME f123 100 FROM f122 INBETWEEN
+CEL water
+AT waterDrop 6 7
+CEL animal
+ROTATE tail 12
+FRAME f124 100 FROM f123 INBETWEEN
+CEL water
+AT waterDrop 6 6
+CEL animal
+ROTATE tail 10
+FRAME f125 100 FROM f124 INBETWEEN
+CEL water
+AT waterTrail 12 22
+AT waterDrop 7 5
+CEL animal
+AT tail 7 17
+ROTATE tail 6
+AT back 12 18
+AT neck 21 15
+AT ear 21 11
+AT head 22 11
+AT eye 29 14
+AT whisker 26 17
+AT other 29 17
+AT mussel 28 16
+AT paw 25 17
+FRAME f126 100 FROM f125 INBETWEEN
+CEL water
+SWAP waterTrail wake
+AT waterTrail 8 22
+SWAP waterDrop splash
+AT waterDrop 7 18
+CEL animal
+ROTATE tail 0
+AT back 12 17
+FRAME f127 100 FROM f126 INBETWEEN
+CEL water
+AT waterDrop 7 17
+CEL animal
+ROTATE tail -6
+AT back 12 16
+FRAME f128 100 FROM f127 INBETWEEN
+CEL water
+AT waterTrail 9 21
+AT waterDrop 8 16
+CEL animal
+AT tail 8 16
+ROTATE tail -10
+AT back 13 16
+AT neck 22 15
+AT ear 22 10
+AT head 23 10
+AT eye 30 13
+AT whisker 27 16
+AT other 30 17
+AT mussel 29 16
+AT paw 26 17
+FRAME f129 100 FROM f128 INBETWEEN
+CEL water
+SWAP waterDrop hide
+AT waterDrop 8 15
+CEL animal
+ROTATE tail -12
+FRAME f130 100 FROM f129 INBETWEEN
+CEL water
+AT waterDrop 8 14
+CEL animal
+ROTATE tail -10
+AT other 30 15
+AT mussel 29 14
+AT paw 26 15
+FRAME f131 100 FROM f130 INBETWEEN
+CEL water
+SWAP waterTrail small
+AT waterTrail 14 22
+AT waterDrop 9 13
+CEL animal
+AT tail 9 17
+ROTATE tail -6
+AT back 14 16
+AT neck 23 15
+AT ear 23 11
+AT head 24 11
+AT eye 31 14
+AT whisker 28 17
+AT other 31 15
+AT mussel 30 14
+AT paw 27 15
+FRAME f132 100 FROM f131 INBETWEEN
+CEL water
+AT waterTrail 14 23
+CEL animal
+AT tail 9 18
+ROTATE tail 0
+AT back 14 18
+AT neck 23 16
+AT ear 23 12
+AT head 24 12
+AT eye 31 15
+AT whisker 28 18
+AT other 31 16
+AT mussel 30 15
+AT paw 27 16
+FRAME f133 100 FROM f132 INBETWEEN
+CEL water
+AT waterDrop 9 12
+CEL animal
+ROTATE tail 6
+AT back 14 19
+FRAME f134 100 FROM f133 INBETWEEN
+CEL water
+AT waterTrail 15 24
+AT waterDrop 10 11
+CEL animal
+AT tail 10 19
+ROTATE tail 10
+AT back 15 19
+AT neck 24 16
+AT ear 24 13
+AT head 25 13
+AT eye 32 16
+AT whisker 29 19
+AT other 32 16
+AT mussel 31 15
+AT paw 28 16
+FRAME f135 100 FROM f134 INBETWEEN
+CEL water
+SWAP waterTrail wake
+AT waterTrail 11 24
+AT waterDrop 10 10
+CEL animal
+ROTATE tail 12
+AT other 32 18
+AT mussel 31 17
+AT paw 28 18
+FRAME f136 100 FROM f135 INBETWEEN
+CEL water
+AT waterDrop 10 9
+CEL animal
+ROTATE tail 10
+FRAME f137 100 FROM f136 INBETWEEN
+CEL water
+AT waterTrail 12 23
+AT waterDrop 11 8
+CEL animal
+AT tail 11 18
+ROTATE tail 6
+AT back 16 19
+AT neck 25 16
+AT ear 25 12
+AT head 26 12
+AT eye 33 15
+AT whisker 30 18
+AT other 33 18
+AT mussel 32 17
+AT paw 29 18
+FRAME f138 100 FROM f137 INBETWEEN
+CEL water
+AT waterDrop 11 7
+CEL animal
+ROTATE tail 0
+AT back 16 18
+FRAME f139 100 FROM f138 INBETWEEN
+CEL water
+AT waterDrop 11 6
+CEL animal
+ROTATE tail -6
+AT back 16 17
+FRAME f140 100 FROM f139 INBETWEEN
+CEL water
+SWAP waterTrail small
+AT waterTrail 17 22
+SWAP waterDrop splash
+AT waterDrop 12 19
+CEL animal
+AT tail 12 17
+ROTATE tail -10
+AT back 17 17
+AT neck 26 16
+AT ear 26 11
+AT head 27 11
+AT eye 34 14
+AT whisker 31 17
+AT other 34 16
+AT mussel 33 15
+AT paw 30 16
+FRAME f141 100 FROM f140 INBETWEEN
+CEL water
+AT waterTrail 17 23
+CEL animal
+AT tail 12 18
+ROTATE tail -12
+AT back 17 18
+AT neck 26 17
+AT ear 26 12
+AT head 27 12
+AT eye 34 15
+AT whisker 31 18
+AT other 34 17
+AT mussel 33 16
+AT paw 30 17
+FRAME f142 100 FROM f141 INBETWEEN
+CEL water
+AT waterDrop 12 18
+CEL animal
+ROTATE tail -10
+FRAME f143 100 FROM f142 INBETWEEN
+CEL water
+AT waterTrail 18 24
+SWAP waterDrop hide
+AT waterDrop 13 17
+CEL animal
+AT tail 13 19
+ROTATE tail -6
+AT back 18 18
+AT neck 27 17
+AT ear 27 13
+AT head 28 13
+AT eye 35 16
+AT whisker 32 19
+AT other 35 17
+AT mussel 34 16
+AT paw 31 17
+BONE back animal back PARENT -
+BONE head animal head PARENT back
+BONE ear animal ear PARENT head
+BONE eye animal eye PARENT head
+BONE whisker animal whisker PARENT head
+BONE neck animal neck PARENT back
+BONE tail animal tail PARENT back
+BONE paw animal paw PARENT neck
+BONE other animal other PARENT neck
+BONE mussel animal mussel PARENT paw
+END

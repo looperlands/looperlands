@@ -1,0 +1,945 @@
+PXA 2
+SIZE 64 32
+NAME "Burrwood · Glowcap snail"
+PAL #332045 #412060 #683193 #9254ba #e89ae4 #f8c5fa #195372 #247898 #22b8b9 #59edd1 #c0ffd2 #fffdc6 #ee874b #ffcc78
+LAYER animal "Glowcap snail" 1 0
+PART shell 10 10
+SPAN 3 0 88888
+SPAN 2 1 89AA998
+SPAN 1 2 899766998
+SPAN 0 3 8976777678
+SPAN 0 4 8967899787
+SPAN 0 5 8967979787
+SPAN 0 6 7866799787
+SPAN 0 7 6786666786
+SPAN 1 8 678887676
+SPAN 2 9 6666766
+ENDPART
+PART radiant 10 10
+SPAN 3 0 99999
+SPAN 2 1 9ABBAA9
+SPAN 1 2 9BB788BA9
+SPAN 0 3 9B87AAA8B9
+SPAN 0 4 9B8ABBB7A8
+SPAN 0 5 9B87B7B7A8
+SPAN 0 6 8A77ABB7A8
+SPAN 0 7 79B87778A7
+SPAN 1 8 79AAAB787
+SPAN 2 9 7777877
+ENDPART
+PART body 16 4
+SPAN 6 0 333333334
+SPAN 2 1 34444444445554
+SPAN 0 2 2333333333344443
+SPAN 1 3 11222222222222
+ENDPART
+PART head 6 5
+SPAN 1 0 4554
+SPAN 0 1 455544
+SPAN 0 2 340404
+SPAN 0 3 344444
+SPAN 1 4 3433
+ENDPART
+PART eye 2 4
+SPAN 0 0 CD
+SPAN 0 1 BD
+SPAN 0 2 4
+SPAN 0 3 3
+ENDPART
+PART other 1 4
+SPAN 0 0 D
+SPAN 0 1 B
+SPAN 0 2 4
+SPAN 0 3 3
+ENDPART
+PART stub 1 2
+SPAN 0 0 D
+SPAN 0 1 3
+ENDPART
+PART shut 4 3
+SPAN 1 0 44
+SPAN 0 1 4334
+SPAN 1 2 33
+ENDPART
+PART skirt 12 2
+SPAN 1 0 3333444433
+SPAN 0 1 332222222223
+ENDPART
+ANIM habitat "Graze, tuck in and glow" 7
+FRAME f000 143 CLEAR KEY
+CEL animal
+USE body body 9 23
+PIVOT body 6 2
+USE far other 26 17
+PIVOT far 0 3
+ROTATE far -4
+USE head head 22 20
+PIVOT head 2 3
+USE antenna eye 22 16
+PIVOT antenna 0 3
+USE shell shell 11 15
+PIVOT shell 5 8
+FRAME f001 143 FROM f000 INBETWEEN
+CEL animal
+AT body 10 23
+AT far 27 17
+AT head 23 20
+AT antenna 23 16
+AT shell 12 15
+FRAME f002 143 FROM f001 INBETWEEN
+CEL animal
+AT far 28 17
+ROTATE far 11
+AT head 24 20
+AT antenna 24 16
+ROTATE antenna 15
+ROTATE shell 5
+FRAME f003 143 FROM f002 INBETWEEN
+CEL animal
+AT body 11 23
+AT far 29 17
+AT head 25 20
+AT antenna 25 16
+AT shell 13 15
+FRAME f004 143 FROM f003 INBETWEEN
+CEL animal
+AT body 12 24
+AT far 30 18
+AT head 26 21
+AT antenna 26 17
+AT shell 14 16
+FRAME f005 143 FROM f004 INBETWEEN
+CEL animal
+AT far 29 18
+ROTATE far -4
+AT head 25 21
+AT antenna 25 17
+ROTATE antenna 0
+ROTATE shell 0
+FRAME f006 143 FROM f005 INBETWEEN
+CEL animal
+AT body 13 24
+AT far 30 18
+AT head 26 21
+AT antenna 26 17
+AT shell 15 16
+FRAME f007 143 FROM f006 INBETWEEN
+CEL animal
+AT body 14 24
+AT far 31 18
+AT head 27 21
+AT antenna 27 17
+AT shell 16 16
+FRAME f008 143 FROM f007 INBETWEEN
+CEL animal
+AT far 30 18
+ROTATE far -19
+AT head 26 21
+AT antenna 26 17
+ROTATE antenna -15
+ROTATE shell -5
+FRAME f009 143 FROM f008 INBETWEEN
+CEL animal
+AT body 15 24
+AT far 31 18
+AT head 27 21
+AT antenna 27 17
+AT shell 17 16
+FRAME f010 143 FROM f009 INBETWEEN
+FRAME f011 143 FROM f010 INBETWEEN
+CEL animal
+AT body 16 24
+AT far 32 18
+AT head 28 21
+AT antenna 28 17
+AT shell 18 16
+FRAME f012 143 FROM f011 INBETWEEN
+CEL animal
+AT body 17 24
+AT far 34 18
+ROTATE far -4
+AT head 30 21
+AT antenna 30 17
+ROTATE antenna 0
+AT shell 19 16
+ROTATE shell 0
+FRAME f013 143 FROM f012 INBETWEEN
+CEL animal
+AT body 17 25
+AT far 35 19
+ROTATE far 11
+AT head 31 22
+AT antenna 31 18
+ROTATE antenna 15
+AT shell 19 17
+ROTATE shell 5
+FRAME f014 143 FROM f013 INBETWEEN
+CEL animal
+AT body 18 25
+AT far 36 19
+AT head 32 22
+AT antenna 32 18
+AT shell 20 17
+FRAME f015 143 FROM f014 INBETWEEN
+CEL animal
+AT body 19 25
+AT far 37 19
+AT head 33 22
+AT antenna 33 18
+AT shell 21 17
+FRAME f016 143 FROM f015 INBETWEEN
+FRAME f017 143 FROM f016 INBETWEEN
+CEL animal
+AT body 20 25
+ROTATE far -4
+ROTATE antenna 0
+AT shell 22 17
+ROTATE shell 0
+FRAME f018 143 FROM f017 INBETWEEN
+CEL animal
+AT body 21 25
+AT far 38 19
+AT head 34 22
+AT antenna 34 18
+AT shell 23 17
+FRAME f019 143 FROM f018 INBETWEEN
+FRAME f020 143 FROM f019 KEY
+CEL animal
+AT body 22 25
+ROTATE far -19
+ROTATE antenna -15
+SWAP shell radiant
+AT shell 24 17
+ROTATE shell -5
+FRAME f021 143 FROM f020 INBETWEEN
+CEL animal
+AT body 23 25
+AT far 39 19
+AT head 35 22
+AT antenna 35 18
+AT shell 25 17
+FRAME f022 143 FROM f021 INBETWEEN
+FRAME f023 143 FROM f022 INBETWEEN
+CEL animal
+AT body 24 25
+AT far 40 19
+AT head 36 22
+AT antenna 36 18
+AT shell 26 17
+FRAME f024 143 FROM f023 INBETWEEN
+CEL animal
+AT body 25 24
+AT far 42 18
+ROTATE far -4
+AT head 38 21
+AT antenna 38 17
+ROTATE antenna 0
+AT shell 27 16
+ROTATE shell 0
+FRAME f025 143 FROM f024 INBETWEEN
+CEL animal
+AT far 43 18
+ROTATE far 11
+AT head 39 21
+AT antenna 39 17
+ROTATE antenna 15
+ROTATE shell 5
+FRAME f026 143 FROM f025 INBETWEEN
+CEL animal
+AT body 26 24
+AT far 44 18
+AT head 40 21
+AT antenna 40 17
+AT shell 28 16
+FRAME f027 143 FROM f026 INBETWEEN
+FRAME f028 143 FROM f027 INBETWEEN
+CEL animal
+AT body 27 24
+AT far 45 18
+AT head 41 21
+AT antenna 41 17
+AT shell 29 16
+FRAME f029 143 FROM f028 INBETWEEN
+CEL animal
+AT body 28 24
+AT far 46 18
+AT head 42 21
+AT antenna 42 17
+AT shell 30 16
+FRAME f030 143 FROM f029 INBETWEEN
+CEL animal
+AT far 45 18
+ROTATE far -4
+AT head 41 21
+AT antenna 41 17
+ROTATE antenna 0
+SWAP shell shell
+ROTATE shell 0
+FRAME f031 143 FROM f030 INBETWEEN
+CEL animal
+AT body 29 24
+AT far 46 18
+AT head 42 21
+AT antenna 42 17
+AT shell 31 16
+FRAME f032 143 FROM f031 INBETWEEN
+CEL animal
+AT body 30 24
+ROTATE far -19
+ROTATE antenna -15
+AT shell 32 16
+ROTATE shell -5
+FRAME f033 143 FROM f032 INBETWEEN
+CEL animal
+AT body 30 23
+AT far 46 17
+AT head 42 20
+AT antenna 42 16
+AT shell 32 15
+FRAME f034 143 FROM f033 INBETWEEN
+CEL animal
+AT body 31 23
+AT far 47 17
+AT head 43 20
+AT antenna 43 16
+AT shell 33 15
+FRAME f035 143 FROM f034 INBETWEEN
+CEL animal
+AT body 32 23
+AT far 48 17
+AT head 44 20
+AT antenna 44 16
+AT shell 34 15
+FRAME f036 143 FROM f035 INBETWEEN
+CEL animal
+AT far 49 17
+ROTATE far -4
+AT head 45 20
+AT antenna 45 16
+ROTATE antenna 0
+ROTATE shell 0
+FRAME f037 143 FROM f036 INBETWEEN
+CEL animal
+AT body 33 23
+AT far 50 17
+AT head 46 20
+AT antenna 46 16
+AT shell 35 15
+FRAME f038 143 FROM f037 INBETWEEN
+CEL animal
+AT body 34 23
+AT far 52 19
+ROTATE far 11
+AT head 48 22
+AT antenna 48 18
+ROTATE antenna 15
+AT shell 36 15
+ROTATE shell 5
+FRAME f039 143 FROM f038 INBETWEEN
+CEL animal
+AT far 52 18
+AT head 48 21
+AT antenna 48 17
+FRAME f040 143 FROM f039 INBETWEEN
+CEL animal
+AT body 35 22
+AT far 53 16
+AT head 49 19
+AT antenna 49 15
+AT shell 37 14
+FRAME f041 143 FROM f040 INBETWEEN
+FRAME f042 143 FROM f041 INBETWEEN
+CEL animal
+AT body 36 22
+AT far 53 17
+ROTATE far -4
+AT head 49 20
+AT antenna 49 16
+ROTATE antenna 0
+AT shell 38 14
+ROTATE shell 0
+FRAME f043 143 FROM f042 KEY
+CEL animal
+AT body 37 22
+AT far 54 18
+AT head 50 21
+AT antenna 50 17
+AT shell 39 14
+FRAME f044 143 FROM f043 INBETWEEN
+CEL animal
+AT far 53 18
+ROTATE far -19
+AT head 49 21
+AT antenna 49 17
+ROTATE antenna -15
+ROTATE shell -5
+FRAME f045 143 FROM f044 INBETWEEN
+CEL animal
+AT body 38 22
+AT far 54 17
+AT head 50 20
+AT antenna 50 16
+AT shell 40 14
+FRAME f046 143 FROM f045 INBETWEEN
+CEL animal
+AT body 39 22
+AT far 55 16
+AT head 51 19
+AT antenna 51 15
+AT shell 41 14
+FRAME f047 143 FROM f046 INBETWEEN
+FRAME f048 143 FROM f047 INBETWEEN
+CEL animal
+AT body 40 22
+AT far 57 17
+ROTATE far -4
+AT head 53 20
+AT antenna 53 16
+ROTATE antenna 0
+AT shell 42 14
+ROTATE shell 0
+FRAME f049 143 FROM f048 INBETWEEN
+CEL animal
+AT body 40 21
+AT far 57 15
+AT head 53 18
+AT antenna 53 14
+AT shell 42 13
+FRAME f050 143 FROM f049 INBETWEEN
+CEL animal
+AT far 58 15
+ROTATE far 11
+AT head 54 18
+AT antenna 54 14
+ROTATE antenna 15
+SWAP shell radiant
+ROTATE shell 5
+FRAME f051 143 FROM f050 INBETWEEN
+FRAME f052 143 FROM f051 KEY
+CEL animal
+SWAP body skirt
+AT body 43 22
+SWAP far stub
+AT far 55 18
+SWAP head shut
+AT head 51 19
+SWAP antenna stub
+AT antenna 51 18
+AT shell 43 14
+FRAME f053 143 FROM f052 INBETWEEN
+FRAME f054 143 FROM f053 INBETWEEN
+CEL animal
+ROTATE far -4
+ROTATE antenna 0
+ROTATE shell 0
+FRAME f055 143 FROM f054 INBETWEEN
+CEL animal
+ROTATE far -19
+ROTATE antenna -15
+ROTATE shell -5
+FRAME f056 143 FROM f055 INBETWEEN
+FRAME f057 143 FROM f056 INBETWEEN
+FRAME f058 143 FROM f057 INBETWEEN
+FRAME f059 143 FROM f058 INBETWEEN
+FRAME f060 143 FROM f059 INBETWEEN
+CEL animal
+AT body 43 23
+AT far 55 19
+ROTATE far -4
+AT head 51 20
+AT antenna 51 19
+ROTATE antenna 0
+SWAP shell shell
+AT shell 43 15
+ROTATE shell 0
+FRAME f061 143 FROM f060 KEY
+CEL animal
+SWAP body body
+TURN body FX
+AT body 42 22
+PIVOT body 9 2
+SWAP far other
+TURN far FX
+AT far 40 16
+ROTATE far 4
+SWAP head head
+TURN head FX
+AT head 39 19
+PIVOT head 3 3
+SWAP antenna eye
+TURN antenna FX
+AT antenna 43 15
+PIVOT antenna 1 3
+TURN shell FX
+AT shell 46 14
+PIVOT shell 4 8
+FRAME f062 143 FROM f061 INBETWEEN
+CEL animal
+AT body 41 22
+AT far 38 16
+ROTATE far -11
+AT head 37 19
+AT antenna 41 15
+ROTATE antenna -15
+AT shell 45 14
+ROTATE shell -5
+FRAME f063 143 FROM f062 INBETWEEN
+FRAME f064 143 FROM f063 INBETWEEN
+CEL animal
+AT body 40 22
+AT far 37 16
+AT head 36 19
+AT antenna 40 15
+AT shell 44 14
+FRAME f065 143 FROM f064 INBETWEEN
+FRAME f066 143 FROM f065 INBETWEEN
+CEL animal
+AT body 39 22
+ROTATE far 4
+ROTATE antenna 0
+AT shell 43 14
+ROTATE shell 0
+FRAME f067 143 FROM f066 INBETWEEN
+FRAME f068 143 FROM f067 INBETWEEN
+CEL animal
+AT body 38 22
+ROTATE far 19
+ROTATE antenna 15
+AT shell 42 14
+ROTATE shell 5
+FRAME f069 143 FROM f068 INBETWEEN
+CEL animal
+AT body 37 23
+AT far 36 17
+AT head 35 20
+AT antenna 39 16
+AT shell 41 15
+FRAME f070 143 FROM f069 INBETWEEN
+FRAME f071 143 FROM f070 INBETWEEN
+CEL animal
+AT body 36 23
+AT far 34 17
+ROTATE far 4
+AT head 33 20
+AT antenna 37 16
+ROTATE antenna 0
+AT shell 40 15
+ROTATE shell 0
+FRAME f072 143 FROM f071 INBETWEEN
+FRAME f073 143 FROM f072 INBETWEEN
+CEL animal
+AT body 35 23
+AT far 33 17
+AT head 32 20
+AT antenna 36 16
+AT shell 39 15
+FRAME f074 143 FROM f073 KEY
+CEL animal
+AT far 32 17
+ROTATE far -11
+AT head 31 20
+AT antenna 35 16
+ROTATE antenna -15
+ROTATE shell -5
+FRAME f075 143 FROM f074 INBETWEEN
+CEL animal
+AT body 34 23
+AT far 31 17
+AT head 30 20
+AT antenna 34 16
+AT shell 38 15
+FRAME f076 143 FROM f075 INBETWEEN
+CEL animal
+AT body 33 24
+AT far 30 18
+AT head 29 21
+AT antenna 33 17
+AT shell 37 16
+FRAME f077 143 FROM f076 INBETWEEN
+FRAME f078 143 FROM f077 INBETWEEN
+CEL animal
+AT body 32 24
+ROTATE far 4
+ROTATE antenna 0
+AT shell 36 16
+ROTATE shell 0
+FRAME f079 143 FROM f078 INBETWEEN
+FRAME f080 143 FROM f079 INBETWEEN
+CEL animal
+AT body 31 24
+ROTATE far 19
+ROTATE antenna 15
+SWAP shell radiant
+AT shell 35 16
+ROTATE shell 5
+FRAME f081 143 FROM f080 INBETWEEN
+FRAME f082 143 FROM f081 INBETWEEN
+CEL animal
+AT body 30 24
+AT far 29 18
+AT head 28 21
+AT antenna 32 17
+AT shell 34 16
+FRAME f083 143 FROM f082 INBETWEEN
+CEL animal
+AT body 29 24
+AT far 27 18
+ROTATE far 4
+AT head 26 21
+AT antenna 30 17
+ROTATE antenna 0
+AT shell 33 16
+ROTATE shell 0
+FRAME f084 143 FROM f083 INBETWEEN
+FRAME f085 143 FROM f084 INBETWEEN
+CEL animal
+AT body 28 25
+AT far 25 19
+ROTATE far -11
+AT head 24 22
+AT antenna 28 18
+ROTATE antenna -15
+AT shell 32 17
+ROTATE shell -5
+FRAME f086 143 FROM f085 INBETWEEN
+FRAME f087 143 FROM f086 INBETWEEN
+CEL animal
+AT body 27 25
+AT far 24 19
+AT head 23 22
+AT antenna 27 18
+AT shell 31 17
+FRAME f088 143 FROM f087 INBETWEEN
+FRAME f089 143 FROM f088 INBETWEEN
+CEL animal
+AT body 26 25
+AT far 23 19
+AT head 22 22
+AT antenna 26 18
+AT shell 30 17
+FRAME f090 143 FROM f089 INBETWEEN
+CEL animal
+AT body 25 25
+ROTATE far 4
+ROTATE antenna 0
+SWAP shell shell
+AT shell 29 17
+ROTATE shell 0
+FRAME f091 143 FROM f090 INBETWEEN
+FRAME f092 143 FROM f091 INBETWEEN
+CEL animal
+AT body 24 25
+ROTATE far 19
+ROTATE antenna 15
+AT shell 28 17
+ROTATE shell 5
+FRAME f093 143 FROM f092 INBETWEEN
+FRAME f094 143 FROM f093 INBETWEEN
+CEL animal
+AT body 23 25
+AT far 22 19
+AT head 21 22
+AT antenna 25 18
+AT shell 27 17
+FRAME f095 143 FROM f094 INBETWEEN
+CEL animal
+AT body 22 25
+AT far 20 19
+ROTATE far 4
+AT head 19 22
+AT antenna 23 18
+ROTATE antenna 0
+AT shell 26 17
+ROTATE shell 0
+FRAME f096 143 FROM f095 INBETWEEN
+CEL animal
+AT body 22 24
+AT far 20 18
+AT head 19 21
+AT antenna 23 17
+AT shell 26 16
+FRAME f097 143 FROM f096 INBETWEEN
+CEL animal
+AT body 21 24
+AT far 19 18
+AT head 18 21
+AT antenna 22 17
+AT shell 25 16
+FRAME f098 143 FROM f097 INBETWEEN
+CEL animal
+AT far 18 18
+ROTATE far -11
+AT head 17 21
+AT antenna 21 17
+ROTATE antenna -15
+ROTATE shell -5
+FRAME f099 143 FROM f098 INBETWEEN
+CEL animal
+AT body 20 24
+AT far 17 18
+AT head 16 21
+AT antenna 20 17
+AT shell 24 16
+FRAME f100 143 FROM f099 INBETWEEN
+FRAME f101 143 FROM f100 INBETWEEN
+CEL animal
+AT body 19 24
+AT far 16 18
+AT head 15 21
+AT antenna 19 17
+AT shell 23 16
+FRAME f102 143 FROM f101 INBETWEEN
+CEL animal
+AT body 18 24
+AT far 16 19
+ROTATE far 4
+AT head 15 22
+AT antenna 19 18
+ROTATE antenna 0
+AT shell 22 16
+ROTATE shell 0
+FRAME f103 143 FROM f102 KEY
+CEL animal
+AT far 16 20
+AT head 15 23
+AT antenna 19 19
+FRAME f104 143 FROM f103 INBETWEEN
+CEL animal
+AT body 17 24
+ROTATE far 19
+ROTATE antenna 15
+AT shell 21 16
+ROTATE shell 5
+FRAME f105 143 FROM f104 INBETWEEN
+CEL animal
+AT body 17 23
+AT far 16 18
+AT head 15 21
+AT antenna 19 17
+AT shell 21 15
+FRAME f106 143 FROM f105 INBETWEEN
+CEL animal
+AT body 16 23
+AT far 15 17
+AT head 14 20
+AT antenna 18 16
+AT shell 20 15
+FRAME f107 143 FROM f106 INBETWEEN
+FRAME f108 143 FROM f107 INBETWEEN
+CEL animal
+AT body 15 23
+AT far 13 18
+ROTATE far 4
+AT head 12 21
+AT antenna 16 17
+ROTATE antenna 0
+AT shell 19 15
+ROTATE shell 0
+FRAME f109 143 FROM f108 INBETWEEN
+CEL animal
+AT body 14 23
+AT far 12 19
+AT head 11 22
+AT antenna 15 18
+AT shell 18 15
+FRAME f110 143 FROM f109 INBETWEEN
+CEL animal
+AT far 11 19
+ROTATE far -11
+AT head 10 22
+AT antenna 14 18
+ROTATE antenna -15
+SWAP shell radiant
+ROTATE shell -5
+FRAME f111 143 FROM f110 INBETWEEN
+CEL animal
+AT body 13 23
+AT far 10 18
+AT head 9 21
+AT antenna 13 17
+AT shell 17 15
+FRAME f112 143 FROM f111 INBETWEEN
+CEL animal
+AT body 13 22
+AT far 10 16
+AT head 9 19
+AT antenna 13 15
+AT shell 17 14
+FRAME f113 143 FROM f112 INBETWEEN
+CEL animal
+AT body 12 22
+AT far 9 16
+AT head 8 19
+AT antenna 12 15
+AT shell 16 14
+FRAME f114 143 FROM f113 INBETWEEN
+CEL animal
+AT far 10 17
+ROTATE far 4
+AT head 9 20
+AT antenna 13 16
+ROTATE antenna 0
+ROTATE shell 0
+FRAME f115 143 FROM f114 INBETWEEN
+CEL animal
+AT body 11 22
+AT far 10 18
+ROTATE far 19
+AT head 9 21
+AT antenna 13 17
+ROTATE antenna 15
+AT shell 15 14
+ROTATE shell 5
+FRAME f116 143 FROM f115 INBETWEEN
+CEL animal
+AT body 10 22
+AT far 9 18
+AT head 8 21
+AT antenna 12 17
+AT shell 14 14
+FRAME f117 143 FROM f116 INBETWEEN
+CEL animal
+AT far 9 17
+AT head 8 20
+AT antenna 12 16
+FRAME f118 143 FROM f117 INBETWEEN
+CEL animal
+AT body 9 22
+AT far 8 16
+AT head 7 19
+AT antenna 11 15
+AT shell 13 14
+FRAME f119 143 FROM f118 INBETWEEN
+FRAME f120 143 FROM f119 INBETWEEN
+CEL animal
+AT body 8 22
+AT far 6 16
+ROTATE far 4
+AT head 5 19
+AT antenna 9 15
+ROTATE antenna 0
+SWAP shell shell
+AT shell 12 14
+ROTATE shell 0
+FRAME f121 143 FROM f120 INBETWEEN
+CEL animal
+AT body 8 21
+AT far 5 15
+ROTATE far -11
+AT head 4 18
+AT antenna 8 14
+ROTATE antenna -15
+AT shell 12 13
+ROTATE shell -5
+FRAME f122 143 FROM f121 INBETWEEN
+CEL animal
+AT body 7 21
+AT far 4 15
+AT head 3 18
+AT antenna 7 14
+AT shell 11 13
+FRAME f123 143 FROM f122 INBETWEEN
+FRAME f124 143 FROM f123 KEY
+CEL animal
+SWAP body skirt
+AT body 8 22
+PIVOT body 5 2
+SWAP far stub
+AT far 7 18
+SWAP head shut
+AT head 8 19
+PIVOT head 1 3
+SWAP antenna stub
+AT antenna 11 18
+PIVOT antenna 0 3
+AT shell 10 14
+FRAME f125 143 FROM f124 INBETWEEN
+FRAME f126 143 FROM f125 INBETWEEN
+CEL animal
+ROTATE far 4
+ROTATE antenna 0
+ROTATE shell 0
+FRAME f127 143 FROM f126 INBETWEEN
+CEL animal
+ROTATE far 19
+ROTATE antenna 15
+ROTATE shell 5
+FRAME f128 143 FROM f127 INBETWEEN
+FRAME f129 143 FROM f128 INBETWEEN
+FRAME f130 143 FROM f129 INBETWEEN
+FRAME f131 143 FROM f130 INBETWEEN
+CEL animal
+ROTATE far 4
+ROTATE antenna 0
+ROTATE shell 0
+FRAME f132 143 FROM f131 KEY
+CEL animal
+SWAP body body
+TURN body N
+AT body 5 22
+PIVOT body 6 2
+SWAP far other
+TURN far N
+AT far 22 16
+ROTATE far -4
+SWAP head head
+TURN head N
+AT head 18 19
+PIVOT head 2 3
+SWAP antenna eye
+TURN antenna N
+AT antenna 18 15
+TURN shell N
+AT shell 7 14
+PIVOT shell 5 8
+FRAME f133 143 FROM f132 INBETWEEN
+FRAME f134 143 FROM f133 INBETWEEN
+CEL animal
+AT body 6 22
+AT far 24 16
+ROTATE far 11
+AT head 20 19
+AT antenna 20 15
+ROTATE antenna 15
+AT shell 8 14
+ROTATE shell 5
+FRAME f135 143 FROM f134 INBETWEEN
+FRAME f136 143 FROM f135 INBETWEEN
+FRAME f137 143 FROM f136 INBETWEEN
+CEL animal
+AT body 7 22
+ROTATE far -4
+ROTATE antenna 0
+AT shell 9 14
+ROTATE shell 0
+FRAME f138 143 FROM f137 INBETWEEN
+FRAME f139 143 FROM f138 INBETWEEN
+FRAME f140 143 FROM f139 INBETWEEN
+CEL animal
+AT body 8 22
+ROTATE far -19
+ROTATE antenna -15
+SWAP shell radiant
+AT shell 10 14
+ROTATE shell -5
+FRAME f141 143 FROM f140 INBETWEEN
+CEL animal
+AT body 8 23
+AT far 24 17
+AT head 20 20
+AT antenna 20 16
+AT shell 10 15
+FRAME f142 143 FROM f141 INBETWEEN
+FRAME f143 143 FROM f142 INBETWEEN
+CEL animal
+AT body 9 23
+AT far 25 17
+AT head 21 20
+AT antenna 21 16
+AT shell 11 15
+BONE body animal body PARENT -
+BONE shell animal shell PARENT body
+BONE head animal head PARENT body
+BONE antenna animal antenna PARENT head
+BONE far animal far PARENT head
+END

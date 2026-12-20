@@ -812,13 +812,16 @@ function avoidPatrols(camps, buffer) {
     return blocked;
 }
 
-test('the photo book covers each forest friend, both flocks, butterflies and the two quiet forest species', () => {
+const passiveWildlife = ['reed-frog', 'fox-kit', 'river-otter', 'sky-jay', 'glow-snail'];
+
+test('every wildlife portrait has a safe sighting before any story doors open', () => {
     const Types = require('../../shared/js/gametypes');
     const book = require('../quests/burrwood.json').quests.find(q => q.id === 'BURR_PHOTOS');
     const animals = require('../npcs/burrwood.json').npcs.filter(npc => npc.preset === 'patrol');
     const portraits = new Set(animals.map(npc => 'npc:' + Types.getKindFromString(npc.kind)));
     const safe = explore([], avoidPatrols(server.roamingAreas.filter(camp => camp.fixedLevel >= 4), 2));
-    const sites = placedFx.filter(row => row.sprite?.avoid || row.id.startsWith('skipper'));
+    const sites = placedFx.filter(row => row.sprite?.avoid || row.id.startsWith('skipper') ||
+        passiveWildlife.some(id => row.id.startsWith(id + '-')));
     for (const site of sites) {
         expect(site.hazard).toBeNull();
         if (safe.has(tile(site.x, site.y))) portraits.add(site.sprite.image);
@@ -829,9 +832,49 @@ test('the photo book covers each forest friend, both flocks, butterflies and the
             }
         }
     }
-    expect(portraits.size).toBe(11);
+    expect(portraits.size).toBe(16);
     expect(book.ordered).toBe(false);
     expect(book.objectives.map(o => o.target).sort()).toEqual([...portraits].sort());
+});
+
+test('passive photo subjects stay in their habitats throughout their animation, including on the treetop islands', () => {
+    const book = require('../quests/burrwood.json').quests.find(q => q.id === 'BURR_PHOTOS');
+    const safe = explore([], avoidPatrols(server.roamingAreas.filter(camp => camp.fixedLevel >= 4), 2));
+    const high = new Set(client.high);
+    const canopy = new Set();
+    for (const id of passiveWildlife) {
+        const {target} = book.objectives.find(o => o.id === id);
+        const sites = placedFx.filter(fx => fx.id.startsWith(id + '-'));
+        expect(sites.length).toBeGreaterThan(1);
+        // The quest trail picks the first placement of a sheet.
+        expect(safe.has(tile(sites[0].x, sites[0].y))).toBe(true);
+        require('../../server/js/localfxassets').validateSprites(path.resolve(__dirname, '../..'), sites);
+        for (const site of sites) {
+            const {sprite, x, y} = site;
+            expect(site).toMatchObject({width: 1, height: 2, scale: 1, hazard: null});
+            expect(site.attackingMob).toBeUndefined();
+            expect(sprite.avoid).toBeUndefined();
+            expect(sprite.image).toBe(target);
+            expect(sprite.frames).toBeGreaterThan(1);
+            const scene = client.scenes.find(s => x >= s.x && y >= s.y && x < s.x + s.w && y < s.y + s.h);
+            if (id === 'sky-jay') canopy.add(scene.name);
+            // The complete circuit is painted inside each frame, centred at
+            // (x + .5, y + 1). Check the full width, including both endpoints.
+            const radius = Math.floor(sprite.frameWidth / (2 * client.tilesize));
+            for (let col = x - radius; col <= x + radius; col++) {
+                const cell = tile(col, y);
+                expect(col >= scene.x && col < scene.x + scene.w).toBe(true);
+                expect(doors.has(cell)).toBe(false);
+                expect(exposedWater(client.data[cell])).toBe(id === 'river-otter');
+                if (id === 'river-otter') expect(exposedWater(client.data[cell - client.width])).toBe(true);
+                else expect(walls.has(cell)).toBe(false);
+                for (const row of [y - 1, y]) {
+                    expect([].concat(client.data[tile(col, row)]).some(gid => high.has(gid))).toBe(false);
+                }
+            }
+        }
+    }
+    expect([...canopy]).toEqual(expect.arrayContaining(['The Rookery', 'Kite Crossing', 'Crown Post']));
 });
 
 test('all windsocks animate the two cloth columns together and leave the pole still', () => {

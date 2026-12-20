@@ -19,7 +19,12 @@ test('effect anticipation, warning, impact, tick and safe cooldown share one clo
     expect(C.phase(r,5600)).toMatchObject({kind:'warning',cycle:1});
 });
 test.each([{effect:'../../evil'},{id:''},{x:.5},{width:0},{scale:99},{hue:181},{hue:'red'},{name:'<script>'},{hazard:{...hazard,damage:0}},{hazard:{...hazard,warningMs:0}},{hazard:{...hazard,impactMs:1001}},{unknown:true}])('rejects invalid mapmaker input: %j',change=>expect(()=>C.validate([{...row,...change}],{width:10,height:10})).toThrow());
-test('duplicate IDs and regions outside the map fail validation',()=>{expect(()=>C.validate([row,row])).toThrow('unique');expect(()=>C.validate([{...row,x:9}],{width:10,height:10})).toThrow('inside');expect(()=>C.validate(Array(101).fill(row))).toThrow('100');});
+test('duplicate IDs and regions outside the map fail validation',()=>{expect(()=>C.validate([row,row])).toThrow('unique');expect(()=>C.validate([{...row,x:9}],{width:10,height:10})).toThrow('inside');});
+test('a map accepts 200 effects and rejects the next placement',()=>{
+    const placements = Array.from({length: 200}, (_, i) => ({...row, id: 'fx' + i}));
+    expect(C.validate(placements)).toHaveLength(200);
+    expect(() => C.validate([...placements, row])).toThrow('200');
+});
 
 
 test('animations finish during the safe phase, then the cooldown begins before another warning',()=>{

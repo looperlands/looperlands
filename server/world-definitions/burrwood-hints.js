@@ -66,8 +66,17 @@ function hints(data, quests, world, player) {
                 (type === 'portrait' ? ' with yourself in the frame.' : '.'));
         }
         const spots = placedFx.filter(fx => fx.sprite?.image === step.target);
-        const spot = step.id === 'alder' ? spots.find(fx => world.map.getSceneAt(fx.x, fx.y)?.name === 'Stump Square') : spots[0];
-        return spot ? {x: spot.x, y: spot.y, radius: 4, clue: step.label} : {clue: step.label};
+        const usual = step.id === 'alder' ? spots.find(fx => world.map.getSceneAt(fx.x, fx.y)?.name === 'Stump Square') : spots[0];
+        // The printed clue describes one reliable site. Keep a player who has
+        // found another habitat on the trail to the nearest local sighting.
+        let spot = usual;
+        if (room && spots.length > 1) {
+            const distance = fx => Math.abs(fx.x - player.x) + Math.abs(fx.y - player.y);
+            spot = spots.filter(fx => world.map.getSceneAt(fx.x, fx.y)?.id === room.id)
+                .sort((a, b) => distance(a) - distance(b))[0] || usual;
+        }
+        const clue = spot === usual ? step.label : 'Camera [P] · ' + step.photoName + ' · ' + room.name;
+        return spot ? {x: spot.x, y: spot.y, radius: 4, clue} : {clue};
     }
 
     function next(quest) {

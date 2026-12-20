@@ -19,6 +19,17 @@ test('stale and concurrent saves do not overwrite a newer section',async()=>{con
 test('build lock is checked immediately before writing after asynchronous catalogue loading',async()=>{const base=await W.readTool(root,'one','events');await expect(W.saveTool(root,{mapId:'one',tool:'events',revision:base.revision,entries:[rule()]},()=>{throw Object.assign(new Error('Build started'),{status:409});})).rejects.toMatchObject({status:409});expect(fs.existsSync(path.join(root,'tools/worlds/one.json'))).toBe(false);});
 test('trigger feedback loops are rejected, while disabled rules do not form active cycles',()=>{const a=rule('a'),b=rule('b');a.when={type:'trigger.activated',options:{trigger:'a'}};a.actions=[{type:'trigger.deactivate',options:{trigger:'b'}}];b.when={type:'trigger.deactivated',options:{trigger:'b'}};b.actions=[{type:'trigger.activate',options:{trigger:'a'}}];expect(()=>W.validateRules([a,b])).toThrow('cycle');b.enabled=false;expect(()=>W.validateRules([a,b])).not.toThrow();});
 test('unsupported blocks, duplicate IDs, invalid references and oversized chains fail validation',()=>{expect(()=>W.validateRules([rule(),rule()])).toThrow('unique');const r=rule();r.when.type='constructor';expect(()=>W.validateRules([r])).toThrow('supported');const unknown=rule();expect(()=>W.validateRules([unknown],{mobs:[]})).toThrow('Unknown Mob');const long=rule();long.actions=Array(21).fill(long.actions[0]);expect(()=>W.validateRules([long])).toThrow('20');});
+test('a full map of effects survives an editor save without raising other section limits', async () => {
+    const base = await W.readTool(root, 'one', 'fx');
+    const entries = Array.from({length: 200}, (_, i) => ({
+        id: 'fire' + i, name: 'Fire', effect: 'fire/campfire', x: i % 20, y: Math.floor(i / 20),
+        width: 1, height: 1, scale: 1, hazard: null
+    }));
+    await W.saveTool(root, {mapId: 'one', tool: 'fx', revision: base.revision, entries});
+    expect(W.readDocument(root, 'one').placedFx).toEqual(entries);
+    write('tools/worlds/one.json', {version: 1, rules: Array(101).fill(rule())});
+    expect(() => W.readDocument(root, 'one')).toThrow('at most 100');
+});
 test('boss FX conditions save and reload only map mob references, preserving the draft on an invalid choice',async()=>{
     const base=await W.readTool(root,'one','fx');expect(base.catalog.mobs).toEqual(expect.arrayContaining([{id:13,name:expect.any(String)}]));
     const row={id:'boss_fx',name:'Boss flames',effect:'fire/flame-pillar',x:2,y:2,width:2,height:2,scale:.5,palette:'leaf',options:{height:100,stone:'#227744'},attackingMob:13,hazard:null};
