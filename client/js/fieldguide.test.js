@@ -276,7 +276,7 @@ test('Journal shortcuts switch between Quests and Field Guide and preserve text 
     expect(guide.close).not.toHaveBeenCalled();
     expect(guide.switchView).not.toHaveBeenCalled();
 });
-function renderQuest(quest) {
+function renderQuest(quest, {sprites = {}, Types, mapId = 'burrwood'} = {}) {
     let Journal;
     const element = () => ({
         children: [], dataset: {}, style: {setProperty() {}}, classList: {add() {}},
@@ -285,10 +285,10 @@ function renderQuest(quest) {
         addEventListener(name, callback) {this[name] = callback;}
     });
     vm.runInNewContext(fs.readFileSync(require.resolve('./fieldguide'), 'utf8'), {
-        document: {createElement: element}, define: (_, factory) => {Journal = factory({}, {});}
+        document: {createElement: element}, Types, define: (_, factory) => {Journal = factory({}, sprites);}
     });
     const panel = element();
-    Journal.prototype.renderQuests.call({quests: [quest], questFilter: 'all', app: {game: {mapId: 'burrwood'}}}, panel);
+    Journal.prototype.renderQuests.call({quests: [quest], questFilter: 'all', app: {game: {mapId}}}, panel);
     const flatten = item => [item, ...item.children.flatMap(flatten)];
     return flatten(panel);
 }
@@ -340,6 +340,67 @@ test('a portrait grid keeps saved sightings and offers individual hints for the 
     expect(hint.textContent).toBe(objectives[7].label);
     expect(cards[7]['aria-pressed']).toBe('true');
     for (const card of cards) expect(fs.existsSync(__dirname + '/../' + card.children[0].src)).toBe(true);
+});
+
+describe('Burrwood illustrated pages', () => {
+    global.Types = {};
+    const {WorldDefinitions} = require('../../server/js/worlddefinitions');
+    const registry = new WorldDefinitions();
+    require('../../server/world-definitions/burrwood').register(registry);
+    const quests = [...require('../../tools/quests/burrwood.json').quests, ...registry.quests];
+    const entities = require('../../shared/js/mapmakerentities.json');
+    const sprites = Object.fromEntries(entities.map(({sprite}) => [sprite.id, sprite]));
+    const Types = require('../../shared/js/gametypes');
+
+    test('every authored and registered quest keeps its own illustration across maps and progress states', () => {
+        const scenes = new Set();
+        for (const quest of quests) {
+            const page = (status, mapId) => renderQuest({...quest, status}, {sprites, Types, mapId})
+                .find(item => item.className === 'journal-illustration').style.backgroundPosition;
+            const scene = page('IN_PROGRESS', 'burrwood');
+            expect(page('COMPLETED', 'main')).toBe(scene);
+            expect(scene).toMatch(/^\d+(?:\.\d+)?% \d+(?:\.\d+)?%$/);
+            scenes.add(scene);
+        }
+        expect(scenes.size).toBe(quests.length);
+        const other = renderQuest({id: 'FISHERMAN_QUEST_1', status: 'IN_PROGRESS'});
+        expect(other.find(item => item.className === 'journal-landscape').dataset.scene).toBe('pond');
+    });
+
+    test.each(['BURR_FIELD_GUIDE', 'BURR_PORTRAITS'])('%s shows the front of every subject and keeps directions selectable', id => {
+        const quest = quests.find(q => q.id === id);
+        const objectives = quest.objectives.map((o, i) => ({...o, done: i === 0}));
+        const page = renderQuest({...quest, objectives, status: 'IN_PROGRESS'}, {sprites, Types});
+        const cards = page.find(item => item.className === 'journal-portraits').children;
+        const hint = page.find(item => item.className === 'journal-portrait-hint');
+        expect(hint.textContent).toBe(objectives[1].label);
+        expect(cards).toHaveLength(objectives.length);
+        for (const [i, step] of objectives.entries()) {
+            const subject = step.target.split(':')[1];
+            const {sprite} = entities.find(entry => entry.id === subject || String(entry.kind) === subject);
+            const file = 'img/1/' + sprite.id + '.png';
+            const style = cards[i].children[0].style;
+            expect(style.backgroundImage).toBe('url("' + file + '")');
+            const row = sprite.animations.idle_down.row;
+            expect(style.backgroundPosition).toBe('0px ' + (-row * sprite.height) + 'px');
+            const png = fs.readFileSync(path.join(__dirname, '..', file));
+            expect(png.readUInt32BE(16)).toBeGreaterThanOrEqual(sprite.width);
+            expect(png.readUInt32BE(20)).toBeGreaterThanOrEqual((row + 1) * sprite.height);
+            cards[i].click();
+            expect(hint.textContent).toBe(step.label);
+        }
+    });
+
+    test('a completed book retains its ending and only credited portraits when the village grows', () => {
+        const quest = quests.find(q => q.id === 'BURR_PORTRAITS');
+        const objectives = quest.objectives.map((o, i) => ({...o, done: i === 0}));
+        const page = renderQuest({...quest, objectives, status: 'COMPLETED', desc: quest.endText}, {sprites, Types});
+        const cards = page.find(item => item.className === 'journal-portraits').children;
+        expect(cards).toHaveLength(1);
+        cards[0].click();
+        expect(page.find(item => item.className === 'journal-description').textContent).toBe(quest.endText);
+        expect(page.find(item => item.className === 'journal-portrait-hint').textContent).toBe(objectives[0].label);
+    });
 });
 
 test('the quest tab loads existing quest records rather than inventing new progress', async () => {
