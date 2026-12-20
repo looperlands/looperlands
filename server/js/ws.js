@@ -406,6 +406,8 @@ WS.socketIOServer = Server.extend({
                 if (this.inventoryExchanges?.isPending(body.nftId)) return res.status(503).json({status: false, error: 'An inventory exchange is finishing. Please retry shortly.'});
                 try {this.clientReloads?.revokeWallet(body.walletId);}
                 catch (error) {return res.status(503).json({status: false, error: 'Session recovery is unavailable'});}
+                // Only a login can start presence. Check before closing a replaced connection.
+                body.newLogin = !self.socialChat.isOnline(body.walletId);
                 let cacheKeys = cache.keys();
                 for (i in cacheKeys) {
                     let key = cacheKeys[i];

@@ -7575,7 +7575,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.client.isRecovering = this.app.clientUpdates?.recovering;
                 if (this.client.isRecovering) this.app.clientUpdates.recoveryStatus('Reconnecting to the game server…');
                 this.bindTileActionCallbacks();
-                this.client.onSocialChat((type, data) => self.app.socialChat.receive(type, data));
+                this.client.onSocialChat((type, data, joinedId) => self.app.socialChat.receive(type, data, joinedId));
                 this.client.avatarAppearance_callback = (id, appearance, celebrate) => {
                     const entity = id === self.playerId ? self.player : self.getEntityById(id);
                     if (entity) self.applyAvatarAppearance(entity, appearance, celebrate);

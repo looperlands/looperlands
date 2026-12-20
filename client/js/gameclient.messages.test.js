@@ -25,6 +25,14 @@ function setup() {
     return {client, receive, errors, messages: sandbox.Types.Messages};
 }
 
+test('roster packets pass the optional new login ID through to chat', () => {
+    const {client, receive, messages: M} = setup();
+    const chat = jest.fn(), roster = [{id: 'bob', label: 'Bob'}];
+    client.onSocialChat(chat);
+    receive([[M.CHAT_PLAYERS, roster, 'bob'], [M.CHAT_PLAYERS, roster]]);
+    expect(chat.mock.calls).toEqual([[M.CHAT_PLAYERS, roster, 'bob'], [M.CHAT_PLAYERS, roster, undefined]]);
+});
+
 test('title updates reach existing players without spawning them again', () => {
     const {client, receive, messages: M} = setup();
     const renamed = jest.fn();

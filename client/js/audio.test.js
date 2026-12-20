@@ -103,6 +103,34 @@ test('server sound indices select the same effects on the Safari path', () => {
     expect(manager.soundEffects.kill2.play).toHaveBeenCalledTimes(1);
 });
 
+test('the short join chime uses the effects mix and respects mute and hidden tabs', () => {
+    const {manager, sandbox} = setup();
+    manager.soundscape.context = {state: 'running', createBuffer: (_, length, rate) => {
+        const samples = new Float32Array(length);
+        return {duration: length / rate, getChannelData: () => samples};
+    }};
+    const connect = manager.soundscape.connect = jest.fn(() => ({}));
+    manager.soundscape.effectsBus = {gain: {}};
+    manager.playPlayerJoin();
+    const [buffer, loop, gain, pan, bus] = connect.mock.lastCall;
+    expect(buffer.duration).toBeLessThan(.5);
+    const peak = Math.max(...buffer.getChannelData(0).map(Math.abs)) * gain;
+    expect(peak).toBeGreaterThan(.1);
+    expect(peak).toBeLessThan(.4);
+    expect(loop).toBe(false);
+    expect(pan).toBe(0);
+    expect(bus).toBe(manager.soundscape.effectsBus);
+    manager.setVolumes({sound: 0});
+    manager.playPlayerJoin();
+    manager.setVolumes({sound: 1});
+    sandbox.document.hidden = true;
+    manager.playPlayerJoin();
+    sandbox.document.hidden = false;
+    manager.enabled = false;
+    manager.playPlayerJoin();
+    expect(connect).toHaveBeenCalledTimes(1);
+});
+
 test('fishing cues use audible, cached one-shots within earshot and honor mute', () => {
     const {manager} = setup();
     manager.game.started = true;

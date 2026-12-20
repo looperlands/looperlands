@@ -126,6 +126,24 @@
 #notifications, #bar-status:has(.showing:not(.expanded)) #hud-progress { opacity: 0; pointer-events: none; }
 #notifications.showing { opacity: 1; }
 #notifications.showing:not(.expanded) { pointer-events: auto; }
+#player-online {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: .35em;
+    white-space: nowrap;
+    pointer-events: none;
+}
+#player-online:not(.showing), #notifications.showing + #player-online { display: none; }
+#player-online::before {
+    content: "";
+    flex: none;
+    width: .45em;
+    height: .45em;
+    background: #85d9b1;
+    box-shadow: 0 2px #386453;
+}
+#player-online bdi { color: #ffda8a; overflow: hidden; text-overflow: ellipsis; }
 #bar-container #emoteMenuToggle {
     right: calc(141 * var(--px));
     width: calc(14 * var(--px));
@@ -356,6 +374,7 @@ body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
     #playercount .people-label, #hud-progress { display: none; }
     #bar-status { top: auto; bottom: calc(100% + var(--chat-badge-offset) + 2px); left: 8px; right: 8px; height: auto; pointer-events: none; }
     #notifications { padding: 4px 8px; background: #301f29ef; }
+    #player-online { justify-self: center; max-width: 100%; box-sizing: border-box; padding: 4px 8px; background: #301f29ef; }
     #notifications.showing:not(.expanded) { pointer-events: none; }
     #canvasborder { --hud-frame: 0px; }
     /* A phone notification takes a row below the slots. Wrap the clue onto fewer lines. */

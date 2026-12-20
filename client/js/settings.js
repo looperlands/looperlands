@@ -87,6 +87,7 @@ class GameSettings {
         document.getElementById('combatEffectsEnabled').checked = this.getCombatEffectsEnabled();
         document.getElementById('fishCatchCardsEnabled').checked = this.getFishCatchCardsEnabled();
         document.getElementById('musicEnabled').checked = this.getMusicEnabled();
+        document.getElementById('playerJoinAlertsEnabled').checked = this.getPlayerJoinAlertsEnabled();
         document.getElementById('streamMusicEnabled').checked = this.getStreamMusicEnabled();
         document.getElementById('showMusicPlayer').checked = this.getShowMusicPlayer();
         document.getElementById('centeredCamera').checked = this.getCenteredCamera();
@@ -196,7 +197,10 @@ class GameSettings {
         return localStorage.getItem('musicEnabled') === 'true';
     }
 
-    // Methods to get and set each setting
+    getPlayerJoinAlertsEnabled() {
+        return localStorage.getItem('playerJoinAlertsEnabled') !== 'false';
+    }
+
     getStreamMusicEnabled() {
         return localStorage.getItem('streamMusicEnabled') === 'true';
     }
@@ -399,7 +403,12 @@ class GameSettings {
             ? document.getElementById('movementSpeedLimit').value : this.getMovementSpeedLimit());
         if (this.getCombatEffectsEnabled()) this.app.game?.combatFeedback?.clear();
         this.app.game?.audioManager?.setVolumes?.(this.getAudioVolumes());
-        if (savePreview) localStorage.setItem('showMusicPlayer', String(document.getElementById('showMusicPlayer').checked));
+        if (savePreview) {
+            localStorage.setItem('showMusicPlayer', String(document.getElementById('showMusicPlayer').checked));
+            const joinAlerts = document.getElementById('playerJoinAlertsEnabled').checked;
+            localStorage.setItem('playerJoinAlertsEnabled', String(joinAlerts));
+            if (!joinAlerts) this.app.socialChat?.clearJoinAlert();
+        }
         this.setMusicEnabled(document.getElementById('musicEnabled').checked);
         this.setStreamMusicEnabled(document.getElementById('streamMusicEnabled').checked);
         this.setCenteredCamera(document.getElementById('centeredCamera').checked);

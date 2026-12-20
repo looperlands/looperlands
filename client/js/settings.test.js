@@ -123,6 +123,25 @@ test('local glow comparisons are temporary until the player saves settings', () 
     expect(settings.getEmissiveGlowEnabled()).toBe(true);
 });
 
+test('join alerts default on, save independently of game audio and dismiss an active notice', () => {
+    const {settings, elements, values, app} = setup();
+    app.socialChat = {clearJoinAlert: jest.fn()};
+    const checkbox = elements.get('playerJoinAlertsEnabled');
+    expect(checkbox.checked).toBe(true);
+    checkbox.checked = false;
+    settings.setSettings();
+    expect(settings.getPlayerJoinAlertsEnabled()).toBe(true);
+    listener(elements.get('settingsForm'), 'submit')({preventDefault: jest.fn()});
+    expect(app.socialChat.clearJoinAlert).toHaveBeenCalledTimes(1);
+    const reopened = setup(Object.fromEntries(values));
+    expect(reopened.settings.getPlayerJoinAlertsEnabled()).toBe(false);
+    expect(reopened.elements.get('playerJoinAlertsEnabled').checked).toBe(false);
+    expect(reopened.settings.getMusicEnabled()).toBe(true);
+    reopened.elements.get('playerJoinAlertsEnabled').checked = true;
+    listener(reopened.elements.get('settingsForm'), 'submit')({preventDefault: jest.fn()});
+    expect(reopened.settings.getPlayerJoinAlertsEnabled()).toBe(true);
+});
+
 test('each player can disable fish cards, retain the preference and dismiss an active reveal', () => {
     const {settings,elements,values,app}=setup();
     expect(settings.getFishCatchCardsEnabled()).toBe(true);

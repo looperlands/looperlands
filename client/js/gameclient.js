@@ -505,7 +505,7 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
         },
     
         receiveSocialChat: function(data) {
-            if (this.socialChat_callback) this.socialChat_callback(data[0], data[1]);
+            if (this.socialChat_callback) this.socialChat_callback(data[0], data[1], data[2]);
         },
 
         receiveChat: function(data) {

@@ -458,6 +458,10 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
 										<label for="musicEnabled">Game audio</label>
 									</li>
 									<li>
+										<input type="checkbox" id="playerJoinAlertsEnabled" name="playerJoinAlertsEnabled" value="true">
+										<label for="playerJoinAlertsEnabled">Player join alerts (message and sound)</label>
+									</li>
+									<li>
 										<input type="checkbox" id="streamMusicEnabled" name="streamMusicEnabled" value="true">
 										<label for="streamMusicEnabled">Music streams</label>
 									</li>
@@ -620,6 +624,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                     <div id="bar-status">
                         <span id="hud-progress"></span>
                         <div id="notifications" role="status" aria-atomic="true"></div>
+                        <div id="player-online" role="status" aria-atomic="true"></div>
                     </div>
                     <button id="emoteMenuToggle" type="button" aria-label="Emotes" title="Emotes" aria-expanded="false" aria-controls="emoteMenu"></button>
                     <button id="playercount" type="button" data-action="players" aria-controls="population" aria-expanded="false" title="Online players">

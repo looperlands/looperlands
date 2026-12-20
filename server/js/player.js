@@ -255,6 +255,9 @@ module.exports = Player = Character.extend({
             if (self.server.addPlayer(self) === false) return;
             self.server.enter_callback(self);
 
+            // Consume once so reload tickets copied from this session stay silent.
+            const newLogin = playerCache.newLogin === true;
+            delete playerCache.newLogin;
             playerCache.isDirty = true;
             playerCache.entityId = self.id;
             playerCache.x = undefined;
@@ -281,7 +284,7 @@ module.exports = Player = Character.extend({
             dao.saveAvatarMapAndCheckpoint(playerCache.nftId, playerCache.mapId, playerCache.checkpointId);
             self.mapId = playerCache.mapId;
             self.server.server.activity?.start(self);
-            self.server.server.socialChat?.register(self);
+            self.server.server.socialChat?.register(self, {newLogin});
             self.server.server.pointsStore?.refreshPlayer(self).catch(error => console.error('[rewards]',error.message));
             self.playerEventBroker.setPlayer(self);
 
