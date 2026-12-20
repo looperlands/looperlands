@@ -150,9 +150,11 @@ test('visiting forest animals and leaving them alone are both independent of que
     const {talk, data} = adventure();
     for (const who of ['petal', 'conker', 'dapple', 'tumble', 'thistle', 'bramble']) {
         const welcome = await talk(who);
-        expect(welcome.options.map(option => option.goto)).toEqual(['visit', 'leave']);
+        const choices = who === 'tumble' ? ['visit', 'match', 'leave'] : ['visit', 'leave'];
+        expect(welcome.options.map(option => option.goto)).toEqual(choices);
         expect((await talk(who, 'visit')).text).not.toEqual((await talk(who, 'leave')).text);
     }
+    expect((await talk('tumble', 'match')).text).toMatch(/Teal is yours/);
     expect(data.gameData.choices).toEqual([]);
     expect(data.gameData.quests).toEqual({});
 });

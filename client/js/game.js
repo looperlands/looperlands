@@ -9371,7 +9371,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
             /**
              *
              */
-            makeNpcTalk: function (npc) {
+            makeNpcTalk: function (npc, reply) {
                 if (npc && this.beachWaves?.talk(npc)) return;
                 const dialogueText = npc && this.bubbleManager?.getBubbleById(npc.id)?.dialogueText;
                 if (dialogueText?.isTyping) { dialogueText.finish(); return; }
@@ -9386,7 +9386,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.lastNPCTalk = now;
 
                 if (npc) {
-                    this.checkForQuests(npc);
+                    this.checkForQuests(npc, reply);
                     this.checkForPartnerTask(npc);
                 }
 
@@ -9476,7 +9476,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.audioManager.playSound("npc");
             },
 
-            checkForQuests: function (npc) {
+            checkForQuests: function (npc, reply) {
                 const self = this, player = this.player, map = this.map, sessionId = this.sessionId;
                 const isCurrent = () => self.player === player && self.map === map && self.sessionId === sessionId &&
                     !self.mapTransition?.active && self.getEntityById(npc.id) === npc;
@@ -9532,6 +9532,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             self.handleInputOptions(npc.id, response.data);
                             return;
                         }
+                        if (reply && response.data.text && !response.data.quest && WorldScenery?.playReply?.(self, npc, reply)) return;
 
                         let messages;
                         if (_.isObject(response.data)) {
@@ -11082,7 +11083,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     }
                     setTimeout(() => {
                         if (!isCurrent()) return;
-                        self.makeNpcTalk(npc);
+                        self.makeNpcTalk(npc, choice);
                     }, 500);
                 }).catch(() => {
                     if (!isCurrent()) return;

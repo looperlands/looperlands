@@ -55,6 +55,7 @@ for (const boat of [false, true]) {
 }
 
 const side = 'Side stories';
+add(side, 'acorns', 'Tumble’s Acorns', 10, 155, 'Speak to Tumble. Tap or drag on the field to lock your aim. Drag the power slider to change how far the acorn rolls after a bounce. Press ROLL. Keyboard players can aim with up/down, set power with left/right and roll with Space. Escape or X to leave.');
 add(side, 'mill-start', 'A Tooth Short · Pike', 32, 116, 'Ask Pike about the wheel. Enter the workshop just north of him.', {finished: ['BURR_RUN']});
 add(side, 'mill-bench', 'A Tooth Short · Gears', 32, 472, 'Inspect the gears. Test the drive, then return to Pike to release the brake.', {quest: 'BURR_MILL'});
 add(side, 'mill-hatch', 'A Tooth Short · Millrace', 38, 478, 'Step right through the open hatch. Use the ladder to return.', {finished: ['BURR_MILL']});

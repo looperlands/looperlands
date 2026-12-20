@@ -2528,11 +2528,15 @@
       "start": "hello",
       "nodes": {
         "hello": {
-          "text": "Tumble has arranged seven acorns in a circle. He nudges the last one towards you.",
+          "text": "“Tap the field to aim. Drag the power slider, then press ROLL! Or use up/down to aim, left/right for power and Space to roll. The rings score 1, 3 or 5.”",
           "options": [
             {
               "text": "Roll it back.",
               "goto": "visit"
+            },
+            {
+              "text": "Play Tumble’s Acorns.",
+              "goto": "match"
             },
             {
               "text": "Leave quietly.",
@@ -2545,6 +2549,9 @@
         },
         "leave": {
           "text": "The acorn match resumes."
+        },
+        "match": {
+          "text": "“Teal is yours. Bank off the logs and knock my reds out. Most points after three rounds wins!”"
         }
       }
     },
