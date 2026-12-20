@@ -926,6 +926,12 @@
       "prompt": "Look under the yellow cap",
       "message": "Six names are scratched into the stalk at sitting height. The seventh is much higher up. Someone had to stand and hold the lantern."
     },
+    "lookMorelPot": {
+      "type": "inspect",
+      "name": "Morel’s Midnight Kitchen",
+      "prompt": "Check the orders",
+      "message": "Tap the ladle twice. Morel will hear it anywhere in the Warrens."
+    },
     "lookShortPier": {
       "type": "inspect",
       "name": "End of the line",
@@ -1808,6 +1814,13 @@
       "action": "lookMushroom",
       "x": 123,
       "y": 301,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookMorelPot",
+      "x": 145,
+      "y": 279,
       "width": 1,
       "height": 1
     },

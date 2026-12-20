@@ -34,10 +34,10 @@ class NpcMemory {
         return (this.records[this.key(mapId, npcKey, player)] || []).includes(flag);
     }
 
-    remember(mapId, npcKey, player, flag) {
+    remember(mapId, npcKey, player, flag, {replace = false} = {}) {
         const key = this.key(mapId, npcKey, player);
         if (!key || this.has(mapId, npcKey, player, flag)) return;
-        const next = {...this.records, [key]: [...(this.records[key] || []), flag]};
+        const next = {...this.records, [key]: replace ? [flag] : [...(this.records[key] || []), flag]};
         if (this.filename) {
             const temporary = this.filename + '.' + crypto.randomBytes(6).toString('hex') + '.tmp';
             try {

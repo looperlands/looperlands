@@ -171,6 +171,8 @@ test('public lore and area map prompts have reachable landings in front of their
             boards.push([x,y]);
             expect(walls.has(tile(x, y - 1))).toBe(true);
             expect([].concat(client.data[tile(x, y - 1)])).toContain(stamp('You are here')[2][1]);
+        } else if (action === 'lookMorelPot') {
+            expect(prompt).toMatchObject({name: 'Check the orders', readingTitle: 'Morel’s Midnight Kitchen'});
         } else stories.push(prompt.message);
     }
     expect(boards).toHaveLength(8);

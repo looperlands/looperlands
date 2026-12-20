@@ -1,0 +1,134 @@
+PXA 2
+SIZE 48 48
+NAME "Morel’s midnight supper"
+PAL #25172c #36203c #4e3a58 #796483 #bda0af #71312e #ad512b #ec8b40 #d53131 #ff6933 #ffc354 #fff2b5 #398459 #90c843 #80d784 #f5ffed
+LAYER pieces "Pieces" 1 0
+OUTLINE 0
+PART bowl 36 24
+ELLIPSE 0 2 7 6 6
+ELLIPSE 1 4 5 3 -1
+ELLIPSE 29 2 7 6 6
+ELLIPSE 30 4 5 3 -1
+ELLIPSE 3 2 30 22 1
+ELLIPSE 4 3 28 19 2
+ELLIPSE 5 2 25 18 3
+ELLIPSE 12 3 19 16 2
+RECT 6 7 24 6 2
+LINE 8 9 8 13 4
+RECT 9 9 2 6 4
+LINE 13 11 13 13 4
+RECT 15 13 7 6 1
+RECT 16 14 5 4 10
+LINE 16 14 20 14 11
+RECT 18 15 1 2 6
+ELLIPSE 1 0 34 10 1
+ELLIPSE 1 0 34 9 7
+ELLIPSE 3 0 30 7 6
+LINE 9 8 23 8 11
+LINE 6 7 8 7 10
+LINE 26 7 29 7 6
+ENDPART
+PART broth 28 7
+ELLIPSE 0 0 28 7 12
+ELLIPSE 2 1 23 5 13
+LINE 5 2 13 2 11
+RECT 7 4 3 1 12
+RECT 19 4 4 1 14
+RECT 12 3 2 2 8
+RECT 15 4 3 1 14
+RECT 3 3 2 1 15
+RECT 21 2 3 1 11
+ENDPART
+PART ladle 10 16
+LINE 0 15 7 0 5
+LINE 1 15 8 0 6
+LINE 2 15 9 0 7
+LINE 3 14 9 1 6
+RECT 6 0 3 4 7
+RECT 7 1 1 2 5
+LINE 2 10 4 6 11
+ENDPART
+PART cap 9 8
+RECT 3 3 4 5 10
+RECT 3 4 2 4 11
+RECT 2 4 6 2 5
+ELLIPSE 0 0 9 5 8
+RECT 1 1 6 3 9
+RECT 2 1 2 2 11
+RECT 5 0 2 1 10
+RECT 6 3 2 1 11
+ENDPART
+PART logs 34 7
+LINE 3 2 31 5 5
+LINE 3 1 31 4 6
+LINE 3 3 31 6 5
+LINE 3 5 28 0 5
+LINE 3 6 32 1 6
+LINE 5 5 31 0 7
+ELLIPSE 0 1 6 6 5
+ELLIPSE 1 2 4 4 7
+RECT 2 3 2 2 6
+ELLIPSE 28 1 6 6 6
+ELLIPSE 29 2 4 4 7
+RECT 30 3 2 2 5
+ENDPART
+PART flame 8 10
+SPAN 3 0 8
+SPAN 3 1 88..8
+SPAN 2 2 89..88
+SPAN 0 3 8.89.898
+SPAN 0 4 88998998
+SPAN 0 5 89999998
+SPAN 0 6 899AAA98
+SPAN 0 7 89AAAA98
+SPAN 1 8 9ABBA9
+SPAN 2 9 AAAA
+ENDPART
+PART steam 5 9
+SPAN 2 0 B
+SPAN 1 1 B
+SPAN 1 2 B
+SPAN 2 3 B
+SPAN 3 4 B
+SPAN 3 5 BB
+SPAN 2 6 BB
+SPAN 1 7 BB
+SPAN 1 8 B
+ENDPART
+ANIM pieces_idle "Game artwork" 1
+FRAME artwork 1000 CLEAR KEY
+CEL pieces
+USE wood logs 7 39
+PIVOT wood 16 3
+USE heat0 flame 9 31
+PIVOT heat0 3 9
+USE heat1 flame 16 32
+PIVOT heat1 3 9
+USE heat2 flame 23 31
+PIVOT heat2 3 9
+USE heat3 flame 30 32
+PIVOT heat3 3 9
+USE cauldron bowl 6 16
+PIVOT cauldron 17 14
+USE stock broth 10 17
+PIVOT stock 13 3
+USE spoon ladle 28 4
+PIVOT spoon 1 14
+USE truffle cap 14 12
+PIVOT truffle 4 7
+USE steamL steam 8 6
+PIVOT steamL 2 8
+USE steamR steam 22 2
+PIVOT steamR 2 8
+BONE wood pieces wood PARENT -
+BONE heat0 pieces heat0 PARENT wood
+BONE heat1 pieces heat1 PARENT wood
+BONE heat2 pieces heat2 PARENT wood
+BONE heat3 pieces heat3 PARENT wood
+BONE cauldron pieces cauldron PARENT -
+BONE stock pieces stock PARENT cauldron
+BONE spoon pieces spoon PARENT cauldron
+BONE truffle pieces truffle PARENT stock
+BONE steamL pieces steamL PARENT -
+BONE steamR pieces steamR PARENT -
+END

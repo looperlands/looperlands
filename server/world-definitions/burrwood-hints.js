@@ -129,14 +129,14 @@ function hints(data, quests, world, player) {
     // Give directions out only after the player has entered the room.
     const passage = passages.find(p => p.scene === room?.id);
     const exit = passage && placements.find(p => p.action === passage.exit);
-    const goals = choices.map(q => {
-        if (exit) return {id: q.id, name: q.name, active: active.includes(q.id),
-            x: exit.x, y: exit.y, clue: 'Use the south doorway to return to your route.'};
-        const goal = next(q);
+    function route(goal) {
+        if (exit) return {x: exit.x, y: exit.y, clue: 'Use the south doorway to return to your route.'};
         const gate = prerequisite(goal);
-        const target = gate ? {clue: 'First finish “' + gate.name + '”. Choose it above to follow the story.'} : goal;
-        return {id: q.id, name: q.name, active: active.includes(q.id), ...target};
-    });
+        return gate ? {clue: 'First finish “' + gate.name + '”. Choose it above to follow the story.'} : goal;
+    }
+    const goals = choices.map(q => ({id: q.id, name: q.name, active: active.includes(q.id), ...route(next(q))}));
+    const kitchen = world.scenes?.get('burrwood-kitchen')?.goal(player);
+    if (kitchen) goals.push({id: kitchen.id, name: kitchen.name, active: true, ...route(kitchen)});
     if (room?.id === 13 && completed.includes('BURR_STAMP')) {
         const ending = data.choices?.includes('burr:boat') ? 'homecoming_sail' : 'homecoming_swim';
         if (!world.server.npcMemory?.has('burrwood', ending, player, 'sequence-finished')) {
@@ -155,7 +155,8 @@ function createScene(world) {
         if (!data) return;
         const {choices, quests, items} = data;
         return {hintRevision: [choices?.length, quests?.IN_PROGRESS?.length, quests?.COMPLETED?.length,
-            quests?.FINISHED?.length, ...deliveries.map(item => items?.[item])].join('/')};
+            quests?.FINISHED?.length, ...deliveries.map(item => items?.[item]),
+            world.scenes?.get('burrwood-kitchen')?.revision(player)].join('/')};
     }};
 }
 

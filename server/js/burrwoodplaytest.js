@@ -65,6 +65,7 @@ add(side, 'flight', 'Six Seats for Seven', 40, 546, 'Talk to Dimple, test the wi
 add(side, 'draft', 'Seven Falls', 127, 544, 'Press E beside the white dandelion, then talk to Thimble.', {quest: 'BURR_FLIGHT', steps: 1});
 add(side, 'shift', 'The Night Shift', 66, 331, 'Hunt Sump Beetles and save one cordial for the hand-in.', {quest: 'BURR_SHIFT'});
 add(side, 'hunt', 'The Flood That Grew Feet', 124, 306, 'Defeat Bogbloom, collect the gear and return to Loam.', {quest: 'BURR_HUNT'});
+add(side, 'midnight-kitchen', 'Morel’s Midnight Kitchen', 145, 280, 'Check the pot by the brass gears. Take the shift, hunt both ingredients and return to serve the first guest.', {finished: ['BURR_SKY']});
 add(side, 'fish', 'A Bite for Bobbin', 81, 121, 'Use the supplied rod at the pier. Catch an Alder dace for Bobbin.', {quest: 'BURR_FISH'});
 add(side, 'parallel', 'Multiple active quests', 86, 121, 'Use the quest picker to switch between Pike and the fishing pier.', {quest: 'BURR_MAIL', second: 'BURR_FISH'});
 

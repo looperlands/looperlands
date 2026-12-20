@@ -13,6 +13,7 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
             this.mill?.close(false);
             this.wall?.close();
             this.bakery?.close(false);
+            this.kitchen?.close(false);
             Object.values(this.actionAnimations).forEach(cleanup => cleanup());
             this.actionAnimations = {};
             this.stageDefinitions = {};
@@ -149,6 +150,13 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
                     }
                 } else if (stage.view === 'map') {
                     this.game.app.toggleMiniMap();
+                } else if (this.game.mapId === 'burrwood' && tileAction.action === 'lookMorelPot') {
+                    const context = this.captureContext();
+                    require(['midnight-kitchen'], Kitchen => {
+                        if (!this.isCurrent(context)) return;
+                        this.kitchen ||= new Kitchen(this.game);
+                        this.kitchen.open(tileAction);
+                    });
                 } else if (this.game.mapId === 'burrwood' && tileAction.action === 'lookWrenBoot') {
                     this.game.app.showReadingPopup(stage.readingTitle, stage.message, WrenBoot.inspect(this.game));
                 } else if (this.game.mapId === 'burrwood' && tileAction.inspection && !stage.view && stage.readingTitle) {
