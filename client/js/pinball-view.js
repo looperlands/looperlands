@@ -179,6 +179,8 @@ define(['pinball-tables'], function ({BOARD_WIDTH, BOARD_HEIGHT}) {
             this.art.src = new URL('img/pinball/' + table.id.split('.')[1] + '.png', document.baseURI).href;
             this.bumperCaps = new Image();
             this.bumperCaps.src = new URL('img/pinball/bumper-caps.png', document.baseURI).href;
+            this.checkmarks = new Image();
+            this.checkmarks.src = new URL('img/common/checkmarks.png', document.baseURI).href;
             this.cacheTable();
         }
 
@@ -312,7 +314,11 @@ define(['pinball-tables'], function ({BOARD_WIDTH, BOARD_HEIGHT}) {
                         polygon(ctx, x, y, 8, '#13121e', sides);
                     }
                     if (ready || clear) disc(ctx, x, y, 5.5, color + (clear ? 'a9' : '60'));
-                    lettering(ctx, clear ? '✓' : String(step + 1), x, y + 3, 'bold 9px monospace', ready || clear ? '#fff7dd' : '#bbb9c9');
+                    if (clear && this.checkmarks.naturalWidth) {
+                        ctx.drawImage(this.checkmarks, 0, 0, 10, 10, Math.round(x) - 5, Math.round(y) - 5, 10, 10);
+                    } else {
+                        lettering(ctx, String(step + 1), x, y + 3, 'bold 9px monospace', ready || clear ? '#fff7dd' : '#bbb9c9');
+                    }
                 });
             });
         }

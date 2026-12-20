@@ -120,7 +120,7 @@
     border-image-source: url('../img/journal/active-tab.png');
     color: var(--ink);
 }
-.journal-tab::before, .journal-icon, .journal-complete::before, .journal-pending::before,
+.journal-tab::before, .journal-icon, .journal-pending::before,
 .fg-section h2::before, .journal-heading::after {
     content: "";
     flex: none;
@@ -181,7 +181,6 @@
     grid-template-columns: 1.1fr 1fr 1.1fr 1fr;
     gap: 6px;
     padding-bottom: 12px;
-    border-bottom: 2px solid var(--rule);
 }
 .journal-quest-list { flex: 1; }
 .field-guide .journal-quest {
@@ -213,8 +212,9 @@
 .journal-quest-label strong { flex-basis: 100%; font-size: 18px; font-weight: normal; overflow-wrap: anywhere; }
 .journal-quest-label small { font-size: inherit; margin-left: auto; }
 .journal-complete, .journal-pending { display: flex; align-items: center; gap: 4px; }
-.journal-complete::before, .journal-pending::before { --icon: 20px; --emblem: 66.667% 100%; }
-.journal-pending::before { --emblem: 100% 100%; }
+.journal-complete::before { content: ""; flex: none; width: 14px; height: 14px; background: var(--check-14); }
+.journal-quests :is(.journal-quest-label, .journal-objectives) .journal-complete::before { width: 20px; height: 20px; background: var(--check-20); }
+.journal-pending::before { --icon: 20px; --emblem: 100% 100%; }
 .journal-quest[aria-pressed=false] :is(.journal-complete, .journal-progress, small) { color: var(--sepia); }
 .journal-quest[aria-pressed=false] .journal-complete { color: var(--teal); }
 
@@ -245,7 +245,7 @@
 }
 .journal-title { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; min-width: 0; color: var(--teal); }
 .journal-title h2 { flex-basis: 100%; }
-.journal-title .journal-complete::before { --icon: 30px; }
+.journal-title .journal-complete::before { width: 28px; height: 28px; background: var(--check-28); }
 .journal-level { color: var(--sepia); }
 .journal-medal, .journal-target, .fg-sprite-viewport {
     flex: none;
@@ -342,10 +342,11 @@
     font-size: 17px;
 }
 .fg-pages .fg-button::before, .fg-mystery-mark {
+    --journal-seals: url('../img/journal/seals.png') 0 center / 400% 100% no-repeat;
     content: "";
     width: 28px;
     height: 28px;
-    background: url('../img/journal/seals.png') 0 center / 400% 100% no-repeat;
+    background: var(--journal-seals);
 }
 .fg-pages .fg-button::before { grid-row: 1 / 3; background-position-x: 66.667%; }
 .fg-pages [data-fg-focus=page-mysteries]::before { background-position-x: 100%; }
@@ -364,7 +365,7 @@
     break-inside: avoid;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 4px 14px;
+    column-gap: 14px;
     align-items: center;
     min-height: 36px;
     padding: 3px 6px;
@@ -373,8 +374,10 @@
     font-size: 18px;
 }
 .fg-mysteries s { color: var(--teal); text-decoration-thickness: 2px; }
-.fg-mysteries li:has(s) .fg-mystery-mark { background-position-x: 33.333%; }
+.fg-mysteries li:has(s) .fg-mystery-mark { background: var(--check-seal-28); }
+.fg-mysteries li:not(:has(s)) .fg-mystery-mark { transform: translateY(3px); }
 .fg-mysteries li p { grid-column: 2; font-size: 16px; padding-bottom: 8px; }
+.fg-mysteries li .fg-mystery-hint { color: #885536; font-size: 14px; line-height: 1.35; }
 .fg-mysteries li:focus-visible { outline: 2px solid #3374b2; outline-offset: -2px; }
 
 /* Keep discoveries in view alongside the reading or conversation that unlocked them. */
@@ -416,13 +419,13 @@
 }
 .fg-secret-label { color: #ffda68; font: 15px/1.1 GraphicPixel, sans-serif; }
 .fg-secret-title { color: #fff3d4; font: 25px/1.1 AdvoCut, GraphicPixel, sans-serif; overflow-wrap: anywhere; }
-.fg-secret .fg-mystery-mark { grid-area: 1 / 3 / 3; background-position-x: 33.333%; }
+.fg-secret .fg-mystery-mark { grid-area: 1 / 3 / 3; background: var(--check-seal-28); }
 @media (max-width: 1000px), (max-height: 480px) {
     .fg-secret { grid-template-columns: auto auto minmax(0, 1fr) auto; padding: 4px 8px; gap: 8px; border-width: 6px; }
     .fg-secret::before { grid-row: auto; width: 54px; height: 22px; }
     .fg-secret-label { font-size: 14px; }
     .fg-secret-title { font-size: 19px; }
-    .fg-secret .fg-mystery-mark { grid-area: auto; width: 22px; height: 22px; }
+    .fg-secret .fg-mystery-mark { grid-area: auto; }
     #canvasborder:has(.fg-secret) #dialogue-popup.reading:not(.dialogue-bottom) {
         max-height: calc(88% - var(--hud-bottom) - 52px);
     }
@@ -436,8 +439,8 @@
 @keyframes fg-secret-leave { to { opacity: 0; transform: translateY(-6px); } }
 @keyframes fg-secret-name { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @keyframes fg-secret-seal {
-    0%, 39% { background-position-x: 0; }
-    40% { transform: scaleX(0); background-position-x: 33.333%; }
+    0%, 39% { background: var(--journal-seals); }
+    40% { transform: scaleX(0); background: var(--check-seal-28); }
     75% { transform: scale(1.3); }
 }
 .fg-summary, .fg-legend {
@@ -466,27 +469,36 @@
     border: 1px solid #ac713d;
 }
 .fg-slots { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 7px 7px 0; }
+.field-guide .fg-slot, .fg-detail-preview {
+    border: 2px solid var(--rule);
+    background: #e9b875;
+    box-shadow: inset 0 2px #ffdb95;
+}
 .field-guide .fg-slot {
     position: relative;
     width: 56px;
     height: 56px;
-    border: 4px solid transparent;
-    border-image: url('../img/common/panel.png') 9 round;
-    background: #452b35 padding-box;
     display: grid;
     place-items: center;
 }
-.field-guide .fg-slot:has(.fg-unknown) { background: #f3cf92; border: 2px solid #d5a362; box-shadow: inset 0 2px #e6b570; }
+.field-guide .fg-slot:has(.fg-unknown), .fg-first-encounter::after {
+    background: #f3cf92;
+    border-color: #d5a362;
+    box-shadow: inset 0 2px #e6b570;
+}
 .field-guide .fg-slot:hover { background-color: #bd8751; }
 .field-guide .fg-slot.fg-selected { background-color: var(--teal); box-shadow: inset 0 0 0 2px #ffd058; }
 .fg-sprite-viewport { width: 44px; height: 44px; overflow: hidden; }
 .fg-sprite { display: block; flex-shrink: 0; background-repeat: no-repeat; image-rendering: pixelated; }
-.fg-unknown { font: 34px AdvoCut, GraphicPixel, sans-serif; color: #8e552c; }
+.fg-unknown, .fg-first-encounter::after { font: 34px AdvoCut, GraphicPixel, sans-serif; color: #8e552c; }
 :is(.fg-selected, .fg-slot:hover) .fg-unknown { color: #ffeda9; }
 .fg-badge {
     position: absolute;
-    top: -9px;
-    right: -7px;
+    top: -7px;
+    right: -5px;
+}
+.fg-badge.fg-complete { width: 20px; height: 20px; background: var(--check-badge-20); }
+.fg-badge:not(.fg-complete) {
     border-radius: 14px;
     background: #533642;
     box-shadow: 1px 2px #160f13;
@@ -498,18 +510,31 @@
     line-height: 1;
     color: #ffe083;
 }
-.fg-badge.fg-complete { color: #a7ef89; font-size: 16px; }
-.fg-entry-popover { position: fixed; z-index: 2; pointer-events: none; margin: 0; padding: 12px; width: min(300px,calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; box-shadow: 3px 4px 8px #160f1360; border: 6px solid transparent; border-image: url('../img/common/panel.png') 12 round; background: #533642 padding-box; color: #e4d0b6; font: 13px/1.45 GraphicPixel,sans-serif; image-rendering: pixelated }
-.fg-detail-header { display: flex; align-items: center; gap: 12px }
-.fg-detail-preview { display: flex; align-items: center; justify-content: center; flex: none; width: 96px; height: 96px; overflow: hidden; background: #3e2832 }
-.fg-detail-heading { min-width: 0 }
-.field-guide .fg-entry-popover h3 { font: 18px/1.25 GraphicPixel,sans-serif; color: #fce045; margin: 0; overflow-wrap: anywhere }
-.field-guide .fg-entry-popover p { font: 14px/1.5 GraphicPixel,sans-serif; margin: 0; color: #e4d0b6 }
-.field-guide .fg-entry-popover .fg-detail-status { margin-top: 6px; color: #d6b68c }
-.field-guide .fg-entry-popover .fg-detail-complete { color: #a8db78 }
-.fg-detail-body { border-top: 1px solid #945c50; margin-top: 10px; padding-top: 10px }
-.field-guide .fg-entry-popover .fg-detail-requirement { color: #fce045; margin-bottom: 5px }
-.field-guide .fg-entry-popover .fg-detail-bonus { font-size: 13px; color: #d6b68c; margin-top: 8px }
+.fg-entry-popover {
+    position: fixed;
+    z-index: 2;
+    pointer-events: none;
+    margin: 0;
+    padding: 14px;
+    width: min(300px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    overflow: auto;
+    border: 2px solid #84411d;
+    background: #fff1c8;
+    box-shadow: inset 0 0 0 3px #f3cf92, 3px 4px #67372950;
+    color: var(--ink);
+    font: 14px/1.4 GraphicPixel, sans-serif;
+    overflow-wrap: anywhere;
+    image-rendering: pixelated;
+}
+.fg-detail-header { display: flex; align-items: center; gap: 12px; }
+.fg-detail-preview { display: flex; align-items: center; justify-content: center; flex: none; width: 72px; height: 72px; overflow: hidden; }
+.fg-detail-heading { min-width: 0; }
+.fg-entry-popover h3 { font: 18px/1.25 GraphicPixel, sans-serif; margin: 0; }
+.field-guide .fg-detail-status { margin-top: 6px; color: var(--teal); }
+.fg-detail-body { border-top: 1px solid var(--rule); margin-top: 10px; padding-top: 10px; color: var(--sepia); }
+.field-guide .fg-detail-requirement { color: var(--ink); margin-bottom: 5px; }
+.field-guide .fg-detail-bonus { font-size: 13px; margin-top: 8px; }
 
 .journal-target-animated { animation: journal-idle var(--quest-duration) steps(var(--quest-frames)) infinite; }
 .journal-enter .journal-quest{animation:journal-arrive 300ms ease-out both;animation-delay:var(--quest-delay)}
@@ -517,7 +542,7 @@
 @keyframes journal-idle{from{background-position-x:0}to{background-position-x:var(--quest-frame-end)}}
 @media(prefers-reduced-motion:reduce){.journal-enter .journal-quest,.journal-target-animated{animation:none}}
 
-.fg-first-encounter::after{content:'?';position:absolute;inset:0;display:grid;place-items:center;background:#341e28;color:#d2ba2f;font:34px AdvoCut,GraphicPixel,sans-serif;pointer-events:none}
+.fg-first-encounter::after{content:'?';position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
 .fg-reveal-pending .journal-target-animated{animation-play-state:paused}
 .fg-reveal-playing.fg-first-encounter::after{animation:fg-question-reveal 540ms steps(5,end) both}
 .fg-reveal-playing.fg-first-encounter .journal-target-animated{animation-delay:320ms;animation-iteration-count:3}

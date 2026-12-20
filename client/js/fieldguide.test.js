@@ -148,34 +148,36 @@ function fieldGuidePages(mysteries) {
     guide.render();
     return guide;
 }
-test('the Guide tracks mysteries separately and only crosses off titles when the answer arrives', () => {
-    const guide = fieldGuidePages([{title: 'A second voice'}, {title: 'Another hour', answer: 'The clock was slow.'}]);
+test('the Guide replaces a hint with the answer and crosses off the title only when solved', () => {
+    const guide = fieldGuidePages([{title: 'A second voice', hint: 'Call down the well.'}, {title: 'Another hour', answer: 'The clock was slow.'}]);
     const page = key => guide.nodes.find(item => item.dataset.fgFocus === 'page-' + key);
-    const answers = () => guide.nodes.filter(item => item.tag === 'p').map(item => item.textContent);
+    const descriptions = () => guide.nodes.filter(item => item.tag === 'p').map(item => item.textContent);
     const solved = () => guide.nodes.filter(item => item.tag === 's').map(item => item.textContent);
     expect(page('collection')['aria-pressed']).toBe('true');
     expect(page('mysteries').children[0].textContent).toBe('1 / 2 solved');
     expect(guide.nodes.some(item => item.textContent === '3 / 8 completed')).toBe(true);
-    expect(answers()).toEqual([]);
+    expect(descriptions()).toEqual([]);
     page('mysteries').click();
     expect(guide.selected).toBeNull();
     expect(page('mysteries')['aria-pressed']).toBe('true');
     expect(guide.nodes.some(item => item.textContent === '3 / 8 completed')).toBe(false);
     expect(guide.nodes.some(item => item.textContent === 'A second voice')).toBe(true);
     expect(solved()).toEqual(['Another hour']);
-    expect(answers()).toEqual(['The clock was slow.']);
+    expect(descriptions()).toEqual(['Call down the well.', 'The clock was slow.']);
+    expect(guide.nodes.filter(item => item.className === 'fg-mystery-hint').map(item => item.textContent)).toEqual(['Call down the well.']);
     expect(guide.nodes.some(item => item.textContent?.includes('this session'))).toBe(true);
     guide.data.mysteries[0].answer = 'The well echoed.';
     guide.render();
     expect(guide.nodes.some(item => item.textContent === '2 / 2 solved')).toBe(true);
     expect(solved()).toEqual(['A second voice', 'Another hour']);
-    expect(answers()).toEqual(['The well echoed.', 'The clock was slow.']);
+    expect(descriptions()).toEqual(['The well echoed.', 'The clock was slow.']);
+    expect(guide.nodes.some(item => item.className === 'fg-mystery-hint')).toBe(false);
     page('collection').click();
-    expect(answers()).toEqual([]);
+    expect(descriptions()).toEqual([]);
     expect(page('mysteries').children[0].textContent).toBe('2 / 2 solved');
     expect(guide.nodes.some(item => item.textContent === '3 / 8 completed')).toBe(true);
 });
-test('a fresh guide shows only focusable mystery titles in server order', () => {
+test('entries without hints retain focusable titles in server order without empty descriptions', () => {
     const guide = fieldGuidePages([{title: 'The attic'}, {title: 'An early train'}]);
     guide.nodes.find(item => item.dataset.fgFocus === 'page-mysteries').click();
     const rows = guide.nodes.filter(item => item.tag === 'li');

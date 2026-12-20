@@ -139,6 +139,7 @@ dialog.mill-bench {
 }
 .mill-bench .plate .mill b { color: #ecc4ff; }
 .mill-bench .plate .right b { color: #beff92; }
+.mill-bench .plate .right b::after { content: ""; display: inline-block; width: 10px; height: 10px; margin-left: 3px; background: var(--check-10); }
 .mill-bench .plate .wrong b, .mill-bench .warning { color: #ff9988; }
 .mill-bench .plate .wrong .turn, .mill-bench .plate.jammed .turn { background-color: #b1293f; }
 .mill-bench .plate .ghost { display: none; opacity: .53; }

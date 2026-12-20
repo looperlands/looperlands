@@ -6,32 +6,6 @@ const {dialogues} = require('../../tools/worlds/burrwood.json');
 const {npcs} = require('../npc-behaviors/burrwood.json');
 const items = require('../../shared/js/mapmakerentities.json');
 
-const hints = {
-    'after-lights-out': 'At the Long Table, one book has been waiting a very long time to go back.',
-    'a-good-fit': 'The innkeeper numbers almost everything that hangs on the wall.',
-    'second-print': 'Iris sometimes makes two prints. The second one likes to stay warm.',
-    'unusual-address': 'Check what the post office does when a letter has nowhere to go.',
-    'six-seconds': 'A loose end at the mere belongs to somebody who dreams of flying.',
-    'dry-route': 'The flood left a mark in the square. Listen to the wood twice.',
-    reserved: 'The oldest seat in the square has a letter tucked into its roots.',
-    'missing-slice': 'Ask a stargazer about the shape of the night sky.',
-    'little-higher': 'Was it really the water that changed height at Toothmark Dam?',
-    'heavy-wishes': 'A courier remembers when the birthday post got too heavy to fly.',
-    'count-of-three': 'A spice seller has a curious way of measuring pepper.',
-    'first-class': 'The name Seven Falls might be one short. Ask about the weather.',
-    'still-there': 'A fallen log in the berry woods carries sound a long way. Listen for a reply.',
-    'small-change': 'The first balloon had pockets. Find out what was in them.',
-    'page-zero': 'A bookbinder remembers a book that kept growing.',
-    ceasefire: 'Look for a small opening where the berries are stored.',
-    minute: 'Someone folded a timetable to hide a second crossing.',
-    socks: 'A green cross on a heel tells a first-time flier which way is up.',
-    ink: 'Some letters tell their story before you read a single word.',
-    spoons: 'Two workers disagree about how many spoons came back up the well.',
-    loaf: 'One loaf was unusually heavy. Something went missing by the pond.',
-    star: 'A light by the western road stays on even when the lamp is gone.',
-    parcel: 'A parcel with no address can still reach the right person.'
-};
-
 const balloon = 'Take the striped balloon at 106, 115 in Stump Square to the Flying Yard. Walk east for Sundew Mere and Seven Falls. The return basket is at 24, 546.';
 const inn = 'Enter the Dry Sock Inn at 133, 113 in Kingfisher Reach, east of Stump Square.';
 const access = {
@@ -73,7 +47,7 @@ function inspect(action) {
     const definition = actions[action];
     return {x, y, title: definition.prompt || definition.stages[0].name, object: definition.name};
 }
-function discovery({id, title, answer, steps}) {
+function discovery({id, title, hint, answer, steps}) {
     const stops = steps.map((step, index) => {
         if (step.npc) return resident(step.npc, step.option, index === 0);
         if (step.room) {
@@ -95,12 +69,12 @@ function discovery({id, title, answer, steps}) {
             note: item.name + ' · One per character. You can return for it after solving the mystery.'});
         stops.push({...inspect(passages.find(p => p.id === room).exit), exit: true, note: 'Use the south doorway to return.'});
     }
-    return {id, title, answer, hint: hints[id], access: access[id], stops, group: room ? 'Hidden room' : 'Discovery'};
+    return {id, title, hint, answer, access: access[id], stops, group: room ? 'Hidden room' : 'Discovery'};
 }
 
 const dialogue = id => dialogues.find(d => d.id === id).nodes;
 const reply = (node, key) => node.options.find(o => o.goto === key);
-function residentStory({choice, title, answer}) {
+function residentStory({choice, title, hint, answer}) {
     const id = choice.split(':').pop();
     const host = dialogues.find(d => d.nodes[id]?.actions?.some(a => a.choice === choice)).id;
     const resolution = reply(dialogue(host).hello, id);
@@ -113,7 +87,7 @@ function residentStory({choice, title, answer}) {
     stops.push(resident(host, resolution.text));
     const follow = dialogues.find(d => d.nodes[id + 'After']).id;
     stops.push({...resident(follow, reply(dialogue(follow).hello, id + 'After').text), optional: true});
-    return {id, title, answer, hint: hints[id], access: access[id], stops, group: 'Resident story'};
+    return {id, title, hint, answer, access: access[id], stops, group: 'Resident story'};
 }
 
 function walkthrough() {

@@ -153,7 +153,8 @@ test('the local walkthrough follows Field Guide order and points to the actual s
     expect(response.status).toBe(200);
     const {entries, finale} = await response.json();
     const {stories, residentStories} = require('../world-definitions/burrwood-mysteries');
-    expect(entries.map(e => e.title)).toEqual([...stories, ...residentStories].map(e => e.title));
+    const preview = ({title, hint}) => ({title, hint});
+    expect(entries.map(preview)).toEqual([...stories, ...residentStories].map(preview));
     const map = require('../maps/world_server_burrwood.json');
     const walls = new Set(map.collisions);
     expect(new Set(entries.map(e => e.id)).size).toBe(23);

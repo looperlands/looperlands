@@ -30,7 +30,7 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
         viewport.dataset.fgScroll = 'mysteries';
         const list = node('ol');
         list.setAttribute('aria-label', 'Mysteries & Secrets');
-        for (const [index, {title, answer}] of mysteries.entries()) {
+        for (const [index, {title, hint, answer}] of mysteries.entries()) {
             const row = node('li');
             // Menu navigation follows focusable rows, even before any answers are unlocked.
             row.tabIndex = 0;
@@ -39,7 +39,8 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
             mark.setAttribute('role', 'img');
             mark.setAttribute('aria-label', answer ? 'Solved' : 'Unsolved');
             row.append(mark, node(answer ? 's' : 'span', '', title));
-            if (answer) row.append(node('p', '', answer));
+            const description = answer || hint;
+            if (description) row.append(node('p', answer ? '' : 'fg-mystery-hint', description));
             list.append(row);
         }
         viewport.append(list);
@@ -87,7 +88,7 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
                 image.src = 'img/quest-photos/' + encodeURIComponent(quest.id) + '/' + encodeURIComponent(step.id) + '.png';
                 card.append(image);
             }
-            card.append(node('strong', '', step.photoName), node('span', '', step.done ? '✓ Taken' : 'To find'));
+            card.append(node('strong', '', step.photoName), node('span', step.done ? 'journal-complete' : '', step.done ? 'Taken' : 'To find'));
             cards.push(card);
             grid.append(card);
         }
@@ -443,7 +444,7 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
                 sections.dataset.fgScroll = 'sections';
                 for (const category of Object.keys(categories)) sections.append(this.section(category));
                 panel.append(sections);
-                for (const label of ['✓ Complete', '• Discovered', '? Undiscovered']) legend.append(node('span', '', label));
+                legend.append(node('span', 'journal-complete', 'Complete'), node('span', '', '• Discovered'), node('span', '', '? Undiscovered'));
                 if (this.data.bonusDiscoveries) legend.append(node('span', '', 'Bonus discoveries: ' + this.data.bonusDiscoveries));
                 if (!this.data.totals.total) legend.append(node('span', '', 'No standard entries published for this map.'));
             }
@@ -545,7 +546,8 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
                     viewport.append(sprite); slot.append(viewport);
                 }
                 else slot.append(node('span', 'fg-unknown', '?'));
-                if (entry.state !== 'unknown') slot.append(node('span', 'fg-badge ' + (entry.state === 'completed' ? 'fg-complete' : ''), entry.state === 'completed' ? '✓' : entry.bonus ? '✧' : '•'));
+                if (entry.state === 'completed') slot.append(node('span', 'fg-badge fg-complete'));
+                else if (entry.state !== 'unknown') slot.append(node('span', 'fg-badge', entry.bonus ? '✧' : '•'));
                 slots.append(slot);
             }
             section.append(slots);
@@ -556,14 +558,14 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
             const details = node('aside', 'fg-entry-popover');
             details.id = 'fg-entry-details'; details.setAttribute('aria-label', 'Entry details');
             const header = node('div', 'fg-detail-header');
-            const style = selected.state !== 'unknown' && selected.sprite && spriteStyle(selected.sprite, 96, 6);
+            const style = selected.state !== 'unknown' && selected.sprite && spriteStyle(selected.sprite, 64, 4);
             if (style) {
                 const preview = node('div', 'fg-detail-preview'), sprite = node('span', 'fg-sprite');
                 preview.setAttribute('aria-hidden', 'true'); Object.assign(sprite.style, style); preview.append(sprite); header.append(preview);
             }
             const heading = node('div', 'fg-detail-heading');
             heading.append(node('h3', '', selected.name || 'Undiscovered'));
-            if (selected.state !== 'unknown') heading.append(node('p', 'fg-detail-status' + (selected.state === 'completed' ? ' fg-detail-complete' : ''), status(selected)));
+            if (selected.state !== 'unknown') heading.append(node('p', 'fg-detail-status' + (selected.state === 'completed' ? ' journal-complete' : ''), status(selected)));
             header.append(heading); details.append(header);
             const body = node('div', 'fg-detail-body');
             if (selected.state === 'discovered') body.append(node('p', 'fg-detail-requirement', remaining(selected)));

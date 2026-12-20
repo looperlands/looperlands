@@ -334,7 +334,14 @@ body.inventory #inventory { display: grid; }
 #inventory .extendable .timer { background: #16483e; color: #b6ffcc; }
 #inventory .item.equipped { background-color: #18433e; }
 #inventory .equipped .bag-level { color: #abf1c3; }
-#inventory .equipped .bag-level::before { content: "✓ "; }
+#inventory .equipped .bag-level::before {
+    content: "";
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 3px;
+    background: var(--check-10);
+}
 #inventory .item.selected {
     border-image-source: url('../img/inventory/selected.png');
     background-color: #105750;
