@@ -176,10 +176,43 @@ test('public lore and area map prompts have reachable landings in front of their
             boards.push([x,y]);
             expect(walls.has(tile(x, y - 1))).toBe(true);
             expect([].concat(client.data[tile(x, y - 1)])).toContain(stamp('You are here')[2][1]);
+        } else if (action === 'lookMorelPot') {
+            expect(prompt).toMatchObject({name: 'Check the orders', readingTitle: 'Morel’s Midnight Kitchen'});
         } else stories.push(prompt.message);
     }
     expect(boards).toHaveLength(8);
     expect(new Set(stories).size).toBe(66);
+});
+
+test('Morel’s cauldron, inn counter and clubhouse use reachable landings in front of the mapped fixtures', () => {
+    const builder = require('../../server/js/localtilebuilder');
+    const doc = builder.validate(require('../tiles/burrwood.json'), client);
+    const {authoringActions} = builder.applyMap({}, doc);
+    const closed = new Set(walls);
+    for (const [index, door] of doors) if (door.tcollection) closed.add(index);
+    const publicRoute = explore([], closed);
+    const withAccess = explore(chapters);
+    const rows = doc.placements.filter(p => p.action === 'lookMorelPot');
+    expect(rows).toHaveLength(4);
+    for (const [x, y, width, name, left, accessible] of [
+        [145, 279, 1, 'Pressure gauge', 144, false],
+        [148, 480, 3, 'Soup counter', 148, true],
+        [66, 759, 2, 'Tea Tray', 65, false],
+        [68, 755, 2, 'Long Table Herbs', 66, false]
+    ]) {
+        expect(rows).toContainEqual({action: 'lookMorelPot', x, y, width, height: 1});
+        for (let i = x; i < x + width; i++) {
+            const index = tile(i, y), counter = tile(i, y - 1);
+            expect(publicRoute.has(index)).toBe(accessible);
+            expect(withAccess.has(index)).toBe(true);
+            expect(walls.has(index) || doors.has(index) || client.collisions.includes(index)).toBe(false);
+            expect(walls.has(counter) && client.collisions.includes(counter)).toBe(true);
+            expect([].concat(client.data[counter])).toContain(stamp(name).at(-1)[i - left]);
+            expect(authoringActions[i + '.' + y].action).toBe('lookMorelPot');
+        }
+    }
+    expect(authoringActions['133.479'].action).toBe('lookSoup');
+    for (const x of [126, 127, 128]) expect(authoringActions[x + '.135']).toBeUndefined();
 });
 
 test('the millrace has two whole lamps and three barrels along the left wall', () => {

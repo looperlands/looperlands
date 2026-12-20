@@ -1,0 +1,252 @@
+define([], function () {
+    function ingredientIcon(item) {
+        const image = document.createElement('img');
+        image.src = 'img/1/' + (item.source === 'catch' ? '' : 'item-burrwood_') + item.item + '.png';
+        image.alt = item.name;
+        return image;
+    }
+
+    function layout() {
+        const dialog = document.createElement('dialog');
+        dialog.className = 'midnight-kitchen';
+        dialog.setAttribute('aria-label', 'Morel’s Midnight Kitchen');
+        dialog.innerHTML = `
+            <header>
+                <span class="cook"></span>
+                <div><small></small><h2>Morel’s Midnight Kitchen</h2></div>
+                <button class="exit" aria-label="Close kitchen">×</button>
+            </header>
+            <main>
+                <section class="hearth">
+                    <div class="score"></div>
+                    <div class="simmer"><img src="img/1/burrwood-midnight-kitchen.png" alt=""></div>
+                    <strong class="points"></strong>
+                    <div class="upcoming"></div>
+                </section>
+                <section class="ticket">
+                    <h3></h3>
+                    <small class="effort" hidden></small>
+                    <div class="ingredients"></div>
+                    <div class="gauge" hidden><span></span><i></i></div>
+                    <p class="feedback" aria-live="polite">Checking the orders…</p>
+                    <button class="action" disabled>One moment…</button>
+                </section>
+            </main>
+            <p class="reset-time">Kitchen points reset at midnight UTC. They count toward today’s challenge only.</p>`;
+        return dialog;
+    }
+
+    return class MidnightKitchen {
+        constructor(game) {
+            this.game = game;
+            this.dialog = layout();
+            this.find = selector => this.dialog.querySelector(selector);
+            this.action = this.find('.action');
+            this.gauge = this.find('.gauge');
+            this.feedback = this.find('.feedback');
+            this.find('.exit').onclick = () => this.close();
+            this.dialog.oncancel = event => {event.preventDefault(); this.close();};
+            for (const type of ['click', 'mousemove', 'touchstart', 'touchmove', 'keydown', 'keyup']) {
+                this.dialog.addEventListener(type, event => event.stopPropagation());
+            }
+        }
+
+        nearby() {
+            return this.game.mapId === 'burrwood' && !this.game.mapTransition?.active && !this.game.disconnected &&
+                this.game.sessionId === this.sessionId && this.game.player === this.player &&
+                this.player && !this.player.isDead && this.game.isNearTileAction(this.tile);
+        }
+
+        open(tile) {
+            if (this.dialog.open) return;
+            this.tile = tile;
+            this.player = this.game.player;
+            this.sessionId = this.game.sessionId;
+            if (!this.nearby()) return;
+            this.find('header small').textContent = this.player.getScene?.()?.name || 'Daily orders';
+            this.find('.simmer').classList.toggle('still', this.game.app.settings.getReducedMotion());
+            this.game.keyboardHandler?.handleBlur();
+            this.draw();
+            document.body.append(this.dialog);
+            this.dialog.showModal();
+            this.watch = setInterval(() => {if (!this.nearby()) this.close(false);}, 200);
+            return this.request();
+        }
+
+        close(rearm = true) {
+            if (!this.dialog.open) return;
+            clearInterval(this.watch);
+            this.stopHeat();
+            this.pending = null;
+            this.dialog.close();
+            this.dialog.remove();
+            if (rearm && this.nearby()) this.game.showTileActionBubble(this.tile, this.tile.inspection);
+        }
+
+        async request(action) {
+            if (this.pending || !this.dialog.open || !this.nearby()) return;
+            const key = this.order?.key;
+            const url = '/session/' + encodeURIComponent(this.sessionId) + '/midnight-kitchen';
+            const token = this.pending = {};
+            this.action.disabled = true;
+            const options = {timeout: 8000};
+            try {
+                const result = action ? await axios.post(url, {
+                    key, action, ...(action === 'cook' && {items: [...this.mix]})
+                }, options) : await axios.get(url, options);
+                if (token !== this.pending || !this.nearby()) return;
+                const order = result.data;
+                if (order.miss) {
+                    this.feedback.textContent = 'Just missed! Try again on green. The pot is still hot.';
+                    this.game.audioManager?.playSound('chess-tap');
+                    this.action.disabled = false;
+                    this.action.focus();
+                } else if (order.heat) this.startHeat(order.heat);
+                else {
+                    if (order.servedGuest) this.game.audioManager?.playSound('toast-clink');
+                    this.draw(order);
+                }
+            } catch (error) {
+                if (token !== this.pending || !this.nearby()) return;
+                const latest = error.response?.data;
+                if (Array.isArray(latest?.ingredients)) {
+                    this.draw(latest, 'The order changed. Check the refreshed ticket.');
+                } else {
+                    this.draw(null, 'Could not confirm the ticket. Check again at the pot.');
+                    this.button('Check orders', () => this.request());
+                }
+            } finally {
+                if (token === this.pending) this.pending = null;
+            }
+        }
+
+        button(label, fn) {
+            this.action.textContent = label;
+            this.action.disabled = !fn;
+            this.action.onclick = fn || null;
+        }
+
+        showNextDishes(dishes) {
+            const list = this.find('.upcoming');
+            list.replaceChildren();
+            list.hidden = !dishes.length;
+            if (!dishes.length) return;
+            const heading = document.createElement('strong');
+            heading.textContent = 'Up next';
+            list.append(heading);
+            for (const dish of dishes) {
+                const title = document.createElement('small');
+                title.textContent = dish.dish;
+                const row = document.createElement('div');
+                for (const item of dish.ingredients) {
+                    const icon = ingredientIcon(item);
+                    icon.title = item.name;
+                    row.append(icon);
+                }
+                list.append(title, row);
+            }
+        }
+
+        draw(order, message) {
+            this.stopHeat();
+            this.order = order;
+            this.mix = new Set();
+            this.find('.ingredients').replaceChildren();
+            this.showNextDishes(order?.upcoming || []);
+            this.find('.score').textContent = order ? order.served + ' / ' + order.total + ' served' : '';
+            this.find('.points').textContent = order ? order.points + ' / ' + (order.total * order.pointsPerDish) + ' points' : '';
+            this.find('.effort').hidden = !order?.ingredients.length;
+            this.find('h3').textContent = order?.dish || (order ? 'The last bowl' : 'Today’s orders');
+            if (!order) {
+                this.feedback.textContent = message || 'Checking the orders…';
+                this.button('One moment…');
+                return;
+            }
+            const thanks = order.servedGuest ? order.servedGuest + ' loved it! +' + order.pointsPerDish + ' kitchen points. ' : '';
+            if (!order.ingredients.length) {
+                this.feedback.textContent = thanks + 'Everyone’s fed. Come back after midnight UTC for a new menu.';
+                this.button('Finish shift', () => this.close());
+                return;
+            }
+            const missing = order.ingredients.filter(i => !i.collected);
+            const ready = !missing.length;
+            const count = order.ingredients.length;
+            this.find('.effort').textContent = order.effort + ' route · ' + (count - missing.length) + ' / ' + count + ' portions collected';
+            this.find('h3').textContent = order.guest + ' · ' + order.dish;
+            for (const item of order.ingredients) {
+                const slot = document.createElement('button');
+                const image = ingredientIcon(item);
+                const fishing = item.source === 'catch';
+                image.alt = '';
+                const text = document.createElement('span');
+                const label = document.createElement('strong');
+                const hint = document.createElement('small');
+                label.textContent = item.name;
+                if (item.collected) hint.textContent = ready ? 'Add to pot' : 'Collected';
+                else hint.textContent = fishing ? item.directions : item.enemy + ' · ' + item.directions;
+                text.append(label, hint);
+                slot.append(image, text);
+                slot.disabled = !ready;
+                slot.setAttribute('aria-pressed', 'false');
+                slot.onclick = () => {
+                    if (this.pending) return;
+                    if (this.mix.has(item.item)) this.mix.delete(item.item);
+                    else this.mix.add(item.item);
+                    const added = this.mix.has(item.item);
+                    slot.setAttribute('aria-pressed', String(added));
+                    hint.textContent = added ? 'In the pot' : 'Add to pot';
+                    this.game.audioManager?.playSound('chess-tap');
+                    this.action.disabled = this.mix.size !== order.ingredients.length;
+                };
+                this.find('.ingredients').append(slot);
+            }
+            if (!order.active) {
+                this.feedback.textContent = message || 'Hunt for the greens first. Catch fresh fish for the next two dishes. Each bowl earns ' +
+                    order.pointsPerDish + ' points.';
+                this.button('Take today’s shift', () => this.request('accept'));
+            } else if (!ready) {
+                const fishing = missing[0].source === 'catch';
+                const tip = fishing ? 'Bobbin has a free Willow Rod at the Stump Square pier.' :
+                    this.player.getScene?.()?.id === 599 ? 'Serve here or at the Dry Sock Inn.' : 'Bring all portions back to the kettle.';
+                this.feedback.textContent = message || thanks + 'Choose Midnight Kitchen in Hints [H]. ' + tip;
+                this.button(fishing ? 'Go fishing' : 'Go hunting', () => this.close());
+            } else {
+                this.feedback.textContent = message || 'Tap each portion to add it to the pot. Your regular inventory stays untouched.';
+                this.button('Cook', () => this.request('cook'));
+                this.action.disabled = true;
+            }
+        }
+
+        startHeat({period, opens, closes}) {
+            for (const button of this.dialog.querySelectorAll('.ingredients button')) button.disabled = true;
+            this.gauge.hidden = false;
+            const band = this.find('.gauge span');
+            band.style.left = (opens / period * 100) + '%';
+            band.style.width = ((closes - opens) / period * 100) + '%';
+            const spoon = this.find('.gauge i');
+            const still = this.game.app.settings.getReducedMotion();
+            spoon.hidden = still;
+            this.feedback.textContent = still ? 'Serve when the button says “Serve now”.' : 'Serve as the spoon crosses the green band.';
+            this.button('Wait…', () => this.request('serve'));
+            this.action.focus();
+            const start = performance.now();
+            const animate = now => {
+                const elapsed = (now - start) % period;
+                if (!still) spoon.style.left = (elapsed / period * 100) + '%';
+                const ready = elapsed >= opens && elapsed <= closes;
+                if (ready !== this.action.classList.contains('ready')) {
+                    this.action.classList.toggle('ready', ready);
+                    this.action.textContent = ready ? 'Serve now' : 'Wait…';
+                }
+                this.frame = requestAnimationFrame(animate);
+            };
+            this.frame = requestAnimationFrame(animate);
+        }
+
+        stopHeat() {
+            cancelAnimationFrame(this.frame);
+            this.action.classList.remove('ready');
+            this.gauge.hidden = true;
+        }
+    };
+});

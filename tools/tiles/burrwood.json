@@ -926,6 +926,12 @@
       "prompt": "Look under the yellow cap",
       "message": "Six names are scratched into the stalk at sitting height. The seventh is much higher up. Someone had to stand and hold the lantern."
     },
+    "lookMorelPot": {
+      "type": "inspect",
+      "name": "Morel’s Midnight Kitchen",
+      "prompt": "Check the orders",
+      "message": "Morel takes orders at the Dry Sock Inn, the cauldron in Spore Warrens and the Long Table clubhouse."
+    },
     "lookShortPier": {
       "type": "inspect",
       "name": "End of the line",
@@ -1815,6 +1821,34 @@
       "x": 123,
       "y": 301,
       "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookMorelPot",
+      "x": 145,
+      "y": 279,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "lookMorelPot",
+      "x": 148,
+      "y": 480,
+      "width": 3,
+      "height": 1
+    },
+    {
+      "action": "lookMorelPot",
+      "x": 66,
+      "y": 759,
+      "width": 2,
+      "height": 1
+    },
+    {
+      "action": "lookMorelPot",
+      "x": 68,
+      "y": 755,
+      "width": 2,
       "height": 1
     },
     {

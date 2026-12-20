@@ -1,0 +1,102 @@
+dialog.midnight-kitchen {
+    --ink: #1c1325;
+    --gold: #ffd273;
+    --mint: #99f5c0;
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    font: clamp(16px, min(2.9vw, 4.2svh), 20px)/1.2 GraphicPixel, sans-serif;
+    color: #ffefd5;
+    text-align: left;
+    text-shadow: 0 2px var(--ink);
+    box-sizing: border-box;
+    width: 37em;
+    max-width: 97vw;
+    max-height: 96svh;
+    overflow-y: auto;
+    padding: 1.1em;
+    background: #482737;
+    border: .2em solid var(--ink);
+    box-shadow: inset 0 0 0 .14em var(--gold), inset 0 0 0 .3em #ad5635, inset 0 0 0 .45em #301c2e, 0 .3em var(--ink);
+    image-rendering: pixelated;
+    overscroll-behavior: contain;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+}
+.midnight-kitchen::backdrop { background: #100e24b0; }
+.midnight-kitchen * { box-sizing: border-box; margin: 0; padding: 0; font: inherit; color: inherit; text-shadow: inherit; }
+.midnight-kitchen [hidden] { display: none !important; }
+.midnight-kitchen header, .midnight-kitchen .ingredients button { display: flex; align-items: center; gap: .6em; }
+.midnight-kitchen small { display: block; font-size: .88em; color: var(--gold); }
+.midnight-kitchen h2 { font: 1.55em/1.1 AdvoCut, GraphicPixel, sans-serif; }
+.midnight-kitchen h3 { font-size: 1.18em; color: var(--gold); }
+.midnight-kitchen .effort { color: var(--mint); }
+.midnight-kitchen .cook {
+    flex: none; width: 3.5em; height: 3.5em;
+    background: var(--ink) url(../img/1/burrwood_morel.png) left top / 400% 600% no-repeat;
+    border: .12em solid var(--ink); box-shadow: 0 .14em #94503d;
+}
+.midnight-kitchen button {
+    border: .12em solid var(--ink); background: #824334;
+    box-shadow: inset 0 .12em #d78145, inset 0 -.22em #522439;
+    cursor: pointer; touch-action: manipulation;
+    min-height: 2.4em; padding: .3em .6em .42em;
+}
+.midnight-kitchen button:enabled:active { transform: translateY(2px); }
+.midnight-kitchen button:focus-visible { outline: .14em solid #fff4bc; outline-offset: -.14em; }
+.midnight-kitchen button:disabled { cursor: default; }
+.midnight-kitchen .exit { margin-left: auto; min-width: 2.4em; }
+.midnight-kitchen main { display: grid; grid-template-columns: 9.5em 1fr; gap: .8em; margin: .8em 0; }
+.midnight-kitchen .hearth {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #2a1a2c; border: .14em solid var(--ink); text-align: center;
+}
+.midnight-kitchen .simmer { width: 7.2em; aspect-ratio: 1; overflow: hidden; }
+.midnight-kitchen .simmer img {
+    display: block; height: 100%; width: auto; max-width: none;
+    animation: midnight-simmer 1s steps(10) infinite;
+}
+@keyframes midnight-simmer { to { transform: translateX(-100%); } }
+.midnight-kitchen .simmer.still img { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+    .midnight-kitchen .simmer img { animation: none; }
+}
+.midnight-kitchen .upcoming { margin-top: .9em; border-top: .1em solid #794750; padding-top: .5em; }
+.midnight-kitchen .upcoming small { margin: .4em 0 .1em; }
+.midnight-kitchen .upcoming img { width: 1.65em; height: 1.65em; }
+.midnight-kitchen .upcoming div { display: flex; justify-content: center; }
+.midnight-kitchen .points { color: var(--mint); }
+.midnight-kitchen .ticket, .midnight-kitchen .ingredients { display: grid; gap: .4em; }
+.midnight-kitchen .ingredients button { width: 100%; text-align: left; }
+.midnight-kitchen .ingredients img { flex: none; width: 2em; height: 2em; }
+.midnight-kitchen .ingredients button:disabled { background: #342037; box-shadow: none; }
+.midnight-kitchen button[aria-pressed=true], .midnight-kitchen .action.ready {
+    background: #27604b; box-shadow: inset 0 .12em #7dca87, inset 0 -.22em #1c3539;
+}
+.midnight-kitchen button[aria-pressed=true] small { color: var(--mint); }
+.midnight-kitchen .action:disabled { color: #d7b6ac; background: #523645; box-shadow: none; }
+.midnight-kitchen .feedback { min-height: 2.4em; }
+.midnight-kitchen .gauge { position: relative; height: 1.2em; margin-block: .2em; border: .15em solid var(--ink); background: #ac5034; }
+.midnight-kitchen .gauge span { position: absolute; height: 100%; background: #68ce86; }
+.midnight-kitchen .gauge i { position: absolute; top: -.35em; height: 1.6em; width: .3em; margin-left: -.15em; background: #ffefbf; box-shadow: 0 0 0 .12em var(--ink); }
+.midnight-kitchen .gauge i::after { content: ''; position: absolute; left: -.13em; bottom: -.1em; width: .56em; height: .65em; background: var(--gold); }
+.midnight-kitchen .reset-time { color: #ebcdb8; font-size: .85em; text-align: center; }
+/* Keep the catch together, followed by local produce and the two kiln ingredients. */
+@media (min-width: 760px) {
+    dialog.midnight-kitchen:has(.ingredients > :nth-child(5)) {
+        width: 48em;
+        font-size: clamp(16px, 2.7svh, 20px);
+    }
+    .midnight-kitchen .ingredients:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .midnight-kitchen .ingredients:has(> :nth-child(5)) > :nth-child(3) { grid-column: 1 / -1; }
+}
+@media (max-width: 550px) {
+    .midnight-kitchen main { grid-template-columns: 1fr; gap: .5em; margin: .45em 0; }
+    .midnight-kitchen .hearth { flex-flow: row wrap; justify-content: space-evenly; }
+    .midnight-kitchen .simmer { width: 3.6em; }
+    .midnight-kitchen .upcoming { width: 100%; margin-top: 0; padding: .2em; display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+    .midnight-kitchen .upcoming strong { display: none; }
+    .midnight-kitchen .upcoming small { margin: .12em 0; }
+    .midnight-kitchen .upcoming img { width: 1.3em; height: 1.3em; }
+    .midnight-kitchen h2 { font-size: 1.24em; }
+}
