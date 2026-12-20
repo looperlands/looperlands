@@ -20,7 +20,7 @@ Press **X** for the Journal. An active quest shows the next task or where to rep
 
 Open the [Mysteries & Secrets walkthrough](http://127.0.0.1:8010/local/burrwood-mysteries.html) from the Burrwood test suite for a map of each stop, conversation choices, and optional answers. Its checklist is local to your browser.
 
-Press **J** and choose **Mysteries & Secrets** to see 23 optional discoveries. The guide includes all seven resident stories. It crosses off the ones you’ve already solved and lets you reread their answers. Unsolved entries show only a vague title. Follow up on local stories, inspect odd details and revisit places when you learn something new. One mystery requires Woodland Folk clubhouse access. The other 22 are on public routes.
+Press **J** and choose **Mysteries & Secrets** to see 23 optional discoveries, including all seven resident stories. Each unsolved entry has a riddle under its title. Listen for familiar details in local stories and look for them as you explore. When you solve a mystery, the guide crosses off its title and replaces the hint with the answer. One mystery requires Woodland Folk clubhouse access. The other 22 are on public routes.
 
 <details>
 <summary>Local mystery checks (spoilers)</summary>

@@ -9,10 +9,10 @@ const {stories, residentStories} = require('./burrwood-mysteries');
 
 // Intermediate clues are private, durable facts. Only the final fact reveals
 // an answer, and none of these count towards the ordinary collection.
-const mysteries = stories.map(({id, title, answer, steps}) => {
+const mysteries = stories.map(({id, title, hint, answer, steps}) => {
     const key = 'burrwood-mystery-' + id;
     const complete = flag(key, 'completed');
-    return {title, answer, complete, steps: steps.map((step, index) => {
+    return {title, hint, answer, complete, steps: steps.map((step, index) => {
         const route = step.room && passages.find(p => p.id === step.room);
         const fact = index === steps.length - 1 ? complete : flag(key + '-' + index, 'discovered');
         return {...step, action: route?.entrance || step.action, route, fact, token: publicEntryId(fact)};
@@ -56,7 +56,7 @@ class Mysteries {
     }
 
     list(facts, choices = []) {
-        const entry = ({title, answer}, solved) => solved ? {title, answer} : {title};
+        const entry = ({title, hint, answer}, solved) => solved ? {title, answer} : {title, hint};
         return [
             ...mysteries.map(story => entry(story, facts.has(story.complete))),
             ...residentStories.map(story => entry(story, choices.includes(story.choice)))

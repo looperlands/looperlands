@@ -134,7 +134,7 @@ define(['../../shared/js/mill-gears'], function ({width, height, levels, isDock,
                     node.setAttribute('aria-label', name + (goal ? ' needs ' + direction(goal.turn) : '') +
                         ', ' + (turn ? direction(turn) : 'idle'));
                     const label = document.createElement('b');
-                    label.textContent = name + (right ? ' ✓' : wrong ? ' !' : '');
+                    label.textContent = name + (wrong ? ' !' : '');
                     node.append(label);
                 }
             });

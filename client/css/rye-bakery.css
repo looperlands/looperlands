@@ -99,7 +99,7 @@ dialog.rye {
 .rye .order span { display: block; }
 .rye .met { color: #126549; }
 .rye [data-count]::after { content: ' (' attr(data-count) ')'; }
-.rye .met::after { content: ' ✓'; font: bold 15px sans-serif; }
+.rye .met::after { content: ""; display: inline-block; width: 10px; height: 10px; margin-left: 3px; background: var(--check-10); }
 .rye.served:not(.still) .portrait { animation: rye-taste .55s steps(4) 2; }
 .rye.served article:nth-of-type(2) .portrait { animation-delay: .1s; }
 .rye.served article:nth-of-type(3) .portrait { animation-delay: .2s; }
@@ -155,7 +155,6 @@ dialog.rye {
     .rye article canvas { position: absolute; width: 26px; transform: translate(22px, 16px); }
     /* Keep the centre under the pointer as ticks appear and orders change. */
     .rye .order { font-size: 13px; line-height: 16px; min-height: 56px; }
-    .rye .met::after { font-size: 12px; }
     .rye [data-count]:not(.met)::after { content: none; }
     .rye strong { font-size: 17px; }
     .rye i { width: 18px; font-size: 12px; line-height: 14px; }
@@ -196,7 +195,6 @@ dialog.rye {
     .rye .report p { font-size: 13px; }
     .rye nav b { min-width: 75px; font-size: 12px; }
     .rye .order { font-size: 12px; }
-    .rye .met::after { content: "✓"; font-size: 10px; }
 }
 @media (max-height: 350px) and (min-width: 560px) {
     .rye header { height: 50px; }
@@ -234,7 +232,6 @@ dialog.rye {
     .rye:not([data-guests="3"]) article { flex-direction: column; justify-content: center; gap: 0; margin: 0; border: 0; text-align: center; }
     .rye:not([data-guests="3"]) .order { font-size: 13px; min-height: 55px; line-height: 16px; flex: none; }
     .rye:not([data-guests="3"]) strong { font-size: 16px; }
-    .rye:not([data-guests="3"]) .met::after { font-size: 11px; content: "✓"; }
     .rye:not([data-guests="3"]) [data-count]:not(.met)::after { content: none; }
     .rye:not([data-guests="3"]) article canvas { position: absolute; width: 23px; transform: translate(22px, -20px); }
     .rye:not([data-guests="3"]) main > canvas { width: min(88vw, 400px, max(190px, 96dvh - 425px)); }
@@ -247,5 +244,4 @@ dialog.rye {
 @media (max-height: 565px) and (min-width: 560px) {
     .rye:not([data-guests="3"]) main > canvas { width: var(--board); }
     .rye:not([data-guests="3"]) .order { font-size: 11px; }
-    .rye:not([data-guests="3"]) [data-count].met::after { font-size: 10px; }
 }

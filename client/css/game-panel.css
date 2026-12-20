@@ -1,3 +1,14 @@
+/* Native pixel sizes from art/checkmarks.pxa, shared by the game panels. */
+:root {
+    --checks: url('../img/common/checkmarks.png');
+    --check-10: var(--checks) 0 0 no-repeat;
+    --check-14: var(--checks) -10px 0 no-repeat;
+    --check-20: var(--checks) -24px 0 no-repeat;
+    --check-badge-20: var(--checks) -44px 0 no-repeat;
+    --check-28: var(--checks) -64px 0 no-repeat;
+    --check-seal-28: var(--checks) -92px 0 no-repeat;
+}
+
 .game-panel {
     --panel-gold: #ffda88;
     --panel-text: #f7e9d2;

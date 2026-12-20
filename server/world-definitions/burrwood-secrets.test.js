@@ -66,27 +66,34 @@ function fixture({f2p = false, saved = [], choices} = {}) {
     return {scene, player, cache, guide, store, house, move, inspect, read, meet};
 }
 
-test('all 23 titles are public, while clue text, targets, IDs and answers stay off unsolved guide rows', async () => {
+test('all 23 unsolved mysteries expose only a title and a starting hint', async () => {
     const {read} = fixture();
     const response = await read();
     expect(new Set(stories.map(s => s.id)).size).toBe(16);
     const all = [...stories, ...residentStories];
     expect(new Set(all.map(s => s.title)).size).toBe(23);
-    expect(response.mysteries).toEqual(all.map(({title}) => ({title})));
+    expect(response.mysteries).toStrictEqual(all.map(({title, hint}) => ({title, hint})));
+    for (const {hint, answer, steps = []} of all) {
+        expect(hint).toMatch(/\S/);
+        expect(hint).not.toContain(answer);
+        for (const step of steps) expect(hint).not.toContain(step.text);
+    }
     expect(response.totals).toEqual({total: 0, discovered: 0, completed: 0});
 });
 
 test('an existing save reveals only answered stories without writing new completion flags', async () => {
     const choices = ['burr:tale:purl', 'burr:tale:vellum', 'burr:tale:ink', 'burr:tale:ink', 'burr:boat'];
     const {read, cache, store} = fixture({choices, saved: ['field-guide:map:burrwood']});
-    const solved = async () => (await read()).mysteries.filter(row => row.answer);
-    expect(await solved()).toEqual([{title: 'In Bloom', answer: expect.stringContaining('blackberry ink')}]);
+    const {mysteries} = await read();
+    const {title, hint} = residentStories.find(story => story.choice === 'burr:tale:minute');
+    expect(mysteries).toContainEqual({title, hint});
+    expect(mysteries.filter(row => row.answer)).toEqual([{title: 'In Bloom', answer: expect.stringContaining('blackberry ink')}]);
 
     // The conversation records the resolution in the current session.
     const session = cache.get('one');
     session.gameData.choices.push('burr:tale:minute');
     cache.set('one', session);
-    expect(await solved()).toEqual([
+    expect((await read()).mysteries.filter(row => row.answer)).toEqual([
         {title: 'Just in Time', answer: expect.stringContaining('Fenn')},
         {title: 'In Bloom', answer: expect.stringContaining('blackberry ink')}
     ]);
@@ -116,7 +123,7 @@ test.each(stories)('$title progresses in order and survives changing sessions be
     for (const [index, step] of story.steps.entries()) {
         const {player, scene, inspect, meet, move, read} = fixture({saved});
         const entry = async () => (await read()).mysteries.find(m => m.title === story.title);
-        expect(await entry()).toEqual({title: story.title});
+        expect(await entry()).toEqual({title: story.title, hint: story.hint});
         let reply;
         if (step.npc) {
             const {npc, talk} = meet(step.npc, index === 0 ? 'story' : 'hello');
@@ -128,7 +135,7 @@ test.each(stories)('$title progresses in order and survives changing sessions be
             reply = await inspect(action);
             if (step.choice) {
                 expect(reply).toEqual({choice: step.choice, token: expect.any(String)});
-                expect(await entry()).toEqual({title: story.title});
+                expect(await entry()).toEqual({title: story.title, hint: story.hint});
                 reply = await inspect(action, reply.token);
             }
         }

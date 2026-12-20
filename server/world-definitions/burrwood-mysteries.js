@@ -1,9 +1,10 @@
-// The guide shows only the titles until the last step. Each lead belongs
-// in the conversation or inspection that the player actually found.
+// Hints are public from the start. The player finds the next lead in the
+// conversation or inspection itself and earns the answer on the last step.
 const stories = [
     {
         id: 'after-lights-out',
         title: 'After Lights Out',
+        hint: 'One spine stays warm long after supper.',
         answer: 'Wisp taught the little ones to write by joining stars in the study behind the clubhouse shelves. Their first letter home said “MUM”.',
         steps: [
             {room: 'stars', choice: 'Slide the book out',
@@ -15,6 +16,7 @@ const stories = [
     {
         id: 'a-good-fit',
         title: 'A Good Fit',
+        hint: 'Even a wet scarf gets a room number.',
         answer: 'The Dry Sock Inn keeps lost socks so children can see how much they’ve grown between visits. Kit’s row now has a little row of its own.',
         steps: [
             {room: 'inn', choice: 'Turn the loose peg',
@@ -26,6 +28,7 @@ const stories = [
     {
         id: 'second-print',
         title: 'Just Out of Frame',
+        hint: 'Someone’s first studio could roll away.',
         answer: 'Iris caught two wrens hatching in a boot on Quill’s quietest shelf. The Feather Archive has renewed their loan until they can fly.',
         steps: [
             {action: 'lookCameraBarrel',
@@ -37,6 +40,7 @@ const stories = [
     {
         id: 'unusual-address',
         title: 'An Unusual Address',
+        hint: 'Three rattles and a clop. The post has a funny walk.',
         answer: 'A misprinted drawer on the parcel cart lets children write to the weather. The first letter gave the rain directions to a new puddle.',
         steps: [
             {action: 'lookPostCart',
@@ -48,6 +52,7 @@ const stories = [
     {
         id: 'six-seconds',
         title: 'Long Enough',
+        hint: 'Down by the water, a loose end still dreams of flying.',
         answer: 'Pip stitched that first practice wing inside the glider. Six seconds in the air was all it took to see the tops of the apple trees.',
         steps: [
             {action: 'lookThreads',
@@ -59,6 +64,7 @@ const stories = [
     {
         id: 'dry-route',
         title: 'The Short Way Home',
+        hint: 'The flood signed its name in blue at knee height.',
         answer: 'The hollow milepost hides a map of the drowned mill road. A traveller’s advice for keeping dry on the old route was to bring taller boots.',
         steps: [
             {action: 'lookSignpost',
@@ -70,6 +76,7 @@ const stories = [
     {
         id: 'reserved',
         title: 'Reserved',
+        hint: 'A long wait leaves its mark in the grain.',
         answer: 'Sedge wrote to the oak for six children waiting for their mum. By the time the seventh boat came, its roots had grown them a seat for seven.',
         steps: [
             {action: 'lookOldSeat',
@@ -81,6 +88,7 @@ const stories = [
     {
         id: 'missing-slice',
         title: 'One Piece Missing',
+        hint: 'Who set a place for supper in the winter sky?',
         answer: 'Wisp’s pocket chart projects the Bramble Pie. The Bent Spoon reaches straight for its missing slice.',
         steps: [
             {npc: 'burrwood_wisp', option: 'What’s the spoon reaching for?',
@@ -92,6 +100,7 @@ const stories = [
     {
         id: 'little-higher',
         title: 'A Little Higher',
+        hint: 'Since when does a river grow an inch a year?',
         answer: 'The marks on the mill steps chart Pike’s childhood height. The year the water appeared to drop was the year Pike took off a very tall hat.',
         steps: [
             {action: 'lookOldWheel',
@@ -103,6 +112,7 @@ const stories = [
     {
         id: 'heavy-wishes',
         title: 'Heavy Wishes',
+        hint: 'The herons kept missing one very important day.',
         answer: 'Birthday coins made the cards too heavy for the herons’ letter post. They sent the lot by fruit wagon. Rill’s was still wrapped round an apple.',
         steps: [
             {npc: 'burrwood_rill', option: 'Where did the birthday cards go?',
@@ -114,6 +124,7 @@ const stories = [
     {
         id: 'count-of-three',
         title: 'On the Count of Three',
+        hint: 'The old cook measured spices by ear.',
         answer: 'Three sneezes’ worth of pepper sends the soup lid flying into the supper bell. That’s how Sorrel calls the whole inn to dinner.',
         steps: [
             {npc: 'burrwood_clove', option: 'Ever tried three sneezes?',
@@ -125,6 +136,7 @@ const stories = [
     {
         id: 'first-class',
         title: 'First Class',
+        hint: 'An old weather report disagrees with a place name.',
         answer: 'The eighth waterfall works for the post. It lives on Oona’s rain chart at Seven Falls and licks envelopes shut, one drop at a time.',
         steps: [
             {npc: 'burrwood_oona', option: 'Can I write to the eighth?',
@@ -136,6 +148,7 @@ const stories = [
     {
         id: 'still-there',
         title: 'Still There?',
+        hint: 'In the berry woods, the echo gets the rhythm wrong.',
         answer: 'A young woodpecker made a first call from the Heron Steps. Mum was listening at the Briarberry end of the forest telephone.',
         steps: [
             {action: 'lookLogWest',
@@ -149,6 +162,7 @@ const stories = [
     {
         id: 'small-change',
         title: 'Small Change',
+        hint: 'What sort of tailor puts pockets in the sky?',
         answer: 'Mothkin’s little sister insisted on paying the moon a toll for the first balloon flight. When the penny came back, they decided children fly free.',
         steps: [
             {npc: 'burrwood_mothkin', option: 'Did any of that change come back?',
@@ -162,6 +176,7 @@ const stories = [
     {
         id: 'page-zero',
         title: 'Before Page One',
+        hint: 'One very old volume still needs room for spring.',
         answer: 'An acorn sprouted in the binding of Vellum’s book of trees. Hazel planted it by the window. Every summer a branch finds its way back into the book.',
         steps: [
             {npc: 'burrwood_vellum', option: 'Which tree came first?',
@@ -175,6 +190,7 @@ const stories = [
     {
         id: 'ceasefire',
         title: 'An Hour of Peace',
+        hint: 'The smallest fort in the woods is stained purple.',
         answer: 'The children at the berry barrel and the Crust Thieves call a truce at noon. One side brings bread, the other supplies the jam.',
         steps: [
             {action: 'lookBerryBarrel', choice: 'Open the tiny hatch',
@@ -189,36 +205,43 @@ const residentStories = [
     {
         choice: 'burr:tale:minute',
         title: 'Just in Time',
+        hint: 'There’s a wrinkle in the last crossing of the day.',
         answer: 'Fenn held the minute hand until Sloe’s mum reached the pier. Purl marked her ticket with a little empty chair.'
     },
     {
         choice: 'burr:tale:socks',
         title: 'A Change of Wind',
+        hint: 'Two green crosses took flight on wash day.',
         answer: 'A crosswind carried Mothkin’s washing past a little bat’s window. She took her socks and sent the rest on with a thank-you note.'
     },
     {
         choice: 'burr:tale:ink',
         title: 'In Bloom',
+        hint: 'How much of a hedge can you fit in an envelope?',
         answer: 'Nib writes home in blackberry ink. Even with her failing sight, Mum knows the scent of her old hedge before anyone reads the letter aloud.'
     },
     {
         choice: 'burr:tale:spoons',
         title: 'One Short',
+        hint: 'The sums come out differently at either end of the well.',
         answer: 'The twelfth spoon hangs by the kitchen door on a red thread. Three taps tell Morel to keep the soup hot for the late shift.'
     },
     {
         choice: 'burr:tale:loaf',
         title: 'On the Move',
+        hint: 'A good crust should crackle. This one clinked.',
         answer: 'The brass cup that fell into Kip’s dough was a soup mug. Oona tied it to the basket for a courier too busy to sit down.'
     },
     {
         choice: 'burr:tale:star',
         title: 'Low in the Sky',
+        hint: 'One star shines best in river fog.',
         answer: 'A green glowcap on the riverbank guided Purl’s boat home through the fog. Its light meant somebody was still keeping a place.'
     },
     {
         choice: 'burr:tale:parcel',
         title: 'An Invitation',
+        hint: 'You could sort this post with your eyes shut.',
         answer: 'Rill delivered a curl of orange peel and a single clove to whoever was still working late. The scent of pie was an invitation to supper.'
     }
 ];
