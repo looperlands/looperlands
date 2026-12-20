@@ -236,6 +236,33 @@ test('clicking the clubhouse wool uses a reachable side of the basket and never 
     expect(game.runTileAction).toHaveBeenCalledTimes(2);
 });
 
+test('the lattice pie can be clicked from both edges of the solid table, within reach only', () => {
+    const {actions, game} = setup();
+    const pie = {inspection: {view: 'rye-pie'}};
+    game.mapId = 'burrwood';
+    game.map = {
+        authoringActions: {'36.757': pie, '36.761': pie, '63.753': pie, '63.755': pie},
+        isColliding: (x, y) => y === 754 || y >= 758 && y <= 760,
+        findNearestActionTileAround: (gridX, gridY) => ({...pie, gridX, gridY})
+    };
+    game.runTileAction = jest.fn();
+    game.isNearTileAction = tile => tile.gridY === game.player.gridY;
+    for (const gridY of [757, 761]) {
+        game.player.gridY = gridY;
+        for (const y of [758, 759]) {
+            expect(actions.inspectAt(36, y)).toBe(true);
+            expect(game.runTileAction).toHaveBeenLastCalledWith(expect.objectContaining({gridX: 36, gridY}));
+        }
+    }
+    game.player.gridY = 755;
+    expect(actions.inspectAt(63, 753)).toBe(true);
+    expect(game.runTileAction).toHaveBeenLastCalledWith(expect.objectContaining({gridX: 63, gridY: 755}));
+    expect(actions.inspectAt(39, 759)).toBe(false);
+    game.player.gridY = 767;
+    expect(actions.inspectAt(36, 758)).toBe(false);
+    expect(game.runTileAction).toHaveBeenCalledTimes(5);
+});
+
 test('the nearby pie tin opens a local game and releases it on world change', async () => {
     const bakery = {open: jest.fn(), close: jest.fn()};
     const {actions, game, axios} = setup(jest.fn(() => bakery));

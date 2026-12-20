@@ -35,14 +35,26 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
             if (this.isDisposed) return false;
             const placed = game.map.authoringActions;
             const inspection = placed?.[x + '.' + y]?.inspection;
-            // The thread rack and basket have solid bases. Use the same approach
-            // tile as E, on the side of the wool the player can actually reach.
-            if (!inspection && game.mapId === 'burrwood' && game.map.isColliding(x, y)) {
-                return [y + 1, y - 1].some(row =>
-                    placed?.[x + '.' + row]?.inspection?.view === 'stitch-in-time' && this.inspectNearby(x, row));
-            }
             const view = inspection?.view;
-            if (view !== 'rye-pie' && view !== 'mill-gears' && view !== 'stitch-in-time' &&
+            if (view === 'stitch-in-time') return this.inspectNearby(x, y);
+            if (view === 'rye-pie' && this.inspectNearby(x, y)) return true;
+            // Pies can sit on a walkable lip or on the three-row dining table.
+            // Look across solid furniture to the first reachable edge.
+            if (game.mapId === 'burrwood' && (view === 'rye-pie' || (!inspection && game.map.isColliding(x, y)))) {
+                for (const direction of [1, -1]) {
+                    for (let distance = 1; distance <= 3; distance++) {
+                        const row = y + direction * distance;
+                        if (game.map.isColliding(x, row)) continue;
+                        const edge = placed?.[x + '.' + row]?.inspection?.view;
+                        const pie = edge === 'rye-pie' && (!inspection || distance > 1);
+                        const wool = edge === 'stitch-in-time' && !inspection && distance === 1;
+                        if ((pie || wool) && this.inspectNearby(x, row)) return true;
+                        break;
+                    }
+                }
+                return false;
+            }
+            if (view !== 'mill-gears' &&
                 !(game.mapId === 'burrwood' && inspection?.readingTitle && !view)) return false;
             return this.inspectNearby(x, y);
         },

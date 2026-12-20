@@ -93,6 +93,7 @@ for (const [subject, x, y, check] of [
 }
 
 const world = 'Village and dungeons';
+add(world, 'clubhouse-pie', 'The Long Table · A Fair Slice', 36, 761, 'Click the lattice pie at the west end of the table or press E. Cut and serve a pie.', {time: '12:00'});
 add(world, 'bakery-quest', 'Room for One More', 134, 441, 'Serve a pie at each table size. Return to Rye for two tarts.', {quest: 'BURR_SLICES'});
 add(world, 'bakery', 'Rye Bakery · A Fair Slice', 134, 441, 'Tap the pie below you or press E. Make three pieces with two full cuts and check the wish bonus.');
 add(world, 'tickets', 'Two blue tickets', 107, 121, 'Watch the lunch crowd and meet Purl and Tansy. Ask for a local story, then follow a lead.', {time: '11:20'});

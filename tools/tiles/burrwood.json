@@ -1700,6 +1700,34 @@
       "height": 1
     },
     {
+      "action": "lookPieTin",
+      "x": 35,
+      "y": 757,
+      "width": 3,
+      "height": 1
+    },
+    {
+      "action": "lookPieTin",
+      "x": 35,
+      "y": 761,
+      "width": 3,
+      "height": 1
+    },
+    {
+      "action": "lookPieTin",
+      "x": 62,
+      "y": 753,
+      "width": 4,
+      "height": 1
+    },
+    {
+      "action": "lookPieTin",
+      "x": 62,
+      "y": 755,
+      "width": 4,
+      "height": 1
+    },
+    {
       "action": "stitchShawl",
       "x": 49,
       "y": 546,

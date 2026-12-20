@@ -557,6 +557,19 @@ test('Rye shares her bakery with Burr’s investigation and pays once for four d
     expect(data.gameData.items[kind('tart')]).toBe(2);
 });
 
+test('the clubhouse pie shares Rye’s table progress and rejects servings from elsewhere in the room', async () => {
+    const {player, talk, serve} = bakery();
+    await talk('rye', 'plates', 'serve');
+    Object.assign(player, {x: 36, y: 761});
+    expect(await serve(1, [[0,90],[180,270]])).toMatchObject({done: 1, served: true});
+    player.y = 757;
+    expect(await serve(8, [[0,180],[90,270]])).toMatchObject({done: 2, served: true});
+    Object.assign(player, {x: 33, y: 768});
+    expect(await serve(1, [[0,90],[180,270]])).toBe(409);
+    Object.assign(player, {x: 134, y: 441});
+    expect(await serve(1, [[0,90],[180,270]])).toMatchObject({done: 2, served: true});
+});
+
 test('the bakery checks the live player and cuts and lets a failed save be retried', async () => {
     const {player, talk, serve, data} = bakery();
     await talk('rye', 'plates', 'serve');

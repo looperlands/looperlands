@@ -7,6 +7,11 @@ const {placedFx} = require('../../tools/worlds/burrwood.json');
 const deliveries = require('../../tools/quests/burrwood.json').quests.flatMap(q =>
     q.objectives.filter(step => step.eventType === 'DELIVER_ITEM').map(step => step.target));
 
+const sharedStations = {
+    BURR_STITCH: {public: 'Use the thread rack east of Pip in the Flying Yard.', clubhouse: 'Use the wool beside the sofa.'},
+    BURR_SLICES: {public: 'Use the pies at Rye Bakery.', clubhouse: 'Use a pie on the long table or in the east kitchen.'}
+};
+
 const starts = {
     BURR_MAIL: 'Find Mallow by the teal doors in Stump Square.',
     BURR_SKY: 'Show Mallow’s warrant to Sedge on the rug in Oak Hall.',
@@ -117,11 +122,18 @@ function hints(data, quests, world, player) {
             case 'KILL_MOB': return habitat(Types.getKindAsString(step.target), step.label);
             case 'CATCH_FISH': return {x: 81, y: 122, radius: 0, clue: step.label};
             case 'TILE_ACTION': {
-                if (quest.id === 'BURR_STITCH') {
+                const directions = sharedStations[quest.id];
+                if (directions) {
                     const inside = room?.id === 599;
-                    const station = placements.find(row => row.action === step.target &&
+                    const stations = placements.filter(row => row.action === step.target &&
                         (world.map.getSceneAt(row.x, row.y)?.id === 599) === inside);
-                    const place = inside ? 'Use the wool beside the sofa.' : 'Use the thread rack east of Pip in the Flying Yard.';
+                    if (inside) {
+                        const distance = p => Math.abs(p.x + (p.width - 1) / 2 - player.x) + Math.abs(p.y - player.y);
+                        stations.sort((a, b) => distance(a) - distance(b));
+                    }
+                    const [station] = stations;
+                    if (!station) return {clue: step.label};
+                    const place = inside ? directions.clubhouse : directions.public;
                     return {x: station.x, y: station.y, clue: step.label + ' ' + place};
                 }
                 const tile = placements.find(row => row.action === step.target);

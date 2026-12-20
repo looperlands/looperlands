@@ -251,6 +251,43 @@ test('Rye’s tin and both table pies share the game and the original family sto
     }
 });
 
+test('the east kitchen and dining table pies are reachable from both sides of the furniture', () => {
+    const builder = require('../../server/js/localtilebuilder');
+    const doc = builder.validate(require('../tiles/burrwood.json'), client);
+    const {authoringActions} = builder.applyMap({}, doc);
+    const accessible = explore([]);
+    const table = stamp('Long Table Table');
+    const edges = doc.placements.filter(p => p.action === 'lookPieTin' && p.y >= 740);
+    expect(edges).toHaveLength(4);
+    const pies = stamp('Berry Pies').at(-1);
+    for (const y of [753, 755]) {
+        expect(edges).toContainEqual(expect.objectContaining({x: 62, y, width: 4, height: 1}));
+        for (let x = 62; x <= 65; x++) {
+            const index = tile(x, y);
+            expect([].concat(client.data[tile(x, 754)])).toContain(pies[x - 62]);
+            expect(accessible.has(index)).toBe(true);
+            expect(walls.has(index) || doors.has(index) || client.collisions.includes(index)).toBe(false);
+            expect(authoringActions[x + '.' + y].inspection.view).toBe('rye-pie');
+        }
+    }
+    for (const y of [757, 761]) {
+        expect(edges).toContainEqual(expect.objectContaining({x: 35, y, width: 3, height: 1}));
+        for (let x = 35; x <= 37; x++) {
+            const index = tile(x, y);
+            expect(accessible.has(index)).toBe(true);
+            expect(walls.has(index) || doors.has(index) || client.collisions.includes(index)).toBe(false);
+            expect(authoringActions[x + '.' + y].inspection.view).toBe('rye-pie');
+        }
+    }
+    for (const y of [758, 759, 760]) {
+        for (let x = 35; x <= 37; x++) {
+            const index = tile(x, y);
+            expect([].concat(client.data[index])).toContain(table[y - 757][x - 34]);
+            expect(walls.has(index) && client.collisions.includes(index)).toBe(true);
+        }
+    }
+});
+
 test('every writing desk has its own note within reach directly in front of the chart', () => {
     const doc = require('../tiles/burrwood.json');
     const {authoringActions} = require('../../server/js/localtilebuilder').applyMap({}, doc);

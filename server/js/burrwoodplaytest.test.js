@@ -95,6 +95,18 @@ test('the shawl guide uses the private knitting basket only for someone already 
     expect(goalAt({x: 33, y: 768})).toMatchObject({x: 32, y: 768, clue: expect.stringContaining('sofa')});
 });
 
+test('Rye’s guide uses the nearest table edge inside and keeps the public route outside', () => {
+    const data = setup({quest: 'BURR_SLICES'});
+    const goalAt = player => hints(data, definitions, world, player).goals.find(g => g.id === 'BURR_SLICES');
+    expect(goalAt({x: 86, y: 121})).toMatchObject({x: 147, y: 439, clue: expect.stringContaining('Rye Bakery')});
+    for (const y of [757, 761]) {
+        expect(goalAt({x: 36, y})).toMatchObject({x: 35, y, clue: expect.stringContaining('long table')});
+    }
+    for (const y of [753, 755]) {
+        expect(goalAt({x: 64, y})).toMatchObject({x: 62, y, clue: expect.stringContaining('east kitchen')});
+    }
+});
+
 test('the shawl guide recognises Mothkin at the Long Table without sending visitors into a private room', () => {
     const quest = definitions.BURR_STITCH;
     const tailor = {kind: quest.npc, x: 43, y: 762};

@@ -8,7 +8,7 @@ const quest = {
     id: 'BURR_SLICES', mapId: 'burrwood', name: 'Room for One More',
     npc: rye, returnToNpc: rye, requiredLevel: 1, level: 2,
     localBuilder: true, dialogueOnly: true, ordered: false,
-    startText: 'Help Rye feed four tables. Tap a pie on the left in Rye Bakery. For each table size, serve one pie that meets all the special wishes of at least one guest who has them. Any order, any score.',
+    startText: 'Tap a pie on the left in Rye Bakery or in the Long Table clubhouse. Feed all four table sizes in any order. Fulfil one guest’s special wishes per table. Any score counts.',
     returnHint: 'Tell Rye in the middle of the bakery that all four tables have eaten.',
     endText: 'Rye saved you two Bramble Tarts for feeding all four tables.',
     reward: {item: 1800000037, amount: 2},
@@ -17,7 +17,7 @@ const quest = {
         const last = levels.findLastIndex(level => level.orders.length === size) + 1;
         const stage = 'table-' + size;
         return {id: stage, eventType: 'TILE_ACTION', target: action, stage,
-            label: 'Serve ' + size + ' guests at Rye Bakery (levels ' + first + '–' + last + '). Fill one special order.'};
+            label: 'Serve ' + size + ' guests (levels ' + first + '–' + last + '). Fill one special order.'};
     })
 };
 
