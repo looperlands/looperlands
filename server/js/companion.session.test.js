@@ -33,6 +33,7 @@ function setup() {
         source.indexOf("        app.post('/session/:sessionId/teleport'")
     ), {
         app: {post: (path, handler) => {createSession = handler;}},
+        self: {socialChat: {isOnline: () => false}},
         cache, dao, Types, platformClient: {}, crypto: require('crypto'),
         process: {env: {LOOPWORMS_API_KEY: 'test-key'}}, console: {error: jest.fn()}
     });
@@ -119,6 +120,7 @@ test('a companion can join directly after POST /session without the browser sess
     const {create, res, cache, dao, gameData, body} = setup();
     await create();
     const {sessionId} = res.send.mock.calls[0][0];
+    expect(cache.get(sessionId).newLogin).toBeUndefined();
     const companion = connectCompanion(cache, sessionId);
     await companion.hello();
     expect(companion.connection.close).not.toHaveBeenCalled();
@@ -158,6 +160,7 @@ test('an ordinary avatar still loads data through the browser login flow', async
     expect(dao.loadAvatarGameData).not.toHaveBeenCalled();
     const {sessionId} = res.send.mock.calls[0][0];
     expect(cache.get(sessionId).gameData).toBeUndefined();
+    expect(cache.get(sessionId).newLogin).toBe(true);
 });
 
 

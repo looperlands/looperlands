@@ -13,12 +13,12 @@ const os = require('os');
 const path = require('path');
 
 let cache, service;
-function player(id, mapId = 'main', title = 'Same title') {
+function player(id, mapId = 'main', title = 'Same title', {newLogin = true} = {}) {
     const walletId = '0x' + String(id).padStart(40, '0');
     const sessionId = 'session-' + id;
     cache.set(sessionId, { walletId, nftId:'0xabc' + id, mapId, title, entityId:String(id), resolvedName:'verified-' + id, gameData:{items:{}} });
     const result = {id:String(id),sessionId,walletId,nftId:'0xabc' + id,mapId,name:'forged HELLO name',isBot:()=>false,send:jest.fn()};
-    service.register(result); return result;
+    service.register(result, {newLogin}); return result;
 }
 function events(person, type) { return person.send.mock.calls.filter(([packet]) => packet[0] === type).map(([packet]) => packet[1]); }
 beforeEach(() => { cache = new NodeCache(); service = new SocialChat(cache); jest.clearAllMocks(); });
@@ -147,6 +147,35 @@ test('history is bounded and retains long multiline text safely', () => {
     expect(history).toHaveLength(100); expect(history[0].message).toBe('6'); expect(history.at(-1).message).toHaveLength(4000);
     service.send(alice,'map','','<script>bad()</script>hello');
     expect(events(alice,Types.Messages.CHAT_MESSAGE).at(-1).message).toBe('hello');
+});
+
+test('only other players receive a new login ID, even across maps', () => {
+    const alice = player(1), bob = player(2, 'taikotown');
+    const bobId = service.identity(bob).id;
+    expect(service.isOnline(bob.walletId.toUpperCase())).toBe(true);
+    expect(alice.send).toHaveBeenLastCalledWith([Types.Messages.CHAT_PLAYERS, service.roster(), bobId]);
+    expect(bob.send).toHaveBeenLastCalledWith([Types.Messages.CHAT_PLAYERS, service.roster()]);
+    expect(events(alice, Types.Messages.CHAT_MESSAGE)).toEqual([]);
+    expect(JSON.stringify(alice.send.mock.calls)).not.toContain(bob.walletId);
+});
+
+test('map handoffs, reconnects and roster refreshes stay silent until a fresh login', () => {
+    const alice = player(1), bob = player(2);
+    const bobId = service.identity(bob).id;
+    alice.send.mockClear();
+    service.unregister(bob);
+    const traveler = player(2, 'taikotown', 'Bob', {newLogin: false});
+    expect(service.identity(traveler).id).toBe(bobId);
+    expect(alice.send).toHaveBeenLastCalledWith([Types.Messages.CHAT_PLAYERS, service.roster()]);
+    const replacement = player(2, 'taikotown');
+    service.unregister(traveler);
+    service.broadcastPresence();
+    service.unregister(replacement);
+    expect(service.isOnline(bob.walletId)).toBe(false);
+    expect(alice.send.mock.calls.every(([[type, , joinedId]]) =>
+        type === Types.Messages.CHAT_PLAYERS && !joinedId)).toBe(true);
+    player(2);
+    expect(alice.send).toHaveBeenLastCalledWith([Types.Messages.CHAT_PLAYERS, service.roster(), bobId]);
 });
 
 test('an old connection closing does not remove its replacement from presence', () => {

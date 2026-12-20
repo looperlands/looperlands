@@ -4,6 +4,19 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
     // At full sliders, reproduce the reference mix without changing spatial attenuation.
     const BASE_MIX = Object.freeze({music: .13, sound: .09, ambient: .88});
 
+    function playerJoinChime(context) {
+        const rate = 22050, duration = .38;
+        const buffer = context.createBuffer(1, Math.ceil(rate * duration), rate);
+        const samples = buffer.getChannelData(0);
+        const note = (t, hz) => t <= 0 ? 0 :
+            Math.sin(2 * Math.PI * hz * t) * Math.min(1, t / .012) * Math.exp(-16 * t);
+        for (let i = 0; i < samples.length; i++) {
+            const t = i / rate;
+            samples[i] = (note(t, 523.25) + .75 * note(t - .09, 784)) * Math.min(1, (duration - t) / .02);
+        }
+        return buffer;
+    }
+
     var AudioManager = Class.extend({
         init: function (game) {
             var self = this;
@@ -161,6 +174,11 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
             const player = this.game.player, size = this.game.map?.tilesize || 16;
             return {x: Number.isFinite(player?.x) ? player.x / size : player?.gridX || 0,
                 y: Number.isFinite(player?.y) ? player.y / size : player?.gridY || 0};
+        },
+
+        playPlayerJoin: function () {
+            if (!this.enabled || !this.volumes.sound) return;
+            this.soundscape.playCue(context => this.joinChime ??= playerJoinChime(context), {gain: .32, pan: 0});
         },
 
         playFootstep: function (surface) {

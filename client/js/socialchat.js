@@ -154,6 +154,7 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
 
         disconnect() {
             this.connected = false;
+            this.clearJoinAlert();
             this.renderHud();
             this.players = [];
             for (const request of this.pending.values()) clearTimeout(request.timer);
@@ -162,7 +163,7 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
             this.renderRoster(); this.renderComposerState();
         }
 
-        receive(type, data) {
+        receive(type, data, joinedId) {
             if (type === Types.Messages.CHAT_STATE) {
                 if (this.me && key(this.me.id) !== key(data.me.id)) {
                     this.unread.clear(); this.publicUnread.clear();
@@ -176,7 +177,10 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
                 data.direct.forEach(message => this.storeMessage(message));
                 this.clearError(); this.render();
             } else if (type === Types.Messages.CHAT_PLAYERS) {
+                const joined = joinedId && !this.players.some(player => player.id === joinedId)
+                    && data.find(player => player.id === joinedId);
                 this.setRoster(data); this.renderRoster(); this.renderHeader(); this.renderComposerState();
+                if (joined && joined.id !== this.me?.id) this.showJoinAlert(joined.label);
             } else if (type === Types.Messages.CHAT_MESSAGE) {
                 const {channel, added} = this.storeMessage(data);
                 this.recordOverlayMessage(data);
@@ -219,6 +223,29 @@ define(['jquery', 'mapnames', 'holidaypreviewcommand'], function ($, mapNames, h
                 this.error(errors[data.code] || 'Your message could not be sent. Your draft has been kept.');
                 this.renderComposerState();
             }
+        }
+
+        showJoinAlert(label) {
+            if (!this.connected || document.hidden || !this.app.settings.getPlayerJoinAlertsEnabled()) return;
+            const notice = this.node('player-online');
+            if (this.joinAlertTimer) {
+                notice.textContent = ++this.joinCount + ' players came online';
+                return;
+            }
+            this.joinCount = 1;
+            notice.replaceChildren(element('bdi', '', label), ' is online');
+            notice.classList.add('showing');
+            this.joinAlertTimer = setTimeout(() => this.clearJoinAlert(), 3000);
+            this.app.game.audioManager?.playPlayerJoin();
+        }
+
+        clearJoinAlert() {
+            if (!this.joinAlertTimer) return;
+            clearTimeout(this.joinAlertTimer);
+            this.joinAlertTimer = null;
+            const notice = this.node('player-online');
+            notice.classList.remove('showing');
+            notice.textContent = '';
         }
 
         setRoster(players) {

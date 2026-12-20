@@ -70,13 +70,20 @@ class SocialChat {
         return this.publicIds.get(key);
     }
 
-    register(player) {
-        if (player.isBot() || !this.identity(player)) return;
+    isOnline(wallet) {
+        return this.players.has(walletKey(wallet));
+    }
+
+    register(player, {newLogin = false} = {}) {
+        if (player.isBot()) return;
+        const identity = this.identity(player);
+        if (!identity) return;
         const key = walletKey(player.walletId);
+        const joinedId = newLogin && !this.players.has(key) ? identity.id : undefined;
         this.players.set(key, player);
-        this.locations.set(key, this.identity(player).sceneName);
+        this.locations.set(key, identity.sceneName);
         this.sync(player);
-        this.broadcastPresence();
+        this.broadcastPresence(joinedId);
     }
 
     unregister(player) {
@@ -114,10 +121,14 @@ class SocialChat {
         return [...this.players.values()].map(player => this.identity(player)).filter(Boolean);
     }
 
-    broadcastPresence() {
+    broadcastPresence(joinedId) {
         const roster = this.roster();
         for (const player of this.players.values()) {
-            if (this.identity(player)) player.send([Types.Messages.CHAT_PLAYERS, roster]);
+            const receiver = this.identity(player);
+            if (!receiver) continue;
+            const packet = [Types.Messages.CHAT_PLAYERS, roster];
+            if (joinedId && joinedId !== receiver.id) packet.push(joinedId);
+            player.send(packet);
         }
     }
 

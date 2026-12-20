@@ -12,7 +12,10 @@ function fixture(busyAtStart) {
         source.indexOf("        app.post('/session/:sessionId/teleport'")), {
         app: {post: (url, handler) => {createSession = handler;}}, cache,
         dao: {walletHasNFT: async () => true}, platformClient,
-        inventoryExchanges: {isPending: () => busy}, self: {worldsMap: {main: {getPlayerById: () => ({connection: {close}})}}},
+        inventoryExchanges: {isPending: () => busy}, self: {
+            socialChat: {isOnline: wallet => wallet === 'wallet' && sessions.has('old')},
+            worldsMap: {main: {getPlayerById: () => ({connection: {close}})}}
+        },
         Types: {getKindFromString: () => 1, isBot: () => false}, crypto: require('crypto'),
         process: {env: {LOOPWORMS_API_KEY: 'test-key'}}, console
     });
@@ -33,4 +36,5 @@ test.each([true, false])('reconnect cannot replace reserved session while an exc
     expect(f.res.status).toHaveBeenLastCalledWith(200);
     expect(f.cache.del).toHaveBeenCalledWith('old');
     expect(f.close).toHaveBeenCalledTimes(1);
+    expect(f.sessions.get(f.res.send.mock.calls[0][0].sessionId).newLogin).toBe(false);
 });

@@ -119,7 +119,7 @@ test.each(['live', 'disconnected', 'different wallet', 'different avatar', 'unus
             newSession: async body => {cache.set('destination', {...body, isDirty: false}); return {sessionId: 'destination'};}
         });
         const res = {status: jest.fn().mockReturnThis(), json: jest.fn(), send: jest.fn()};
-        await teleport({params: {sessionId: 'origin'}, body: {x: 1, y: 1, map: 'main', travelFrom: 'other',
+        await teleport({params: {sessionId: 'origin'}, body: {x: 1, y: 1, map: 'main', travelFrom: 'other', newLogin: true,
             gameData: {mobKills: {11: 999999}}, resumeState: {expiresAt: Date.now() + 10000}}}, res);
         const ticket = cache.get('destination');
         expect(ticket.gameData).toBeUndefined();
@@ -134,4 +134,5 @@ test.each(['live', 'disconnected', 'different wallet', 'different avatar', 'unus
         expect(dao.loadAvatarGameData).toHaveBeenCalledTimes(1);
         expect(ticket.gameData).toEqual({...fresh, mobKills: {11: mode === 'live' ? 50001 : 40000}});
         expect(ticket.travelFrom).toBeUndefined();
+        expect(ticket.newLogin).toBeUndefined();
     });
