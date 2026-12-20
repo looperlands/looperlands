@@ -224,13 +224,8 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
             this.sendMessage([Types.Messages.COMPANION_HEALING, enabled]);
         },
 
-        sendCompanionSupplies: function(healing, buffs, items) {
-            this.sendMessage([Types.Messages.COMPANION_SUPPLIES, healing, buffs, items]);
-        },
-
         sendMessage: function(json) {
-            if (this.sequencePlayer?.locked && ![Types.Messages.CHAT,Types.Messages.WHO,Types.Messages.ZONE,Types.Messages.HURT,
-                Types.Messages.COMPANION_HEALING,Types.Messages.COMPANION_SUPPLIES].includes(Number(json[0]))) return;
+            if (this.sequencePlayer?.locked && ![Types.Messages.CHAT,Types.Messages.WHO,Types.Messages.ZONE,Types.Messages.HURT,Types.Messages.COMPANION_HEALING].includes(Number(json[0]))) return;
             if(!this.isDisposed && this.connection?.connected) {
                 this.connection.emit("message", json);
             }

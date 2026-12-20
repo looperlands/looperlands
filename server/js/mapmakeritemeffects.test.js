@@ -42,7 +42,7 @@ test('the inventory API returns consumable resources with tooltips and preserves
     const start=sourceText.indexOf('        app.get("/session/:sessionId/inventory"'),end=sourceText.indexOf('        app.get("/session/:sessionId/quests"',start);
     const data={mapId:'main',gameData:{items:{[entry.kind]:3,[Types.Entities.GOLD]:10}}};let handler;
     const res={status:jest.fn().mockReturnThis(),json:jest.fn()};
-    vm.runInNewContext(sourceText.slice(start,end),{app:{get:(url,callback)=>{handler=callback;}},cache:{get:()=>data},Types,Properties,Collectables,companionOption:()=>undefined,
+    vm.runInNewContext(sourceText.slice(start,end),{app:{get:(url,callback)=>{handler=callback;}},cache:{get:()=>data},Types,Properties,Collectables,
         dao:{getInventory:async()=>null},_ : require('underscore'),getConsumableEffects:()=>({effects:[]}),self:{worldsMap:{main:{getPlayerById:()=>null,getConsumeGroupCooldown:()=>12345}}}});
     await handler({params:{sessionId:'local'}},res);
     const response=res.json.mock.calls[0][0];

@@ -35,7 +35,7 @@ const platform = require('./looperlandsplatformclient.js');
 const PlayerClassModifiers = require('./playerclassmodifiers.js').PlayerClassModifiers;
 const syncExperience = require('./experiencesync.js');
 const {resolveAvatarAppearance} = require('./avatarappearance');
-const {useSupplyAfterDamage} = require('./companionconsumables');
+const {healAfterDamage} = require('./companionconsumables');
 const {getConsumableCooldown} = require('./consumableeffects');
 
 const LOOPERLANDS_PLATFORM_BASE_URL = process.env.LOOPERLANDS_PLATFORM_BASE_URL;
@@ -70,8 +70,6 @@ module.exports = Player = Character.extend({
         this.consumableBuff = {};
         this.invincible = false;
         this.companionHealing = false;
-        this.companionBuffs = false;
-        this.companionItems = [];
 
         this.moveSpeed = BASE_SPEED;
         this.movementSpeedLimit = 100;
@@ -124,11 +122,8 @@ module.exports = Player = Character.extend({
         }
 
         self.resetTimeout();
-        if (action === Types.Messages.COMPANION_HEALING || action === Types.Messages.COMPANION_SUPPLIES) {
-            if (self.isBot()) return;
-            self.companionHealing = message[1] === true;
-            self.companionItems = [...new Set(message[3])];
-            self.companionBuffs = message[2] === true && self.companionItems.length > 0;
+        if (action === Types.Messages.COMPANION_HEALING) {
+            if (!self.isBot()) self.companionHealing = message[1] === true;
             return;
         }
         if (action === Types.Messages.BEACH_WAVES) return self.server.beachWaves?.command(self, message[1], message[2], message[3]);
@@ -866,9 +861,9 @@ module.exports = Player = Character.extend({
         this.hitPoints -= damage;
         if (this.hitPoints <= 0 && this.turtleRide) this.revivePosition = this.turtleRide.dock;
         this.server.handleHurtEntity(this, mob, damage);
-        if (damage > 0 && (this.companionHealing || this.companionBuffs)) {
-            const used = useSupplyAfterDamage(this);
-            if (used) this.notifyCompanionUse(used);
+        if (damage > 0 && this.companionHealing) {
+            const healing = healAfterDamage(this);
+            if (healing) this.notifyCompanionHeal(healing);
         }
 
         if (mob instanceof Player) {
@@ -1056,7 +1051,7 @@ module.exports = Player = Character.extend({
             const release = require('./hotreload').current?.()?.manifest;
             const builtAt = release?.builtAt || process.env.GAME_BUILD_DATE;
             // Optional trailing metadata keeps existing clients compatible.
-            const meta = {companionHealing: true, companionSupplies: true, ...(builtAt && {builtAt, revision: release?.revision})};
+            const meta = {companionHealing: true, ...(builtAt && {builtAt, revision: release?.revision})};
             if (this.server?.map?.waterSurfaces) meta.skippingStone = true;
             if (photoWall.enabled(this.server?.id, this.hasWallGrant)) meta.photoWall = photoWall.tile;
             if (photographs.supported(this.server?.id)) meta.photoQuests = true;
@@ -1451,11 +1446,11 @@ module.exports = Player = Character.extend({
         this.server.server.cache.set(this.sessionId, cache);
     },
 
-    notifyCompanionUse: function ({item, name, healed}) {
-        if (healed > 0) this.server.pushToPlayer(this, this.health());
-        const message = 'Companion used ' + name + (healed > 0 ? ' (+' + healed + ' HP)' : '');
+    notifyCompanionHeal: function ({item, name, healed}) {
+        this.server.pushToPlayer(this, this.health());
+        const message = 'Companion used ' + name + ' (+' + healed + ' HP)';
         const usage = {item, ...getConsumableCooldown(this.server, this.nftId, item)};
-        this.server.pushToPlayer(this, new Messages.Notify(message, healed > 0 ? {companionHeal: usage} : {companionBuff: usage}));
+        this.server.pushToPlayer(this, new Messages.Notify(message, {companionHeal: usage}));
     },
 
     consumeItem: function (item) {

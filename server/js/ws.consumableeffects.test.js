@@ -5,7 +5,6 @@ const Collectables = require('./collectables');
 const Properties = require('./properties');
 const {PlayerClassModifiers} = require('./playerclassmodifiers');
 const {getConsumableEffects, getConsumableCooldown} = require('./consumableeffects');
-const {companionOption} = require('./companionconsumables');
 const source = fs.readFileSync(require.resolve('./ws'), 'utf8');
 
 function routes(consumed = true) {
@@ -25,7 +24,7 @@ function routes(consumed = true) {
     vm.runInNewContext(source.slice(inventoryStart, inventoryEnd) + source.slice(consumeStart, consumeEnd), {
         app: {get: (url, handler) => handlers.set(url, handler)},
         self: {worldsMap: worlds}, cache: {get: () => structuredClone(data)},
-        dao: {getInventory: async () => ({})}, _, Types, Collectables, Properties, getConsumableEffects, getConsumableCooldown, companionOption
+        dao: {getInventory: async () => ({})}, _, Types, Collectables, Properties, getConsumableEffects, getConsumableCooldown
     });
     const res = {status: jest.fn().mockReturnThis(), json: jest.fn(), send: jest.fn()};
     return {player, world, worlds, res, consume: () => handlers.get('/session/:sessionId/consumeItem/:item')({
@@ -41,7 +40,6 @@ test('the consumption API returns the actual taco effect independently of the sh
     expect(s.res.send).toHaveBeenCalledWith(expect.objectContaining({consumed: true, cooldown: 121000,
         effectsUpdatedAt: 1000, effects: [{id: 'xp', label: '2x XP', expiresAt: 61000}]}));
     await s.inventory();
-    expect(s.res.json.mock.calls[0][0].items[Types.Entities.M88NTACO].companion).toEqual({type: 'buff', name: 'Taco'});
     expect(s.res.json).toHaveBeenCalledWith(expect.objectContaining({effectsUpdatedAt: 1000,
         effects: [{id: 'xp', label: '2x XP', expiresAt: 61000}]}));
     jest.advanceTimersByTime(60000);
