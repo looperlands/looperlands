@@ -61,6 +61,18 @@ test('blocked neighboring tile keeps the mouse destination at the clicked edge',
     expect(game.makePlayerGoTo).toHaveBeenCalledWith(39, 25);
 });
 
+test('solid scenery accepts a nearby inspection without walking into the obstacle', () => {
+    const {game} = setup();
+    game.hoveringCollidingTile = true;
+    game.tileActions = {inspectAt: jest.fn().mockReturnValueOnce(true).mockReturnValue(false)};
+    game.click({x: 25, y: 25});
+    expect(game.tileActions.inspectAt).toHaveBeenCalledWith(25, 25);
+    expect(game.previousClickPosition).toEqual({});
+    game.lastClick = undefined;
+    game.click({x: 26, y: 25});
+    expect(game.makePlayerGoTo).not.toHaveBeenCalled();
+});
+
 test('no scene change keeps the clicked edge as the destination', () => {
     const {game, map, scene} = setup();
     map.getCurrentScene.mockReturnValue(scene);

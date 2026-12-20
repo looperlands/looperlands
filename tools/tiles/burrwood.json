@@ -823,6 +823,13 @@
       "view": "rye-pie",
       "message": "There’s a tiny pawprint in the flour. Rye’s grandmother measured pastry in pawfuls. The recipe grew a little every year until the pies stopped fitting through the kitchen door."
     },
+    "stitchShawl": {
+      "type": "inspect",
+      "name": "Stitch in Time",
+      "prompt": "Stitch with Mothkin’s wool",
+      "view": "stitch-in-time",
+      "message": "A little card reads “Use every peg and leave no knots.” Ask Mothkin about the unfinished shawl."
+    },
     "lookWorkshop": {
       "type": "inspect",
       "name": "The backwards wheel",
@@ -1701,6 +1708,55 @@
       "action": "lookPieTin",
       "x": 133,
       "y": 442,
+      "width": 4,
+      "height": 1
+    },
+    {
+      "action": "lookPieTin",
+      "x": 35,
+      "y": 757,
+      "width": 3,
+      "height": 1
+    },
+    {
+      "action": "lookPieTin",
+      "x": 35,
+      "y": 761,
+      "width": 3,
+      "height": 1
+    },
+    {
+      "action": "lookPieTin",
+      "x": 62,
+      "y": 753,
+      "width": 4,
+      "height": 1
+    },
+    {
+      "action": "lookPieTin",
+      "x": 62,
+      "y": 755,
+      "width": 4,
+      "height": 1
+    },
+    {
+      "action": "stitchShawl",
+      "x": 49,
+      "y": 546,
+      "width": 3,
+      "height": 1
+    },
+    {
+      "action": "stitchShawl",
+      "x": 32,
+      "y": 768,
+      "width": 3,
+      "height": 1
+    },
+    {
+      "action": "stitchShawl",
+      "x": 31,
+      "y": 766,
       "width": 4,
       "height": 1
     },

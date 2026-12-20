@@ -10106,10 +10106,15 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 if (this.started
                     && this.player
                     && !this.player.isDead
-                    && (!this.hoveringCollidingTile || pos.keyboard || this.hoveringFishableTile)
                     && (!this.hoveringPlateauTile || pos.keyboard)
                     && !hoveringPanel
                     && !(this.doorCheck)) {
+
+                    if (this.hoveringCollidingTile && !pos.keyboard && !this.hoveringFishableTile) {
+                        // A fixture can be inspected without making its solid artwork walkable.
+                        if (this.tileActions?.inspectAt(pos.x, pos.y)) this.previousClickPosition = {};
+                        return;
+                    }
 
                     entity = this.getEntityAt(pos.x, pos.y);
 

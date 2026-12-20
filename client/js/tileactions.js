@@ -1,4 +1,4 @@
-define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'wren-boot', 'burrwood-river-road'], function (_, PhotoWall, RyeBakery, MillBench, WrenBoot, RiverRoad) {
+define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'wren-boot', 'burrwood-river-road', 'stitch-in-time'], function (_, PhotoWall, RyeBakery, MillBench, WrenBoot, RiverRoad, StitchInTime) {
     return Class.extend({
         init: function (game) {
             this.game = game;
@@ -10,6 +10,7 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
         destroy: function () {
             if (this.isDisposed) return;
             this.isDisposed = true;
+            this.stitch?.close(false);
             this.mill?.close(false);
             this.wall?.close();
             this.bakery?.close(false);
@@ -34,10 +35,34 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
             y = this.kitchenLandingRow(x, y);
             const {game} = this;
             if (this.isDisposed) return false;
-            const inspection = game.map.authoringActions?.[x + '.' + y]?.inspection;
+            const placed = game.map.authoringActions;
+            const inspection = placed?.[x + '.' + y]?.inspection;
             const view = inspection?.view;
-            if (view !== 'rye-pie' && view !== 'mill-gears' &&
+            if (view === 'stitch-in-time') return this.inspectNearby(x, y);
+            if (view === 'rye-pie' && this.inspectNearby(x, y)) return true;
+            // Pies can sit on a walkable lip or on the three-row dining table.
+            // Look across solid furniture to the first reachable edge.
+            if (game.mapId === 'burrwood' && (view === 'rye-pie' || (!inspection && game.map.isColliding(x, y)))) {
+                for (const direction of [1, -1]) {
+                    for (let distance = 1; distance <= 3; distance++) {
+                        const row = y + direction * distance;
+                        if (game.map.isColliding(x, row)) continue;
+                        const edge = placed?.[x + '.' + row]?.inspection?.view;
+                        const pie = edge === 'rye-pie' && (!inspection || distance > 1);
+                        const wool = edge === 'stitch-in-time' && !inspection && distance === 1;
+                        if ((pie || wool) && this.inspectNearby(x, row)) return true;
+                        break;
+                    }
+                }
+                return false;
+            }
+            if (view !== 'mill-gears' &&
                 !(game.mapId === 'burrwood' && inspection?.readingTitle && !view)) return false;
+            return this.inspectNearby(x, y);
+        },
+
+        inspectNearby: function (x, y) {
+            const {game} = this;
             const tile = game.map.findNearestActionTileAround(x, y, 0);
             if (!tile || !game.isNearTileAction(tile)) return false;
             game.runTileAction(tile);
@@ -144,7 +169,10 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
             }
 
             if (stage.waiting) {
-                if (stage.view === 'mill-gears' && (this.game.map.mill?.active || this.game.map.mill?.open)) {
+                if (stage.view === 'stitch-in-time') {
+                    this.stitch ||= new StitchInTime(this.game);
+                    this.stitch.open(tileAction);
+                } else if (stage.view === 'mill-gears' && (this.game.map.mill?.active || this.game.map.mill?.open)) {
                     this.mill ||= new MillBench(this.game);
                     this.mill.open(tileAction);
                 } else if (stage.view === 'rye-pie') {
