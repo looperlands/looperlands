@@ -294,7 +294,7 @@
     aspect-ratio: 416 / 112;
     image-rendering: auto;
     align-self: center;
-    background: url('../img/journal/burrwood.png') no-repeat 0 0 / 400% 400%;
+    background: url('../img/journal/burrwood.png') no-repeat 0 0 / 400% 500%;
 }
 .journal-quest-detail:has(.journal-chapter) { gap: 12px; }
 .journal-chapter {
