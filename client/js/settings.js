@@ -124,10 +124,6 @@ class GameSettings {
             update();
         }
         this.bindSections();
-        const supplies = document.getElementById('companionSupplies');
-        supplies.addEventListener('toggle', () => {
-            if (supplies.open) this.showCompanionSupplies();
-        });
 
         // Add event listener to save settings when the form is submitted
         const form = document.getElementById('settingsForm');
@@ -138,90 +134,20 @@ class GameSettings {
         });
     }
 
-    loadCompanionHealing(supported, supportsSupplies = false) {
+    loadCompanionHealing(supported) {
         const {walletId, nftId} = this.app.storage;
         const input = document.getElementById('companionHealing');
         // Spending inventory is opt-in for each wallet and avatar on this device.
         this.companionHealingKey = supported && walletId && nftId
             ? 'looperlands.companionHealing.' + JSON.stringify([walletId, nftId]) : null;
         input.disabled = !this.companionHealingKey;
-        this.companionSuppliesKey = this.companionHealingKey && supportsSupplies ? this.companionHealingKey + '.supplies' : null;
-        document.getElementById('companionBuffOption').hidden = !this.companionSuppliesKey;
-        document.getElementById('companionSupplies').hidden = !this.companionSuppliesKey;
-        const hint = document.getElementById('companionHealingHint');
-        this.potionHint ??= hint.textContent;
-        hint.textContent = this.companionSuppliesKey
-            ? 'Auto-heal uses potions and selected healing items. Auto-buff uses selected buffs only.' : this.potionHint;
         this.resetCompanionHealing();
-        if (input.checked || document.getElementById('companionBuffs').checked) this.sendCompanionSettings();
+        if (input.checked) this.app.game.client.sendCompanionHealing(true);
     }
 
     resetCompanionHealing() {
         document.getElementById('companionHealing').checked = !!this.companionHealingKey &&
             localStorage.getItem(this.companionHealingKey) === 'true';
-        document.getElementById('companionSupplies').open = false;
-        let saved;
-        if (this.companionSuppliesKey) {
-            try { saved = JSON.parse(localStorage.getItem(this.companionSuppliesKey)); }
-            catch { /* Leave all extra items off when the stored selection is invalid. */ }
-        }
-        document.getElementById('companionBuffs').checked = saved?.buffs === true;
-        const choices = Array.isArray(saved?.items) ? saved.items : [];
-        this.companionItems = new Map(choices.filter(pair => Array.isArray(pair) &&
-            typeof pair[0] === 'string' && pair[0] && typeof pair[1] === 'string'));
-        this.updateSupplyCount();
-    }
-
-    sendCompanionSettings() {
-        const healing = document.getElementById('companionHealing').checked;
-        if (!this.companionSuppliesKey) return this.app.game.client.sendCompanionHealing(healing);
-        this.app.game.client.sendCompanionSupplies(healing, document.getElementById('companionBuffs').checked, [...this.companionItems.keys()]);
-    }
-
-    updateSupplyCount() {
-        document.getElementById('companionSupplyCount').textContent = '(' + this.companionItems.size + ' selected)';
-    }
-
-    showCompanionSupplies() {
-        const list = document.getElementById('companionSupplyList');
-        list.replaceChildren();
-        const items = this.app.consumableHud?.items || {};
-        // Keep saved items visible even after the last one is spent so players can revoke access.
-        const ids = new Set([...Object.keys(items), ...this.companionItems.keys()]);
-        for (const id of ids) {
-            const item = items[id];
-            const option = item?.companion;
-            if (!(item?.qty > 0 && option) && !this.companionItems.has(id)) continue;
-            const name = option?.name || this.companionItems.get(id);
-            const row = document.createElement('li');
-            const input = document.createElement('input');
-            input.type = 'checkbox';
-            input.id = 'companionSupply-' + list.childElementCount;
-            input.checked = this.companionItems.has(id);
-            input.addEventListener('change', () => {
-                if (input.checked) this.companionItems.set(id, name);
-                else this.companionItems.delete(id);
-                this.updateSupplyCount();
-            });
-            const label = document.createElement('label');
-            label.htmlFor = input.id;
-            if (item?.image) {
-                const image = document.createElement('img');
-                image.src = 'img/3/' + item.image + '.png';
-                image.alt = '';
-                label.append(image);
-            }
-            const copy = document.createElement('span');
-            copy.textContent = name + ' × ' + (item?.qty || 0);
-            const detail = document.createElement('small');
-            const trigger = option?.type === 'heal' ? 'Below 25% HP' : 'On hit';
-            detail.textContent = option ? trigger + ' · ' + item.effect : 'Out of stock';
-            copy.append(detail);
-            label.append(copy);
-            row.append(input, label);
-            list.append(row);
-        }
-        document.getElementById('companionSupplyEmpty').hidden = !!list.childElementCount;
     }
 
     setBuildInfo(info) {
@@ -497,13 +423,7 @@ class GameSettings {
             if (this.companionHealingKey) {
                 const enabled = document.getElementById('companionHealing').checked;
                 localStorage.setItem(this.companionHealingKey, String(enabled));
-                if (this.companionSuppliesKey) {
-                    localStorage.setItem(this.companionSuppliesKey, JSON.stringify({
-                        buffs: document.getElementById('companionBuffs').checked,
-                        items: [...this.companionItems]
-                    }));
-                }
-                this.sendCompanionSettings();
+                this.app.game.client.sendCompanionHealing(enabled);
             }
             localStorage.setItem('showMusicPlayer', String(document.getElementById('showMusicPlayer').checked));
             const joinAlerts = document.getElementById('playerJoinAlertsEnabled').checked;

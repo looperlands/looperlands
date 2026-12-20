@@ -89,8 +89,7 @@ Types = {
         WORLD_PHOTO: 87,
         PHOTO_WALL: 88,
         WORLD_PHOTO_PRINT: 89,
-        COMPANION_HEALING: 91,
-        COMPANION_SUPPLIES: 92
+        COMPANION_HEALING: 91
     },
 
     Entities: {

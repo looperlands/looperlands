@@ -83,33 +83,24 @@ unlock celebration. The client stores visual sprites separately from canonical
 NFT identity, so different forms cannot overwrite one another's renderer slots.
 It preserves the previous visible sprite while downloading a replacement.
 
-## Optional companion healing and buffs
+## Optional companion healing
 
-Open **Settings → Combat → Companion**, choose any extra items from the bag
-and save. Both switches default to off per wallet and avatar on each device.
-The existing healing preference still covers ordinary potions. Every other
-item requires explicit selection.
+Players can enable **Settings → Combat → Companion → Auto-heal below 25% HP**
+and save. This defaults to off for each wallet and avatar on each device.
+The same switch covers all items in the owner's bag that only restore HP,
+including potions, bandages, first aid kits and healing food. Items with
+additional effects, such as a heal with an XP bonus or a penalty, stay manual.
 
-- **Auto-heal below 25% HP** allows small, medium and large healing potions
-  and selected healing items such as pie or a first aid kit. The server
-  maximizes recovered HP and prefers the smaller heal in a tie. Items with
-  both healing and a timed modifier follow the healing threshold.
-- **Auto-buff on hit** uses the first available selected buff in selection
-  order. A running modifier blocks items affecting the same stat. Fish share
-  one active buff slot. The companion never extends an effect automatically.
+A living, active companion keeps fighting and can use one item when a hit
+leaves the avatar alive and below 25% HP. The server skips items on cooldown
+and chooses the one that restores the most missing HP. If two would restore
+the same HP, it prefers the smaller heal. Manual and automatic use share
+inventory and cooldowns. Waiting at low HP never spends an item.
 
-A living, active companion can use at most one item per damaging hit that
-leaves the owner alive. Healing takes priority. Manual and automatic use share
-the owner's inventory and cooldowns. Low HP or an expiring buff alone never
-spends an item. Summons, drops and companion-only effects stay manual.
-
-The inventory marks eligible extras with `companion.type` and `companion.name`.
-When WELCOME advertises `companionSupplies`, the client sends
-`[92, autoHeal, autoBuff, selectedItemIds]`. Older clients and servers can
-still use `companionHealing` and `[91, autoHeal]` for standard potions.
-The game checks each item's current effects and inventory count on use.
-Private NOTIFY details carry `companionHeal` or `companionBuff` for the
-bag and quick slots.
+Servers advertise `companionHealing: true` in WELCOME metadata. Only then can
+the client send `COMPANION_HEALING` as `[91, boolean]` to set the preference.
+The server sends the resulting health and a private NOTIFY with
+`companionHeal` details for the bag and quick slots.
 
 ## Automatic standing alignment
 

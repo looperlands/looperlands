@@ -67,36 +67,6 @@ test('companion healing requires Save and follows only the same wallet and avata
     expect(sendCompanionHealing).toHaveBeenLastCalledWith(false);
 });
 
-test('extra supplies require explicit selection and Save, persist per avatar and never reach a legacy server', () => {
-    const {app, settings, elements} = setup();
-    const sendCompanionHealing = jest.fn(), sendCompanionSupplies = jest.fn();
-    app.game.client = {sendCompanionHealing, sendCompanionSupplies};
-    app.storage = {walletId: 'owner', nftId: 'first'};
-    settings.loadCompanionHealing(true, true);
-    expect(sendCompanionSupplies).not.toHaveBeenCalled();
-    expect(elements.get('companionSupplies').hidden).toBe(false);
-    elements.get('companionBuffs').checked = true;
-    settings.companionItems.set('123', 'Taco');
-    settings.resetCompanionHealing();
-    expect(elements.get('companionBuffs').checked).toBe(false);
-    expect(settings.companionItems.size).toBe(0);
-    elements.get('companionBuffs').checked = true;
-    settings.companionItems.set('123', 'Taco');
-    settings.setSettings({savePreview: true});
-    expect(sendCompanionSupplies).toHaveBeenLastCalledWith(false, true, ['123']);
-    settings.loadCompanionHealing(true, false);
-    expect(elements.get('companionSupplies').hidden).toBe(true);
-    expect(sendCompanionSupplies).toHaveBeenCalledTimes(1);
-    app.storage.nftId = 'second';
-    settings.loadCompanionHealing(true, true);
-    expect(settings.companionItems.size).toBe(0);
-    expect(elements.get('companionBuffs').checked).toBe(false);
-    app.storage.nftId = 'first';
-    settings.loadCompanionHealing(true, true);
-    expect(sendCompanionSupplies).toHaveBeenCalledTimes(2);
-    expect(sendCompanionSupplies).toHaveBeenLastCalledWith(false, true, ['123']);
-});
-
 test('movement speed limit defaults to the full game ceiling without changing stored preferences', () => {
     const {settings, elements, values} = setup();
     expect(settings.getMovementSpeedLimit()).toBe(100);

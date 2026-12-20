@@ -8,7 +8,6 @@ var _ = require('underscore'),
             this.formats = [];
             this.formats[Types.Messages.BEACH_WAVES] = ['s', 'n', 'n'];
             this.formats[Types.Messages.COMPANION_HEALING] = ['b'];
-            this.formats[Types.Messages.COMPANION_SUPPLIES] = ['b', 'b', 'a'];
             this.formats[Types.Messages.BOWLING] = ['s', 'n', 'n', 'n', 'n'];
             this.formats[Types.Messages.PIANO] = ['s', 'n'];
             this.formats[Types.Messages.BAND] = ['s', 'n', 'n'];
@@ -65,10 +64,6 @@ var _ = require('underscore'),
                 format = this.formats[type];
             
             message.shift();
-            if (type === Types.Messages.COMPANION_SUPPLIES && (!Array.isArray(message[2]) ||
-                message[2].length > 256 || !message[2].every(id => typeof id === 'string' && id.length > 0 && id.length <= 128))) {
-                return false;
-            }
             
             if(format) {    
                 if(message.length !== format.length) {
