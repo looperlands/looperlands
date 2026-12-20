@@ -1,7 +1,7 @@
 PXA 2
-SIZE 160 32
+SIZE 320 32
 NAME "The Entire Fleet"
-PAL #21182d #49303b #73352b #b35933 #fca745 #fff4c1 #14745c #5ac750 #bdf761 #1a425d #992844 #ee4c39 #ff9662 #377f97 #59d2d7 #fffff9
+PAL #21182d #49303b #73352b #b35933 #fca745 #fff4c1 #14745c #5ac750 #bdf761 #1a425d #992844 #ee4c39 #ff9662 #377f97 #59d2d7 #fffff9 #20182d #2f314a #fff5cd #633141 #a55038 #dc8741 #f8b946 #ffeb75 #4aa9ae #acf0df #965235 #50313f #ad632f
 LAYER pieces "Pieces" 1 0
 OUTLINE 0
 PART walnut 26 8
@@ -66,34 +66,89 @@ SPAN 1 7 888
 SPAN 0 8 888
 SPAN 0 9 88
 ENDPART
-PART duckBody 16 9
-SPAN 0 0 4.......4444
-SPAN 0 1 44...445555544
-SPAN 0 2 444445555555554
-SPAN 0 3 3555555555555554
-SPAN 1 4 344455555555554
-SPAN 2 5 34444444555554
-SPAN 3 6 344444444443
-SPAN 4 7 3333344433
-SPAN 7 8 3333
+PART raft 18 9
+SPAN 8 0 Q{8}
+SPAN 0 1 QQ
+SPAN 6 1 QQLLMMIILKQ
+SPAN 0 2 QMQQQQLMMIIIILKKJQ
+SPAN 0 3 QLLLMMMIIIILLKKKJQ
+SPAN 1 4 RJJLLMMIIILKJKKJR
+SPAN 1 5 RHJJJLLMMILKKJJR
+SPAN 2 6 RHHJJJLLMMJJJJR
+SPAN 3 7 RRRHHHJ{5}RR
+SPAN 6 8 R{8}
 ENDPART
-PART duckWing 9 5
-SPAN 0 0 555554
-SPAN 1 1 5444454
-SPAN 2 2 5444444
-SPAN 3 3 444343
-SPAN 5 4 333
+PART wing 11 7
+SPAN 5 0 Q{5}
+SPAN 3 1 QQLMMMLQ
+SPAN 1 2 QQLMMLLMLQ
+SPAN 0 3 RJLLLLJLLJR
+SPAN 1 4 RHJ{6}R
+SPAN 2 5 RHJJIIR
+SPAN 3 6 R{5}
 ENDPART
-PART duckHead 10 9
-SPAN 2 0 6666
-SPAN 1 1 678876
-SPAN 0 2 678F877
-SPAN 0 3 67770176
-SPAN 0 4 6777017444
-SPAN 0 5 677777744
-SPAN 1 6 677776
-SPAN 2 7 55F5
-SPAN 2 8 3332
+PART face 15 11
+SPAN 3 0 Q{6}
+SPAN 2 1 QJMMMMKQ
+SPAN 1 2 QJMK{6}Q
+SPAN 0 3 QJKMK{6}JQ
+SPAN 0 4 QJKKKMKKKKJQ
+SPAN 0 5 RJK{8}JRRR
+SPAN 0 6 RJJJK{5}JGNMMR
+SPAN 1 7 RHJ{6}GLLLR
+SPAN 2 8 RHHJJJJRRRR
+SPAN 3 9 RMIIIMR
+SPAN 3 10 RLLLMMR
+ENDPART
+PART eye 3 3
+SPAN 0 0 GIG
+SPAN 0 1 GGG
+SPAN 0 2 GG
+ENDPART
+PART closed 3 3
+SPAN 0 1 GGG
+ENDPART
+PART duckling 13 9
+SPAN 5 0 S{5}
+SPAN 4 1 SINNNMS
+SPAN 4 2 SNNNMGS
+SPAN 0 3 S
+SPAN 4 3 SMMNMGSLS
+SPAN 0 4 RMRRRIMMLLLR
+SPAN 1 5 RNIINNMLLR
+SPAN 1 6 RMLNMMMLKR
+SPAN 2 7 RLLLLKKR
+SPAN 3 8 R{6}
+ENDPART
+PART wake 29 5
+SPAN 4 0 OOO
+SPAN 21 0 O{5}
+SPAN 1 1 OO
+SPAN 26 1 OO
+SPAN 0 2 O
+SPAN 28 2 P
+SPAN 1 3 OO
+SPAN 26 3 OO
+SPAN 3 4 OOPPP
+SPAN 11 4 OO
+SPAN 18 4 OOOOPOO
+ENDPART
+PART tide 28 4
+SPAN 2 0 POO
+SPAN 21 0 OO
+SPAN 0 1 O
+SPAN 26 1 PO
+SPAN 1 2 OO
+SPAN 24 2 OO
+SPAN 3 3 OOPOO
+SPAN 15 3 OO
+SPAN 20 3 OO
+ENDPART
+PART tiny 14 2
+SPAN 0 0 O
+SPAN 12 0 OO
+SPAN 2 1 PO
+SPAN 10 1 OO
 ENDPART
 PART sprout 11 17
 SPAN 0 0 7
@@ -162,12 +217,90 @@ USE wind1 gust 109 11
 PIVOT wind1 2 4
 USE wind2 gust 117 11
 PIVOT wind2 2 4
-USE bird duckBody 133 15
-PIVOT bird 7 5
-USE head duckHead 144 10
-PIVOT head 3 7
-USE wing duckWing 136 17
-PIVOT wing 7 2
+USE water0 wake 129 22
+PIVOT water0 14 2
+USE wake10 tiny 128 10
+PIVOT wake10 7 1
+USE baby10 duckling 129 3
+PIVOT baby10 6 6
+USE bird0 raft 134 17
+PIVOT bird0 8 7
+USE wing0 wing 134 18
+PIVOT wing0 8 3
+USE head0 face 142 9
+PIVOT head0 6 9
+USE eyes0 eye 149 12
+PIVOT eyes0 1 1
+USE water1 wake 161 21
+PIVOT water1 14 2
+USE wake11 tiny 160 11
+PIVOT wake11 7 1
+USE baby11 duckling 161 4
+PIVOT baby11 6 6
+USE bird1 raft 166 16
+PIVOT bird1 8 7
+USE wing1 wing 166 17
+PIVOT wing1 8 3
+USE head1 face 174 7
+PIVOT head1 6 9
+USE eyes1 eye 181 10
+PIVOT eyes1 1 1
+USE water2 wake 193 21
+PIVOT water2 14 2
+USE wake12 tiny 192 12
+PIVOT wake12 7 1
+USE baby12 duckling 193 5
+PIVOT baby12 6 6
+USE bird2 raft 198 16
+PIVOT bird2 8 7
+USE wing2 wing 198 16
+PIVOT wing2 8 3
+USE head2 face 206 8
+PIVOT head2 6 9
+USE eyes2 eye 213 11
+PIVOT eyes2 1 1
+USE water3 tide 225 22
+PIVOT water3 14 2
+USE wake13 tiny 224 11
+PIVOT wake13 7 1
+USE baby13 duckling 225 4
+PIVOT baby13 6 6
+USE bird3 raft 230 17
+PIVOT bird3 8 7
+USE wing3 wing 230 18
+PIVOT wing3 8 3
+USE head3 face 238 10
+PIVOT head3 6 9
+USE eyes3 eye 245 13
+PIVOT eyes3 1 1
+USE water4 tide 257 23
+PIVOT water4 14 2
+USE wake14 tiny 256 10
+PIVOT wake14 7 1
+USE baby14 duckling 258 3
+PIVOT baby14 6 6
+USE bird4 raft 262 18
+PIVOT bird4 8 7
+USE wing4 wing 262 18
+PIVOT wing4 8 3
+USE head4 face 270 11
+PIVOT head4 6 9
+USE eyes4 closed 277 14
+PIVOT eyes4 1 1
+USE water5 tide 289 23
+PIVOT water5 14 2
+USE wake15 tiny 288 9
+PIVOT wake15 7 1
+USE baby15 duckling 290 2
+PIVOT baby15 6 6
+USE bird5 raft 294 18
+PIVOT bird5 8 7
+USE wing5 wing 294 19
+PIVOT wing5 8 3
+USE head5 face 302 10
+PIVOT head5 6 9
+USE eyes5 eye 309 13
+PIVOT eyes5 1 1
 BONE mast0 pieces mast0 PARENT hull0
 BONE flag0 pieces flag0 PARENT mast0
 BONE sproutSail pieces sproutSail PARENT mast0
@@ -181,7 +314,46 @@ BONE driftwood pieces driftwood PARENT -
 BONE wind0 pieces wind0 PARENT -
 BONE wind1 pieces wind1 PARENT -
 BONE wind2 pieces wind2 PARENT -
-BONE bird pieces bird PARENT -
-BONE head pieces head PARENT bird
-BONE wing pieces wing PARENT bird
+BONE water0 pieces water0 PARENT -
+BONE wake10 pieces wake10 PARENT -
+BONE baby10 pieces baby10 PARENT -
+BONE bird0 pieces bird0 PARENT -
+BONE wing0 pieces wing0 PARENT bird0
+BONE head0 pieces head0 PARENT bird0
+BONE eyes0 pieces eyes0 PARENT head0
+BONE water1 pieces water1 PARENT -
+BONE wake11 pieces wake11 PARENT -
+BONE baby11 pieces baby11 PARENT -
+BONE bird1 pieces bird1 PARENT -
+BONE wing1 pieces wing1 PARENT bird1
+BONE head1 pieces head1 PARENT bird1
+BONE eyes1 pieces eyes1 PARENT head1
+BONE water2 pieces water2 PARENT -
+BONE wake12 pieces wake12 PARENT -
+BONE baby12 pieces baby12 PARENT -
+BONE bird2 pieces bird2 PARENT -
+BONE wing2 pieces wing2 PARENT bird2
+BONE head2 pieces head2 PARENT bird2
+BONE eyes2 pieces eyes2 PARENT head2
+BONE water3 pieces water3 PARENT -
+BONE wake13 pieces wake13 PARENT -
+BONE baby13 pieces baby13 PARENT -
+BONE bird3 pieces bird3 PARENT -
+BONE wing3 pieces wing3 PARENT bird3
+BONE head3 pieces head3 PARENT bird3
+BONE eyes3 pieces eyes3 PARENT head3
+BONE water4 pieces water4 PARENT -
+BONE wake14 pieces wake14 PARENT -
+BONE baby14 pieces baby14 PARENT -
+BONE bird4 pieces bird4 PARENT -
+BONE wing4 pieces wing4 PARENT bird4
+BONE head4 pieces head4 PARENT bird4
+BONE eyes4 pieces eyes4 PARENT head4
+BONE water5 pieces water5 PARENT -
+BONE wake15 pieces wake15 PARENT -
+BONE baby15 pieces baby15 PARENT -
+BONE bird5 pieces bird5 PARENT -
+BONE wing5 pieces wing5 PARENT bird5
+BONE head5 pieces head5 PARENT bird5
+BONE eyes5 pieces eyes5 PARENT head5
 END

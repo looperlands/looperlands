@@ -88,6 +88,7 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
             const context = this.captureContext(), game = this.game;
             const current = () => this.isCurrent(context) && !game.player.isDead && game.isNearTileAction(tile);
             if (!current()) return;
+            if (tile.action === 'raceWalnutBoats') return RiverRoad.launchRace(game, tile, stage, current);
             this.inspecting = true;
             try {
                 const {data} = await axios.post('/session/' + context.sessionId + '/inspect',

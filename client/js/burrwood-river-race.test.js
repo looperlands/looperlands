@@ -119,7 +119,7 @@ function setup() {
             game.arcadeSession.updateView();
         }
     }
-    return {game, open, greet, advance, window, localStorage};
+    return {game, open, greet, advance, window, localStorage, Race};
 }
 
 test('Purl’s greeting keeps the authored replies. Neither the local game nor other NPCs take a server reply', () => {
@@ -168,6 +168,27 @@ test('the race pauses on blur, releases steering and tears down through the arca
     expect(game.touchListener.reset).toHaveBeenCalledTimes(2);
 });
 
+test('an Alder duck crossing splashes once and the paddling cycle respects reduced motion', () => {
+    const {open, game, advance} = setup();
+    const session = open();
+    advance(3050);
+    game.audioManager = {playSound: jest.fn()};
+    const index = course.marks.findIndex(m => m.type === 'duck');
+    const mark = course.marks[index];
+    Object.assign(session.race, {next: index, x: mark.x - 12, lane: mark.lane});
+    const sprite = jest.spyOn(session.view, 'sprite');
+    const frames = () => new Set(sprite.mock.calls.filter(([name]) => name === 'duck').map(call => call[3]));
+    advance(300);
+    expect(session.race.slow).toBeGreaterThan(0);
+    expect(frames()).toEqual(new Set([0]));
+    session.view.reduced = false;
+    sprite.mockClear();
+    advance(900);
+    expect(frames()).toEqual(new Set([0, 1, 2, 3, 4, 5]));
+    expect(game.audioManager.playSound.mock.calls).toEqual([['watersplash']]);
+    session.close();
+});
+
 test('a lost race can be retried and only a winning time is saved for this avatar', () => {
     const {open, advance, localStorage} = setup();
     const session = open();
@@ -185,4 +206,59 @@ test('a lost race can be retried and only a winning time is saved for this avata
     expect(session.race.winner).toBe('you');
     expect(localStorage.setItem).toHaveBeenCalledWith(expect.stringContaining('["wallet","nft"]'), String(session.race.tick));
     session.close();
+});
+
+function atPier() {
+    global.Types = {};
+    const {applyMap} = require('../../server/js/localtilebuilder');
+    const tiles = require('../../tools/tiles/burrwood.json');
+    const spawn = require('../../server/js/burrwoodplaytest').stages.find(s => s.id === 'fleet');
+    const {game: base, Race} = setup();
+    const env = {Class: {extend: value => value}, isInt: Number.isInteger, _: require('underscore')};
+    const game = Object.assign(load('game', {}, env), base);
+    const road = load('burrwood-river-road', {'burrwood-river-race': Race});
+    game.tileActions = load('tileactions', {'burrwood-river-road': road}, env);
+    game.tileActions.init(game);
+    game.map = Object.assign(load('map', {}, env), applyMap(map, tiles), {mapId: game.mapId, actionTiles: {}});
+    Object.assign(game.player, {gridX: spawn.x, gridY: spawn.y, isAdjacent(other) {
+        return Math.max(Math.abs(this.gridX - other.gridX), Math.abs(this.gridY - other.gridY)) <= 1;
+    }});
+    return Object.assign(game, {
+        createBubble: jest.fn(), destroyBubble: jest.fn(), assignBubbleTo: jest.fn(),
+        getEntityById: () => undefined, forEachEntityAround() {}, gamepadListener: {isActive: () => false}
+    });
+}
+
+test('the pier offers the race on arrival and E starts it without Purl, then restores the prompt on exit', async () => {
+    const game = atPier();
+    game.showArrivalPrompt();
+    const [[id, prompt]] = game.createBubble.mock.calls;
+    expect(prompt).toContain('Race the walnut boats [E]');
+    expect(game.assignBubbleTo).toHaveBeenCalledWith(expect.objectContaining({id}), 0);
+    game.interact();
+    await Promise.resolve();
+    expect(game.destroyBubble).toHaveBeenCalledWith(id);
+    expect(game.arcadeSession.dialog.open).toBe(true);
+    game.arcadeSession.close();
+    expect(game.createBubble).toHaveBeenCalledTimes(2);
+    expect(game.minigameLoaded).toBe(false);
+});
+
+test('both halves of the dry pier sign accept clicks nearby and do not rearm on travel', async () => {
+    const game = atPier();
+    const server = require('../../server/maps/world_server_burrwood.json');
+    const launch = game.map.findNearestActionTileAround(game.player.gridX, game.player.gridY, 1);
+    expect(launch.action).toBe('raceWalnutBoats');
+    for (const y of [launch.gridY, launch.gridY - 1]) {
+        const index = launch.gridX + y * map.width;
+        expect(server.staticEntities[index]).toBeUndefined();
+        expect(server.collisions.includes(index) || map.collisions.includes(index)).toBe(false);
+        expect(game.tileActions.inspectAt(launch.gridX, y)).toBe(true);
+        await Promise.resolve();
+        expect(game.arcadeSession.dialog.open).toBe(true);
+        game.arcadeSession.close({rearm: false});
+    }
+    game.player.gridX -= 2;
+    expect(game.tileActions.inspectAt(launch.gridX, launch.gridY)).toBe(false);
+    expect(game.createBubble).not.toHaveBeenCalled();
 });

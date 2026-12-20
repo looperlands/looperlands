@@ -167,6 +167,11 @@ test('public lore and area map prompts have reachable landings in front of their
         const prompt = authoringActions[x + '.' + y].inspection;
         expect(open.has(tile(x,y)) && !doors.has(tile(x,y))).toBe(true);
         expect(client.collisions).not.toContain(tile(x,y));
+        if (action === 'raceWalnutBoats') {
+            expect(prompt).toMatchObject({name: 'Race the walnut boats', readingTitle: 'The Entire Fleet'});
+            expect(open.has(tile(x, y + 1)) && !doors.has(tile(x, y + 1))).toBe(true);
+            continue;
+        }
         if (prompt.view === 'map') {
             boards.push([x,y]);
             expect(walls.has(tile(x, y - 1))).toBe(true);

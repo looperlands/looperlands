@@ -40,15 +40,21 @@ define(['burrwood-river-course', 'burrwood-river-view'], function (course, River
                 text: 'Race your walnut boats downriver.',
                 open() {
                     game.conversationHold.stop();
-                    if (game.player !== player || game.map !== map || game.getEntityById(npc.id) !== npc ||
-                        game.mapTransition?.active || game.arcadeSession || game.disconnected || player.isDead) return;
-                    new RiverRace(game).open();
+                    if (game.player !== player || game.map !== map || game.getEntityById(npc.id) !== npc) return;
+                    RiverRace.start(game);
                 }
             };
         }
 
-        constructor(game) {
+        static start(game, onReturn) {
+            if (game.mapId !== 'burrwood' || game.mapTransition?.active || game.arcadeSession ||
+                game.disconnected || game.player.isDead) return;
+            new RiverRace(game, onReturn).open();
+        }
+
+        constructor(game, onReturn) {
             this.game = game;
+            this.onReturn = onReturn;
             const {walletId, nftId} = game.storage;
             this.key = walletId && nftId && 'burrwood.fleet.v1.' + JSON.stringify([walletId, nftId]);
             this.best = bestTime(this.key);
@@ -99,7 +105,7 @@ define(['burrwood-river-course', 'burrwood-river-view'], function (course, River
                 this.render();
             };
             this.view.art.onerror = () => {
-                this.message.textContent = 'Could not load the boats. Close and ask Purl again.';
+                this.message.textContent = 'Could not load the boats. Close and try again.';
                 this.action.hidden = true;
                 this.exit.focus();
             };
@@ -219,7 +225,7 @@ define(['burrwood-river-course', 'burrwood-river-view'], function (course, River
                 }
                 const event = course.step(this.race, this.aim());
                 if (event === 'gust') this.cue('Caught a gust!', 'toast-clink');
-                if (event === 'duck') this.cue('Duck crossing! You lost speed.', 'honk');
+                if (event === 'duck') this.cue('Duck crossing! You lost speed.', 'watersplash');
                 if (event === 'log') this.cue('Clipped a log. The boat slows.', 'burrwood-splash');
             }
             if (this.race.winner) this.finish();
@@ -259,7 +265,7 @@ define(['burrwood-river-course', 'burrwood-river-view'], function (course, River
                 race.recharge ? 'Wind in ' + Math.ceil(race.recharge / course.hz) + ' s' : 'Catch wind';
         }
 
-        close() {
+        close({rearm = true} = {}) {
             if (this.game.arcadeSession !== this) return;
             this.controls.abort();
             this.view.art.onload = this.view.art.onerror = null;
@@ -268,6 +274,7 @@ define(['burrwood-river-course', 'burrwood-river-view'], function (course, River
             this.dialog.close();
             this.dialog.remove();
             this.game.touchListener?.reset();
+            if (rearm && !this.game.disconnected && !this.game.mapTransition?.active) this.onReturn?.();
         }
     };
 });

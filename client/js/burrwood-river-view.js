@@ -59,8 +59,8 @@ define(['burrwood-river-course'], function ({chart, marks, finish, hz}) {
             this.ctx.fillRect(round(x), round(y), w, h);
         }
 
-        sprite(name, x, y) {
-            this.ctx.drawImage(this.art, frames[name] * 32, 0, 32, 32, round(x) - 16, round(y) - 16, 32, 32);
+        sprite(name, x, y, frame = 0) {
+            this.ctx.drawImage(this.art, (frames[name] + frame) * 32, 0, 32, 32, round(x) - 16, round(y) - 16, 32, 32);
         }
 
         drawSailor(x, y) {
@@ -130,8 +130,14 @@ define(['burrwood-river-course'], function ({chart, marks, finish, hz}) {
             for (const {x, lane, type} of marks) {
                 if (x < left - 16 || x > left + canvas.width + 16 || (type === 'gust' && x <= race.x + 6)) continue;
                 const y = river.level(x, lane);
-                this.rect(x - 10, y + 4, 17, 1, '#aaffef');
-                this.sprite(type, x, y + Math.sin(x + time * 4));
+                if (type === 'duck') {
+                    // The Alder duck and duckling paddle together. Keep the wake on the collision lane.
+                    const frame = this.reduced ? 0 : (Math.floor(time * 8) + Math.floor(x / 16)) % 6;
+                    this.sprite(type, x, y - 7, frame);
+                } else {
+                    this.rect(x - 10, y + 4, 17, 1, '#aaffef');
+                    this.sprite(type, x, y + Math.sin(x + time * 4));
+                }
             }
             this.finishLine();
             this.boat(race.rival, -.5 + .23 * Math.sin(race.tick * 1.6 / hz), 'purl', race, time);

@@ -31,7 +31,7 @@ dialog.river-race {
 .river-race header { padding-bottom: .65em; }
 .river-race .fleet-mark {
     width: 3em; height: 3em;
-    background: url('../img/burrwood/river-race.png') 25% 0 / 500% 100% no-repeat;
+    background: url('../img/burrwood/river-race.png') calc(100% / 9) 0 / 1000% 100% no-repeat;
 }
 .river-race h2 { font: 1.65em/1.1 AdvoCut, GraphicPixel, sans-serif; color: var(--gold); }
 .river-race small, .river-race p, .river-race .tally { color: #e9c2a6; font-size: .88em; }
