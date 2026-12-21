@@ -97,19 +97,48 @@
         return tile;
     }
 
+    // The forest crossings reuse one post, often split across tiles. Only
+    // its right-hand bolt uses #4c3b4a. Trace the tapered face below the cap
+    // in native sheet coordinates, before cutting the sheet into tiles.
+    function crossingPostFaces(data, width, height) {
+        const faces = new Set();
+        const end = Math.min(height, 3312) * width;
+        for (let i = 2784 * width; i < end; i++) {
+            const p = i * 4;
+            if (data[p] !== 76 || data[p + 1] !== 59 || data[p + 2] !== 74) continue;
+            for (let dy = -4; dy <= 4; dy++) {
+                const inset = dy === 4 ? 3 : dy === 3 ? 1 : 0;
+                for (let dx = -8 + inset; dx <= 1 - inset; dx++) faces.add(i + dy * width + dx);
+            }
+        }
+        return faces;
+    }
+
+    function burrwoodTimber(data, p, posts) {
+        // Contact shadows leave the underlying land or channel unchanged.
+        if (data[p + 3] < 255) return -1;
+        const red = data[p], green = data[p + 1], blue = data[p + 2];
+        // Only water and foam have this much blue in the crossing palette.
+        if (blue > 2 * red) return water;
+        // Blades of grass can overlap the foot of a post.
+        return red >= green && posts.has(p / 4) ? upright : soil;
+    }
+
     // Thin caps preserve the artwork on open frames and vertical signs.
     // These are tile-aligned rectangles on the native Burrwood sheet.
     const burrwoodRims = [
         [880, 208, 976, 256],                                      // barrels and fish rack
         [48, 352, 96, 400], [240, 352, 480, 400],                  // sign, wheel and shrubs
         [160, 416, 224, 432],                                     // pier rails
+        [0, 496, 64, 528],                                        // fallen log
         [64, 496, 128, 544], [560, 496, 624, 544], [720, 496, 832, 544], // carts and valve
         [0, 624, 64, 672], [96, 624, 128, 672], [368, 624, 464, 672], // gauge, mailbox and pointers
         [224, 752, 384, 880], [656, 752, 832, 816], [912, 752, 976, 816], // ropes, kites and rails
         [656, 816, 784, 880],                                     // rope ends and telescope
         [0, 880, 272, 1056], [272, 880, 320, 944],                // glider and windsock
         [304, 1280, 416, 1408], [704, 1280, 752, 1328],          // basket and thread rack
-        [752, 1296, 896, 1408], [304, 2352, 512, 2528]           // clubhouse and Oak Hall rooflines
+        [752, 1296, 896, 1408], [304, 2352, 512, 2528],          // clubhouse and Oak Hall rooflines
+        [256, 2352, 304, 2400]                                    // trail map
     ];
 
     function burrwoodSurface(id, x, y, red, green, blue) {
@@ -173,6 +202,7 @@
         reader.drawImage(tileset, 0, 0);
         const {data} = reader.getImageData(0, 0, width, height);
         const tiles = new Map(), unprofiled = new Int8Array(256);
+        let posts;
         return id => {
             if (tiles.has(id)) return tiles.get(id);
             const left = (id - 1) * 16 % width, top = Math.floor((id - 1) * 16 / width) * 16;
@@ -184,9 +214,12 @@
             }
             const tile = new Int8Array(256);
             const rim = burrwood && burrwoodRims.some(([l, t, r, b]) => left >= l && left < r && top >= t && top < b);
+            const timber = burrwood && trim?.overhangs?.some(([first, last]) => id >= first && id <= last);
+            if (timber) posts ||= crossingPostFaces(data, width, height);
             for (let i = 0; i < 256; i++) {
                 const x = left + i % 16, y = top + (i >> 4), p = (y * width + x) * 4;
-                tile[i] = data[p + 3] < 176 ? -1 : rim ? rimOnly : classify(id, x, y, data[p], data[p + 1], data[p + 2]);
+                if (timber) tile[i] = burrwoodTimber(data, p, posts);
+                else tile[i] = data[p + 3] < 176 ? -1 : rim ? rimOnly : classify(id, x, y, data[p], data[p + 1], data[p + 2]);
             }
             tiles.set(id, tile);
             return tile;

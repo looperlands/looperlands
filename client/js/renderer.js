@@ -1041,12 +1041,15 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     if (land.has(cell) || map.grid?.[y]?.[x] == null) return;
                     const water = map.waterSurfaces?.sample(x * 16 + 8, y * 16 + 8);
                     if (water) {
-                        // Keep every trim in stack order. Only painted soil can
-                        // catch snow here, even when the channel is traversable.
-                        if (trim && tile && water.area.kind === 'ocean' &&
-                            tile.tileid + 1 >= trim.first && tile.tileid + 1 <= trim.last) {
+                        if (!trim || !tile || water.area.kind !== 'ocean') return;
+                        const id = tile.tileid + 1;
+                        if (id >= trim.first && id <= trim.last) {
+                            // Restore painted banks in stack order over water effects.
                             banks.add(cell);
                             bankTiles.push(tile);
+                        } else if (trim.overhangs?.some(([first, last]) => id >= first && id <= last)) {
+                            // Snow can reach the overhang without making the channel dry.
+                            banks.add(cell);
                         }
                         return;
                     }

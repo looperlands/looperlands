@@ -901,15 +901,16 @@ test('the retained ground mask skips blocked tiles, mapped water and absent terr
 test('painted banks cover moving water and admit pixel snow without turning a channel into land', () => {
     const renderer = mainRenderer(), map = renderer.game.map;
     const {Field} = require('./watersurfaces');
-    const stacks = [[120, 36, 7167], [38, 6932], [40], [2, 6887]];
-    map.grid = [[1, 0, 0, 0]];
-    map.waterTrim = {first: 5828, last: 8953};
-    map.waterSurfaces = new Field([{kind: 'ocean', tiles: [7167, 6932, 40], x: 0, y: 0, width: 4, height: 1}],
+    const stacks = [[120, 36, 7167], [38, 6932], [40], [2, 6887], [120, 38, 12970]];
+    map.grid = [[1, 0, 0, 0, 1]];
+    map.waterTrim = {first: 5828, last: 8953, overhangs: [[11137, 13248]]};
+    map.waterSurfaces = new Field([{kind: 'ocean', tiles: [7167, 6932, 40, 12970], x: 0, y: 0, width: 5, height: 1}],
         {width: map.width, data: stacks});
     const tiles = stacks.flatMap((stack, cellid) => stack.map(gid => ({tileid: gid - 1, cellid, gridW: map.width, setW: 64})));
     const walkable = renderer.walkableTerrain(tiles);
     expect([...walkable.cells]).toEqual([3]);
-    expect([...walkable.banks]).toEqual([0, 1]);
+    expect([...walkable.banks]).toEqual([0, 1, 4]);
+    // The timber tip can catch snow, but redrawing it would double its shadow.
     expect(walkable.bankTiles.map(tile => tile.tileid + 1)).toEqual([7167, 6932]);
 
     const worker = setup(), packet = retainTerrain(worker, frame());
