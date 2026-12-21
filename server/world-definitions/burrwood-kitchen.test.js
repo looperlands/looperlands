@@ -351,9 +351,9 @@ test('all stations share the 15 Daily Kitchen points cap. Receipts survive resta
 });
 
 test.each([
-    ['2026-12-20', 'acornchub', 'alderdace', 77],
-    ['2026-12-21', 'alderdace', 'acornchub', 81]
-])('the %s soup accepts a banked %s alongside a new catch', async (day, species, other, bank) => {
+    ['2026-12-20', 'acornchub', 'alderdace'],
+    ['2026-12-21', 'alderdace', 'acornchub']
+])('the %s soup accepts a banked %s alongside a new catch', async (day, species, other) => {
     now = Date.parse(day + 'T12:00:00Z');
     const {accept, read, request, player, world, session, goal, pickup, broker, cast, readyToServe} = setup();
     const greens = await accept();
@@ -374,8 +374,12 @@ test.each([
     expect((await request()).code).toBe(403);
     expect(world.scenes.packet(player).rendererExtensions).not.toContainEqual(expect.objectContaining({id: kitchen.id}));
     expect(waters[map.fishingTiles[137 * map.width + 124]].fish[species]).toBe('common');
-    Object.assign(player, {x: bank, y: 121});
-    expect(goal()).toMatchObject({x: bank, y: 121, radius: 0});
+    Object.assign(player, {x: 77, y: 121});
+    const bank = goal();
+    expect(bank).toMatchObject({x: 77, y: 121, radius: 0, clue: expect.stringContaining('left of Bobbin')});
+    const castY = bank.y + 2;
+    expect(waters[map.fishingTiles[castY * map.width + bank.x]].fish[species]).toBe('common');
+    expect(bank.x).toBeLessThan(bridge.x);
     expect(await cast(species, {expiresAt: now - 1})).toBeNull();
     expect(goal().clue).toContain(ingredients[0].name);
     expect(goal().clue).toContain(ingredients[0].name + ' 1/2');
