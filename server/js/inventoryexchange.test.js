@@ -56,3 +56,31 @@ test('invalid balances and invalid exchanges fail before persistence', async () 
     await expect(exchange(f.platform, {...request, rewards: [{item: 'stew', amount: 0}]})).rejects.toMatchObject({code: 'invalid_exchange'});
     expect(f.platform.storeInventoryTransaction).not.toHaveBeenCalled();
 });
+
+test('a dropped balance read retries verification without repeating the debit', async () => {
+    const {platform} = fixture();
+    platform.getInventoryItem.mockResolvedValueOnce({amount: 8}).mockRejectedValueOnce(new Error('offline'));
+    await expect(exchange(platform, {nftId: 'avatar', operation: 'spend', costs: [{item: 'wood', amount: 3}]}))
+        .resolves.toEqual({quantities: {wood: 5}});
+    expect(platform.storeInventoryTransaction).toHaveBeenCalledTimes(1);
+});
+
+test('a spend confirms numeric items and fish in one debit batch even after a lost response', async () => {
+    const f = fixture({fail: 'after'});
+    Object.assign(f.balances, {'1800000115': 10, alderdace: 5});
+    const costs = [{item: '1800000115', amount: 10}, {item: 'alderdace', amount: 2}];
+    await expect(exchange(f.platform, {nftId: 'avatar', operation: 'spend', costs})).resolves.toEqual({
+        quantities: {'1800000115': 0, alderdace: 3}
+    });
+    expect(f.platform.storeInventoryTransaction).toHaveBeenCalledTimes(1);
+    expect(f.platform.storeInventoryTransaction).toHaveBeenCalledWith([
+        {nftId: 'avatar', item: '1800000115', amount: -10}, {nftId: 'avatar', item: 'alderdace', amount: -2}
+    ]);
+});
+
+test.each([{rewards: []}, {operation: 'spend', rewards: request.rewards}, {operation: 'spend', costs: []},
+    {operation: 'unknown'}])('ambiguous or empty transactions never debit a balance: %j', async options => {
+    const f = fixture();
+    await expect(exchange(f.platform, {nftId: 'avatar', costs: request.costs, ...options})).rejects.toMatchObject({code: 'invalid_exchange'});
+    expect(f.platform.storeInventoryTransaction).not.toHaveBeenCalled();
+});

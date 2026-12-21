@@ -4,6 +4,14 @@ const Templates = require('../../shared/js/interactiontemplates');
 const Types = require('../../shared/js/gametypes');
 const quests = require('./quests/quests');
 
+// Personal deposits with no staged artwork regrow from a timestamp alone.
+function personalDeposit(action) {
+    if (action.scope !== 'player' || action.interaction?.template !== 'resource' || action.repeat !== 'cooldown' ||
+        action.initialTile || action.stages.length !== 1) return false;
+    const [step] = action.stages;
+    return !step.tile && !step.next && !step.trigger && !step.xp && !step.costs.length && step.successChance === 1;
+}
+
 // Repository-authored interactions use the selected provider for atomic state and inventory writes.
 class LocalTileSequences {
     constructor(cache, platform, options = {}) {
@@ -26,12 +34,15 @@ class LocalTileSequences {
     resolve(map, tile, nftId) {
         if (!Number.isInteger(tile?.gridX) || !Number.isInteger(tile?.gridY)) return null;
         const name = Builder.actionAt(this.root, map, tile.gridX, tile.gridY);
+        return this.placement(map, name, tile.gridX, tile.gridY, nftId);
+    }
+
+    placement(map, name, x, y, nftId) {
         const definition = this.definitions[map]?.[name];
         if (!definition) return null;
         const action = Builder.withAppearance(definition, map);
         const signature = Builder.hash(action.interaction ? Templates.runtimeDefinition(action) : action);
-        return {map, name, action, x: tile.gridX, y: tile.gridY, signature,
-            owner: action.scope === 'player' ? nftId : undefined};
+        return {map, name, action, x, y, signature, owner: action.scope === 'player' ? nftId : undefined};
     }
 
     handles(map, tile) {return !!this.resolve(map, tile);}
@@ -40,6 +51,8 @@ class LocalTileSequences {
     key(r) {return JSON.stringify([r.x, r.y, r.signature, r.owner]);}
 
     observe(world, r, state) {
+        // Scene art uses readyAt directly. Check the revision when the player next interacts.
+        if (personalDeposit(r.action)) return;
         if (!this.pending.has(world)) this.pending.set(world, new Map());
         const pending = this.pending.get(world);
         if (r.action.interaction && r.action.repeat === 'cooldown' && state.stage === null && state.readyAt) pending.set(this.key(r), {r, state});
@@ -47,8 +60,17 @@ class LocalTileSequences {
     }
 
     async state(r, world, player = r.owner && this.player(world, r.owner)) {
-        // A free character has a session inventory. Personal chest claims must
+        // A free character has a session inventory. Personal claims must
         // never be read from or charged to the underlying shared avatar.
+        if (r.owner && personalDeposit(r.action)) {
+            const session = this.cache.get(player?.sessionId);
+            if (session?.f2p) {
+                const deposit = JSON.stringify([r.map, r.x, r.y, r.signature]);
+                const claimed = session.gameData.gatheredTiles?.[deposit];
+                if (claimed?.readyAt > this.now()) return claimed;
+                return {revision: claimed?.revision || 0, deposit};
+            }
+        }
         if (r.owner && r.action.repeat === 'once' && r.action.interaction?.template === 'chest') {
             const session = this.cache.get(player?.sessionId);
             const [step] = r.action.stages;
@@ -70,7 +92,7 @@ class LocalTileSequences {
             try {
                 state = await this.platform.resetTileSequence({mapId: r.map, ...r, expectedRevision: state.revision,
                     now: this.now(), stage: r.action.start, tile: r.action.initialTile || 0});
-                this.publish(world, r, state);
+                if (!personalDeposit(r.action)) this.publish(world, r, state, player);
             } catch (error) {
                 if (error.code !== 'tile_changed') throw error;
                 state = await this.platform.getTileSequenceState(r.map, r.x, r.y, r.signature, r.owner);
@@ -86,6 +108,12 @@ class LocalTileSequences {
         const state = await this.state(r, world, player), s = this.stage(r, state);
         if (r.owner) this.publish(world, r, state, player);
         const remaining = Math.max(0, (state.readyAt || 0) - this.now());
+        if (remaining && personalDeposit(r.action)) {
+            const seconds = Math.ceil(remaining / 1000);
+            const time = seconds < 60 ? seconds + 's' : Math.ceil(seconds / 60) + ' min';
+            return {key: 'cooldown', name: r.action.name + ' · ' + time, waiting: true,
+                message: r.action.name + ' grows back in ' + time + '.', revision: state.revision};
+        }
         if (remaining) return {key: s?.id || 'cooldown', name: 'Ready in ' + Math.ceil(remaining / 1000) + ' seconds', waiting: true,
             message: 'This interaction is ready again in ' + Math.ceil(remaining / 1000) + ' seconds.', revision: state.revision};
         if (!s) {
@@ -127,15 +155,18 @@ class LocalTileSequences {
             const active = Object.hasOwn(effects, s.trigger) ? effects[s.trigger] : world.checkTriggerActive(s.trigger);
             Object.defineProperty(effects, s.trigger, {value: s.triggerMode === 'toggle' ? !active : s.triggerMode !== 'deactivate', enumerable: true, writable: true});
         }
-        if (state.chest) {
+        if (state.chest || state.deposit) {
             // Validate and commit without yielding between checking and recording the claim.
             const data = session.gameData;
-            if (data.openedChests?.[state.chest]) return fail('This chest has already been opened.');
-            const done = {revision: 1, stage: null, tile: s.tile};
+            const claims = state.chest ? (data.openedChests ||= {}) : (data.gatheredTiles ||= {});
+            const key = state.chest || state.deposit;
+            if ((claims[key]?.revision || 0) !== state.revision) return fail('This interaction changed. Try again.');
+            const done = {revision: state.revision + 1, stage: null, tile: s.tile};
+            if (state.deposit) done.readyAt = this.now() + cooldown * 1000;
             for (const {item, amount} of items) data.items[item] = (data.items[item] || 0) + amount;
-            (data.openedChests ||= {})[state.chest] = done;
+            claims[key] = done;
             this.cache.set(player.sessionId, session);
-            try {this.publish(world, r, done, player);} catch (error) {console.error('Chest update failed:', error.message);}
+            try {this.publish(world, r, done, player);} catch (error) {console.error('Interaction update failed:', error.message);}
             return this.result(world, player, r, s, success);
         }
         let receipt;
@@ -185,6 +216,10 @@ class LocalTileSequences {
         const renderTile = r.action.interaction ? tile - 1 : tile;
         if (r.action.scope === 'player') {
             if (player) {
+                if (r.action.interaction?.template === 'resource') {
+                    world.scenes?.event?.(player, 'TILE_STATE', {action: r.name, x: r.x, y: r.y, readyAt: state.readyAt || 0});
+                    if (personalDeposit(r.action)) return;
+                }
                 const Messages = require('./message');
                 const update = {x: r.x, y: r.y, ...(tile ? {tile: renderTile, stage: 0} : {clear: true})};
                 if (Builder.collectible(r.action) && (state.stage === null || (r.action.repeat === 'immediate' && state.revision > 0))) {
@@ -196,20 +231,37 @@ class LocalTileSequences {
         else world.clearStagedTile(r.x, r.y);
     }
 
-    async hydrate(map, world, nftId) {
+    async hydrate(map, world, nftId, player = nftId && this.player(world, nftId)) {
+        const groups = new Map();
+        const bulk = player && this.platform.getTileSequenceCooldowns && !this.cache.get(player.sessionId)?.f2p;
         for (const p of Builder.document(this.root, map).placements) {
             const action = this.definitions[map]?.[p.action];
             if (!action || (action.scope === 'player') !== !!nftId) continue;
             for (let y = p.y; y < p.y + p.height; y++) for (let x = p.x; x < p.x + p.width; x++) {
-                const r = this.resolve(map, {gridX: x, gridY: y}, nftId), state = await this.state(r, world);
-                this.publish(world, r, state);
+                const r = this.placement(map, p.action, x, y, nftId);
+                const deposit = personalDeposit(r.action);
+                if (bulk && deposit) {
+                    if (!groups.has(r.signature)) groups.set(r.signature, new Map());
+                    groups.get(r.signature).set(x + '.' + y, r);
+                    continue;
+                }
+                const state = await this.state(r, world, player);
+                if (deposit && !(state.readyAt > this.now())) continue;
+                this.publish(world, r, state, player);
                 if (!nftId) this.applyEffects(world, state);
             }
         }
+        await Promise.all([...groups].map(async ([signature, sites]) => {
+            const depleted = await this.platform.getTileSequenceCooldowns(map, signature, nftId);
+            for (const state of depleted) {
+                const r = sites.get(state.x + '.' + state.y);
+                if (r && state.readyAt > this.now()) this.publish(world, r, state, player);
+            }
+        }));
     }
 
     loadPersistedPlots(map, world) {return this.hydrate(map, world);}
-    loadPlayerStates(map, world, nftId) {return this.hydrate(map, world, nftId);}
+    loadPlayerStates(map, world, nftId, player) {return this.hydrate(map, world, nftId, player);}
 
     async tick(world) {
         if (this.ticking.has(world) || (this.nextTick.get(world) || 0) > this.now()) return;

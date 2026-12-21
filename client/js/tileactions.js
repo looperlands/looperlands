@@ -32,11 +32,13 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
         },
 
         inspectAt: function (x, y) {
-            y = this.kitchenLandingRow(x, y);
+            y = this.interactionLandingRow(x, y);
             const {game} = this;
             if (this.isDisposed) return false;
             const placed = game.map.authoringActions;
-            const inspection = placed?.[x + '.' + y]?.inspection;
+            const entry = placed?.[x + '.' + y];
+            if (entry?.resource) return this.inspectNearby(x, y);
+            const inspection = entry?.inspection;
             const view = inspection?.view;
             if (view === 'stitch-in-time') return this.inspectNearby(x, y);
             if (view === 'rye-pie' && this.inspectNearby(x, y)) return true;
@@ -87,13 +89,13 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
                 });
         },
 
-        // The kettle, herb counter and tea tray rise above their walkable
-        // landings. Resolve taps to the same tile and reach check as E.
-        kitchenLandingRow: function (x, y) {
+        // Resolve upper foliage and tall cookware to the same reachable tile as E.
+        interactionLandingRow: function (x, y) {
             const placed = this.game.map?.authoringActions;
             if (this.game.mapId !== 'burrwood' || !placed || placed[x + '.' + y]) return y;
             for (let row = y + 1; row <= y + 3; row++) {
-                if (placed[x + '.' + row]?.action === 'lookMorelPot') return row;
+                const entry = placed[x + '.' + row];
+                if (entry?.action === 'lookMorelPot' || (row === y + 1 && entry?.resource)) return row;
             }
             return y;
         },
@@ -260,6 +262,9 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
                                     this.game.showNotification(response.data.message);
                                 }
                             } else {
+                                if (tileAction.resource && response.data?.activity && !response.data.activity.failed) {
+                                    this.game.audioManager?.playSound('loot');
+                                }
                                 if (response.data?.readingTitle) {
                                     const {success, reward, readingTitle, message, activity} = response.data;
                                     if (success && this.game.mapId === 'burrwood') {
@@ -333,6 +338,7 @@ define(['../../shared/js/gametypes', 'photowall', 'rye-bakery', 'mill-bench', 'w
         },
 
         getDefaultStageName: function (tileAction) {
+            if (tileAction.resource) return 'Gather ' + tileAction.resource;
             if (tileAction.name === "farm" || tileAction.name === "potFarm") {
                 const key = this.getTileActionKey(tileAction);
                 const hasStagedTile = Object.keys(this.game.tileStages || {}).some((stageKey) => {

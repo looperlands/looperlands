@@ -57,6 +57,7 @@ function register(target) {
     });
     target.register('burrwood', require('./burrwood-sluice'));
     target.register('burrwood', require('./burrwood-supper'));
+    target.register('burrwood', require('./burrwood-forage'));
     target.register('burrwood', require('./burrwood-kitchen'));
     target.register('burrwood', require('./burrwood-mill'));
     target.register('burrwood', require('./burrwood-bakery'));

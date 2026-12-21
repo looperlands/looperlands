@@ -181,7 +181,8 @@ function createScene(world) {
         const {choices, quests, items} = data;
         return {hintRevision: [choices?.length, quests?.IN_PROGRESS?.length, quests?.COMPLETED?.length,
             quests?.FINISHED?.length, ...deliveries.map(item => items?.[item]),
-            world.scenes?.get('burrwood-kitchen')?.revision(player)].join('/')};
+            world.scenes?.get('burrwood-kitchen')?.revision(player, items),
+            world.scenes?.get('burrwood-forage')?.revision(player)].join('/')};
     }};
 }
 

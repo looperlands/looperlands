@@ -361,6 +361,10 @@ class LooperLandsPlatformClient {
         return require('./tilesequencepersistence').read(this, mapId, x, y, signature, owner);
     }
 
+    async getTileSequenceCooldowns(mapId, signature, owner) {
+        return require('./tilesequencepersistence').cooldowns(this, mapId, signature, owner);
+    }
+
     async resetTileSequence(transaction) {
         return require('./tilesequencepersistence').reset(this, transaction);
     }

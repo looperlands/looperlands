@@ -42,6 +42,93 @@ test('a replay after a lost reply publishes committed XP, tile and quest activit
     expect(player.playerEventBroker.tileAction).toHaveBeenCalledTimes(1);
 });
 
+test('personal deposits restore only depleted sites with one hosted read per signature, then check real revisions on use', async () => {
+    const runtime = controller.localSequences;
+    const action = useTemplate('resource');
+    action.scope = 'player';
+    runtime.definitions.one.flowers = {...action, cooldownSeconds: 240};
+    const file = path.join(root, 'tools/tiles/one.json');
+    const doc = JSON.parse(fs.readFileSync(file));
+    doc.placements[0].width = 3;
+    doc.placements.push({action: 'flowers', x: 8, y: 4, width: 1, height: 1});
+    fs.writeFileSync(file, JSON.stringify(doc));
+    const signature = runtime.resolve('one', tile, 'avatar').signature;
+    world.scenes = {event: jest.fn()};
+    platform.getTileSequenceCooldowns = jest.fn(async (_, id) => id === signature ? [
+        {x: 3, y: 4, readyAt: 3000}, {x: 4, y: 4, readyAt: now - 1}, {x: 20, y: 4, readyAt: 7000}
+    ] : [{x: 8, y: 4, readyAt: 4000}]);
+    const read = jest.spyOn(platform, 'getTileSequenceState');
+    await runtime.loadPlayerStates('one', world, 'avatar', player);
+    expect(platform.getTileSequenceCooldowns).toHaveBeenCalledTimes(2);
+    expect(platform.getTileSequenceCooldowns).toHaveBeenCalledWith('one', signature, 'avatar');
+    expect(read).not.toHaveBeenCalled();
+    expect(world.scenes.event).toHaveBeenCalledTimes(2);
+    expect(world.scenes.event).toHaveBeenCalledWith(player, 'TILE_STATE', {action: 'repair', x: 3, y: 4, readyAt: 3000});
+    expect(world.scenes.event).toHaveBeenCalledWith(player, 'TILE_STATE', {action: 'flowers', x: 8, y: 4, readyAt: 4000});
+
+    read.mockResolvedValueOnce({stage: null, readyAt: 6000, revision: 3});
+    now = 3100;
+    expect(await runtime.executeStage('avatar', 'one', tile, null, world, 'use', 0)).toMatchObject({success: false});
+    expect(read).toHaveBeenCalledWith('one', 3, 4, signature, 'avatar');
+    expect(platform.state.tileSequences).toBeUndefined();
+});
+
+test('a personal harvest updates the bag and restores the cooldown locally without replaying rewards', async () => {
+    const runtime = controller.localSequences;
+    const action = useTemplate('resource');
+    action.scope = 'player';
+    world.scenes = {event: jest.fn()};
+    world.pushToPlayer = jest.fn();
+    const gather = revision => controller.executeStage('avatar', 'one', tile, null, world, 'use', revision);
+    expect((await gather(0)).activity.quantity).toBe(2);
+    const readyAt = now + action.cooldownSeconds * 1000;
+    expect(world.scenes.event).toHaveBeenCalledWith(player, 'TILE_STATE', {action: 'repair', x: 3, y: 4, readyAt});
+    world.scenes.event.mockClear();
+    await runtime.loadPlayerStates('one', world, 'avatar', player);
+    expect(world.scenes.event).toHaveBeenCalledWith(player, 'TILE_STATE', expect.objectContaining({readyAt}));
+    const {signature} = runtime.resolve('one', tile, 'avatar');
+    expect(await platform.getTileSequenceCooldowns('one', signature, 'someone-else')).toEqual([]);
+    expect((await gather(0)).success).toBe(false);
+    expect(cache.get('session').gameData.items[Types.Entities.FLASK]).toBe(2);
+    now = readyAt;
+    const current = await runtime.findCurrentStage('avatar', 'one', tile, world);
+    expect(current).toMatchObject({key: 'use', revision: 2});
+    expect((await gather(current.revision)).success).toBe(true);
+    expect(platform.readAsset('avatar').items[Types.Entities.FLASK]).toBe(4);
+});
+
+test('free characters sharing an avatar have independent harvests, retries and cooldowns without platform reads or writes', async () => {
+    const runtime = controller.localSequences;
+    const action = useTemplate('resource');
+    action.scope = 'player';
+    world.scenes = {event: jest.fn()};
+    world.pushToPlayer = jest.fn();
+    const other = world.players[2] = {...player, id: 2, sessionId: 'other'};
+    cache.get('session').f2p = true;
+    cache.set('other', {nftId: 'avatar', mapId: 'one', f2p: true, gameData: {items: {}}});
+    const read = jest.spyOn(platform, 'getTileSequenceState');
+    platform.getTileSequenceCooldowns = jest.fn();
+    const gather = (actor, revision = 0) => controller.executeStage('avatar', 'one', tile, null, world, 'use', revision, actor);
+    const first = await Promise.all([gather(other), gather(other)]);
+    expect(first.filter(result => result.success)).toHaveLength(1);
+    expect(cache.get('other').gameData.items[Types.Entities.FLASK]).toBe(2);
+    expect(cache.get('session').gameData.items[Types.Entities.FLASK]).toBeUndefined();
+    world.scenes.event.mockClear();
+    for (const actor of [other, player]) await runtime.loadPlayerStates('one', world, 'avatar', actor);
+    expect(world.scenes.event).toHaveBeenCalledTimes(1);
+    expect(world.scenes.event).toHaveBeenCalledWith(other, 'TILE_STATE', {action: 'repair', x: 3, y: 4, readyAt: 61000});
+    expect((await gather(player)).success).toBe(true);
+    now += action.cooldownSeconds * 1000;
+    expect((await gather(other, 0)).success).toBe(false);
+    expect((await gather(other, 1)).success).toBe(true);
+    expect(cache.get('other').gameData.items[Types.Entities.FLASK]).toBe(4);
+    expect(cache.get('session').gameData.items[Types.Entities.FLASK]).toBe(2);
+    expect(read).not.toHaveBeenCalled();
+    expect(platform.getTileSequenceCooldowns).not.toHaveBeenCalled();
+    expect(platform.readAsset('avatar').items[Types.Entities.FLASK]).toBeUndefined();
+    expect(platform.state.tileSequences).toBeUndefined();
+});
+
 test('a resource restores automatically without a player action, advances its revision and cannot replay old rewards',async()=>{
     const action=useTemplate('resource');action.cooldownSeconds=5;
     action.appearances={one:{initialTile:2,stages:{use:3}}};

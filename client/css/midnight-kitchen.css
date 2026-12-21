@@ -64,7 +64,8 @@ dialog.midnight-kitchen {
 .midnight-kitchen .upcoming { margin-top: .9em; border-top: .1em solid #794750; padding-top: .5em; }
 .midnight-kitchen .upcoming small { margin: .4em 0 .1em; }
 .midnight-kitchen .upcoming img { width: 1.65em; height: 1.65em; }
-.midnight-kitchen .upcoming div { display: flex; justify-content: center; }
+.midnight-kitchen .upcoming div { display: flex; justify-content: center; gap: .12em; }
+.midnight-kitchen .upcoming div:has(> :nth-child(6)) { display: grid; grid-template-columns: repeat(4, 1fr); }
 .midnight-kitchen .upcoming span { display: grid; justify-items: center; }
 .midnight-kitchen .upcoming b { font-size: .8em; color: var(--mint); }
 .midnight-kitchen .points { color: var(--mint); }
@@ -88,14 +89,17 @@ dialog.midnight-kitchen {
 .midnight-kitchen .gauge i { position: absolute; top: -.35em; height: 1.6em; width: .3em; margin-left: -.15em; background: #ffefbf; box-shadow: 0 0 0 .12em var(--ink); }
 .midnight-kitchen .gauge i::after { content: ''; position: absolute; left: -.13em; bottom: -.1em; width: .56em; height: .65em; background: var(--gold); }
 .midnight-kitchen .reset-time { color: #ebcdb8; font-size: .85em; text-align: center; }
-/* Keep the catch together, followed by local produce and the two kiln ingredients. */
 @media (min-width: 760px) {
-    dialog.midnight-kitchen:has(.ingredients > :nth-child(5)) {
-        width: 48em;
-        font-size: clamp(16px, 2.7svh, 20px);
+    dialog.midnight-kitchen:has(.ingredients > :nth-child(4)) {
+        width: 53em;
+        font-size: clamp(16px, 2.55svh, 20px);
     }
-    .midnight-kitchen .ingredients:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .midnight-kitchen .ingredients:has(> :nth-child(5)) > :nth-child(3) { grid-column: 1 / -1; }
+    .midnight-kitchen .ingredients { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .midnight-kitchen .ingredients > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+    dialog.midnight-kitchen:has(.ingredients > :nth-child(8)) {
+        width: 58em;
+        font-size: clamp(16px, 2.35svh, 20px);
+    }
 }
 @media (max-width: 550px) {
     .midnight-kitchen main { grid-template-columns: 1fr; gap: .5em; margin: .45em 0; }

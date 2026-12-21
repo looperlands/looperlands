@@ -74,7 +74,9 @@ add(side, 'draft', 'Seven Falls', 127, 544, 'Press E beside the white dandelion,
 add(side, 'shift', 'The Night Shift', 66, 331, 'Hunt Sump Beetles and save one cordial for the hand-in.', {quest: 'BURR_SHIFT'});
 add(side, 'hunt', 'The Flood That Grew Feet', 124, 306, 'Defeat Bogbloom, collect the gear and return to Loam.', {quest: 'BURR_HUNT'});
 const kitchenShift = {finished: ['BURR_FISH']};
-add(side, 'midnight-kitchen', 'Midnight Kitchen · Dry Sock Inn', 149, 480, 'Click the kettle on the right-hand soup counter or press E. Pick up Burr Pears and Fiddle Curls from mob drops northeast of the inn. Return to serve.', kitchenShift);
+add(side, 'midnight-kitchen', 'Midnight Kitchen · Dry Sock Inn', 149, 480, 'Click the kettle on the right-hand soup counter or press E. Stock up on drops, fish and wild plants before serving. Track ingredients with H.', kitchenShift);
+add(side, 'kitchen-stock', 'Midnight Kitchen · Stocked bag', 149, 480, 'Press E and take the shift. Add four stacks from your bag. Cook and serve on green.', kitchenShift);
+add(side, 'kitchen-forage', 'Forage · Kingfisher Reach', 126, 110, 'Press E to pick the berries above you. The other ingredients for the first order are in your bag. Take them to the Dry Sock Inn.', kitchenShift);
 add(side, 'kitchen-warrens', 'Midnight Kitchen · Spore Warrens', 145, 280, 'Press E at the bubbling cauldron beside the brass gears west of the green wheel.', {finished: ['BURR_SKY', 'BURR_FISH']});
 add(side, 'kitchen-clubhouse', 'Midnight Kitchen · Clubhouse', 67, 759, 'Click the kettle by the bread shelves or press E. The herb counter, inn and dungeon share your orders and points.', {...kitchenShift, time: '12:00'});
 add(side, 'fish', 'A Bite for Bobbin', 81, 121, 'Use the supplied rod at the pier. Catch an Alder dace for Bobbin.', {quest: 'BURR_FISH'});
@@ -142,6 +144,13 @@ function progressFor(stage) {
     prepare(stage.quest, false);
     prepare(stage.second, false);
     if (stage.boat) choices.add('burr:boat');
+    if (stage.id === 'kitchen-stock' || stage.id === 'kitchen-forage') {
+        const {orders} = require('../world-definitions/burrwood-kitchen');
+        const {dayOf} = require('./dailyplay');
+        for (const food of orders(dayOf(Date.now()))[0].foods) {
+            items[food.kind] = food.required - (stage.id === 'kitchen-forage' && food.item === 'briarberry' ? 2 : 0);
+        }
+    }
     return {quests: rows, choices: [...choices], items};
 }
 

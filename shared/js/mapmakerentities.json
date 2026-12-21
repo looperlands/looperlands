@@ -6266,5 +6266,165 @@
     "client": {
       "showSparks": true
     }
+  },
+  {
+    "id": "burrwood_briarberry",
+    "kind": 1800000130,
+    "type": "item",
+    "name": "Briarberry",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_briarberry",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Briarberry",
+      "consumable": false,
+      "effectDescription": "Sweet berries from the woodland edges of Briarberry Covert and Kingfisher Reach. Used in Midnight Kitchen."
+    },
+    "client": {
+      "showSparks": false
+    }
+  },
+  {
+    "id": "burrwood_honeycap",
+    "kind": 1800000131,
+    "type": "item",
+    "name": "Honeycap",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_honeycap",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Honeycap",
+      "consumable": false,
+      "effectDescription": "A golden mushroom that grows among the roots of Burrwood’s trees. Used in Midnight Kitchen."
+    },
+    "client": {
+      "showSparks": false
+    }
+  },
+  {
+    "id": "burrwood_glowmorel",
+    "kind": 1800000132,
+    "type": "item",
+    "name": "Glow Morel",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_glowmorel",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Glow Morel",
+      "consumable": false,
+      "effectDescription": "A luminous mushroom from Spore Warrens and Glowcap Basin. Used in Midnight Kitchen."
+    },
+    "client": {
+      "showSparks": false
+    }
+  },
+  {
+    "id": "burrwood_mistbell",
+    "kind": 1800000133,
+    "type": "item",
+    "name": "Mistbell",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_mistbell",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Mistbell",
+      "consumable": false,
+      "effectDescription": "A rare waterside flower from Sundew Mere and Seven Falls. Used in Midnight Kitchen."
+    },
+    "client": {
+      "showSparks": false
+    }
+  },
+  {
+    "id": "burrwood_emberbloom",
+    "kind": 1800000134,
+    "type": "item",
+    "name": "Emberbloom",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_emberbloom",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Emberbloom",
+      "consumable": false,
+      "effectDescription": "A rare flower that thrives near hot stone in Copperroot and the Last Kiln. Used in Midnight Kitchen."
+    },
+    "client": {
+      "showSparks": false
+    }
   }
 ]

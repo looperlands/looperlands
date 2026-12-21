@@ -9428,8 +9428,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.createBubble(action.id, msg, () => {
                     return this.isNearTileAction(action);
                 });
-                // The pier sign stands two tiles tall. Keep its painted sail visible beneath the prompt.
-                this.assignBubbleTo(action, action.action === 'raceWalnutBoats' ? 0 : -24);
+                // Leave room for the pier sign and for plants that grow above their tile.
+                this.assignBubbleTo(action, action.action === 'raceWalnutBoats' || action.resource ? 0 : -24);
                 this.lastActionBubbleId = action.id;
             },
 
@@ -11566,7 +11566,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 if (this.mapTransition?.active || this.arcadeSession || this.player.isDead || this.player.isFishing) return;
                 if (this.mapId === 'burrwood' && this.map.authoringActions) {
                     const action = this.map.findNearestActionTileAround(this.player.gridX, this.player.gridY, 1);
-                    if (action?.action === 'raceWalnutBoats') {
+                    if (action?.action === 'raceWalnutBoats' || action?.resource) {
                         this.showTileActionBubble(action, this.tileActions.getImmediateStage(action));
                         return;
                     }

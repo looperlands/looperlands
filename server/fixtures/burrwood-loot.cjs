@@ -181,7 +181,7 @@ test('Midnight Kitchen credits a spawned Fiddle Curl once on pickup', async t =>
         'removeFromGroups', 'pushToPlayer']) world[method] = () => {};
     const kitchen = world.scenes.get('burrwood-kitchen');
     const ticket = () => kitchen.ticket(player, '2026-12-20');
-    kitchen.submit(player, {}, {key: ticket().key, action: 'accept'}, Date.now());
+    await kitchen.submit(player, {}, {key: ticket().key, action: 'accept'}, Date.now());
 
     const mob = new MobModel(509, Types.getKindFromString('burrwood_fiddlefrond'), 4, 5);
     mob.receiveDamage(mob.hitPoints, player.id);
@@ -197,6 +197,57 @@ test('Midnight Kitchen credits a spawned Fiddle Curl once on pickup', async t =>
     assert.equal(ticket().ingredients[1].collected, 1);
     assert.equal(session.gameData.items[drop.kind], 1);
     await dao.flushPendingWrites();
+});
+
+test('a woodland harvest before the shift fills a recipe, persists and is spent only once at the inn', async t => {
+    t.mock.timers.enable({apis: ['Date', 'setTimeout'], now: Date.parse('2026-12-20T12:00:00Z')});
+    const {progressFor, stages} = require('../js/burrwoodplaytest');
+    const stage = stages.find(entry => entry.id === 'kitchen-forage');
+    const {items} = progressFor(stage);
+    const session = {nftId: 'avatar-forager', walletId: 'wallet', mapId: 'burrwood', gameData: {quests: {}, items},
+        startingInventory: Object.entries(items).map(([item, amount]) => ({item, amount}))};
+    const {world, player} = enterWorld(session);
+    Object.assign(player, {walletId: session.walletId, mapId: 'burrwood', x: stage.x, y: stage.y, getLevel: () => 45});
+    const map = require('../maps/world_server_burrwood.json');
+    world.map = {getSceneAt: (x, y) => map.scenes.find(s => x >= s.x && y >= s.y && x < s.x + s.w && y < s.y + s.h)};
+    world.sendNotifications = () => {};
+    world.pushToPlayer = () => {};
+    world.server.npcMemory = new (require('../js/npcmemory').NpcMemory)();
+    const registry = new (require('../js/worlddefinitions').WorldDefinitions)();
+    registry.register('burrwood', require('../world-definitions/burrwood-forage'));
+    registry.register('burrwood', require('../world-definitions/burrwood-kitchen'));
+    world.scenes = registry.create(world);
+    const kitchen = world.scenes.get('burrwood-kitchen');
+    const platform = getLocalPlatformClient();
+    const tiles = new (require('../js/localtilesequences'))(world.server.cache, platform);
+    const tile = {gridX: stage.x, gridY: stage.y - 1};
+    const row = () => world.scenes.packet(player).rendererExtensions.find(e => e.id === 'burrwood-forage').data.plants
+        .find(([x, y]) => x === tile.gridX && y === tile.gridY)[3];
+    assert.equal(row(), 0);
+    const berry = Types.getKindFromString('burrwood_briarberry');
+    const pick = () => tiles.executeStage(player.nftId, 'burrwood', tile, null, world, 'use', 0, player);
+    assert.equal((await pick()).success, true);
+    assert.equal(row(), 1);
+    assert.equal((await pick()).success, false);
+    assert.equal(platform.readAsset(player.nftId).items[berry], 4);
+
+    Object.assign(player, {x: 149, y: 480});
+    const station = kitchen.stationAt(player);
+    const order = kitchen.ticket(player, '2026-12-20');
+    const payments = new (require('../js/inventoryexchanges'))(dao, world.server.cache);
+    const submit = action => kitchen.submit(player, station, {key: order.key, action,
+        items: order.ingredients.map(food => food.item)}, Date.now(), payments);
+    assert.equal(order.active, false);
+    assert.equal((await submit('accept')).data.active, true);
+    assert.ok((await submit('cook')).data.heat);
+    t.mock.timers.tick(2000);
+    assert.equal((await submit('serve')).data.points, 5);
+    assert.equal((await submit('serve')).status, 409);
+    const saved = new LocalPlatformClient({dataDir}).readAsset(player.nftId);
+    for (const food of order.ingredients) assert.equal(saved.items[food.kind], 0);
+    Object.assign(player, {x: stage.x, y: stage.y});
+    t.mock.timers.tick(600000);
+    assert.equal(row(), 0);
 });
 
 test('Burrwood loot leaves room for empty kills and potions activate on pickup', async t => {
