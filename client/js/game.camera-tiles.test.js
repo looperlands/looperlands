@@ -176,6 +176,35 @@ test('direct camera moves refresh cached terrain while sub-tile movement reuses 
     expectTerrainAt(next, h.map, 86, 72);
 });
 
+test.each([true, false])('a phone photo leaves the live camera and terrain intact (capture succeeds=%s)', succeeds => {
+    const {game, map, camera, viewport} = setup(true);
+    const {renderer} = game;
+    Object.assign(viewport, {innerWidth: 840, innerHeight: 630});
+    Object.assign(renderer, {canvas: {}, forecanvas: {}, backcanvas: {}, context: {}, foreground: {}, background: {}, upscaledRendering: true});
+    renderer.rescale();
+    camera.lookAt(game.player);
+    map.mapId = 'burrwood';
+    const original = [camera.x, camera.y, renderer.canvas.width, renderer.canvas.height];
+    expect([camera.gridW, camera.gridH]).toEqual([15, 7]);
+    renderer.photoView = {mapId: 'burrwood', focus: {x: 40 * 16, y: 30 * 16}};
+    const draw = renderer.renderFrame;
+    delete renderer.renderFrame;
+    renderer.drawWorldFrame = jest.fn(captureOnly => {
+        expect([camera.gridW, camera.gridH]).toEqual([30, 14]);
+        expect(captureOnly).toBe(true);
+        expect(game.visibleTileArea).toMatchObject({x: 25, y: 23, w: 30, h: 14});
+        if (!succeeds) throw Error('unavailable');
+    });
+    if (succeeds) renderer.renderFrame();
+    else expect(() => renderer.renderFrame()).toThrow('unavailable');
+    expect(renderer.drawWorldFrame).toHaveBeenCalledTimes(1);
+    expect([camera.gridW, camera.gridH]).toEqual([15, 7]);
+    expect([camera.x, camera.y, renderer.canvas.width, renderer.canvas.height]).toEqual(original);
+    renderer.renderFrame = draw;
+    game.tick();
+    expect(game.visibleTileArea).toMatchObject({x: camera.gridX, y: camera.gridY, w: 15, h: 7});
+});
+
 test('resizing the camera refreshes newly visible tiles even without a position change', () => {
     const h = setup();
     h.camera.gridW = 60;

@@ -1,32 +1,47 @@
-define(['photostore'], function (store) {
+define(['photostore', 'sky-panorama'], function (store, SkyPanorama) {
     const pageSize = 6;
 
     class PhotoAlbum {
-        constructor(panel, signal) {
+        constructor(panel, signal, game) {
             this.panel = panel;
-            this.picture = panel.querySelector('img');
-            this.strip = panel.querySelector('.album-strip');
-            this.caption = panel.querySelector('figcaption');
-            this.download = panel.querySelector('a');
-            this.status = panel.querySelector('[role="status"]');
-            this.previous = panel.querySelector('.album-previous');
-            this.next = panel.querySelector('.album-next');
+            this.photos = panel.querySelector('#album-photos');
+            this.panorama = new SkyPanorama(panel.querySelector('#album-panorama'), game.app, signal);
+            this.photosButton = panel.querySelector('[aria-controls="album-photos"]');
+            this.panoramaButton = panel.querySelector('[aria-controls="album-panorama"]');
+            this.photosButton.addEventListener('click', () => this.showPanorama(false), {signal});
+            this.panoramaButton.addEventListener('click', () => this.showPanorama(true), {signal});
+            this.picture = this.photos.querySelector('img');
+            this.strip = this.photos.querySelector('.album-strip');
+            this.caption = this.photos.querySelector('figcaption');
+            this.download = this.photos.querySelector('a');
+            this.status = this.photos.querySelector('[role="status"]');
+            this.previous = this.photos.querySelector('.album-previous');
+            this.next = this.photos.querySelector('.album-next');
             this.previous.addEventListener('click', () => this.select(this.index - 1), {signal});
             this.next.addEventListener('click', () => this.select(this.index + 1), {signal});
             this.strip.addEventListener('click', event => {
                 const button = event.target.closest('button');
                 if (button) this.select(Number(button.dataset.index));
             }, {signal});
-            panel.addEventListener('keydown', event => {
+            this.photos.addEventListener('keydown', event => {
                 if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
                 event.preventDefault();
                 this.select(this.index + (event.key === 'ArrowRight' ? 1 : -1));
             }, {signal});
         }
 
+        showPanorama(visible) {
+            if (this.photos.hidden === visible) return;
+            this.photos.hidden = visible;
+            this.photosButton.setAttribute('aria-pressed', String(!visible));
+            this.panoramaButton.setAttribute('aria-pressed', String(visible));
+            if (visible) return this.panorama.open();
+            this.panorama.close();
+        }
+
         async open(storage, pending) {
             this.panel.hidden = false;
-            this.panel.querySelector('figure').hidden = true;
+            this.photos.querySelector('figure').hidden = true;
             this.status.textContent = 'Opening your photos…';
             const view = this.view = {};
             try {
@@ -80,7 +95,7 @@ define(['photostore'], function (store) {
             this.status.textContent = 'Photo ' + (index + 1) + ' of ' + this.ids.length;
             this.previous.disabled = index === 0;
             this.next.disabled = index + 1 === this.ids.length;
-            this.panel.querySelector('figure').hidden = false;
+            this.photos.querySelector('figure').hidden = false;
         }
 
         clearPage() {
@@ -93,6 +108,7 @@ define(['photostore'], function (store) {
 
         close() {
             this.view = this.ids = null;
+            this.showPanorama(false);
             this.panel.hidden = true;
             this.clearPage();
         }

@@ -2,12 +2,13 @@
 const {flag} = require('./quests/objectives');
 const {books, questFor, villagePortraits} = require('./quests/burrwood-bestiary');
 const {quest: morning} = require('./quests/burrwood-morning');
+const {quest: sky} = require('./quests/sky-in-pieces');
 const {placements} = require('../../tools/tiles/burrwood.json');
 const map = require('../maps/world_server_burrwood.json');
 const {quests} = require('../../tools/quests/burrwood.json');
 const wildlife = quests.find(q => q.id === 'BURR_PHOTOS');
 const jobs = [...quests, ...require('../world-definitions/burrwood-mill').quests, ...require('../world-definitions/burrwood-bakery').quests,
-    ...require('../world-definitions/burrwood-stitch').quests, morning, questFor(map), villagePortraits(map, wildlife)];
+    ...require('../world-definitions/burrwood-stitch').quests, morning, questFor(map), villagePortraits(map, wildlife), sky];
 const byId = Object.fromEntries(jobs.map(q => [q.id, q]));
 const stages = [];
 function add(group, id, label, x, y, check, setup = {}) {
@@ -98,8 +99,18 @@ add(photos, 'iris', 'Choose a book', 99, 85, 'Talk to Iris, choose a book, then 
 for (const id of books) {
     const job = byId[id];
     add(photos, id, job.name, 99, 85, 'Follow the first subject. Take a photo with P and check the next clue.', {quest: id, finished: ['BURR_STAMP']});
-    add(photos, id + '-return', 'Hand in · ' + job.name, 99, 85, 'Give the completed book to Iris and check the frame reward.', {quest: id, report: true, finished: ['BURR_STAMP']});
+    const reward = id === sky.id ? 'blue butterfly' : 'frame';
+    add(photos, id + '-return', 'Hand in · ' + job.name, 99, 85, 'Give the completed book to Iris and check the ' + reward + ' reward.', {quest: id, report: true, finished: ['BURR_STAMP']});
 }
+const light = {glider: '05:40', inn: '13:15', bridge: '20:00', telescope: '22:10', tea: '15:00',
+    market: '19:05', dive: '05:35', frogs: '13:15', kites: '20:00', blue: '22:00'};
+for (const [steps, step] of sky.objectives.entries()) {
+    const instructions = step.requiredChoices.length ? ' Follow the prompts with E first.' : '';
+    add(sky.name, 'sky-' + step.id, step.photoName, step.x, step.y, step.label + instructions + ' Take a photo with P.',
+        {quest: sky.id, steps, finished: ['BURR_STAMP'], time: light[step.id] || '11:00'});
+}
+add(sky.name, 'sky-butterfly', 'Blue butterfly · Completed panorama', 99, 85,
+    'Walk, stop and wait for the butterfly. Open your album to see the finished panorama.', {finished: ['BURR_STAMP', sky.id]});
 for (const [subject, x, y, check] of [
     ['reed-frog', 101, 83, 'Look east along the bank. Wait for a hop or a puff of the yellow throat.'],
     ['fox-kit', 92, 142, 'Watch the grass above the fork. The kit sniffs the ground and curls up.'],

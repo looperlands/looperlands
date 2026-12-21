@@ -1,4 +1,4 @@
-define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, MonsterReveals) {
+define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook'], function ($, sprites, MonsterReveals, SkyNotebook) {
     const categories = {items: ['Items', 'collected', 'parcel'], fish: ['Fish', 'caught', 'fish'], monsters: ['Monsters', 'defeated', 'sword']};
     // The scene numbers follow the rows of art/journal/burrwood.pxa.
     const questArt = {
@@ -17,6 +17,7 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
         BURR_FISH: {emblem: 'fish', scene: 10},
         BURR_MORNING: {emblem: 'fish', scene: 'morning'},
         BURR_PHOTOS: {emblem: 'camera', scene: 11},
+        BURR_SKY_PIECES: {emblem: 'camera', scene: 'sky'},
         BURR_MILL: {emblem: 'gear', scene: 12},
         BURR_SLICES: {emblem: 'pie', scene: 13},
         BURR_FIELD_GUIDE: {emblem: 'book', scene: 14},
@@ -258,11 +259,15 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
         return node('p', 'journal-description', text.replace(/<br\s*\/?\s*>/gi, '\n').replace(/<[^>]*>/g, ''));
     }
 
-    function questDetails(quest) {
+    function questDetails(quest, journal) {
         const detail = node('aside', 'journal-quest-detail');
         detail.setAttribute('aria-label', 'Quest details');
         detail.dataset.fgScroll = 'detail-' + quest.id;
         const art = questArt[quest.id];
+        if (art?.scene === 'sky' && quest.objectives?.length) {
+            journal.notebook = SkyNotebook.open(journal, detail, quest);
+            return detail;
+        }
         detail.append(questHeading(quest, art?.scene));
         const active = quest.status === 'IN_PROGRESS';
         if (!quest.objectives?.length) {
@@ -353,7 +358,10 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
             this.timer = setInterval(() => {
                 if (this.opened && (!app.game.started || app.game.player?.isDead)) this.close();
                 else if (this.opened && this.mapId !== app.game.mapId) {this.mapId = app.game.mapId; this.data = null; this.selected = null; this.render('Opening this map…'); this.load();}
-                else if (this.opened) this.load(true);
+                else if (this.opened) {
+                    this.notebook?.update();
+                    this.load(true);
+                }
             }, 5000);
         }
         async open(view = 'field-guide') {
@@ -372,6 +380,8 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
         }
         close() {
             if (!this.opened) return;
+            this.notebook?.close();
+            this.notebook = null;
             this.revealObserver?.disconnect();
             this.opened = false; this.request++; this.root.hidden = true;
             document.body.classList.remove('field-guide-open');
@@ -484,6 +494,8 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
             slots.forEach(slot => this.revealObserver.observe(slot));
         }
         render(message, failure = false) {
+            this.notebook?.close();
+            this.notebook = null;
             this.revealObserver?.disconnect();
             const active = document.activeElement, focus = active?.dataset?.fgFocus;
             const wasInside = this.root.contains(active);
@@ -632,7 +644,7 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
                 list.append(row);
             }
             index.append(list);
-            content.append(questDetails(selected));
+            content.append(questDetails(selected, this));
             panel.append(content);
         }
         section(category) {
@@ -709,6 +721,7 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
             Object.assign(details.style, {left: position.left + 'px', top: position.top + 'px'});
         }
         destroy() {
+            this.skyOverlay?.remove();
             this.close(); clearInterval(this.timer); this.request++;
             clearTimeout(this.secretTimer);
             this.secretStatus.remove();

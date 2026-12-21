@@ -23,7 +23,9 @@ function register(target) {
         }
     });
     const wildlife = quests.find(quest => quest.id === 'BURR_PHOTOS');
-    const additionalBooks = [questFor(map), villagePortraits(map, wildlife)];
+    const sky = require('../js/quests/sky-in-pieces');
+    const additionalBooks = [questFor(map), villagePortraits(map, wildlife), sky.quest];
+    target.register('burrwood', {id: sky.quest.photoScene, createScene: sky.createScene});
     target.register('burrwood', {id: 'iris-photo-books', quests: additionalBooks, dialogues: [irisDialogue([wildlife, ...additionalBooks])]});
     const morning = require('../js/quests/burrwood-morning');
     target.register('burrwood', {id: 'pier-fishing', quests: [morning.quest], dialogues: [morning.dialogue],

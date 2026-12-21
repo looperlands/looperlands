@@ -519,10 +519,11 @@ function captureWorldPhoto(mapId, composite, player) {
         }
         const bitmap = photo.transferToImageBitmap();
         const {view, scale} = composite;
-        const focus = view && player ? {
+        const hero = view && player ? {
             x: Math.round(player.x + tilesize / 2 - view.cameraX) * scale,
             y: Math.round(player.y + tilesize / 4 - view.cameraY) * scale
         } : null;
+        const focus = view?.photoSubjects?.find(subject => subject.focus)?.focus || hero;
         // Let the receiver close the channel. Closing here can make Firefox
         // discard the ImageBitmap before the queued message is delivered.
         port.postMessage({bitmap, focus, subjects: view?.photoSubjects}, [bitmap]);
@@ -582,7 +583,8 @@ function drawWorldEffects(ctx, frame, includeUi) {
         composingWorld = false;
     }
     if (view?.rain) view.rainGroundAt = terrainCache.get('background')?.rainGroundAt;
-    const foregroundView = {...view, scene, lightIntensity: GLOBAL_LIGHT_INTENSITY};
+    const foregroundView = {...view, scene, lightIntensity: GLOBAL_LIGHT_INTENSITY,
+        photoSubjects: includeUi ? null : view?.photoSubjects};
     if (frameWeather?.cloudLight) {
         foregroundView.shadePlacedForeground = ctx => drawFrameClouds(ctx, view.cameraX, view.cameraY, scale, 'source-atop');
     }
@@ -793,7 +795,7 @@ function renderFrame(packet) {
     playerPosition = packet.player;
     const animationClock = (packet.serverTime ?? 0) + frameTime;
     const clock = packet.worldTime ?? animationClock;
-    const frame = {view, scale, scene, lightOptions, clock, animationClock, atmosphere: authoredLightAt(scene, clock),
+    const frame = {view, scale, scene, lightOptions, clock, animationClock, captureOnly: packet.captureOnly, atmosphere: authoredLightAt(scene, clock),
         serverTime: packet.serverTime, mapId: packet.mapId, extensions: packet.extensions, ambience: packet.ambience};
     const shadows = prepareEnvironment(frame, packet);
     if (activeCompositor) frame.material = rendererExtensions?.material?.(frame.extensions, view, frame.mapId);
@@ -976,6 +978,11 @@ function presentFrame(frame, {inspect, shadowSurface}, {cursorCommand, combatTex
     }
 
     captureWorldPhoto(frame.mapId, frame, player);
+    if (frame.captureOnly) {
+        framePointShadows = null;
+        composingWorld = false;
+        return;
+    }
     if (requireWebGL2 && !activeCompositor) return;
     combinedCtx.clearRect(0, 0, combinedCanvas.width, combinedCanvas.height);
     combinedCtx.save();

@@ -6789,6 +6789,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         obj.targetName = AltNames.getName(Types.getKindAsString(obj.target));
                     });
 
+                    WorldScenery?.sky?.restore(self, self.achievements);
                     self.app.initAchievementList(self.achievements);
 
                     if (self.storage.hasAlreadyPlayed()) {
@@ -6946,6 +6947,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             focusPlayer: function () {
                 this.renderer.camera.lookAt(this.player);
+            },
+
+            photoFocus: function () {
+                return WorldScenery.sky.photoFocus(this);
             },
 
             addEntity: function (entity) {
@@ -7849,6 +7854,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             self.audioManager.updateMusic();
                         }
 
+                        if (self.blueButterfly) WorldScenery.sky.follow(self);
+                        if (self.worldAmbience?.config?.sky && WorldScenery.sky.prompt(self)) return;
                         // Find the nearest entity with interaction capabilities
                         const condition = (entity) => Types.isNpc(entity.kind) && entity.hasInteraction();
                         const nearestEntity = self.forNearestEntityAround(self.player.gridX, self.player.gridY, 1, condition);
@@ -8636,6 +8643,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         self.christmasWeather = config?.christmasWeather;
                         self.app.christmasPostcards?.setAvailable(true, config?.christmasPostcards === true);
                         self.worldAmbience.setConfig(config);
+                        if (config?.sky && self.playerPositionReady) WorldScenery.sky.prompt(self);
                         self.worldFx?.configure?.(config);
                         self.combatPrototype?.configure(config);
                         WorldScenery.update(self.renderer, config, self);
@@ -8680,7 +8688,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     self.client.pianoEvent = event => self.piano?.receive(event);
                     self.client.bandEvent = event => self.band?.receive(event);
                     self.client.skippingStone = (...packet) => self.stoneSkipping?.receive(...packet);
-                    self.client.photoResult = (shot, result) => self.app.christmasPostcards?.showPhotoResult(shot, result);
+                    self.client.photoResult = (shot, result) => {
+                        if (shot === 0 && result?.message) self.showNotification(result.message);
+                        else self.app.christmasPostcards?.showPhotoResult(shot, result);
+                    };
                     self.client.midway = (...packet) => self.midway?.receive(...packet);
                     self.client.pinballCue = (id, type, note) => self.pinballRoomAudio?.receive(id, type, note);
                     self.client.onSound(self.handleSound);
@@ -8753,6 +8764,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     });
 
                     self.client.onQuestComplete(function (questName, endText, xpReward, medal, reward) {
+                        WorldScenery.sky?.completed(self, questName);
                         self.objectiveGuide?.clear();
                         self.app.growth?.firstQuestCompleted();
                         console.log("Completed Quest!", questName, endText, xpReward, medal);
@@ -11575,6 +11587,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             showArrivalPrompt: function () {
                 if (this.mapTransition?.active || this.arcadeSession || this.player.isDead || this.player.isFishing) return;
+                if (this.blueButterfly) WorldScenery.sky.follow(this);
+                if (this.worldAmbience?.config?.sky && WorldScenery.sky.prompt(this)) return;
                 if (this.mapId === 'burrwood' && this.map.authoringActions) {
                     const action = this.map.findNearestActionTileAround(this.player.gridX, this.player.gridY, 1);
                     if (action?.action === 'raceWalnutBoats' || action?.resource) {
@@ -11915,6 +11929,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     this.clickFishingBar();
                     return;
                 }
+                if (this.worldAmbience?.config?.sky && WorldScenery.sky.interact(this)) return;
                 if (this.map.authoringActions?.[this.player.gridX + '.' + this.player.gridY]) {
                     this.interactAtTile(this.player.gridX, this.player.gridY);
                     return;

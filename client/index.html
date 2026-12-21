@@ -943,17 +943,32 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
             </form>
         </header>
         <section id="photo-album" hidden>
-            <div class="album-info"><span role="status"></span><span>Saved in this browser</span></div>
-            <figure hidden>
-                <img class="album-print" alt="">
-                <figcaption></figcaption>
+            <div class="album-views" role="group" aria-label="Album view">
+                <button type="button" aria-controls="album-photos" aria-pressed="true">Photos</button>
+                <button type="button" aria-controls="album-panorama" aria-pressed="false">Panorama</button>
+            </div>
+            <div id="album-photos">
+                <div class="album-info"><span role="status"></span><span>Saved in this browser</span></div>
+                <figure hidden>
+                    <img class="album-print" alt="">
+                    <figcaption></figcaption>
+                    <div class="album-browse">
+                        <button class="album-previous" type="button" aria-label="Previous photo">‹</button>
+                        <div class="album-strip" role="group" aria-label="Photos"></div>
+                        <button class="album-next" type="button" aria-label="Next photo">›</button>
+                    </div>
+                    <div class="postcard-actions"><a download>Download PNG</a></div>
+                </figure>
+            </div>
+            <div id="album-panorama" hidden>
+                <div class="album-info"><span role="status"></span><span>Only you can see this</span></div>
+                <canvas width="320" height="160" class="album-print" role="img" aria-label="Burrwood from the treetops to the river" hidden></canvas>
                 <div class="album-browse">
-                    <button class="album-previous" type="button" aria-label="Previous photo">‹</button>
-                    <div class="album-strip" role="group" aria-label="Photos"></div>
-                    <button class="album-next" type="button" aria-label="Next photo">›</button>
+                    <span class="panorama-note"></span>
+                    <label class="panorama-butterfly" hidden><input type="checkbox"> Show blue butterfly</label>
+                    <button type="button" hidden>Pause</button>
                 </div>
-                <div class="postcard-actions"><a download>Download PNG</a></div>
-            </figure>
+            </div>
         </section>
         <div id="postcard-camera-body">
         <div id="postcard-photo-result" role="status" aria-live="polite" aria-atomic="true"></div>

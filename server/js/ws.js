@@ -775,7 +775,10 @@ WS.socketIOServer = Server.extend({
                     if (_.findIndex(gameData(quest).quests?.COMPLETED, {questKey: quest.id}) !== -1) {
                         return;
                     }
-                    if (_.findIndex(gameData(quest).quests?.IN_PROGRESS, {questKey: quest.id}) !== -1) {
+                    // A private album can still show the photos in a book set aside at Iris.
+                    const paused = req.query?.includePaused === '1' &&
+                        _.findIndex(gameData(quest).quests?.IRIS_PAUSED, {questKey: quest.id}) !== -1;
+                    if (paused || _.findIndex(gameData(quest).quests?.IN_PROGRESS, {questKey: quest.id}) !== -1) {
 
                         let progressCount = 0;
                         if (quest.eventType === "LOOT_ITEM") {
@@ -805,7 +808,7 @@ WS.socketIOServer = Server.extend({
                             level: quest.level,
                             progressCount: progressCount,
                             amount: quest.amount,
-                            status: "IN_PROGRESS"
+                            status: paused ? 'IRIS_PAUSED' : 'IN_PROGRESS'
                         });
                     }
                 });
@@ -825,7 +828,7 @@ WS.socketIOServer = Server.extend({
                 entry.amount = progress.length; entry.progressCount = progress.filter(o => o.done).length;
                 if (entry.status === 'COMPLETED') {
                     entry.desc = definition.endText || definition.startText;
-                } else if (definition.returnHint && objectives.ready(data, definition) &&
+                } else if (entry.status === 'IN_PROGRESS' && definition.returnHint && objectives.ready(data, definition) &&
                     require('./quests/queststate').hasChoices(data, definition.requiredChoices)) {
                     entry.readyToReport = true;
                     entry.desc = definition.returnHint;

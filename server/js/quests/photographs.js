@@ -49,8 +49,14 @@ function nearby(player, ids) {
 }
 
 async function record(player, shot, ids) {
-    if (!Number.isSafeInteger(shot) || !Array.isArray(ids) || ids.length > 64 ||
-        !ids.every(id => typeof id === 'string' && /^(?:\d{1,20}|fx:[a-z0-9_-]{1,64})$/i.test(id))) return;
+    if (!Number.isSafeInteger(shot) || shot < 0 || !Array.isArray(ids) || ids.length > 64) return;
+    // Shot zero is a preparation at a scene, never a shutter release.
+    let prepare;
+    if (shot === 0) {
+        if (ids.length !== 1 || typeof ids[0] !== 'string') return;
+        prepare = /^prepare:([a-z]{1,24}):([1-9])$/.exec(ids[0]);
+        if (!prepare) return;
+    } else if (!ids.every(id => typeof id === 'string' && /^(?:\d{1,20}|fx:[a-z0-9_-]{1,64}|sky:[a-z]{1,24})$/i.test(id))) return;
     const {sessionId, server, playerEventBroker: broker} = player;
     const session = broker.cache.get(sessionId);
     if (!session || player.isDead || player.disconnected || 'world_' + session.mapId !== server.id) return;
@@ -63,7 +69,17 @@ async function record(player, shot, ids) {
     const reply = result => {
         if (!player.disconnected && broker.cache.get(sessionId)?.mapId === session.mapId) player.send([Types.Messages.WORLD_PHOTO, shot, result]);
     };
-    const seen = nearby(player, new Set(ids));
+    const sceneId = active.find(q => q.photoScene)?.photoScene;
+    const scene = sceneId && server.scenes?.get(sceneId);
+    if (prepare) {
+        const result = await scene?.prepare(player, prepare[1], Number(prepare[2]));
+        if (result) reply(result);
+        return;
+    }
+    const framed = new Set(ids);
+    const seen = nearby(player, framed);
+    const composition = scene?.photo(player, framed);
+    if (composition?.target) seen.set(composition.target, composition.photoName);
     const matches = o => o.eventType === 'PHOTO_TAKEN' && seen.has(o.target);
     const quest = active.find(q => q.objectives.some(matches)) || active[0];
     const before = new Map(active.map(q => [q.id, progress(session.gameData, q)]));
@@ -80,7 +96,8 @@ async function record(player, shot, ids) {
     const added = active.flatMap(q => progress(latest.gameData, q).filter((o, i) => matches(o) && o.count > before.get(q.id)[i].count));
     const done = steps.filter(o => o.done).length;
     reply({added: [...new Set(added.map(o => o.photoName || seen.get(o.target)))], duplicate: [...before.values()].some(list => list.some(o => o.done && matches(o))),
-        done, total: steps.length, returnHint: done === steps.length ? quest.returnHint : undefined});
+        done, total: steps.length, returnHint: done === steps.length ? quest.returnHint : undefined,
+        ...(quest.photoScene ? {scene: true} : {}), ...(composition?.message ? {message: composition.message} : {})});
 }
 
 module.exports = {catalog, supported, record, nearby};

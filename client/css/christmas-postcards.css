@@ -191,6 +191,17 @@ body.game #christmas-postcard-button:not([hidden]) {
     to { scale: 1; }
 }
 #photo-album { padding-bottom: 5px; }
+.album-views { display: flex; gap: 4px; margin: 10px 0; }
+#christmas-postcard .album-views button[aria-pressed="true"] {
+    border-image-source: url('../img/common/christmas-postcard-control-primary.png');
+    color: #2b2023;
+}
+#album-panorama canvas { position: static; height: auto; image-rendering: pixelated; }
+#album-panorama button { flex: none; }
+#album-panorama .album-browse { flex-wrap: wrap; }
+.panorama-butterfly { display: flex; align-items: center; gap: 7px; cursor: pointer; min-height: 40px; }
+.panorama-butterfly input { width: 20px; height: 20px; accent-color: #77def7; cursor: pointer; }
+.panorama-note { line-height: 1.4; color: #ffe3a2; }
 .album-info, .album-browse {
     display: flex;
     align-items: center;

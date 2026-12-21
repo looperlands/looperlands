@@ -772,3 +772,74 @@ button.journal-portrait:hover strong { text-decoration: underline; text-underlin
     .fg-mystery-progress::after { display: none; }
     .fg-guide-header:has(.fg-pages) { min-height: 0; }
 }
+
+/* Iris's folding sketchbook */
+.journal-quest-detail.sky-notebook {
+    gap: 9px;
+    container-type: inline-size;
+    line-height: 1.25;
+}
+.sky-title, .sky-actions { display: flex; align-items: center; justify-content: center; gap: 14px; color: var(--teal); }
+.field-guide .sky-title h2 { font-size: clamp(24px, 7cqi, 32px); }
+.sky-title span { white-space: nowrap; }
+.journal-illustration[data-scene=sky] {
+    aspect-ratio: auto;
+    width: 100%;
+    padding: 5px 0;
+    background: none;
+    border-block: 1px solid var(--rule);
+    font-size: clamp(13px, 4.1cqi, 17px);
+    text-align: center;
+    color: var(--teal);
+}
+.sky-tabs, .sky-strip { display: grid; gap: 6px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sky-tabs { grid-template-columns: repeat(3, 1fr) 1.45fr; gap: 2px; }
+.sky-tabs .sky-button, .sky-actions .sky-button {
+    font-size: clamp(14px, 4.2cqi, 18px);
+    color: var(--sepia);
+    border-bottom: 2px solid var(--rule);
+}
+.sky-tabs .sky-button[aria-pressed=true], .sky-actions .sky-button {
+    background: var(--teal);
+    color: #fff1bd;
+    box-shadow: inset 0 0 0 2px #064441, inset 0 0 0 3px #4f8d7b;
+    border: 0;
+}
+.sky-actions .sky-button { padding: 4px 14px; }
+.sky-button:hover { filter: brightness(1.13); }
+.sky-strip .sky-button {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: #ffeec4;
+    border: 2px solid var(--rule);
+    box-shadow: 1px 3px #a2523030;
+}
+.sky-strip .sky-button[aria-pressed=true] { border-color: var(--teal); outline: 1px solid var(--teal); }
+.sky-strip .sky-taken::after {
+    content: "";
+    position: absolute;
+    top: -4px;
+    right: -3px;
+    width: 20px;
+    height: 20px;
+    background: var(--check-20);
+}
+.sky-sketch, .sky-print {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: pixelated;
+}
+.sky-sketch { background: url('../img/journal/sky-sketches.png') no-repeat 0 0 / 400% 400%; }
+.sky-caption { display: grid; text-align: center; gap: 4px; font-size: clamp(15px, 4.2cqi, 18px); text-wrap: pretty; }
+.sky-caption strong { font: clamp(21px, 5.4cqi, 25px)/1.1 AdvoCut, GraphicPixel, sans-serif; }
+.sky-caption .sky-next { color: var(--teal); }
+.sky-overlay {
+    position: fixed;
+    pointer-events: none;
+    z-index: 20;
+    opacity: .48;
+    filter: brightness(0) invert(1) drop-shadow(1px 1px #462441);
+}

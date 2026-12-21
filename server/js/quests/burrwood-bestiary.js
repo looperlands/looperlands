@@ -4,7 +4,7 @@ const names = require('../../../shared/js/altnames');
 const id = 'BURR_FIELD_GUIDE';
 const portraitId = 'BURR_PORTRAITS';
 const iris = 1800000081;
-const books = new Set(['BURR_PHOTOS', id, portraitId]);
+const books = new Set(['BURR_PHOTOS', id, portraitId, require('../../../client/js/burrwoodsky-worker').id]);
 const frames = new Map([
     ['BURR_PHOTOS', 1800000100], [id, 1800000101], [portraitId, 1800000102]
 ]);
@@ -159,7 +159,7 @@ function villagePortraits(map, wildlife) {
 }
 
 function irisDialogue(books) {
-    const nodes = {hello: {text: '“There are three empty books on my table. What would you like to photograph?”', options: []}};
+    const nodes = {hello: {text: '“Come and look through my books. What would you like to photograph?”', options: []}};
     for (const book of books) {
         const key = book.id;
         nodes.hello.options.push({text: book.name, goto: key});
@@ -185,13 +185,14 @@ function irisDialogue(books) {
             bookTransition:{id:key, pause:false}, options:[{text:'Back to the books.',goto:'hello'}]};
         nodes[key + '_accept'] = {text: '“It’s yours. The Journal knows what to look for.”',
             actions: [{type: 'handout_quest', quest: key}], options: [{text: 'Show me the other books.', goto: 'hello'}]};
-        nodes[key + '_return'] = {text: book.endText + '\n\n“Here’s an empty frame, too. Pick a photograph worthy of it someday.”', actions: [{type: 'complete_quest', quest: key}],
+        const frame = frames.has(key) ? '\n\n“Here’s an empty frame, too. Pick a photograph worthy of it someday.”' : '';
+        nodes[key + '_return'] = {text: book.endText + frame, actions: [{type: 'complete_quest', quest: key}],
             options: [{text: 'Show me the other books.', goto: 'hello'}]};
         nodes[key + '_hint'] = {text: '“Open your Journal and pick an empty entry. I’ve written where I’d start looking.”',
             options: [{text: 'Back to the books.', goto: 'hello'}]};
     }
     nodes.one_book = {text: '“One book at a time, please. Bring back the one you have and the others will still be here.”', options: [{text: 'Back to the books.', goto: 'hello'}]};
-    return {id: 'burrwood_iris_books', name: 'Iris’s three books', npc: iris, start: 'hello', localBuilder: true, nodes};
+    return {id: 'burrwood_iris_books', name: 'Iris’s photo books', npc: iris, start: 'hello', localBuilder: true, nodes};
 }
 
 module.exports = {id, portraitId, books, frames, activeBook, paused, isActive, applyBookChoices, setBookPaused, publicSubjects, questFor, villagePortraits, irisDialogue, targetForMob};

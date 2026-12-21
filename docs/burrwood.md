@@ -67,13 +67,14 @@ A green check identifies a reply you’ve already chosen. This history stays in 
 
 ### Iris’s photo books
 
-Press **M** to see your region, its area names and nearby quest givers. Look for **Iris** on the north bank of Stump Pond (**99, 82**). From Stump Square, walk east past the hot-air balloon, follow the road north along the pond and turn left above the orange tree. Press **E** beside the mouse in the yellow beret. Choose any of her three books. Only one can be active at a time.
+Press **M** to see your region, its area names and nearby quest givers. Look for **Iris** on the north bank of Stump Pond (**99, 82**). From Stump Square, walk east past the hot-air balloon, follow the road north along the pond and turn left above the orange tree. Press **E** beside the mouse in the yellow beret. Choose any of her four books. Only one can be active at a time.
 
 - **Hold Still, Burrwood!** has 16 wildlife portraits. Try the ducks on the pond first.
 - **A Traveller’s Guide to Burrwood** has 18 dangerous species on public routes. Photograph them alive. You can finish without entering the Woodland Folk dungeon.
 - **Faces of Burrwood** has 44 neighbours. Include your own avatar in each picture. Stand next to Iris for the first one.
+- **The Sky in Pieces** has 16 sketches. Match them in any order to bring a private panorama of Burrwood to life.
 
-Ask Iris to set a book aside, confirm, then try another book. Pause that one before resuming the first. Rejoin with the same avatar and check that the credited entries survive. Each completed book earns a different empty frame and Lantern Honey.
+Ask Iris to set a book aside, confirm, then try another book. Pause that one before resuming the first. Rejoin with the same avatar and check that the credited entries survive. The first three books each earn a different empty frame and Lantern Honey. The fourth earns a glowing blue butterfly.
 
 Press **P** or use the camera in the top left. The shutter and **Retake photo** both count. A gold check marks each new portrait. Press **X** and select a portrait for directions. The wildlife book shows missing portraits in grey and completed ones in colour. The other books mark each subject as **To find** or **Taken**.
 
@@ -92,6 +93,19 @@ For **Hold Still, Burrwood!**, fill sixteen spaces in any order. Photograph the 
 These five go about their routines even when you walk close. The trail points to a local sighting when the subject lives in your current area. To try each shot locally, choose the animal under **Iris’s photo books** in the Burrwood playtest launcher. The Journal starts with the earlier portraits filled in. Books handed in before the five additions stay complete.
 
 Look for robins pecking in the grass northeast of the striped balloon and hedgehogs snuffling by the bridge south of Oak Hall. They move away if you get too close. The ducks give swimmers room too. Stand back for the easiest shot.
+
+#### The Sky in Pieces
+
+Open the sketchbook with **X**. Choose a sketch, then **Pin sketch** to lay it over the scene. The guide stays out of the picture. Each credited photo replaces its sketch on this device. The checkmark and panorama stay with the avatar if a print is unavailable.
+
+- **Places** starts with the striped balloon east of Rye Bakery. Try the camera with **P**.
+- **Light** shows what to look for at sunrise and by moonlight. Check the Burrwood clock and the next rain or snow in the notebook.
+- **Groups** needs everyone in the frame at once. Allow time for residents to walk to their meeting spots.
+- **Encounters** starts with a little preparation. Use **E** or tap each prompt, then watch for the pose. If you miss it, retake the photo. The preparations stay ready for the next weather window.
+
+Open **My panorama** or **Menu → Photo album → Panorama** from any map. Check that the matching piece gains colour and motion, and that **Pause** stops the animation. Return all sixteen photos to Iris. Walk past flowers, then stand still and watch the butterfly land. Walk under a tree to check that the canopy covers both the player and the butterfly. Use **Show blue butterfly** under the finished panorama to hide or restore it for this avatar in this browser.
+
+For quick checks, the **The Sky in Pieces** group in the local launcher opens each shot with the earlier entries filled in. Use **Hand in · The Sky in Pieces** under Iris’s books to test the reward.
 
 ### Small discoveries
 

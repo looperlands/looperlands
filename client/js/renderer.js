@@ -164,6 +164,8 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
             captureWorldPhoto: function(mapId, longExposure = false) {
                 const {port1, port2} = new MessageChannel();
                 const timeout = 4000;
+                const focus = this.mobile && this.scale > 1 && this.game.photoFocus?.();
+                if (focus) this.photoView = {mapId, focus};
                 let timer;
                 return new Promise((resolve, reject) => {
                     timer = setTimeout(() => reject(new Error('Timed out waiting for a world photo')), timeout);
@@ -175,6 +177,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     this.worker.postMessage({type: 'captureWorldPhoto', mapId, longExposure,
                         trackSubjects: this.game.client?.supportsPhotoQuests, expiresAt: Date.now() + timeout}, [port2]);
                 }).finally(() => {
+                    if (this.photoView?.focus === focus) this.photoView = null;
                     clearTimeout(timer);
                     port1.close();
                 });
@@ -600,6 +603,9 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     }
 
                     if(entity.isVisible()) {
+                        if (entity === this.game.player && !entity.isDead && !entity.isDying) {
+                            entityData.localPlayer = {x: worldX, y: worldY + offsetY};
+                        }
                         const hasContactShadow = !entity.surfPose && entity.hasShadow();
                         if(hasContactShadow) {
                             entityData.drawData.push({
@@ -1273,6 +1279,25 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
             },
     
             renderFrame: function() {
+                // A composition can span more than seven rows on a phone. Only
+                // the shutter sees this wider view. Input keeps the live camera.
+                const shot = this.photoView;
+                if (!shot || shot.mapId !== this.game.map.mapId || !this.mobile || this.scale === 1) {
+                    return this.drawWorldFrame();
+                }
+                const {x, y} = this.camera;
+                try {
+                    this.setWideView(true);
+                    this.camera.lookAt(shot.focus);
+                    this.game.findVisibleTiles();
+                    this.drawWorldFrame(true);
+                } finally {
+                    this.setWideView(false);
+                    this.camera.setPosition(x, y);
+                }
+            },
+
+            drawWorldFrame: function(captureOnly = false) {
     
                 const field = this.game.map?.waterSurfaces;
                 if (field !== this.syncedWater || (field && this.waterSession !== this.game.sessionId)) {
@@ -1301,22 +1326,19 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 ];
                 this.redrawTerrain = false;
 
-                this.clearScreen(this.context);
-                this.context.save();
-    
-                this.setCameraView(this.context);
-    
-                this.drawToggledLayers(this.context, false, false);
-                this.drawToggledLayers(this.context, false, true);
-
                 const worldInput = this.game.started && !this.game.arcadeSession && !this.game.scriptedSequence?.locked && !$("#minigame").hasClass("active");
-                if (worldInput) {
-                    this.drawSelectedCell();
-                    this.drawTargetCell();
+                if (!captureOnly) {
+                    this.clearScreen(this.context);
+                    this.context.save();
+                    this.setCameraView(this.context);
+                    this.drawToggledLayers(this.context, false, false);
+                    this.drawToggledLayers(this.context, false, true);
+                    if (worldInput) {
+                        this.drawSelectedCell();
+                        this.drawTargetCell();
+                    }
+                    this.drawPathingCells();
                 }
-    
-                //this.drawOccupiedCells();
-                this.drawPathingCells();
                 const combatFeedback = {
                     ...(!$("#minigame").hasClass("active")
                         ? this.game.combatFeedback.getFrame(this.game.currentTime)
@@ -1360,10 +1382,11 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 renderData.push(textDataCmd);
                 renderData.push({...textDataCmd, type: 'combatText', textData: renderText ? combatInfoTextData : []});
     
-                this.drawToggledLayers(this.context, true, false);
-                this.drawToggledLayers(this.context, true, true);
-
-                this.context.restore();
+                if (!captureOnly) {
+                    this.drawToggledLayers(this.context, true, false);
+                    this.drawToggledLayers(this.context, true, true);
+                    this.context.restore();
+                }
                 // Overlay UI elements
                 if (this.cursorController.update(worldInput && !this.mobile && !this.tablet && this.game.app.settings.getCursor())) {
                     let cursorData = this.drawCursor();
@@ -1372,11 +1395,11 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
     
                 renderData.push(this.drawLights());
     
-                this.drawDebugInfo();
+                if (!captureOnly) this.drawDebugInfo();
                 const player = this.game.player;
                 const ambience = this.game.worldAmbience.getRenderState();
                 this.worker.postMessage({
-                    type: "render", renderData, combatFeedback,
+                    type: "render", renderData, combatFeedback, captureOnly,
                     enhancedLighting: this.previewEnhancedLighting ?? (this.game.app.settings.getEnhancedLighting?.() !== false),
                     player: {x: player?.x ?? 0, y: player?.y ?? 0},
                     serverTime: this.game.serverTime,
