@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="172" height="500" tilewidth="16" tileheight="16" infinite="0" nextlayerid="212" nextobjectid="2110">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="172" height="500" tilewidth="16" tileheight="16" infinite="0" nextlayerid="212" nextobjectid="2113">
  <tileset firstgid="1" name="tilesheet" tilewidth="16" tileheight="16" tilecount="21666" columns="138">
   <image source="../../../client/img/1/tilesheet_m88n2.png" width="2208" height="2512"/>
   <tile id="0">
@@ -3408399,7 +3408399,7 @@
    <tile/>
    <tile/>
    <tile gid="4548"/>
-   <tile gid="12047"/>
+   <tile gid="12042"/>
    <tile/>
    <tile/>
    <tile/>
@@ -3408408,7 +3408408,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="12047"/>
+   <tile gid="12042"/>
    <tile gid="4549"/>
    <tile/>
    <tile/>
@@ -3408571,7 +3408571,7 @@
    <tile/>
    <tile/>
    <tile gid="4548"/>
-   <tile gid="12047"/>
+   <tile gid="12042"/>
    <tile/>
    <tile/>
    <tile/>
@@ -3408580,7 +3408580,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="12047"/>
+   <tile gid="12042"/>
    <tile gid="4549"/>
    <tile/>
    <tile/>
@@ -3408743,7 +3408743,7 @@
    <tile/>
    <tile/>
    <tile gid="4548"/>
-   <tile gid="12047"/>
+   <tile gid="12042"/>
    <tile/>
    <tile/>
    <tile/>
@@ -3408752,7 +3408752,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="12047"/>
+   <tile gid="12042"/>
    <tile gid="4549"/>
    <tile/>
    <tile/>
@@ -3408915,16 +3408915,16 @@
    <tile/>
    <tile/>
    <tile gid="4548"/>
-   <tile gid="12047"/>
-   <tile gid="12047"/>
-   <tile gid="12047"/>
-   <tile gid="12047"/>
-   <tile gid="12047"/>
-   <tile gid="12047"/>
-   <tile gid="12047"/>
-   <tile gid="12047"/>
-   <tile gid="12047"/>
-   <tile gid="12047"/>
+   <tile gid="12042"/>
+   <tile gid="12042"/>
+   <tile gid="12042"/>
+   <tile gid="12042"/>
+   <tile gid="12042"/>
+   <tile gid="12042"/>
+   <tile gid="12042"/>
+   <tile gid="12042"/>
+   <tile gid="12042"/>
+   <tile gid="12042"/>
    <tile gid="4549"/>
    <tile/>
    <tile/>
@@ -7260378,6 +7260378,16 @@
   <object id="2102" name="Flagellabit" type="m88nflagellabit" x="2192" y="0" width="144" height="80">
    <properties>
     <property name="nb" value="4"/>
+   </properties>
+  </object>
+  <object id="2110" name="Plasmoebit" type="m88nplasmoebit" x="1120" y="0" width="448" height="80">
+   <properties>
+    <property name="nb" value="8"/>
+   </properties>
+  </object>
+  <object id="2111" name="Xemoebit" type="m88nxemoebit" x="1632" y="0" width="480" height="80">
+   <properties>
+    <property name="nb" value="8"/>
    </properties>
   </object>
  </objectgroup>
