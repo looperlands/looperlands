@@ -183,8 +183,7 @@ define(['jquery', 'area', 'mapassets', 'watersurfaces', 'waterreflections'], fun
             this.tilesize = map.tilesize;
             this.data = map.data;
             this.terrainDecorations = MapAssets.terrainDecorations(this.mapId, map);
-            // Burrwood's painted banks and verges share these atlas rows.
-            this.waterTrim = this.mapId === 'burrwood' ? {first: 5828, last: 8953} : null;
+            this.waterTrim = MapAssets.waterTrim(this.mapId);
             this.blocking = map.blocking || [];
             this.plateau = map.plateau || [];
             this.musicAreas = map.musicAreas || [];

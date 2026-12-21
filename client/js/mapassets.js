@@ -27,6 +27,17 @@ define(['text!../img/common/height-proxies/catalog.json',
             return sharedTilesets[mapId] || mapId;
         }
 
+        // Painted banks and timber both cross the waterline. The boardwalk
+        // trim, ramp joints and forest crossings include translucent shadows
+        // that must only be drawn once.
+        static waterTrim(mapId) {
+            if (MapAssets.tilesetId(mapId) !== 'burrwood') return null;
+            return {
+                first: 5828, last: 8953,
+                overhangs: [[9441, 9455], [9569, 9589], [10311, 10331], [11137, 13248]]
+            };
+        }
+
         // The Main atlas pairs an animated sand lip with its wave tile. Some cliff
         // faces also expose sand through transparent pixels below the waterline.
         static oceanEdges(mapId, map, ocean) {
