@@ -1,4 +1,4 @@
-define(['burrwoodsky-worker'], function (Sky) {
+define(['burrwoodsky-worker', 'scenery-prompt'], function (Sky, prompt) {
     function preparation(game) {
         const sky = game.worldAmbience?.config?.sky, player = game.player;
         if (!sky?.active || game.mapId !== 'burrwood' || !player || player.isDead || player.isFishing) return;
@@ -10,20 +10,6 @@ define(['burrwoodsky-worker'], function (Sky) {
                 return {target, token: 'prepare:' + scene.id + ':' + (step + 1)};
             }
         }
-    }
-
-    function prompt(game) {
-        const action = preparation(game);
-        if (!action) return false;
-        const {target, token} = action, id = token.replace(/:/g, '-');
-        if (game.lastActionBubbleId !== id || !game.bubbleManager.getBubbleById(id)) {
-            if (game.lastActionBubbleId) game.destroyBubble(game.lastActionBubbleId);
-            game.createBubble(id, game.getInteractionPrompt(target.label), () =>
-                preparation(game)?.token === token, {duration: Infinity});
-            game.assignBubbleTo({id, x: target.x * 16, y: target.y * 16});
-            game.lastActionBubbleId = id;
-        }
-        return true;
     }
 
     function interact(game) {
@@ -104,7 +90,7 @@ define(['burrwoodsky-worker'], function (Sky) {
         } catch (_) { /* Keep the choice for this session. */ }
     }
 
-    return {prompt, interact, follow, photoFocus, setButterflyVisible,
+    return {prompt: game => prompt(game, preparation), interact, follow, photoFocus, setButterflyVisible,
         restore(game, quests) {
             companion(game, quests.some(row => row.id === Sky.id && row.status === 'COMPLETED'));
         },

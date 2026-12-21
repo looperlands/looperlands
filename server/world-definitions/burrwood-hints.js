@@ -4,6 +4,7 @@ const {books, activeBook, paused} = require('../js/quests/burrwood-bestiary');
 const sky = require('../../client/js/burrwoodsky-worker');
 const {placements} = require('../../tools/tiles/burrwood.json');
 const {passages} = require('./burrwood-passages');
+const couriers = require('../js/quests/burrwood-couriers');
 const {placedFx} = require('../../tools/worlds/burrwood.json');
 const deliveries = require('../../tools/quests/burrwood.json').quests.flatMap(q =>
     q.objectives.filter(step => step.eventType === 'DELIVER_ITEM').map(step => step.target));
@@ -27,6 +28,7 @@ const starts = {
     BURR_FLIGHT: 'Meet Pip beside the glider in the Flying Yard.',
     BURR_SHIFT: 'Ask Loam in the Moleworks about the night shift.',
     BURR_STAMP: 'Ask Rudder in the Siphon for the postcard.',
+    BURR_COURIERS: 'Ask Mallow by the teal doors in Stump Square about the lost mailbags.',
     BURR_HUNT: 'Ask Loam in the Moleworks about the flood.',
     BURR_FISH: 'Meet Bobbin at the pier south of Oak Hall.',
     BURR_MORNING: 'Ask Bobbin about the postcard on the pier south of Oak Hall.',
@@ -107,6 +109,18 @@ function hints(data, quests, world, player) {
         }
         const steps = progress(data, quest);
         const pending = steps.filter(row => !row.done);
+        if (quest.id === couriers.quest.id && pending.length) {
+            const {lost, carried} = couriers.route(pending.map(row => row.id));
+            if (carried.length) {
+                const letter = pending.find(row => row.id === 'letter-' + carried[0].id);
+                return {clue: 'Ask around · “' + letter.label + '”'};
+            }
+            if (lost.length) return {x: lost[0].x, y: lost[0].y, radius: 5, clue: pending[0].label};
+            const [next] = pending;
+            if (next.eventType === 'NPC_TALKED') return npcGoal(next.target, next.label);
+            const {x, y, place, clue} = couriers.tree;
+            return {x, y, radius: 3, clue: place + ' · ' + next.label + '. ' + clue};
+        }
         if (books.has(quest.id) && pending.length) {
             // These books are unordered. Prefer subjects that do not need a locked story door.
             let first;

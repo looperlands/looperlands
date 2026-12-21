@@ -2,10 +2,13 @@ const fs = require('fs'), vm = require('vm');
 const Sky = require('./burrwoodsky-worker');
 
 function setup(x = 133, y = 121, localStorage = new Map()) {
-    let actions;
+    let actions, prompt;
+    vm.runInNewContext(fs.readFileSync(require.resolve('./scenery-prompt'), 'utf8'), {
+        define: (_, factory) => {prompt = factory();}
+    });
     vm.runInNewContext(fs.readFileSync(require.resolve('./burrwood-sky'), 'utf8'), {
         localStorage: {getItem: key => localStorage.get(key), setItem: (key, value) => localStorage.set(key, value)},
-        define: (_, factory) => {actions = factory(Sky);}
+        define: (_, factory) => {actions = factory(Sky, prompt);}
     });
     const sky = {active: true, preparations: {}, done: []};
     const game = {

@@ -3,13 +3,15 @@ const vm = require('vm');
 global.Types = {};
 const Types = require('../../shared/js/gametypes');
 const {PlayerClassModifiers} = require('./playerclassmodifiers');
+const couriers = require('../../client/js/couriers-worker');
 
-function setup() {
+function setup(classMoveSpeed = 1) {
     let methods;
+    const platformClient = {getLooperModifierData: async () => ({moveSpeed: classMoveSpeed, xp: 1})};
     const session = {mapId: 'main', entityId: 42, walletId: 'wallet', nftId: 'avatar', xp: 300, gameData: {}};
     const cache = {get: () => session, set: jest.fn()};
     vm.runInNewContext(fs.readFileSync(require.resolve('./player'), 'utf8'), {
-        module: {exports: {}}, process: {env: {}}, console, performance: {now: () => 1000},
+        module: {exports: {}}, process: {env: {}}, console, performance: {now: () => 1000}, setTimeout: jest.fn(),
         Character: {extend: value => {methods = value; return function () {}; }},
         require: name => {
             if (name === '../../shared/js/gametypes') return Types;
@@ -18,8 +20,11 @@ function setup() {
             if (name === './formulas') return {level: xp => xp};
             if (name === './utils') return {randomOrientation: () => 1};
             if (name === './socialchat') return {gameplayNameFromSession: () => 'Player'};
-            if (name === './playerclassmodifiers.js') return {PlayerClassModifiers: function () {this.moveSpeed = 1;}};
-            if (name === './looperlandsplatformclient.js') return {LooperLandsPlatformClient: function () {}};
+            if (name === './playerclassmodifiers.js') return {PlayerClassModifiers};
+            if (name === './looperlandsplatformclient.js') return {LooperLandsPlatformClient: function () {return platformClient;}};
+            if (name === '../../client/js/couriers-worker') return couriers;
+            if (name === './quests/queststate') return require('./quests/queststate');
+            if (name === './message') return {QuestComplete: jest.fn()};
             if (name === './discord.js') return {sendMessage: jest.fn()};
             if (name === './gameloglore') return require('./gameloglore');
             if (name === './dao.js') return {saveAvatarMapAndCheckpoint: jest.fn()};
@@ -27,11 +32,11 @@ function setup() {
             return {};
         }
     });
-    const player = {...methods, id: 42, level: 1, playerClassModifiers: {moveSpeed: 1},
-        connection: {close: jest.fn()}, server: {id: 'world_main', server: {cache}, addPlayer: jest.fn(), enter_callback: jest.fn()},
+    const player = {...methods, id: 42, level: 1, playerClassModifiers: new PlayerClassModifiers(platformClient, 'avatar'),
+        connection: {close: jest.fn()}, server: {id: 'world_main', server: {cache}, addPlayer: jest.fn(), enter_callback: jest.fn(), pushToPlayer: jest.fn()},
         resetTimeout: jest.fn(), equipArmor: jest.fn(), equipWeapon: jest.fn(), updatePosition: jest.fn(),
         updateHitPoints: jest.fn(), send: jest.fn(), isBot: () => false, startFlowPolling: jest.fn().mockResolvedValue(),
-        playerEventBroker: {setPlayer: jest.fn(), spawnEvent: jest.fn()}};
+        playerEventBroker: {setPlayer: jest.fn(), spawnEvent: jest.fn(), questCompleteEvent: jest.fn()}};
     return {player, session};
 }
 
@@ -62,9 +67,8 @@ test('the personal cap only limits earned speed and can be restored to the globa
 test('class and temporary movement bonuses respect both ceilings and expire normally', async () => {
     jest.useFakeTimers();
     try {
-        const {player} = setup();
+        const {player} = setup(1.2);
         player.level = 50;
-        player.playerClassModifiers = new PlayerClassModifiers({getLooperModifierData: async () => ({moveSpeed: 1.2})}, 'avatar');
         await Promise.resolve();
         expect(player.getMoveSpeed()).toBe(101);
         player.playerClassModifiers.applyTemporaryModifierWithTimeout('moveSpeed', 10, 10000);
@@ -77,6 +81,49 @@ test('class and temporary movement bonuses respect both ceilings and expire norm
         jest.useRealTimers();
     }
 });
+
+test('only completing The Forgotten Couriers grants the boots immediately, once and without a timer', async () => {
+    const {player, session} = setup();
+    session.xp = 1;
+    session.gameData.quests = {IN_PROGRESS: [{questKey: couriers.id, completed: true}]};
+    await player.handleMessage([Types.Messages.HELLO, 'Player', 1, 1, 'session']);
+    player.handleCompletedQuests([{id: 'OTHER', noExperience: true}]);
+    expect(player.getMoveSpeed()).toBe(120);
+    const quest = {id: couriers.id, noExperience: true};
+    player.handleCompletedQuests([quest, quest]);
+    expect(player.getMoveSpeed()).toBe(114);
+    expect(await player.playerClassModifiers.getAllModifiers()).toMatchObject({moveSpeed: 1.05});
+    expect(player.playerClassModifiers.getActiveTemporaryModifiers()).toEqual([]);
+});
+
+test.each([['COMPLETED', 'questKey', 'burrwood'], ['FINISHED', 'id', 'main']])(
+    'restores boots from %s on login to any map, preserving boosts and caps',
+    async (status, field, mapId) => {
+        jest.useFakeTimers();
+        try {
+            const {player, session} = setup(1.2);
+            session.mapId = mapId;
+            player.server.id = 'world_' + mapId;
+            session.xp = 50;
+            session.gameData.quests = {[status]: [{[field]: couriers.id}]};
+            await player.handleMessage([Types.Messages.HELLO, 'Player', 1, 1, 'session']);
+            expect(player.getMoveSpeed()).toBe(96);
+            player.playerClassModifiers.applyTemporaryModifierWithTimeout('moveSpeed', 2, 10000);
+            expect(player.getMoveSpeed()).toBe(77);
+            expect(await player.playerClassModifiers.getAllModifiers()).toMatchObject({moveSpeed: 2.52});
+            player.setMovementSpeedLimit(50);
+            expect(player.getMoveSpeed()).toBe(96);
+            player.setMovementSpeedLimit(100);
+            jest.advanceTimersByTime(10000);
+            expect(await player.playerClassModifiers.getAllModifiers()).toMatchObject({moveSpeed: 1.26});
+            expect(player.getMoveSpeed()).toBe(96);
+            player.level = 300;
+            expect(player.getMoveSpeed()).toBe(48);
+        } finally {
+            jest.useRealTimers();
+        }
+    }
+);
 
 test.each([[50, 50, 96], [75, 75, 64], [100, 100, 48], [undefined, 100, 48], [0, 100, 48], ['75', 100, 48], [Infinity, 100, 48]])(
     'login restores cached preference %p before entering the world', async (saved, expected, duration) => {

@@ -1,4 +1,4 @@
-define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook'], function ($, sprites, MonsterReveals, SkyNotebook) {
+define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journal'], function ($, sprites, MonsterReveals, SkyNotebook, CourierJournal) {
     const categories = {items: ['Items', 'collected', 'parcel'], fish: ['Fish', 'caught', 'fish'], monsters: ['Monsters', 'defeated', 'sword']};
     // The scene numbers follow the rows of art/journal/burrwood.pxa.
     const questArt = {
@@ -18,6 +18,7 @@ define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook'], function ($, 
         BURR_MORNING: {emblem: 'fish', scene: 'morning'},
         BURR_PHOTOS: {emblem: 'camera', scene: 11},
         BURR_SKY_PIECES: {emblem: 'camera', scene: 'sky'},
+        BURR_COURIERS: {emblem: 'boot', scene: 'couriers'},
         BURR_MILL: {emblem: 'gear', scene: 12},
         BURR_SLICES: {emblem: 'pie', scene: 13},
         BURR_FIELD_GUIDE: {emblem: 'book', scene: 14},
@@ -264,6 +265,10 @@ define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook'], function ($, 
         detail.setAttribute('aria-label', 'Quest details');
         detail.dataset.fgScroll = 'detail-' + quest.id;
         const art = questArt[quest.id];
+        if (art?.scene === 'couriers' && quest.objectives?.length) {
+            CourierJournal.open(journal, detail, quest);
+            return detail;
+        }
         if (art?.scene === 'sky' && quest.objectives?.length) {
             journal.notebook = SkyNotebook.open(journal, detail, quest);
             return detail;

@@ -94,6 +94,8 @@ function connectCompanion(cache, sessionId, eventEquipment) {
                 case './worldclock': return {syncPlayer: jest.fn()};
                 case './looperlandsplatformclient.js': return {LooperLandsPlatformClient: function () {}};
                 case './playerclassmodifiers.js': return {PlayerClassModifiers: function () {}};
+                case './quests/queststate': return require('./quests/queststate');
+                case '../../client/js/couriers-worker': return require('../../client/js/couriers-worker');
                 case './quests/playereventbroker.js': return {PlayerEventBroker: function () {
                     this.setPlayer = jest.fn(); this.spawnEvent = jest.fn();
                 }};

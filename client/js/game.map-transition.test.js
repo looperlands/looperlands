@@ -5,7 +5,7 @@ afterEach(() => {jest.clearAllTimers(); jest.useRealTimers();});
 
 function setup() {
     const modules = {mapmakerentities: require('../../shared/js/mapmakerentities.json'),
-        'burrwoodsky-worker': require('./burrwoodsky-worker')}, workers = [], elements = new Map();
+        'couriers-worker': require('./couriers-worker'), 'burrwoodsky-worker': require('./burrwoodsky-worker')}, workers = [], elements = new Map();
     function $(selector) {
         if (!elements.has(selector)) {
             const element = {classes: new Set(), focused: false};
@@ -39,7 +39,8 @@ function setup() {
         vm.runInContext(fs.readFileSync(require.resolve(name), 'utf8'), sandbox);
     }
     for (const name of ['entity', 'transition', 'timer', 'animation', 'character', 'player', 'warrior',
-        'mob', 'item', 'projectile', 'area', 'audio', 'storage', 'bubble', 'photowall', 'tileactions', 'worldambience', 'burrwood-sky', 'worldscenery', 'renderer', 'app', 'game']) {
+        'mob', 'item', 'projectile', 'area', 'audio', 'storage', 'bubble', 'photowall', 'tileactions', 'worldambience',
+        'scenery-prompt', 'burrwood-sky', 'courier-trail', 'burrwood-couriers', 'worldscenery', 'renderer', 'app', 'game']) {
         vm.runInContext(fs.readFileSync(require.resolve('./' + name), 'utf8'), sandbox);
         modules[name] = modules.current;
     }
@@ -408,6 +409,27 @@ test('current-map quests, partner completion and dialogue choices still update t
     expect(game.showQuestCompleteNotification).toHaveBeenCalledTimes(1);
     jest.advanceTimersByTime(500);
     expect(game.makeNpcTalk).toHaveBeenCalledWith(npc, 'yes');
+});
+
+test('a courier prompt submits only the nearby bag and ignores a late reply after leaving Burrwood', async () => {
+    const {game, http} = setup();
+    Object.assign(game, {arcadeSession: null, mapId: 'burrwood', gamepadListener: {isActive: () => false},
+        touchListener: {hasTouchInput: true}, createBubble: jest.fn(), assignBubbleTo: jest.fn(), showNotification: jest.fn()});
+    game.worldAmbience.config = {couriers: [{x: 28, y: 119, id: 'bag-dam', label: 'Recover mailbag'}]};
+    Object.assign(game.player, {gridX: 29, gridY: 118});
+    http.post = jest.fn().mockResolvedValue({data: {message: 'Recovered'}});
+    game.showArrivalPrompt();
+    const [, label, visible] = game.createBubble.mock.calls[0];
+    expect(label).toContain('Recover mailbag [Tap]');
+    expect(visible()).toBe(true);
+    game.interact();
+    game.interact();
+    expect(http.post).toHaveBeenCalledTimes(1);
+    expect(http.post).toHaveBeenCalledWith('/session/' + game.sessionId + '/burrwood-couriers', {id: 'bag-dam'});
+    game.mapId = 'main';
+    expect(visible()).toBe(false);
+    await flush();
+    expect(game.showNotification).not.toHaveBeenCalled();
 });
 
 test('the tappable camera preparation uses the same interaction as E before fishing', () => {

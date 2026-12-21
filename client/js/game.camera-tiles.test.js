@@ -227,7 +227,7 @@ test.each([false, true])('a player step refreshes only the final camera grid (ce
     Object.assign(map, {preloadNearDoors() {}, findNearestActionTileAround: () => null});
     const source = fs.readFileSync(require.resolve('./game'), 'utf8');
     const start = source.indexOf('self.player.onStep(');
-    vm.runInNewContext(source.slice(start, source.indexOf('self.player.onStopPathing(', start)), {self: game});
+    vm.runInNewContext(source.slice(start, source.indexOf('self.player.onStopPathing(', start)), {self: game, WorldScenery: {}});
     const refresh = jest.spyOn(game, 'findVisibleTiles');
     game.player.x += 16;
     game.player.gridX++;

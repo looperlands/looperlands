@@ -843,3 +843,50 @@ button.journal-portrait:hover strong { text-decoration: underline; text-underlin
     opacity: .48;
     filter: brightness(0) invert(1) drop-shadow(1px 1px #462441);
 }
+
+.journal-quest-detail.courier-book {
+    container-type: inline-size;
+    gap: 12px;
+    text-align: center;
+}
+.courier-title { display: grid; justify-items: center; gap: 4px; color: var(--teal); }
+.field-guide .courier-title h2 { font-size: clamp(24px, 7cqi, 32px); }
+.journal-illustration[data-scene=couriers] {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(3, 1fr);
+    aspect-ratio: 2;
+    min-height: 132px;
+    background: #e5ba77;
+    border: 2px solid #8e522e;
+    outline: 1px solid var(--rule);
+    outline-offset: 2px;
+    image-rendering: pixelated;
+}
+.courier-book .courier-stamp {
+    position: relative;
+    background: url('../img/journal/couriers.png') no-repeat 0 0 / 400% 300%;
+}
+.courier-stamp[data-state] {
+    background-image: url('../img/journal/courier-seals.png');
+    outline: 1px dashed #aa6d39;
+    outline-offset: -2px;
+}
+.courier-stamp[data-state=held] { background-color: #9c4a29; background-blend-mode: screen; }
+.courier-stamp[data-state=held]::after {
+    content: "";
+    position: absolute;
+    bottom: 5%;
+    right: 6%;
+    width: 25%;
+    aspect-ratio: 1;
+    background: url('../img/1/item-burrwood_letter.png') no-repeat center / contain;
+}
+.courier-stamp:hover:is(button) { filter: brightness(1.09); }
+.courier-stamp[aria-pressed=true] { box-shadow: inset 0 0 0 3px var(--teal), inset 0 0 0 4px #ffe3a2; outline: 0; }
+.stamp-number { position: absolute; top: 5%; left: 7%; color: var(--sepia); font-size: clamp(11px, 3.6cqi, 15px); }
+.courier-note { display: grid; gap: 5px; line-height: 1.28; text-wrap: pretty; }
+.courier-note strong { font: clamp(20px, 5.4cqi, 24px)/1.1 AdvoCut, GraphicPixel, sans-serif; }
+.courier-note span { color: var(--teal); font-size: .92em; }
+.courier-book .courier-toggle { justify-self: center; color: var(--teal); padding-inline: 16px; border: 2px solid var(--teal); }
+.courier-toggle[aria-pressed=true] { color: #fff1bd; background: var(--teal); }

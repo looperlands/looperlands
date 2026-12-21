@@ -27,6 +27,12 @@ function stamp(name) {
 }
 
 const crowns = Array.from({length: 12}, (_, i) => stamp(`Crown ${i + 1}`));
+// Parallax oaks have scene-relative pixel anchors outside the Tiled tree layers.
+const oaks = atmosphere.flatMap(({sceneId, parallax}) => (parallax?.placements || []).map(point => {
+    const scene = client.scenes.find(s => String(s.id) === sceneId);
+    return {x: scene.x + Math.floor(point.x / client.tilesize), y: scene.y + Math.floor(point.y / client.tilesize)};
+}));
+const underOak = (x, y) => oaks.some(oak => Math.abs(x - oak.x) <= 3 && y < oak.y && y >= oak.y - 7);
 
 test('every tree is complete and fits inside one visible scene', () => {
     const offsets = new Map();
@@ -183,6 +189,46 @@ test('public lore and area map prompts have reachable landings in front of their
     }
     expect(boards).toHaveLength(8);
     expect(new Set(stories).size).toBe(66);
+});
+
+test('all twelve mailbags and the hollow tree have clear public sites after the river story', () => {
+    const {bags, tree} = require('../../server/world-definitions/burrwood-courier-sites');
+    const {placements} = require('../tiles/burrwood.json');
+    const {npcs} = require('../npcs/burrwood.json');
+    const closed = new Set([...walls, ...client.collisions, ...client.blocking]);
+    for (const [index, door] of doors) if (door.tcollection) closed.add(index);
+    const open = explore([...chapters, 'BURR_STAMP'], closed);
+    const occupied = new Set([...doors.keys(), ...Object.keys(server.staticEntities).map(Number)]);
+    for (const {origin, route} of npcs) {
+        for (const {x, y} of [origin, ...route || []]) occupied.add(tile(x, y));
+    }
+    for (const {x, y, width, height} of placements) {
+        for (let dx = 0; dx < width; dx++) for (let dy = 0; dy < height; dy++) occupied.add(tile(x + dx, y + dy));
+    }
+    function expectClear(x, y) {
+        const index = tile(x, y);
+        expect(open.has(index)).toBe(true);
+        expect(server.fishingTiles[index]).toBeUndefined();
+        expect([].concat(client.data[index]).some(id => client.high.includes(id))).toBe(false);
+        expect(underOak(x, y)).toBe(false);
+    }
+    expect(bags).toHaveLength(12);
+    expect(new Set(bags.map(bag => bag.place)).size).toBe(12);
+    for (const {x, y, place} of [...bags, tree]) {
+        const scene = server.scenes.find(s => x >= s.x && y >= s.y && x < s.x + s.w && y < s.y + s.h);
+        expect(scene.name.split(' · ')[0]).toBe(place);
+        expectClear(x, y);
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+            expect(occupied.has(tile(x + dx, y + dy))).toBe(false);
+        }
+    }
+    // Keep all 80×96 pixels of the office and the approach row on grass.
+    // Burrwood's three grass palettes precede the footpaths at GID 22.
+    for (let x = tree.x - 2; x <= tree.x + 2; x++) for (let y = tree.y - 5; y <= tree.y + 1; y++) {
+        expectClear(x, y);
+        expect(occupied.has(tile(x, y))).toBe(false);
+        expect(terrain(client.data[tile(x, y)])).toBeLessThan(22);
+    }
 });
 
 test('Morel’s cauldron, inn counter and clubhouse use reachable landings in front of the mapped fixtures', () => {
@@ -1099,11 +1145,6 @@ test('friendly wildlife roams between trees on visible paths away from combat an
     const wooded = cell => [].concat(client.data[cell]).some(gid => trees.has(gid));
     const combat = avoidPatrols(server.roamingAreas, 2);
     const paths = explore([], avoidPatrols(server.roamingAreas.filter(camp => camp.fixedLevel >= 4), 2));
-    // Parallax oaks have scene-relative pixel anchors outside the Tiled tree layers.
-    const oaks = atmosphere.flatMap(({sceneId, parallax}) => (parallax?.placements || []).map(point => {
-        const scene = client.scenes.find(s => String(s.id) === sceneId);
-        return {x: scene.x + Math.floor(point.x / client.tilesize), y: scene.y + Math.floor(point.y / client.tilesize)};
-    }));
     const animals = require('../npcs/burrwood.json').npcs.filter(npc => npc.preset === 'patrol');
     expect(animals).toHaveLength(6);
     for (const {kind, origin, area, route} of animals) {
@@ -1117,7 +1158,7 @@ test('friendly wildlife roams between trees on visible paths away from combat an
             const cell = tile(x, y);
             expect(paths.has(cell) && !combat.has(cell) && !doors.has(cell)).toBe(true);
             expect(wooded(cell) || wooded(cell - server.width)).toBe(false);
-            expect(oaks.filter(oak => Math.abs(x - oak.x) <= 3 && y < oak.y && y >= oak.y - 7)).toEqual([]);
+            expect(underOak(x, y)).toBe(false);
         }
     }
 });

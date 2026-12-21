@@ -17,6 +17,8 @@ const relayMidway = require('./midway-relay');
 const relaySkippingStone = require('./skipping-stone');
 const photoWall = require('./photowall');
 const photographs = require('./quests/photographs');
+const {completed} = require('./quests/queststate');
+const {id: courierQuest} = require('../../client/js/couriers-worker');
 const relayCabinetCue = require('./cabinet-sound');
 const discord = require('./discord.js');
 const gameLog = require('./gameloglore');
@@ -42,6 +44,7 @@ const LOOPERLANDS_PLATFORM_BASE_URL = process.env.LOOPERLANDS_PLATFORM_BASE_URL;
 const LOOPERLANDS_PLATFORM_API_KEY = process.env.LOOPERLANDS_PLATFORM_API_KEY;
 
 const BASE_SPEED = 120;
+const COURIER_BOOTS_SPEED = 1.05;
 // Movement is measured in milliseconds per tile: a larger floor means a lower top speed.
 const MIN_PLAYER_TILE_DURATION = 48;
 const BASE_ATTACK_RATE = 800;
@@ -219,6 +222,9 @@ module.exports = Player = Character.extend({
                 playerCache.avatar.assetType === (self.isBot() ? 'companion' : 'looper') ? playerCache.avatar : null;
             self.avatarAppearance = self.avatarDefinition ? resolveAvatarAppearance(self.avatarDefinition, self.level) : null;
             self.playerClassModifiers = new PlayerClassModifiers(platformClient, self.nftId, playerCache.trait);
+            if (playerCache.gameData.quests && completed(playerCache.gameData, courierQuest)) {
+                self.playerClassModifiers.movementSpeedMultiplier = COURIER_BOOTS_SPEED;
+            }
             self.mapId = playerCache.mapId;
             self.setMovementSpeedLimit(playerCache.movementSpeedLimit);
             self.holidayPreview = playerCache.holidayPreview;
@@ -1306,8 +1312,9 @@ module.exports = Player = Character.extend({
     getMoveSpeed: function () {
         const adjustedLevel = this.getLevel() * this.playerClassModifiers.moveSpeed;
         const minimumDuration = Math.ceil(MIN_PLAYER_TILE_DURATION * 100 / (this.movementSpeedLimit || 100));
-
-        return Math.max(minimumDuration, Math.round(BASE_SPEED - (adjustedLevel - 1) * 0.33));
+        // Class and temporary boosts alter level scaling. Boots increase actual tiles per second.
+        const duration = BASE_SPEED - (adjustedLevel - 1) * 0.33;
+        return Math.max(minimumDuration, Math.round(duration / this.playerClassModifiers.movementSpeedMultiplier));
     },
 
     setMovementSpeedLimit: function (limit) {
@@ -1408,8 +1415,9 @@ module.exports = Player = Character.extend({
         if (this.completedQuestsIDs === undefined) {
             this.completedQuestsIDs = [];
         }
-        for (quest of completedQuests) {
+        for (const quest of completedQuests) {
             if (!this.completedQuestsIDs.includes(quest.id)) {
+                if (quest.id === courierQuest) this.playerClassModifiers.movementSpeedMultiplier = COURIER_BOOTS_SPEED;
                 let xpReward = quest.noExperience ? 0 : Formulas.xpPercentageOfLevel(quest.level, 5);
                 xpReward = Math.ceil(xpReward * this.playerClassModifiers.xp);
                 if (!quest.noExperience) this.handleExperience(xpReward);

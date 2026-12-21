@@ -8,6 +8,7 @@ class PlayerClassModifiers {
         this._meleeDamageDealt = 1;
         this._meleeDamageTaken = 1;
         this._moveSpeed = 1;
+        this.movementSpeedMultiplier = 1;
         this._rangedDamageDealt = 1;
         this._hpRegen = 1;
         this._maxHp = 1;
@@ -125,7 +126,8 @@ class PlayerClassModifiers {
             playerClass: this._playerClass,
             meleeDamageDealt: this.meleeDamageDealt,
             meleeDamageTaken: this.meleeDamageTaken,
-            moveSpeed: this.moveSpeed,
+            moveSpeed: this.movementSpeedMultiplier === 1 ? this.moveSpeed
+                : Number((this.moveSpeed * this.movementSpeedMultiplier).toFixed(6)),
             rangedDamageDealt: this.rangedDamageDealt,
             hpRegen: this.hpRegen,
             maxHp: this.maxHp,
