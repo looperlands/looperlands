@@ -22,12 +22,11 @@ const cap = drop('cap', 5, 'puffcap', 'Spores', 'West side of Glowcap Basin · L
 const chili = drop('chili', 5, 'cindertail', 'Spark chute', 'East side of the Last Kiln · Lv 41');
 const dumpling = drop('dumpling', 4, 'kilnclaw', 'Cooling trough', 'Cooling trough in the Last Kiln · Lv 44');
 
-// The pier's Post bridge catch table replaces the brook on its east side.
-// Both spots accept Bobbin's level-one rod, but only the brook has chub.
-const fish = [
-    {item: 'alderdace', x: 81, directions: 'Stump Square pier, two steps right of Bobbin. Cast two tiles south.'},
-    {item: 'acornchub', x: 77, directions: 'Stump Square bank, two steps left of Bobbin. Cast two tiles south.'}
-].map(food => ({...food, source: 'catch', kind: food.item, required: 2, y: 121, name: getName(food.item)}));
+// Fish for the kitchen from the brook, outside Bobbin's postcard release area.
+const fish = ['alderdace', 'acornchub'].map(item => ({
+    source: 'catch', item, kind: item, required: 2, name: getName(item), x: 77, y: 121,
+    directions: 'Stump Square bank, two steps left of Bobbin. Cast two tiles south.'
+}));
 
 const kinds = new Set([pear, curl, cap, chili, dumpling, ...fish, ...forage.plants].map(food => food.kind));
 function gather(item, required) {
