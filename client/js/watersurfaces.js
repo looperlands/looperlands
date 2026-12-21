@@ -53,17 +53,20 @@
         return {left: Math.max(cx - rx, center - radius), right: Math.min(cx + rx, center + radius)};
     }
 
-    function topTile(stack) {
-        return Array.isArray(stack) ? stack[stack.length - 1] : stack;
+    function topTile(stack, foreground) {
+        if (!Array.isArray(stack)) return stack;
+        const top = stack[stack.length - 1];
+        // Look through just the foreground. A bank or deck immediately below still blocks water.
+        return foreground?.has(top) ? stack.at(-2) : top;
     }
 
     // Each row contains local [start, end) pairs. A dock drawn over the ocean breaks the run.
-    function oceanRows(area, tiles, columns) {
+    function oceanRows(area, tiles, columns, foreground) {
         const allowed = new Set(area.tiles), rows = [];
         for (let y = 0; y < area.height; y++) {
             const row = [], offset = (area.y + y) * columns + area.x;
             for (let x = 0; x < area.width; x++) {
-                if (!allowed.has(topTile(tiles[offset + x]))) continue;
+                if (!allowed.has(topTile(tiles[offset + x], foreground))) continue;
                 if (row.length && row[row.length - 1] === x) row[row.length - 1]++;
                 else row.push(x, x + 1);
             }
@@ -108,10 +111,10 @@
     }
 
     class Field {
-        constructor(areas, map) {
+        constructor(areas, map, foreground) {
             this.wet = [];
             for (const area of areas) {
-                if (area.kind === 'ocean') this.wet.push({...area, rows: area.rows ?? oceanRows(area, map.data, map.width)});
+                if (area.kind === 'ocean') this.wet.push({...area, rows: area.rows ?? oceanRows(area, map.data, map.width, foreground)});
                 else if (area.kind === 'pond' || area.kind === 'stream') this.wet.push(area);
             }
             this.dry = areas.filter(a => a.kind === 'dry');

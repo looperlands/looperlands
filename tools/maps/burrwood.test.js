@@ -488,6 +488,34 @@ test('each fishing area has a complete, walkable pier with the posts at its oute
     }
 });
 
+test('the Sundew bridge joins both paths on dry, walkable planks and casts a continuous shadow', () => {
+    const {Field} = require('../../client/js/watersurfaces');
+    const water = new Field(waterSurfaces, client);
+    for (const [x, y, plank] of [
+        [88, 550, 11176], [89, 550, 11177],
+        [88, 551, 11240], [89, 551, 11241], [90, 551, 11242],
+        [90, 559, 11754], [91, 559, 11755], [90, 560, 11818], [91, 560, 11819],
+    ]) {
+        const cell = tile(x, y);
+        expect(client.data[cell]).toContain(plank);
+        expect(walls.has(cell) || client.collisions.includes(cell)).toBe(false);
+        expect(water.sample(x * 16 + 8, y * 16 + 8)).toBeNull();
+    }
+    for (let y = 551; y <= 557; y++) {
+        for (let x = 88; x <= 90; x++) {
+            expect(walls.has(tile(x, y)) || client.collisions.includes(tile(x, y))).toBe(false);
+            expect(water.sample(x * 16 + 8, y * 16 + 8)).toBeNull();
+        }
+        for (const [x, shadows] of [[87, [9570, 9588]], [91, [9576, 9589]]]) {
+            const layers = [].concat(client.data[tile(x, y)]);
+            expect(layers.filter(gid => shadows.includes(gid))).toHaveLength(1);
+            // The lily at the southeast end remains in front of the shadow.
+            if (x === 91 && y === 557) expect(layers.at(-1)).toBe(1900);
+            else expect(water.sample(x * 16 + 8, y * 16 + 8)).toBeTruthy();
+        }
+    }
+});
+
 test('straight timber edges do not run through the middle of adjoining planks', () => {
     const plank = id => id >= 92 && id <= 98;
     const directions = [[1, -client.width], [2, 1], [4, client.width], [8, -1]];
@@ -1493,7 +1521,7 @@ test('Burrwood weather settles for at least five minutes per phase and controls 
     expect(layers.some(layer => layer.image.endsWith('burrwood-rays.png'))).toBe(false);
 });
 
-test('the mill reflection crosses the ripples and bank trims without painting the dock or reeds', () => {
+test('the millrace includes ripples and bank trims but excludes the dock and reeds from gameplay water', () => {
     const {Field, tile: size} = require('../../client/js/watersurfaces');
     const water = new Field(waterSurfaces, client);
     const wet = (x, y) => Boolean(water.sample((x + .5) * size, (y + .5) * size));

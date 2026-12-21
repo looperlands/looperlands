@@ -1039,12 +1039,12 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                 const include = (cell, tile) => {
                     const x = cell % map.width, y = Math.floor(cell / map.width);
                     if (land.has(cell) || map.grid?.[y]?.[x] == null) return;
-                    const water = map.waterSurfaces?.sample(x * 16 + 8, y * 16 + 8);
+                    const water = map.renderedWater?.sample(x * 16 + 8, y * 16 + 8);
                     if (water) {
                         if (!trim || !tile || water.area.kind !== 'ocean') return;
                         const id = tile.tileid + 1;
-                        if (id >= trim.first && id <= trim.last) {
-                            // Restore painted banks in stack order over water effects.
+                        if ((id >= trim.first && id <= trim.last) || trim.foreground?.has(id)) {
+                            // Restore banks and vegetation in stack order over water effects.
                             banks.add(cell);
                             bankTiles.push(tile);
                         } else if (trim.overhangs?.some(([first, last]) => id >= first && id <= last)) {
@@ -1302,7 +1302,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
 
             drawWorldFrame: function(captureOnly = false) {
     
-                const field = this.game.map?.waterSurfaces;
+                const field = this.game.map?.renderedWater;
                 if (field !== this.syncedWater || (field && this.waterSession !== this.game.sessionId)) {
                     this.worker.postMessage({type: 'setWaterSurfaces', wet: field?.wet || [], dry: field?.dry || [],
                         sources: this.game.map?.waterReflections?.sources || [], columns: this.game.map?.tilesetColumns});
