@@ -729,10 +729,34 @@ function explore(completed, blocked = walls, start = {x: entry.tx, y: entry.ty})
 
 // Tiled ground GIDs, independent of the visible ripples and bank trims picked in Mapmaker.
 const waterGround = new Set([36, 37, 38, 39, 40, 41, 42, 106, 107, 108, 109, 110, 111, 112]);
-// The invisible collision GID is present only on water closed to swimmers.
+// The invisible collision tile precedes the terrain on blocked cells.
 const terrain = stack => Array.isArray(stack) ? stack[stack[0] === 120 ? 1 : 0] : stack;
 const exposedWater = stack => waterGround.has(terrain(stack)) && (!Array.isArray(stack) ||
     stack.slice(stack[0] === 120 ? 2 : 1).every(gid => gid === 1679 || gid >= 5829));
+
+test.each([9, 10])('giant toadstools stand on solid cave floor in scene %i', sceneId => {
+    const scene = client.scenes.find(s => s.id === sceneId);
+    // Each of the four toadstool variants has a four-tile base in the same tilesheet row.
+    const bases = [1064, 1068, 1072, 1076];
+    let count = 0;
+    for (let y = scene.y; y < scene.y + scene.h; y++) {
+        for (let x = scene.x; x < scene.x + scene.w; x++) {
+            const base = [].concat(client.data[tile(x, y)]).find(gid => bases.includes(gid));
+            if (!base) continue;
+            count++;
+            for (let dx = 0; dx < 4; dx++) {
+                const index = tile(x + dx, y);
+                const stack = client.data[index];
+                expect([].concat(stack)).toContain(base + dx);
+                // Cave floor palettes start immediately after the chasm tiles (50–56).
+                expect(terrain(stack)).toBeGreaterThanOrEqual(57);
+                expect(terrain(stack)).toBeLessThanOrEqual(84);
+                expect(walls.has(index)).toBe(true);
+            }
+        }
+    }
+    expect(count).toBeGreaterThan(0);
+});
 
 test('the water masks follow exposed channels through ripple and bank art, leaving props and land dry', () => {
     const {Field, tile: size, validate} = require('../../client/js/watersurfaces');
