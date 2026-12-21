@@ -62,14 +62,14 @@ class KeyBoardHandler {
         }
         if (!this.inputHasFocus() && this.keys.hasOwnProperty(key)) {
             // Held movement already runs on the interval. A catch must stay consumed until release.
-            const down = key === 'arrowdown' || key === 's';
-            if (down && event.repeat) return;
-            if (down && this.game.player.isFishing
-                && !this.movementIsBlocked() && this.game.isFishingAtMainCoast()) {
+            if (event.repeat) return;
+            this.keys[key] = 1;
+            if (this.game.player.isFishing && !this.movementIsBlocked()
+                && this.game.isReelDirection(this.getMovementDirection())) {
+                this.keys[key] = 0;
                 this.game.clickFishingBar();
                 return;
             }
-            this.keys[key] = 1;
             if (!this.interval) {
                 this.handleMovement(); // Execute one instantly so there's no interval delay
                 this.interval = setInterval(this.handleMovement.bind(this), 25);

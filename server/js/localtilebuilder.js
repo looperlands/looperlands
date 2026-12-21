@@ -43,7 +43,7 @@ function number(v,min,max,label) {if(!Number.isFinite(v)||v<min||v>max)fail(labe
 function text(v,label,max=240) {if(typeof v!=='string'||!v.trim()||v.length>max||/[<>\x00-\x08]/.test(v))fail('Use short plain text for '+label+'.');}
 function rows(rows,label) {if(!Array.isArray(rows)||rows.length>20)fail('Use at most 20 '+label+'.');const ids=new Set();for(const r of rows){item(r.item,label);integer(r.amount,1,100000,label+' amount');if(ids.has(r.item))fail('Use unique '+label+'.');ids.add(r.item);}}
 function validate(doc,map,available={}) {
-    if(doc.version!==1||!doc.actions||Array.isArray(doc.actions)||!Array.isArray(doc.placements)||Object.keys(doc.actions).length>100||doc.placements.length>1000)fail('Use at most 100 actions and 1000 placement regions.');
+    if(doc.version!==1||!doc.actions||Array.isArray(doc.actions)||!Array.isArray(doc.placements)||Object.keys(doc.actions).length>128||doc.placements.length>1000)fail('Use at most 128 actions and 1000 placement regions.');
     for(const [id,a] of Object.entries(doc.actions)) {
         if(!/^[a-z][a-zA-Z0-9_-]{0,79}$/.test(id)||['constructor','prototype','__proto__'].includes(id))fail('Use a safe action ID.');
         if (a.type === 'inspect') {
@@ -141,6 +141,7 @@ function applyMap(map, doc) {
         const definition = doc.actions?.[p.action];
         const entry = {action: p.action};
         if (collectible(definition)) entry.readable = true;
+        if (definition?.interaction?.template === 'resource') entry.resource = definition.name;
         // Public scenery has no saved state, rewards or server-side stage.
         if (definition?.type === 'inspect') {
             const {name, prompt, message, view} = definition;

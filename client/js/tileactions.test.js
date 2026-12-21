@@ -57,6 +57,18 @@ function burrwoodScenery(action = 'lookBookcase') {
     return {actions, game, axios, tile, x, y, inspect, choose};
 }
 
+test('a nearby plant responds on the berry or its upper leaves, using the same tile as E', async () => {
+    const {actions, game, tile, x, y} = burrwoodScenery('pickBriarberry');
+    game.runTileAction.mockImplementation(() => {});
+    expect(actions.getImmediateStage(tile).name).toContain('Briarberry');
+    expect(actions.inspectAt(x, y)).toBe(true);
+    expect(actions.inspectAt(x, y - 1)).toBe(true);
+    expect(game.runTileAction).toHaveBeenLastCalledWith(tile);
+    game.isNearTileAction.mockReturnValue(false);
+    expect(actions.inspectAt(x, y)).toBe(false);
+    expect(game.runTileAction).toHaveBeenCalledTimes(2);
+});
+
 test('the lift bell rings twice on success and never carries into another map', async () => {
     jest.useFakeTimers();
     try {

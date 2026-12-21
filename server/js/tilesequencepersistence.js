@@ -32,6 +32,22 @@ async function read(platform, mapId, x, y, signature, owner) {
     return state(result.plot, result.revision, id.signature);
 }
 
+// Plot lists contain no revision. They can restore visuals, never authorize a harvest.
+async function cooldowns(platform, mapId, signature, owner) {
+    const id = identity(mapId, signature, owner);
+    const plots = await platform.getFarmPlots(id.mapId);
+    if (!Array.isArray(plots)) throw new Error('Invalid tile sequence list');
+    const result = [];
+    for (const plot of plots) {
+        if (plot?.mapId !== id.mapId || !Number.isSafeInteger(plot.x) || !Number.isSafeInteger(plot.y)) {
+            throw new Error('Invalid tile sequence location');
+        }
+        const {stage, readyAt} = state(plot, undefined, id.signature);
+        if (stage === null && readyAt) result.push({x: plot.x, y: plot.y, readyAt});
+    }
+    return result;
+}
+
 async function commit(platform, transaction) {
     const t = transaction, id = identity(t.mapId, t.signature, t.owner);
     const deltas = new Map();
@@ -67,4 +83,4 @@ async function reset(platform, transaction) {
     return receipt.state;
 }
 
-module.exports = {namespace, read, commit, reset};
+module.exports = {namespace, read, cooldowns, commit, reset};

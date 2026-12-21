@@ -1,12 +1,13 @@
+const {randomUUID} = require('node:crypto');
 const {dayOf} = require('../js/dailyplay');
 const {getName} = require('../../shared/js/altnames');
 const entities = require('../../shared/js/mapmakerentities.json');
 const {placements} = require('../../tools/tiles/burrwood.json');
+const forage = require('./burrwood-forage');
 const id = 'burrwood-kitchen';
 const landings = placements.filter(p => p.action === 'lookMorelPot');
 const reach = 5, warrens = 10, inn = 18, clubhouse = 599;
 const pointsPerDish = 5;
-const heat = {period: 4000, opens: 1200, closes: 2800};
 
 function drop(item, required, enemy, habitat, directions) {
     const lookup = key => entities.find(entry => entry.id === 'burrwood_' + key);
@@ -28,7 +29,10 @@ const fish = [
     {item: 'acornchub', x: 77, directions: 'Stump Square bank, two steps left of Bobbin. Cast two tiles south.'}
 ].map(food => ({...food, source: 'catch', kind: food.item, required: 2, y: 121, name: getName(food.item)}));
 
-const sources = new Map([pear, curl, cap, chili, dumpling, ...fish].map(food => [food.kind, food.source]));
+const kinds = new Set([pear, curl, cap, chili, dumpling, ...fish, ...forage.plants].map(food => food.kind));
+function gather(item, required) {
+    return {...forage.plants.find(plant => plant.item === item), required};
+}
 
 const pondBank = {x: 124, y: 136, directions: 'North shore of the pond southwest of Kingfisher bridge. Press E to cast.'};
 
@@ -49,26 +53,48 @@ function progress(food) {
     return food.name + ' ' + food.collected + '/' + food.required;
 }
 
-// Save one cumulative receipt per pickup, including double catches. Older
-// single-portion flags from kills do not count as collected loot.
-function collected(flags, key, food) {
-    for (let n = food.required; n > 0; n--) {
-        if (flags.has(key + ':' + food.item + ':' + n)) return n;
-    }
-    return 0;
+function balance(items, kind) {
+    const quantity = items?.[kind];
+    return Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 0;
 }
 
 const guests = ['Purl', 'Burr', 'Mothkin', 'Wick', 'Tansy', 'Pip', 'Sloe'];
 
+function step(id, label, opens, closes, ...foods) {
+    return {id, label, opens, closes, items: foods.map(food => food.item)};
+}
+
 function orders(day) {
     const seed = Date.parse(day) / 86400000;
     const soupFish = fish[seed % 2];
+    const otherFish = fish[(seed + 1) % 2];
     const [soupGreen, hotpotGreen] = Math.floor(seed / 2) % 2 ? [curl, pear] : [pear, curl];
+    const berries = gather('briarberry', 4), honeycaps = gather('honeycap', 2);
+    const morels = gather('glowmorel', 4), bells = gather('mistbell', 2);
+    const blooms = gather('emberbloom', 3), garnish = seed % 2 ? gather('honeycap', 4) : gather('briarberry', 6);
+
+    // Times are offsets from one start. Each dish gives the cook less time
+    // to move between tasks, even when the previous task was a late hit.
     return [
-        ['Short', 'Dam keeper’s greens', {...pear, required: 3}, curl],
-        ['Medium', 'Glowcap fish soup', soupFish, soupGreen, cap],
-        ['Long', 'Last Kiln hotpot', fish[(seed + 1) % 2], soupFish, hotpotGreen, chili, dumpling]
-    ].map(([effort, dish, ...foods], i) => ({guest: guests[(seed + i * 3) % guests.length], effort, dish, foods}));
+        ['Short', 'Dam keeper’s greens', [{...pear, required: 3}, curl, berries, honeycaps], [
+            step('toast', 'Toast the Honeycaps', 1800, 3400, honeycaps),
+            step('toss', 'Toss pears & curls', 4600, 6100, pear, curl),
+            step('serve', 'Top with berries & serve', 7300, 8700, berries)
+        ]],
+        ['Medium', 'Glowcap fish soup', [soupFish, soupGreen, cap, morels, bells], [
+            step('brown', 'Brown the mushrooms', 1700, 3000, cap, morels),
+            step('simmer', soupGreen === pear ? 'Simmer the pears' : 'Simmer the curls', 4050, 5250, soupGreen),
+            step('poach', 'Poach the fish', 6100, 7250, soupFish),
+            step('serve', 'Add Mistbells & serve', 8200, 9300, bells)
+        ]],
+        ['Long', 'Last Kiln hotpot', [otherFish, soupFish, hotpotGreen, chili, dumpling, {...morels, required: 5}, blooms, garnish], [
+            step('fry', 'Fry chili & morels', 1600, 2600, chili, morels),
+            step('stir', hotpotGreen === pear ? 'Stir in the pears' : 'Stir in the curls', 3600, 4550, hotpotGreen),
+            step('poach', 'Poach both fish', 5300, 6200, otherFish, soupFish),
+            step('dumplings', 'Drop in dumplings', 6900, 7750, dumpling),
+            step('serve', 'Garnish & serve', 8550, 9350, blooms, garnish)
+        ]]
+    ].map(([effort, dish, foods, recipe], i) => ({guest: guests[(seed + i * 3) % guests.length], effort, dish, foods, recipe}));
 }
 
 function live(player, session) {
@@ -81,6 +107,8 @@ function createScene(world) {
     const memory = world.server?.npcMemory;
     const pots = new WeakMap();
     const changes = new WeakMap();
+    const serving = new Set();
+    const paid = new Map();
     const room = point => world.map?.getSceneAt?.(point.x, point.y)?.id;
     const stations = landings.map(row => ({room: room(row), row,
         center: {x: row.x + Math.floor(row.width / 2), y: row.y}}));
@@ -109,9 +137,17 @@ function createScene(world) {
         changes.set(player, (changes.get(player) || 0) + 1);
     };
 
-    // Portions belong to one ticket. A serving flag spends them together.
-    // Count receipts directly so there is no separate balance to double credit.
+    // A confirmed inventory debit must never be repeated if the local points
+    // file temporarily fails. Retry only the serving receipt on the next read.
+    function recordServing(player) {
+        const flag = paid.get(player.nftId);
+        if (!flag) return;
+        remember(player, flag);
+        paid.delete(player.nftId);
+    }
+
     function ticket(player, day) {
+        recordServing(player);
         const flags = memory.flagsFor('burrwood', id, player);
         const active = flags.has(day);
         const menu = orders(day);
@@ -119,51 +155,88 @@ function createScene(world) {
         const key = day + ':' + served;
         const order = menu[served];
         const scene = room(player);
-        const ingredients = order ? order.foods.map(food => ({
-            ...localIngredient(food, scene),
-            collected: active ? collected(flags, key, food) : 0
-        })) : [];
+        // All pickups, including those from before the shift, already reside
+        // in this bag. A second counter would let one item fill two orders.
+        const items = world.server.cache?.get(player.sessionId)?.gameData?.items;
+        const ingredients = order ? order.foods.map(food => {
+            const available = balance(items, food.kind);
+            return {...localIngredient(food, scene), available, collected: Math.min(available, food.required)};
+        }) : [];
         const upcoming = menu.slice(served + 1).map(({dish, foods}) => ({
             dish, ingredients: foods.map(({source, item, name, required}) => ({source, item, name, required}))
         }));
         return {day, active, key, served, total: menu.length, points: pointsPerDish * served, upcoming,
-            pointsPerDish, guest: order?.guest, dish: order?.dish, effort: order?.effort, ingredients};
+            pointsPerDish, guest: order?.guest, dish: order?.dish, effort: order?.effort, ingredients, recipe: order?.recipe || []};
     }
 
-    function submit(player, station, request, now) {
+    async function submit(player, station, request, now, inventoryExchanges) {
         const day = dayOf(now);
         const current = ticket(player, day);
         const {key, active, ingredients} = current;
         const {action, items} = request || {};
-        if (request?.key !== key || !ingredients.length) return {status: 409, data: current};
+        if (serving.has(player.nftId) || request?.key !== key || !ingredients.length) return {status: 409, data: current};
         if (action === 'accept') {
             // Expire the previous day's flags on the first sign-up. The key is
             // dedicated to this challenge, separate from Morel's dialogue memory.
             if (!active) remember(player, day, true);
             return {data: ticket(player, day)};
         }
-        if (!active || ingredients.some(needsMore)) return {status: 409, data: current};
+        if (!active || ingredients.some(needsMore)) {
+            pots.delete(player);
+            return {status: 409, data: current};
+        }
         if (action === 'cook') {
             if (!Array.isArray(items) || items.length !== ingredients.length ||
                 !ingredients.every(i => items.includes(i.item))) return {status: 400, data: current};
-            pots.set(player, {key, station, started: now});
-            return {data: {...current, heat}};
+            const heat = {attempt: randomUUID(), next: 0};
+            pots.set(player, {key, station, started: now, ...heat});
+            return {data: {heat}};
         }
         const pot = pots.get(player);
-        if (action !== 'serve' || pot?.key !== key || pot.station !== station) return {status: 409, data: current};
-        const elapsed = (now - pot.started) % heat.period;
-        // Allow a short network round trip at the edges of the green window.
-        if (elapsed < heat.opens - 200 || elapsed > heat.closes + 200) {
-            return {data: {...current, miss: true, heat}};
+        if (action !== 'step' || pot?.key !== key || pot.station !== station || pot.attempt !== request.attempt) {
+            return {status: 409, data: current};
         }
-        remember(player, key + ':served');
+        const index = current.recipe.findIndex(step => step.id === request.step);
+        // Old replies and repeated taps cannot advance or spoil a later step.
+        if (index < pot.next) return {status: 409, data: current};
+        const expected = current.recipe[pot.next];
+        const elapsed = now - pot.started;
+        // Allow network jitter at each edge. All steps share the server clock.
+        const miss = index !== pot.next ? 'Out of order' : elapsed < expected.opens - 150 ? 'Too early' :
+            elapsed > expected.closes + 200 ? 'Too late' : null;
+        if (miss) {
+            pots.delete(player);
+            return {data: {miss: miss + ' · ' + expected.label}};
+        }
+        pot.next++;
+        if (pot.next < current.recipe.length) return {data: {heat: {attempt: pot.attempt, next: pot.next}}};
         pots.delete(player);
-        return {data: {...ticket(player, day), servedGuest: current.guest}};
+        // Only the last hit spends the complete server recipe.
+        // Lock the avatar across entrances while the provider confirms the debit.
+        const costs = ingredients.map(food => ({item: String(food.kind), amount: food.required}));
+        const avatar = player.nftId;
+        serving.add(avatar);
+        try {
+            await inventoryExchanges.spend({sessionId: player.sessionId, costs});
+            paid.set(avatar, key + ':served');
+            recordServing(player);
+            return {data: {...ticket(player, dayOf(Date.now())), servedGuest: current.guest}};
+        } catch (error) {
+            if (error.code === 'insufficient_items' || error.code === 'exchange_in_progress') {
+                return {status: 409, data: ticket(player, day)};
+            }
+            throw error;
+        } finally {
+            serving.delete(avatar);
+        }
     }
 
     return {
         ticket, submit, stationAt,
-        revision(player) {return Math.floor(Date.now() / 86400000) + ':' + (changes.get(player) || 0);},
+        revision(player, items) {
+            return [Math.floor(Date.now() / 86400000), changes.get(player) || 0,
+                ...Array.from(kinds, kind => balance(items, kind))].join(':');
+        },
         goal(player) {
             if (!memory || !player?.nftId) return;
             const order = ticket(player, dayOf(Date.now()));
@@ -177,30 +250,27 @@ function createScene(world) {
                         'the right-hand soup counter in the Dry Sock Inn';
                 return {...goal, ...station.center, clue: 'Serve ' + order.dish + ' at ' + place + '.'};
             }
+            if (next.source === 'forage') {
+                const site = world.scenes.get(forage.id)?.nearest(player, next);
+                const clue = site ? 'Pick with E. ' + next.directions : 'Let the patches grow back. ' + next.directions;
+                return {...goal, ...site, clue: progress(next) + ' · ' + clue};
+            }
             if (next.source === 'catch') {
                 return {...goal, x: next.x, y: next.y, radius: 0,
-                    clue: progress(next) + ' · Catch fresh fish. ' + next.directions + ' Bobbin has a Willow Rod at the Stump Square pier.'};
+                    clue: progress(next) + ' · Catch or use fish from your bag. ' + next.directions + ' Bobbin has a Willow Rod at the Stump Square pier.'};
             }
             const area = world.map.mobAreas.find(a => a.type === next.type && a.name === next.habitat && a.nb > 0);
             return {...goal, ...(area && {x: area.x + Math.floor(area.width / 2), y: area.y + Math.floor(area.height / 2), radius: 4}),
                 clue: progress(next) + ' · Pick up drops from ' + next.enemy + '. ' + next.directions + '.'};
         },
         event(player, type, data) {
-            if (type !== 'LOOT_ITEM' || !data?.source || sources.get(data.kind) !== data.source ||
-                !Number.isSafeInteger(data.amount) || data.amount <= 0 || !memory || !live(player, data.playerData)) return;
+            if (type !== 'LOOT_ITEM' || !kinds.has(data?.kind) || !Number.isSafeInteger(data.amount) ||
+                data.amount <= 0 || !memory || !live(player, data.playerData) || paid.has(player.nftId)) return;
             const current = ticket(player, dayOf(Date.now()));
             if (!current.active) return;
             const food = current.ingredients.find(i => i.kind === data.kind);
-            if (!food || !needsMore(food)) return;
+            if (!food || food.available - data.amount >= food.required) return;
             const {Notify} = require('../js/message');
-            food.collected = Math.min(food.required, food.collected + data.amount);
-            try {
-                remember(player, current.key + ':' + food.item + ':' + food.collected);
-            } catch (error) {
-                console.error('Unable to save kitchen ingredient', error.message);
-                world.pushToPlayer(player, new Notify('Morel could not save that pickup. Try again later.'));
-                return;
-            }
             const next = current.ingredients.find(needsMore);
             let hint = '';
             if (!next) hint = ' · Serve at the Dry Sock Inn or Morel’s cauldron in Spore Warrens.';
@@ -219,9 +289,9 @@ function createScene(world) {
     };
 }
 
-function installHttp(app, {cache, worlds}) {
+function installHttp(app, {cache, worlds, inventoryExchanges}) {
     const path = '/session/:sessionId/midnight-kitchen';
-    function handle(req, res, read) {
+    async function handle(req, res, read) {
         const {sessionId} = req.params;
         const session = cache.get(sessionId);
         if (session?.mapId !== 'burrwood') return res.sendStatus(404);
@@ -234,7 +304,7 @@ function installHttp(app, {cache, worlds}) {
         res.set('Cache-Control', 'no-store');
         try {
             if (read) return res.json(kitchen.ticket(player, dayOf(Date.now())));
-            const {status = 200, data} = kitchen.submit(player, station, req.body, Date.now());
+            const {status = 200, data} = await kitchen.submit(player, station, req.body, Date.now(), inventoryExchanges);
             return res.status(status).json(data);
         } catch (error) {
             console.error('Unable to save kitchen order', error.message);
@@ -245,4 +315,4 @@ function installHttp(app, {cache, worlds}) {
     app.post(path, (req, res) => handle(req, res, false));
 }
 
-module.exports = {id, createScene, installHttp};
+module.exports = {id, orders, createScene, installHttp};

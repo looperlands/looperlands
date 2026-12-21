@@ -381,6 +381,15 @@ class LocalPlatformClient {
     async getTileSequenceState(mapId,x,y,signature,owner) {
         return clone(this.state.tileSequences?.[this.tileSequenceKey(mapId,x,y,signature,owner)] || {revision:0});
     }
+    async getTileSequenceCooldowns(mapId, signature, owner) {
+        const sites = [];
+        for (const [key, state] of Object.entries(this.state.tileSequences || {})) {
+            if (state.stage !== null || !state.readyAt) continue;
+            const [map, x, y, definition, player] = JSON.parse(key);
+            if (map === mapId && definition === signature && player === owner) sites.push({x, y, readyAt: state.readyAt});
+        }
+        return sites;
+    }
     async resetTileSequence(t) {
         return this.change(state => {
             const key=this.tileSequenceKey(t.mapId,t.x,t.y,t.signature,t.owner),current=state.tileSequences?.[key];

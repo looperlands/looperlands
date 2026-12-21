@@ -433,7 +433,7 @@ module.exports = World = cls.Class.extend({
             let stage = self.map.tileStages[tileStage];
             self.pushToPlayer(player, new Messages.TileStage(stage));
         });
-        self.server.tileActionsController?.localSequences?.loadPlayerStates(self.id.replace(/^world_/, ''), self, player.nftId)
+        self.server.tileActionsController?.localSequences?.loadPlayerStates(self.id.replace(/^world_/, ''), self, player.nftId, player)
             .catch(error => console.error('Could not load player interactions:', error.message));
     },
 

@@ -12,7 +12,7 @@ function setup() {
                 : factory(...dependencies.map(name => modules[name]));
         },
         axios, console: {error: jest.fn()}, setTimeout, clearTimeout, setInterval, clearInterval,
-        Date, Math, AltNames: {getName: fish => fish},
+        Date, Math, Types: require('../../shared/js/gametypes'), AltNames: {getName: fish => fish},
         $: selector => ({hasClass: name => selector === '#fishingbar' && name === 'active' && barVisible,
             filter: () => [], is: () => false}),
     };
@@ -379,9 +379,9 @@ test('clicking the same water tile casts, reels a bite once and allows a new cas
 });
 
 function doorwayFixture() {
-    const {game} = shoreFixture();
-    game.startFishing = jest.fn();
-    return {game};
+    const fixture = shoreFixture();
+    jest.spyOn(fixture.game, 'startFishing').mockImplementation(() => {});
+    return fixture;
 }
 
 test.each([false, true])('a door tagged as fishable still receives movement (keyboard=%s)', keyboard => {
@@ -417,7 +417,8 @@ test('leaving a door tile does not start fishing instead of walking', () => {
 });
 
 function mapFishingFixture(mapId, gridX = 155, gridY = 415) {
-    const {game} = doorwayFixture();
+    const fixture = doorwayFixture();
+    const {game} = fixture;
     const data = require(`../maps/world_client_${mapId}.json`);
     const blocked = new Set([...data.collisions, ...data.blocking]);
     game.map = {
@@ -433,7 +434,13 @@ function mapFishingFixture(mapId, gridX = 155, gridY = 415) {
     game.player.isNear = pos => Math.abs(pos.gridX - game.player.gridX) + Math.abs(pos.gridY - game.player.gridY) <= 2;
     game.player.getOneStepFurther = (x, y) => ({gridX: x + Math.sign(x - game.player.gridX), gridY: y + Math.sign(y - game.player.gridY)});
     game.pathingGrid = Array.from({length: data.height}, () => Array(data.width).fill(0));
-    return {game};
+    if (mapId === 'burrwood') {
+        const {Field} = require('./watersurfaces');
+        game.map.waterSurfaces = new Field(require('../../tools/worlds/burrwood.json').waterSurfaces, data);
+        game.forEachEntityAround = jest.fn();
+        game.map.findNearestActionTileAround = jest.fn();
+    }
+    return fixture;
 }
 
 test('Main fishing targets match the authoritative map and stay off doors and bridge decks', () => {
@@ -592,31 +599,60 @@ test.each([[15, 119, 15, 120], [15, 119, 15, 121], [11, 115, 11, 113], [10, 117,
     'Pike’s dock at %i,%i can cast to %i,%i',
     (x, y, targetX, targetY) => {
         const {game} = mapFishingFixture('burrwood', x, y);
-        const {Field} = require('./watersurfaces');
-        game.map.waterSurfaces = new Field(require('../../tools/worlds/burrwood.json').waterSurfaces,
-            require('../maps/world_client_burrwood.json'));
         expect(game.map.isColliding(x, y)).toBe(false);
         expect(game.map.getLakeName(targetX, targetY)).toBe('burrwoodMillpool');
         game.click({x: targetX, y: targetY, keyboard: false});
         expect(game.startFishing).toHaveBeenCalledWith(targetX, targetY);
     });
 
-test.each([[49, 132], [122, 136], [100, 85], [29, 508]])('Burrwood bank %i,%i separates swimming and fishing', (x, y) => {
+test.each([[49, 132], [122, 136], [124, 136], [100, 85], [29, 508]])('Burrwood bank %i,%i separates swimming and fishing', (x, y) => {
     const {game} = mapFishingFixture('burrwood', x, y);
-    const {Field} = require('./watersurfaces');
-    game.map.waterSurfaces = new Field(require('../../tools/worlds/burrwood.json').waterSurfaces,
-        require('../maps/world_client_burrwood.json'));
-    game.forEachEntityAround = jest.fn();
-    game.map.findNearestActionTileAround = jest.fn();
     for (const keyboard of [false, true]) expect(game.canFish(x, y + 1, keyboard)).toBe(false);
     game.interact();
     expect(game.startFishing).toHaveBeenCalledWith(x, y + 1);
+    game.player.weaponName = 'burrwood_willowrod';
+    expect(game.canFish(x, y + 1, true)).toBe(false);
+    game.click({x, y: y + 1});
+    expect(game.startFishing).toHaveBeenCalledTimes(2);
+    expect(game.makePlayerGoTo).not.toHaveBeenCalled();
     game.player.gridY++;
     expect(game.fishingInteractionSpot()).toBeUndefined();
+    expect(game.canFish(x, y + 2, false)).toBe(false);
 });
 
-test.each([[298, 'ArrowDown'], [467, 's']])('Down reels at Main row %i and swims only on a fresh press', (y, key) => {
-    const {game} = mapFishingFixture('main', 46, y);
+test.each([
+    ['Kingfisher pond', 124, 136, 137, 'tap'],
+    ['Kingfisher pond', 124, 136, 137, 'E'],
+    ['Stump Square bank', 77, 121, 122, 'E'],
+    ['Post bridge pier', 81, 121, 123, 'E']
+])('%s at %i,%i casts with E and reels at row %i with %s without moving', async (_, x, y, targetY, input) => {
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    const {game, axios} = mapFishingFixture('burrwood', x, y);
+    game.startFishing.mockRestore();
+    game.showFishingPrompt = jest.fn();
+    game.getMouseGridPosition = () => ({x, y: targetY});
+    axios.get.mockResolvedValue({data: {...catchResponse.data, fish: 'alderdace'}});
+    game.interact();
+    expect(axios.get).toHaveBeenCalledWith('/session/session/requestFish/' + game.map.getLakeName(x, targetY) + '/' + x + '/' + targetY);
+    const reel = () => input === 'tap' ? game.click() : game.interact();
+    reel();
+    await settle();
+    expect(game.client.sendFishingResult).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(6000);
+    game.fishingData.fishPos = game.fishingData.targetPos + game.fishingData.bullseyeRelPos - 12;
+    reel();
+    expect(game.client.sendFishingResult).toHaveBeenCalledTimes(1);
+    expect(game.client.sendFishingResult).toHaveBeenCalledWith(true, true);
+    expect(game.makePlayerGoTo).not.toHaveBeenCalled();
+});
+
+test.each([
+    ['main', 46, 298, 'ArrowDown', 0, 1],
+    ['main', 46, 467, 's', 0, 1],
+    ['burrwood', 124, 136, 's', 0, 1],
+    ['burrwood', 124, 136, 'ArrowRight', 1, 0]
+])('%s at %i,%i reels with %s and swims only on a fresh press', (map, x, y, key, dx, dy) => {
+    const {game} = mapFishingFixture(map, x, y);
     const source = fs.readFileSync(require.resolve('./keyboardhandler'), 'utf8');
     const Keyboard = vm.runInNewContext(`${source}\nKeyBoardHandler;`, {
         document: {addEventListener: jest.fn()}, window: {addEventListener: jest.fn()}, setInterval, clearInterval,
@@ -626,7 +662,7 @@ test.each([[298, 'ArrowDown'], [467, 's']])('Down reels at Main row %i and swims
     handler.inputHasFocus = handler.movementIsBlocked = () => false;
     game.showFishingPrompt = jest.fn();
     game.player.isFishing = true;
-    game.floats[1] = game.fishingInteractionSpot();
+    game.floats[1] = map === 'main' ? game.fishingInteractionSpot() : {gridX: x + dx, gridY: y + dy};
     handler.handleKeyDown({key});
     handler.handleKeyUp({key});
     expect(game.client.sendFishingResult).not.toHaveBeenCalled();
@@ -638,7 +674,7 @@ test.each([[298, 'ArrowDown'], [467, 's']])('Down reels at Main row %i and swims
     expect(game.makePlayerGoTo).not.toHaveBeenCalled();
     handler.handleKeyUp({key});
     handler.handleKeyDown({key});
-    expect(game.makePlayerGoTo).toHaveBeenCalledWith(46, y + 1);
+    expect(game.makePlayerGoTo).toHaveBeenCalledWith(x + dx, y + dy);
 });
 
 test.each([298, 466])('the Main beach at row %i still allows swimming through the surf', y => {

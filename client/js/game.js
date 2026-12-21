@@ -9428,8 +9428,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.createBubble(action.id, msg, () => {
                     return this.isNearTileAction(action);
                 });
-                // The pier sign stands two tiles tall. Keep its painted sail visible beneath the prompt.
-                this.assignBubbleTo(action, action.action === 'raceWalnutBoats' ? 0 : -24);
+                // Leave room for the pier sign and for plants that grow above their tile.
+                this.assignBubbleTo(action, action.action === 'raceWalnutBoats' || action.resource ? 0 : -24);
                 this.lastActionBubbleId = action.id;
             },
 
@@ -10110,6 +10110,17 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     && !hoveringPanel
                     && !(this.doorCheck)) {
 
+                    // A swimmer or item can occupy the same tile as our float.
+                    if (this.player.isFishing) {
+                        const cast = this.fishingRequest || this.floats[this.player.id];
+                        fishablePos = this.canFish(pos.x, pos.y, pos.keyboard);
+                        if (fishablePos && cast?.gridX === fishablePos.gridX && cast.gridY === fishablePos.gridY) {
+                            this.previousClickPosition = {};
+                            this.clickFishingBar();
+                            return;
+                        }
+                    }
+
                     if (this.hoveringCollidingTile && !pos.keyboard && !this.hoveringFishableTile) {
                         // A fixture can be inspected without making its solid artwork walkable.
                         if (this.tileActions?.inspectAt(pos.x, pos.y)) this.previousClickPosition = {};
@@ -10146,18 +10157,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         }
                     } else if (entity instanceof Chest) {
                         this.makePlayerOpenChest(entity);
-                    } else if (fishablePos = this.canFish(pos.x, pos.y, pos.keyboard)) { // this assignment inside a condition is intentional
+                    } else if (fishablePos ??= this.canFish(pos.x, pos.y, pos.keyboard)) {
                         // A bite or a new cast often targets the same tile as the previous cast.
                         this.previousClickPosition = {};
-                        if (this.player.isFishing
-                            && $('#fishingbar').hasClass('active')
-                            && this.floats[this.player.id] !== undefined
-                            && this.floats[this.player.id].gridX === fishablePos.gridX
-                            && this.floats[this.player.id].gridY === fishablePos.gridY) {
-                            this.clickFishingBar();
-                        } else {
-                            this.startFishing(fishablePos.gridX, fishablePos.gridY);
-                        }
+                        this.startFishing(fishablePos.gridX, fishablePos.gridY);
                     } else {
                         if (!pos.keyboard && this.tileActions?.inspectAt(pos.x, pos.y)) {
                             this.previousClickPosition = {};
@@ -11533,29 +11536,37 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 });
             },
 
-            isFishingAtMainCoast: function () {
+            isReelDirection: function ({dx, dy}) {
                 const cast = this.fishingRequest || this.floats[this.player.id];
-                return this.map.mapId === 'main' && !!cast
+                if (!cast) return false;
+                if (this.map.mapId === 'burrwood') {
+                    return dx === Math.sign(cast.gridX - this.player.gridX)
+                        && dy === Math.sign(cast.gridY - this.player.gridY);
+                }
+                return this.map.mapId === 'main' && dy === 1
                     && this.map.getBaseLakeName(cast.gridX, cast.gridY) === 'mainCoast';
             },
 
+            onBurrwoodBank: function () {
+                const {gridX, gridY} = this.player;
+                return this.map.mapId === 'burrwood' && !this.map.waterSurfaces?.sample(gridX * 16 + 8, gridY * 16 + 8);
+            },
+
             fishingInteractionSpot: function () {
-                const ponds = this.map.mapId === 'burrwood';
-                if ((!ponds && this.map.mapId !== 'main') || this.mapTransition?.active) return;
+                const bank = this.onBurrwoodBank();
+                if ((!bank && this.map.mapId !== 'main') || this.mapTransition?.active) return;
                 const {gridX, gridY} = this.player;
                 if (this.map.isDoor(gridX, gridY)) return;
-                // Movement into a swimming pond stays walkable. Offer a cast only on its dry bank.
-                if (ponds && this.map.waterSurfaces?.sample(gridX * 16 + 8, gridY * 16 + 8)) return;
 
-                // Base markers survive catch table overrides. A closed spot has no active lake.
+                // Burrwood's piers can have an authored catch table without a base marker.
                 for (const distance of [1, 2]) {
                     for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
                         const x = gridX + dx * distance, y = gridY + dy * distance;
                         if (this.map.isOutOfBounds(x, y)) continue;
+                        if (distance === 2 && this.map.isDoor(gridX + dx, gridY + dy)) continue;
                         const baseLake = this.map.getBaseLakeName(x, y);
-                        const pond = ponds && baseLake && !this.map.isColliding(x, y);
                         const offshore = baseLake === 'mainCoast' && dy === 1;
-                        if (!pond && !offshore && baseLake !== 'mainLava') continue;
+                        if (!bank && !offshore && baseLake !== 'mainLava') continue;
                         if (this.map.isDoor(x, y) || !this.map.getLakeName(x, y)) continue;
                         return {gridX: x, gridY: y, baseLake};
                     }
@@ -11566,7 +11577,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 if (this.mapTransition?.active || this.arcadeSession || this.player.isDead || this.player.isFishing) return;
                 if (this.mapId === 'burrwood' && this.map.authoringActions) {
                     const action = this.map.findNearestActionTileAround(this.player.gridX, this.player.gridY, 1);
-                    if (action?.action === 'raceWalnutBoats') {
+                    if (action?.action === 'raceWalnutBoats' || action?.resource) {
                         this.showTileActionBubble(action, this.tileActions.getImmediateStage(action));
                         return;
                     }
@@ -11595,6 +11606,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 // Door traversal takes priority over overlapping or nearby fishing targets.
                 if (this.map.isDoor(gX, gY) || this.map.isDoor(gridX, gridY)) return false;
                 const lake = this.map.getLakeName(gX, gY);
+                // A tap on our line is a reel, even on water we could swim through.
+                const cast = this.player.isFishing && (this.fishingRequest || this.floats[this.player.id]);
+                if (cast && cast.gridX === gX && cast.gridY === gY) return {gridX: gX, gridY: gY};
                 // Snap a slightly off-centre click to a legal cast directly ahead. A single
                 // step into open surf still swims, even when the player owns a rod.
                 if (!keyboard && gY === gridY + 2 && Math.abs(gX - gridX) <= 1) {
@@ -11603,7 +11617,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         return {gridX: spot.gridX, gridY: spot.gridY};
                     }
                 }
-                if (!vendingMachineLakes.has(lake) && !this.map.isColliding(gX, gY)) {
+                const rodCast = lake && !keyboard && this.onBurrwoodBank()
+                    && Types.isFishingRod(Types.getKindFromString(this.player.weaponName));
+                if (!rodCast && !vendingMachineLakes.has(lake) && !this.map.isColliding(gX, gY)) {
                     const stepX = gridX + Math.sign(gX - gridX);
                     const stepY = gridY + Math.sign(gY - gridY);
                     if (!this.map.isColliding(stepX, stepY)) return false;
@@ -11895,6 +11911,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
             interact: function () {
                 let self = this;
+                if (this.player.isFishing && !this.player.isDead) {
+                    this.clickFishingBar();
+                    return;
+                }
                 if (this.map.authoringActions?.[this.player.gridX + '.' + this.player.gridY]) {
                     this.interactAtTile(this.player.gridX, this.player.gridY);
                     return;
