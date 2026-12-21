@@ -743,14 +743,8 @@ define(['player', 'entityfactory', 'lib/bison', 'mob'], function(Player, EntityF
         onWorldTime: function(callback) { this.worldTime_callback = callback; },
 
         receiveSpawnFloat: function(data) {
-            let id = data[1],
-                name = data[2],
-                x = data[3],
-                y = data[4];
-        
-            if(this.spawnFloat_callback) {
-                this.spawnFloat_callback(id, name, x, y);
-            }
+            const [, id, rod, x, y, floatSprite] = data;
+            this.spawnFloat_callback?.(id, rod, x, y, floatSprite);
         },
 
         receiveDespawnFloat: function(data) {

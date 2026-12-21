@@ -1228,7 +1228,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     const caster = this.game.getEntityById(float.id);
                     if (caster && (caster.isDead || !caster.isVisible() ||
                         Math.abs(caster.gridX - float.gridX) + Math.abs(caster.gridY - float.gridY) > 2)) return;
-                    const bobber = sprites['float-' + float.rodName] || sprites[float.spriteName];
+                    const bobber = sprites[float.floatSprite] || sprites['float-' + float.rodName] || sprites[float.spriteName];
                     casts.push(FishingCast.frame(float, caster, sprites[float.rodName], bobber?.name, this.tilesize, currentTime));
                 });
                 if (casts.length && !this.fishingRegistered) {

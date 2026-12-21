@@ -2,10 +2,10 @@ const fs = require('fs');
 const vm = require('vm');
 const fishing = require('./fishing-renderer-worker');
 
-function setup() {
+function setup(floatSprite) {
     const modules = {}, image = {width: 96};
     const canvas = {};
-    const context = Object.fromEntries(['save', 'restore', 'translate', 'drawImage', 'fillRect', 'ellipse',
+    const context = Object.fromEntries(['save', 'restore', 'translate', 'drawImage', 'fillRect', 'ellipse', 'fill',
         'beginPath', 'stroke', 'moveTo', 'quadraticCurveTo', 'rect', 'clip'].map(name => [name, jest.fn()]));
     const pixels = new Uint8ClampedArray(48 * 48 * 4);
     const sampler = {canvas, drawImage: jest.fn(), getImageData: jest.fn(() => ({data: pixels}))};
@@ -17,7 +17,7 @@ function setup() {
         };
         vm.runInContext(fs.readFileSync(require.resolve('./' + name), 'utf8'), sandbox);
     }
-    const float = new modules.float(5, 4, 1, 'rod');
+    const float = new modules.float(5, 4, 1, 'rod', floatSprite);
     const caster = {x: 48, y: 64, gridX: 3, gridY: 4, isVisible: () => true,
         currentAnimation: {name: 'idle_right', currentFrame: {index: 0}}};
     const sprite = {name: 'item-rod', image, width: 16, height: 16, offsetX: 0, offsetY: 0,
@@ -129,4 +129,26 @@ test('only visible casts reach the worker, with the dedicated bobber and no game
     caster.isDead = true;
     draw(float.landAt + 2);
     expect(renderer.extensionData.fishing).toBeUndefined();
+});
+
+test('the Sunrise Float overrides rod artwork, glows on the water and stops pulsing for the bite', () => {
+    const sunrise = require('../sprites/float-burrwood_sunrise.json');
+    const {renderer, float, sprite, context, draw, getSprite} = setup(sunrise.id);
+    renderer.game.sprites['float-rod'] = {...sprite, name: 'float-rod'};
+    renderer.game.sprites[sunrise.id] = {...sprite, name: sunrise.id, animationData: sunrise.animations,
+        image: {width: sunrise.width * sunrise.animations.idle.length}};
+    draw(float.releaseAt);
+    expect(context.fill).not.toHaveBeenCalled();
+    draw(float.landAt + 240);
+    expect(getSprite).toHaveBeenLastCalledWith(sunrise.id);
+    expect(context.fill).toHaveBeenCalled();
+    expect(context.drawImage.mock.lastCall[1]).toBe(16);
+    renderer.game.app.settings.getReducedMotion = () => true;
+    draw(float.landAt + 480);
+    expect(context.drawImage.mock.lastCall[1]).toBe(0);
+    context.fill.mockClear();
+    float.biteAt = float.landAt + 6000;
+    draw(float.biteAt);
+    expect(context.fill).not.toHaveBeenCalled();
+    expect(context.clip).toHaveBeenCalled();
 });

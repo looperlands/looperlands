@@ -61,8 +61,33 @@ test('a new angler can cast after a restart with only the rod from Bobbin', asyn
     const rod = Types.getKindFromString('burrwood_willowrod');
     assert.equal(items[rod], 1);
     const equipped = await require('../js/fishingequipment').loadFishingRod({walletId: session.walletId, nftId: session.nftId,
-        weapon: Types.Entities.SWORD1}, {getInventory: wallet => platform.getInventory(wallet)}, items);
+        weapon: Types.Entities.SWORD1}, {getInventory: wallet => platform.getInventory(wallet)}, {mapId: 'burrwood', gameData: {items}}, 1);
     assert.deepEqual(equipped, {kind: rod, level: 1});
+});
+
+test('a double catch at Post bridge saves the last colour and keeps the extra dace across restarts', async () => {
+    const {quest} = require('../js/quests/burrwood-morning');
+    const {flag, ready} = require('../js/quests/objectives');
+    const rod = Types.getKindFromString('burrwood_willowrod');
+    const session = {nftId: 'postcard-angler', walletId: 'angler', xp: 1, mapId: 'burrwood', gameData: {
+        quests: {IN_PROGRESS: [{questKey: quest.id}]}, items: {[rod]: 1},
+        choices: ['burr:willow:knot', 'burr:willow:guide', ...quest.objectives.map(o => flag(quest, o, o.id === 'alderdace' ? 24 : o.amount))]
+    }};
+    getLocalPlatformClient().seedTestCharacter(session.nftId, {
+        ...session.gameData, quests: [{questKey: quest.id, status: 'IN_PROGRESS'}]
+    });
+    const {player, world} = enterWorld(session);
+    player.weapon = rod;
+    world.entities[player.id] = player;
+    assert.equal(world.getItemWeaponStatistics(player.id, session).currentLevel, 3);
+    const broker = new PlayerEventBroker(player);
+    broker.setPlayer(player);
+    assert.deepEqual(await broker.catchEvent('alderdace', 2, {x: 81, y: 123}), {quantity: 1, count: 25, amount: 25});
+    await dao.flushPendingWrites();
+    const saved = new LocalPlatformClient({dataDir}).readAsset(session.nftId);
+    assert.equal(saved.items.alderdace, 1);
+    assert.equal(ready(saved, quest), true);
+    assert.equal(saved.quests.find(row => row.questKey === quest.id).status, 'IN_PROGRESS');
 });
 
 const cases = [

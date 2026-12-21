@@ -156,7 +156,7 @@ Seven [alder duck families](../art/burrwood/alder-ducks.pxa) and seven [copper t
 
 The regional waters have 26 [fish](../art/fishing/burrwood-fish.pxa) and seven [lost objects](../art/fishing/burrwood-oddities.pxa), each object found at one pier and in its regional waters. For the legendary fish try Kingfisher bend (Willow veil), Reed beds (Lotus crown) and Spray pier (Warden of the Falls). Pike’s dock adds 13 exclusive catches, bringing the Burrwood collection to 46.
 
-Speak to **Bobbin**, the otter in a straw hat on the pier just south of Oak Hall. He gives your avatar a permanent **Willow Rod** when you start **A Bite for Bobbin**. It lives in **Tools**. Click open water **one or two tiles north, south, east or west** of your feet to cast automatically. Diagonal casts do not work. The Willow Rod fishes level 1 water. A leveled rod takes priority if you own one.
+Speak to **Bobbin**, the otter in a straw hat on the pier just south of Oak Hall. He gives your avatar a permanent **Willow Rod** when you start **A Bite for Bobbin**. It lives in **Tools**. Click open water **one or two tiles north, south, east or west** of your feet to cast automatically. Diagonal casts do not work. The Willow Rod starts at level 1. Bobbin can upgrade it for Burrwood during [Every Colour of Morning](#every-colour-of-morning). You can also use a levelled NFT rod.
 
 | Banks | Rod level | Possible catches | Test cast from → to |
 | --- | --- | --- | --- |
@@ -177,6 +177,26 @@ For an eastward cast in Briarberry Covert, stand at **53, 35** and try **54, 35*
 | Spray pier | 135, 549 | 3 | Foxfin trout, Root skulker, Rainbow char, Mistfin, Spraywing, Warden of the Falls, Royal plunger |
 
 At Post bridge, enable **Settings → Interface → Fish Catch Cards**. Cast at **81, 123**. When the fish reaches the green zone, click the bar or the bobber. Immediately cast on the same tile again. The first catch card should still show the fish, quantity, rarity and XP. Reel in the second catch and check that each success counts once. Miss the green zone on the next bite and verify that nothing is awarded. With cards disabled, expect a short catch message instead.
+
+#### Every Colour of Morning
+
+Finish **A Bite for Bobbin**, then ask Bobbin about his postcard for Minnow. After you accept, the fish below swim free automatically until their colour is complete. Other catches go into your bag, including any extra fish from a double catch. You keep fishing XP and Field Guide credit for every catch.
+
+| Pier | Release | Rod |
+| --- | --- | --- |
+| Post bridge | 25 Alder dace | 1 |
+| Sundew slip | 12 Briar barb | 1 |
+| Kingfisher bend | 3 Kingfisher dart | 1 |
+| Reed beds | 4 Sundew goby | 2 |
+| Trout Run pier | 3 Lantern belly | 2 |
+| Deep spring | 5 Echo eel | 3 |
+| Spray pier | 2 Spraywing | 3 |
+
+Visit the piers in any order as the story opens up the map. Show Bobbin a **Gale Knot** from a Gale Moth for level 2, then a **Sump Carapace** from a Sump Beetle for level 3. He gives both samples back.
+
+Open the Journal with **X**. Each swatch is a colour from that fish’s sprite. Finish a species to reveal its colour everywhere in the [postcard](../art/journal/morning.pxa), including the reflections in the water. Bring the finished card to Bobbin to send it and unlock the [Sunrise Float](../art/burrwood/sunrise-float.pxa) on all your rods. The float is cosmetic.
+
+In the local Burrwood test suite, search for **Every Colour of Morning**. Choose **Bobbin** for the offer, **Willow Rod** for both samples, **Last catch** for 53/54 or **Sunrise Float** to preview a cast after hand-in.
 
 #### Pike’s millpool
 

@@ -46,6 +46,12 @@ test('cold startup loads only main-thread artwork from the real sprite catalog',
     const rod = game.sprites.burrwood_willowrod;
     expect(rod.animationData.atk_down.length).toBe(5);
     expect(game.sprites['float-burrwood_willowrod'].animationData.idle.length).toBe(2);
+    const sunrise = game.sprites['float-burrwood_sunrise'];
+    for (const scale of [1, 2, 3]) {
+        const sheet = fs.readFileSync(path.join(__dirname, '../img', String(scale), sunrise.name + '.png'));
+        expect(sheet.readUInt32BE(16)).toBe(sunrise.width * sunrise.animationData.idle.length * scale);
+        expect(sheet.readUInt32BE(20)).toBe(sunrise.height * scale);
+    }
 });
 
 test.each([{mobile: true}, {mobile: false}])('scaled rendering retains deferred sprites and main-thread images (%j)', options => {

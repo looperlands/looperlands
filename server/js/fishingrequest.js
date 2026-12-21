@@ -1,6 +1,6 @@
 const Types = require('../../shared/js/gametypes');
 const Lakes = require('./lakes');
-const {loadFishingRod, equipFishingRod, restoreFishingWeapon} = require('./fishingequipment');
+const {loadFishingRod, equipFishingRod, restoreFishingWeapon, fishingFloat} = require('./fishingequipment');
 
 async function requestFish(session, worlds, params, now = Date.now(), equipment = {}) {
     const denied = (error, status = 200, extra = {}) => ({status, body: {allowed: false, error, ...extra}});
@@ -20,26 +20,29 @@ async function requestFish(session, worlds, params, now = Date.now(), equipment 
     const request = player.fishingRequest = {}, weapon = player.weapon, model = player.nftWeapon;
     let accepted = false, equipped = false;
     try {
-        const rod = await loadFishingRod(player, equipment, session.gameData?.items);
+        const lakeLvl = Lakes.getLakeLevel(lake);
+        const rod = await loadFishingRod(player, equipment, session, lakeLvl);
         if (player.fishingRequest !== request || !alive() || !nearby() || player.weapon !== weapon || player.nftWeapon !== model) {
             return denied('Cast cancelled. Please try again.');
         }
         if (!rod) return denied(require('./worlddefinitions').definitions.missingRodHint(session.mapId) ||
             'You need a fishing rod in your inventory to fish.');
-        const rodLevel = rod.level ?? rod.model?.getLevel(), lakeLvl = Lakes.getLakeLevel(lake);
+        const rodLevel = rod.level;
         if (!Number.isFinite(rodLevel) || rodLevel < lakeLvl) return denied('You need level ' + lakeLvl + ' fishing to catch fish here.', 200, {reqLevel: lakeLvl});
         equipped = player.weapon !== rod.kind;
         equipFishingRod(player, rod);
         const trait = player.getNFTSpecialItemActiveTrait(), fish = Lakes.getRandomFish(lake, trait === 'lucky');
         if (!fish) return denied('No catch is available in this water.', 400);
         player.pendingFish = {name: fish, exp: Lakes.calculateFishExp(fish, lake), double: trait === 'double_catch', lakeLvl, lakeName: lake,
-            mapId: world.id, expiresAt: now + 60000};
+            mapId: world.id, spot: {x, y}, expiresAt: now + 60000};
         const normal = Lakes.getDifficulty(rodLevel, lake, trait === 'upper_hand');
         const difficulty = player.playerClassModifiers.isModiferActive('fishing') ? player.playerClassModifiers.fishing : normal.difficulty;
-        world.announceSpawnFloat(player, x, y);
+        const floatSprite = fishingFloat(session.gameData);
+        world.announceSpawnFloat(player, x, y, floatSprite);
         player.fishingSpot = {x: player.x, y: player.y};
         accepted = true;
-        return {status: 200, body: {allowed: true, fish, rod: Types.getKindAsString(rod.kind), difficulty, speed: Lakes.getFishSpeed(fish, lake), bullseyeSize: normal.bullseye, trait}};
+        return {status: 200, body: {allowed: true, fish, rod: Types.getKindAsString(rod.kind), floatSprite,
+            difficulty, speed: Lakes.getFishSpeed(fish, lake), bullseyeSize: normal.bullseye, trait}};
     } catch (error) {
         console.error('[fishing] could not prepare cast:', error.message);
         return denied('Could not prepare your fishing rod. Please try again.', 503);

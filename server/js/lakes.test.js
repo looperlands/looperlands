@@ -60,5 +60,5 @@ test.each([false, true])('a missing rarity returns an allowed fishing response a
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.send).toHaveBeenCalledWith(expect.objectContaining({allowed: true, fish: 'm88ndreamduckyy'}));
     expect(player.pendingFish).toEqual(expect.objectContaining({name: 'm88ndreamduckyy', lakeName: 'm88nDreamPond1'}));
-    expect(world.announceSpawnFloat).toHaveBeenCalledWith(player, 2, 3);
+    expect(world.announceSpawnFloat).toHaveBeenCalledWith(player, 2, 3, undefined);
 });

@@ -9,7 +9,7 @@ let player, dependencies;
 beforeEach(() => {
     player = {
         name: 'Angler', mapId: 'cobsfarm', pendingFish: {name:'cobguppy', exp:10, double:false, lakeLvl:1, lakeName:'cobFarmLake'},
-        playerEventBroker: {lootEvent:jest.fn().mockResolvedValue(undefined)},
+        playerEventBroker: {catchEvent:jest.fn().mockResolvedValue(undefined)},
         server: {server:{activity:{record:jest.fn()}},pushToPlayer:jest.fn()},
         incrementNFTSpecialItemExperience:jest.fn(), handleExperience:jest.fn()
     };
@@ -18,7 +18,7 @@ beforeEach(() => {
 test('awarded catches use the server-selected fish, lake and quantity',async()=>{
     const data=await completeFishingCatch(player,true,false,dependencies);
     expect(data).toEqual({target:'cobguppy',quantity:1,lake:'cobFarmLake',rarity:'common'});
-    expect(player.playerEventBroker.lootEvent).toHaveBeenCalledWith({kind:'cobguppy'},1,{source:'catch'});
+    expect(player.playerEventBroker.catchEvent).toHaveBeenCalledWith('cobguppy',1,undefined);
     expect(player.server.server.activity.record).toHaveBeenCalledWith(player,'fishing',data);
     expect(player.handleExperience).toHaveBeenCalledWith(10);
     expect(player.pendingFish).toBeNull();
@@ -28,10 +28,18 @@ test('awarded catches use the server-selected fish, lake and quantity',async()=>
         {fish:'cobguppy',name:'Guppy',rarity:'common',quantity:1,experience:10,perfect:false,mapId:'cobsfarm',requiredLevel:1}
     ]);
 });
+test('the validated cast tile and release receipt travel with the catch, retaining XP and fishing credit', async () => {
+    const spot = player.pendingFish.spot = {x: 81, y: 123};
+    const release = {quantity: 1, count: 2, amount: 25};
+    player.playerEventBroker.catchEvent.mockResolvedValue(release);
+    await completeFishingCatch(player, true, false, dependencies);
+    expect(player.playerEventBroker.catchEvent).toHaveBeenCalledWith('cobguppy', 1, spot);
+    expect(player.server.pushToPlayer.mock.calls[0][1].serialize()[1]).toMatchObject({quantity: 1, experience: 10, release});
+});
 test('failed catches consume the attempt without loot, XP or competition activity',async()=>{
     expect(await completeFishingCatch(player,false,false,dependencies)).toBeNull();
     expect(await completeFishingCatch(player,true,false,dependencies)).toBeNull();
-    expect(player.playerEventBroker.lootEvent).not.toHaveBeenCalled();
+    expect(player.playerEventBroker.catchEvent).not.toHaveBeenCalled();
     expect(player.server.server.activity.record).not.toHaveBeenCalled();
     expect(player.handleExperience).not.toHaveBeenCalled();
     expect(dependencies.discord.sendMessage).not.toHaveBeenCalled();
@@ -41,22 +49,22 @@ test('double catches record two fish while retaining bullseye experience',async(
     player.pendingFish.double=true;
     expect((await completeFishingCatch(player,true,true,dependencies)).quantity).toBe(2);
     expect(player.handleExperience).toHaveBeenCalledWith(30);
-    expect(player.playerEventBroker.lootEvent).toHaveBeenCalledWith({kind:'cobguppy'},2,{source:'catch'});
+    expect(player.playerEventBroker.catchEvent).toHaveBeenCalledWith('cobguppy',2,undefined);
     expect(player.server.pushToPlayer.mock.calls[0][1].receipt).toMatchObject({quantity:2,experience:30,perfect:true});
 });
 test('duplicate results while the award is pending cannot grant another catch',async()=>{
     let finish;
-    player.playerEventBroker.lootEvent.mockImplementation(()=>new Promise(resolve=>{finish=resolve;}));
+    player.playerEventBroker.catchEvent.mockImplementation(()=>new Promise(resolve=>{finish=resolve;}));
     const pending=completeFishingCatch(player,true,false,dependencies);
     expect(await completeFishingCatch(player,true,false,dependencies)).toBeNull();
     expect(player.server.pushToPlayer).not.toHaveBeenCalled();
     finish();await pending;
-    expect(player.playerEventBroker.lootEvent).toHaveBeenCalledTimes(1);
+    expect(player.playerEventBroker.catchEvent).toHaveBeenCalledTimes(1);
     expect(player.server.server.activity.record).toHaveBeenCalledTimes(1);
     expect(player.server.pushToPlayer).toHaveBeenCalledTimes(1);
 });
 test('failed inventory awards do not score or grant experience',async()=>{
-    player.playerEventBroker.lootEvent.mockRejectedValue(new Error('award failed'));
+    player.playerEventBroker.catchEvent.mockRejectedValue(new Error('award failed'));
     await expect(completeFishingCatch(player,true,false,dependencies)).rejects.toThrow('award failed');
     expect(player.server.server.activity.record).not.toHaveBeenCalled();
     expect(player.handleExperience).not.toHaveBeenCalled();
@@ -74,7 +82,7 @@ test.each(['expired','changed-map','dead'])('a %s attempt cannot award a catch',
     if(state==='changed-map')player.server.id='world_two';
     if(state==='dead')player.isDead=true;
     expect(await completeFishingCatch(player,true,false,dependencies)).toBeNull();
-    expect(player.playerEventBroker.lootEvent).not.toHaveBeenCalled();
+    expect(player.playerEventBroker.catchEvent).not.toHaveBeenCalled();
 });
 
 test('a delayed catch award credits and flushes the casting rod after the weapon was restored', async () => {
@@ -82,7 +90,7 @@ test('a delayed catch award credits and flushes the casting rod after the weapon
     const rod = {syncExperience: jest.fn().mockResolvedValue()};
     const sword = {};
     player.nftWeapon = rod; player.getNFTWeapon = () => player.nftWeapon;
-    player.playerEventBroker.lootEvent.mockImplementation(() => new Promise(resolve => {finish = resolve;}));
+    player.playerEventBroker.catchEvent.mockImplementation(() => new Promise(resolve => {finish = resolve;}));
     const pending = completeFishingCatch(player, true, false, dependencies);
     player.nftWeapon = sword;
     player.mapId = 'm88n2';

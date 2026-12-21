@@ -25,7 +25,10 @@ function register(target) {
     const wildlife = quests.find(quest => quest.id === 'BURR_PHOTOS');
     const additionalBooks = [questFor(map), villagePortraits(map, wildlife)];
     target.register('burrwood', {id: 'iris-photo-books', quests: additionalBooks, dialogues: [irisDialogue([wildlife, ...additionalBooks])]});
-    target.register('burrwood', {id: 'pier-fishing', missingRodHint: 'Ask Bobbin in the straw hat at Stump Square pier for a free Willow Rod.'});
+    const morning = require('../js/quests/burrwood-morning');
+    target.register('burrwood', {id: 'pier-fishing', quests: [morning.quest], dialogues: [morning.dialogue],
+        fishingToolLevel: morning.willowLevel,
+        missingRodHint: 'Ask Bobbin in the straw hat at Stump Square pier for a free Willow Rod.'});
     target.register('burrwood', {id: 'burrwood-residents', npcBehavior: require('../npc-behaviors/burrwood-conversations'),
         dialogues: require('../js/dialogue/burrwood').dialogues});
     target.register('burrwood', {

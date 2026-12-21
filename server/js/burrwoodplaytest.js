@@ -1,12 +1,13 @@
 // Local-only fixtures. Stage IDs select authored setups, never client-supplied quest flags.
 const {flag} = require('./quests/objectives');
 const {books, questFor, villagePortraits} = require('./quests/burrwood-bestiary');
+const {quest: morning} = require('./quests/burrwood-morning');
 const {placements} = require('../../tools/tiles/burrwood.json');
 const map = require('../maps/world_server_burrwood.json');
 const {quests} = require('../../tools/quests/burrwood.json');
 const wildlife = quests.find(q => q.id === 'BURR_PHOTOS');
 const jobs = [...quests, ...require('../world-definitions/burrwood-mill').quests, ...require('../world-definitions/burrwood-bakery').quests,
-    ...require('../world-definitions/burrwood-stitch').quests, questFor(map), villagePortraits(map, wildlife)];
+    ...require('../world-definitions/burrwood-stitch').quests, morning, questFor(map), villagePortraits(map, wildlife)];
 const byId = Object.fromEntries(jobs.map(q => [q.id, q]));
 const stages = [];
 function add(group, id, label, x, y, check, setup = {}) {
@@ -80,6 +81,16 @@ add(side, 'kitchen-forage', 'Forage · Kingfisher Reach', 126, 110, 'Press E to 
 add(side, 'kitchen-warrens', 'Midnight Kitchen · Spore Warrens', 145, 280, 'Press E at the bubbling cauldron beside the brass gears west of the green wheel.', {finished: ['BURR_SKY', 'BURR_FISH']});
 add(side, 'kitchen-clubhouse', 'Midnight Kitchen · Clubhouse', 67, 759, 'Click the kettle by the bread shelves or press E. The herb counter, inn and dungeon share your orders and points.', {...kitchenShift, time: '12:00'});
 add(side, 'fish', 'A Bite for Bobbin', 81, 121, 'Use the supplied rod at the pier. Catch an Alder dace for Bobbin.', {quest: 'BURR_FISH'});
+add(side, 'morning-start', morning.name + ' · Bobbin', 80, 121,
+    'Talk to Bobbin in the straw hat. Accept his postcard quest and open the Journal with X.', {finished: [morning.requiredQuest]});
+add(side, 'morning-upgrade', morning.name + ' · Willow Rod', 80, 121,
+    'Bring the supplied Gale Knot and Sump Carapace to Bobbin. Upgrade the Willow Rod and try deeper waters.',
+    {quest: morning.id, items: {1800000113: 1, 1800000105: 1}});
+add(side, 'morning-last', morning.name + ' · Last catch', 81, 122,
+    'Cast directly south at Post bridge. Catch the last Alder dace, check the postcard with X and return to Bobbin.',
+    {quest: morning.id, oneLeft: 'alderdace'});
+add(side, 'morning-float', morning.name + ' · Sunrise Float', 81, 122,
+    'Cast directly south. Look for the animated Sunrise Float, then walk away to stop fishing.', {finished: [morning.id]});
 add(side, 'parallel', 'Multiple active quests', 86, 121, 'Use the quest picker to switch between Pike and the fishing pier.', {quest: 'BURR_MAIL', second: 'BURR_FISH'});
 
 const photos = 'Iris’s photo books';
@@ -121,15 +132,17 @@ for (const [id, label, x, y] of [
 ]) add(world, id, label, x, y, 'Check the floor entrance, encounter, chest and exit.');
 
 function progressFor(stage) {
-    const rows = [], choices = new Set(), items = {};
+    const rows = [], choices = new Set(), items = {...stage.items};
     function prepare(id, complete) {
         const q = byId[id];
         if (!q || rows.some(row => row.questKey === id)) return;
         prepare(q.requiredQuest, true);
         rows.push({questKey: id, status: complete ? 'COMPLETED' : 'IN_PROGRESS'});
-        const count = complete || stage.report ? q.objectives.length : stage.steps || 0;
+        const oneLeft = id === stage.quest ? stage.oneLeft : undefined;
+        const count = complete || stage.report || oneLeft ? q.objectives.length : stage.steps || 0;
         for (const step of q.objectives.slice(0, count)) {
-            choices.add(flag(q, step, step.amount || 1));
+            const amount = (step.amount || 1) - (oneLeft && step.id === oneLeft ? 1 : 0);
+            if (amount > 0) choices.add(flag(q, step, amount));
             for (const key of step.requiredChoices || []) choices.add(key);
         }
         if (q.startTool) items[q.startTool] = 1;

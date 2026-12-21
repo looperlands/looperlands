@@ -276,7 +276,7 @@ test('Journal shortcuts switch between Quests and Field Guide and preserve text 
     expect(guide.close).not.toHaveBeenCalled();
     expect(guide.switchView).not.toHaveBeenCalled();
 });
-function renderQuest(quest, {sprites = {}, Types, mapId = 'burrwood'} = {}) {
+function renderQuest(quest, {sprites = {}, Types, mapId = 'burrwood', setupElement} = {}) {
     let Journal;
     const element = () => ({
         children: [], dataset: {}, style: {setProperty() {}}, classList: {add() {}},
@@ -284,8 +284,13 @@ function renderQuest(quest, {sprites = {}, Types, mapId = 'burrwood'} = {}) {
         setAttribute(name, value) {this[name] = value;},
         addEventListener(name, callback) {this[name] = callback;}
     });
+    const document = {createElement(tag) {
+        const child = element();
+        setupElement?.(tag, child);
+        return child;
+    }};
     vm.runInNewContext(fs.readFileSync(require.resolve('./fieldguide'), 'utf8'), {
-        document: {createElement: element}, Types, define: (_, factory) => {Journal = factory({}, sprites);}
+        document, Types, define: (_, factory) => {Journal = factory({}, sprites);}
     });
     const panel = element();
     Journal.prototype.renderQuests.call({quests: [quest], questFilter: 'all', app: {game: {mapId}}}, panel);
@@ -363,11 +368,14 @@ describe('Burrwood illustrated pages', () => {
     test('every authored and registered quest keeps its own illustration across maps and progress states', () => {
         const scenes = new Set();
         for (const quest of quests) {
-            const page = (status, mapId) => renderQuest({...quest, status}, {sprites, Types, mapId})
-                .find(item => item.className === 'journal-illustration').style.backgroundPosition;
+            const page = (status, mapId) => {
+                const art = renderQuest({...quest, status}, {sprites, Types, mapId})
+                    .find(item => item.className === 'journal-illustration');
+                return art.dataset.scene || art.style.backgroundPosition;
+            };
             const scene = page('IN_PROGRESS', 'burrwood');
             expect(page('COMPLETED', 'main')).toBe(scene);
-            expect(scene).toMatch(/^\d+(?:\.\d+)?% \d+(?:\.\d+)?%$/);
+            expect(scene).toMatch(/^(?:yarn|morning|\d+(?:\.\d+)?% \d+(?:\.\d+)?%)$/);
             scenes.add(scene);
         }
         expect(scenes.size).toBe(quests.length);
@@ -379,6 +387,81 @@ describe('Burrwood illustrated pages', () => {
         const quest = quests.find(q => q.id === 'BURR_STITCH');
         const page = renderQuest({...quest, status: 'IN_PROGRESS'}, {sprites, Types});
         expect(page.find(item => item.className === 'journal-illustration').dataset.scene).toBe('yarn');
+    });
+
+    const pigments = {
+        alderdace: ['e7f5e7', 'fff0cf'], briarbarb: ['ee5663', 'b39a7e'], kingfisherdart: ['619ae8', 'cfb899'],
+        sundewgoby: ['ff8c6b', 'ddc6a5'], lanternbelly: ['ffce53', 'f1ddba'], echoeel: ['313061', '8b7059'],
+        spraywing: ['219ea3', 'c2ab8c']
+    };
+    const species = Object.keys(pigments);
+    // Two mirrored rows put each pigment in different places across the scene.
+    function postcardPixels(earned) {
+        const colours = species.map(id => pigments[id][earned.includes(id) ? 0 : 1]);
+        const rgba = [...colours, ...colours.reverse()].map(hex => hex + 'ff').join('');
+        return new Uint8ClampedArray(Buffer.from(rgba, 'hex'));
+    }
+
+    function renderPostcard(quest) {
+        let pixels;
+        const images = [];
+        const context = {
+            drawImage() {pixels = postcardPixels(species);},
+            getImageData() {return {data: pixels.slice()};},
+            putImageData({data}) {pixels = data;}
+        };
+        const page = renderQuest(quest, {setupElement(tag, el) {
+            if (tag === 'img') images.push(el);
+            if (tag === 'canvas') el.getContext = () => context;
+        }});
+        const art = images.find(image => image.src === 'img/journal/morning.png');
+        Object.assign(art, {naturalWidth: 7, naturalHeight: 2});
+        art.onload();
+        expect(page.find(el => el.dataset.scene === 'morning')).toMatchObject({width: 7, height: 2});
+        return {page, pixels};
+    }
+
+    test.each([null, ...species])('the sketch reveals only the finished species’ colour (%s)', finished => {
+        const quest = quests.find(q => q.id === 'BURR_MORNING');
+        const objectives = quest.objectives.map(o => ({...o, done: o.id === finished})).reverse();
+        const {pixels} = renderPostcard({...quest, status: 'IN_PROGRESS', objectives});
+        expect(pixels).toEqual(postcardPixels([finished]));
+    });
+
+    test('Minnow’s postcard shows each fish colour and keeps partial counts at every pier', () => {
+        const quest = quests.find(q => q.id === 'BURR_MORNING');
+        const objectives = quest.objectives.map(o => {
+            const done = o.id === 'briarbarb' || o.id === 'spraywing';
+            return {...o, done, count: done ? o.amount : 1};
+        });
+        const {page, pixels} = renderPostcard({...quest, status: 'IN_PROGRESS', objectives, longDesc: quest.longText, desc: objectives[0].label});
+        const catches = page.find(el => el.className === 'journal-catches');
+        expect(fs.existsSync(path.join(__dirname, '../img/journal/morning.png'))).toBe(true);
+        expect(page.find(el => el.className === 'journal-description').textContent).toBe(quest.longText);
+        expect(pixels).toEqual(postcardPixels(['spraywing', 'briarbarb']));
+        expect(catches.children).toHaveLength(7);
+        expect(page.map(el => el.textContent)).toContain('2 / 7 colours for Minnow');
+        for (const [i, {id, label, amount, count, done}] of objectives.entries()) {
+            expect(catches.children[i].className === 'journal-complete').toBe(done);
+            const [fish, swatch, direction, progress] = catches.children[i].children;
+            expect(fish.src).toBe('img/1/' + id + '.png');
+            expect(fs.existsSync(path.join(__dirname, '..', fish.src))).toBe(true);
+            expect(swatch.style.backgroundColor).toBe('#' + pigments[id][0]);
+            expect(swatch['aria-label']).toMatch(/^[a-z ]+$/i);
+            expect(direction.textContent).toBe(label);
+            expect(progress.textContent).toBe(count + ' / ' + amount);
+        }
+    });
+
+    test('the complete postcard remains in the Journal through the hand-in and ending', () => {
+        const quest = quests.find(q => q.id === 'BURR_MORNING');
+        const objectives = quest.objectives.map(o => ({...o, count: o.amount, done: true}));
+        for (const [status, desc] of [['IN_PROGRESS', quest.returnHint], ['COMPLETED', quest.endText]]) {
+            const {page, pixels} = renderPostcard({...quest, objectives, status, desc, readyToReport: status === 'IN_PROGRESS'});
+            expect(page.find(el => el.className === 'journal-description').textContent).toBe(desc);
+            expect(page.map(el => el.textContent)).toContain('7 / 7 colours for Minnow');
+            expect(pixels).toEqual(postcardPixels(species));
+        }
     });
 
     test.each(['BURR_FIELD_GUIDE', 'BURR_PORTRAITS'])('%s shows the front of every subject and keeps directions selectable', id => {

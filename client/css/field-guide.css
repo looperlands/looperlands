@@ -301,6 +301,36 @@
     background: url('../img/burrwood-stitch-yarn.png') no-repeat center / 90% auto;
     image-rendering: pixelated;
 }
+.journal-illustration[data-scene=morning] {
+    position: static;
+    will-change: auto;
+    width: min(96%, 350px);
+    height: auto;
+    aspect-ratio: 210 / 64;
+    background: #ffebbf;
+    box-shadow: 0 0 0 3px #fff3cb, 0 0 0 4px var(--rule), 2px 3px 0 4px #7a452a40;
+    margin-block: 4px 6px;
+    image-rendering: pixelated;
+}
+.journal-catches { margin: 0; padding: 0; }
+.journal-catches li {
+    border-bottom: 1px solid #985c2e38;
+    font-size: 15px;
+    gap: 4px;
+    line-height: 1.25;
+}
+.journal-catches img { flex: none; width: 32px; height: 32px; margin-block: -2px; image-rendering: pixelated; }
+.journal-swatch {
+    flex: none;
+    width: 10px;
+    height: 12px;
+    margin: 0 3px 0 -2px;
+    box-shadow: 0 0 0 1px #68472e, inset 0 2px #fff5, inset 0 -2px #34182d33;
+}
+.journal-catches .journal-count { padding-left: 0; }
+.journal-quest-detail:has(.journal-catches) .journal-description { font-size: 16px; }
+.journal-catches .journal-complete { color: var(--teal); }
+.journal-catches .journal-complete::before { width: 20px; height: 20px; background: var(--check-20); }
 .journal-quest-detail:has(.journal-chapter) { gap: 12px; }
 .journal-chapter {
     container-type: inline-size;

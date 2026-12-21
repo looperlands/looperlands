@@ -18,6 +18,16 @@ const text = element => [element.textContent, ...element.children.flatMap(text)]
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
+test('releases show postcard progress and the kept half of a double catch with cards on or off', () => {
+    const fish = {...receipt, release: {quantity: 1, count: 25, amount: 25}};
+    const {ui} = setup();
+    ui.show(fish);
+    expect(text(ui.root)).toContain('1 released · 1 kept · 25/25');
+    const compact = setup({cards: false});
+    compact.ui.show({...fish, quantity: 1});
+    expect(compact.app.game.showNotification).toHaveBeenCalledWith(expect.stringContaining('1 released · 25/25'));
+});
+
 test('confirmed catches show exact rewards with real artwork and an accessible announcement', () => {
     const {ui, artwork} = setup();
     expect(ui.show(receipt)).toBe(true);

@@ -6854,7 +6854,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 this.spritesets[1] = {};
                 this.spritesets[2] = {};
                 const authoredSprites = Types.mapmakerEntities.map(entry => entry.sprite.id);
-                for (const name of [...burrwoodFish, ...mainFish, 'burrwood_willowrod', 'float-burrwood_willowrod', ...authoredSprites]) {
+                for (const name of [...burrwoodFish, ...mainFish, 'burrwood_willowrod', 'float-burrwood_willowrod', 'float-burrwood_sunrise', ...authoredSprites]) {
                     if (!this.spriteNames.includes(name)) this.spriteNames.push(name);
                 }
                 _.map(this.spriteNames, (name) => {
@@ -8787,8 +8787,8 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         self.renderer.camera.setGridPosition(cameraX, cameraY);
                     })
 
-                    self.client.onSpawnFloat(function (id, name, x, y) {
-                        let float = new Float(x, y, id, name);
+                    self.client.onSpawnFloat(function (id, name, x, y, floatSprite) {
+                        let float = new Float(x, y, id, name, floatSprite);
                         self.castFloat(float);
                     });
 
@@ -11676,7 +11676,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             self.showNotification(response.data.error || "You need level " + response.data.reqLevel + " fishing to fish here.");
                             return;
                         }
-                        let float = new Float(gX, gY, self.player.id, response.data.rod || self.player.getWeaponName());
+                        let float = new Float(gX, gY, self.player.id, response.data.rod || self.player.getWeaponName(), response.data.floatSprite);
                         self.castFloat(float);
                         let traitText = self.getFishingTraitProcText(response.data.trait);
 

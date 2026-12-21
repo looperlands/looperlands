@@ -52,7 +52,10 @@ define(['cardartwork'], function (CardArtwork) {
                 !Number.isSafeInteger(receipt.quantity) || receipt.quantity < 1 ||
                 !Number.isFinite(receipt.experience) || receipt.experience < 0) return false;
             this.clear();
-            const caption = oddities.get(receipt.fish);
+            const {release} = receipt;
+            const kept = receipt.quantity - (release?.quantity || 0);
+            const caption = release ? release.quantity + ' released' + (kept ? ' · ' + kept + ' kept' : '') +
+                ' · ' + release.count + '/' + release.amount : oddities.get(receipt.fish);
             if (!this.app.settings.getFishCatchCardsEnabled()) {
                 this.app.game.showNotification('Caught ' + receipt.name + (caption ? ' — ' + caption : '') + (receipt.quantity > 1 ? ' \u00d7' + receipt.quantity : '') + ' \u00b7 +' + receipt.experience.toLocaleString('en-US') + ' XP');
                 if (typeof onReveal === 'function') onReveal();

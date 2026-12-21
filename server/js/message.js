@@ -375,18 +375,17 @@ Messages.Animate = Message.extend({
 })
 
 Messages.SpawnFloat = Message.extend({
-    init: function(playerId, floatName, gX, gY) {
+    init: function(playerId, rod, gX, gY, floatSprite) {
         this.playerId = playerId;
-        this.floatName = floatName;
+        this.rod = rod;
         this.gX = gX;
         this.gY = gY;
+        this.floatSprite = floatSprite;
     },
     serialize: function() {
-        return [Types.Messages.SPAWNFLOAT,
-                this.playerId,
-                this.floatName,
-                this.gX,
-                this.gY];
+        const packet = [Types.Messages.SPAWNFLOAT, this.playerId, this.rod, this.gX, this.gY];
+        if (this.floatSprite) packet.push(this.floatSprite);
+        return packet;
     }
 });
 
