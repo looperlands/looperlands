@@ -379,13 +379,19 @@ class DeploymentTests(unittest.TestCase):
         for detail, category in (
             (b'ENOSPC: no space left on device, open /private-ticket', 'ENOSPC'),
             (b'Converting circular structure to JSON\n    --> private-ticket', 'circular'),
-            (b'Player requests are still finishing\nprivate-ticket', 'unrecognized'),
+            (b'Player requests are still finishing\nprivate-ticket', 'Player requests are still finishing'),
+            (b'Maximum call stack size exceeded', 'Maximum call stack'),
+            (b'player.connection._connection.emit is not a function', 'emit is not a function'),
+            (b'private-ticket is not defined\n::warning::private-ticket', 'is not defined'),
         ):
             with self.subTest(category=category):
+                self.docker.actions.clear()
                 self.docker.handoff_errors = [b'Live update rejected (HTTP 409): ' + detail]
                 with self.assertRaisesRegex(deployment.DeploymentError, category) as caught:
                     self.execute()
-                self.assertNotIn('private-ticket', str(caught.exception) + self.output.getvalue())
+                self.assertNotIn('private', str(caught.exception) + self.output.getvalue())
+                self.assertEqual(sum(name == 'reboot-handoffs' for name, _ in self.docker.actions), 1)
+                self.assertIn(('cancel-reboot', {'expectedRevision': OLD}), self.docker.actions)
                 self.assertFalse(any('up' in call for call in self.docker.calls))
 
     def test_failed_handoff_cancels_and_does_not_recreate(self):
