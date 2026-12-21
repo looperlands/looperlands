@@ -361,6 +361,33 @@ class DeploymentTests(unittest.TestCase):
                 self.assertIn(('cancel-reboot', {'expectedRevision': OLD}), self.docker.actions)
                 self.assertFalse(any('up' in call for call in self.docker.calls))
 
+    def test_write_failures_identify_the_queue_and_abort_without_replaying(self):
+        self.docker.method = 'reboot'
+        for queue in ('Inventory', 'Kill'):
+            with self.subTest(queue=queue):
+                reason = queue + ' writes are not saved'
+                self.docker.handoff_errors = [b'Live update rejected (HTTP 409): ' + reason.encode() + b'\n']
+                self.docker.actions.clear()
+                with self.assertRaisesRegex(deployment.DeploymentError, reason):
+                    self.execute()
+                self.assertEqual([action for action, _ in self.docker.actions][-2:], ['reboot-handoffs', 'cancel-reboot'])
+                self.assertEqual(sum(name == 'reboot-handoffs' for name, _ in self.docker.actions), 1)
+                self.assertFalse(any('up' in call for call in self.docker.calls))
+
+    def test_handoff_diagnostics_do_not_print_server_data_or_retry_partial_matches(self):
+        self.docker.method = 'reboot'
+        for detail, category in (
+            (b'ENOSPC: no space left on device, open /private-ticket', 'ENOSPC'),
+            (b'Converting circular structure to JSON\n    --> private-ticket', 'circular'),
+            (b'Player requests are still finishing\nprivate-ticket', 'unrecognized'),
+        ):
+            with self.subTest(category=category):
+                self.docker.handoff_errors = [b'Live update rejected (HTTP 409): ' + detail]
+                with self.assertRaisesRegex(deployment.DeploymentError, category) as caught:
+                    self.execute()
+                self.assertNotIn('private-ticket', str(caught.exception) + self.output.getvalue())
+                self.assertFalse(any('up' in call for call in self.docker.calls))
+
     def test_failed_handoff_cancels_and_does_not_recreate(self):
         self.docker.method = 'reboot'; self.docker.failure = 'reboot-handoffs'
         with self.assertRaises(deployment.DeploymentError) as caught: self.execute()
