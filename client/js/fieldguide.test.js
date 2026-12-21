@@ -276,11 +276,12 @@ test('Journal shortcuts switch between Quests and Field Guide and preserve text 
     expect(guide.close).not.toHaveBeenCalled();
     expect(guide.switchView).not.toHaveBeenCalled();
 });
-function renderQuest(quest, {sprites = {}, Types, mapId = 'burrwood', setupElement} = {}) {
-    let Journal;
+function renderQuest(quest, {sprites = {}, Types, mapId = 'burrwood', setupElement, clock = 0, sky, photoStore, onOpen} = {}) {
+    let Journal, notebook;
     const element = () => ({
         children: [], dataset: {}, style: {setProperty() {}}, classList: {add() {}},
         append(...nodes) {this.children.push(...nodes);},
+        replaceChildren(...nodes) {this.children = nodes;},
         setAttribute(name, value) {this[name] = value;},
         addEventListener(name, callback) {this[name] = callback;}
     });
@@ -289,11 +290,18 @@ function renderQuest(quest, {sprites = {}, Types, mapId = 'burrwood', setupEleme
         setupElement?.(tag, child);
         return child;
     }};
+    vm.runInNewContext(fs.readFileSync(require.resolve('./sky-notebook'), 'utf8'), {
+        document, URL,
+        define: (_, factory) => {notebook = factory(require('./burrwoodsky-worker'), require('./worldtime-worker'), photoStore);}
+    });
     vm.runInNewContext(fs.readFileSync(require.resolve('./fieldguide'), 'utf8'), {
-        document, Types, define: (_, factory) => {Journal = factory({}, sprites);}
+        document, Types, define: (_, factory) => {Journal = factory({}, sprites, null, notebook);}
     });
     const panel = element();
-    Journal.prototype.renderQuests.call({quests: [quest], questFilter: 'all', app: {game: {mapId}}}, panel);
+    const game = {mapId, getWorldTime: () => clock, worldAmbience: {config: {sky}}};
+    const journal = {quests: [quest], questFilter: 'all', app: {game}};
+    Journal.prototype.renderQuests.call(journal, panel);
+    onOpen?.(journal);
     const flatten = item => [item, ...item.children.flatMap(flatten)];
     return flatten(panel);
 }
@@ -375,12 +383,31 @@ describe('Burrwood illustrated pages', () => {
             };
             const scene = page('IN_PROGRESS', 'burrwood');
             expect(page('COMPLETED', 'main')).toBe(scene);
-            expect(scene).toMatch(/^(?:yarn|morning|\d+(?:\.\d+)?% \d+(?:\.\d+)?%)$/);
+            expect(scene).toMatch(/^(?:yarn|morning|sky|\d+(?:\.\d+)?% \d+(?:\.\d+)?%)$/);
             scenes.add(scene);
         }
         expect(scenes.size).toBe(quests.length);
         const other = renderQuest({id: 'FISHERMAN_QUEST_1', status: 'IN_PROGRESS'});
         expect(other.find(item => item.className === 'journal-landscape').dataset.scene).toBe('pond');
+    });
+
+    test('the sketchbook shows the weather window, current preparation and only the active page’s local prints', async () => {
+        const quest = quests.find(q => q.id === 'BURR_SKY_PIECES');
+        const objectives = quest.objectives.map(step => ({...step, done: step.id === 'dive'}));
+        const photoStore = {findSubjects: jest.fn(async () => new Map([['The Golden Dive · Sunrise', new Blob(['pic'])]]))};
+        const sky = {active: true, preparations: {frogs: 1}, forecast: {rain: {start: 0, end: 10000}, snow: {start: 1800000, end: 1900000}}};
+        let journal;
+        const page = renderQuest({...quest, objectives, status: 'IN_PROGRESS'}, {sky, photoStore, onOpen: j => {journal = j;}});
+        expect(page.find(n => n.dataset.scene === 'sky').textContent).toContain('Rain now   ·   Snow 12:00');
+        expect(photoStore.findSubjects).not.toHaveBeenCalled();
+        page.find(n => n.textContent === 'Encounters').click();
+        const strip = page.find(n => n.className === 'sky-strip');
+        strip.children[1].click();
+        expect(page.find(n => n.className === 'sky-caption').children.at(-1).textContent).toMatch(/middle reed/);
+        await new Promise(resolve => setImmediate(resolve));
+        expect(strip.children[0].children.at(-1).src).toMatch(/^blob:/);
+        expect(journal.skySelection).toBe(13);
+        journal.notebook.close();
     });
 
     test('Mothkin’s page illustrates the shawl with the balls of yarn', () => {

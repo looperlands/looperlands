@@ -353,6 +353,31 @@ test('the line and bobber are painted over terrain, beneath players and high par
     expect(layers.indexOf(worker.canvases.highEntities)).toBeGreaterThan(0);
 });
 
+test('the blue butterfly and glow paint after the player but under the next actor and canopy, even in a photo', () => {
+    const worker = setup(), packet = frame(3, 5);
+    worker.send({type: 'registerExtension', module: 'burrwood-sky-worker.js'});
+    const wing = worker.sandbox.self.BurrwoodSkyArt.blue;
+    const actors = packet.renderData.find(layer => layer.type === 'entities').entityData;
+    actors.push({...actors[0], depthY: 49, translateY: 99});
+    Object.assign(actors[0], {depthY: 48, localPlayer: {x: 32, y: 32}});
+    packet.extensions = {'burrwood-blue': {}};
+    const port = {postMessage: jest.fn(), close: jest.fn()};
+    worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'main', expiresAt: Date.now() + 4000}, ports: [port]});
+    worker.send({...packet, mapId: 'main'});
+    const world = worker.canvases.entities.ctx;
+    const draws = ctx => ctx.drawImage.mock.calls.map(([image]) => image);
+    expect(draws(world)).toEqual([worker.canvases.background, {avatar: true}, wing, wing, {avatar: true}]);
+    const glow = world.createRadialGradient.mock.invocationCallOrder[0];
+    expect(glow).toBeGreaterThan(world.drawImage.mock.invocationCallOrder[1]);
+    expect(glow).toBeLessThan(world.drawImage.mock.invocationCallOrder[2]);
+    const [{bitmap}] = port.postMessage.mock.lastCall;
+    for (const ctx of [worker.canvases.combined.ctx, bitmap.photo.ctx]) {
+        expect(draws(ctx)[0]).toBe(worker.canvases.entities);
+        expect(draws(ctx).indexOf(worker.canvases.highEntities)).toBeGreaterThan(0);
+        expect(draws(ctx)).not.toContain(wing);
+    }
+});
+
 test('an overhead animation follows its scenery above the player while ordinary effects keep their depth', () => {
     const worker = setup(), registry = require('./render-extensions-worker')();
     registry.register('decorations', {layer: 'entities', entries: () => [
@@ -1703,11 +1728,32 @@ test.each([
     ['timeout', ({expire}) => expire(), 'Timed out']
 ])('the camera releases the channel on %s', async (_, fail, reason) => {
     const channel = photoChannel();
+    channel.renderer.mobile = true;
+    channel.renderer.game.photoFocus = () => ({x: 40, y: 32});
     const shot = channel.renderer.captureWorldPhoto('burrwood');
+    expect(channel.renderer.photoView).toMatchObject({mapId: 'burrwood'});
     fail(channel);
     await expect(shot).rejects.toThrow(reason);
+    expect(channel.renderer.photoView).toBeNull();
     expect(channel.receiver.close).toHaveBeenCalledTimes(1);
     expect(channel.cancel).toHaveBeenCalledWith(1);
+});
+
+test('a nearby prepared scene sets the shutter focus and appears in the clean captured world', () => {
+    const worker = setup(), port = {postMessage: jest.fn(), close: jest.fn()};
+    worker.send({type: 'registerExtension', module: 'burrwood-sky-worker.js'});
+    const sky = {active: true, preparations: {dive: 1}, done: [], conditions: {sunrise: true}};
+    const x = 133 * 16, y = 121 * 16;
+    const packet = {...frame(x - 240, y - 112), mapId: 'burrwood', player: {x, y}, worldTime: 5000, captureOnly: true,
+        scene: {x: 112, y: 80, width: 60, height: 80, darkness: 0}, extensions: {'burrwood-sky': sky}};
+    worker.sandbox.onmessage({data: {type: 'captureWorldPhoto', mapId: 'burrwood', trackSubjects: true,
+        expiresAt: Date.now() + 4000}, ports: [port]});
+    worker.send(packet);
+    const [{bitmap, focus, subjects}] = port.postMessage.mock.lastCall;
+    expect(focus).toEqual({x: (240 + 8) * 3, y: (112 + 32 + 8 - 11) * 3});
+    expect(subjects).toEqual([expect.objectContaining({id: 'sky:dive', focus, whole: true})]);
+    expect(bitmap.photo.ctx.drawImage.mock.calls.map(([image]) => image)).toContain(worker.sandbox.self.BurrwoodSkyArt.kingfisher);
+    expect(worker.canvases.combined.ctx.drawImage).not.toHaveBeenCalled();
 });
 
 test('a long exposure blends sampled clean world frames and resolves only after its shutter window', () => {

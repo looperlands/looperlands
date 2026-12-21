@@ -157,6 +157,28 @@ test('a late photo after changing maps does not report any sightings', async () 
     expect(camera.game.client.sendWorldPhoto).not.toHaveBeenCalled();
 });
 
+test('a composition must fit the whole crop, keeps priority in a crowd and gives a scene-specific hint', () => {
+    const camera = createCamera('burrwood');
+    const sendWorldPhoto = jest.fn();
+    camera.game.client = {sendWorldPhoto};
+    camera.game.player.id = 7;
+    camera.dialog.open = true;
+    camera.shot = 2;
+    camera.settings = {zoom: 1};
+    camera.photo = {image: {width: 1000, height: 600}, focus: {x: 500, y: 300}};
+    const crowd = Array.from({length: 80}, (_, i) => ({id: String(i), points: [500, 300]}));
+    camera.reportPhoto([...crowd, {id: 'sky:tea', whole: true, points: [500, 300, -5, 15]},
+        {id: 'sky:market', whole: true, points: [500, 300, 450, 320]}]);
+    const [, ids] = sendWorldPhoto.mock.calls[0];
+    expect(ids).toHaveLength(64);
+    expect(ids.slice(0, 2)).toEqual(['7', 'sky:market']);
+    expect(ids).not.toContain('sky:tea');
+    camera.showPhotoResult(2, {scene: true, message: 'Wait for rain.', added: [], done: 5, total: 16});
+    expect(camera.photoResult.textContent).toContain('Wait for rain.');
+    camera.showPhotoResult(2, {scene: true, added: ['Dry Sock Inn'], done: 6, total: 16});
+    expect(camera.photoResult.textContent).toContain('New scene!');
+});
+
 test('camera sends only quest subjects and labels out-of-order album records', async () => {
     const camera = createCamera('burrwood');
     const client = {photoWall: {x: 39, y: 752}, supportsPhotoQuests: true, sendWorldPhoto: jest.fn()};

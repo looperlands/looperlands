@@ -4,7 +4,8 @@ beforeEach(() => jest.useFakeTimers());
 afterEach(() => {jest.clearAllTimers(); jest.useRealTimers();});
 
 function setup() {
-    const modules = {mapmakerentities: require('../../shared/js/mapmakerentities.json')}, workers = [], elements = new Map();
+    const modules = {mapmakerentities: require('../../shared/js/mapmakerentities.json'),
+        'burrwoodsky-worker': require('./burrwoodsky-worker')}, workers = [], elements = new Map();
     function $(selector) {
         if (!elements.has(selector)) {
             const element = {classes: new Set(), focused: false};
@@ -38,7 +39,7 @@ function setup() {
         vm.runInContext(fs.readFileSync(require.resolve(name), 'utf8'), sandbox);
     }
     for (const name of ['entity', 'transition', 'timer', 'animation', 'character', 'player', 'warrior',
-        'mob', 'item', 'projectile', 'area', 'audio', 'storage', 'bubble', 'photowall', 'tileactions', 'worldambience', 'worldscenery', 'renderer', 'app', 'game']) {
+        'mob', 'item', 'projectile', 'area', 'audio', 'storage', 'bubble', 'photowall', 'tileactions', 'worldambience', 'burrwood-sky', 'worldscenery', 'renderer', 'app', 'game']) {
         vm.runInContext(fs.readFileSync(require.resolve('./' + name), 'utf8'), sandbox);
         modules[name] = modules.current;
     }
@@ -407,6 +408,23 @@ test('current-map quests, partner completion and dialogue choices still update t
     expect(game.showQuestCompleteNotification).toHaveBeenCalledTimes(1);
     jest.advanceTimersByTime(500);
     expect(game.makeNpcTalk).toHaveBeenCalledWith(npc, 'yes');
+});
+
+test('the tappable camera preparation uses the same interaction as E before fishing', () => {
+    const {game} = setup();
+    game.arcadeSession = null;
+    game.mapId = 'burrwood';
+    game.worldAmbience.config = {sky: {active: true, preparations: {}, done: []}};
+    Object.assign(game.player, {gridX: 133, gridY: 121});
+    game.gamepadListener = {isActive: () => false};
+    game.touchListener = {hasTouchInput: true};
+    game.createBubble = jest.fn();
+    game.assignBubbleTo = jest.fn();
+    game.client.sendWorldPhoto = jest.fn();
+    game.showArrivalPrompt();
+    expect(game.createBubble.mock.calls[0][1]).toContain('Scatter crumbs for the fish [Tap]');
+    game.interact();
+    expect(game.client.sendWorldPhoto).toHaveBeenCalledWith(0, ['prepare:dive:1']);
 });
 
 test.each([false, true])('old quest, NPC and fishing responses stay silent during and after map travel (reset=%s)', async reset => {

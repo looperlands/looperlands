@@ -9,12 +9,13 @@ const fishingAreas = require('./fishingareas');
 const {questFor, villagePortraits} = require('./quests/burrwood-bestiary');
 const {quest: morning} = require('./quests/burrwood-morning');
 const {completed} = require('./quests/queststate');
+const sky = require('./quests/sky-in-pieces');
 const {quests} = require('../../tools/quests/burrwood.json');
 const map = require('../maps/world_server_burrwood.json');
 const client = require('../../client/maps/world_client_burrwood.json');
 const wildlife = quests.find(q => q.id === 'BURR_PHOTOS');
 const jobs = [...quests, ...require('../world-definitions/burrwood-mill').quests, ...require('../world-definitions/burrwood-bakery').quests,
-    ...require('../world-definitions/burrwood-stitch').quests, morning, questFor(map), villagePortraits(map, wildlife)];
+    ...require('../world-definitions/burrwood-stitch').quests, morning, questFor(map), villagePortraits(map, wildlife), sky.quest];
 const definitions = Object.fromEntries(jobs.map(q => [q.id, q]));
 const scenes = Object.fromEntries(client.scenes.map(s => [s.id, {...s, isOutOfBounds(x, y) {
     return x < s.x || y < s.y || x >= s.x + s.w || y >= s.y + s.h;
@@ -106,6 +107,21 @@ test.each(jobs.map(q => [q.id, q]))('%s has a public target for every step and h
         }
         if (steps === job.objectives.length) expect(goal.kind).toBe(job.returnToNpc);
     }
+});
+
+test.each(require('../../client/js/burrwoodsky-worker').scenes)('the $id photo jump opens in the right light and follows remaining preparations', scene => {
+    const stage = stages.find(row => row.id === 'sky-' + scene.id);
+    const data = setup(stage);
+    const step = progress(data, sky.quest).find(entry => !entry.done);
+    expect(step.id).toBe(scene.id);
+    const time = require('./worldclock').parseTimeOfDay(stage.time);
+    if (scene.condition) expect(sky.conditionsAt(time)[scene.condition]).toBe(true);
+    const goal = () => hints(data, definitions, world, stage).goals.find(g => g.id === sky.id);
+    for (const [index, prep] of scene.preps.entries()) {
+        expect(goal()).toMatchObject({x: prep.x, y: prep.y, clue: expect.stringContaining(prep.label)});
+        data.choices.push(step.requiredChoices[index]);
+    }
+    expect(goal()).toMatchObject({x: stage.x, y: stage.y, clue: expect.stringContaining('[P]')});
 });
 
 test.each(require('../world-definitions/burrwood-passages').passages)('quest directions lead out of $id without revealing it outside', route => {

@@ -50,11 +50,33 @@ define(function () {
         });
     }
 
-    function keys(storage) {
+    function byOwner(store, storage) {
         const user = owner(storage);
+        return {index: store.index('byOwner'), range: IDBKeyRange.bound([user, 0], [user, Number.MAX_SAFE_INTEGER])};
+    }
+
+    function keys(storage) {
         return transaction('readonly', store => {
-            const request = store.index('byOwner').getAllKeys(IDBKeyRange.bound([user, 0], [user, Number.MAX_SAFE_INTEGER]));
+            const {index, range} = byOwner(store, storage);
+            const request = index.getAllKeys(range);
             return () => request.result.reverse();
+        });
+    }
+
+    function findSubjects(storage, subjects) {
+        const wanted = new Set(subjects), photos = new Map();
+        return transaction('readonly', store => {
+            const {index, range} = byOwner(store, storage);
+            const request = index.openCursor(range, 'prev');
+            request.onsuccess = () => {
+                const cursor = request.result;
+                if (!cursor) return;
+                for (const name of cursor.value.subjects || []) {
+                    if (wanted.delete(name)) photos.set(name, cursor.value.image);
+                }
+                if (wanted.size) cursor.continue();
+            };
+            return () => photos;
         });
     }
 
@@ -65,5 +87,5 @@ define(function () {
         });
     }
 
-    return {save, label, keys, read};
+    return {save, label, keys, read, findSubjects};
 });

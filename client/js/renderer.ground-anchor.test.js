@@ -61,6 +61,21 @@ test.each([1, 2, 3])('full-height artwork stops at the roof-interior boundary at
     expect(anchored.data.drawData[0]).toEqual(legacy.data.drawData[0]);
 });
 
+test('attached effects get the visible local player position independently of shadow and camera settings', () => {
+    const {actor, host, data} = fixture({scale: 3, groundOffsetY: -4});
+    expect(data.localPlayer).toBeUndefined();
+    host.game.player = actor;
+    actor.hasShadow = () => false;
+    host.game.worldFx = {motion: new Map([[actor, {height: 5}]])};
+    expect(host.drawEntity(actor)[1]).toMatchObject({localPlayer: {x: 32, y: 39}, depthY: 64});
+    expect(host.drawEntity(actor, {x: 84, y: 96})[1]).toMatchObject({localPlayer: {x: 84, y: 92}, depthY: 112});
+    actor.isDead = true;
+    expect(host.drawEntity(actor)[1].localPlayer).toBeUndefined();
+    actor.isDead = false;
+    actor.isVisible = () => false;
+    expect(host.drawEntity(actor)[1].localPlayer).toBeUndefined();
+});
+
 test('a padded avatar retains legacy placement when the detector returns zero', () => {
     const legacy = fixture(), actual = fixture({groundOffsetY: 0});
     const {bodySpriteName, groundOffsetY, ...data} = actual.data;

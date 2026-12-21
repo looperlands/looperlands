@@ -1,6 +1,7 @@
 // Composition root for world scenery features; Renderer remains content-agnostic.
-define(['penguincrossing', 'photowall', 'tumble-pitch'], function (PenguinCrossing, PhotoWall, TumblePitch) {
+define(['penguincrossing', 'photowall', 'tumble-pitch', 'burrwood-sky'], function (PenguinCrossing, PhotoWall, TumblePitch, Sky) {
     return {
+        sky: Sky,
         playReply(game, npc, reply) {
             return TumblePitch.playReply(game, npc, reply);
         },

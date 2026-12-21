@@ -37,8 +37,19 @@ function request(session = true, unavailable = false, objectiveQuest = false, pr
         require: path => path === './worlddefinitions' ? {definitions: {maps: new Map()}} : require(path)
     });
     const res = {status: jest.fn().mockReturnThis(), json: jest.fn()};
-    return {res, run: () => handler({params: {sessionId: 'test'}}, res)};
+    return {res, data: data.gameData, run: query => handler({params: {sessionId: 'test'}, query}, res)};
 }
+
+test('only the private album request includes a paused Iris book, preserving progress without a hand-in prompt', async () => {
+    const route = request(true, false, 'ready');
+    route.data.quests.IRIS_PAUSED = [route.data.quests.IN_PROGRESS.shift()];
+    await route.run();
+    expect(route.res.json.mock.calls[0][0].some(q => q.id === 'active')).toBe(false);
+    await route.run({includePaused: '1'});
+    const entry = route.res.json.mock.calls[1][0].find(q => q.id === 'active');
+    expect(entry).toMatchObject({status: 'IRIS_PAUSED', progressCount: 1});
+    expect(entry.readyToReport).toBeUndefined();
+});
 
 test('quest response identifies maps for completed and active quests without exposing locked quests', async () => {
     const route = request();
