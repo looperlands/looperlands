@@ -1143,8 +1143,10 @@ WS.socketIOServer = Server.extend({
                 if (!player.disconnected) world.sendNotifications(player, message);
             });
             const behaviorDialogue = world.npcBehavior?.interact(player, npcId, npc.id);
+            const post = world.scenes?.get('burrwood-couriers')?.conversation(player, npc);
             try {await player.playerEventBroker.npcTalked(npcId, '', npcKey);}
             catch (error) {return res.status(409).json({error: error.message});}
+            if (post) world.sendNotifications(player, post);
 
             if (behaviorDialogue?.inWorld) return res.status(202).json({text: behaviorDialogue.text});
             const mysteries = world.scenes?.get('mysteries');

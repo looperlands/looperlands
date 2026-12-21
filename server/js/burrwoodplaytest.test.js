@@ -10,12 +10,13 @@ const {questFor, villagePortraits} = require('./quests/burrwood-bestiary');
 const {quest: morning} = require('./quests/burrwood-morning');
 const {completed} = require('./quests/queststate');
 const sky = require('./quests/sky-in-pieces');
+const {quest: couriers, bags, tree, route: courierRoute} = require('./quests/burrwood-couriers');
 const {quests} = require('../../tools/quests/burrwood.json');
 const map = require('../maps/world_server_burrwood.json');
 const client = require('../../client/maps/world_client_burrwood.json');
 const wildlife = quests.find(q => q.id === 'BURR_PHOTOS');
 const jobs = [...quests, ...require('../world-definitions/burrwood-mill').quests, ...require('../world-definitions/burrwood-bakery').quests,
-    ...require('../world-definitions/burrwood-stitch').quests, morning, questFor(map), villagePortraits(map, wildlife), sky.quest];
+    ...require('../world-definitions/burrwood-stitch').quests, morning, questFor(map), villagePortraits(map, wildlife), sky.quest, couriers];
 const definitions = Object.fromEntries(jobs.map(q => [q.id, q]));
 const scenes = Object.fromEntries(client.scenes.map(s => [s.id, {...s, isOutOfBounds(x, y) {
     return x < s.x || y < s.y || x >= s.x + s.w || y >= s.y + s.h;
@@ -58,6 +59,11 @@ test('every prepared jump starts on a safe tile and restores the advertised obje
         if (job.startTool) expect(data.items[job.startTool]).toBe(1);
         const {goals, completed} = hints(data, definitions, world);
         const goal = goals.find(g => g.id === quest && g.active);
+        if (quest === couriers.id && goal.x == null) {
+            expect(steps.find(s => !s.done)?.id).toMatch(/^letter-/);
+            expect(goal.clue).toBeTruthy();
+            continue;
+        }
         const leg = guide.route({...game, player: {gridX: x, gridY: y}}, goal, completed);
         expect({stage: stage.id, clue: leg?.clue}).toEqual({stage: stage.id, clue: expect.any(String)});
     }
@@ -90,20 +96,77 @@ test('Bobbin’s previews start after the tutorial, supply rod parts, leave one 
     expect(completed(rewarded, morning.id)).toBe(true);
 });
 
+test('courier jumps restore bag discoveries, deliveries, post office repairs and earned boots', () => {
+    const jump = id => stages.find(stage => stage.id === 'couriers-' + id);
+    const seed = id => {
+        const data = setup(jump(id));
+        expect(completed(data, couriers.requiredQuest)).toBe(true);
+        return data;
+    };
+    const route = id => {
+        const data = seed(id);
+        expect(data.quests.IN_PROGRESS).toContainEqual(expect.objectContaining({questKey: couriers.id}));
+        return courierRoute(progress(data, couriers).filter(step => !step.done).map(step => step.id));
+    };
+    expect(seed('start').quests.IN_PROGRESS).toHaveLength(0);
+    for (const {id} of bags) {
+        const stage = 'bag-' + id;
+        expect(route(stage).lost[0].id).toBe(id);
+    }
+    for (const id of ['dam', 'kiln']) {
+        const stage = 'letter-' + id;
+        expect(route(stage).carried.map(bag => bag.id)).toEqual([id]);
+        const target = couriers.objectives.find(step => step.id === stage).target;
+        const npc = npcs.find(row => row.kind === target);
+        expect(Math.abs(jump(stage).x - npc.x) + Math.abs(jump(stage).y - npc.y)).toBeLessThanOrEqual(5);
+    }
+    expect(route('stamps').steps).toEqual(['part-step']);
+    for (const [index, part] of ['step', 'boxes', 'lamps', 'sign'].entries()) {
+        expect(route('repair-' + (index + 1))).toMatchObject({stage: index, steps: ['fit-' + part]});
+    }
+    expect(route('chest')).toMatchObject({stage: 4, steps: ['chest']});
+    expect(completed(seed('chest'), couriers.id)).toBe(false);
+    expect(completed(seed('boots'), couriers.id)).toBe(true);
+});
+
+test('courier action jumps land beside a visible, usable mailbag, repair or chest', () => {
+    const {createScene} = require('../world-definitions/burrwood-couriers');
+    for (const stage of stages.filter(row => row.quest === couriers.id)) {
+        const gameData = setup(stage);
+        const step = progress(gameData, couriers).find(row => !row.done);
+        if (step.eventType !== 'TILE_ACTION') continue;
+        const scene = createScene({...world, server: {cache: {get: () => ({gameData})}}});
+        const action = scene.packet(stage).couriers.find(row => row.id === step.id);
+        expect(Math.max(Math.abs(stage.x - action.x), Math.abs(stage.y - action.y))).toBe(1);
+    }
+});
+
 test.each(jobs.map(q => [q.id, q]))('%s has a public target for every step and hand-in', (id, job) => {
     const finished = id === 'BURR_BOOT' ? ['BURR_MAIL'] : job.npc === wildlife.npc || id === morning.id ? ['BURR_STAMP'] : [];
-    for (let steps = 0; steps <= job.objectives.length; steps++) {
+    const total = job.objectives.length + (job.returnToNpc ? 1 : 0);
+    for (let steps = 0; steps < total; steps++) {
         const data = setup({quest: id, steps, finished});
         const goal = hints(data, definitions, world).goals.find(g => g.id === id);
         expect(goal.clue).toBeTruthy();
-        if (goal.area) expect(scenes[goal.area]?.name).toBe(job.objectives[steps].target);
+        const step = job.objectives[steps];
+        if (id === couriers.id && step.id.startsWith('letter-')) {
+            const recipient = npcs.find(npc => npc.kind === step.target);
+            expect(world.map.getSceneAt(recipient.x, recipient.y)?.y).toBeLessThan(732);
+            expect(goal.x).toBeUndefined();
+            expect(goal.y).toBeUndefined();
+            expect(goal.kind).toBeUndefined();
+        } else if (goal.area) expect(scenes[goal.area]?.name).toBe(step.target);
         else expect(world.map.getSceneAt(goal.x, goal.y)?.y).toBeLessThan(732);
-        if (job.objectives[steps]?.eventType === 'RELEASE_FISH') {
+        if (id === couriers.id && step.eventType === 'TILE_ACTION') {
+            const site = bags.find(bag => step.id === 'bag-' + bag.id) || tree;
+            expect(goal).toMatchObject({x: site.x, y: site.y});
+        }
+        if (step?.eventType === 'RELEASE_FISH') {
             const tile = goal.y * map.width + goal.x;
             expect(walls.has(tile) || doors.has(tile) || !!map.staticEntities[tile]).toBe(false);
             const pier = map.fishingAreas.find(area => fishingAreas.id(area) === map.fishingTiles[tile + map.width]);
-            expect(pier).toMatchObject(job.objectives[steps].area);
-            expect(pier.fish).toContainEqual(expect.objectContaining({item: job.objectives[steps].target}));
+            expect(pier).toMatchObject(step.area);
+            expect(pier.fish).toContainEqual(expect.objectContaining({item: step.target}));
         }
         if (steps === job.objectives.length) expect(goal.kind).toBe(job.returnToNpc);
     }

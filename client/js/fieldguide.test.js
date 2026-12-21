@@ -277,7 +277,7 @@ test('Journal shortcuts switch between Quests and Field Guide and preserve text 
     expect(guide.switchView).not.toHaveBeenCalled();
 });
 function renderQuest(quest, {sprites = {}, Types, mapId = 'burrwood', setupElement, clock = 0, sky, photoStore, onOpen} = {}) {
-    let Journal, notebook;
+    let Journal, notebook, couriers;
     const element = () => ({
         children: [], dataset: {}, style: {setProperty() {}}, classList: {add() {}},
         append(...nodes) {this.children.push(...nodes);},
@@ -290,12 +290,17 @@ function renderQuest(quest, {sprites = {}, Types, mapId = 'burrwood', setupEleme
         setupElement?.(tag, child);
         return child;
     }};
+    vm.runInNewContext(fs.readFileSync(require.resolve('./courier-journal'), 'utf8'), {
+        document, define: (_, factory) => {couriers = factory(require('./couriers-worker'), {
+            enabled: game => game.trail !== false, setEnabled: (game, enabled) => {game.trail = enabled;}
+        });}
+    });
     vm.runInNewContext(fs.readFileSync(require.resolve('./sky-notebook'), 'utf8'), {
         document, URL,
         define: (_, factory) => {notebook = factory(require('./burrwoodsky-worker'), require('./worldtime-worker'), photoStore);}
     });
     vm.runInNewContext(fs.readFileSync(require.resolve('./fieldguide'), 'utf8'), {
-        document, Types, define: (_, factory) => {Journal = factory({}, sprites, null, notebook);}
+        document, Types, define: (_, factory) => {Journal = factory({}, sprites, null, notebook, couriers);}
     });
     const panel = element();
     const game = {mapId, getWorldTime: () => clock, worldAmbience: {config: {sky}}};
@@ -373,6 +378,26 @@ describe('Burrwood illustrated pages', () => {
     const sprites = Object.fromEntries(entities.map(({sprite}) => [sprite.id, sprite]));
     const Types = require('../../shared/js/gametypes');
 
+    test('each stamp keeps its own bag, envelope and route, with the trail switch only on the completed page', () => {
+        const quest = quests.find(q => q.id === 'BURR_COURIERS');
+        const page = (done, status = 'IN_PROGRESS') => renderQuest({...quest, status,
+            objectives: quest.objectives.map((row, i) => ({...row, done: i < done}))});
+        const first = page(3);
+        const stamps = first.filter(el => el.className === 'courier-stamp');
+        expect(stamps).toHaveLength(12);
+        expect(stamps.slice(0, 3).map(tile => tile.dataset.state)).toEqual([undefined, 'held', 'lost']);
+        expect(first.find(el => el.className === 'courier-toggle')).toBeUndefined();
+        const note = first.find(el => el.className === 'courier-note');
+        expect(note.children[1].textContent).toContain('left boot');
+        stamps[2].click();
+        expect(note.children[1].textContent).toContain('northern ponds');
+        expect(page(24).find(el => el.className === 'courier-note').children[1].textContent).toContain('plank');
+        const toggle = page(0, 'COMPLETED').find(el => el.className === 'courier-toggle');
+        expect(toggle['aria-pressed']).toBe('true');
+        toggle.click();
+        expect(toggle['aria-pressed']).toBe('false');
+    });
+
     test('every authored and registered quest keeps its own illustration across maps and progress states', () => {
         const scenes = new Set();
         for (const quest of quests) {
@@ -383,7 +408,7 @@ describe('Burrwood illustrated pages', () => {
             };
             const scene = page('IN_PROGRESS', 'burrwood');
             expect(page('COMPLETED', 'main')).toBe(scene);
-            expect(scene).toMatch(/^(?:yarn|morning|sky|\d+(?:\.\d+)?% \d+(?:\.\d+)?%)$/);
+            expect(scene).toMatch(/^(?:yarn|morning|sky|couriers|\d+(?:\.\d+)?% \d+(?:\.\d+)?%)$/);
             scenes.add(scene);
         }
         expect(scenes.size).toBe(quests.length);

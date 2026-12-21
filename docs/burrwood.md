@@ -107,6 +107,14 @@ Open **My panorama** or **Menu → Photo album → Panorama** from any map. Chec
 
 For quick checks, the **The Sky in Pieces** group in the local launcher opens each shot with the earlier entries filled in. Use **Hand in · The Sky in Pieces** under Iris’s books to test the reward.
 
+### The Forgotten Couriers
+
+Finish **The Twelfth Postcard**, then talk to Mallow by the teal doors in Stump Square. Try the little landing south of the mill wheel at Toothmark Dam. Press **E** by a mailbag and open the Journal with **X**. Read the letter, work out who it’s for and talk to that resident. You can carry several letters and deliver them in any order.
+
+Each delivery earns a stamp. All twelve reveal the old post office. Fetch each repair part and bring it back to the hollow tree. After the fourth repair, open the chest for **Courier’s Boots**. They give 5% more movement speed on every map, up to your speed limit. You can hide the trail of letters in the completed Journal entry and keep the speed bonus.
+
+For quick checks, choose **The Forgotten Couriers** in the [Burrwood test suite](http://127.0.0.1:8010/local/burrwood.html). Jump to any mailbag, the first or last delivery, all twelve stamps, each repair, the chest or the completed route.
+
 ### Small discoveries
 
 Walk up to an object and press **E** or tap its prompt. You can revisit the [original 59 readings](Burrwood-Walkthrough.html#inspections) and seven River Road stops at any time. Each of the twelve desks with a chart and quill holds a different note. Try Pip’s flight plan at **35, 554** or the delivery book in Oak Hall. Two wells far apart have a story in common. None of these readings spends items or advances a quest.

@@ -3,12 +3,13 @@ const {flag} = require('./quests/objectives');
 const {books, questFor, villagePortraits} = require('./quests/burrwood-bestiary');
 const {quest: morning} = require('./quests/burrwood-morning');
 const {quest: sky} = require('./quests/sky-in-pieces');
+const {quest: couriers, bags, tree} = require('./quests/burrwood-couriers');
 const {placements} = require('../../tools/tiles/burrwood.json');
 const map = require('../maps/world_server_burrwood.json');
 const {quests} = require('../../tools/quests/burrwood.json');
 const wildlife = quests.find(q => q.id === 'BURR_PHOTOS');
 const jobs = [...quests, ...require('../world-definitions/burrwood-mill').quests, ...require('../world-definitions/burrwood-bakery').quests,
-    ...require('../world-definitions/burrwood-stitch').quests, morning, questFor(map), villagePortraits(map, wildlife), sky];
+    ...require('../world-definitions/burrwood-stitch').quests, morning, questFor(map), villagePortraits(map, wildlife), sky, couriers];
 const byId = Object.fromEntries(jobs.map(q => [q.id, q]));
 const stages = [];
 function add(group, id, label, x, y, check, setup = {}) {
@@ -141,6 +142,38 @@ for (const [id, label, x, y] of [
     ['moth', 'Under the Table', 100, 770], ['post', 'Lost Post', 12, 833], ['mill', 'Dewmill', 153, 806],
     ['choir', 'Amethyst Choir', 12, 878], ['letters', 'The Letterwood', 97, 895]
 ]) add(world, id, label, x, y, 'Check the floor entrance, encounter, chest and exit.');
+
+add(couriers.name, 'couriers-start', 'Mallow · After the river mystery', 83, 120,
+    'Talk to Mallow by the teal doors and accept the missing mail route.', {finished: [couriers.requiredQuest]});
+// Stand clear of the bag. Avoid the tower wall at Crown Post and the Emberbloom prompt at Copperroot.
+const bagApproaches = {crown: [-1, 1], copper: [-1, 0]};
+for (const [index, bag] of bags.entries()) {
+    const [dx, dy] = bagApproaches[bag.id] || [1, 1];
+    add(couriers.name, 'couriers-bag-' + bag.id, 'Mailbag ' + (index + 1) + ' · ' + bag.place, bag.x + dx, bag.y + dy,
+        'Press E to recover the letter. Open the Journal with X and read the clue to its recipient.',
+        {quest: couriers.id, steps: index * 2});
+    if (index === 0) add(couriers.name, 'couriers-letter-dam', 'First delivery · Rye Bakery', 142, 441,
+        'Talk to Rye. Check for the first stamp and the next mailbag clue. Talk again to check that the stamp counts once.',
+        {quest: couriers.id, steps: 1});
+}
+const delivered = bags.length * 2;
+add(couriers.name, 'couriers-letter-kiln', 'Last delivery · Crown Post', 144, 188,
+    'Talk to Cob and open the Journal. The twelfth stamp should reveal the way to the old post office.',
+    {quest: couriers.id, steps: delivered - 1});
+add(couriers.name, 'couriers-stamps', 'All twelve stamps', tree.x, tree.y + 1,
+    'Check the stamped letters in the Journal. Follow the first repair clue and bring the part back to the hollow tree.',
+    {quest: couriers.id, steps: delivered});
+const repairs = couriers.objectives.filter(step => step.id.startsWith('fit-'));
+for (const [index, repair] of repairs.entries()) {
+    add(couriers.name, 'couriers-repair-' + (index + 1), 'Repair ' + (index + 1) + ' · ' + repair.label, tree.x, tree.y + 1,
+        'Press E at the tree to fit the part. Check the repair and the next prompt.',
+        {quest: couriers.id, steps: couriers.objectives.indexOf(repair)});
+}
+add(couriers.name, 'couriers-chest', 'Open the chest', tree.x, tree.y + 1,
+    'Press E to claim the Courier’s Boots. Walk away and check the trail of letters.',
+    {quest: couriers.id, steps: couriers.objectives.length - 1});
+add(couriers.name, 'couriers-boots', 'Courier’s Boots · Completed route', 86, 121,
+    'Walk across Stump Square. Stop, then walk under a tree to check the letter trail.', {finished: [couriers.id]});
 
 function progressFor(stage) {
     const rows = [], choices = new Set(), items = {...stage.items};

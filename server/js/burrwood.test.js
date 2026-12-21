@@ -439,13 +439,16 @@ test.each(['slow', 'raft'])('the %s rescue needs the visits, repairs and a plan,
     const before = JSON.stringify(data.gameData);
     const ending = answer === 'raft' ? 'sail' : 'swim';
     expect((await talk('sedge')).text).toContain('Stump Square');
-    expect((await talk('mallow')).options.map(o => o.goto)).toEqual([ending, 'mill']);
+    expect((await talk('mallow')).options.map(o => o.goto)).toEqual(['couriers', ending, 'mill']);
     expect((await talk('mallow', ending)).text).toContain(answer === 'raft' ? 'Captain Minnow' : 'swims alone');
     expect((await talk('fenn')).options.map(o => o.goto)).toContain('thanks');
     expect(JSON.stringify(data.gameData)).toEqual(before);
     expect((await talk('pike')).options.map(option => option.goto)).toEqual(['catch', 'brook', 'safe']);
     expect(giver('sedge')).toBe('');
     expect(data.gameData.items[kind('cordial')]).toBe(2);
+    await talk('mallow', 'couriers', 'accept');
+    expect(quests.hasQuest('BURR_COURIERS', data)).toBe(true);
+    expect((await talk('mallow')).options.map(o => o.goto)).toEqual(['directions', ending, 'mill']);
 
     begin('loam', 'BURR_SHIFT');
     const beetle = () => broker.killMobEvent({kind: kind('sumpbeetle')});

@@ -1,7 +1,17 @@
 // Composition root for world scenery features; Renderer remains content-agnostic.
-define(['penguincrossing', 'photowall', 'tumble-pitch', 'burrwood-sky'], function (PenguinCrossing, PhotoWall, TumblePitch, Sky) {
+define(['penguincrossing', 'photowall', 'tumble-pitch', 'burrwood-sky', 'burrwood-couriers', 'courier-trail'],
+    function (PenguinCrossing, PhotoWall, TumblePitch, Sky, Couriers, CourierTrail) {
     return {
         sky: Sky,
+        trail: CourierTrail,
+        prompt(game) {
+            const config = game.worldAmbience?.config;
+            return (config?.couriers && Couriers.prompt(game)) || (config?.sky && Sky.prompt(game));
+        },
+        interact(game) {
+            const config = game.worldAmbience?.config;
+            return (config?.couriers && Couriers.interact(game)) || (config?.sky && Sky.interact(game));
+        },
         playReply(game, npc, reply) {
             return TumblePitch.playReply(game, npc, reply);
         },

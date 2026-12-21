@@ -353,6 +353,23 @@ test('the line and bobber are painted over terrain, beneath players and high par
     expect(layers.indexOf(worker.canvases.highEntities)).toBeGreaterThan(0);
 });
 
+test('courier sparks and sealed mail stay between the ground and the player, beneath high tiles', () => {
+    const worker = setup(), packet = frame(3, 5);
+    worker.send({type: 'registerExtension', module: 'courier-trail-worker.js'});
+    vm.runInContext("sprites['item-burrwood_letter'] = {image: 'sealed letter'}", worker.sandbox);
+    packet.extensions = {'courier-trail': [{x: 40, y: 46, dx: 1, dy: 0, side: -1, index: 0, progress: .2}]};
+    worker.send(packet);
+    const world = worker.canvases.entities.ctx;
+    const draws = ctx => ctx.drawImage.mock.calls.map(([image]) => image);
+    expect(draws(world)).toEqual([worker.canvases.background, 'sealed letter', {avatar: true}]);
+    const glow = world.createRadialGradient.mock.invocationCallOrder[0];
+    expect(glow).toBeGreaterThan(world.drawImage.mock.invocationCallOrder[0]);
+    expect(glow).toBeLessThan(world.drawImage.mock.invocationCallOrder[2]);
+    const layers = draws(worker.canvases.combined.ctx);
+    expect(layers[0]).toBe(worker.canvases.entities);
+    expect(layers.indexOf(worker.canvases.highEntities)).toBeGreaterThan(0);
+});
+
 test('the blue butterfly and glow paint after the player but under the next actor and canopy, even in a photo', () => {
     const worker = setup(), packet = frame(3, 5);
     worker.send({type: 'registerExtension', module: 'burrwood-sky-worker.js'});

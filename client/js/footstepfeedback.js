@@ -15,6 +15,9 @@ define(function () {
             this.steps = [];
             this.strides = new WeakMap();
             this.movedPlayers = new Set();
+            this.trail?.clear();
+            // The new session restores its own earned effects with the quest log.
+            if (this.sessionId !== this.game.sessionId) this.trail = null;
             this.mapId = this.game.mapId;
             this.sessionId = this.game.sessionId;
             this.game.renderer?.setExtensionData('footsteps', null);
@@ -25,7 +28,7 @@ define(function () {
                 this.movedPlayers.add(player);
             }
         }
-        observe(actor, time, marks) {
+        observe(actor, time, marks, trail) {
             const stride = this.strides.get(actor);
             const dx = stride ? actor.x - stride.x : 0, dy = stride ? actor.y - stride.y : 0;
             const delta = Math.hypot(dx, dy);
@@ -48,10 +51,15 @@ define(function () {
             const water = this.game.map?.waterSurfaces?.sample(x, y + 1);
             const surface = water ? 'water' : surfaceFor(actor.getScene()?.name);
             if (local) this.game.audioManager?.playFootstep(surface);
-            if (!marks || water || actor.surfPose || actor.isVisible?.() === false) return;
+            if (water || actor.surfPose || actor.isVisible?.() === false) return;
+            // A glide carries the last planted stance without another footfall.
+            const planted = delta > 0 && !(actor.path && actor.path === actor.glidePath);
+            if (planted && trail?.enabled && !actor.isDying) {
+                trail.step(time, {x, y, dx: dx / delta, dy: dy / delta, side: stride.side});
+            }
+            if (!marks) return;
             if (this.game.isSnowCovered?.(Math.floor(x / 16), Math.floor(y / 16))) {
-                // A glide carries the last planted stance without another footfall.
-                if (!delta || (actor.path && actor.path === actor.glidePath)) return;
+                if (!planted) return;
                 const side = stride.side * 2 / delta;
                 this.steps.push({startedAt: time, lifetime: printLifetime, sceneId: this.game.snowCover.sceneId,
                     mark: {x: Math.round(x - dy * side), y: Math.round(y - 1 + dx * side),
@@ -69,9 +77,11 @@ define(function () {
                 return [];
             }
             const settings = this.game.app.settings;
-            const marks = !settings.getReducedMotion() && settings.getCombatEffectsEnabled();
+            const reduced = settings.getReducedMotion();
+            const marks = !reduced && settings.getCombatEffectsEnabled();
+            if (reduced) this.trail?.clear();
             if (!marks) this.steps = [];
-            this.observe(player, time, marks);
+            this.observe(player, time, marks, reduced ? null : this.trail);
             if (marks) for (const actor of this.movedPlayers) {
                 if (!actor.isDead && !actor.isDying) this.observe(actor, time, true);
             }
@@ -89,6 +99,7 @@ define(function () {
             }
             const frame = this.getFrame(time);
             renderer.setExtensionData('footsteps', frame.length ? frame : null);
+            this.trail?.render(renderer, time);
         }
     }
     FootstepFeedback.surfaceFor = surfaceFor;
