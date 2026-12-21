@@ -30,6 +30,10 @@ class NpcMemory {
         ])).digest('hex');
     }
 
+    flagsFor(mapId, npcKey, player) {
+        return new Set(this.records[this.key(mapId, npcKey, player)]);
+    }
+
     has(mapId, npcKey, player, flag) {
         return (this.records[this.key(mapId, npcKey, player)] || []).includes(flag);
     }

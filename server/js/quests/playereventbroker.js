@@ -117,9 +117,12 @@ class PlayerEventBroker {
         playerCache.gameData = gameData;
         this.cache.set(sessionId, playerCache);
 
-        this.player.server.server.fieldGuide?.observe(this.player, options.source || item.fieldGuideSource || 'obtain', kind, amount);
+        // Only a drop spawned by the server carries this marker. Catches still
+        // require an explicit source from the fishing result handler.
+        const source = options.source ?? (item.fieldGuideSource === 'loot' ? 'loot' : undefined);
+        this.player.server.server.fieldGuide?.observe(this.player, source || item.fieldGuideSource || 'obtain', kind, amount);
         this.player.server.server.activity?.record(this.player, 'loot', {target: String(kind), quantity: amount});
-        return PlayerEventBroker.dispatchEvent(PlayerEventBroker.Events.LOOT_ITEM, sessionId, this.player, playerCache, {item, kind, amount, source: options.source});
+        return PlayerEventBroker.dispatchEvent(PlayerEventBroker.Events.LOOT_ITEM, sessionId, this.player, playerCache, {item, kind, amount, source});
     }
 
     async killMobEvent(mob) {
