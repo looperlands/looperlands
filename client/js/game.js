@@ -7376,17 +7376,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         this.findVisibleTiles();
                     }
                     this.toolImpactFeedback.render(this.renderer, this.currentTime);
-                    const hadMotion = this.worldFx?.motion?.size;
                     this.worldFx?.render?.(this.renderer, this.currentTime);
                     this.footstepFeedback?.render(this.renderer, this.currentTime);
-                    // A landing or hover can move a bubble after the final movement callback.
-                    if (hadMotion || this.worldFx?.motion?.size) {
-                        this.bubbleManager.forEachBubble(({assignedTo}) => {
-                            if (assignedTo && assignedTo.lift !== this.worldFx.lift(assignedTo.character)) {
-                                this.assignBubbleTo(assignedTo.character, assignedTo.extraYOffset);
-                            }
-                        });
-                    }
+                    // Project anchors once the camera and actor heights are final for this frame.
+                    this.bubbleManager?.forEachBubble(bubble => this.positionBubble(bubble));
                     this.stoneSkipping?.update(this.currentTime);
                     this.pixelFx?.render(this.renderer);
                     this.pickupFeedback?.render(this.renderer, this.currentTime);
@@ -7867,10 +7860,10 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                             const label = nearestEntity.interactionLabel || (entityName ? "Talk to " + entityName : "Talk");
                             const msg = self.getInteractionPrompt(label);
 
-                            // Destroy the previous 'to talk' bubble if it exists
-                            if (self.lastActionBubbleId) self.destroyBubble(self.lastActionBubbleId);
+                            if (self.lastActionBubbleId && self.lastActionBubbleId !== nearestEntity.id) {
+                                self.destroyBubble(self.lastActionBubbleId);
+                            }
 
-                            // Create new bubble for the nearest entity and update the lst bubble ID
                             self.createBubble(nearestEntity.id, msg, function () {
                                 return self.player.isAdjacent(nearestEntity);
                             });
@@ -8100,17 +8093,6 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                         self.app.fishingCatch?.clear();
                         self.arcadeSession?.close({resumeMusic: false, rearm: false});
                         self.beginPlayerDeath(surfDeath);
-                    });
-
-                    self.player.onHasMoved(function (player) {
-                        self.bubbleManager.forEachBubble(function (bubble) {
-                            let character = self.getEntityById(bubble.id);
-                            if (character) {
-                                self.assignBubbleTo(character);
-                            } else if (bubble.assignedTo) {
-                                self.assignBubbleTo(bubble.assignedTo.character, bubble.assignedTo.extraYOffset)
-                            }
-                        });
                     });
 
                     self.player.onArmorLoot(function (armorName) {
@@ -8367,7 +8349,6 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                                         entity.onHasMoved(function (entity) {
                                             if (entity instanceof Player) self.footstepFeedback?.onRemoteMove(entity);
-                                            self.assignBubbleTo(entity); // Make chat bubbles follow moving entities
                                         });
 
                                         self.setEntityAttack(entity.id, targetId);
@@ -10842,21 +10823,28 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 if (id === self.lastBubbleToTalkBubbleId) self.lastBubbleToTalkBubbleId = null;
             },
 
-            assignBubbleTo: function (character, extraYOffset) {
-                if (character === undefined) {
-                    return;
-                }
-                var bubble = this.bubbleManager.getBubbleById(character.id);
+            assignBubbleTo: function (character, extraYOffset, bubbleId = character?.id) {
+                if (!character) return;
+                const bubble = this.bubbleManager.getBubbleById(bubbleId);
+                if (!bubble) return;
+                bubble.assignedTo = {character, extraYOffset};
+                this.positionBubble(bubble);
+            },
 
-                if (bubble) {
+            positionBubble: function (bubble) {
+                const anchor = bubble.assignedTo;
+                if (anchor) {
+                    const {character, extraYOffset} = anchor;
                     const lift = this.worldFx?.lift?.(character) || 0;
-                    bubble.assignedTo = {character, extraYOffset, lift};
-                    var s = this.renderer.scale,
-                        t = 16 * s, // tile size
-                        x = ((character.x - this.camera.x) * s),
-                        y = ((character.y + (character.sprite?.groundOffsetY || 0) - lift - this.camera.y) * s) - (t * 2),
-                        offsetY = 0;
-
+                    const s = this.renderer.scale, t = 16 * s;
+                    const x = (character.x - this.camera.x) * s;
+                    const y = (character.y + (character.sprite?.groundOffsetY || 0) - lift - this.camera.y) * s - t * 2;
+                    // A centered player usually stays in the same place on screen while walking.
+                    if (anchor.x === x && anchor.y === y && anchor.scale === s) return;
+                    anchor.x = x;
+                    anchor.y = y;
+                    anchor.scale = s;
+                    var offsetY = 0;
                     var lineHeight = this.renderer.mobile ? 24 : 35;
                     var charOffsetX = 0;
                     var charOffsetY = 0;
@@ -11609,11 +11597,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
 
                 const label = spot.baseLake === 'mainLava' ? 'Fish in lava' : 'Fish';
                 const {gridX, gridY} = player;
-                const id = 'fish-' + gridX + '-' + gridY;
+                const id = 'fishing-prompt';
                 this.createBubble(id, this.getInteractionPrompt(label), () =>
                     this.player === player && !player.isDead && (!player.isFishing || !!this.fishingRequest)
                     && player.gridX === gridX && player.gridY === gridY, {duration: Infinity});
-                this.assignBubbleTo({id, x: gridX * 16, y: gridY * 16});
+                this.assignBubbleTo(player, 0, id);
             },
 
             canFish: function (gX, gY, keyboard) {

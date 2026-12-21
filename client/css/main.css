@@ -950,6 +950,11 @@ body {
 #bubbles .interaction-prompt {pointer-events:auto;cursor:pointer;touch-action:manipulation;min-height:44px;padding:4px 8px;border:0;background:none;color:inherit;font:inherit;}
 #bubbles .interaction-prompt:focus-visible {outline:2px solid #fcda5c;}
 
+@media (prefers-reduced-motion: no-preference) {
+    #bubbles .bubble:has(.interaction-prompt) {animation:interaction-appear 110ms ease-out;}
+}
+@keyframes interaction-appear {from {opacity:0;} to {opacity:1;}}
+
 #bubbles a {pointer-events:auto;text-decoration:none;color:#fcda5c;}
 
 #create-new span:hover, #cancel span:hover {cursor:pointer;color:#d83939;}

@@ -52,8 +52,9 @@ define(['jquery', 'timer', 'dialoguetext'], function($, Timer, DialogueText) {
                 this.bubbles[id].reset(time);
                 if (id === "global") {
                     this.bubbles[id].element.find('.chat-history-content').html(message);
-                } else {
-                    $("#"+id+" p").html(message);
+                } else if (!showCheck || this.bubbles[id].prompt !== message) {
+                    // Preserve the button (including focus or an active tap) across adjacent tiles.
+                    this.bubbles[id].element.find('p').html(message);
                 }
             }
             else {
@@ -72,6 +73,8 @@ define(['jquery', 'timer', 'dialoguetext'], function($, Timer, DialogueText) {
                 const bubble = this.bubbles[id];
                 bubble.onDismiss = presentation?.onDismiss;
                 bubble.showCheck = showCheck;
+                bubble.prompt = showCheck ? message : null;
+                if (showCheck) bubble.element.removeClass('chat-message');
                 bubble.element.removeClass('dialogue-bubble').find('.dialogue-ready-indicator').remove();
                 if (presentation?.dialogue) {
                     bubble.element.addClass('dialogue-bubble');
