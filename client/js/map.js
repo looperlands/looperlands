@@ -189,7 +189,10 @@ define(['jquery', 'area', 'mapassets', 'watersurfaces', 'waterreflections'], fun
             this.musicAreas = map.musicAreas || [];
             this.ambientSounds = map.ambientSounds || [];
             this.waterSurfaces = map.waterSurfaces?.length ? new WaterSurfaces.Field(map.waterSurfaces, map) : null;
-            for (const area of this.waterSurfaces?.wet || []) {
+            // Render through gaps in vegetation without changing swimming, fishing or stone skips.
+            this.renderedWater = this.waterSurfaces && this.waterTrim?.foreground
+                ? new WaterSurfaces.Field(map.waterSurfaces, map, this.waterTrim.foreground) : this.waterSurfaces;
+            for (const area of this.renderedWater?.wet || []) {
                 if (area.kind === 'ocean') area.edges = MapAssets.oceanEdges(this.mapId, map, area);
             }
             this.waterReflections = this.waterSurfaces ? new WaterReflections(map, this.waterSurfaces) : null;

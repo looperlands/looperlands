@@ -904,7 +904,7 @@ test('the retained ground mask skips blocked tiles, mapped water and absent terr
     map.grid = [[0, 1, 0, 0, 0, 0]];
     renderer.game.visibleAnimatedTiles = [{index: 4, frames: 3}, {index: 4, frames: 1}];
     const {Field} = require('./watersurfaces');
-    map.waterSurfaces = new Field([{kind: 'pond', shape: 'rect', depth: 'wade', x: 2, y: 0, width: 1, height: 1}]);
+    map.renderedWater = new Field([{kind: 'pond', shape: 'rect', depth: 'wade', x: 2, y: 0, width: 1, height: 1}]);
     renderer.game.visibleTerrainTiles = [0, 1, 2, 3, 3, 4].map(cellid => ({cellid, gridW: map.width, tileid: 1}));
     renderer.drawTerrain();
     const {columns, cells, banks} = renderer.worker.postMessage.mock.lastCall[0].walkable;
@@ -921,7 +921,7 @@ test('painted banks cover moving water and admit pixel snow without turning a ch
     const stacks = [[120, 36, 7167], [38, 6932], [40], [2, 6887], [120, 38, 12970]];
     map.grid = [[1, 0, 0, 0, 1]];
     map.waterTrim = {first: 5828, last: 8953, overhangs: [[11137, 13248]]};
-    map.waterSurfaces = new Field([{kind: 'ocean', tiles: [7167, 6932, 40, 12970], x: 0, y: 0, width: 5, height: 1}],
+    map.renderedWater = new Field([{kind: 'ocean', tiles: [7167, 6932, 40, 12970], x: 0, y: 0, width: 5, height: 1}],
         {width: map.width, data: stacks});
     const tiles = stacks.flatMap((stack, cellid) => stack.map(gid => ({tileid: gid - 1, cellid, gridW: map.width, setW: 64})));
     const walkable = renderer.walkableTerrain(tiles);
@@ -936,7 +936,7 @@ test('painted banks cover moving water and admit pixel snow without turning a ch
         prepare() {}
         ground(ctx) {ctx.drawImage(water, 0, 0);}
     };
-    worker.send({type: 'setWaterSurfaces', wet: map.waterSurfaces.wet});
+    worker.send({type: 'setWaterSurfaces', wet: map.renderedWater.wet});
     worker.send({type: 'setTerrain', id: 'background', revision: 1, tiles, walkable});
     worker.send(packet);
     const draws = worker.canvases.entities.ctx.drawImage.mock.calls;
@@ -950,6 +950,34 @@ test('painted banks cover moving water and admit pixel snow without turning a ch
     expect(restored).toEqual([{gid: 7167, x: 0, y: 0}, {gid: 6932, x: 16, y: 0}]);
 });
 
+test('the mill reflects between cattails, with the bank and stems restored over the water', () => {
+    let MapAssets;
+    vm.runInNewContext(fs.readFileSync(require.resolve('./mapassets'), 'utf8'), {
+        define: (_, factory) => {MapAssets = factory('{}');}
+    });
+    const renderer = mainRenderer(), {Field} = require('./watersurfaces');
+    const map = require('../maps/world_client_burrwood.json');
+    const {waterSurfaces} = require('../../tools/worlds/burrwood.json');
+    const waterTrim = MapAssets.waterTrim('burrwood');
+    const renderedWater = new Field(waterSurfaces, map, waterTrim.foreground);
+    const grid = [], tiles = [];
+    for (let y = 119; y <= 121; y++) {
+        grid[y] = new Uint8Array(map.width).fill(1);
+        for (let x = 19; x <= 21; x++) {
+            const cellid = y * map.width + x;
+            expect(renderedWater.sample(x * 16 + 8, y * 16 + 8)).toBeTruthy();
+            for (const gid of map.data[cellid]) tiles.push({cellid, tileid: gid - 1});
+        }
+    }
+    Object.assign(renderer.game.map, {width: map.width, grid, renderedWater, waterTrim});
+    const {bankTiles} = renderer.walkableTerrain(tiles);
+    expect(bankTiles.map(t => t.tileid + 1)).toEqual([
+        5162, 5163, 5164, 6133, 5226, 5227, 5228, 5290, 5291, 5292
+    ]);
+    // The adjacent dock and the southern bank still interrupt the reflection.
+    for (const [x, y] of [[18, 119], [24, 121]]) expect(renderedWater.sample(x * 16 + 8, y * 16 + 8)).toBeNull();
+});
+
 test('the Stump Square bend retains every painted bank layer in order, leaving open water clear', () => {
     const renderer = mainRenderer(), {Field} = require('./watersurfaces');
     const {width, data} = require('../maps/world_client_burrwood.json');
@@ -958,7 +986,7 @@ test('the Stump Square bend retains every painted bank layer in order, leaving o
     const channel = new Field(waterSurfaces, {width, data});
     const grid = [];
     grid[85] = new Uint8Array(width);
-    Object.assign(renderer.game.map, {width, grid, waterSurfaces: channel, waterTrim: {first: 5828, last: 8953}});
+    Object.assign(renderer.game.map, {width, grid, renderedWater: channel, waterTrim: {first: 5828, last: 8953}});
     const tiles = data[cell].map(gid => ({cellid: cell, tileid: gid - 1}));
     const mask = renderer.walkableTerrain(tiles);
     expect(mask.cells.has(cell)).toBe(false);
@@ -971,7 +999,7 @@ test('a beach made only of one-frame animation tiles accepts weather on dry sand
     const map = renderer.game.map;
     map.grid = [[0, 0, 1, 0]];
     const {Field} = require('./watersurfaces');
-    map.waterSurfaces = new Field([{kind: 'pond', shape: 'rect', depth: 'wade', x: 1, y: 0, width: 1, height: 1}]);
+    map.renderedWater = new Field([{kind: 'pond', shape: 'rect', depth: 'wade', x: 1, y: 0, width: 1, height: 1}]);
     renderer.game.visibleTerrainTiles = [];
     renderer.game.visibleAnimatedTiles = [0, 1, 2, 3].map(index => ({index, frames: 1}));
     renderer.drawTerrain();
