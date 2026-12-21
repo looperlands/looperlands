@@ -978,7 +978,7 @@ WS.socketIOServer = Server.extend({
                     }
                 } else {
                     weaponInfo = {};
-                    weaponInfo['weaponLevelInfo'] = self.worldsMap[sessionData.mapId].getItemWeaponStatistics(sessionData.entityId);
+                    weaponInfo['weaponLevelInfo'] = self.worldsMap[sessionData.mapId].getItemWeaponStatistics(sessionData.entityId, sessionData);
                 }
 
                 if (weaponInfo.weaponLevelInfo && weaponInfo.constructor === 'NFTWeapon') {

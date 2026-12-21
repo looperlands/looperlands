@@ -15,6 +15,7 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
         BURR_STAMP: {emblem: 'stamp', scene: 8},
         BURR_HUNT: {emblem: 'sword', scene: 9},
         BURR_FISH: {emblem: 'fish', scene: 10},
+        BURR_MORNING: {emblem: 'fish', scene: 'morning'},
         BURR_PHOTOS: {emblem: 'camera', scene: 11},
         BURR_MILL: {emblem: 'gear', scene: 12},
         BURR_SLICES: {emblem: 'pie', scene: 13},
@@ -170,12 +171,50 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
         const art = node('span', 'journal-medal-art'); Object.assign(art.style, style); frame.append(art); return frame;
     }
 
-    function chapterIllustration(scene) {
-        const illustration = node('div', 'journal-illustration');
+    // Each fish contributes a pigment wherever it appears in the postcard.
+    const morningColours = {
+        alderdace:      {name: 'Pearl',    paint: 0xe7f5e7, sketch: 0xfff0cf},
+        briarbarb:      {name: 'Rose',     paint: 0xee5663, sketch: 0xb39a7e},
+        kingfisherdart: {name: 'Sky blue', paint: 0x619ae8, sketch: 0xcfb899},
+        sundewgoby:     {name: 'Coral',    paint: 0xff8c6b, sketch: 0xddc6a5},
+        lanternbelly:   {name: 'Gold',     paint: 0xffce53, sketch: 0xf1ddba},
+        echoeel:        {name: 'Indigo',   paint: 0x313061, sketch: 0x8b7059},
+        spraywing:      {name: 'Teal',     paint: 0x219ea3, sketch: 0xc2ab8c}
+    };
+
+    function morningPostcard(canvas, objectives) {
+        const pending = new Map();
+        for (const [id, colour] of Object.entries(morningColours)) {
+            if (!objectives?.some(step => step.id === id && step.done)) pending.set(colour.paint, colour.sketch);
+        }
+        const image = node('img');
+        image.onload = () => {
+            canvas.width = image.naturalWidth;
+            canvas.height = image.naturalHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(image, 0, 0);
+            if (!pending.size) return;
+            const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const {data} = pixels;
+            for (let i = 0; i < data.length; i += 4) {
+                const rgb = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+                const sketch = pending.get(rgb);
+                if (sketch === undefined) continue;
+                data[i] = sketch >> 16;
+                data[i + 1] = (sketch >> 8) & 255;
+                data[i + 2] = sketch & 255;
+            }
+            ctx.putImageData(pixels, 0, 0);
+        };
+        image.src = 'img/journal/morning.png';
+    }
+
+    function chapterIllustration(scene, objectives) {
+        const illustration = node(scene === 'morning' ? 'canvas' : 'div', 'journal-illustration');
         illustration.setAttribute('aria-hidden', 'true');
         if (typeof scene === 'string') {
             illustration.dataset.scene = scene;
-            illustration.style.backgroundPosition = '50% 50%';
+            if (scene === 'morning') morningPostcard(illustration, objectives);
             return illustration;
         }
         const columns = ['0%', '33.333333%', '66.666667%', '100%'];
@@ -195,7 +234,7 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
         const award = medal(quest);
         if (scene != null) {
             if (award && quest.status === 'COMPLETED') status.append(award);
-            heading.append(chapterIllustration(scene));
+            heading.append(chapterIllustration(scene, quest.objectives));
             return heading;
         }
 
@@ -228,6 +267,8 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
         const active = quest.status === 'IN_PROGRESS';
         if (!quest.objectives?.length) {
             detail.append(description(quest.longDesc || quest.desc));
+        } else if (art?.scene === 'morning') {
+            morningCatches(quest, detail);
         } else if (quest.objectives.every(step => step.photoName && step.amount === 1)) {
             portraitGrid(quest, detail);
             return detail;
@@ -239,6 +280,29 @@ define(['jquery', 'sprites', 'fieldguidereveals'], function ($, sprites, Monster
             detail.append(landscape);
         }
         return detail;
+    }
+
+    function morningCatches(quest, detail) {
+        const colours = quest.objectives.filter(step => step.done).length;
+        const progress = colours + ' / ' + quest.objectives.length + ' colours for Minnow';
+        const directions = quest.status === 'IN_PROGRESS' && !quest.readyToReport ? quest.longDesc : quest.desc;
+        detail.append(node('p', 'journal-step', progress), description(directions));
+        const list = node('ul', 'journal-catches');
+        for (const step of quest.objectives) {
+            const row = node('li', step.done ? 'journal-complete' : 'journal-pending');
+            const fish = node('img');
+            fish.alt = '';
+            fish.src = 'img/1/' + encodeURIComponent(step.id) + '.png';
+            const colour = morningColours[step.id];
+            const swatch = node('span', 'journal-swatch');
+            swatch.style.backgroundColor = '#' + colour.paint.toString(16).padStart(6, '0');
+            swatch.title = colour.name;
+            swatch.setAttribute('role', 'img');
+            swatch.setAttribute('aria-label', colour.name);
+            row.append(fish, swatch, node('span', '', step.label), objectiveCount(step));
+            list.append(row);
+        }
+        detail.append(list);
     }
 
     function appendObjectives(detail, quest, active) {

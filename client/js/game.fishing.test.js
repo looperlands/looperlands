@@ -119,10 +119,10 @@ test('a successful catch clears its escape timer and allows another cast immedia
     expect(game.audioManager.playSound).not.toHaveBeenCalledWith('fishingsuccess');
 });
 
-async function reelAtShore(offset = 0) {
+async function reelAtShore(offset = 0, response = catchResponse) {
     jest.spyOn(Math, 'random').mockReturnValue(0);
     const {game, axios} = shoreFixture();
-    axios.get.mockResolvedValue(catchResponse);
+    axios.get.mockResolvedValue(response);
     game.startFishing(2, 4);
     await settle();
     jest.advanceTimersByTime(6000);
@@ -291,6 +291,14 @@ test('the accepted rod determines the float even before its equipment broadcast 
     axios.get.mockResolvedValue({data: {...catchResponse.data, rod: 'selected-rod'}});
     game.startFishing(2, 3); await settle();
     expect(game.floats[1].spriteName).toBe('item-selected-rod');
+});
+
+test('a cosmetic float preserves the equipped rod for the next automatic cast', async () => {
+    const {game, axios} = await reelAtShore(0, {data: {...catchResponse.data, rod: 'rod', floatSprite: 'float-burrwood_sunrise'}});
+    jest.advanceTimersByTime(2000);
+    await settle();
+    expect(axios.get).toHaveBeenCalledTimes(2);
+    expect(game.floats[1]).toMatchObject({rodName: 'rod', floatSprite: 'float-burrwood_sunrise'});
 });
 
 test('walking away during the swing cancels the line, splash and bite', async () => {

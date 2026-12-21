@@ -67,6 +67,20 @@
         ctx.globalAlpha = 1;
     }
 
+    function glow(ctx, x, y, color, age) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = color;
+        const pulse = .095 + .035 * Math.sin(age / 320);
+        for (let radius = 4; radius <= 10; radius += 2) {
+            ctx.globalAlpha = pulse;
+            ctx.beginPath();
+            ctx.ellipse(x, y, radius, radius * .85, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
     function line(ctx, tip, x, y, slack) {
         const midX = (tip.x + x) / 2 + slack * .38, midY = (tip.y + y) / 2 + slack;
         ctx.beginPath();
@@ -114,6 +128,8 @@
             slack = quiet ? 1 : 2 + 6 * arc;
         } else {
             if (now >= float.landAt) {
+                const color = sprite?.animationData?.idle?.glow;
+                if (color && !bite && float.reelAt == null) glow(ctx, waterX, waterY, color, quiet ? 0 : age);
                 const surface = float.isLava ? lava : water;
                 surface(ctx, waterX, waterY, float, now, quiet);
             }

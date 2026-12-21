@@ -5,6 +5,8 @@ const {requestFish} = require('./fishingrequest');
 const {restoreFishingWeapon} = require('./fishingequipment');
 const rods = Object.values(Types.Entities).filter(kind => typeof kind === 'number' && Types.isFishingRod(kind));
 const rod = rods[0];
+const willow = Types.getKindFromString('burrwood_willowrod');
+beforeAll(() => require('../world-definitions/burrwood').register(require('./worlddefinitions').definitions));
 let player, world, session, params, equipment;
 const model = (level = 10) => ({getLevel: () => level, loadItemData: jest.fn().mockResolvedValue(), syncExperience: jest.fn()});
 beforeEach(() => {
@@ -26,14 +28,31 @@ function holdSword() {
     player.walletId = 'wallet';
     player.nftId = 'avatar';
 }
+function castBurrwood(lakeName) {
+    const burrwood = {...world, id: 'world_burrwood', map: {...world.map, getLakeName: () => lakeName}};
+    return requestFish({...session, mapId: 'burrwood'}, {burrwood}, {...params, lakeName}, 1000, equipment);
+}
 
 test('server accepts a nearby cast from a rod and records the exact saved table', async () => {
     expect((await cast()).body).toMatchObject({allowed: true, speed: expect.any(Number), fish: expect.any(String), rod: Types.getKindAsString(rod)});
-    expect(player.pendingFish).toMatchObject({lakeName: 'cobFarmLake', mapId: 'world_one', expiresAt: 61000});
+    expect(player.pendingFish).toMatchObject({lakeName: 'cobFarmLake', mapId: 'world_one', spot: {x: 4, y: 4}, expiresAt: 61000});
     expect(Lakes.cobFarmLake.fish[player.pendingFish.name]).toBeDefined();
-    expect(world.announceSpawnFloat).toHaveBeenCalledWith(player, 4, 4);
+    expect(world.announceSpawnFloat).toHaveBeenCalledWith(player, 4, 4, undefined);
     expect(player.fishingSpot).toEqual({x: 4, y: 3});
     expect(equipment.getInventory).not.toHaveBeenCalled();
+});
+test.each(['COMPLETED', 'FINISHED'])('the %s postcard grants a matching float for the angler and nearby players, even away from Burrwood', async status => {
+    session.gameData = {quests: {[status]: [{questKey: 'BURR_MORNING'}]}};
+    const {body} = await cast();
+    expect(body).toMatchObject({rod: Types.getKindAsString(rod), floatSprite: 'float-burrwood_sunrise'});
+    expect(world.announceSpawnFloat).toHaveBeenCalledWith(player, 4, 4, body.floatSprite);
+});
+test('a cast cannot claim the Sunrise Float from request data or an unfinished quest', async () => {
+    session.gameData = {quests: {IN_PROGRESS: [{id: 'BURR_MORNING'}], COMPLETED: [{id: 'BURR_FISH'}]}};
+    const {body} = await cast(session, {...params, floatSprite: 'float-burrwood_sunrise'});
+    expect(body.allowed).toBe(true);
+    expect(body.floatSprite).toBeUndefined();
+    expect(world.announceSpawnFloat).toHaveBeenCalledWith(player, 4, 4, undefined);
 });
 test.each([
     ['dead', p => p.isDead = true], ['not entered', p => p.hasEnteredGame = false],
@@ -70,12 +89,11 @@ test('a sword holder automatically uses an owned rod and restores the loaded wea
 test('a saved inventory rod enables level one fishing without a platform tool and restores the original equipment', async () => {
     holdSword();
     const sword = player.nftWeapon;
-    const kind = Types.getKindFromString('burrwood_willowrod');
-    expect(Types.isTool(kind)).toBe(true);
-    expect(Types.isSpecialItem(kind)).toBe(false);
-    session.gameData = {items: {[kind]: 1}};
+    expect(Types.isTool(willow)).toBe(true);
+    expect(Types.isSpecialItem(willow)).toBe(false);
+    session.gameData = {items: {[willow]: 1}};
     expect((await cast()).body).toMatchObject({allowed: true, rod: 'burrwood_willowrod'});
-    expect(player.weapon).toBe(kind);
+    expect(player.weapon).toBe(willow);
     expect(player.getNFTWeapon()).toBeUndefined();
     expect(equipment.createRod).not.toHaveBeenCalled();
     player.pendingFish = null;
@@ -83,7 +101,7 @@ test('a saved inventory rod enables level one fishing without a platform tool an
     player.pendingFish = null;
     world.map.getLakeName = () => 'burrwoodReeds';
     expect((await cast(session, {...params, lakeName: 'burrwoodReeds'})).body).toMatchObject({allowed: false, reqLevel: 2});
-    expect(session.gameData.items[kind]).toBe(1);
+    expect(session.gameData.items[willow]).toBe(1);
     restoreFishingWeapon(player);
     expect(player.nftWeapon).toBe(sword);
     expect(player.weapon).toBe(Types.Entities.SWORD1);
@@ -92,7 +110,7 @@ test('the Willow Rod reaches the millpool from Pike’s dock and cannot select i
     const {width, height, fishingTiles} = require('../maps/world_server_burrwood.json');
     world.map = {width, height, getLakeName: (x, y) => fishingTiles[y * width + x]};
     holdSword();
-    session.gameData = {items: {[Types.getKindFromString('burrwood_willowrod')]: 1}};
+    session.gameData = {items: {[willow]: 1}};
     const target = {x: 15, y: 121, lakeName: 'burrwoodMillpool'};
     Object.assign(player, {x: 25, y: 107});
     expect((await cast(session, target)).body.allowed).toBe(false);
@@ -108,15 +126,15 @@ test('the Willow Rod reaches the millpool from Pike’s dock and cannot select i
 
 test('a new angler in Burrwood gets directions to the free rod without changing other maps', async () => {
     holdSword();
-    require('../world-definitions/burrwood').register(require('./worlddefinitions').definitions);
-    const result = await requestFish({...session, mapId: 'burrwood'}, {burrwood: world}, params, 1000, equipment);
+    const result = await castBurrwood('cobFarmLake');
     expect(result.body).toMatchObject({allowed: false, error: expect.stringMatching(/Bobbin.*Stump Square pier/)});
     expect((await cast()).body.error).not.toContain('Bobbin');
 });
-test('a permanent rod does not displace a leveled rod', async () => {
+test('a level three Willow Rod does not displace a level two NFT rod at the reeds', async () => {
     holdSword(); ownRods(rod);
-    session.gameData = {items: {[Types.getKindFromString('burrwood_willowrod')]: 1}};
-    expect((await cast()).body.rod).toBe(Types.getKindAsString(rod));
+    equipment.createRod.mockReturnValue(model(2));
+    session.gameData = {items: {[willow]: 1}, choices: ['burr:willow:knot', 'burr:willow:guide']};
+    expect((await castBurrwood('burrwoodReeds')).body.rod).toBe(Types.getKindAsString(rod));
 });
 test('the last-used rod is preferred, and a no-longer-owned rod is replaced by an owned one', async () => {
     holdSword(); ownRods(rod, rods[1]); player.lastFishingRod = rods[1];
@@ -168,6 +186,57 @@ test('parallel or repeated cast requests cannot replace an active catch', async 
     const fish = player.pendingFish;
     expect((await cast()).body.allowed).toBe(false);
     expect(player.pendingFish).toBe(fish);
+});
+test('the Willow Rod rereads local upgrades between casts and stays level one elsewhere', async () => {
+    holdSword();
+    session.gameData = {items: {[willow]: 1}, choices: ['burr:willow:knot']};
+    expect((await castBurrwood('burrwoodReeds')).body).toMatchObject({allowed: true, rod: 'burrwood_willowrod'});
+    player.pendingFish = null;
+    expect((await castBurrwood('burrwoodSpring')).body).toMatchObject({allowed: false, reqLevel: 3});
+    session.gameData.choices.push('burr:willow:guide');
+    expect((await castBurrwood('burrwoodSpring')).body).toMatchObject({allowed: true, rod: 'burrwood_willowrod'});
+    player.pendingFish = null;
+    world.map.getLakeName = () => 'burrwoodReeds';
+    expect((await cast(session, {...params, lakeName: 'burrwoodReeds'})).body).toMatchObject({allowed: false, reqLevel: 2});
+});
+test('an upgrade without an owned Willow Rod cannot start a cast', async () => {
+    holdSword();
+    session.gameData = {items: {[willow]: 0}, choices: ['burr:willow:knot', 'burr:willow:guide']};
+    expect((await castBurrwood('burrwoodSpring')).body.allowed).toBe(false);
+    expect(world.announceSpawnFloat).not.toHaveBeenCalled();
+});
+test.each(['equipped', 'inventory'])('an underlevelled %s NFT rod yields to the upgraded Willow without sharing its trait', async source => {
+    const nft = model(1);
+    player.lastFishingRod = rod;
+    if (source === 'equipped') player.nftWeapon = nft;
+    else {
+        holdSword();
+        ownRods(rod);
+        equipment.createRod.mockReturnValue(nft);
+    }
+    player.getNFTSpecialItemActiveTrait = () => player.getNFTWeapon() === nft ? 'double_catch' : undefined;
+    session.gameData = {items: {[willow]: 1}, choices: ['burr:willow:knot', 'burr:willow:guide']};
+    const {body} = await castBurrwood('burrwoodReeds');
+    expect(body).toMatchObject({allowed: true, rod: 'burrwood_willowrod', difficulty: Lakes.getDifficulty(3, 'burrwoodReeds').difficulty});
+    expect(player.getNFTWeapon()).toBeUndefined();
+    expect(player.pendingFish.double).toBe(false);
+    expect(player.lastFishingRod).toBe(rod);
+    expect(nft.syncExperience).toHaveBeenCalledTimes(source === 'equipped' ? 1 : 0);
+});
+test('a held Willow Rod can switch to a stronger NFT rod and use its trait without losing the saved sword', async () => {
+    holdSword();
+    const sword = player.nftWeapon, nft = model(3);
+    session.gameData = {items: {[willow]: 1}, choices: ['burr:willow:knot']};
+    expect((await castBurrwood('burrwoodReeds')).body.rod).toBe('burrwood_willowrod');
+    player.pendingFish = null;
+    ownRods(rod);
+    equipment.createRod.mockReturnValue(nft);
+    player.getNFTSpecialItemActiveTrait = () => player.getNFTWeapon() === nft ? 'double_catch' : undefined;
+    expect((await castBurrwood('burrwoodSpring')).body.rod).toBe(Types.getKindAsString(rod));
+    expect(player.pendingFish.double).toBe(true);
+    expect(player.getNFTWeapon()).toBe(nft);
+    restoreFishingWeapon(player);
+    expect(player.getNFTWeapon()).toBe(sword);
 });
 
 test('a denied recast leaves the already equipped rod and remembered weapon intact', async () => {

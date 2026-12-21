@@ -2585,7 +2585,7 @@
       "inventoryDescription": "Willow Rod",
       "consumable": false,
       "fishingLevel": 1,
-      "effectDescription": "Permanent · Lv 1 · Click water to cast"
+      "effectDescription": "Permanent · Upgrade with Bobbin in Burrwood · Click water to cast"
     },
     "client": {
       "showSparks": true

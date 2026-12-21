@@ -5,13 +5,16 @@ const vm = require('vm');
 const {stages, progressFor} = require('./burrwoodplaytest');
 const {hints} = require('../world-definitions/burrwood-hints');
 const {progress, ready} = require('./quests/objectives');
+const fishingAreas = require('./fishingareas');
 const {questFor, villagePortraits} = require('./quests/burrwood-bestiary');
+const {quest: morning} = require('./quests/burrwood-morning');
+const {completed} = require('./quests/queststate');
 const {quests} = require('../../tools/quests/burrwood.json');
 const map = require('../maps/world_server_burrwood.json');
 const client = require('../../client/maps/world_client_burrwood.json');
 const wildlife = quests.find(q => q.id === 'BURR_PHOTOS');
 const jobs = [...quests, ...require('../world-definitions/burrwood-mill').quests, ...require('../world-definitions/burrwood-bakery').quests,
-    ...require('../world-definitions/burrwood-stitch').quests, questFor(map), villagePortraits(map, wildlife)];
+    ...require('../world-definitions/burrwood-stitch').quests, morning, questFor(map), villagePortraits(map, wildlife)];
 const definitions = Object.fromEntries(jobs.map(q => [q.id, q]));
 const scenes = Object.fromEntries(client.scenes.map(s => [s.id, {...s, isOutOfBounds(x, y) {
     return x < s.x || y < s.y || x >= s.x + s.w || y >= s.y + s.h;
@@ -48,7 +51,8 @@ test('every prepared jump starts on a safe tile and restores the advertised obje
         if (!quest) continue;
         const data = setup(stage), job = definitions[quest];
         const steps = progress(data, job);
-        expect(steps.filter(s => s.done)).toHaveLength(stage.report ? steps.length : stage.steps || 0);
+        const expected = stage.oneLeft ? steps.length - 1 : stage.report ? steps.length : stage.steps || 0;
+        expect(steps.filter(s => s.done)).toHaveLength(expected);
         if (stage.report) expect(ready(data, job)).toBe(true);
         if (job.startTool) expect(data.items[job.startTool]).toBe(1);
         const {goals, completed} = hints(data, definitions, world);
@@ -58,13 +62,48 @@ test('every prepared jump starts on a safe tile and restores the advertised obje
     }
 });
 
+test('Bobbin’s previews start after the tutorial, supply rod parts, leave one catch or show the earned float', () => {
+    const seed = id => setup(stages.find(stage => stage.id === id));
+    const start = seed('morning-start'), parts = seed('morning-upgrade'), last = seed('morning-last'), rewarded = seed('morning-float');
+    for (const data of [start, parts, last, rewarded]) {
+        expect(data.items[Types.getKindFromString('burrwood_willowrod')]).toBe(1);
+        expect(data.quests.COMPLETED).toContainEqual(expect.objectContaining({questKey: 'BURR_FISH'}));
+    }
+    expect(start.quests.IN_PROGRESS).toHaveLength(0);
+    expect(completed(start, morning.id)).toBe(false);
+    expect(parts.quests.IN_PROGRESS).toContainEqual(expect.objectContaining({questKey: morning.id}));
+    for (const part of ['burrwood_knot', 'burrwood_shell']) {
+        expect(parts.items[Types.getKindFromString(part)]).toBe(1);
+        expect(start.items[Types.getKindFromString(part)]).toBeUndefined();
+    }
+    expect(last.quests.IN_PROGRESS).toContainEqual(expect.objectContaining({questKey: morning.id}));
+    const pending = progress(last, morning).filter(step => !step.done);
+    expect(pending).toHaveLength(1);
+    expect(pending[0].count).toBe(pending[0].amount - 1);
+    expect(pending[0].target).toBe('alderdace');
+    const goal = hints(last, definitions, world).goals.find(g => g.id === morning.id);
+    for (const {x, y} of stages.filter(stage => ['morning-last', 'morning-float'].includes(stage.id))) {
+        expect(goal).toMatchObject({x, y});
+    }
+    expect(completed(last, morning.id)).toBe(false);
+    expect(completed(rewarded, morning.id)).toBe(true);
+});
+
 test.each(jobs.map(q => [q.id, q]))('%s has a public target for every step and hand-in', (id, job) => {
+    const finished = id === 'BURR_BOOT' ? ['BURR_MAIL'] : job.npc === wildlife.npc || id === morning.id ? ['BURR_STAMP'] : [];
     for (let steps = 0; steps <= job.objectives.length; steps++) {
-        const data = setup({quest: id, steps, finished: id === 'BURR_BOOT' ? ['BURR_MAIL'] : job.npc === wildlife.npc ? ['BURR_STAMP'] : []});
+        const data = setup({quest: id, steps, finished});
         const goal = hints(data, definitions, world).goals.find(g => g.id === id);
         expect(goal.clue).toBeTruthy();
         if (goal.area) expect(scenes[goal.area]?.name).toBe(job.objectives[steps].target);
         else expect(world.map.getSceneAt(goal.x, goal.y)?.y).toBeLessThan(732);
+        if (job.objectives[steps]?.eventType === 'RELEASE_FISH') {
+            const tile = goal.y * map.width + goal.x;
+            expect(walls.has(tile) || doors.has(tile) || !!map.staticEntities[tile]).toBe(false);
+            const pier = map.fishingAreas.find(area => fishingAreas.id(area) === map.fishingTiles[tile + map.width]);
+            expect(pier).toMatchObject(job.objectives[steps].area);
+            expect(pier.fish).toContainEqual(expect.objectContaining({item: job.objectives[steps].target}));
+        }
         if (steps === job.objectives.length) expect(goal.kind).toBe(job.returnToNpc);
     }
 });

@@ -28,6 +28,7 @@ const starts = {
     BURR_STAMP: 'Ask Rudder in the Siphon for the postcard.',
     BURR_HUNT: 'Ask Loam in the Moleworks about the flood.',
     BURR_FISH: 'Meet Bobbin at the pier south of Oak Hall.',
+    BURR_MORNING: 'Ask Bobbin about the postcard on the pier south of Oak Hall.',
     BURR_PHOTOS: 'Ask Iris on the north bank of Stump Pond for the wildlife book.',
     BURR_FIELD_GUIDE: 'Ask Iris by Stump Pond for the traveller’s guide.',
     BURR_PORTRAITS: 'Ask Iris by Stump Pond for the village portrait book.'
@@ -109,7 +110,7 @@ function hints(data, quests, world, player) {
             }
             return first;
         }
-        const [step] = pending;
+        const step = pending.find(o => o.eventType === 'RELEASE_FISH' && !prerequisite(o.area)) || pending[0];
         const delivery = steps.find(row => row.eventType === 'DELIVER_ITEM');
         if (delivery && (step === delivery || !step || step.id === 'reed') && (data.items?.[delivery.target] || 0) < (delivery.amount || 1)) {
             const hunt = steps.find(row => row.eventType === 'KILL_MOB');
@@ -121,6 +122,8 @@ function hints(data, quests, world, player) {
             case 'DELIVER_ITEM': return npcGoal(step.recipient.npc, step.label);
             case 'KILL_MOB': return habitat(Types.getKindAsString(step.target), step.label);
             case 'CATCH_FISH': return {x: 81, y: 122, radius: 0, clue: step.label};
+            case 'RELEASE_FISH': return {x: step.area.x + Math.floor(step.area.width / 2), y: step.area.y - 1,
+                radius: 0, clue: step.label + ' · ' + step.count + '/' + step.amount + '. Cast south from the pier.'};
             case 'TILE_ACTION': {
                 const directions = sharedStations[quest.id];
                 if (directions) {

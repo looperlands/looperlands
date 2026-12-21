@@ -1399,14 +1399,14 @@ module.exports = World = cls.Class.extend({
         return weaponInfo;
     },
 
-    getItemWeaponStatistics: function (playerId) {
+    getItemWeaponStatistics: function (playerId, session) {
         const player = this.getEntityById(playerId);
         if (player === undefined) {
             return;
         }
 
         return {
-            currentLevel: player.getWeaponLevel()
+            currentLevel: definitions.fishingToolLevel(session.mapId, player.weapon, session.gameData) ?? player.getWeaponLevel()
         }
     },
 
@@ -1788,10 +1788,10 @@ module.exports = World = cls.Class.extend({
         }
     },
 
-    announceSpawnFloat: function (player, gX, gY) {
+    announceSpawnFloat: function (player, gX, gY, floatSprite) {
         if (Types.isFishingRod(player.weapon)) {
-            const floatName = Types.getKindAsString(player.weapon);
-            this.pushToAdjacentGroups(player.group, new Messages.SpawnFloat(player.id, floatName, gX, gY), player.id);
+            const rod = Types.getKindAsString(player.weapon);
+            this.pushToAdjacentGroups(player.group, new Messages.SpawnFloat(player.id, rod, gX, gY, floatSprite), player.id);
         }
     },
 

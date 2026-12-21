@@ -10,6 +10,7 @@ class PlayerEventBroker {
         TILE_ACTION: 'TILE_ACTION',
         PHOTO_TAKEN: 'PHOTO_TAKEN',
         LOOT_ITEM: 'LOOT_ITEM',
+        RELEASE_FISH: 'RELEASE_FISH',
         SPAWNED: 'SPAWNED',
         DIED: 'DIED',
         QUEST_COMPLETED: 'QUEST_COMPLETED',
@@ -82,6 +83,26 @@ class PlayerEventBroker {
                 if (latest) PlayerEventBroker.cache.set(sessionId, {...latest, gameData: eventData.playerData.gameData});
             }
         }
+    }
+
+    async catchEvent(kind, amount, spot) {
+        const {sessionId} = this.player;
+        const session = this.cache.get(sessionId);
+        const {questsByID} = require('./quests');
+        const active = session.gameData.quests?.IN_PROGRESS || [];
+        const event = {kind, amount, spot};
+        if (spot && active.some(saved => questsByID[saved.questKey || saved.id]?.objectives?.some(
+            o => o.eventType === PlayerEventBroker.Events.RELEASE_FISH && o.target === kind))) {
+            // Only a saved objective consumes fish. A double catch can overshoot
+            // the target, so grant the remainder through the normal loot path.
+            await PlayerEventBroker.dispatchEvent(PlayerEventBroker.Events.RELEASE_FISH, sessionId, this.player, session, event);
+            if (event.release) {
+                this.player.server.server.fieldGuide?.observe(this.player, 'catch', kind, event.release.quantity);
+                amount -= event.release.quantity;
+            }
+        }
+        if (amount > 0) await this.lootEvent({kind}, amount, {source: 'catch'});
+        return event.release;
     }
 
     async lootEvent(item, amount, options = {}) {

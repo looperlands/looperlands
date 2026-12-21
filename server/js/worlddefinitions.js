@@ -40,6 +40,9 @@ class WorldDefinitions {
     missingRodHint(map) {
         return this.maps.get(map)?.find(entry => entry.missingRodHint)?.missingRodHint;
     }
+    fishingToolLevel(map, kind, data) {
+        return this.maps.get(map)?.find(entry => entry.fishingToolLevel)?.fishingToolLevel(kind, data);
+    }
     installHttp(app, services) {
         for (const definitions of this.maps.values()) {
             for (const definition of definitions) definition.installHttp?.(app, services);

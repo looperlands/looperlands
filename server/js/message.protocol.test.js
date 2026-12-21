@@ -29,6 +29,8 @@ const cases = [
     ['Health', [73, false, actor.id, true], 'health_callback', [73, false, actor.id, true]],
     ['HitPoints', [100], 'hp_callback', [100]],
     ['EquipItem', [actor, Types.Entities.SWORD1], 'equip_callback', [81, Types.Entities.SWORD1]],
+    ['SpawnFloat', [81, 'rod', 40, 216], 'spawnFloat_callback', [81, 'rod', 40, 216, undefined]],
+    ['SpawnFloat', [81, 'rod', 40, 216, 'float-burrwood_sunrise'], 'spawnFloat_callback', [81, 'rod', 40, 216, 'float-burrwood_sunrise']],
     ['Chat', [actor, 'The path is safe.', true], 'chat_callback', [81, 'The path is safe.', {ambient: true}]],
     ['Chat', [actor, 'Your basket is ready.'], 'chat_callback', [81, 'Your basket is ready.', undefined]],
     ['Emote', [actor, 'happy'], 'emotion_callback', [81, 'happy']],
