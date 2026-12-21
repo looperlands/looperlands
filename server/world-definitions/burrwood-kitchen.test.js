@@ -350,10 +350,27 @@ test('all stations share the 15 Daily Kitchen points cap. Receipts survive resta
     } finally {fs.rmSync(folder, {recursive: true, force: true});}
 });
 
+test('the daily rotation uses every wild ingredient in a timed step and keeps the first order local', () => {
+    const wild = new Set();
+    for (let day = 1; day <= 12; day++) {
+        const orders = kitchen.orders('2026-12-' + String(day).padStart(2, '0'));
+        for (const {foods, recipe, effort} of orders) {
+            const items = foods.map(food => food.item);
+            expect(new Set(items).size).toBe(items.length);
+            expect(recipe.flatMap(step => step.items).sort()).toEqual(items.sort());
+            for (const food of foods.filter(food => food.source === 'forage')) {
+                if (effort === 'Short') expect([1, 4, 5]).toContain(food.home);
+                wild.add(food.item);
+            }
+        }
+    }
+    expect(wild).toEqual(new Set(forage.plants.map(plant => plant.item)));
+});
+
 test.each([
-    ['2026-12-20', 'acornchub', 'alderdace'],
-    ['2026-12-21', 'alderdace', 'acornchub']
-])('the %s soup accepts a banked %s alongside a new catch', async (day, species, other) => {
+    ['2026-12-20', 'acornchub', 'alderdace', 'glowmorel', 'mistbell'],
+    ['2026-12-21', 'alderdace', 'acornchub', 'velvetcap', 'reedheart']
+])('the %s soup accepts a banked %s alongside a new catch', async (day, species, other, mushroom, waterside) => {
     now = Date.parse(day + 'T12:00:00Z');
     const {accept, read, request, player, world, session, goal, pickup, broker, cast, readyToServe} = setup();
     const greens = await accept();
@@ -362,7 +379,7 @@ test.each([
     for (const food of greens.ingredients) await pickup(food);
     const soup = (await request(await readyToServe(greens))).data;
     const {key, ingredients} = soup;
-    expect(ingredients.map(i => i.item)).toEqual([species, expect.stringMatching(/^(pear|curl)$/), 'cap', 'glowmorel', 'mistbell']);
+    expect(ingredients.map(i => i.item)).toEqual([species, expect.stringMatching(/^(pear|curl)$/), 'cap', mushroom, waterside]);
     const cook = {key, action: 'cook', items: ingredients.map(i => i.item)};
     for (const food of ingredients.slice(1)) await pickup(food);
     await broker.lootEvent({kind: other}, 1, {source: 'catch'});

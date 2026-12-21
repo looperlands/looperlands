@@ -68,30 +68,35 @@ function orders(day) {
     const soupFish = fish[seed % 2];
     const otherFish = fish[(seed + 1) % 2];
     const [soupGreen, hotpotGreen] = Math.floor(seed / 2) % 2 ? [curl, pear] : [pear, curl];
-    const berries = gather('briarberry', 4), honeycaps = gather('honeycap', 2);
-    const morels = gather('glowmorel', 4), bells = gather('mistbell', 2);
-    const blooms = gather('emberbloom', 3), garnish = seed % 2 ? gather('honeycap', 4) : gather('briarberry', 6);
+    // Keep the first plate in the woods. Rotate the waterside and cave
+    // ingredients on different cycles so a trip can stock several menus.
+    const berries = gather('briarberry', 4);
+    const starter = seed % 2 ? gather('honeycap', 2) : gather('woodmint', 4);
+    const mushrooms = gather(Math.floor(seed / 2) % 2 ? 'glowmorel' : 'velvetcap', 4);
+    const waterside = [gather('reedheart', 3), gather('dewmelon', 2), gather('mistbell', 2)][seed % 3];
+    const caveGarnish = gather(['copperbulb', 'moonlace', 'emberbloom'][Math.floor(seed / 2) % 3], 3);
+    const garnish = [gather('sunplum', 6), gather('cinderfig', 3), gather('briarberry', 6), gather('honeycap', 4)][seed % 4];
 
     // Times are offsets from one start. Each dish gives the cook less time
     // to move between tasks, even when the previous task was a late hit.
     return [
-        ['Short', 'Dam keeper’s greens', [{...pear, required: 3}, curl, berries, honeycaps], [
-            step('toast', 'Toast the Honeycaps', 1800, 3400, honeycaps),
+        ['Short', 'Dam keeper’s greens', [{...pear, required: 3}, curl, berries, starter], [
+            step('toast', starter.item === 'woodmint' ? 'Bruise the Woodmint' : 'Toast the Honeycaps', 1800, 3400, starter),
             step('toss', 'Toss pears & curls', 4600, 6100, pear, curl),
             step('serve', 'Top with berries & serve', 7300, 8700, berries)
         ]],
-        ['Medium', 'Glowcap fish soup', [soupFish, soupGreen, cap, morels, bells], [
-            step('brown', 'Brown the mushrooms', 1700, 3000, cap, morels),
+        ['Medium', mushrooms.item === 'glowmorel' ? 'Glowcap fish soup' : 'Velvetcap fish soup', [soupFish, soupGreen, cap, mushrooms, waterside], [
+            step('brown', 'Brown the mushrooms', 1700, 3000, cap, mushrooms),
             step('simmer', soupGreen === pear ? 'Simmer the pears' : 'Simmer the curls', 4050, 5250, soupGreen),
             step('poach', 'Poach the fish', 6100, 7250, soupFish),
-            step('serve', 'Add Mistbells & serve', 8200, 9300, bells)
+            step('serve', 'Add ' + waterside.name + ' & serve', 8200, 9300, waterside)
         ]],
-        ['Long', 'Last Kiln hotpot', [otherFish, soupFish, hotpotGreen, chili, dumpling, {...morels, required: 5}, blooms, garnish], [
-            step('fry', 'Fry chili & morels', 1600, 2600, chili, morels),
+        ['Long', 'Last Kiln hotpot', [otherFish, soupFish, hotpotGreen, chili, dumpling, {...mushrooms, required: 5}, caveGarnish, garnish], [
+            step('fry', 'Fry chili & mushrooms', 1600, 2600, chili, mushrooms),
             step('stir', hotpotGreen === pear ? 'Stir in the pears' : 'Stir in the curls', 3600, 4550, hotpotGreen),
             step('poach', 'Poach both fish', 5300, 6200, otherFish, soupFish),
             step('dumplings', 'Drop in dumplings', 6900, 7750, dumpling),
-            step('serve', 'Garnish & serve', 8550, 9350, blooms, garnish)
+            step('serve', 'Garnish & serve', 8550, 9350, caveGarnish, garnish)
         ]]
     ].map(([effort, dish, foods, recipe], i) => ({guest: guests[(seed + i * 3) % guests.length], effort, dish, foods, recipe}));
 }
