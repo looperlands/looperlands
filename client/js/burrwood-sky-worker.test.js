@@ -18,16 +18,38 @@ function setup(id, scale = 2) {
     const ctx = {canvas: {width: 480 * scale, height: 224 * scale}, save() {}, restore() {}, scale: jest.fn(),
         drawImage: jest.fn(), translate: jest.fn(), fillRect: jest.fn(), createRadialGradient: () => ({addColorStop() {}})};
     const player = {x: stand.x * 16, y: stand.y * 16};
-    const view = {scale, mapId: 'burrwood', cameraX: player.x - 240, cameraY: player.y - 112,
+    const view = {scale, mapId: 'burrwood', sceneId: id === 'frogs' ? 4 : undefined, cameraX: player.x - 240, cameraY: player.y - 112,
         player, worldTime: 5000, parallaxTime: 0, entityData: [], photoSubjects: []};
     const render = (data = {'burrwood-sky': sky}) => {
         view.photoSubjects = [];
         ctx.drawImage.mockClear();
+        extensions.draw('ground', ctx, data, {...view, scale: 1});
         extensions.draw('foreground', ctx, data, view);
         return ctx.drawImage.mock.calls.map(([stamp]) => stamp);
     };
     return {ctx, sky, view, stamps, render, extensions};
 }
+
+test('the frog pond receives world lighting while the next reed marker stays in the foreground', () => {
+    const {ctx, sky, view, stamps, extensions} = setup('frogs');
+    const draw = layer => {
+        ctx.drawImage.mockClear();
+        ctx.fillRect.mockClear();
+        extensions.draw(layer, ctx, {'burrwood-sky': sky}, view);
+        return ctx.drawImage.mock.calls.map(([stamp]) => stamp);
+    };
+    sky.preparations.frogs = 1;
+    sky.conditions.rain = false;
+    view.photoSubjects = null;
+    expect(draw('ground')).toEqual([stamps.reed, stamps.pad, stamps.pad, stamps.pad]);
+    expect(draw('foreground')).toEqual([]);
+    expect(ctx.fillRect).toHaveBeenCalled();
+    sky.conditions.rain = true;
+    expect(draw('ground')).toContain(stamps.frog);
+    expect(draw('foreground')).toEqual([]);
+    view.sceneId = 5;
+    expect(draw('ground')).toEqual([]);
+});
 
 test.each(Sky.scenes)('the suggested $id position frames a pending subject at real shutter zoom', ({id}) => {
     for (const scale of [1, 2, 3]) {
