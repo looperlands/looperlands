@@ -940,20 +940,25 @@ describe('LooperLandsPlatformClient', () => {
 
   describe('register choice', () => {
 
-    it('register the choice with the nft id', async() => {
-      const nftId = 'nft123';
+    it('acknowledges a saved choice when the platform returns an empty body', async () => {
+      client.client.post.mockResolvedValueOnce({ status: 200, data: '' });
 
-      client.client.get.mockResolvedValue({ data: "test"});
-
-      jest.spyOn(client, 'handleError').mockImplementation(() => {});
-
-      await client.registerChoice(nftId, 'blah');
-
-      expect(client.client.post).toHaveBeenCalledWith('/api/game/asset/choice', {"choice": "blah", "nftId": "nft123"});
-
+      await expect(client.registerChoice('nft123', 'burr:sky:dive:1')).resolves.toEqual({ success: true });
+      expect(client.client.post).toHaveBeenCalledWith('/api/game/asset/choice', {
+        nftId: 'nft123', choice: 'burr:sky:dive:1'
+      });
     });
 
-  });   
+    it.each([false, { success: false }, { status: false }])('preserves a negative acknowledgement %j', async data => {
+      client.client.post.mockResolvedValueOnce({ status: 200, data });
+      await expect(client.registerChoice('nft123', 'choice')).resolves.toEqual(data);
+    });
+
+    it('rejects a failed request even when its body is empty', async () => {
+      client.client.post.mockRejectedValueOnce({ response: { status: 400, data: '' } });
+      await expect(client.registerChoice('nft123', 'choice')).rejects.toThrow('HTTP error! status: 400');
+    });
+  });
 
   
 });
