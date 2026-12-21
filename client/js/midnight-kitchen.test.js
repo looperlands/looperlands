@@ -15,8 +15,9 @@ function station(still = false, x = 149, y = 480) {
     const classes = new Set(), nodes = {};
     let animate, watch;
     const element = () => ({
-        style: {}, children: [], setAttribute() {}, addEventListener() {}, remove() {}, focus() {},
-        classList: {remove: key => classes.delete(key), contains: key => classes.has(key),
+        style: {}, children: [], setAttribute() {},
+        addEventListener(type, fn) {this[type] ||= fn;}, remove() {}, focus() {},
+        classList: {add: key => classes.add(key), remove: key => classes.delete(key), contains: key => classes.has(key),
             toggle: (key, on) => on ? classes.add(key) : classes.delete(key)},
         append(...items) {this.children.push(...items);},
         replaceChildren() {this.children = [];},
@@ -132,7 +133,7 @@ test('full stacks can go into the pot before gathering the remaining drops and p
     expect(axios.post).not.toHaveBeenCalled();
     stock(curl);
     await ui.open(tile);
-    expect(nodes['.ingredients'].children[0].children[1].children[2].textContent).toContain('In the pot');
+    expect(nodes['.ingredients'].children[0].children[1].children[2].textContent).toContain('Prepped');
     expect(ui.action.textContent).toBe('Go foraging');
     expect(ui.feedback.textContent).toContain('Pick the plants');
     stock(berry);
@@ -154,7 +155,8 @@ test('full stacks can go into the pot before gathering the remaining drops and p
     b.onclick();
     expect(ui.action.disabled).toBe(true);
     b.onclick();
-    axios.post.mockResolvedValue({data: {heat: {period: 4000, opens: 1200, closes: 2800}}});
+    ui.action.onclick();
+    axios.post.mockResolvedValue({data: {heat: {attempt: 'start', next: 0}}});
     await ui.action.onclick();
     expect(axios.post.mock.lastCall[1].items).toEqual(['briarberry', 'honeycap', 'pear', 'curl']);
     actions.destroy();
@@ -166,7 +168,8 @@ test('the hotpot keeps the rod hint until every fish is in the bag and needs all
     const [fish, chub] = ingredients;
     fish.directions = 'Stump Square pier. Cast two tiles south.';
     chub.directions = 'West bank.';
-    const mixed = {...ticket, active: true, effort: 'Long', upcoming: [], ingredients};
+    const recipe = require('../../server/world-definitions/burrwood-kitchen').orders(ticket.day)[2].recipe;
+    const mixed = {...ticket, active: true, effort: 'Long', upcoming: [], ingredients, recipe};
     axios.get.mockResolvedValue({data: mixed});
     expect(actions.inspectAt(145, 277)).toBe(true);
     await new Promise(setImmediate);
@@ -194,7 +197,8 @@ test('the hotpot keeps the rod hint until every fish is in the bag and needs all
     expect(ui.action.disabled).toBe(true);
     slots.at(-1).onclick();
     expect(ui.action.disabled).toBe(false);
-    axios.post.mockResolvedValue({data: {heat: {period: 4000, opens: 1200, closes: 2800}}});
+    ui.action.onclick();
+    axios.post.mockResolvedValue({data: {heat: {attempt: 'start', next: 0}}});
     await ui.action.onclick();
     expect(axios.post.mock.lastCall[1].items).toEqual(['alderdace', 'acornchub', 'pear', 'chili', 'dumpling', 'glowmorel', 'emberbloom', 'honeycap']);
     actions.destroy();
@@ -209,7 +213,7 @@ test('a remote counter, the former lakeside stall and neighbouring fixtures cann
     expect(axios.get).not.toHaveBeenCalled();
 });
 
-test.each([true, false])('only a successful serve refreshes inventory with reduced motion %s', async still => {
+test.each([true, false])('follow the recipe with clicks and keys, including reduced motion %s', async still => {
     const {actions, game, tile, axios, ticket, frame, nodes} = station(still);
     ticket.active = true;
     for (const item of ticket.ingredients) stock(item);
@@ -218,30 +222,73 @@ test.each([true, false])('only a successful serve refreshes inventory with reduc
     await new Promise(setImmediate);
     const ui = actions.kitchen;
     for (const slot of nodes['.ingredients'].children) slot.onclick();
-    expect(ui.action.disabled).toBe(false);
-    axios.post.mockResolvedValueOnce({data: {heat: {period: 4000, opens: 1200, closes: 2800}}})
-        .mockResolvedValueOnce({data: {miss: true}})
+    ui.action.onclick();
+    expect(axios.post).not.toHaveBeenCalled();
+    expect(ui.action.textContent).toBe('Start cooking');
+    expect(ui.rows.map(({step}) => step.label)).toEqual(['Toast the Honeycaps', 'Toss pears & curls', 'Top with berries & serve']);
+    expect(ui.rows.every(({row}) => row.disabled)).toBe(true);
+    expect(nodes['.simmer'].classList.contains('still')).toBe(still);
+    expect(ui.rows[0].marker.hidden).toBe(still);
+    const reply = next => ({data: {heat: {attempt: 'first', next}}});
+    axios.post.mockResolvedValueOnce(reply(0)).mockResolvedValueOnce(reply(1)).mockResolvedValueOnce(reply(2))
         .mockResolvedValueOnce({data: {...ticket, servedGuest: ticket.guest, points: 5, served: 1}});
     await ui.action.onclick();
     expect(axios.post.mock.calls[0][1]).toEqual({key: ticket.key, action: 'cook', items: ['pear', 'curl', 'briarberry', 'honeycap']});
-    expect(nodes['.simmer'].classList.contains('still')).toBe(still);
-    expect(nodes['.gauge i'].hidden).toBe(still);
+    const [first, second, last] = ui.rows;
     frame(100);
-    expect(ui.action.textContent).toBe('Wait…');
-    await ui.action.onclick();
-    expect(ui.feedback.textContent).toMatch(/missed/i);
+    expect(first.status.textContent).toMatch(/s$/);
+    frame(first.step.opens + 100);
+    expect(first.status.textContent).toBe('Now!');
+    await Promise.all([first.row.onclick(), first.row.onclick()]);
+    expect(first.status.textContent).toBe('Done');
+    expect(first.row.disabled).toBe(true);
+    expect(axios.post).toHaveBeenCalledTimes(2);
+    frame(second.step.opens + 100);
+    expect(second.status.textContent).toBe('Now!');
+    ui.dialog.keydown({key: '2', preventDefault() {}});
+    await new Promise(setImmediate);
+    expect(second.status.textContent).toBe('Done');
     expect(game.app.initResourcesDisplay).not.toHaveBeenCalled();
-    frame(1900);
-    expect(ui.action.textContent).toBe('Serve now');
-    await Promise.all([ui.action.onclick(), ui.action.onclick()]);
-    expect(axios.post).toHaveBeenCalledTimes(3);
-    expect(axios.post.mock.lastCall[1]).toEqual({key: ticket.key, action: 'serve'});
+    frame(last.step.opens + 100);
+    await last.row.onclick();
+    expect(axios.post.mock.calls.slice(1).map(call => call[1])).toEqual(ticket.recipe.map(step => ({
+        key: ticket.key, action: 'step', step: step.id, attempt: 'first'
+    })));
     expect(nodes['.points'].textContent).toBe('5 / 15 points');
     expect(game.app.initResourcesDisplay).toHaveBeenCalledTimes(1);
-    expect(ui.gauge.hidden).toBe(true);
+    expect(ui.recipe.hidden).toBe(true);
     actions.destroy();
     expect(ui.dialog.open).toBe(false);
     expect(game.showTileActionBubble).not.toHaveBeenCalled();
+});
+
+test('missing a window or tapping the wrong row keeps prep and starts a fresh attempt on retry', async () => {
+    const {actions, game, tile, axios, ticket, frame, nodes} = station();
+    ticket.active = true;
+    for (const item of ticket.ingredients) stock(item);
+    axios.get.mockResolvedValue({data: ticket});
+    game.runTileAction(tile);
+    await new Promise(setImmediate);
+    const ui = actions.kitchen;
+    for (const slot of nodes['.ingredients'].children) slot.onclick();
+    ui.action.onclick();
+    axios.post.mockResolvedValueOnce({data: {heat: {attempt: 'first', next: 0}}})
+        .mockResolvedValueOnce({data: {heat: {attempt: 'second', next: 0}}})
+        .mockResolvedValueOnce({data: {miss: 'Out of order · Toast the Honeycaps'}});
+    await ui.action.onclick();
+    frame(ticket.recipe[0].closes + 10);
+    expect(ui.feedback.textContent).toContain('Too late');
+    expect(ui.action.textContent).toBe('Try again');
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    await ui.action.onclick();
+    expect(axios.post.mock.lastCall[1]).toEqual(axios.post.mock.calls[0][1]);
+    await ui.rows[1].row.onclick();
+    expect(axios.post.mock.lastCall[1]).toMatchObject({attempt: 'second', step: 'toss'});
+    expect(ui.feedback.textContent).toMatch(/Out of order.*safe/);
+    expect(ui.action.disabled).toBe(false);
+    expect(ui.action.hidden).toBe(false);
+    expect(game.app.initResourcesDisplay).not.toHaveBeenCalled();
+    actions.destroy();
 });
 
 test.each([409, 503])('a failed serve (%i) never retries a possible inventory spend', async status => {
@@ -253,12 +300,15 @@ test.each([409, 503])('a failed serve (%i) never retries a possible inventory sp
     await new Promise(setImmediate);
     const ui = actions.kitchen;
     for (const slot of nodes['.ingredients'].children) slot.onclick();
-    axios.post.mockResolvedValueOnce({data: {heat: {period: 4000, opens: 1200, closes: 2800}}});
+    ui.action.onclick();
+    for (const next of [0, 1, 2]) axios.post.mockResolvedValueOnce({data: {heat: {attempt: 'last', next}}});
     await ui.action.onclick();
+    await ui.rows[0].row.onclick();
+    await ui.rows[1].row.onclick();
     stock(ticket.ingredients[0], 1);
     axios.post.mockRejectedValueOnce({response: {status, data: status === 409 ? ticket : {}}});
-    await ui.action.onclick();
-    expect(ui.gauge.hidden).toBe(true);
+    await ui.rows[2].row.onclick();
+    expect(ui.recipe.hidden).toBe(true);
     expect(game.app.initResourcesDisplay).not.toHaveBeenCalled();
     expect(axios.get).toHaveBeenCalledTimes(1);
     if (status === 503) {
@@ -266,7 +316,7 @@ test.each([409, 503])('a failed serve (%i) never retries a possible inventory sp
         await ui.action.onclick();
         expect(axios.get).toHaveBeenCalledTimes(2);
     }
-    expect(axios.post).toHaveBeenCalledTimes(2);
+    expect(axios.post).toHaveBeenCalledTimes(4);
     expect(nodes['.ingredients'].children[0].children[1].children[1].textContent).toBe('1 / 3');
     expect(nodes['.ingredients'].children[1].children[1].children[2].textContent).toContain('Add ×10');
     expect(ui.action.textContent).toBe('Gather drops');

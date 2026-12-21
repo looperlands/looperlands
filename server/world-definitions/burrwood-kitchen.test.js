@@ -29,10 +29,16 @@ const guide = require('./burrwood-hints');
 
 let now;
 beforeEach(() => {
-    now = Date.parse('2026-12-20T23:59:50Z');
+    now = Date.parse('2026-12-20T23:45:00Z');
     jest.spyOn(Date, 'now').mockImplementation(() => now);
 });
 afterEach(() => jest.restoreAllMocks());
+
+function stepAtCenter(run, index) {
+    const step = run.recipe[index];
+    now = run.started + Math.floor((step.opens + step.closes) / 2);
+    return {action: 'step', key: run.key, attempt: run.attempt, step: step.id};
+}
 
 function setup(memory = new NpcMemory()) {
     const registry = new WorldDefinitions();
@@ -80,16 +86,37 @@ function setup(memory = new NpcMemory()) {
     const fill = order => {
         for (const food of order.ingredients) session.gameData.items[food.kind] = food.required;
     };
-    const cook = order => ({action: 'cook', key: order.key, items: order.ingredients.map(food => food.item)});
-    return {read, request, accept, goal, player, session, world, memory, pickup, cast, broker, fill, cook, exchangeInventory};
+    const cook = (order, items = order.ingredients.map(food => food.item)) => ({action: 'cook', key: order.key, items});
+    async function start(order, items) {
+        const started = now;
+        const response = await request(cook(order, items));
+        expect(response.code).toBe(200);
+        const {heat} = response.data;
+        expect(heat).toMatchObject({attempt: expect.stringMatching(/\S/), next: 0});
+        return {key: order.key, attempt: heat.attempt, started, recipe: order.recipe};
+    }
+    // Leave the final action to the caller so it can test spending, replays or payment failure.
+    async function readyToServe(order, items) {
+        const before = {...session.gameData.items};
+        const payments = exchangeInventory.mock.calls.length;
+        const run = await start(order, items);
+        for (let index = 0; index < run.recipe.length - 1; index++) {
+            const response = await request(stepAtCenter(run, index));
+            expect(response).toMatchObject({code: 200, data: {heat: {attempt: run.attempt, next: index + 1}}});
+            expect(read().points).toBe(order.points);
+            expect(exchangeInventory).toHaveBeenCalledTimes(payments);
+            expect(session.gameData.items).toEqual(before);
+        }
+        return stepAtCenter(run, run.recipe.length - 1);
+    }
+    return {read, request, accept, goal, player, session, world, memory, pickup, cast, broker, fill, cook, start, readyToServe, exchangeInventory};
 }
 
 test('banked ingredients and new pickups fill a single bag, and only a successful serve spends it', async () => {
-    const {read, request, accept, goal, player, session, world, pickup, broker, cook, exchangeInventory} = setup();
+    const {read, request, accept, goal, player, session, world, pickup, broker, cook, readyToServe, exchangeInventory} = setup();
     const [pear, curl, berry, cap] = read().ingredients;
     const {key} = read();
     const recipe = cook(read());
-    const serve = {action: 'serve', key, points: 500};
     const packet = () => world.scenes.packet(player);
     expect(packet().rendererExtensions).toContainEqual({id: kitchen.id, script: 'burrwood-kitchen-worker.js', data: {x: 149, y: 480}});
     await pickup(pear, 2);
@@ -118,12 +145,10 @@ test('banked ingredients and new pickups fill a single bag, and only a successfu
     expect(world.pushToPlayer.mock.lastCall[1].text).toMatch(/Dry Sock Inn.*Spore Warrens/);
     expect((await request({...recipe, items: [pear.item, pear.item, berry.item, cap.item]})).code).toBe(400);
     expect((await request({...recipe, items: 'anything'})).code).toBe(400);
-    expect((await request(serve)).code).toBe(409);
-    expect((await request(recipe)).data.heat).toBeDefined();
-    expect((await request(serve)).data).toMatchObject({miss: true, points: 0});
+    expect((await request({action: 'serve', key})).code).toBe(409);
+    const serve = await readyToServe(read());
     expect(exchangeInventory).not.toHaveBeenCalled();
-    now += 2000;
-    expect((await request(serve)).data).toMatchObject({served: 1, points: 5});
+    expect((await request({...serve, points: 500})).data).toMatchObject({served: 1, points: 5});
     expect(exchangeInventory).toHaveBeenCalledWith({nftId: 'avatar', operation: 'spend', costs: [
         {item: String(pear.kind), amount: 3}, {item: String(curl.kind), amount: 10},
         {item: String(berry.kind), amount: 4}, {item: String(cap.kind), amount: 2}
@@ -134,31 +159,77 @@ test('banked ingredients and new pickups fill a single bag, and only a successfu
     expect(exchangeInventory).toHaveBeenCalledTimes(1);
 });
 
-test('inventory remains authoritative when an ingredient is used or sold while the pot is hot', async () => {
-    const {read, request, accept, session, player, memory, cook, fill, exchangeInventory} = setup();
+test.each(['early', 'late', 'out of order'])('a missed step ends the attempt without spending ingredients (%s)', async mistake => {
+    const {accept, fill, start, request, exchangeInventory, session, read} = setup();
     const order = await accept();
     fill(order);
+    const before = {...session.gameData.items};
+    const run = await start(order);
+    expect((await request(stepAtCenter(run, 0))).data.heat.next).toBe(1);
+    const action = stepAtCenter(run, 1);
+    if (mistake === 'early') now = run.started + run.recipe[0].closes;
+    if (mistake === 'late') now = run.started + run.recipe[1].closes + 1000;
+    if (mistake === 'out of order') action.step = 'serve';
+    const missed = await request({...action, elapsed: run.recipe[1].opens, points: 999});
+    expect(missed).toMatchObject({code: 200, data: {miss: expect.stringMatching(/\S/)}});
+    expect(read()).toMatchObject({points: 0, served: 0});
+    expect((await request({...action, step: run.recipe[1].id})).code).toBe(409);
+    expect(exchangeInventory).not.toHaveBeenCalled();
+    expect(session.gameData.items).toEqual(before);
+});
+
+test('a replaced attempt, missing token, legacy serve and repeated step cannot advance the recipe', async () => {
+    const {accept, fill, start, request, exchangeInventory, read} = setup();
+    const order = await accept();
+    fill(order);
+    const old = await start(order);
+    const current = await start(order);
+    expect(current.attempt).not.toBe(old.attempt);
+    const first = stepAtCenter(current, 0);
+    expect((await request({...first, attempt: old.attempt})).code).toBe(409);
+    expect((await request({...first, attempt: undefined})).code).toBe(409);
+    expect((await request({...first, action: 'serve'})).code).toBe(409);
+    expect((await request(first)).data.heat.next).toBe(1);
+    expect((await request(first)).code).toBe(409);
+    expect((await request(stepAtCenter(current, 1))).data.heat.next).toBe(2);
+    expect(exchangeInventory).not.toHaveBeenCalled();
+    expect(read().served).toBe(0);
+});
+
+test('an unfinished recipe cannot spend after the midnight rollover', async () => {
+    const {accept, fill, start, request, exchangeInventory} = setup();
+    const order = await accept();
+    fill(order);
+    now = Date.parse('2026-12-20T23:59:59.999Z');
+    const run = await start(order);
+    expect(await request(stepAtCenter(run, 0))).toMatchObject({code: 409, data: {active: false, served: 0}});
+    expect(exchangeInventory).not.toHaveBeenCalled();
+});
+
+test('inventory remains authoritative when an ingredient is used or sold while the pot is hot', async () => {
+    const {read, request, accept, session, player, memory, readyToServe, fill, exchangeInventory} = setup();
+    const order = await accept();
     const berry = kindOf('briarberry');
     memory.remember('burrwood', kitchen.id, player, order.key + ':briarberry:4');
-    expect((await request(cook(order))).code).toBe(200);
-    now += 2000;
     for (const amount of [3, -1, 4.5, '4', Number.MAX_SAFE_INTEGER + 1]) {
+        fill(order);
+        const serve = await readyToServe(order);
         session.gameData.items[berry] = amount;
-        expect((await request({action: 'serve', key: order.key})).code).toBe(409);
+        expect((await request(serve)).code).toBe(409);
+        fill(order);
+        expect((await request(serve)).code).toBe(409);
     }
     expect(exchangeInventory).not.toHaveBeenCalled();
     expect(read().points).toBe(0);
 });
 
 test('two serve requests cannot spend the same dish twice, even with ample stock', async () => {
-    const {accept, request, session, exchangeInventory, cook} = setup();
+    const {accept, request, session, exchangeInventory, readyToServe} = setup();
     const order = await accept();
     for (const food of order.ingredients) session.gameData.items[food.kind] = 100;
-    await request(cook(order));
-    now += 2000;
+    const serve = await readyToServe(order);
     let finish;
     exchangeInventory.mockImplementationOnce(() => new Promise(resolve => {finish = resolve;}));
-    const serve = {action: 'serve', key: order.key};
     const first = request(serve);
     expect((await request(serve)).code).toBe(409);
     finish({quantities: {...session.gameData.items}});
@@ -168,17 +239,18 @@ test('two serve requests cannot spend the same dish twice, even with ample stock
 });
 
 test('failed payments release the reservation, and a points file retry never spends twice', async () => {
-    const {accept, request, session, memory, cook, fill, exchangeInventory} = setup();
+    const {accept, request, session, memory, readyToServe, fill, exchangeInventory} = setup();
     jest.spyOn(console, 'error').mockImplementation(() => {});
     const order = await accept();
     fill(order);
-    await request(cook(order));
-    now += 2000;
-    const serve = {action: 'serve', key: order.key};
+    const failed = await readyToServe(order);
     exchangeInventory.mockRejectedValueOnce(new Error('offline'));
-    expect((await request(serve)).code).toBe(503);
+    expect((await request(failed)).code).toBe(503);
+    expect((await request(failed)).code).toBe(409);
     expect(session.gameData.items[kindOf('curl')]).toBe(10);
     expect((await request()).data.points).toBe(0);
+    const serve = await readyToServe(order);
+    expect(serve.attempt).not.toBe(failed.attempt);
     jest.spyOn(memory, 'remember').mockImplementationOnce(() => {throw new Error('disk full');});
     expect((await request(serve)).code).toBe(503);
     expect(session.gameData.items[kindOf('curl')]).toBe(0);
@@ -191,16 +263,25 @@ test('all stations share the 15 Daily Kitchen points cap. Receipts survive resta
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'kitchen-'));
     const filename = path.join(folder, 'memory.json');
     try {
-        const {player, session, memory, accept, read, request, goal, pickup, cast} = setup(new NpcMemory(filename));
+        const {player, session, memory, accept, read, request, goal, pickup, cast, readyToServe} = setup(new NpcMemory(filename));
         memory.remember('burrwood', 'morel', player, 'old-story');
         const first = await accept();
-        let key;
+        let serve;
         const stations = [{x: 67, y: 759}, {x: 145, y: 279}, {x: 69, y: 755}];
         for (let served = 1; served <= 3; served++) {
             const order = read();
-            key = order.key;
+            const {key, recipe} = order;
             expect(order.effort).toBe(['Short', 'Medium', 'Long'][served - 1]);
             expect(order.ingredients).toHaveLength([4, 5, 8][served - 1]);
+            expect(recipe).toHaveLength([3, 4, 5][served - 1]);
+            expect(recipe.at(-1).id).toBe('serve');
+            expect(new Set(recipe.map(step => step.id)).size).toBe(recipe.length);
+            expect(recipe.flatMap(step => step.items).sort()).toEqual(order.ingredients.map(i => i.item).sort());
+            for (const [index, step] of recipe.entries()) {
+                expect(step).toMatchObject({id: expect.stringMatching(/\S/), label: expect.stringMatching(/\S/), items: expect.any(Array)});
+                expect(step.opens).toBeGreaterThan(index ? recipe[index - 1].closes : 0);
+                expect(step.closes).toBeGreaterThan(step.opens);
+            }
             if (served > 1) {
                 const preview = first.upcoming[served - 2];
                 expect(order.dish).toBe(preview.dish);
@@ -247,10 +328,9 @@ test('all stations share the 15 Daily Kitchen points cap. Receipts survive resta
                 expect((await request({action: 'cook', items: items.slice(1), key})).code).toBe(400);
                 expect((await request({action: 'cook', items: items.map(i => i === 'acornchub' ? 'alderdace' : i), key})).code).toBe(400);
             }
-            expect((await request({action: 'cook', items, key})).code).toBe(200);
-            now += 2000;
-            expect((await request({action: 'serve', key})).data).toMatchObject({served, points: served * 5, servedGuest: order.guest});
-            expect(await request({action: 'serve', key})).toMatchObject({code: 409, data: {served, points: served * 5}});
+            serve = await readyToServe(order, items);
+            expect((await request(serve)).data).toMatchObject({served, points: served * 5, servedGuest: order.guest});
+            expect(await request(serve)).toMatchObject({code: 409, data: {served, points: served * 5}});
         }
         expect(goal()).toBeUndefined();
         Object.assign(player, {x: 149, y: 480});
@@ -260,7 +340,7 @@ test('all stations share the 15 Daily Kitchen points cap. Receipts survive resta
         expect((await request({action: 'accept', key: read().key})).code).toBe(409);
         const resumed = setup(new NpcMemory(filename));
         expect(resumed.read()).toMatchObject({points: 15, served: 3});
-        expect((await resumed.request({action: 'serve', key})).code).toBe(409);
+        expect((await resumed.request(serve)).code).toBe(409);
         now = Date.parse('2026-12-21T00:00:00Z');
         expect(resumed.read()).toMatchObject({active: false, served: 0, points: 0});
         expect((await resumed.request({action: 'accept', key: first.key})).code).toBe(409);
@@ -275,15 +355,13 @@ test.each([
     ['2026-12-21', 'alderdace', 'acornchub', 81]
 ])('the %s soup accepts a banked %s alongside a new catch', async (day, species, other, bank) => {
     now = Date.parse(day + 'T12:00:00Z');
-    const {accept, read, request, player, world, session, goal, pickup, broker, cast} = setup();
+    const {accept, read, request, player, world, session, goal, pickup, broker, cast, readyToServe} = setup();
     const greens = await accept();
-    const items = greens.ingredients.map(i => i.item);
     // One fish from before this order counts alongside a new catch.
     await broker.lootEvent({kind: species}, 1, {source: 'catch'});
     for (const food of greens.ingredients) await pickup(food);
-    await request({key: greens.key, action: 'cook', items});
-    now += 2000;
-    const {key, ingredients} = (await request({key: greens.key, action: 'serve'})).data;
+    const soup = (await request(await readyToServe(greens))).data;
+    const {key, ingredients} = soup;
     expect(ingredients.map(i => i.item)).toEqual([species, expect.stringMatching(/^(pear|curl)$/), 'cap', 'glowmorel', 'mistbell']);
     const cook = {key, action: 'cook', items: ingredients.map(i => i.item)};
     for (const food of ingredients.slice(1)) await pickup(food);
@@ -305,9 +383,7 @@ test.each([
     expect(goal()).toMatchObject({x: 149, y: 480});
     Object.assign(player, {x: 149, y: 480});
     expect((await request({...cook, items: [other, ...cook.items.slice(1)]})).code).toBe(400);
-    expect((await request(cook)).code).toBe(200);
-    now += 2000;
-    expect((await request({key, action: 'serve'})).data.points).toBe(10);
+    expect((await request(await readyToServe(soup))).data.points).toBe(10);
     const hotpot = read();
     expect(hotpot.ingredients[0]).toMatchObject({item: other, collected: 1});
     expect(hotpot.ingredients[1]).toMatchObject({item: species, collected: 0});
@@ -320,9 +396,10 @@ test.each([
 });
 
 test('clubhouse guidance only appears inside and the timing window belongs to the actual pot', async () => {
-    const {accept, player, request, world, goal, pickup} = setup();
+    const {accept, player, request, world, goal, pickup, readyToServe} = setup();
     Object.assign(player, {x: 66, y: 759});
-    const {ingredients, key} = await accept();
+    const order = await accept();
+    const {ingredients, key} = order;
     expect(world.scenes.packet(player).rendererExtensions).not.toContainEqual(expect.objectContaining({id: kitchen.id}));
     Object.assign(player, {x: 156, y: 97});
     for (const food of ingredients) await pickup(food);
@@ -342,13 +419,10 @@ test('clubhouse guidance only appears inside and the timing window belongs to th
     expect((await request({...cook, station: {x: 145, y: 279}})).code).toBe(403);
     Object.assign(player, {x: 69, y: 755});
     expect(goal().clue).toContain('bread shelves');
-    expect((await request(cook)).code).toBe(200);
-    now += 2000;
+    const clubhouseStep = await readyToServe(order);
     Object.assign(player, {x: 145, y: 280});
-    expect(await request({key, action: 'serve'})).toMatchObject({code: 409, data: {points: 0}});
-    expect((await request(cook)).code).toBe(200);
-    now += 2000;
-    expect(await request({key, action: 'serve'})).toMatchObject({code: 200, data: {points: 5}});
+    expect(await request(clubhouseStep)).toMatchObject({code: 409, data: {points: 0}});
+    expect(await request(await readyToServe(order))).toMatchObject({code: 200, data: {points: 5}});
 });
 
 test('only the connected player can start or serve at the pot', async () => {

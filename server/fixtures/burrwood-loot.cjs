@@ -235,14 +235,24 @@ test('a woodland harvest before the shift fills a recipe, persists and is spent 
     const station = kitchen.stationAt(player);
     const order = kitchen.ticket(player, '2026-12-20');
     const payments = new (require('../js/inventoryexchanges'))(dao, world.server.cache);
-    const submit = action => kitchen.submit(player, station, {key: order.key, action,
-        items: order.ingredients.map(food => food.item)}, Date.now(), payments);
+    const submit = body => kitchen.submit(player, station, {key: order.key, ...body}, Date.now(), payments);
     assert.equal(order.active, false);
-    assert.equal((await submit('accept')).data.active, true);
-    assert.ok((await submit('cook')).data.heat);
-    t.mock.timers.tick(2000);
-    assert.equal((await submit('serve')).data.points, 5);
-    assert.equal((await submit('serve')).status, 409);
+    assert.equal((await submit({action: 'accept'})).data.active, true);
+    const started = Date.now();
+    const {heat} = (await submit({action: 'cook', items: order.ingredients.map(food => food.item)})).data;
+    assert.equal(heat.next, 0);
+    for (const [index, step] of order.recipe.entries()) {
+        t.mock.timers.tick(started + Math.floor((step.opens + step.closes) / 2) - Date.now());
+        const action = {action: 'step', step: step.id, attempt: heat.attempt};
+        const {data} = await submit(action);
+        if (step.id === 'serve') {
+            assert.equal(data.points, 5);
+            assert.equal((await submit(action)).status, 409);
+        } else {
+            assert.equal(data.heat.next, index + 1);
+            assert.equal(platform.readAsset(player.nftId).items[berry], 4);
+        }
+    }
     const saved = new LocalPlatformClient({dataDir}).readAsset(player.nftId);
     for (const food of order.ingredients) assert.equal(saved.items[food.kind], 0);
     Object.assign(player, {x: stage.x, y: stage.y});

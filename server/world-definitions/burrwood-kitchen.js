@@ -1,3 +1,4 @@
+const {randomUUID} = require('node:crypto');
 const {dayOf} = require('../js/dailyplay');
 const {getName} = require('../../shared/js/altnames');
 const entities = require('../../shared/js/mapmakerentities.json');
@@ -7,7 +8,6 @@ const id = 'burrwood-kitchen';
 const landings = placements.filter(p => p.action === 'lookMorelPot');
 const reach = 5, warrens = 10, inn = 18, clubhouse = 599;
 const pointsPerDish = 5;
-const heat = {period: 4000, opens: 1200, closes: 2800};
 
 function drop(item, required, enemy, habitat, directions) {
     const lookup = key => entities.find(entry => entry.id === 'burrwood_' + key);
@@ -60,16 +60,41 @@ function balance(items, kind) {
 
 const guests = ['Purl', 'Burr', 'Mothkin', 'Wick', 'Tansy', 'Pip', 'Sloe'];
 
+function step(id, label, opens, closes, ...foods) {
+    return {id, label, opens, closes, items: foods.map(food => food.item)};
+}
+
 function orders(day) {
     const seed = Date.parse(day) / 86400000;
     const soupFish = fish[seed % 2];
+    const otherFish = fish[(seed + 1) % 2];
     const [soupGreen, hotpotGreen] = Math.floor(seed / 2) % 2 ? [curl, pear] : [pear, curl];
+    const berries = gather('briarberry', 4), honeycaps = gather('honeycap', 2);
+    const morels = gather('glowmorel', 4), bells = gather('mistbell', 2);
+    const blooms = gather('emberbloom', 3), garnish = seed % 2 ? gather('honeycap', 4) : gather('briarberry', 6);
+
+    // Times are offsets from one start. Each dish gives the cook less time
+    // to move between tasks, even when the previous task was a late hit.
     return [
-        ['Short', 'Dam keeper’s greens', {...pear, required: 3}, curl, gather('briarberry', 4), gather('honeycap', 2)],
-        ['Medium', 'Glowcap fish soup', soupFish, soupGreen, cap, gather('glowmorel', 4), gather('mistbell', 2)],
-        ['Long', 'Last Kiln hotpot', fish[(seed + 1) % 2], soupFish, hotpotGreen, chili, dumpling,
-            gather('glowmorel', 5), gather('emberbloom', 3), seed % 2 ? gather('honeycap', 4) : gather('briarberry', 6)]
-    ].map(([effort, dish, ...foods], i) => ({guest: guests[(seed + i * 3) % guests.length], effort, dish, foods}));
+        ['Short', 'Dam keeper’s greens', [{...pear, required: 3}, curl, berries, honeycaps], [
+            step('toast', 'Toast the Honeycaps', 1800, 3400, honeycaps),
+            step('toss', 'Toss pears & curls', 4600, 6100, pear, curl),
+            step('serve', 'Top with berries & serve', 7300, 8700, berries)
+        ]],
+        ['Medium', 'Glowcap fish soup', [soupFish, soupGreen, cap, morels, bells], [
+            step('brown', 'Brown the mushrooms', 1700, 3000, cap, morels),
+            step('simmer', soupGreen === pear ? 'Simmer the pears' : 'Simmer the curls', 4050, 5250, soupGreen),
+            step('poach', 'Poach the fish', 6100, 7250, soupFish),
+            step('serve', 'Add Mistbells & serve', 8200, 9300, bells)
+        ]],
+        ['Long', 'Last Kiln hotpot', [otherFish, soupFish, hotpotGreen, chili, dumpling, {...morels, required: 5}, blooms, garnish], [
+            step('fry', 'Fry chili & morels', 1600, 2600, chili, morels),
+            step('stir', hotpotGreen === pear ? 'Stir in the pears' : 'Stir in the curls', 3600, 4550, hotpotGreen),
+            step('poach', 'Poach both fish', 5300, 6200, otherFish, soupFish),
+            step('dumplings', 'Drop in dumplings', 6900, 7750, dumpling),
+            step('serve', 'Garnish & serve', 8550, 9350, blooms, garnish)
+        ]]
+    ].map(([effort, dish, foods, recipe], i) => ({guest: guests[(seed + i * 3) % guests.length], effort, dish, foods, recipe}));
 }
 
 function live(player, session) {
@@ -141,7 +166,7 @@ function createScene(world) {
             dish, ingredients: foods.map(({source, item, name, required}) => ({source, item, name, required}))
         }));
         return {day, active, key, served, total: menu.length, points: pointsPerDish * served, upcoming,
-            pointsPerDish, guest: order?.guest, dish: order?.dish, effort: order?.effort, ingredients};
+            pointsPerDish, guest: order?.guest, dish: order?.dish, effort: order?.effort, ingredients, recipe: order?.recipe || []};
     }
 
     async function submit(player, station, request, now, inventoryExchanges) {
@@ -156,28 +181,43 @@ function createScene(world) {
             if (!active) remember(player, day, true);
             return {data: ticket(player, day)};
         }
-        if (!active || ingredients.some(needsMore)) return {status: 409, data: current};
+        if (!active || ingredients.some(needsMore)) {
+            pots.delete(player);
+            return {status: 409, data: current};
+        }
         if (action === 'cook') {
             if (!Array.isArray(items) || items.length !== ingredients.length ||
                 !ingredients.every(i => items.includes(i.item))) return {status: 400, data: current};
-            pots.set(player, {key, station, started: now});
-            return {data: {...current, heat}};
+            const heat = {attempt: randomUUID(), next: 0};
+            pots.set(player, {key, station, started: now, ...heat});
+            return {data: {heat}};
         }
         const pot = pots.get(player);
-        if (action !== 'serve' || pot?.key !== key || pot.station !== station) return {status: 409, data: current};
-        const elapsed = (now - pot.started) % heat.period;
-        // Allow a short network round trip at the edges of the green window.
-        if (elapsed < heat.opens - 200 || elapsed > heat.closes + 200) {
-            return {data: {...current, miss: true, heat}};
+        if (action !== 'step' || pot?.key !== key || pot.station !== station || pot.attempt !== request.attempt) {
+            return {status: 409, data: current};
         }
-        // Only a successful timing window spends the complete server recipe.
+        const index = current.recipe.findIndex(step => step.id === request.step);
+        // Old replies and repeated taps cannot advance or spoil a later step.
+        if (index < pot.next) return {status: 409, data: current};
+        const expected = current.recipe[pot.next];
+        const elapsed = now - pot.started;
+        // Allow network jitter at each edge. All steps share the server clock.
+        const miss = index !== pot.next ? 'Out of order' : elapsed < expected.opens - 150 ? 'Too early' :
+            elapsed > expected.closes + 200 ? 'Too late' : null;
+        if (miss) {
+            pots.delete(player);
+            return {data: {miss: miss + ' · ' + expected.label}};
+        }
+        pot.next++;
+        if (pot.next < current.recipe.length) return {data: {heat: {attempt: pot.attempt, next: pot.next}}};
+        pots.delete(player);
+        // Only the last hit spends the complete server recipe.
         // Lock the avatar across entrances while the provider confirms the debit.
         const costs = ingredients.map(food => ({item: String(food.kind), amount: food.required}));
         const avatar = player.nftId;
         serving.add(avatar);
         try {
             await inventoryExchanges.spend({sessionId: player.sessionId, costs});
-            pots.delete(player);
             paid.set(avatar, key + ':served');
             recordServing(player);
             return {data: {...ticket(player, dayOf(Date.now())), servedGuest: current.guest}};

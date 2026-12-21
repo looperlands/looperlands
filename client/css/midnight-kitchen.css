@@ -78,16 +78,58 @@ dialog.midnight-kitchen {
 .midnight-kitchen .ingredients .amount { color: var(--mint); white-space: nowrap; }
 .midnight-kitchen .ingredients small { grid-column: 1 / -1; }
 .midnight-kitchen .ingredients button:disabled { background: #342037; box-shadow: none; }
-.midnight-kitchen button[aria-pressed=true], .midnight-kitchen .action.ready {
+.midnight-kitchen button[aria-pressed=true] {
     background: #27604b; box-shadow: inset 0 .12em #7dca87, inset 0 -.22em #1c3539;
 }
 .midnight-kitchen button[aria-pressed=true] small { color: var(--mint); }
 .midnight-kitchen .action:disabled { color: #d7b6ac; background: #523645; box-shadow: none; }
 .midnight-kitchen .feedback { min-height: 2.4em; }
-.midnight-kitchen .gauge { position: relative; height: 1.2em; margin-block: .2em; border: .15em solid var(--ink); background: #ac5034; }
+.midnight-kitchen .recipe { display: grid; gap: .38em; }
+.midnight-kitchen .step {
+    display: grid; grid-template-columns: 1.4em 3.8em minmax(0, 1fr) 3.1em;
+    grid-template-rows: auto .65em; align-items: center; text-align: left;
+    gap: .2em .45em; background: #482737; box-shadow: inset 0 .1em #87483b, inset 0 -.16em #281a2b;
+}
+.midnight-kitchen .step b {
+    color: var(--gold); text-align: center; background: #281a2b; border: .1em solid #b66c45;
+    line-height: 1.35; grid-row: span 2;
+}
+.midnight-kitchen .step .foods { display: flex; justify-content: center; grid-row: span 2; }
+.midnight-kitchen .step img { width: 1.9em; height: 1.9em; }
+.midnight-kitchen .step small { text-align: right; font-size: 1em; }
+.midnight-kitchen .step.ready {
+    background: #216147; border-color: var(--mint); box-shadow: inset 0 -.2em #173837;
+}
+.midnight-kitchen .step.ready small { color: white; }
+.midnight-kitchen .step.done { background: #292032; color: var(--mint); box-shadow: none; }
+.midnight-kitchen .step.done small { color: var(--mint); }
+.midnight-kitchen .step.done .gauge { visibility: hidden; }
+.midnight-kitchen .gauge {
+    grid-column: 3 / -1; position: relative; height: .65em;
+    border: .1em solid var(--ink); background: #281a2b;
+}
 .midnight-kitchen .gauge span { position: absolute; height: 100%; background: #68ce86; }
-.midnight-kitchen .gauge i { position: absolute; top: -.35em; height: 1.6em; width: .3em; margin-left: -.15em; background: #ffefbf; box-shadow: 0 0 0 .12em var(--ink); }
-.midnight-kitchen .gauge i::after { content: ''; position: absolute; left: -.13em; bottom: -.1em; width: .56em; height: .65em; background: var(--gold); }
+.midnight-kitchen .gauge i {
+    position: absolute; top: -.2em; height: .9em; width: .22em; margin-left: -.11em;
+    background: #ffefbf; box-shadow: 0 0 0 .1em var(--ink);
+}
+.midnight-kitchen .gauge i::after { content: ''; position: absolute; left: -.13em; bottom: -.06em; width: .5em; height: .42em; background: var(--gold); }
+.midnight-kitchen.cooking .ticket { align-content: start; }
+@media (max-width: 700px), (max-height: 520px) {
+    dialog.midnight-kitchen.cooking { padding: .8em; font-size: 16px; }
+    .midnight-kitchen.cooking main { gap: .4em; }
+    .midnight-kitchen.cooking .recipe { gap: .22em; }
+    .midnight-kitchen .step { column-gap: .3em; padding-inline: .3em; grid-template-columns: 1.35em 3em minmax(0, 1fr) 2.8em; }
+    .midnight-kitchen .step img { width: 1.5em; height: 1.5em; }
+}
+@media (max-height: 520px) {
+    .midnight-kitchen.cooking header { position: absolute; top: .8em; right: .8em; }
+    .midnight-kitchen.cooking header > :not(.exit), .midnight-kitchen.cooking .reset-time { display: none; }
+    .midnight-kitchen.cooking main { margin: 0; grid-template-columns: 7em 1fr; }
+    .midnight-kitchen.cooking h3 { margin-right: 2.4em; }
+    .midnight-kitchen.cooking .step { padding-block: .12em .22em; }
+    .midnight-kitchen.cooking .ticket { gap: .16em; }
+}
 .midnight-kitchen .reset-time { color: #ebcdb8; font-size: .85em; text-align: center; }
 @media (min-width: 760px) {
     dialog.midnight-kitchen:has(.ingredients > :nth-child(4)) {
