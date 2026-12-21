@@ -130,12 +130,14 @@
         draw(layer, context, data = {}, view) {
             if (!view) return;
             for (const [id, extension] of extensions) {
-                if (extension.layer !== layer || data[id] == null) continue;
+                // A feature can paint lit scenery and a foreground cue from the same frame data.
+                const draw = extension.layer === layer ? extension.draw : layer === 'ground' && extension.drawGround;
+                if (!draw || data[id] == null) continue;
                 context.save();
                 try {
                     const projection = (layer === 'ground' || layer === 'lighting') && !extension.subpixel ? {...view,
                         cameraX: -Math.round(-view.cameraX), cameraY: -Math.round(-view.cameraY)} : view;
-                    extension.draw(context, data[id], projection);
+                    draw.call(extension, context, data[id], projection);
                 }
                 catch (error) {
                     // A broken feature cannot stop the game or flood every frame.

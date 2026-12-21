@@ -1,4 +1,4 @@
-// Paint the moving parts on the same foreground pass sampled by the world camera.
+// The pond belongs to the lit world. Quest cues and shutter framing stay in the foreground.
 importScripts('burrwoodsky-worker.js');
 importScripts('burrwood-sky-art-worker.js');
 (() => {
@@ -127,7 +127,6 @@ importScripts('burrwood-sky-art-worker.js');
                 if (open || !index) glow(ctx, dx, dy - 7, 17, index ? '#72b7ffe0' : '#ffe97fb0');
                 put(ctx, open || !index ? art.bloom : art.bud, dx, dy - 6);
             }
-            if (scene.id === 'frogs' && index < state.prepared) put(ctx, art.reed, dx, dy);
             if (showMarker && index === state.prepared) {
                 const lift = round(2 * sin(state.time / 240));
                 glow(ctx, dx, dy - 15, 11, '#ffb338cf');
@@ -166,7 +165,7 @@ importScripts('burrwood-sky-art-worker.js');
         }
     }
 
-    const subjects = {dive, frogs, kites, blue: landing, friends};
+    const subjects = {dive, kites, blue: landing, friends};
     function paint(ctx, view, scene, state) {
         if (scene.preps.length) preparation(ctx, scene, state, !view.photoSubjects);
         const {id} = scene;
@@ -198,8 +197,28 @@ importScripts('burrwood-sky-art-worker.js');
         return {id: 'sky:' + id, points, whole, ...(distance <= Sky.focusRange ? {focus} : {})};
     }
 
+    function scenePose({id, condition}, sky, view) {
+        const prepared = sky.preparations[id] || 0;
+        const {phase, ready} = Sky.pose(id, view.worldTime, prepared, sky.conditions);
+        return {prepared, ready, weather: !condition || sky.conditions[condition],
+            phase: view.reducedMotion ? (ready ? .52 : .2) : phase,
+            time: view.reducedMotion ? 0 : view.worldTime};
+    }
+
+    const pond = Sky.scenes.find(scene => scene.id === 'frogs');
     RendererExtensions.register('burrwood-sky', {
         layer: 'foreground',
+        drawGround(ctx, sky, view) {
+            if (!sky.active || view.mapId !== 'burrwood' || view.sceneId !== 4) return;
+            const x = pond.x * 16 + 8 - view.cameraX, y = pond.y * 16 + 8 - view.cameraY;
+            if (x < -56 || y < -40 || x > ctx.canvas.width + 56 || y > ctx.canvas.height + 40) return;
+            const state = scenePose(pond, sky, view);
+            ctx.translate(x, y);
+            pond.preps.forEach((reed, index) => {
+                if (index < state.prepared) put(ctx, art.reed, (reed.x - pond.x) * 16, (reed.y - pond.y) * 16);
+            });
+            frogs(ctx, state);
+        },
         draw(ctx, sky, view) {
             if (view.mapId !== 'burrwood' || !sky.active) return;
             const width = ctx.canvas.width / view.scale, height = ctx.canvas.height / view.scale;
@@ -210,17 +229,12 @@ importScripts('burrwood-sky-art-worker.js');
             for (const scene of Sky.scenes) {
                 if (bounds?.width && (scene.x < bounds.x || scene.x >= bounds.x + bounds.width ||
                     scene.y < bounds.y || scene.y >= bounds.y + bounds.height)) continue;
-                const {id, condition} = scene;
+                const {id} = scene;
                 const x = round(scene.x * 16 + 8 - view.cameraX), y = round(scene.y * 16 + 8 - view.cameraY);
                 if (x < -105 || y < -105 || x > width + 105 || y > height + 105) continue;
-                const prepared = sky.preparations[id] || 0;
-                const {phase, ready} = Sky.pose(id, view.worldTime, prepared, sky.conditions);
-                const weather = !condition || sky.conditions[condition];
                 ctx.save();
                 ctx.translate(x, y);
-                paint(ctx, view, scene, {prepared, ready, weather,
-                    phase: view.reducedMotion ? (ready ? .52 : .2) : phase,
-                    time: view.reducedMotion ? 0 : view.worldTime});
+                paint(ctx, view, scene, scenePose(scene, sky, view));
                 ctx.restore();
                 if (!view.photoSubjects || !view.player || sky.done.includes(id)) continue;
                 const box = Sky.boxes[id];
