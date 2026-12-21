@@ -6293,7 +6293,7 @@
       "transferable": false,
       "inventoryDescription": "Briarberry",
       "consumable": false,
-      "effectDescription": "Sweet berries from the woodland edges of Briarberry Covert and Kingfisher Reach. Used in Midnight Kitchen."
+      "effectDescription": "Sweet berries from the woodland edges of Briarberry Covert and Kingfisher Reach."
     },
     "client": {
       "showSparks": false
@@ -6325,7 +6325,7 @@
       "transferable": false,
       "inventoryDescription": "Honeycap",
       "consumable": false,
-      "effectDescription": "A golden mushroom that grows among the roots of Burrwood’s trees. Used in Midnight Kitchen."
+      "effectDescription": "A golden mushroom that grows among the roots of Burrwood’s trees."
     },
     "client": {
       "showSparks": false
@@ -6357,7 +6357,7 @@
       "transferable": false,
       "inventoryDescription": "Glow Morel",
       "consumable": false,
-      "effectDescription": "A luminous mushroom from Spore Warrens and Glowcap Basin. Used in Midnight Kitchen."
+      "effectDescription": "A luminous mushroom from Spore Warrens and Glowcap Basin."
     },
     "client": {
       "showSparks": false
@@ -6389,7 +6389,7 @@
       "transferable": false,
       "inventoryDescription": "Mistbell",
       "consumable": false,
-      "effectDescription": "A rare waterside flower from Sundew Mere and Seven Falls. Used in Midnight Kitchen."
+      "effectDescription": "A rare waterside flower from Sundew Mere and Seven Falls."
     },
     "client": {
       "showSparks": false
@@ -6421,7 +6421,263 @@
       "transferable": false,
       "inventoryDescription": "Emberbloom",
       "consumable": false,
-      "effectDescription": "A rare flower that thrives near hot stone in Copperroot and the Last Kiln. Used in Midnight Kitchen."
+      "effectDescription": "A rare flower that thrives near hot stone in Copperroot and the Last Kiln."
+    },
+    "client": {
+      "showSparks": false
+    }
+  },
+  {
+    "id": "burrwood_sunplum",
+    "kind": 1800000135,
+    "type": "item",
+    "name": "Sunplum",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_sunplum",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Sunplum",
+      "consumable": false,
+      "effectDescription": "A little golden plum with a honey-sweet skin and a tart centre."
+    },
+    "client": {
+      "showSparks": false
+    }
+  },
+  {
+    "id": "burrwood_woodmint",
+    "kind": 1800000136,
+    "type": "item",
+    "name": "Woodmint",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_woodmint",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Woodmint",
+      "consumable": false,
+      "effectDescription": "A sprig of woodland mint. The leaves smell of cold rain when crushed."
+    },
+    "client": {
+      "showSparks": false
+    }
+  },
+  {
+    "id": "burrwood_reedheart",
+    "kind": 1800000137,
+    "type": "item",
+    "name": "Reedheart",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_reedheart",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Reedheart",
+      "consumable": false,
+      "effectDescription": "The tender, crisp heart of an amber-tipped reed from the riverbank."
+    },
+    "client": {
+      "showSparks": false
+    }
+  },
+  {
+    "id": "burrwood_dewmelon",
+    "kind": 1800000138,
+    "type": "item",
+    "name": "Dewmelon",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_dewmelon",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Dewmelon",
+      "consumable": false,
+      "effectDescription": "A striped melon that collects beads of dew even in the heat of the day."
+    },
+    "client": {
+      "showSparks": false
+    }
+  },
+  {
+    "id": "burrwood_velvetcap",
+    "kind": 1800000139,
+    "type": "item",
+    "name": "Velvetcap",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_velvetcap",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Velvetcap",
+      "consumable": false,
+      "effectDescription": "A wine-red mushroom that grows in soft, overlapping fans on damp stone."
+    },
+    "client": {
+      "showSparks": false
+    }
+  },
+  {
+    "id": "burrwood_moonlace",
+    "kind": 1800000140,
+    "type": "item",
+    "name": "Moonlace",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_moonlace",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Moonlace",
+      "consumable": false,
+      "effectDescription": "A pale cave flower with petals so thin you can see the veins of the rock beneath."
+    },
+    "client": {
+      "showSparks": false
+    }
+  },
+  {
+    "id": "burrwood_copperbulb",
+    "kind": 1800000141,
+    "type": "item",
+    "name": "Copperbulb",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_copperbulb",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Copperbulb",
+      "consumable": false,
+      "effectDescription": "A sharp, copper-skinned bulb that takes root in cracks between rocks."
+    },
+    "client": {
+      "showSparks": false
+    }
+  },
+  {
+    "id": "burrwood_cinderfig",
+    "kind": 1800000142,
+    "type": "item",
+    "name": "Cinderfig",
+    "builtin": false,
+    "sprite": {
+      "id": "item-burrwood_cinderfig",
+      "width": 16,
+      "height": 16,
+      "animations": {
+        "idle": {
+          "length": 1,
+          "row": 0
+        }
+      },
+      "offset_x": 0,
+      "offset_y": 0
+    },
+    "gameplay": {
+      "collectable": true,
+      "collectAmount": 1,
+      "resource": false,
+      "transferable": false,
+      "inventoryDescription": "Cinderfig",
+      "consumable": false,
+      "effectDescription": "A purple fig from the kiln caves. Its sticky flesh tastes faintly of smoke."
     },
     "client": {
       "showSparks": false

@@ -1,12 +1,20 @@
 PXA 2
-SIZE 120 48
+SIZE 312 48
 NAME "Burrwood · Gathering patches"
-PAL #12463b #166448 #268243 #53a439 #92cf3e #ddf470 #7c2742 #b02544 #e53948 #ff6c62 #ffad92 #fff9d6 #844338 #ad542c #dd701d #fc9725 #ffbf32 #ffe481 #fcefb4 #1a3954 #175875 #108a94 #1db3ae #58e9c2 #aeffe2 #e4fffa #6350b6 #8873ed #beaaff #e8ddff #664039 #df985d #efc085 #bd7352 #316063 #3d8684 #6fb08c #993832 #df4426 #fc6427 #25604d #228965 #44bf7b #9cd963
+PAL #12463b #166448 #268243 #53a439 #92cf3e #ddf470 #7c2742 #b02544 #e53948 #ff6c62 #ffad92 #fff9d6 #844338 #ad542c #dd701d #fc9725 #ffbf32 #ffe481 #fcefb4 #1a3954 #175875 #108a94 #1db3ae #58e9c2 #aeffe2 #e4fffa #6350b6 #8873ed #beaaff #e8ddff #664039 #df985d #efc085 #bd7352 #316063 #3d8684 #6fb08c #993832 #df4426 #fc6427 #25604d #228965 #44bf7b #9cd963 #493b80 #f587a4 #f7dafc #f1897b #6c2f42 #45315e #6b397d #974794 #cb70ba #fab0d2 #536496 #82a7ce #aed2eb #ce5970 #a73658
 LAYER briarberry "Briarberry" 1 0
 LAYER honeycap "Honeycap" 1 0
 LAYER glowmorel "Glow Morel" 1 0
 LAYER mistbell "Mistbell" 1 0
 LAYER emberbloom "Emberbloom" 1 0
+LAYER sunplum "Sunplum" 1 0
+LAYER woodmint "Woodmint" 1 0
+LAYER reedheart "Reedheart" 1 0
+LAYER dewmelon "Dewmelon" 1 0
+LAYER velvetcap "Velvetcap" 1 0
+LAYER moonlace "Moonlace" 1 0
+LAYER copperbulb "Copperbulb" 1 0
+LAYER cinderfig "Cinderfig" 1 0
 PART briar 21 16
 SPAN 8 0 4......3
 SPAN 3 1 44...34..4.332
@@ -255,6 +263,347 @@ SPAN 8 9 gf
 SPAN 8 10 ff
 SPAN 8 11 fe
 ENDPART
+PART plum 7 7
+SPAN 2 0 HGG
+SPAN 1 1 IHHGG
+SPAN 1 2 HBHGGF
+SPAN 0 3 GHHGGFF
+SPAN 1 4 GGGFFE
+SPAN 2 5 FFFE
+SPAN 3 6 ED
+ENDPART
+PART plumTwig 19 18
+SPAN 9 0 43
+SPAN 3 1 443....23..33
+SPAN 2 2 34433.43.2.3443
+SPAN 3 3 2332323233322.3
+SPAN 2 4 4..2331C21232.22
+SPAN 1 5 344312111C12222122
+SPAN 0 6 4322312133C11.1112
+SPAN 1 7 1122.C2211C.12C..3
+SPAN 4 8 C...C.1C..C2432
+SPAN 2 9 31.UC..CCC.CC2321
+SPAN 1 10 34322CUC.CCCC..11
+SPAN 0 11 433321..CC1CU....21
+SPAN 1 12 211.CUU.CU1C.1CC11
+SPAN 4 13 2210UCUUCC210
+SPAN 2 14 3443210UCUC122432
+SPAN 2 15 2212110UCU001132
+SPAN 2 16 111001UUCU01110
+SPAN 4 17 00UU000UUU00
+ENDPART
+PART plumTip 5 4
+SPAN 2 0 4
+SPAN 1 1 43.4
+SPAN 0 2 32243
+SPAN 1 3 211
+ENDPART
+PART mintLeaf 10 8
+SPAN 2 0 hg...g
+SPAN 1 1 hNgg.ghg
+SPAN 1 2 ggMgfghgM
+SPAN 0 3 gffLLggNhf
+SPAN 1 4 fhgLfhgf
+SPAN 2 5 fgfffggf
+SPAN 1 6 fggfefgf
+SPAN 2 7 fLeLf
+ENDPART
+PART mintGround 14 9
+SPAN 5 0 M
+SPAN 2 1 g.Lh.....M
+SPAN 1 2 hNgLf.g..MgN
+SPAN 1 3 NgffegLgfhhf
+SPAN 2 4 gLfgefLfgg
+SPAN 0 5 NggLffgfffeghh
+SPAN 1 6 ggfeffeeggfgg
+SPAN 2 7 ffee0eefff
+SPAN 3 8 00e0000e
+ENDPART
+PART mintStar 5 4
+SPAN 2 0 I
+SPAN 1 1 BBI
+SPAN 1 2 BGBB
+SPAN 1 3 W.I
+ENDPART
+PART mintTop 7 6
+SPAN 2 0 B...I
+SPAN 1 1 BLh.IB
+SPAN 2 2 gL.g
+SPAN 1 3 gfghhg
+SPAN 2 4 ffL
+SPAN 3 5 e
+ENDPART
+PART reedShoots 20 16
+SPAN 4 0 4........h
+SPAN 4 1 h...h...h....3
+SPAN 1 2 g..fg..3...f...3
+SPAN 1 3 g3.gg...3.f....2
+SPAN 2 4 3g.f...3.f..hg...g
+SPAN 2 5 fg.3g..2.f..32..g
+SPAN 3 6 g.23..f.h.3f..hg
+SPAN 3 7 f3.3f.f.f.2...f
+SPAN 1 8 g..f.2g.fe.ff..g..g
+SPAN 2 9 g..f.fgef.f..L..g
+SPAN 2 10 ff.g.effefg.fe.gf
+SPAN 3 11 feefe1feegggfff
+SPAN 2 12 gLffeee0eefggff
+SPAN 1 13 ggf1ee111ee0eeffgg
+SPAN 2 14 1110ee0e0ee0eeff
+SPAN 5 15 00ee0000ee
+ENDPART
+PART reedTip 3 12
+SPAN 1 0 H
+SPAN 1 1 G
+SPAN 0 2 IFG
+SPAN 0 3 VFE
+SPAN 0 4 VFD
+SPAN 0 5 GED
+SPAN 0 6 VDD
+SPAN 1 7 E
+SPAN 1 8 3
+SPAN 1 9 2
+SPAN 1 10 2
+SPAN 1 11 f
+ENDPART
+PART reedBud 2 9
+SPAN 1 0 H
+SPAN 0 1 GG
+SPAN 0 2 FE
+SPAN 0 3 VD
+SPAN 0 4 EC
+SPAN 1 5 3
+SPAN 1 6 2
+SPAN 1 7 f
+SPAN 1 8 e
+ENDPART
+PART reedFront 16 8
+SPAN 7 0 4
+SPAN 3 1 g..32...g..g
+SPAN 2 2 3..3f...3...f
+SPAN 2 3 2g.2.3g2..3f
+SPAN 2 4 12g1.f2112f
+SPAN 0 5 3g12122121121123
+SPAN 1 6 21111101001121
+SPAN 3 7 0000000000
+ENDPART
+PART dewVine 21 9
+SPAN 14 0 33
+SPAN 3 1 3......3..ghg.33
+SPAN 2 2 443...3.3gfh3.3h2
+SPAN 3 3 32..4g21ff12g21
+SPAN 2 4 gf..h3f111011Cf
+SPAN 1 5 h3fg.fg1000000fgg..g
+SPAN 1 6 f..gggf0e0e0e0efefgf
+SPAN 2 7 ff.02f00e000001fe
+SPAN 6 8 ee00000000e
+ENDPART
+PART dewMelon 14 13
+SPAN 6 0 g.h
+SPAN 6 1 f3f
+SPAN 3 2 ghhNhhMg
+SPAN 2 3 hOfgNNfNhg
+SPAN 1 4 hONLNPONLMhh
+SPAN 1 5 hNLfONNNLhgMg
+SPAN 0 6 hNLfNOhNNfgMgL
+SPAN 0 7 gNLfMNhhMfgMgL
+SPAN 0 8 gNLfLMhhgfghgL
+SPAN 1 9 gNfLLggLfMgL
+SPAN 1 10 LhLfLMLfMhgL
+SPAN 2 11 LfgLLKfMLK
+SPAN 4 12 KfLKLK
+ENDPART
+PART dewCurl 5 5
+SPAN 3 0 43
+SPAN 1 1 3.f
+SPAN 1 2 f.3
+SPAN 2 3 fff
+SPAN 4 4 f
+ENDPART
+PART vineTip 4 4
+SPAN 1 0 4
+SPAN 0 1 h3f
+SPAN 0 2 fhf3
+SPAN 1 3 ff
+ENDPART
+PART velvetWood 15 10
+SPAN 3 0 U
+SPAN 2 1 CUC
+SPAN 1 2 ooUCm
+SPAN 2 3 nmCUCC
+SPAN 3 4 mnUUmC
+SPAN 2 5 UUmUmUmU
+SPAN 1 6 oonUUmUUooo
+SPAN 1 7 nUUUUCmUmonpp
+SPAN 2 8 nnnnnUUUUUonp
+SPAN 4 9 nnnnnnnnn
+ENDPART
+PART velvetFan 13 11
+SPAN 5 0 wvvw
+SPAN 2 1 vlllvvvww
+SPAN 1 2 vA99vv89877w
+SPAN 0 3 lA998889v88w7
+SPAN 0 4 9v88w77vww77w
+SPAN 1 5 lvw667www76
+SPAN 2 6 Avvw6676w
+SPAN 3 7 rrlvlvv
+SPAN 4 8 vvwvv
+SPAN 5 9 vAo
+SPAN 6 10 pn
+ENDPART
+PART velvetSmall 9 7
+SPAN 4 0 wwv
+SPAN 1 1 vv9lvvv
+SPAN 0 2 l9988vw77
+SPAN 0 3 A8w77vww7
+SPAN 1 4 vlw6677
+SPAN 2 5 jlvvw
+SPAN 4 6 vo
+ENDPART
+PART velvetBud 3 3
+SPAN 1 0 vj
+SPAN 0 1 jvw
+SPAN 1 2 op
+ENDPART
+PART moonBase 16 9
+SPAN 5 0 t....S
+SPAN 4 1 ts...St....t
+SPAN 2 2 s.ts...ts..tu
+SPAN 2 3 ttts.s.ts.st
+SPAN 3 4 sss.t.siss
+SPAN 2 5 tstisssitist
+SPAN 0 6 us.siisiissstuu
+SPAN 2 7 sssiiniiiss
+SPAN 4 8 innnnis
+ENDPART
+PART moonStalks 13 10
+SPAN 7 0 t
+SPAN 2 1 u....t
+SPAN 2 2 t....t
+SPAN 2 3 t....s...ut
+SPAN 3 4 st..s..t.s
+SPAN 4 5 s..s..s
+SPAN 4 6 s..s.s
+SPAN 5 7 s.s.s
+SPAN 6 8 sss
+SPAN 7 9 i
+ENDPART
+PART moonPetals 9 9
+SPAN 4 0 PP
+SPAN 4 1 Bu
+SPAN 2 2 u.BB.u
+SPAN 1 3 PuTTBBBP
+SPAN 2 4 TBHGTBT
+SPAN 0 5 uPPBHHBPu
+SPAN 2 6 uBTBu
+SPAN 2 7 B.uP
+SPAN 1 8 P..P
+ENDPART
+PART moonStar 6 5
+SPAN 2 0 P
+SPAN 2 1 PT
+SPAN 0 2 TPBBPT
+SPAN 2 3 Gu
+SPAN 1 4 Pu.P
+ENDPART
+PART moonDust 2 2
+SPAN 0 0 u
+SPAN 1 1 P
+ENDPART
+PART copperRoots 14 11
+SPAN 6 0 X...Z
+SPAN 6 1 C..Z
+SPAN 2 2 Z..YCaaf
+SPAN 2 3 YaZwVaJ
+SPAN 3 4 YLaaCY
+SPAN 4 5 YaYC
+SPAN 2 6 YYZYJYYZY
+SPAN 1 7 YYaYZZJYYZaZ
+SPAN 0 8 YYCKYJKKYYJaZZ
+SPAN 1 9 YYYYCJCCJYJY
+SPAN 3 10 UCYUUCYCU
+ENDPART
+PART bulbLeaves 15 12
+SPAN 6 0 h
+SPAN 5 1 g....g
+SPAN 3 2 N.g...hg.h
+SPAN 2 3 Mg.f..gggh..N
+SPAN 2 4 MK.f.fgf.g.Mg
+SPAN 3 5 L.ffgg.Mfgf
+SPAN 4 6 Mfffgg.gf
+SPAN 1 7 Z..ggLffgg
+SPAN 2 8 Z..MMMff
+SPAN 3 9 M.feff
+SPAN 3 10 L.Lee
+SPAN 5 11 fe
+ENDPART
+PART bulb 10 13
+SPAN 6 0 g
+SPAN 4 1 h.ff
+SPAN 4 2 fgf
+SPAN 4 3 VGX
+SPAN 3 4 WGFFX
+SPAN 2 5 GHWGFFd
+SPAN 1 6 GGIVGdFEd
+SPAN 1 7 HGVGFFcEF
+SPAN 1 8 GFXFGdEDE
+SPAN 1 9 EFDdcdEDX
+SPAN 2 10 EEcDDDX
+SPAN 3 11 CXDDC
+SPAN 3 12 V.XV.W
+ENDPART
+PART rootlings 6 3
+SPAN 3 0 WXC
+SPAN 2 1 CWXC
+SPAN 2 2 U.C
+ENDPART
+PART figTree 16 17
+SPAN 5 0 9..9c
+SPAN 3 1 db8cdbc..E
+SPAN 3 2 889bbc.Ec.cd
+SPAN 2 3 d.bbb8Fbbdc8
+SPAN 2 4 88b6bC7bccb
+SPAN 3 5 7CXbCDmb..C
+SPAN 1 6 d..DC.CWm.CdbE
+SPAN 1 7 b7b.UCCXU.bc8b
+SPAN 2 8 b..UUCU..77
+SPAN 2 9 7bbCUCCUmUU
+SPAN 1 10 66mmUCCUUC.E
+SPAN 4 11 mUCUUmCbbd
+SPAN 2 12 CUUmCCUmCbbbc
+SPAN 1 13 omnUUmCCm6CCC
+SPAN 1 14 on66CCUUCmommU
+SPAN 0 15 nnnmoUUUUonmUUnn
+SPAN 3 16 nnnnnnnnnn
+ENDPART
+PART fig 6 8
+SPAN 3 0 d
+SPAN 3 1 o
+SPAN 2 2 rpo
+SPAN 1 3 rqqpo
+SPAN 0 4 rkRpQi
+SPAN 0 5 qRpoii
+SPAN 0 6 ppoion
+SPAN 1 7 oonn
+ENDPART
+PART figTiny 5 5
+SPAN 2 0 p
+SPAN 1 1 qpo
+SPAN 0 2 rqqQo
+SPAN 0 3 pQoii
+SPAN 1 4 ooi
+ENDPART
+PART figLeaf 4 4
+SPAN 1 0 d
+SPAN 0 1 Fcd
+SPAN 0 2 bbcd
+SPAN 1 3 bb6
+ENDPART
+PART coal 5 4
+SPAN 3 0 Q
+SPAN 2 1 io
+SPAN 1 2 osin
+SPAN 1 3 iinn
+ENDPART
 ANIM atlas "Ripe and harvested" 1
 FRAME plants 1000 CLEAR
 CEL briarberry
@@ -308,4 +657,85 @@ USE flame-6 flame 103 3
 USE bloodleaf-7 bloodleaf 103 16 FX
 USE coalLeaf-8 coalLeaf 101 36
 USE bloodleaf-9 bloodleaf 103 40 FX
+CEL sunplum
+USE plumTwig-1 plumTwig 122 5
+USE plum-2 plum 123 10
+USE plum-3 plum 132 7
+USE plum-4 plum 132 14
+USE plumTip-5 plumTip 129 11
+USE plumTip-6 plumTip 124 7
+USE plumTip-7 plumTip 124 17 FX
+USE plumTwig-8 plumTwig 122 29
+USE plumTip-9 plumTip 124 41 FX
+CEL woodmint
+USE mintGround-1 mintGround 149 14
+USE mintLeaf-2 mintLeaf 148 8
+USE mintLeaf-3 mintLeaf 155 10 FX
+USE mintTop-4 mintTop 153 5
+USE mintStar-5 mintStar 148 6
+USE mintStar-6 mintStar 156 8
+USE mintStar-7 mintStar 151 12
+USE mintStar-8 mintStar 159 13
+USE mintGround-9 mintGround 149 38
+USE sprout-10 sprout 152 38
+CEL reedheart
+USE reedShoots-1 reedShoots 170 7
+USE reedTip-2 reedTip 177 2
+USE reedTip-3 reedTip 183 5
+USE reedBud-4 reedBud 173 8
+USE reedBud-5 reedBud 180 10
+USE reedFront-6 reedFront 173 15
+USE reedShoots-7 reedShoots 170 31
+USE reedFront-8 reedFront 173 39
+CEL dewmelon
+USE dewVine-1 dewVine 193 14
+USE dewCurl-2 dewCurl 193 11
+USE dewMelon-3 dewMelon 197 8
+USE vineTip-4 vineTip 201 6 FX
+USE dewCurl-5 dewCurl 207 6 FX
+USE vineTip-6 vineTip 195 16 FX
+USE vineTip-7 vineTip 207 18
+USE dewVine-8 dewVine 193 38
+USE dewCurl-9 dewCurl 193 35
+USE vineTip-10 vineTip 195 40 FX
+USE vineTip-11 vineTip 207 42
+CEL velvetcap
+USE velvetWood-1 velvetWood 219 13
+USE velvetSmall-2 velvetSmall 218 5
+USE velvetFan-3 velvetFan 224 7
+USE velvetSmall-4 velvetSmall 218 13
+USE velvetSmall-5 velvetSmall 227 15 FX
+USE velvetBud-6 velvetBud 224 18
+USE velvetWood-7 velvetWood 219 37
+USE velvetBud-8 velvetBud 224 42
+CEL moonlace
+USE moonBase-1 moonBase 244 14
+USE moonStalks-2 moonStalks 245 8
+USE moonPetals-3 moonPetals 247 2
+USE moonStar-4 moonStar 243 8
+USE moonStar-5 moonStar 254 10
+USE spark-6 spark 258 4
+USE glint-7 glint 245 5
+USE moonBase-8 moonBase 244 38
+USE moonDust-9 moonDust 252 40
+CEL copperbulb
+USE copperRoots-1 copperRoots 269 12
+USE bulbLeaves-2 bulbLeaves 268 2
+USE bulb-3 bulb 270 10
+USE copperRoots-4 copperRoots 269 36
+USE rootlings-5 rootlings 272 40
+CEL cinderfig
+USE figTree-1 figTree 292 6
+USE coal-2 coal 290 18
+USE figLeaf-3 figLeaf 305 12 FX
+USE fig-4 fig 292 10
+USE fig-5 fig 298 7
+USE figTiny-6 figTiny 303 11
+USE figLeaf-7 figLeaf 291 8 FX
+USE figTiny-8 figTiny 300 15
+USE figLeaf-9 figLeaf 294 18 FX
+USE figTree-10 figTree 292 30
+USE coal-11 coal 290 42
+USE figLeaf-12 figLeaf 305 36 FX
+USE figLeaf-13 figLeaf 294 42 FX
 END

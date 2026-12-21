@@ -9,7 +9,15 @@ const plants = [
     ['pickHoneycap', 5, 'Golden mushrooms under trees in Kingfisher Reach and Stump Square.'],
     ['pickGlowmorel', 405, 'Teal mushrooms in Glowcap Basin and Spore Warrens.'],
     ['pickMistbell', 2, 'Violet flowers near water in the Heron Steps, Sundew Mere and Seven Falls.'],
-    ['pickEmberbloom', 404, 'Fiery flowers on warm stone in Copperroot and the Last Kiln.']
+    ['pickEmberbloom', 404, 'Fiery flowers on warm stone in Copperroot and the Last Kiln.'],
+    ['pickSunplum', 1, 'Golden plums on bushes in Briarberry Covert and along sunny woodland paths.'],
+    ['pickWoodmint', 4, 'Look for cream flowers among the blue-green leaves around Stump Square.'],
+    ['pickReedheart', 3, 'Amber-tipped reeds on the banks of Toothmark Dam and the Heron Steps.'],
+    ['pickDewmelon', 205, 'Striped melons on low vines in Sundew Mere and Seven Falls.'],
+    ['pickVelvetcap', 405, 'Clusters of red mushrooms in Glowcap Basin and Spore Warrens.'],
+    ['pickMoonlace', 406, 'Silver flowers among the crystals of Quartz Choir and Glowcap Basin.'],
+    ['pickCopperbulb', 404, 'Orange bulbs with curled green shoots in Copperroot and Moleworks.'],
+    ['pickCinderfig', 407, 'Purple figs growing on hot stone in the Last Kiln and Copperroot.']
 ].map(([action, home, directions], column) => {
     const {item: reward} = actions[action].stages[0].rewards[0];
     const {name, kind, id: key} = entities.find(entry => entry.kind === Number(reward));

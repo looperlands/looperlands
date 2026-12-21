@@ -1558,6 +1558,326 @@
           "triggerMode": "activate"
         }
       ]
+    },
+    "pickSunplum": {
+      "type": "sequence",
+      "name": "Sunplum",
+      "interaction": {
+        "template": "resource"
+      },
+      "scope": "player",
+      "repeat": "cooldown",
+      "cooldownSeconds": 600,
+      "initialTile": 0,
+      "completedName": "Growing back",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Pick Sunplum",
+          "duration": 0.55,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [
+            {
+              "item": "1800000135",
+              "amount": 2
+            }
+          ],
+          "xp": 0,
+          "tile": 0,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "Added 2 Sunplums to your bag.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "pickWoodmint": {
+      "type": "sequence",
+      "name": "Woodmint",
+      "interaction": {
+        "template": "resource"
+      },
+      "scope": "player",
+      "repeat": "cooldown",
+      "cooldownSeconds": 600,
+      "initialTile": 0,
+      "completedName": "Growing back",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Pick Woodmint",
+          "duration": 0.55,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [
+            {
+              "item": "1800000136",
+              "amount": 2
+            }
+          ],
+          "xp": 0,
+          "tile": 0,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "Added 2 Woodmint sprigs to your bag.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "pickReedheart": {
+      "type": "sequence",
+      "name": "Reedheart",
+      "interaction": {
+        "template": "resource"
+      },
+      "scope": "player",
+      "repeat": "cooldown",
+      "cooldownSeconds": 900,
+      "initialTile": 0,
+      "completedName": "Growing back",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Pick Reedheart",
+          "duration": 0.55,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [
+            {
+              "item": "1800000137",
+              "amount": 1
+            }
+          ],
+          "xp": 0,
+          "tile": 0,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "Added a Reedheart to your bag.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "pickDewmelon": {
+      "type": "sequence",
+      "name": "Dewmelon",
+      "interaction": {
+        "template": "resource"
+      },
+      "scope": "player",
+      "repeat": "cooldown",
+      "cooldownSeconds": 900,
+      "initialTile": 0,
+      "completedName": "Growing back",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Pick Dewmelon",
+          "duration": 0.55,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [
+            {
+              "item": "1800000138",
+              "amount": 1
+            }
+          ],
+          "xp": 0,
+          "tile": 0,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "Added a Dewmelon to your bag.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "pickVelvetcap": {
+      "type": "sequence",
+      "name": "Velvetcap",
+      "interaction": {
+        "template": "resource"
+      },
+      "scope": "player",
+      "repeat": "cooldown",
+      "cooldownSeconds": 900,
+      "initialTile": 0,
+      "completedName": "Growing back",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Pick Velvetcap",
+          "duration": 0.55,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [
+            {
+              "item": "1800000139",
+              "amount": 1
+            }
+          ],
+          "xp": 0,
+          "tile": 0,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "Added a Velvetcap to your bag.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "pickMoonlace": {
+      "type": "sequence",
+      "name": "Moonlace",
+      "interaction": {
+        "template": "resource"
+      },
+      "scope": "player",
+      "repeat": "cooldown",
+      "cooldownSeconds": 1800,
+      "initialTile": 0,
+      "completedName": "Growing back",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Pick Moonlace",
+          "duration": 0.55,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [
+            {
+              "item": "1800000140",
+              "amount": 1
+            }
+          ],
+          "xp": 0,
+          "tile": 0,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "Added a Moonlace to your bag.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "pickCopperbulb": {
+      "type": "sequence",
+      "name": "Copperbulb",
+      "interaction": {
+        "template": "resource"
+      },
+      "scope": "player",
+      "repeat": "cooldown",
+      "cooldownSeconds": 1800,
+      "initialTile": 0,
+      "completedName": "Growing back",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Pick Copperbulb",
+          "duration": 0.55,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [
+            {
+              "item": "1800000141",
+              "amount": 1
+            }
+          ],
+          "xp": 0,
+          "tile": 0,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "Added a Copperbulb to your bag.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
+    },
+    "pickCinderfig": {
+      "type": "sequence",
+      "name": "Cinderfig",
+      "interaction": {
+        "template": "resource"
+      },
+      "scope": "player",
+      "repeat": "cooldown",
+      "cooldownSeconds": 1800,
+      "initialTile": 0,
+      "completedName": "Growing back",
+      "start": "use",
+      "stages": [
+        {
+          "id": "use",
+          "name": "Pick Cinderfig",
+          "duration": 0.55,
+          "waitSeconds": 0,
+          "level": 1,
+          "tool": "",
+          "quest": "",
+          "costs": [],
+          "rewards": [
+            {
+              "item": "1800000142",
+              "amount": 1
+            }
+          ],
+          "xp": 0,
+          "tile": 0,
+          "successChance": 1,
+          "next": "",
+          "failureNext": "",
+          "message": "Added a Cinderfig to your bag.",
+          "failureMessage": "",
+          "trigger": "",
+          "triggerMode": "activate"
+        }
+      ]
     }
   },
   "placements": [
@@ -2965,6 +3285,741 @@
       "action": "pickEmberbloom",
       "x": 55,
       "y": 720,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickSunplum",
+      "x": 20,
+      "y": 4,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickSunplum",
+      "x": 60,
+      "y": 15,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickSunplum",
+      "x": 45,
+      "y": 52,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickSunplum",
+      "x": 10,
+      "y": 56,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickSunplum",
+      "x": 72,
+      "y": 65,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickSunplum",
+      "x": 139,
+      "y": 61,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickSunplum",
+      "x": 113,
+      "y": 67,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickSunplum",
+      "x": 41,
+      "y": 82,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickSunplum",
+      "x": 107,
+      "y": 83,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickSunplum",
+      "x": 112,
+      "y": 108,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickSunplum",
+      "x": 86,
+      "y": 151,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickSunplum",
+      "x": 168,
+      "y": 85,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickSunplum",
+      "x": 136,
+      "y": 102,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickSunplum",
+      "x": 162,
+      "y": 157,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickSunplum",
+      "x": 18,
+      "y": 197,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickSunplum",
+      "x": 76,
+      "y": 188,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickSunplum",
+      "x": 155,
+      "y": 194,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickSunplum",
+      "x": 143,
+      "y": 249,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickSunplum",
+      "x": 21,
+      "y": 505,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickSunplum",
+      "x": 46,
+      "y": 554,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickWoodmint",
+      "x": 40,
+      "y": 33,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickWoodmint",
+      "x": 30,
+      "y": 57,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickWoodmint",
+      "x": 135,
+      "y": 13,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickWoodmint",
+      "x": 112,
+      "y": 38,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickWoodmint",
+      "x": 130,
+      "y": 65,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickWoodmint",
+      "x": 168,
+      "y": 66,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickWoodmint",
+      "x": 30,
+      "y": 98,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickWoodmint",
+      "x": 91,
+      "y": 102,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickWoodmint",
+      "x": 113,
+      "y": 143,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickWoodmint",
+      "x": 100,
+      "y": 154,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickWoodmint",
+      "x": 106,
+      "y": 154,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickWoodmint",
+      "x": 166,
+      "y": 104,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickWoodmint",
+      "x": 140,
+      "y": 110,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickWoodmint",
+      "x": 146,
+      "y": 134,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickWoodmint",
+      "x": 31,
+      "y": 219,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickWoodmint",
+      "x": 14,
+      "y": 242,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickWoodmint",
+      "x": 107,
+      "y": 218,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickWoodmint",
+      "x": 161,
+      "y": 181,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickWoodmint",
+      "x": 48,
+      "y": 506,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickWoodmint",
+      "x": 56,
+      "y": 556,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickReedheart",
+      "x": 78,
+      "y": 64,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickReedheart",
+      "x": 167,
+      "y": 27,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickReedheart",
+      "x": 126,
+      "y": 75,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickReedheart",
+      "x": 10,
+      "y": 100,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickReedheart",
+      "x": 37,
+      "y": 124,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickReedheart",
+      "x": 2,
+      "y": 125,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickReedheart",
+      "x": 101,
+      "y": 124,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickReedheart",
+      "x": 163,
+      "y": 93,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickReedheart",
+      "x": 135,
+      "y": 125,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickReedheart",
+      "x": 62,
+      "y": 548,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickReedheart",
+      "x": 80,
+      "y": 549,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickReedheart",
+      "x": 108,
+      "y": 554,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickReedheart",
+      "x": 114,
+      "y": 522,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickReedheart",
+      "x": 156,
+      "y": 545,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickReedheart",
+      "x": 133,
+      "y": 571,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickDewmelon",
+      "x": 108,
+      "y": 9,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickDewmelon",
+      "x": 139,
+      "y": 72,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickDewmelon",
+      "x": 101,
+      "y": 522,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickDewmelon",
+      "x": 62,
+      "y": 531,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickDewmelon",
+      "x": 91,
+      "y": 548,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickDewmelon",
+      "x": 65,
+      "y": 557,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickDewmelon",
+      "x": 164,
+      "y": 505,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickDewmelon",
+      "x": 137,
+      "y": 516,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickDewmelon",
+      "x": 146,
+      "y": 522,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickDewmelon",
+      "x": 118,
+      "y": 551,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickDewmelon",
+      "x": 139,
+      "y": 555,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickDewmelon",
+      "x": 168,
+      "y": 563,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickVelvetcap",
+      "x": 157,
+      "y": 286,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickVelvetcap",
+      "x": 130,
+      "y": 295,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickVelvetcap",
+      "x": 124,
+      "y": 322,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickVelvetcap",
+      "x": 148,
+      "y": 340,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickVelvetcap",
+      "x": 97,
+      "y": 341,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickVelvetcap",
+      "x": 122,
+      "y": 629,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickVelvetcap",
+      "x": 156,
+      "y": 644,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickVelvetcap",
+      "x": 131,
+      "y": 650,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickVelvetcap",
+      "x": 112,
+      "y": 659,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickVelvetcap",
+      "x": 127,
+      "y": 662,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickVelvetcap",
+      "x": 104,
+      "y": 666,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickVelvetcap",
+      "x": 151,
+      "y": 672,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickMoonlace",
+      "x": 94,
+      "y": 647,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickMoonlace",
+      "x": 149,
+      "y": 662,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickMoonlace",
+      "x": 128,
+      "y": 688,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickMoonlace",
+      "x": 111,
+      "y": 692,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickMoonlace",
+      "x": 137,
+      "y": 697,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickMoonlace",
+      "x": 141,
+      "y": 706,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickMoonlace",
+      "x": 99,
+      "y": 713,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickMoonlace",
+      "x": 128,
+      "y": 716,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickMoonlace",
+      "x": 157,
+      "y": 719,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickCopperbulb",
+      "x": 22,
+      "y": 276,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickCopperbulb",
+      "x": 47,
+      "y": 299,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickCopperbulb",
+      "x": 65,
+      "y": 317,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickCopperbulb",
+      "x": 31,
+      "y": 342,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickCopperbulb",
+      "x": 28,
+      "y": 631,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickCopperbulb",
+      "x": 49,
+      "y": 633,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickCopperbulb",
+      "x": 35,
+      "y": 642,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickCopperbulb",
+      "x": 46,
+      "y": 648,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickCopperbulb",
+      "x": 20,
+      "y": 652,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickCinderfig",
+      "x": 72,
+      "y": 636,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickCinderfig",
+      "x": 40,
+      "y": 654,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickCinderfig",
+      "x": 21,
+      "y": 657,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickCinderfig",
+      "x": 24,
+      "y": 687,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickCinderfig",
+      "x": 62,
+      "y": 688,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickCinderfig",
+      "x": 46,
+      "y": 701,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickCinderfig",
+      "x": 25,
+      "y": 716,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "action": "pickCinderfig",
+      "x": 68,
+      "y": 721,
       "width": 1,
       "height": 1
     }
