@@ -514,11 +514,11 @@ class LooperLandsPlatformClient {
 
     async registerChoice(nftId, choice) {
         try {
-            //console.log('registering choice', nftId, choice);
             const url = `/api/game/asset/choice`;
             const data = {nftId, choice};
             const response = await this.client.post(url, data);
-            return response.data;
+            // MakeChoice returns an empty 200 after saving. Match the local client's acknowledgement.
+            return response.data === '' ? {success: true} : response.data;
         } catch (error) {
             this.handleError(error);
         }
