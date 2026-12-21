@@ -1,9 +1,11 @@
 PXA 2
 SIZE 48 48
 NAME "Morel’s midnight supper"
-PAL #25172c #36203c #4e3a58 #796483 #bda0af #71312e #ad512b #ec8b40 #d53131 #ff6933 #ffc354 #fff2b5 #398459 #90c843 #80d784 #f5ffed
-LAYER pieces "Pieces" 1 0
-OUTLINE 0
+PAL #25172c #36203c #4e3a58 #796483 #bda0af #71312e #ad512b #ec8b40 #d53131 #ff6933 #ffc354 #fff2b5 #398459 #90c843 #80d784 #f5ffed #fae2bb #eecfae #d7b399 #b89385
+LAYER vapor "Steam" 1 0
+LAYER pieces "Kettle" 1 0
+LAYER surface "Bubbles" 1 0
+OUTLINE 0 SKIP vapor surface
 PART bowl 36 24
 ELLIPSE 0 2 7 6 6
 ELLIPSE 1 4 5 3 -1
@@ -84,16 +86,81 @@ SPAN 0 7 89AAAA98
 SPAN 1 8 9ABBA9
 SPAN 2 9 AAAA
 ENDPART
-PART steam 5 9
-SPAN 2 0 B
-SPAN 1 1 B
-SPAN 1 2 B
-SPAN 2 3 B
-SPAN 3 4 B
-SPAN 3 5 BB
-SPAN 2 6 BB
-SPAN 1 7 BB
-SPAN 1 8 B
+PART mist0 8 8
+SPAN 1 0 I
+SPAN 0 1 IHG
+SPAN 0 2 HH
+ENDPART
+PART mist1 8 8
+SPAN 2 0 I
+SPAN 1 1 HH
+SPAN 0 2 IHG
+SPAN 1 3 GG
+SPAN 1 4 H
+ENDPART
+PART mist2 8 8
+SPAN 3 0 I
+SPAN 2 1 HH
+SPAN 2 2 GH
+SPAN 1 3 GGI
+SPAN 0 4 IGH
+SPAN 1 5 HI
+SPAN 1 6 H
+ENDPART
+PART mist3 8 8
+SPAN 3 0 I
+SPAN 3 1 HH
+SPAN 3 2 IG
+SPAN 2 3 HGH
+SPAN 1 4 IGG
+SPAN 0 5 IHG
+SPAN 1 6 H
+ENDPART
+PART mist4 8 8
+SPAN 3 0 J
+SPAN 3 1 IH
+SPAN 4 2 H
+SPAN 3 3 HGI
+SPAN 2 4 HGG
+SPAN 1 5 HHI
+SPAN 1 6 I
+ENDPART
+PART mist5 8 8
+SPAN 3 0 J
+SPAN 3 1 II
+SPAN 4 2 HH
+SPAN 3 3 IGH
+SPAN 2 4 HHI
+SPAN 2 5 IH
+SPAN 3 6 I
+ENDPART
+PART mist6 8 8
+SPAN 2 0 J
+SPAN 3 1 II
+SPAN 4 2 IH
+SPAN 4 3 HH
+SPAN 3 4 HHI
+SPAN 2 5 II
+ENDPART
+PART mist7 8 8
+SPAN 1 0 J
+SPAN 2 1 J
+SPAN 3 2 II
+SPAN 3 3 IHI
+SPAN 2 4 IHI
+SPAN 2 5 I
+ENDPART
+PART mist8 8 8
+SPAN 1 0 J
+SPAN 3 2 J
+SPAN 3 3 II
+SPAN 3 4 HI
+SPAN 2 5 J
+ENDPART
+PART mist9 8 8
+SPAN 3 2 J
+SPAN 3 3 IJ
+SPAN 4 4 J
 ENDPART
 PART ripple 7 3
 SPAN 1 0 CEEE
@@ -134,6 +201,8 @@ SPAN 6 5 B
 ENDPART
 ANIM simmer "Gentle simmer" 10
 FRAME simmer0 100 CLEAR KEY
+CEL vapor
+USE wisp mist0 23 14
 CEL pieces
 USE wood logs 7 39
 PIVOT wood 16 3
@@ -153,22 +222,21 @@ USE spoon ladle 28 4
 PIVOT spoon 1 14
 USE truffle cap 14 12
 PIVOT truffle 4 7
-USE steamL steam 8 6
-PIVOT steamL 2 8
-USE steamR steam 22 2
-PIVOT steamR 2 8
+CEL surface
 USE bubble ripple 23 19
 USE pearl globe 11 11
 USE fizz bead 32 20
 FRAME simmer1 100 FROM simmer0 INBETWEEN
+CEL vapor
+SWAP wisp mist1
+AT wisp 22 12
 CEL pieces
-AT steamL 6 5
-AT steamR 22 1
 AT truffle 13 12
 AT heat0 9 32
 AT heat1 16 31
 AT heat2 23 32
 AT heat3 30 31
+CEL surface
 SWAP bubble bead
 AT bubble 25 18
 SWAP pearl burst
@@ -176,14 +244,16 @@ AT pearl 8 8
 SWAP fizz ripple
 AT fizz 30 21
 FRAME simmer2 100 FROM simmer0 BREAKDOWN
+CEL vapor
+SWAP wisp mist2
+AT wisp 21 10
 CEL pieces
-AT steamL 7 5
-AT steamR 21 1
 AT truffle 13 13
 AT heat0 9 31
 AT heat1 16 32
 AT heat2 23 31
 AT heat3 30 32
+CEL surface
 SWAP bubble globe
 AT bubble 24 16
 SWAP pearl flecks
@@ -191,14 +261,16 @@ AT pearl 8 7
 SWAP fizz ripple
 AT fizz 30 21
 FRAME simmer3 100 FROM simmer0 INBETWEEN
+CEL vapor
+SWAP wisp mist3
+AT wisp 20 9
 CEL pieces
-AT steamL 7 6
-AT steamR 21 1
 AT truffle 13 13
 AT heat0 9 32
 AT heat1 16 31
 AT heat2 23 32
 AT heat3 30 31
+CEL surface
 SWAP bubble foam
 AT bubble 23 14
 SWAP pearl ripple
@@ -206,14 +278,16 @@ AT pearl 9 21
 SWAP fizz bead
 AT fizz 32 20
 FRAME simmer4 100 FROM simmer0 BREAKDOWN
+CEL vapor
+SWAP wisp mist4
+AT wisp 19 8
 CEL pieces
-AT steamL 7 6
-AT steamR 21 2
 AT truffle 14 13
 AT heat0 9 31
 AT heat1 16 32
 AT heat2 23 31
 AT heat3 30 32
+CEL surface
 SWAP bubble foam
 AT bubble 24 12
 SWAP pearl bead
@@ -221,14 +295,16 @@ AT pearl 11 21
 SWAP fizz bead
 AT fizz 32 18
 FRAME simmer5 100 FROM simmer0 KEY
+CEL vapor
+SWAP wisp mist5
+AT wisp 18 6
 CEL pieces
-AT steamL 6 7
-AT steamR 22 2
 AT truffle 14 12
 AT heat0 9 32
 AT heat1 16 31
 AT heat2 23 32
 AT heat3 30 31
+CEL surface
 SWAP bubble globe
 AT bubble 25 10
 SWAP pearl ripple
@@ -236,14 +312,16 @@ AT pearl 9 20
 SWAP fizz globe
 AT fizz 31 16
 FRAME simmer6 100 FROM simmer0 BREAKDOWN
+CEL vapor
+SWAP wisp mist6
+AT wisp 17 5
 CEL pieces
-AT steamL 6 7
-AT steamR 22 3
 AT truffle 15 12
 AT heat0 9 31
 AT heat1 16 32
 AT heat2 23 31
 AT heat3 30 32
+CEL surface
 SWAP bubble burst
 AT bubble 22 7
 SWAP pearl bead
@@ -251,14 +329,16 @@ AT pearl 11 19
 SWAP fizz globe
 AT fizz 32 15
 FRAME simmer7 100 FROM simmer0 INBETWEEN
+CEL vapor
+SWAP wisp mist7
+AT wisp 17 4
 CEL pieces
-AT steamL 5 7
-AT steamR 23 3
 AT truffle 15 11
 AT heat0 9 32
 AT heat1 16 31
 AT heat2 23 32
 AT heat3 30 31
+CEL surface
 SWAP bubble flecks
 AT bubble 22 6
 SWAP pearl globe
@@ -266,14 +346,16 @@ AT pearl 10 17
 SWAP fizz burst
 AT fizz 30 12
 FRAME simmer8 100 FROM simmer0 BREAKDOWN
+CEL vapor
+SWAP wisp mist8
+AT wisp 16 3
 CEL pieces
-AT steamL 5 6
-AT steamR 23 3
 AT truffle 15 11
 AT heat0 9 31
 AT heat1 16 32
 AT heat2 23 31
 AT heat3 30 32
+CEL surface
 SWAP bubble ripple
 AT bubble 23 20
 SWAP pearl foam
@@ -281,20 +363,23 @@ AT pearl 9 15
 SWAP fizz flecks
 AT fizz 29 11
 FRAME simmer9 100 FROM simmer0 INBETWEEN
+CEL vapor
+SWAP wisp mist9
+AT wisp 16 2
 CEL pieces
-AT steamL 5 6
-AT steamR 23 2
 AT truffle 14 11
 AT heat0 9 32
 AT heat1 16 31
 AT heat2 23 32
 AT heat3 30 31
+CEL surface
 SWAP bubble bead
 AT bubble 25 20
 SWAP pearl foam
 AT pearl 10 13
 SWAP fizz ripple
 AT fizz 30 21
+BONE wisp vapor wisp PARENT -
 BONE wood pieces wood PARENT -
 BONE heat0 pieces heat0 PARENT wood
 BONE heat1 pieces heat1 PARENT wood
@@ -304,9 +389,7 @@ BONE cauldron pieces cauldron PARENT -
 BONE stock pieces stock PARENT cauldron
 BONE spoon pieces spoon PARENT cauldron
 BONE truffle pieces truffle PARENT stock
-BONE steamL pieces steamL PARENT -
-BONE steamR pieces steamR PARENT -
-BONE bubble pieces bubble PARENT stock
-BONE pearl pieces pearl PARENT stock
-BONE fizz pieces fizz PARENT stock
+BONE bubble surface bubble PARENT stock
+BONE pearl surface pearl PARENT stock
+BONE fizz surface fizz PARENT stock
 END
