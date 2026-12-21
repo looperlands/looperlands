@@ -24,6 +24,27 @@ class CommandFailed(DeploymentError):
         self.returncode = result.returncode
 
 
+def handoff_rejection(detail):
+    # The installed server can return raw exception text, including session data
+    # or paths. Report only fixed labels, never a substring of the response.
+    for reason in ('Equipment experience is not saved yet', 'Player experience is not saved yet',
+                   'Inventory writes are not saved', 'Kill writes are not saved',
+                   'Player session changed or reload timed out', 'Client reload is already pending',
+                   'A reboot is already pending', 'Invalid reboot handoff', 'Reboot cancelled'):
+        if detail == reason.encode():
+            return reason
+    for code in ('ENOSPC', 'EDQUOT', 'EACCES', 'EPERM', 'EROFS', 'EIO', 'ENOENT', 'EMFILE'):
+        if detail.startswith(code.encode() + b':'):
+            return 'ticket storage error (' + code + ')'
+    if detail.startswith(b'Converting circular structure to JSON'):
+        return 'circular reference in session data'
+    if detail == b'Do not know how to serialize a BigInt':
+        return 'BigInt in session data'
+    if detail.startswith(b'Cannot read properties of '):
+        return 'missing object during player handoff'
+    return 'unrecognized HTTP 409 response'
+
+
 class Deployer:
     def __init__(self, environment=None, run=None, sleep=time.sleep, state_dir=None):
         self.env = dict(os.environ if environment is None else environment)
@@ -204,11 +225,9 @@ for(const filename of [history,spool]){
                     print(retryable[message] + '. Retrying reboot handoff.', flush=True)
                     self.sleep(1)
                     continue
-                for reason in ('Equipment experience is not saved yet', 'Player experience is not saved yet',
-                               'Player session changed or reload timed out', 'Client reload is already pending',
-                               'A reboot is already pending', 'Invalid reboot handoff'):
-                    if message == prefix + reason.encode():
-                        raise DeploymentError('Reboot handoff rejected: ' + reason) from error
+                if message.startswith(prefix):
+                    reason = handoff_rejection(message[len(prefix):])
+                    raise DeploymentError('Reboot handoff rejected: ' + reason) from error
                 raise DeploymentError('Reboot handoff failed (docker exec exit ' + str(error.returncode) + ')') from error
 
     def reboot(self, bundle, before, work):
