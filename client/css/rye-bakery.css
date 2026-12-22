@@ -122,6 +122,10 @@ dialog.rye {
 .rye aside p { max-width: 64ch; margin: 10px auto 16px; }
 .rye aside h4 { text-align: center; }
 .rye aside button { margin: auto; height: 45px; }
+.rye .leave-warning h3 { display: block; }
+.rye .leave-warning div { display: flex; flex-wrap: wrap; gap: 8px; }
+.rye .leave-warning .leave-game { background: #72424a; box-shadow: inset 0 3px #ab6e72, inset 0 -4px #412633; }
+
 @media (max-height: 565px) and (min-width: 560px) {
     dialog.rye { --board: min(53vw, max(218px, 96dvh - 84px)); font-size: 16px; }
     .rye header { height: 59px; }

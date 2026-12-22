@@ -99,7 +99,7 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
                     </div>
                 </section>
             </main>
-            <aside hidden>
+            <aside class="instructions" hidden>
                 <h3>A Fair Slice</h3>
                 <p>Serve all ${levels.length} pies in one game. Your total is your score. Play in any order. Serving a pie again replaces its score, even if you score less. Closing the bakery ends the game.</p>
                 <p>Drag anywhere across the pie. Your knife cuts all the way from crust to crust. Aim while holding, then release to cut. Each cut is permanent. New pie restarts this pie.</p>
@@ -108,6 +108,14 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
                 <p>Press Space to preview a line. Left and right rotate it, up and down move it. Hold Shift for bigger steps. Enter cuts. Escape cancels a preview.</p>
                 <h4></h4><p class="story"></p>
                 <button>Back to the pie</button>
+            </aside>
+            <aside class="leave-warning" aria-label="Leave this game?" hidden>
+                <h3>Leave this game?</h3>
+                <p aria-live="polite"></p>
+                <div>
+                    <button class="keep-playing">Keep playing</button>
+                    <button class="leave-game">Leave game</button>
+                </div>
             </aside>`;
         return dialog;
     }
@@ -131,20 +139,26 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
             this.label = find('nav b');
             this.total = find('.tally b');
             this.count = find('.tally small');
-            this.help = find('aside');
+            this.help = find('.instructions');
+            this.leaveWarning = find('.leave-warning');
+            this.leaveWarning.hidden = true;
+            this.keepPlaying = find('.keep-playing');
 
             for (const type of ['click', 'mousemove', 'touchstart', 'touchmove', 'keyup', 'keydown']) {
                 this.dialog.addEventListener(type, event => event.stopPropagation());
             }
             this.dialog.oncancel = event => {
                 event.preventDefault();
-                if (!this.help.hidden) this.instructions(false);
+                if (!this.leaveWarning.hidden) this.showExitWarning(false);
+                else if (!this.help.hidden) this.instructions(false);
                 else if (this.preview || this.origin) this.cancelPreview();
-                else this.close();
+                else this.requestClose();
             };
-            find('.exit').onclick = () => this.close();
+            find('.exit').onclick = () => this.requestClose();
+            this.keepPlaying.onclick = () => this.showExitWarning(false);
+            find('.leave-game').onclick = () => this.close();
             find('.help').onclick = () => this.instructions(this.help.hidden);
-            find('aside button').onclick = () => this.instructions(false);
+            find('.instructions button').onclick = () => this.instructions(false);
             this.prev.onclick = () => this.start(this.index - 1);
             this.next.onclick = () => this.start(this.index + 1);
             this.reset.onclick = () => this.retrySave ? this.newGame() : this.start(this.index);
@@ -204,8 +218,32 @@ define(['../../shared/js/rye-pie', 'rye-pie-art'], function ({levels, divide, pa
             }, 200);
         }
 
+        requestClose() {
+            if (!this.dialog.open || !this.leaveWarning.hidden) return;
+            const count = this.pieScores.filter(score => score !== null).length;
+            if (this.retrySave || (!this.complete && (count || this.cuts.length || this.served))) {
+                this.leaveWarning.querySelector('p').textContent = this.retrySave ?
+                    'Your latest serving or global score is not confirmed. Leaving ends this game and discards the chance to retry.' :
+                    count + '/' + levels.length + ' pies served. Leaving ends this game. You will need to start a new one next time.';
+                this.showExitWarning(true);
+            } else {
+                this.close();
+            }
+        }
+
+        showExitWarning(open, focus = true) {
+            this.leaveWarning.hidden = !open;
+            this.dialog.querySelector('header').inert = open;
+            this.dialog.querySelector('main').inert = open || !this.help.hidden;
+            this.help.inert = open;
+            if (focus) {
+                (open ? this.keepPlaying : !this.help.hidden ? this.help.querySelector('button') : this.canvas).focus({preventScroll:true});
+            }
+        }
+
         close(rearm = true) {
             if (!this.dialog.open) return;
+            if (!this.leaveWarning.hidden) this.showExitWarning(false, false);
             window.LooperHighscores?.close(scoreBoard);
             clearInterval(this.watch);
             cancelAnimationFrame(this.frame);

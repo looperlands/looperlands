@@ -11,16 +11,17 @@ function openBakery(data, api = {post: jest.fn()}) {
     const nodes = {};
     const element = {open: true, dataset: {}, classList: {remove() {}, toggle() {}},
         querySelector: key => nodes[key] ||= {focus() {}, querySelector: element.querySelector}, querySelectorAll: () => [],
-        setAttribute: () => {}, addEventListener: () => {}};
+        setAttribute: () => {}, addEventListener: () => {},
+        close() { this.open = false; }, remove() {}};
     const localStorage = {getItem: key => data[key] ?? null,
         setItem: (key, value) => { data[key] = value; }};
     let Bakery;
     vm.runInNewContext(source, {
         define: (_, factory) => { Bakery = factory(pie, {board: () => ({draw() {}}), trim: []}); },
-        document: {createElement: () => element}, window: {}, cancelAnimationFrame() {},
+        document: {createElement: () => element}, window: {}, cancelAnimationFrame() {}, clearInterval() {},
         localStorage, axios: api, performance: {now: () => 0}, requestAnimationFrame: () => 0
     });
-    const bakery = new Bakery({mapId: 'burrwood', sessionId: 'test', app: {settings: {getReducedMotion: () => true}}});
+    const bakery = new Bakery({mapId: 'burrwood', sessionId: 'test', isNearTileAction: () => false, app: {settings: {getReducedMotion: () => true}}});
     bakery.newGame();
     return bakery;
 }
@@ -90,4 +91,64 @@ test('retries an unconfirmed final serving on the same game and starts the next 
     expect(bakery.count.textContent).toBe('0/20 served');
     expect(bakery.total.textContent).toBe('Total 0');
     expect(bakery.runId).toBeUndefined();
+});
+
+test('closing a 19-pie game asks first and keeping it preserves the run and score', () => {
+    const bakery = openBakery({});
+    bakery.pieScores.fill(800, 0, 19);
+    bakery.runId = 'current';
+    const scores = bakery.pieScores;
+    bakery.dialog.querySelector('.exit').onclick();
+    expect(bakery.dialog.open).toBe(true);
+    expect(bakery.leaveWarning.hidden).toBe(false);
+    expect(bakery.leaveWarning.querySelector('p').textContent).toContain('19/20');
+    expect(bakery.dialog.querySelector('header').inert).toBe(true);
+    expect(bakery.dialog.querySelector('main').inert).toBe(true);
+    bakery.keepPlaying.onclick();
+    expect(bakery.leaveWarning.hidden).toBe(true);
+    expect(bakery.dialog.querySelector('header').inert).toBe(false);
+    expect(bakery.dialog.querySelector('main').inert).toBe(false);
+    expect(bakery.pieScores).toBe(scores);
+    expect(bakery.runId).toBe('current');
+    bakery.dialog.querySelector('.exit').onclick();
+    bakery.dialog.querySelector('.leave-game').onclick();
+    expect(bakery.dialog.open).toBe(false);
+});
+
+test('Escape dismisses help, requests confirmation, then dismisses confirmation', () => {
+    const bakery = openBakery({});
+    bakery.cuts = [[0, 90]];
+    const escape = () => bakery.dialog.oncancel({preventDefault() {}});
+    bakery.instructions(true);
+    escape();
+    expect(bakery.help.hidden).toBe(true);
+    expect(bakery.leaveWarning.hidden).toBe(true);
+    escape();
+    expect(bakery.leaveWarning.hidden).toBe(false);
+    escape();
+    expect(bakery.leaveWarning.hidden).toBe(true);
+    expect(bakery.dialog.open).toBe(true);
+    expect(bakery.cuts).toEqual([[0, 90]]);
+});
+
+test('an empty or completed game can close directly', () => {
+    const fresh = openBakery({});
+    fresh.dialog.querySelector('.exit').onclick();
+    expect(fresh.dialog.open).toBe(false);
+    const complete = openBakery({});
+    complete.pieScores.fill(1000);
+    complete.dialog.querySelector('.exit').onclick();
+    expect(complete.dialog.open).toBe(false);
+});
+
+test('an unconfirmed serving warns, but forced closure still works', () => {
+    const bakery = openBakery({});
+    bakery.pieScores.fill(1200);
+    bakery.retrySave = true;
+    bakery.dialog.querySelector('.exit').onclick();
+    expect(bakery.leaveWarning.hidden).toBe(false);
+    expect(bakery.leaveWarning.querySelector('p').textContent).toContain('retry');
+    bakery.close(false);
+    expect(bakery.dialog.open).toBe(false);
+    expect(bakery.leaveWarning.hidden).toBe(true);
 });
