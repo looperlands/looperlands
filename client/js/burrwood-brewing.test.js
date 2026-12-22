@@ -147,33 +147,3 @@ test('the Journal reopens a labelled recipe at the kettle and never starts a mix
     expect(journal.close).toHaveBeenCalled();
     expect(Brewing.open).toHaveBeenCalledWith(game, pot, recipe);
 });
-
-test('opening the herb notebook or the replacement satchel HUD keeps taps and clicks off the map', () => {
-    class Control extends EventTarget {
-        constructor() {super(); this.style = {};}
-        set onclick(fn) {this.addEventListener('click', fn);}
-        append() {}
-        remove() {}
-        setAttribute() {}
-    }
-    const dialog = Object.assign(new Control(), {querySelector: () => new Control(), contains: () => true, showModal: jest.fn()});
-    const document = {getElementById: () => new Control(), body: new Control(), querySelector: () => null,
-        createElement: tag => tag === 'dialog' ? dialog : new Control()};
-    let brewing;
-    vm.runInNewContext(fs.readFileSync(require.resolve('./burrwood-brewing'), 'utf8'), {
-        define: (_, factory) => {brewing = factory(require('../../shared/js/burrwood-brewing'));},
-        document, setInterval: jest.fn(), clearInterval, axios: {get: () => new Promise(() => {})}
-    });
-    const game = {mapId: 'burrwood', player: {}, app: {fieldGuide: {open: jest.fn()}}};
-    for (const count of [0, 1]) {
-        brewing.sync(game, {count, herbCount: 1}, Date.now());
-        for (const type of ['pointerdown', 'touchstart', 'mousedown', 'pointerup', 'touchend', 'mouseup', 'click']) {
-            const event = new Event(type, {bubbles: true, cancelable: true});
-            game.brewHud.node.dispatchEvent(event);
-            expect(event.cancelBubble).toBe(true);
-            expect(event.defaultPrevented).toBe(false);
-        }
-    }
-    expect(game.app.fieldGuide.open).toHaveBeenCalledWith('brewing', 'Plants');
-    expect(dialog.showModal).toHaveBeenCalledTimes(1);
-});

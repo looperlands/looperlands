@@ -1321,6 +1321,14 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             }
         },
 
+        inventorySheetIcon: function ({sheet, columns, rows, row, column = 0}) {
+            const art = document.createElement('span');
+            art.className = 'bag-art';
+            art.style.background = 'url(img/' + sheet + '.png) ' + (column * 100 / Math.max(1, columns - 1)) + '% ' + (row * 100 / Math.max(1, rows - 1)) +
+                '% / ' + columns * 100 + '% ' + rows * 100 + '% no-repeat';
+            return art;
+        },
+
         showInventory: function () {
             this.hideWindows();
             this.isInventoryVisible = true;
@@ -1536,6 +1544,7 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             return axios.get(consumeQuery).then(function(response) {
                 if (_this.storage.sessionId !== session) return;
                 _this.updateConsumableCooldown(item, response.data);
+                if (response.data.error) _this.game.showNotification(response.data.error);
                 const changedEffects = _this.consumableHud?.syncEffects(response.data.effects, response.data.effectsUpdatedAt) || [];
                 const newEffects = changedEffects.filter(effect => effect.id !== 'fish');
                 if (response.data.consumed === true && newEffects.length) {

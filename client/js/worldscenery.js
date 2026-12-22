@@ -24,7 +24,7 @@ define(['penguincrossing', 'photowall', 'tumble-pitch', 'burrwood-sky', 'burrwoo
         },
         update(renderer, config, game) {
             this.attach(renderer);
-            if (config?.brewing || game?.brewHud) Brewing.sync(game, config?.brewing, config?.serverTime);
+            if (config?.brewing || game?.brewExpiry) Brewing.sync(game, config?.brewing);
             if (game?.map) game.map.mill = config?.mill;
             if (game?.map) game.map.photoWallTile = config?.rendererExtensions?.find(extension => extension.id === 'photo-wall')?.data;
             PhotoWall?.syncDisplay(renderer, game?.client, config?.photoWallRevision);

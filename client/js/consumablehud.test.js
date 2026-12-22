@@ -267,3 +267,15 @@ test('only the original item offers extra time during its second half and a refr
     jest.advanceTimersByTime(15000);
     expect(slot.button.disabled).toBe(true);
 });
+
+test('scene potions only claim a field slot when explicitly pinned', () => {
+    const {hud, app, slots} = setup([]);
+    app.inventorySheetIcon = () => element();
+    hud.sync({'brew-a': {...pie, art: {}, quickSlotOnly: true, cooldown: 5000}});
+    expect(hud.root.hidden).toBe(true);
+    slots.push('brew-a');
+    hud.tick(Date.now());
+    expect(hud.buttons.get('brew-a').count.textContent).toBe('3');
+    expect(hud.buttons.get('brew-a').button.disabled).toBe(true);
+    hud.destroy();
+});

@@ -1,10 +1,5 @@
 define(['../../shared/js/burrwood-brewing', 'burrwood-brew-sounds', 'burrwood-botanicals'], function (Chemistry, play, Botanicals) {
     const rows = ['bottle', 'spark', 'clover', 'ripple', 'firefly', 'thorn', 'moon', 'soot', 'honey', 'ember'];
-    const labels = {
-        hpRegen: 'regeneration', meleeDamageTaken: 'melee damage taken', meleeDamageDealt: 'melee damage',
-        rangedDamageDealt: 'ranged damage', attackRate: 'attack speed', stealth: 'stealth', xp: 'XP',
-        hate: 'aggro', targetWidth: 'fishing target size'
-    };
     const tips = [
         'The rarest ingredient sets the strength, even in the finish slot.',
         'Mix Sunplum with Alder dace for rarer catches. Reel carefully!',
@@ -13,14 +8,6 @@ define(['../../shared/js/burrwood-brewing', 'burrwood-brew-sounds', 'burrwood-bo
         'Use Kiln Gin as a finish for a dangerous kick.',
         ...Chemistry.discoveries.map(entry => entry.hint)
     ];
-    function describe(stat, n) {
-        if (stat === 'rareCatch') return n + '% chance to roll twice and hook the rarer catch';
-        if (stat === 'extraDrop') return n + '% chance to retry an empty drop for provisions';
-        if (stat === 'reflect') return 'Return ' + n + '% melee damage to ordinary mobs';
-        if (stat === 'forageRadius') return 'Light up ripe plants within ' + n + ' tiles';
-        return (n > 0 ? '+' : '') + n + '% ' + labels[stat];
-    }
-
     function sprite(fx) {
         const node = document.createElement('span');
         node.className = 'brew-sprite';
@@ -64,7 +51,7 @@ define(['../../shared/js/burrwood-brewing', 'burrwood-brew-sounds', 'burrwood-bo
         }[brew.secret];
         if (discovery) note(parent, discovery);
         for (const [stat, n] of Object.entries(brew.stats)) {
-            note(parent, describe(stat, n), Chemistry.beneficial(stat, n) ? 'brew-good' : 'brew-bad');
+            note(parent, Chemistry.describe(stat, n), Chemistry.beneficial(stat, n) ? 'brew-good' : 'brew-bad');
         }
         if (brew.fatigue) note(parent, 'Then ' + brew.fatigue + '% attack speed for ' + (brew.seconds - brew.surge) + 's', 'brew-bad');
         if (brew.warning || brew.blocked) note(parent, brew.blocked || brew.warning, 'brew-bad');
@@ -176,7 +163,6 @@ define(['../../shared/js/burrwood-brewing', 'burrwood-brew-sounds', 'burrwood-bo
             stock = new Map(data.shelf.map(item => [item.id, item]));
             if (data.error) message.textContent = data.error;
             else if (action === 'drink') {
-                play(game, 'sip');
                 close();
                 return;
             } else if (action === 'bottle') {
@@ -187,7 +173,7 @@ define(['../../shared/js/burrwood-brewing', 'burrwood-brew-sounds', 'burrwood-bo
                 slot = 0;
                 page = 'Satchel';
                 message.textContent = found ? '★ ' + found.tier + ' discovery · ' + name + ' · ' + totalFound() + ' in your notebook!' :
-                    name + ' bottled! Open the flask on your HUD to drink later.';
+                    name + ' bottled! Assign a quick slot in Inventory.';
             } else message.textContent = recipe ? 'Check your supplies before bottling.' :
                 tile ? tip() : 'One brew at a time · 90s between drinks';
             draw();
@@ -230,7 +216,7 @@ define(['../../shared/js/burrwood-brewing', 'burrwood-brew-sounds', 'burrwood-bo
             const nav = find('nav');
             nav.replaceChildren();
             for (const tab of tile ? ['Mix', 'Satchel', 'Notebook'] : ['Satchel', 'Notebook']) {
-                const label = tab === 'Satchel' ? tab + ' ' + state.bottles.length + '/' + Chemistry.capacity : tab;
+                const label = tab === 'Satchel' ? 'Potions ' + state.bottles.reduce((n, stack) => n + stack.qty, 0) : tab;
                 const tabButton = button(nav, label, () => {
                     if (pending) return;
                     if (tab === 'Notebook') {
@@ -264,6 +250,7 @@ define(['../../shared/js/burrwood-brewing', 'burrwood-brew-sounds', 'burrwood-bo
                 row.className = 'bottle-row';
                 const brew = getBrew(entry);
                 result(info, brew);
+                info.firstElementChild.append(' ×' + entry.qty);
                 const recipe = document.createElement('small');
                 recipe.textContent = entry.items.map(key => stock.get(key).name).join(' + ');
                 if (entry.charm) {
@@ -323,10 +310,8 @@ define(['../../shared/js/burrwood-brewing', 'burrwood-brew-sounds', 'burrwood-bo
             }
             const missing = selected.find(item => item && selection.filter(key => key === item.id).length > item.qty);
             const reserve = selected.some(item => item?.reserved && item.qty - selection.filter(key => key === item.id).length < item.reserved);
-            const full = state.bottles.length >= Chemistry.capacity;
-            seal.disabled = !brew || !!brew.blocked || !!missing || full || !!(charm && !stock.get(charm).qty);
-            if (full) seal.textContent = 'Satchel full';
-            else if (missing) seal.textContent = 'Need more ' + missing.name;
+            seal.disabled = !brew || !!brew.blocked || !!missing || !!(charm && !stock.get(charm).qty);
+            if (missing) seal.textContent = 'Need more ' + missing.name;
             else if (reserve) {
                 note(preview, 'Loam needs this cordial for The Night Shift.', 'brew-bad');
                 seal.textContent = 'Use quest supply';
@@ -392,40 +377,12 @@ define(['../../shared/js/burrwood-brewing', 'burrwood-brew-sounds', 'burrwood-bo
         request();
     }
 
-    function sync(game, state, serverTime) {
+    function sync(game, state) {
         if (!game) return;
-        const old = game.brewHud;
-        if (state && old?.state?.count === state.count && old.state.herbCount === state.herbCount &&
-            old.state.expiresAt === state.expiresAt && old.state.name === state.name) return;
+        if (state?.expiresAt && game.brewExpiry !== state.expiresAt) play(game, 'sip');
+        game.brewExpiry = state?.expiresAt;
         game.localCostume = state?.secret === 'skipper' ? {sprite: 'burrwood_skipper'} :
             state?.secret === 'ghost' ? {opacity: .52} : null;
-        if (old) {
-            clearInterval(old.timer);
-            old.node.remove();
-            game.brewHud = null;
-        }
-        if (!state) return;
-        const harvesting = !state.count && !state.name;
-        const node = button(document.getElementById('field-hud'), '', () =>
-            harvesting ? game.app.fieldGuide.open('brewing', 'Plants') : open(game));
-        node.className = 'brew-hud';
-        // The HUD is created after the game binds its static click targets.
-        for (const type of ['mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'click']) {
-            node.addEventListener(type, event => event.stopPropagation());
-        }
-        node.append(sprite(harvesting ? 'firefly' : 'bottle'));
-        const badge = document.createElement('span');
-        node.append(badge);
-        const clock = Date.now() - serverTime;
-        function tick() {
-            const left = Math.ceil((state.expiresAt - Date.now() + clock) / 1000);
-            badge.textContent = harvesting ? 'Herbs ×' + state.herbCount :
-                (left > 0 ? state.name + ' ' + left + 's · ' : '') + state.count + '/' + Chemistry.capacity;
-        }
-        tick();
-        node.title = harvesting ? 'Open plant notebook' : 'Open potion satchel';
-        node.setAttribute('aria-label', node.title);
-        game.brewHud = {node, state, timer: state.expiresAt ? setInterval(tick, 500) : null};
     }
     return {open, sync, result, icon, habitat};
 });

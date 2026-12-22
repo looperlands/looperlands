@@ -281,7 +281,7 @@ define(['cardartwork'], function (CardArtwork) {
                 attribute: details && item.consumable ? 'Effect' : '',
                 consumable: item.consumable, verb: item.consumable ? 'Use' : ''};
             const url = 'img/3/' + item.image + '.png';
-            this.add(entry, () => icon(url), () => {
+            this.add(entry, () => item.art ? this.app.inventorySheetIcon(item.art) : icon(url), () => {
                 if (!item.consumable || this.app.game.player?.isDead) return;
                 if (this.app.cooldownMap[id] > Date.now() && !this.app.consumableHud.extensionSeconds(id)) return;
                 this.app.consumeItem(id);
@@ -297,7 +297,6 @@ define(['cardartwork'], function (CardArtwork) {
                 this.cooling.add(entry);
             }
             if (!item.consumable) return;
-            entry.url = url;
             entry.button.draggable = true;
             entry.button.addEventListener('dragstart', event => event.dataTransfer.setData('text/plain', id));
             entry.button.addEventListener('bag-assign', ({detail}) => {
@@ -429,7 +428,7 @@ define(['cardartwork'], function (CardArtwork) {
             this.slots.forEach(({button, container}, index) => {
                 const item = this.consumables.get(String(assigned[index]));
                 container.replaceChildren();
-                if (item) container.append(icon(item.url));
+                if (item) container.append(item.artwork());
                 button.setAttribute('aria-label', 'Quick slot ' + (index + 1) + ', ' + (item ? item.name : 'empty'));
             });
         }

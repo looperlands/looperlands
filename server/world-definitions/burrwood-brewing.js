@@ -1,5 +1,5 @@
 const {randomUUID} = require('node:crypto');
-const {mix, capacity, cooldown} = require('../../shared/js/burrwood-brewing');
+const {mix, describe, cooldown} = require('../../shared/js/burrwood-brewing');
 const ingredients = require('./burrwood-ingredients');
 const botanicals = require('./burrwood-botanicals');
 const createEffects = require('./burrwood-brew-effects');
@@ -12,6 +12,32 @@ const empty = {revision: 'empty', bottles: [], recipes: [], readyAt: 0};
 
 function brew(recipe) {
     return mix(...recipe.items.map(key => ingredients.get(key)));
+}
+
+// Stable slot identity across refills. A rival pair loses its second
+// property, so only interchangeable partners can be sorted.
+function stackId(recipe) {
+    const [a, b, finish] = recipe.items;
+    const pair = brew(recipe).warning ? [a, b] : [a, b].sort();
+    return ['brew', ...pair, finish || 'plain', recipe.charm || 'none'].join('-');
+}
+
+// Rows and columns match art/burrwood/bottles.pxa. Use a stable tie break
+// for equally strong ingredients so reversing a stackable pair keeps its art.
+const hues = ['Mending', 'Guard', 'Might', 'Aim', 'Haste', 'Veil', 'Angling', 'Insight', 'Fortune'];
+function bottleArt(bottle, potion) {
+    const parts = bottle.items.map(key => ingredients.get(key));
+    const [main] = parts.slice(0, potion.warning ? 1 : 2).sort((a, b) =>
+        (b.potency || 0) - (a.potency || 0) || a.id.localeCompare(b.id));
+    const column = potion.secret || parts.some(p => p.group === 'Rare') ? 3 :
+        parts.some(p => p.group === 'Fish') ? 2 : parts.some(p => p.group === 'Loot') ? 1 : 0;
+    return {sheet: 'burrwood-bottles', columns: 4, rows: hues.length, column, row: hues.indexOf(main.property)};
+}
+
+function addBottles(book, recipe, amount) {
+    const id = stackId(recipe);
+    const qty = (book.bottles.find(stack => stack.id === id)?.qty || 0) + amount;
+    return [...book.bottles.filter(stack => stack.id !== id), {...recipe, id, qty}];
 }
 
 function recipeFor(request, bag) {
@@ -38,8 +64,7 @@ function createScene(world) {
         session.f2p === true ? player : String(player.nftId).toLowerCase();
 
     function summary(book) {
-        const herbCount = Object.values(book.herbs || {}).reduce((sum, item) => sum + item.qty, 0);
-        return {count: book.bottles.length, herbCount, herbs: book.herbs};
+        return {bottles: book.bottles, readyAt: book.readyAt, herbs: book.herbs};
     }
 
     function save(player, key, next) {
@@ -55,6 +80,15 @@ function createScene(world) {
         const flag = memory.flagsFor('burrwood', id, player).values().next().value;
         if (!flag) return empty;
         const book = JSON.parse(flag);
+        // Upgrade individually saved bottles without losing duplicates.
+        if (book.bottles.some(b => !b.qty)) {
+            const stacks = new Map();
+            for (const bottle of book.bottles) {
+                const id = stackId(bottle);
+                stacks.set(id, {...bottle, id, qty: (stacks.get(id)?.qty || 0) + (bottle.qty || 1)});
+            }
+            book.bottles = [...stacks.values()];
+        }
         // Keep discoveries still present in notebooks from before the checklist.
         if (!book.discoveries) {
             book.discoveries = {};
@@ -95,20 +129,8 @@ function createScene(world) {
             return;
         }
         if (request?.revision !== book.revision) return 'Your satchel changed. Check the bottles.';
-        if (request.action === 'drink') {
-            if (book.readyAt > now || itemEffects.active(player)) return 'Wait for the last brew to wear off.';
-            const bottle = book.bottles.find(row => row.id === request.bottle);
-            if (!bottle) return 'That bottle is gone.';
-            const drink = brew(bottle);
-            const conflict = itemEffects.conflict(player, drink);
-            if (conflict) return conflict;
-            const readyAt = now + Math.max(cooldown, drink.seconds) * 1000;
-            save(player, key, {...book, revision: randomUUID(), readyAt, bottles: book.bottles.filter(row => row !== bottle)});
-            itemEffects.apply(player, drink, now);
-            return;
-        }
+        if (request.action === 'drink') return drink(player, key, book, request.bottle, now).error;
         if (request.action !== 'bottle' || !world.scenes.get('burrwood-kitchen').stationAt(player)) return 'Stand by a kettle to brew.';
-        if (book.bottles.length >= capacity) return 'Your satchel is full.';
         const data = world.server.cache.get(player.sessionId).gameData;
         const batch = recipeFor(request, data.items || {});
         if (!batch) return 'Choose a valid mixture and a label you own.';
@@ -123,7 +145,8 @@ function createScene(world) {
             else return 'You need more ' + item.name + '.';
         }
         const same = row => row.items.join() === recipe.items.join() && row.charm === recipe.charm;
-        const next = {...book, herbs, revision: randomUUID(), bottles: [...book.bottles, {...recipe, id: randomUUID()}],
+        const bottles = addBottles(book, recipe, 1);
+        const next = {...book, herbs, revision: randomUUID(), bottles,
             recipes: [recipe, ...book.recipes.filter(row => !same(row))].slice(0, 20)};
         // The permanent collection and the recent list share the bottle's
         // receipt. Only the first successful version of each recipe is kept.
@@ -145,7 +168,31 @@ function createScene(world) {
         }
     }
 
-    function packet(player) {
+    function drink(player, key, book, id, now) {
+        const denied = error => ({consumed: false, error});
+        if (book.readyAt > now || itemEffects.active(player)) return denied('Wait for the last brew to wear off.');
+        const bottle = book.bottles.find(row => row.id === id);
+        if (!bottle) return denied('That bottle is gone.');
+        const potion = brew(bottle);
+        const conflict = itemEffects.conflict(player, potion);
+        if (conflict) return denied(conflict);
+        const readyAt = now + Math.max(cooldown, potion.seconds) * 1000;
+        const bottles = book.bottles.map(row => row === bottle ? {...row, qty: row.qty - 1} : row).filter(row => row.qty);
+        save(player, key, {...book, revision: randomUUID(), readyAt, bottles});
+        itemEffects.apply(player, potion, now);
+        return {consumed: true, cooldown: readyAt, items: book.bottles.map(row => row.id)};
+    }
+
+    function consumeInventoryItem(player, item) {
+        if (!item.startsWith('brew-')) return;
+        const key = owner(player);
+        if (busy.has(key) || player.isDead || player.disconnected || player.mapId !== 'burrwood' || player.isBot?.()) {
+            return {consumed: false, error: 'You cannot drink a potion right now.'};
+        }
+        return drink(player, key, read(player, key), item, Date.now());
+    }
+
+    function summaryFor(player) {
         if (!player?.nftId || !memory || player.isBot?.()) return;
         if (!summaries.has(player)) {
             const session = world.server.cache?.get(player.sessionId);
@@ -154,17 +201,82 @@ function createScene(world) {
             if (paid.has(key)) return;
             summaries.set(player, summary(read(player, key)));
         }
-        const {count, herbCount, herbs} = summaries.get(player);
+        return summaries.get(player);
+    }
+
+    function inventoryItems(player) {
+        const saved = summaryFor(player);
+        if (!saved) return {};
+        const {herbs = {}, bottles, readyAt} = saved;
+        const items = {};
+        for (const {item} of botanicals.plants) {
+            const qty = herbs[item.id]?.qty;
+            if (!qty) continue;
+            items['herb_' + item.id] = {name: item.name, qty, consumable: false,
+                description: 'Brewing herb · ' + item.source, effect: item.property + ' · ' + item.finish + ' finish',
+                art: {sheet: 'burrwood-botanicals', columns: 8, rows: botanicals.plants.length, row: item.row}};
+        }
+        for (const bottle of bottles) {
+            const potion = brew(bottle);
+            const label = bottle.charm ? ' · ' + ingredients.get(bottle.charm).name : '';
+            const name = potion.name + (potion.finish ? ' · ' + potion.finish : '') + label;
+            const effects = Object.entries(potion.stats).map(([stat, value]) => describe(stat, value));
+            if (potion.fatigue) effects.push('Then ' + potion.fatigue + '% attack speed for ' + (potion.seconds - potion.surge) + 's');
+            items[bottle.id] = {name, qty: bottle.qty, consumable: true, quickSlotOnly: true,
+                description: 'Potion · ' + bottle.items.map(key => ingredients.get(key).name).join(' + '),
+                effect: (potion.surge || potion.seconds) + 's · ' + effects.join(' · '),
+                art: bottleArt(bottle, potion),
+                cooldown: readyAt, maxCooldown: cooldown * 1000};
+        }
+        return items;
+    }
+
+    const inventoryGifts = {
+        accepts: item => item.startsWith('brew-'),
+        items(player) {
+            if (owner(player) === player) return [];
+            return Object.entries(inventoryItems(player)).filter(([item]) => this.accepts(item))
+                .map(([item, {name, art, qty, description}]) => ({item, name, art, quantity: qty, description}));
+        },
+        transfer(sender, recipient, item, quantity, transferId) {
+            const from = owner(sender), to = owner(recipient);
+            if (from === sender || to === recipient || from === to) return {error: 'item_not_transferable'};
+            if (busy.has(from) || busy.has(to)) return {error: 'inventory_unavailable'};
+            const source = read(sender, from);
+            // Recover a committed transfer even if chat history failed before restart.
+            const previous = source.sent?.find(row => row.transferId === transferId);
+            if (previous) return previous.item === item && previous.quantity === quantity &&
+                previous.recipient === memory.key('burrwood', id, recipient) ? previous.details : {error: 'request_conflict'};
+            const bottle = source.bottles.find(b => b.id === item);
+            if (!bottle || !Number.isSafeInteger(quantity) || quantity < 1 || bottle.qty < quantity) return {error: 'insufficient_items'};
+            const target = read(recipient, to);
+            const {name, art, description} = inventoryItems(sender)[item];
+            const details = {item, name, art, description};
+            const receipt = {transferId, item, quantity, recipient: memory.key('burrwood', id, recipient), details};
+            const outgoing = {...source, revision: randomUUID(), sent: [receipt, ...(source.sent || [])].slice(0, 100),
+                bottles: source.bottles.map(b => b === bottle ? {...b, qty: b.qty - quantity} : b).filter(b => b.qty)};
+            const incoming = {...target, revision: randomUUID(), bottles: addBottles(target, bottle, quantity)};
+            memory.replaceTogether('burrwood', id, [[sender, JSON.stringify(outgoing)], [recipient, JSON.stringify(incoming)]]);
+            summaries.set(sender, summary(outgoing));
+            summaries.set(recipient, summary(incoming));
+            return details;
+        }
+    };
+
+    function packet(player) {
+        const saved = summaryFor(player);
+        if (!saved) return;
+        const {herbs} = saved;
         const active = itemEffects.active(player);
         const sites = botanicals.growing(world, player, herbs, Date.now());
-        if (!count && !herbCount && !active && !sites.length) return;
+        if (!active && !sites.length) return;
         const packet = {rendererExtensions: []};
         if (sites.length) {
             packet.rendererExtensions.push({id: 'burrwood-botanicals', script: 'burrwood-botanicals-worker.js',
                 data: {scene: world.map.getSceneAt(player.x, player.y).id, sites}});
         }
-        if (count || active || herbCount) packet.brewing = {count, herbCount, name: active?.name, expiresAt: active?.expiresAt, secret: active?.secret};
         if (!active) return packet;
+        packet.brewing = {name: active.name, expiresAt: active.expiresAt, secret: active.secret};
         const {fx, finish, startedAt, seconds, burst, stats} = active;
         const plants = stats.forageRadius ? [...world.scenes.get('burrwood-forage').ripe(player),
             ...sites.map(site => [site.x, site.y])] : undefined;
@@ -175,7 +287,7 @@ function createScene(world) {
         return packet;
     }
 
-    return {itemEffects, state, submit, packet};
+    return {itemEffects, state, submit, packet, inventoryItems, inventoryGifts, consumeInventoryItem};
 }
 
 function installHttp(app, {cache, worlds, inventoryExchanges}) {

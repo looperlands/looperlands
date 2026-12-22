@@ -259,7 +259,7 @@ body:is(.settings, .field-guide-open) #consumable-hud,
     font: inherit;
     cursor: pointer;
 }
-.hud-consumable img { width: 32px; height: 32px; object-fit: cover; object-position: 100% 0; image-rendering: pixelated; }
+.hud-consumable :is(img, .bag-art) { display:block; width: 32px; height: 32px; object-fit: cover; object-position: 100% 0; image-rendering: pixelated; }
 .hud-consumable:hover:not(:disabled) { border-color: #ffe3a1; }
 .hud-consumable:focus-visible { outline: 2px solid #fff2bf; outline-offset: 2px; }
 .hud-consumable:disabled { cursor: default; }
@@ -358,7 +358,7 @@ body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
     #health-amount { font-size: 9px; }
     #field-hud { --slot-size: 34px; gap: 6px; }
     .hud-consumable { padding: 0; }
-    .hud-consumable img { width: 26px; height: 26px; }
+    .hud-consumable :is(img, .bag-art) { width: 26px; height: 26px; }
     .hud-cooldown { inset: 5px 0; }
     .hud-effect { font-size: 12px; }
     #objective-guide:not([hidden]) + #consumable-hud .hud-effect[data-effect="shimmer"] { position: static; }

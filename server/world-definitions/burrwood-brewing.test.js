@@ -93,7 +93,7 @@ test('avatar owns the debit and bottle across station changes. Duplicate costs c
     expect(scene.itemEffects.fishing(player)).toBeUndefined();
 });
 
-test('bad mixtures, missing labels, shortages and a full bag do not charge the provider', async () => {
+test('bad mixtures, missing labels, and shortages do not charge the provider', async () => {
     const {submit, read, items, dao} = setup();
     const attempt = (items, charm) => submit({action: 'bottle', items, charm});
     items.ponddecoy = 0;
@@ -104,9 +104,9 @@ test('bad mixtures, missing labels, shortages and a full bag do not charge the p
     expect(await attempt(['alderdace', 'alderdace'])).toBeTruthy();
     expect(dao.exchangeInventory).not.toHaveBeenCalled();
     for (const id of ['bark', 'pear', 'gin', 'woodmint']) await attempt([id, id]);
-    expect(await attempt(['shell', 'shell'])).toBeTruthy();
-    expect(dao.exchangeInventory).toHaveBeenCalledTimes(4);
-    expect(read().bottles).toHaveLength(4);
+    expect(await attempt(['shell', 'shell'])).toBeUndefined();
+    expect(dao.exchangeInventory).toHaveBeenCalledTimes(5);
+    expect(read().bottles).toHaveLength(5);
 });
 
 test('a failed debit returns inventory, a failed receipt retries the bottle only', async () => {
@@ -392,9 +392,10 @@ test('skim from the bank, never diagonally or mid-cast. An aquatic finish eases 
     expect(await submit(pick)).toBeUndefined();
     expect(stock('whorlweed').qty).toBe(1);
     expect(sites()).toEqual([]);
-    expect(scene.packet(player).brewing.herbCount).toBe(1);
+    expect(scene.inventoryItems(player).herb_whorlweed).toMatchObject({qty: 1, consumable: false});
     expect(await submit({action: 'bottle', items: ['alderdace', 'sunplum', 'whorlweed']})).toBeUndefined();
     expect(stock('whorlweed').qty).toBe(0);
+    expect(scene.inventoryItems(player).herb_whorlweed).toBeUndefined();
     expect(await submit({action: 'drink', bottle: read().bottles[0].id})).toBeUndefined();
     expect(scene.itemEffects.fishing(player, plant.x, plant.y, null).width).toBeCloseTo(.93);
 });
@@ -454,4 +455,43 @@ test('first bottles survive recipe-list eviction and substitutions. Preview, fai
     expect(saved.recipes).toHaveLength(20);
     expect(saved.recipes.some(recipe => recipe.items.includes('sunplum'))).toBe(false);
     expect(saved.discoveries).toMatchObject({silver: {items: first}, ghost: {items: ['dust', 'willowveil', 'moonlace']}});
+});
+
+test('stacked potions keep their slot identity across refills and share the kettle cooldown', async () => {
+    const {submit, read, player, scene, items, memory, world} = setup();
+    const pair = ['sunplum', 'alderdace'];
+    const bottle = (...items) => submit({action: 'bottle', items});
+    for (const id of pair) items[kind(id)] = 10;
+    await bottle(...pair);
+    await bottle('alderdace', 'sunplum');
+    await bottle(...pair, 'woodmint');
+    const [regular, long] = read().bottles;
+    expect(regular.qty).toBe(2);
+    expect(scene.inventoryItems(player)[regular.id]).toMatchObject({consumable: true, qty: 2, name: 'Silvercurrent'});
+    expect(scene.consumeInventoryItem(player, 'brew-missing').consumed).toBe(false);
+    expect(scene.consumeInventoryItem(player, regular.id)).toMatchObject({consumed: true, items: [regular.id, long.id]});
+    expect(scene.inventoryItems(player)[regular.id].qty).toBe(1);
+    expect(scene.consumeInventoryItem(player, long.id).consumed).toBe(false);
+    expect(await submit({action: 'drink', bottle: regular.id})).toBeTruthy();
+    jest.advanceTimersByTime(90000);
+    expect(scene.consumeInventoryItem(player, regular.id).consumed).toBe(true);
+    expect(scene.inventoryItems(player)[regular.id]).toBeUndefined();
+    await bottle(...pair);
+    expect(scene.inventoryItems(player)[regular.id].qty).toBe(1);
+    const old = {revision: 'legacy', bottles: ['a','b'].map(id => ({id, items: pair, charm: null})), recipes: [], readyAt: 0};
+    memory.remember('burrwood', brewing.id, player, JSON.stringify(old), {replace: true});
+    expect(brewing.createScene(world).state(player).bottles).toEqual([{...regular, items: pair}]);
+});
+
+test('bottle art is stable within a stack and varies by ingredient property and source', async () => {
+    const {submit, read, player, scene} = setup();
+    const bottle = async (...items) => {
+        await submit({action: 'bottle', items});
+        return scene.inventoryItems(player)[read().bottles.at(-1).id].art;
+    };
+    const round = await bottle('briarberry', 'woodmint');
+    expect(await bottle('woodmint', 'briarberry')).toEqual(round);
+    expect(await bottle('glowmorel', 'woodmint')).toMatchObject({column: 0, row: 7});
+    expect((await bottle('shell', 'shell')).column).toBe(1);
+    expect((await bottle('alderdace', 'sunplum')).column).toBe(2);
 });

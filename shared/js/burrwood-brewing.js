@@ -152,5 +152,18 @@
         return stat === 'meleeDamageTaken' || stat === 'hate' ? value < 0 : value > 0;
     }
 
-    return {mix, finishes, discoveries, beneficial, capacity: 4, cooldown: 90};
+    const labels = {
+        hpRegen: 'regeneration', meleeDamageTaken: 'melee damage taken', meleeDamageDealt: 'melee damage',
+        rangedDamageDealt: 'ranged damage', attackRate: 'attack speed', stealth: 'stealth', xp: 'XP',
+        hate: 'aggro', targetWidth: 'fishing target size'
+    };
+    function describe(stat, n) {
+        if (stat === 'rareCatch') return n + '% chance to roll twice and hook the rarer catch';
+        if (stat === 'extraDrop') return n + '% chance to retry an empty drop for provisions';
+        if (stat === 'reflect') return 'Return ' + n + '% melee damage to ordinary mobs';
+        if (stat === 'forageRadius') return 'Light up ripe plants within ' + n + ' tiles';
+        return (n > 0 ? '+' : '') + n + '% ' + labels[stat];
+    }
+
+    return {mix, finishes, discoveries, beneficial, describe, cooldown: 90};
 });

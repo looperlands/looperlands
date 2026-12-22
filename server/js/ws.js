@@ -722,13 +722,16 @@ WS.socketIOServer = Server.extend({
 
             inventory = _(inventory).chain().sortBy("level").reverse().sortBy("trait").value();
             special = _(special).chain().sortBy("level").reverse().sortBy("trait").value();
+            const world = self.worldsMap[sessionData.mapId];
+            const player = world?.getPlayerById(sessionData.entityId);
+            if (player?.sessionId === sessionId && player?.hasEnteredGame) Object.assign(items, world.scenes?.inventoryItems?.(player));
             res.status(200).json({
                 inventory: inventory,
                 special: special,
                 items: items,
                 bots: bots,
                 resources: resources,
-                ...getConsumableEffects(self.worldsMap[sessionData.mapId]?.getPlayerById(sessionData.entityId))
+                ...getConsumableEffects(player)
             });
         });
 
@@ -1487,6 +1490,16 @@ WS.socketIOServer = Server.extend({
                     return;
                 }
 
+                const world = self.worldsMap[sessionData.mapId];
+                if (world.scenes?.consumeInventoryItem && player.sessionId === sessionId) {
+                    try {
+                        const result = world.scenes.consumeInventoryItem(player, item);
+                        if (result) return res.status(200).send({...result, ...getConsumableEffects(player)});
+                    } catch (error) {
+                        console.error('Scene item unavailable', error.message);
+                        return res.status(503).send({consumed: false, error: 'Could not confirm item use.'});
+                    }
+                }
                 const consumed = player.consumeItem(item);
                 const response = {consumed,
                     ...getConsumableCooldown(self.worldsMap[sessionData.mapId], player.nftId, item),

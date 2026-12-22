@@ -6,13 +6,6 @@
     image-rendering:pixelated; animation:brew-loop .8s steps(8) infinite;
 }
 @keyframes brew-loop { to { background-position-x:114.285714%; } }
-#field-hud .brew-hud {
-    position:absolute; bottom:0; left:calc(var(--hud-frame) + 8px); z-index:11;
-    display:flex; align-items:center; gap:4px; padding:0 7px 0 0;
-    background:#2a192dee; color:#ffdf91; font:16px GraphicPixel,sans-serif;
-    border:2px solid #c78d57; pointer-events:auto; cursor:pointer;
-}
-body:is(.settings,.field-guide-open,.inventory) #field-hud .brew-hud { display:none; }
 dialog.brew-lab { width:42em; }
 .brew-lab nav, .brew-filter, .brew-slots { display:flex; gap:.2em; }
 .brew-lab nav { margin:.6em 0; }

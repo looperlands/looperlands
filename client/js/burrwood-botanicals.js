@@ -23,7 +23,8 @@ define(['scenery-prompt', 'burrwood-brew-sounds'], function (prompt, play) {
                 if (!current()) return;
                 if (action.target.water) game.showFishingPrompt();
                 play(game, action.target.water ? 'skim' : 'harvest');
-                game.showNotification(data.name + ' +1 · Rare shelf at the kettle');
+                game.app.highlightInventoryChange?.('herb_' + id);
+                game.showNotification(data.name + ' +1');
                 if (game.app.settings.getReducedMotion()) return;
                 const bud = icon(row);
                 bud.classList.add('brew-harvest');
