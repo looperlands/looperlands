@@ -24,7 +24,6 @@ define(['penguincrossing', 'photowall', 'tumble-pitch', 'burrwood-sky', 'burrwoo
         },
         update(renderer, config, game) {
             this.attach(renderer);
-            if (config?.brewing || game?.brewExpiry) Brewing.sync(game, config?.brewing);
             if (game?.map) game.map.mill = config?.mill;
             if (game?.map) game.map.photoWallTile = config?.rendererExtensions?.find(extension => extension.id === 'photo-wall')?.data;
             PhotoWall?.syncDisplay(renderer, game?.client, config?.photoWallRevision);
@@ -38,6 +37,8 @@ define(['penguincrossing', 'photowall', 'tumble-pitch', 'burrwood-sky', 'burrwoo
                         game.penguinCrossing = new PenguinCrossing(game, renderer);
                     }
                     game.penguinCrossing.place(extension);
+                } else if (game && extension.id === 'burrwood-brewing') {
+                    renderer.setExtensionData(extension.id, Brewing.sync(game, config, extension.data.actors));
                 } else if (extension.alignStart && Number.isFinite(extension.data?.startedAt) && Number.isFinite(config.serverTime)) {
                     // Carry the elapsed time across scenes without trusting the player's wall clock.
                     const elapsed = Math.max(0, config.serverTime - extension.data.startedAt);
@@ -45,6 +46,7 @@ define(['penguincrossing', 'photowall', 'tumble-pitch', 'burrwood-sky', 'burrwoo
                 } else renderer.setExtensionData(extension.id, extension.data);
                 active.add(extension.id);
             }
+            if (game?.brewActors && !active.has('burrwood-brewing')) Brewing.sync(game);
             for (const id of previous) if (!active.has(id)) renderer.setExtensionData(id, null);
             if (game?.penguinCrossing && !active.has('winter-penguin-puzzle')) {
                 game.penguinCrossing.dispose();

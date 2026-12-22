@@ -24,9 +24,9 @@ async function worker(name) {
             expect(sx >= 0 && sx + width <= image.width && sy >= 0 && sy + height <= image.height).toBe(true);
             frames.push({sx, sy, x, y, depth});
         }};
-    const player = {x: 16, y: 16};
+    const player = {id: 1, x: 16, y: 16};
     const view = {scale: 2, mapId: 'burrwood', cameraX: 0, cameraY: 0, player, sceneId: 5,
-        entityData: [{localPlayer: player, depthY: 32}]};
+        entityData: [{brewActor: player, depthY: 32}]};
     return (at, data, options) => {
         time.now = () => at;
         frames.length = 0;
@@ -55,7 +55,7 @@ test('land and water sprites stay inside the exported sheet and freeze under red
 
 test('sip burst settles, shows only in-range plants and expires even if the next packet is late', async () => {
     const draw = await worker('brewing');
-    const data = {fx: 'firefly', seconds: 40, startedAt: 0, plants: [[2, 1], [16, 1]], radius: 6};
+    const data = {actors: {1: {fx: 'firefly', seconds: 40, startedAt: 0, plants: [[2, 1], [16, 1]], radius: 6}}};
     expect(draw(400, data)).toHaveLength(9);
     expect(draw(400, data, {mapId: 'main'})).toHaveLength(9);
     expect(draw(400, data, {reducedMotion: true})).toHaveLength(2);
@@ -65,8 +65,8 @@ test('sip burst settles, shows only in-range plants and expires even if the next
 
 test('potion FX sit below overhead art and sort with the visible avatar or the affected tile', async () => {
     const draw = await worker('brewing');
-    const data = {fx: 'spark', seconds: 40, startedAt: 0, plants: [[1, 0]], radius: 6,
-        piers: [[1, 3]], burst: {x: 2, y: 2, at: 1000}};
+    const data = {actors: {1: {fx: 'spark', seconds: 40, startedAt: 0, plants: [[1, 0]], radius: 6,
+        piers: [[1, 3]], burst: {x: 2, y: 2, at: 1000}}}};
     const [plant, aura, burst, pier] = draw(1200, data);
     expect(plant.depth).toBe(16);
     expect(aura.depth).toBeGreaterThan(32);
@@ -75,7 +75,7 @@ test('potion FX sit below overhead art and sort with the visible avatar or the a
     expect(burst.depth).toBeLessThan(49);
     expect(pier.depth).toBe(64);
     expect(draw(1200, data, {entityData: []})).toEqual([]);
-    expect(draw(1200, data, {entityData: [{localPlayer: {x: 16, y: 16}, depthY: 32, dissolve: {visible: 0}}]})).toEqual([]);
+    expect(draw(1200, data, {entityData: [{brewActor: {id: 1, x: 16, y: 16}, depthY: 32, dissolve: {visible: 0}}]})).toEqual([]);
 });
 
 test('water prompts yield to fishing and only issue one harvest while awaiting a response', async () => {
@@ -147,4 +147,18 @@ test('the Journal reopens a labelled recipe at the kettle and never starts a mix
     detail.querySelector('button').click();
     expect(journal.close).toHaveBeenCalled();
     expect(Brewing.open).toHaveBeenCalledWith(game, pot, recipe);
+});
+
+test('several drinkers animate independently and only the fresh sip blooms', async () => {
+    const draw = await worker('brewing');
+    const data = {actors: {1: {fx: 'spark', startedAt: 0, seconds: 2},
+        2: {fx: 'thorn', startedAt: 1000, seconds: 5, burst: {x: 7, y: 6, at: 100}}}};
+    const entityData = [{brewActor: {id: 1, x: 16, y: 16}, depthY: 32},
+        {brewActor: {id: '2', x: 112, y: 64}, depthY: 80}];
+    const frames = draw(1200, data, {entityData});
+    expect(frames.filter(frame => frame.depth === 32.01)).toHaveLength(1);
+    expect(frames.filter(frame => frame.depth === 80.01)).toHaveLength(8);
+    expect(frames.at(-1).depth).toBe(112.01);
+    expect(draw(2400, data, {entityData})).toHaveLength(1);
+    expect(draw(2400, data, {entityData: entityData.slice(0, 1)})).toEqual([]);
 });

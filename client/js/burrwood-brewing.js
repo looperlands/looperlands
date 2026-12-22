@@ -377,12 +377,24 @@ define(['../../shared/js/burrwood-brewing', 'burrwood-brew-sounds', 'burrwood-bo
         request();
     }
 
-    function sync(game, state) {
-        if (!game) return;
-        if (state?.expiresAt && game.brewExpiry !== state.expiresAt) play(game, 'sip');
-        game.brewExpiry = state?.expiresAt;
-        game.localCostume = state?.secret === 'skipper' ? {sprite: 'burrwood_skipper'} :
-            state?.secret === 'ghost' ? {opacity: .52} : null;
+    function sync(game, config, actors) {
+        const expiry = config?.brewing?.expiresAt;
+        if (expiry && game.brewExpiry !== expiry) play(game, 'sip');
+        game.brewExpiry = expiry;
+        game.brewActors = null;
+        if (!actors) return;
+        const now = Date.now();
+        const aligned = {};
+        for (const [id, visual] of Object.entries(actors)) {
+            const startedAt = now - Math.max(0, config.serverTime - visual.startedAt);
+            const expiresAt = startedAt + visual.seconds * 1000;
+            if (expiresAt <= now) continue;
+            const costume = visual.costume === 'skipper' ? {sprite: 'burrwood_skipper'} :
+                visual.costume === 'ghost' ? {opacity: .52} : null;
+            aligned[id] = {...visual, startedAt, expiresAt, costume};
+        }
+        game.brewActors = aligned;
+        return {actors: aligned};
     }
     return {open, sync, result, icon, habitat};
 });

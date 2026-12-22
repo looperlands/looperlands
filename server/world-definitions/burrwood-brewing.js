@@ -287,21 +287,24 @@ function createScene(world) {
         const local = player?.mapId === 'burrwood';
         const saved = local && summaryFor(player);
         const sites = saved ? botanicals.growing(world, player, saved.herbs, Date.now()) : [];
-        if (!active && !sites.length) return;
+        const nearby = itemEffects.nearby(player);
+        if (!active && !nearby && !sites.length) return;
         const packet = {rendererExtensions: []};
         if (sites.length) {
             packet.rendererExtensions.push({id: 'burrwood-botanicals', script: 'burrwood-botanicals-worker.js',
                 data: {scene: world.map.getSceneAt(player.x, player.y).id, sites}});
         }
-        if (!active) return packet;
-        packet.brewing = {name: active.name, expiresAt: active.expiresAt, secret: active.secret};
-        const {fx, finish, startedAt, seconds, burst, stats} = active;
-        const plants = local && stats.forageRadius ? [...world.scenes.get('burrwood-forage').ripe(player),
-            ...sites.map(site => [site.x, site.y])] : undefined;
-        packet.rendererExtensions.push({id, script: 'burrwood-brewing-worker.js', alignStart: true,
-            data: {fx, finish, startedAt, seconds, plants, sky: active.secret === 'sky', radius: stats.forageRadius,
-                piers: local && active.secret === 'river' ? legendaryPiers : undefined,
-                burst: burst && {...burst, at: burst.at - startedAt}}});
+        if (!active && !nearby) return packet;
+        const actors = nearby || {};
+        if (active) {
+            packet.brewing = {name: active.name, expiresAt: active.expiresAt};
+            const radius = active.stats.forageRadius;
+            const plants = local && radius ? [...world.scenes.get('burrwood-forage').ripe(player),
+                ...sites.map(site => [site.x, site.y])] : undefined;
+            actors[player.id] = {...itemEffects.visuals(active), plants, radius,
+                piers: local && active.secret === 'river' ? legendaryPiers : undefined};
+        }
+        packet.rendererExtensions.push({id, script: 'burrwood-brewing-worker.js', data: {actors}});
         return packet;
     }
 
