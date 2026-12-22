@@ -1,21 +1,46 @@
 const ingredients = require('./burrwood-ingredients');
 const entities = require('../../shared/js/mapmakerentities.json');
 
-// Only ordinary Burrwood creatures participate. Bosses, summoned actors and
-// newly authored mobs need an explicit balance decision.
+const Types = require('../../shared/js/gametypes');
+const {contains} = require('../../shared/js/gameplayzones');
+const {beneficial} = require('../../shared/js/burrwood-brewing');
+
+// Opt in ordinary species explicitly. Boss tables can include the same
+// provisions, and their summons sometimes reuse ordinary species.
 const ordinary = new Set(['crustthief', 'sumpbeetle', 'rustmite', 'skipper', 'postmoth', 'galemoth',
     'snapper', 'fiddlefrond', 'thornbuck', 'lanternwing', 'quartzback', 'puffcap', 'prismray', 'cindertail', 'kilnclaw']
     .map(id => entities.find(e => e.id === 'burrwood_' + id).kind));
 const classStats = new Set(['hpRegen', 'meleeDamageTaken', 'meleeDamageDealt', 'rangedDamageDealt', 'attackRate', 'stealth', 'xp', 'hate']);
 
+for (const name of ['rat', 'skeleton', 'goblin', 'ogre', 'spectre', 'deathknight', 'crab', 'snake', 'eye', 'bat',
+    'slime', 'spider', 'redslime', 'cobcoblin', 'cobslimered', 'cobslimeyellow', 'cobslimeblue', 'cobslimepurple',
+    'cobslimegreen', 'cobslimepink', 'cobslimecyan', 'cobslimemint', 'm88npoisonfrog1', 'm88npoisonfrog2',
+    'm88npoisonfrog3', 'm88npoisonfrog4', 'm88npoisonfrog5']) {
+    ordinary.add(Types.getKindFromString(name));
+}
+function eligible(mob) {
+    return mob.kind != null && mob.parentId == null && ordinary.has(mob.kind);
+}
+
 function createEffects(world) {
     const drinks = new WeakMap();
+    const minigames = Object.values(world.map?.triggers || {}).filter(area => area.minigame);
+    function competitive(player) {
+        return player.beachRun || player.turtleRide || player.isPerforming?.() ||
+            world.map?.pvpZones?.some(zone => contains(zone, player.x, player.y)) ||
+            minigames.some(zone => contains(zone, player.x, player.y));
+    }
     function active(player) {
         const drink = drinks.get(player);
-        if (drink?.expiresAt > Date.now() && !player.isDead && player.mapId === 'burrwood') return drink;
+        if (drink?.expiresAt > Date.now() && !player.isDead && !competitive(player)) return drink;
     }
 
     function conflict(player, {stats, fatigue}) {
+        if (competitive(player)) return 'Potions are disabled in PvP and minigames.';
+        if (player.mapId !== 'burrwood' && stats.forageRadius &&
+            !Object.entries(stats).some(([stat, value]) => stat !== 'forageRadius' && beneficial(stat, value))) {
+            return 'This potion reveals plants only in Burrwood.';
+        }
         if (fatigue && player.playerClassModifiers.isModiferActive('attackRate')) return 'Save this brew until your attack speed resets.';
         if (Object.keys(stats).some(stat => player.playerClassModifiers.isModiferActive(stat === 'targetWidth' ? 'fishing' : stat))) {
             return 'Wait for the overlapping effect to wear off.';
@@ -23,9 +48,12 @@ function createEffects(world) {
     }
 
     function apply(player, brew, now) {
+        // Recheck on each stat read so stepping into a match suspends an
+        // existing potion without resetting its timers or unrelated modifiers.
+        const enabled = context => context !== 'pvp' && !competitive(player);
         const duration = (brew.surge || brew.seconds) * 1000;
         for (const [stat, value] of Object.entries(brew.stats)) {
-            if (value && classStats.has(stat)) player.playerClassModifiers.applyTemporaryModifierWithTimeout(stat, 1 + value / 100, duration);
+            if (value && classStats.has(stat)) player.playerClassModifiers.applyTemporaryModifierWithTimeout(stat, 1 + value / 100, duration, enabled);
         }
         const drink = {...brew, startedAt: now, expiresAt: now + brew.seconds * 1000};
         drinks.set(player, drink);
@@ -33,26 +61,30 @@ function createEffects(world) {
             const bot = player.getBot();
             if (bot && !bot.isDead && Math.hypot(bot.x - player.x, bot.y - player.y) <= 6 &&
                 !bot.playerClassModifiers.isModiferActive('hpRegen')) {
-                bot.playerClassModifiers.applyTemporaryModifierWithTimeout('hpRegen', 2, duration);
+                bot.playerClassModifiers.applyTemporaryModifierWithTimeout('hpRegen', 2, duration, () => enabled() && !competitive(bot));
             }
         }
         if (brew.surge) {
             setTimeout(() => {
-                if (active(player) !== drink || player.disconnected) return;
+                if (drinks.get(player) !== drink || drink.expiresAt <= Date.now() || player.isDead || player.disconnected) return;
                 drink.name = 'Kiln fatigue';
                 drink.fx = 'soot';
                 player.playerClassModifiers.applyTemporaryModifierWithTimeout('attackRate', 1 + brew.fatigue / 100,
-                    drink.expiresAt - Date.now());
+                    drink.expiresAt - Date.now(), enabled);
             }, duration);
         }
     }
 
     function emptyDrop(player, mob, roll) {
         const brew = active(player);
-        if (!brew?.stats.extraDrop || !ordinary.has(mob.kind) || Math.random() * 100 >= brew.stats.extraDrop) return;
+        if (!brew?.stats.extraDrop || !eligible(mob) || Math.random() * 100 >= brew.stats.extraDrop) return;
         // Never redistribute the probability of currency, quest items or empty rolls.
         const bonus = roll();
-        if (bonus?.startsWith('burrwood_') && ingredients.get(bonus.slice(9))?.group === 'Loot') {
+        if (!bonus) return;
+        const provision = player.mapId === 'burrwood'
+            ? bonus.startsWith('burrwood_') && ingredients.get(bonus.slice(9))?.group === 'Loot'
+            : Types.isHealingItem(Types.getKindFromString(bonus));
+        if (provision) {
             brew.burst = {x: mob.x, y: mob.y, at: Date.now()};
             return bonus;
         }
@@ -71,7 +103,7 @@ function createEffects(world) {
 
     function meleeHit(player, mob, damage) {
         const brew = active(player);
-        if (!brew?.stats.reflect || !ordinary.has(mob.kind) || mob.isDead || mob.hitPoints <= 0 ||
+        if (!brew?.stats.reflect || !eligible(mob) || mob.isDead || mob.hitPoints <= 0 ||
             mob.target !== player.id || Math.max(Math.abs(mob.x - player.x), Math.abs(mob.y - player.y)) > 1) return;
         const amount = Math.max(1, Math.round(damage * brew.stats.reflect / 100));
         brew.burst = {x: player.x, y: player.y, at: Date.now()};

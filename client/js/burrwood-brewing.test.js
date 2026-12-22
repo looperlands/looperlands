@@ -57,6 +57,7 @@ test('sip burst settles, shows only in-range plants and expires even if the next
     const draw = await worker('brewing');
     const data = {fx: 'firefly', seconds: 40, startedAt: 0, plants: [[2, 1], [16, 1]], radius: 6};
     expect(draw(400, data)).toHaveLength(9);
+    expect(draw(400, data, {mapId: 'main'})).toHaveLength(9);
     expect(draw(400, data, {reducedMotion: true})).toHaveLength(2);
     expect(draw(1200, data)).toHaveLength(2);
     expect(draw(41000, data)).toHaveLength(0);

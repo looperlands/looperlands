@@ -111,9 +111,18 @@ class PlayerClassModifiers {
         }
     }
 
-    _applyTemporaryModifier(baseValue, modifierName) {
+    pvpDamageDealt(ranged) {
+        return ranged ? this._applyTemporaryModifier(this._rangedDamageDealt, 'rangedDamageDealt', 'pvp')
+            : this._applyTemporaryModifier(this._meleeDamageDealt, 'meleeDamageDealt', 'pvp');
+    }
+
+    get pvpDamageTaken() {
+        return this._applyTemporaryModifier(this._meleeDamageTaken, 'meleeDamageTaken', 'pvp');
+    }
+
+    _applyTemporaryModifier(baseValue, modifierName, context) {
         const modifier = this._temporaryModifiers.get(modifierName);
-        return modifier ? baseValue * modifier.value : baseValue;
+        return modifier && (!modifier.enabled || modifier.enabled(context)) ? baseValue * modifier.value : baseValue;
     }
 
     isModiferActive(modifierName) {
@@ -140,8 +149,8 @@ class PlayerClassModifiers {
         };
     }
 
-    applyTemporaryModifierWithTimeout(name, value, duration) {
-        this._setModifier(name, value, Date.now() + duration);
+    applyTemporaryModifierWithTimeout(name, value, duration, enabled) {
+        this._setModifier(name, value, Date.now() + duration, undefined, enabled);
     }
 
     applyExtendableModifiers(item, effects, timing) {
@@ -150,7 +159,7 @@ class PlayerClassModifiers {
         for (const effect of effects) this._setModifier(effect.stat, effect.multiplier, expiresAt, extension);
     }
 
-    _setModifier(name, value, expiresAt, extension) {
+    _setModifier(name, value, expiresAt, extension, enabled) {
         const previous = this._temporaryModifiers.get(name);
         if (previous) {
             clearTimeout(previous.timer);
@@ -158,7 +167,7 @@ class PlayerClassModifiers {
             if (previous.extension) this._clearExtension(previous.extension);
         }
         const timer = setTimeout(() => this._temporaryModifiers.delete(name), expiresAt - Date.now());
-        this._temporaryModifiers.set(name, {value, expiresAt, timer, extension});
+        this._temporaryModifiers.set(name, {value, expiresAt, timer, extension, enabled});
     }
 
     _clearExtension(extension) {
@@ -179,8 +188,8 @@ class PlayerClassModifiers {
 
     getActiveTemporaryModifiers(now = Date.now()) {
         const active = [];
-        for (const [name, {value, expiresAt, extension}] of this._temporaryModifiers) {
-            if (expiresAt > now) active.push({name, value, expiresAt, ...(extension && {extension})});
+        for (const [name, {value, expiresAt, extension, enabled}] of this._temporaryModifiers) {
+            if (expiresAt > now && (!enabled || enabled())) active.push({name, value, expiresAt, ...(extension && {extension})});
         }
         return active;
     }

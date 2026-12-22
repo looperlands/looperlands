@@ -54,7 +54,7 @@ function setup() {
     const session = {mapId: 'burrwood', entityId: 1, nftId: 'chef', walletId: 'local', gameData: {items}};
     cache.set('test', session);
     const player = {id: 1, nftId: 'chef', sessionId: 'test', walletId: 'local', mapId: 'burrwood', hasEnteredGame: true,
-        playerClassModifiers: new PlayerClassModifiers({getLooperModifierData: () => ({stealth: 1, attackRate: 1, hate: 1})}),
+        playerClassModifiers: new PlayerClassModifiers({getLooperModifierData: () => ({stealth: 1, attackRate: 1, hate: 1, meleeDamageDealt: 1, xp: 1})}),
         getNFTSpecialItemActiveTrait: () => null, x: 0, y: 1};
     const station = {stationAt: jest.fn(() => true)};
     const world = {server: {cache, npcMemory: memory}, getPlayerById: () => player,
@@ -494,4 +494,75 @@ test('bottle art is stable within a stack and varies by ingredient property and 
     expect(await bottle('glowmorel', 'woodmint')).toMatchObject({column: 0, row: 7});
     expect((await bottle('shell', 'shell')).column).toBe(1);
     expect((await bottle('alderdace', 'sunplum')).column).toBe(2);
+});
+
+test('saved bottles travel with the avatar, with one cooldown and no remote kettle or plant markers', async () => {
+    const {submit, read, world, session, player, scene} = setup();
+    await submit({action: 'bottle', items: ['glowmorel', 'woodmint']});
+    await submit({action: 'bottle', items: ['sunplum', 'alderdace']});
+    const [foxfire, silver] = read().bottles;
+    const main = brewing.createPotionScene({server: world.server, id: 'world_main'});
+    expect(main.submit).toBeUndefined();
+    const traveler = {...player, mapId: 'main'};
+    session.mapId = 'main';
+    expect(scene.consumeInventoryItem(player, silver.id).consumed).toBe(false);
+    expect(main.consumeInventoryItem(traveler, foxfire.id)).toMatchObject({consumed: false, error: expect.stringContaining('Burrwood')});
+    expect(main.inventoryItems(traveler)[foxfire.id].qty).toBe(1);
+    expect(main.consumeInventoryItem(traveler, silver.id)).toMatchObject({consumed: true, cooldown: 100000});
+    expect(main.inventoryItems(traveler)[silver.id]).toBeUndefined();
+    expect(main.packet(traveler).rendererExtensions.map(row => row.id)).toEqual(['burrwood-brewing']);
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    expect(main.itemEffects.fishing(traveler, 1, 2)).toEqual({width: .85, reroll: true});
+    session.mapId = 'burrwood';
+    expect(scene.inventoryItems(player)[foxfire.id].cooldown).toBe(100000);
+    expect(scene.consumeInventoryItem(player, foxfire.id).consumed).toBe(false);
+    jest.advanceTimersByTime(90000);
+    expect(scene.consumeInventoryItem(player, foxfire.id).consumed).toBe(true);
+});
+
+test('PvP and minigames suspend only potion modifiers, including a sip before entering', async () => {
+    const {player, world, session, submit, read} = setup();
+    await submit({action: 'bottle', items: ['woodmint', 'pear']});
+    const [{id}] = read().bottles;
+    const area = {x: 2, y: 1, w: 1, h: 1};
+    const scene = brewing.createPotionScene({server: world.server, map: {pvpZones: [area], triggers: [{...area, x: 3, minigame: 'darts'}]}});
+    player.mapId = session.mapId = 'main';
+    player.x = 2;
+    const mods = player.playerClassModifiers;
+    mods.applyTemporaryModifierWithTimeout('xp', 2, 60000);
+    expect(scene.consumeInventoryItem(player, id).consumed).toBe(false);
+    player.x = 1;
+    expect(scene.consumeInventoryItem(player, id).consumed).toBe(true);
+    expect(mods.meleeDamageDealt).toBe(1.06);
+    expect(mods.pvpDamageDealt(false)).toBe(1);
+    for (const x of [2, 3]) {
+        player.x = x;
+        expect(mods.attackRate).toBe(1);
+        expect(mods.xp).toBe(2);
+        expect(scene.packet(player)).toBeUndefined();
+    }
+    player.x = 1;
+    expect(mods.attackRate).toBe(1.06);
+    player.beachRun = {};
+    expect(mods.attackRate).toBe(1);
+    jest.advanceTimersByTime(40000);
+    delete player.beachRun;
+    expect(mods.attackRate).toBe(1);
+});
+
+test('away from Burrwood, only regular enemies can retry for provisions', () => {
+    const {player} = setup();
+    const effects = createEffects({});
+    const types = require('../../shared/js/gametypes');
+    player.mapId = 'main';
+    effects.apply(player, brew('acorn', 'woodmint'), Date.now());
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    const rat = {kind: types.Entities.RAT};
+    const roll = jest.fn().mockReturnValueOnce('loopring').mockReturnValueOnce('axe').mockReturnValue('flask');
+    expect(effects.emptyDrop(player, {kind: types.Entities.BOSS}, roll)).toBeUndefined();
+    expect(effects.emptyDrop(player, {...rat, parentId: 7}, roll)).toBeUndefined();
+    expect(roll).not.toHaveBeenCalled();
+    expect(effects.emptyDrop(player, rat, roll)).toBeUndefined();
+    expect(effects.emptyDrop(player, rat, roll)).toBeUndefined();
+    expect(effects.emptyDrop(player, rat, roll)).toBe('flask');
 });

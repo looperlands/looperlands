@@ -58,6 +58,7 @@ module.exports = class Mapx {
         this.height = map.height;
         this.collisions = map.collisions;
         this.scenes = map.scenes || [];
+        this.pvpZones = map.pvpZones || [];
         this.waterSurfaces = map.waterSurfaces?.length ? new Field(map.waterSurfaces, map) : null;
         this.placedFx = require('../../shared/js/placedfxconfig').validate(map.placedFx || [], map);
         this.fishingTiles = map.fishingTiles || {};
