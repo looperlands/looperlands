@@ -138,7 +138,7 @@ test('lucky equipment, cooldown and active effects protect the next bottle. Extr
     Math.random.mockReturnValue(0);
     expect(fish('lucky').reroll).toBe(false);
     expect(fish('upper_hand').width).toBe(.85);
-    expect(scene.packet(player).rendererExtensions[0].data.burst).toMatchObject({x: 7, y: 8});
+    expect(scene.packet(player).rendererExtensions[0].data.actors[player.id].burst).toMatchObject({x: 7, y: 8});
     jest.advanceTimersByTime(60000);
     expect(fish()).toBeUndefined();
     expect(await drink()).toBeTruthy();
@@ -195,7 +195,7 @@ test('discoveries replace the usual finish and leave inventory and equipment alo
     expect(brew('cinderfig', 'bellringer', 'velvetcap').secret).toBeUndefined();
     const river = brew('fallwarden', 'echoeel', 'mistbell');
     scene.itemEffects.apply(player, river, Date.now());
-    expect(scene.packet(player).rendererExtensions[0].data.piers).toContainEqual([134, 122]);
+    expect(scene.packet(player).rendererExtensions[0].data.actors[player.id].piers).toContainEqual([134, 122]);
     expect(scene.itemEffects.fishing(player, 0, 0)).toEqual({width: 1.2, reroll: false});
     jest.advanceTimersByTime(90000);
     expect(scene.packet(player)).toBeUndefined();
@@ -565,4 +565,35 @@ test('away from Burrwood, only regular enemies can retry for provisions', () => 
     expect(effects.emptyDrop(player, rat, roll)).toBeUndefined();
     expect(effects.emptyDrop(player, rat, roll)).toBeUndefined();
     expect(effects.emptyDrop(player, rat, roll)).toBe('flask');
+});
+
+test('observers receive only visual cues for visible drinkers in their room', () => {
+    const {scene, player, world} = setup();
+    const observer = {id: 22, group: 'inn', mapId: 'burrwood', x: 2, y: 1};
+    const entities = {[player.id]: player};
+    world.groups = {inn: {entities}};
+    world.map = {getSceneAt: x => ({id: x < 10 ? 100 : 101})};
+    world.scenes.get = () => ({ripe: () => [[3, 5]]});
+    const drink = {...brew('glowmorel', 'woodmint'), secret: 'ghost'};
+    scene.itemEffects.apply(player, drink, Date.now());
+    const visuals = viewer => scene.packet(viewer)?.rendererExtensions.find(row => row.id === brewing.id)?.data.actors;
+    expect(visuals(player)[player.id].plants).toEqual([[3, 5]]);
+    expect(visuals(observer)[player.id]).toMatchObject({fx: 'firefly', costume: 'ghost', startedAt: 10000});
+    const packet = JSON.parse(JSON.stringify(scene.packet(observer)));
+    expect(packet.brewing).toBeUndefined();
+    expect(Object.keys(packet.rendererExtensions[0].data.actors[player.id]).sort()).toEqual(['costume', 'fx', 'seconds', 'sky', 'startedAt']);
+    player.x = 11;
+    expect(visuals(observer)).toBeUndefined();
+    player.x = 1;
+    delete entities[player.id];
+    expect(visuals(observer)).toBeUndefined();
+    entities[player.id] = player;
+    player.isDead = true;
+    expect(visuals(observer)).toBeUndefined();
+    player.isDead = false;
+    scene.itemEffects.apply(player, brew('echoeel', 'fallwarden', 'mistbell'), Date.now());
+    expect(visuals(player)[player.id].piers.length).toBeGreaterThan(0);
+    expect(visuals(observer)[player.id].piers).toBeUndefined();
+    jest.advanceTimersByTime(90000);
+    expect(visuals(observer)).toBeUndefined();
 });

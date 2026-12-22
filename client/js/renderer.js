@@ -501,8 +501,9 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     entityData.photoActor = {id: String(entity.id), x: worldX + 8, y: worldY + 4};
                 }
     
-                const costume = entity === this.game.player && !entity.isDead && !entity.isDying &&
-                    !pose && !entity.invincible && this.game.localCostume;
+                const brew = this.game.brewActors?.[entity.id];
+                const brewing = brew && entity instanceof Player && !entity.isDead && !entity.isDying && brew.expiresAt > Date.now();
+                const costume = brewing && !pose && !entity.invincible && brew.costume;
                 const suit = costume?.sprite && this.game.sprites[costume.sprite];
                 const suitAnimation = suit?.isLoaded && suit.animationData?.[entity.currentAnimation?.name?.replace('_left', '_right')];
                 var sprite = suitAnimation ? suit : entity.sprite,
@@ -613,6 +614,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         if (entity === this.game.player && !entity.isDead && !entity.isDying) {
                             entityData.localPlayer = {x: worldX, y: worldY + offsetY};
                         }
+                        if (brewing) entityData.brewActor = {id: entity.id, x: worldX, y: worldY + offsetY};
                         const hasContactShadow = !entity.surfPose && entity.hasShadow();
                         if(hasContactShadow) {
                             entityData.drawData.push({

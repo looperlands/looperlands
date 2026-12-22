@@ -132,3 +132,23 @@ test('a target health bar follows the body without shifting its depth', () => {
     expect(anchored.data.healthBar.y).toBe(legacy.data.healthBar.y - 4);
     expect(anchored.data.depthY).toBe(legacy.data.depthY);
 });
+
+test('a remote potion costume follows the visible actor and restores their equipment on expiry', () => {
+    const {host, actor} = fixture();
+    const visual = {expiresAt: Date.now() + 30000, costume: {sprite: 'burrwood_skipper'}};
+    host.game.brewActors = {[actor.id]: visual};
+    host.game.sprites.burrwood_skipper = {...host.game.sprites.sword, name: 'burrwood_skipper', isLoaded: true};
+    const render = () => host.drawEntity(actor)[1];
+    const sprites = () => render().drawData.map(draw => draw.spriteName);
+    expect(sprites()).toEqual(['shadow16', 'burrwood_skipper']);
+    expect(render().brewActor).toEqual({id: 1, x: 32, y: 48});
+    visual.costume = {opacity: .52};
+    expect(render().globalAlpha).toBe(.52);
+    actor.isVisible = () => false;
+    expect(render().brewActor).toBeUndefined();
+    actor.isVisible = () => true;
+    visual.expiresAt = Date.now() - 1;
+    expect(render().globalAlpha).toBeUndefined();
+    expect(render().brewActor).toBeUndefined();
+    expect(sprites()).toContain('sword');
+});

@@ -208,6 +208,8 @@ Open **Inventory → Items** for harvested herbs and bottled potions. Matching r
 
 **Travel and gifting**. Brew only at a Burrwood kettle. Saved characters can carry bottles to any map and send a full or partial stack to another online character through **Direct messages → Gift** on the same server. You can be on different maps. Receiving a bottle leaves the recipe for you to discover. The 90-second cooldown travels with the avatar. Drink after arriving, since an active effect ends when you change maps.
 
+Nearby players in the same scene see the sip burst, orbiting sparks and flashes when luck or reflection triggers. They can also see Midnight Mischief turn you into an Acorn Skipper and Ghost of the Grove make you translucent. Plant markers, fishing hints and cooldowns stay on your own screen.
+
 **Where effects work**. PvP areas and minigame zones suppress potions while their timers keep counting down. Plant detection and legendary pier markers work only in Burrwood. A potion whose only benefit is finding plants stays in your bag elsewhere. Loot luck can retry an empty drop from eligible ordinary creatures for Burrwood provisions or, elsewhere, a healing pickup. Bosses, summons and quest rewards are excluded.
 
 When Lucky activates on a cast, it supplies the second roll. Upper Hand replaces a positive target bonus on that cast. Fishing penalties still apply. Saved characters retain their notebook, bottles, herbs and timers. Free-to-play guests keep them for the current session. Active potions and costumes are temporary.

@@ -23,7 +23,7 @@ function eligible(mob) {
 }
 
 function createEffects(world) {
-    const drinks = new WeakMap();
+    const drinks = new Map();
     const minigames = Object.values(world.map?.triggers || {}).filter(area => area.minigame);
     function competitive(player) {
         return player.beachRun || player.turtleRide || player.isPerforming?.() ||
@@ -33,6 +33,33 @@ function createEffects(world) {
     function active(player) {
         const drink = drinks.get(player);
         if (drink?.expiresAt > Date.now() && !player.isDead && !competitive(player)) return drink;
+    }
+
+    // Only scan live drinks, never the map's full entity list. The group's
+    // entities already include the adjacent groups visible to this observer.
+    function nearby(viewer) {
+        const visible = world.groups?.[viewer.group]?.entities;
+        if (!drinks.size || !visible) return;
+        const room = world.map.getSceneAt?.(viewer.x, viewer.y)?.id;
+        let actors;
+        for (const player of drinks.keys()) {
+            if (player === viewer || player.disconnected || visible[player.id] !== player ||
+                world.map.getSceneAt?.(player.x, player.y)?.id !== room) continue;
+            const drink = active(player);
+            if (!drink) continue;
+            actors ??= {};
+            actors[player.id] = visuals(drink);
+        }
+        return actors;
+    }
+
+    // Only visual cues cross the observer boundary. The owner adds personal
+    // foraging and fishing overlays separately.
+    function visuals({fx, finish, startedAt, seconds, burst, secret}) {
+        return {fx, startedAt, seconds, sky: secret === 'sky',
+            finish: ['Overboil', 'Moonlit'].includes(finish) ? finish : undefined,
+            costume: ['ghost', 'skipper'].includes(secret) ? secret : undefined,
+            burst: burst && {x: burst.x, y: burst.y, at: burst.at - startedAt}};
     }
 
     function conflict(player, {stats, fatigue}) {
@@ -57,6 +84,9 @@ function createEffects(world) {
         }
         const drink = {...brew, startedAt: now, expiresAt: now + brew.seconds * 1000};
         drinks.set(player, drink);
+        setTimeout(() => {
+            if (drinks.get(player) === drink) drinks.delete(player);
+        }, brew.seconds * 1000).unref?.();
         if (brew.secret === 'bloom') {
             const bot = player.getBot();
             if (bot && !bot.isDead && Math.hypot(bot.x - player.x, bot.y - player.y) <= 6 &&
@@ -119,7 +149,7 @@ function createEffects(world) {
                 (effect.stat === 'fishing' ? brew.stats.targetWidth : brew.stats[effect.stat])));
     }
 
-    return {active, apply, conflict, emptyDrop, fishing, meleeHit, conflictsWithItem};
+    return {active, nearby, visuals, apply, conflict, emptyDrop, fishing, meleeHit, conflictsWithItem};
 }
 
 module.exports = createEffects;
