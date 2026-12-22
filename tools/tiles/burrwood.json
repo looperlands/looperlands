@@ -936,8 +936,8 @@
     "lookMorelPot": {
       "type": "inspect",
       "name": "Morel’s Midnight Kitchen",
-      "prompt": "Check the orders",
-      "message": "Morel takes orders at the Dry Sock Inn, the cauldron in Spore Warrens and the Long Table clubhouse."
+      "prompt": "Cook or brew potions",
+      "message": "Cook for Morel or brew potions at the Dry Sock Inn, the cauldron in Spore Warrens and the Long Table clubhouse."
     },
     "lookShortPier": {
       "type": "inspect",

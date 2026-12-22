@@ -890,3 +890,69 @@ button.journal-portrait:hover strong { text-decoration: underline; text-underlin
 .courier-note span { color: var(--teal); font-size: .92em; }
 .courier-book .courier-toggle { justify-self: center; color: var(--teal); padding-inline: 16px; border: 2px solid var(--teal); }
 .courier-toggle[aria-pressed=true] { color: #fff1bd; background: var(--teal); }
+
+/* Morel’s facing pages use the same binding and scrolling index as Quests.
+   Leave the crest between the left pair of tabs and the notebook. */
+.fg-panel[data-map=burrwood] .journal-tabs { right:var(--margin); }
+.field-guide .journal-tab[data-emblem=feather] { margin-left:auto; }
+.brew-notes .journal-quest-tools { grid-template-columns:1fr .85fr 1.25fr; padding-bottom:4px; }
+.brew-progress {
+    grid-column:1/-1; display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center;
+    justify-content:space-between; color:var(--sepia); font-size:clamp(13px,1.35vw,17px);
+}
+.brew-found { color:var(--teal); }
+.brew-question {
+    display:grid; place-items:center; flex:none; width:40px; height:40px; font:25px AdvoCut,GraphicPixel,sans-serif;
+    background:url('../img/journal/pencil-circle.png') center / contain no-repeat;
+}
+.brew-clue { max-width:32ch; }
+@media (max-width:950px) {
+    .brew-notes .journal-quest-tools { gap:3px; }
+    .brew-progress { font-size:13px; gap:2px 6px; }
+    .brew-notes .journal-quest-tools .fg-button { padding-inline:1px; min-width:0; }
+}
+.brew-notes .journal-quest { gap:10px; padding:6px 12px; }
+.field-guide .brew-caption {
+    font-size:16px; color:var(--sepia); margin:4px 0; padding:4px;
+    border-bottom:2px solid var(--rule);
+}
+.brew-notes .brew-leaf { gap:9px; text-align:center; font-size:17px; line-height:1.28; align-items:center; }
+.brew-leaf h2 { display:flex; align-items:center; gap:10px; }
+.brew-etching, .brew-drawing {
+    background:url('../img/journal/brewing.png') center top/100% 200% no-repeat;
+    image-rendering:pixelated;
+}
+.brew-etching { width:min(100%,432px); aspect-ratio:216 / 64; }
+.brew-notes[data-page=Plants] .brew-etching { background-position:bottom; }
+.brew-drawing { flex:none; width:40px; height:50px; background-size:216px 128px; background-position:-161px -9px; }
+.brew-notes .journal-quest[aria-pressed=true] .brew-drawing { filter:brightness(1.45); }
+.brew-notes :is(.brew-herb,img) { width:32px; height:32px; flex:none; image-rendering:pixelated; }
+.brew-notes .brew-herb { animation:none; filter:sepia(.75) saturate(.9) contrast(1.08); }
+.brew-formula { width:100%; display:flex; align-items:center; justify-content:space-evenly; gap:4px; font-size:16px; }
+.brew-component { display:grid; justify-items:center; flex:1; min-width:0; gap:3px; }
+.brew-component img { filter:sepia(.45); }
+.brew-annotation { width:100%; padding:6px 0; border-top:1px dashed var(--rule); }
+.brew-notes .brew-name { font:28px/1.2 AdvoCut,GraphicPixel,sans-serif; margin-bottom:6px; color:var(--ink); }
+.brew-notes .brew-good { color:var(--teal); }
+.brew-notes .brew-bad { color:#8c2f20; }
+.brew-notes .brew-margin { color:var(--sepia); }
+.brew-leaf .fg-button { padding:5px 25px; }
+@media (max-width:950px) {
+    .brew-notes .brew-leaf { font-size:15px; }
+    .brew-notes .journal-quest { padding-inline:6px; gap:6px; }
+    .brew-formula { font-size:14px; }
+}
+@media (max-width:650px) {
+    .fg-panel[data-map=burrwood] .journal-tab::before { display:none; }
+    .fg-panel[data-map=burrwood] .journal-tab { padding-inline:7px; }
+}
+@media (max-width:559px), (max-width:650px) and (min-height:541px) {
+    .field-guide .journal-tab[data-emblem=feather] { margin-left:0; }
+    .brew-notes .journal-quest-tools { padding-bottom:4px; }
+    .brew-notes .journal-quest { min-height:46px; }
+    .brew-notes .brew-leaf { padding-top:5px; gap:5px; }
+}
+@media (max-height:540px) {
+    .brew-notes .brew-etching { width:175px; }
+    .brew-notes .brew-leaf { gap:4px; }
+}

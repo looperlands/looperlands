@@ -54,10 +54,14 @@ class WorldDefinitions {
         return new WorldScenes(entries);
     }
 }
-// Scene scripts provide lifecycle and presentation only. Quest progress remains
-// in the existing quest/event consumer and dialogue actions.
+// Scenes own local lifecycle and presentation. A world can also supply item
+// effects for combat and fishing. Quest progress stays with the quest engine.
 class WorldScenes {
-    constructor(entries) {this.entries = entries; this.snapshots = new WeakMap();}
+    constructor(entries) {
+        this.entries = entries;
+        this.snapshots = new WeakMap();
+        this.itemEffects = entries.find(entry => entry.scene.itemEffects)?.scene.itemEffects;
+    }
     get(id) {return this.entries.find(entry => entry.id === id)?.scene;}
     tick() {for (const entry of this.entries) entry.scene.tick?.();}
     // NPC behavior normally sends the combined ambience packet. Maps without

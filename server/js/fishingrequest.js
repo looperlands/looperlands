@@ -31,12 +31,15 @@ async function requestFish(session, worlds, params, now = Date.now(), equipment 
         if (!Number.isFinite(rodLevel) || rodLevel < lakeLvl) return denied('You need level ' + lakeLvl + ' fishing to catch fish here.', 200, {reqLevel: lakeLvl});
         equipped = player.weapon !== rod.kind;
         equipFishingRod(player, rod);
-        const trait = player.getNFTSpecialItemActiveTrait(), fish = Lakes.getRandomFish(lake, trait === 'lucky');
+        const trait = player.getNFTSpecialItemActiveTrait();
+        const bonus = world.scenes?.itemEffects?.fishing(player, x, y, trait);
+        const fish = Lakes.getRandomFish(lake, trait === 'lucky' || !!bonus?.reroll);
         if (!fish) return denied('No catch is available in this water.', 400);
         player.pendingFish = {name: fish, exp: Lakes.calculateFishExp(fish, lake), double: trait === 'double_catch', lakeLvl, lakeName: lake,
             mapId: world.id, spot: {x, y}, expiresAt: now + 60000};
         const normal = Lakes.getDifficulty(rodLevel, lake, trait === 'upper_hand');
-        const difficulty = player.playerClassModifiers.isModiferActive('fishing') ? player.playerClassModifiers.fishing : normal.difficulty;
+        const difficulty = player.playerClassModifiers.isModiferActive('fishing') ? player.playerClassModifiers.fishing :
+            (bonus ? Math.max(1, Math.round(normal.difficulty * bonus.width)) : normal.difficulty);
         const floatSprite = fishingFloat(session.gameData);
         world.announceSpawnFloat(player, x, y, floatSprite);
         player.fishingSpot = {x: player.x, y: player.y};

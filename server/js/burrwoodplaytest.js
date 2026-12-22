@@ -78,9 +78,14 @@ add(side, 'shift', 'The Night Shift', 66, 331, 'Hunt Sump Beetles and save one c
 add(side, 'hunt', 'The Flood That Grew Feet', 124, 306, 'Defeat Bogbloom, collect the gear and return to Loam.', {quest: 'BURR_HUNT'});
 const kitchenShift = {finished: ['BURR_FISH']};
 add(side, 'midnight-kitchen', 'Midnight Kitchen · Dry Sock Inn', 149, 480, 'Click the kettle on the right-hand soup counter or press E. Stock up on drops, fish and wild plants before serving. Track ingredients with H.', kitchenShift);
+add(side, 'brewing', 'Morel’s Kettle · Brewing', 149, 480, 'Press E, then Brew potions. Try Sunplum + Alder dace for fishing luck or Glow Morel + Woodmint to reveal plants. Take bottles outside in the satchel.', kitchenShift);
 add(side, 'kitchen-stock', 'Midnight Kitchen · Stocked bag', 149, 480, 'Press E and take the shift. Prep four stacks from your bag. Follow the three recipe steps and tap each row on green.', kitchenShift);
 add(side, 'kitchen-forage', 'Forage · Kingfisher Reach', 126, 110, 'Press E to pick the berries above you. The other ingredients for the first order are in your bag. Take them to the Dry Sock Inn.', kitchenShift);
 add(side, 'kitchen-warrens', 'Midnight Kitchen · Spore Warrens', 145, 280, 'Press E at the bubbling cauldron beside the brass gears west of the green wheel.', {finished: ['BURR_SKY', 'BURR_FISH']});
+add(side, 'rare-water', 'Water plants · Trout Run', 134, 391, 'Find the floating golden leaf west of the pier. Stand directly above it on the bank and press E to skim it. Press E again to fish.', {finished: ['BURR_RUN', 'BURR_FISH']});
+add(side, 'rare-sky', 'Rare plants · The Upside Down', 87, 604, 'Look for rising drops either side of the glider and farther south. Press E beside a hanging plant to pluck it.', {finished: ['BURR_FLIGHT']});
+add(side, 'rare-dock', 'Rare plants · Pike’s dock', 14, 117, 'Look in the water on both sides of the dock. Stand directly beside a bloom and press E. Both go into the kettle’s Rare shelf.', {finished: ['BURR_DOCK', 'BURR_FISH']});
+add(side, 'rare-club', 'Rare plants · Long Table', 65, 760, 'Gather Toastroot in the east kitchen and look for Hearth Rose by the long table. Try a rare finish at the kettle.', kitchenShift);
 add(side, 'kitchen-clubhouse', 'Midnight Kitchen · Clubhouse', 67, 759, 'Click the kettle by the bread shelves or press E. The herb counter, inn and dungeon share your orders and points.', {...kitchenShift, time: '12:00'});
 add(side, 'fish', 'A Bite for Bobbin', 81, 121, 'Use the supplied rod at the pier. Catch an Alder dace for Bobbin.', {quest: 'BURR_FISH'});
 add(side, 'morning-start', morning.name + ' · Bobbin', 80, 121,
@@ -201,6 +206,11 @@ function progressFor(stage) {
     prepare(stage.quest, false);
     prepare(stage.second, false);
     if (stage.boat) choices.add('burr:boat');
+    if (stage.id === 'brewing') {
+        for (const food of require('../world-definitions/burrwood-ingredients').values()) {
+            if (food.kind && (food.group !== 'Oddities' || food.kind === food.id)) items[food.kind] = 4;
+        }
+    }
     if (stage.id === 'kitchen-stock' || stage.id === 'kitchen-forage') {
         const {orders} = require('../world-definitions/burrwood-kitchen');
         const {dayOf} = require('./dailyplay');

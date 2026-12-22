@@ -251,3 +251,18 @@ test('a denied recast leaves the already equipped rod and remembered weapon inta
     expect(player.fishingWeapon.nftWeapon).toBe(sword);
     expect(equipment.getInventory).toHaveBeenCalledTimes(1);
 });
+
+test('a fishing bonus rolls on the verified table and scales the target without awarding extra catches', async () => {
+    const fishing = jest.fn(() => ({width: .85, reroll: true}));
+    world.scenes = {itemEffects: {fishing}};
+    const pick = jest.spyOn(Lakes, 'getRandomFish').mockReturnValue('willowveil');
+    try {
+        expect((await castBurrwood('burrwoodBrook')).body).toMatchObject({allowed: true, fish: 'willowveil',
+            difficulty: Math.round(.85 * Lakes.getDifficulty(10, 'burrwoodBrook').difficulty)});
+        expect(fishing).toHaveBeenCalledWith(player, 4, 4, null);
+        expect(pick).toHaveBeenCalledWith('burrwoodBrook', true);
+        expect(player.pendingFish.double).toBe(false);
+        await castBurrwood('burrwoodBrook');
+        expect(fishing).toHaveBeenCalledTimes(1);
+    } finally {pick.mockRestore();}
+});
