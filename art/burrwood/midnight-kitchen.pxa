@@ -1,391 +1,394 @@
 PXA 2
-SIZE 48 48
+SIZE 32 32
 NAME "Morel’s midnight supper"
-PAL #25172c #36203c #4e3a58 #796483 #bda0af #71312e #ad512b #ec8b40 #d53131 #ff6933 #ffc354 #fff2b5 #398459 #90c843 #80d784 #f5ffed #fae2bb #eecfae #d7b399 #b89385
+PAL #27172c #36213f #523957 #80637e #c79898 #743126 #af512a #e68a40 #c83338 #ff6034 #ffc554 #fff2bd #28604c #4a9b45 #99cf41 #e2ff99 #ffe2af #eac59e #d1a788 #b18b80
 LAYER vapor "Steam" 1 0
 LAYER pieces "Kettle" 1 0
 LAYER surface "Bubbles" 1 0
 OUTLINE 0 SKIP vapor surface
-PART bowl 36 24
-ELLIPSE 0 2 7 6 6
-ELLIPSE 1 4 5 3 -1
-ELLIPSE 29 2 7 6 6
-ELLIPSE 30 4 5 3 -1
-ELLIPSE 3 2 30 22 1
-ELLIPSE 4 3 28 19 2
-ELLIPSE 5 2 25 18 3
-ELLIPSE 12 3 19 16 2
-RECT 6 7 24 6 2
-LINE 8 9 8 13 4
-RECT 9 9 2 6 4
-LINE 13 11 13 13 4
-RECT 15 13 7 6 1
-RECT 16 14 5 4 10
-LINE 16 14 20 14 11
-RECT 18 15 1 2 6
-ELLIPSE 1 0 34 10 1
-ELLIPSE 1 0 34 9 7
-ELLIPSE 3 0 30 7 6
-LINE 9 8 23 8 11
-LINE 6 7 8 7 10
-LINE 26 7 29 7 6
+PART logs 22 5
+SPAN 2 0 66555.........5566
+SPAN 1 1 77766665555556666667
+SPAN 0 2 7A76667776667777667777
+SPAN 0 3 7675566667777655556776
+SPAN 1 4 65555....55....55566
 ENDPART
-PART broth 28 7
-ELLIPSE 0 0 28 7 12
-ELLIPSE 2 1 23 5 13
-LINE 5 2 13 2 11
-RECT 7 4 3 1 12
-RECT 19 4 4 1 14
-RECT 12 3 2 2 8
-RECT 15 4 3 1 14
-RECT 3 3 2 1 15
-RECT 21 2 3 1 11
+PART logEnd 5 5
+SPAN 1 0 777
+SPAN 0 1 7A765
+SPAN 0 2 76675
+SPAN 0 3 67665
+SPAN 1 4 555
 ENDPART
-PART ladle 10 16
-LINE 0 15 7 0 5
-LINE 1 15 8 0 6
-LINE 2 15 9 0 7
-LINE 3 14 9 1 6
-RECT 6 0 3 4 7
-RECT 7 1 1 2 5
-LINE 2 10 4 6 11
+PART flameA 4 5
+SPAN 1 0 8
+SPAN 0 1 89.8
+SPAN 0 2 8999
+SPAN 0 3 9AA9
+SPAN 0 4 9BAA
 ENDPART
-PART cap 9 8
-RECT 3 3 4 5 10
-RECT 3 4 2 4 11
-RECT 2 4 6 2 5
-ELLIPSE 0 0 9 5 8
-RECT 1 1 6 3 9
-RECT 2 1 2 2 11
-RECT 5 0 2 1 10
-RECT 6 3 2 1 11
+PART flameB 4 5
+SPAN 2 0 8
+SPAN 2 1 99
+SPAN 1 2 9A9
+SPAN 0 3 89A9
+SPAN 0 4 9BAA
 ENDPART
-PART logs 34 7
-LINE 3 2 31 5 5
-LINE 3 1 31 4 6
-LINE 3 3 31 6 5
-LINE 3 5 28 0 5
-LINE 3 6 32 1 6
-LINE 5 5 31 0 7
-ELLIPSE 0 1 6 6 5
-ELLIPSE 1 2 4 4 7
-RECT 2 3 2 2 6
-ELLIPSE 28 1 6 6 6
-ELLIPSE 29 2 4 4 7
-RECT 30 3 2 2 5
+PART flameC 4 5
+SPAN 2 1 8
+SPAN 0 2 8998
+SPAN 0 3 9AA9
+SPAN 0 4 9ABA
 ENDPART
-PART flame 8 10
-SPAN 3 0 8
-SPAN 3 1 88..8
-SPAN 2 2 89..88
-SPAN 0 3 8.89.898
-SPAN 0 4 88998998
-SPAN 0 5 89999998
-SPAN 0 6 899AAA98
-SPAN 0 7 89AAAA98
-SPAN 1 8 9ABBA9
-SPAN 2 9 AAAA
+PART bowl 22 14
+SPAN 4 0 11111111111111
+SPAN 2 1 222222222222222221
+SPAN 1 2 32222222222222222211
+SPAN 1 3 33332222222222222211
+SPAN 1 4 32221111111111112211
+SPAN 0 5 2344422222222222222111
+SPAN 0 6 2344323221111222222111
+SPAN 0 7 2334323227AA7122222111
+SPAN 1 8 233333226BA612222111
+SPAN 1 9 223333221A7122211111
+SPAN 2 10 122222221122111111
+SPAN 3 11 1122222221111111
+SPAN 4 12 51111111111115
+SPAN 6 13 5511111155
 ENDPART
-PART mist0 8 8
-SPAN 1 0 I
-SPAN 0 1 IHG
-SPAN 0 2 HH
+PART handleL 6 5
+SPAN 1 0 77AA7
+SPAN 0 1 A75666
+SPAN 0 2 76..65
+SPAN 0 3 65..55
+SPAN 1 4 6555
 ENDPART
-PART mist1 8 8
-SPAN 2 0 I
-SPAN 1 1 HH
-SPAN 0 2 IHG
-SPAN 1 3 GG
-SPAN 1 4 H
+PART handleR 6 5
+SPAN 0 0 77A76
+SPAN 0 1 666577
+SPAN 0 2 55..67
+SPAN 0 3 55..56
+SPAN 1 4 5556
 ENDPART
-PART mist2 8 8
-SPAN 3 0 I
-SPAN 2 1 HH
-SPAN 2 2 GH
-SPAN 1 3 GGI
-SPAN 0 4 IGH
-SPAN 1 5 HI
-SPAN 1 6 H
+PART rim 22 8
+SPAN 5 0 67777A7777776
+SPAN 2 1 677A77766666677776
+SPAN 1 2 7A777666666666666776
+SPAN 0 3 7A66666666666666666676
+SPAN 0 4 7766666666666666666676
+SPAN 1 5 7AA77777777777777776
+SPAN 2 6 5677ABBBBAAA777665
+SPAN 5 7 555666666555
 ENDPART
-PART mist3 8 8
-SPAN 3 0 I
-SPAN 3 1 HH
-SPAN 3 2 IG
-SPAN 2 3 HGH
-SPAN 1 4 IGG
-SPAN 0 5 IHG
-SPAN 1 6 H
+PART broth 19 5
+SPAN 4 0 CCCCCCCCCCCC
+SPAN 2 1 CCDDDEEEEDDDEDCC
+SPAN 1 2 CDEEFEEEEEDEEEDDDC
+SPAN 1 3 DEFFEEDEE9EEEFEEDC
+SPAN 3 4 DEDCDE9EEEEDDC
 ENDPART
-PART mist4 8 8
-SPAN 3 0 J
-SPAN 3 1 IH
-SPAN 4 2 H
-SPAN 3 3 HGI
-SPAN 2 4 HGG
-SPAN 1 5 HHI
-SPAN 1 6 I
+PART spoon 8 12
+SPAN 5 0 777
+SPAN 5 1 757
+SPAN 4 2 A76
+SPAN 4 3 776
+SPAN 3 4 A76
+SPAN 3 5 76
+SPAN 2 6 A76
+SPAN 2 7 76
+SPAN 1 8 A76
+SPAN 1 9 76
+SPAN 0 10 76
+SPAN 0 11 6
 ENDPART
-PART mist5 8 8
-SPAN 3 0 J
-SPAN 3 1 II
-SPAN 4 2 HH
-SPAN 3 3 IGH
-SPAN 2 4 HHI
-SPAN 2 5 IH
-SPAN 3 6 I
+PART cap 7 6
+SPAN 2 0 889
+SPAN 1 1 9BA98
+SPAN 0 2 9989988
+SPAN 0 3 8588855
+SPAN 2 4 AB7
+SPAN 2 5 A76
 ENDPART
-PART mist6 8 8
-SPAN 2 0 J
-SPAN 3 1 II
-SPAN 4 2 IH
-SPAN 4 3 HH
-SPAN 3 4 HHI
-SPAN 2 5 II
-ENDPART
-PART mist7 8 8
-SPAN 1 0 J
-SPAN 2 1 J
-SPAN 3 2 II
-SPAN 3 3 IHI
-SPAN 2 4 IHI
-SPAN 2 5 I
-ENDPART
-PART mist8 8 8
-SPAN 1 0 J
-SPAN 3 2 J
-SPAN 3 3 II
-SPAN 3 4 HI
-SPAN 2 5 J
-ENDPART
-PART mist9 8 8
-SPAN 3 2 J
-SPAN 3 3 IJ
-SPAN 4 4 J
-ENDPART
-PART ripple 7 3
-SPAN 1 0 CEEE
-SPAN 0 1 EB...BE
-SPAN 2 2 EEE
+PART ripple 6 3
+SPAN 1 0 DDEE
+SPAN 0 1 E...FE
+SPAN 1 2 DDD
 ENDPART
 PART bead 3 3
-SPAN 0 0 .F
-SPAN 0 1 BEC
-SPAN 0 2 .C
+SPAN 1 0 F
+SPAN 0 1 FEC
+SPAN 1 2 D
 ENDPART
-PART globe 5 5
-SPAN 1 0 BBB
-SPAN 0 1 BFDEC
-SPAN 0 2 BFDEC
-SPAN 0 3 CDEEC
-SPAN 1 4 CCC
+PART globe 4 4
+SPAN 1 0 FF
+SPAN 0 1 FEEF
+SPAN 0 2 FDEC
+SPAN 1 3 CC
 ENDPART
-PART foam 7 6
-SPAN 1 0 .BBB
-SPAN 1 1 BFFDE
-SPAN 0 2 BFDDEEC
-SPAN 0 3 BDDDEEC
-SPAN 0 4 CDEEDEC
-SPAN 1 5 CCCCB
+PART burst 5 4
+SPAN 2 0 F
+SPAN 0 1 E...G
+SPAN 4 2 E
+SPAN 1 3 G
 ENDPART
-PART burst 9 6
-SPAN 3 0 BB
-SPAN 0 1 E......B
-SPAN 0 2 B......E
-SPAN 2 4 B...B
-SPAN 3 5 EEE
+PART flecks 6 3
+SPAN 0 0 F....E
+SPAN 3 1 F
+SPAN 2 2 D
 ENDPART
-PART flecks 9 6
-SPAN 0 1 B.......E
-SPAN 2 3 E
-SPAN 6 5 B
+PART wisp0 2 3
+SPAN 1 0 I
+SPAN 0 1 IH
+SPAN 0 2 HG
+ENDPART
+PART wisp1 3 4
+SPAN 1 0 I
+SPAN 1 1 HH
+SPAN 0 2 HG
+SPAN 0 3 H
+ENDPART
+PART wisp2 3 5
+SPAN 2 0 I
+SPAN 2 1 H
+SPAN 1 2 GH
+SPAN 0 3 HG
+SPAN 1 4 H
+ENDPART
+PART wisp3 4 5
+SPAN 1 0 I
+SPAN 2 1 H
+SPAN 2 2 GH
+SPAN 1 3 HG
+SPAN 1 4 H
+ENDPART
+PART wisp4 4 5
+SPAN 1 0 J
+SPAN 2 1 I
+SPAN 2 2 HH
+SPAN 1 3 HH
+SPAN 1 4 I
+ENDPART
+PART wisp5 4 5
+SPAN 1 0 J
+SPAN 2 1 II
+SPAN 2 2 HI
+SPAN 1 3 HH
+SPAN 1 4 I
+ENDPART
+PART wisp6 4 4
+SPAN 1 0 J
+SPAN 2 1 I
+SPAN 2 2 IH
+SPAN 2 3 I
+ENDPART
+PART wisp7 4 4
+SPAN 0 0 J
+SPAN 2 1 I
+SPAN 2 2 II
+SPAN 2 3 J
+ENDPART
+PART wisp8 3 3
+SPAN 2 0 J
+SPAN 2 1 I
+SPAN 2 2 J
+ENDPART
+PART wisp9 3 2
+SPAN 1 0 J
+SPAN 2 1 J
+ENDPART
+PART flameD 4 5
+SPAN 1 2 88
+SPAN 0 3 8998
+SPAN 0 4 9AB9
 ENDPART
 ANIM simmer "Gentle simmer" 10
 FRAME simmer0 100 CLEAR KEY
 CEL vapor
-USE wisp mist0 23 14
+USE wisp wisp0 18 9
 CEL pieces
-USE wood logs 7 39
-PIVOT wood 16 3
-USE heat0 flame 9 31
-PIVOT heat0 3 9
-USE heat1 flame 16 32
-PIVOT heat1 3 9
-USE heat2 flame 23 31
-PIVOT heat2 3 9
-USE heat3 flame 30 32
-PIVOT heat3 3 9
-USE cauldron bowl 6 16
-PIVOT cauldron 17 14
-USE stock broth 10 17
-PIVOT stock 13 3
-USE spoon ladle 28 4
-PIVOT spoon 1 14
-USE truffle cap 14 12
-PIVOT truffle 4 7
+USE wood logs 5 26
+PIVOT wood 10 2
+USE heat0 flameA 5 21
+PIVOT heat0 1 4
+USE heat1 flameB 9 22
+PIVOT heat1 1 4
+USE heat2 flameD 12 23
+PIVOT heat2 1 4
+USE heat3 flameC 16 23
+PIVOT heat3 1 4
+USE heat4 flameC 19 22
+PIVOT heat4 1 4
+USE heat5 flameA 23 21
+PIVOT heat5 1 4
+USE logL logEnd 4 26
+USE logR logEnd 23 26
+USE earL handleL 2 13
+USE earR handleR 24 13
+USE cauldron bowl 5 12
+PIVOT cauldron 10 10
+USE lip rim 5 9
+USE stock broth 6 10
+PIVOT stock 9 3
+USE spoon spoon 19 2
+PIVOT spoon 0 10
+USE truffle cap 10 7
+PIVOT truffle 3 5
 CEL surface
-USE bubble ripple 23 19
-USE pearl globe 11 11
-USE fizz bead 32 20
+USE bubble ripple 13 12
+USE pearl bead 8 12
+USE fizz globe 21 10
 FRAME simmer1 100 FROM simmer0 INBETWEEN
 CEL vapor
-SWAP wisp mist1
-AT wisp 22 12
+SWAP wisp wisp1
+AT wisp 18 8
 CEL pieces
-AT truffle 13 12
-AT heat0 9 32
-AT heat1 16 31
-AT heat2 23 32
-AT heat3 30 31
+SWAP heat1 flameC
+SWAP heat2 flameA
+SWAP heat3 flameD
+SWAP heat4 flameB
+SWAP heat5 flameB
 CEL surface
-SWAP bubble bead
-AT bubble 25 18
-SWAP pearl burst
-AT pearl 8 8
-SWAP fizz ripple
-AT fizz 30 21
+SWAP pearl globe
+AT pearl 7 11
+AT fizz 21 9
 FRAME simmer2 100 FROM simmer0 BREAKDOWN
 CEL vapor
-SWAP wisp mist2
-AT wisp 21 10
+SWAP wisp wisp2
+AT wisp 17 7
 CEL pieces
-AT truffle 13 13
-AT heat0 9 31
-AT heat1 16 32
-AT heat2 23 31
-AT heat3 30 32
-CEL surface
-SWAP bubble globe
-AT bubble 24 16
-SWAP pearl flecks
-AT pearl 8 7
-SWAP fizz ripple
-AT fizz 30 21
-FRAME simmer3 100 FROM simmer0 INBETWEEN
-CEL vapor
-SWAP wisp mist3
-AT wisp 20 9
-CEL pieces
-AT truffle 13 13
-AT heat0 9 32
-AT heat1 16 31
-AT heat2 23 32
-AT heat3 30 31
-CEL surface
-SWAP bubble foam
-AT bubble 23 14
-SWAP pearl ripple
-AT pearl 9 21
-SWAP fizz bead
-AT fizz 32 20
-FRAME simmer4 100 FROM simmer0 BREAKDOWN
-CEL vapor
-SWAP wisp mist4
-AT wisp 19 8
-CEL pieces
-AT truffle 14 13
-AT heat0 9 31
-AT heat1 16 32
-AT heat2 23 31
-AT heat3 30 32
-CEL surface
-SWAP bubble foam
-AT bubble 24 12
-SWAP pearl bead
-AT pearl 11 21
-SWAP fizz bead
-AT fizz 32 18
-FRAME simmer5 100 FROM simmer0 KEY
-CEL vapor
-SWAP wisp mist5
-AT wisp 18 6
-CEL pieces
-AT truffle 14 12
-AT heat0 9 32
-AT heat1 16 31
-AT heat2 23 32
-AT heat3 30 31
-CEL surface
-SWAP bubble globe
-AT bubble 25 10
-SWAP pearl ripple
-AT pearl 9 20
-SWAP fizz globe
-AT fizz 31 16
-FRAME simmer6 100 FROM simmer0 BREAKDOWN
-CEL vapor
-SWAP wisp mist6
-AT wisp 17 5
-CEL pieces
-AT truffle 15 12
-AT heat0 9 31
-AT heat1 16 32
-AT heat2 23 31
-AT heat3 30 32
-CEL surface
-SWAP bubble burst
-AT bubble 22 7
-SWAP pearl bead
-AT pearl 11 19
-SWAP fizz globe
-AT fizz 32 15
-FRAME simmer7 100 FROM simmer0 INBETWEEN
-CEL vapor
-SWAP wisp mist7
-AT wisp 17 4
-CEL pieces
-AT truffle 15 11
-AT heat0 9 32
-AT heat1 16 31
-AT heat2 23 32
-AT heat3 30 31
-CEL surface
-SWAP bubble flecks
-AT bubble 22 6
-SWAP pearl globe
-AT pearl 10 17
-SWAP fizz burst
-AT fizz 30 12
-FRAME simmer8 100 FROM simmer0 BREAKDOWN
-CEL vapor
-SWAP wisp mist8
-AT wisp 16 3
-CEL pieces
-AT truffle 15 11
-AT heat0 9 31
-AT heat1 16 32
-AT heat2 23 31
-AT heat3 30 32
-CEL surface
-SWAP bubble ripple
-AT bubble 23 20
-SWAP pearl foam
-AT pearl 9 15
-SWAP fizz flecks
-AT fizz 29 11
-FRAME simmer9 100 FROM simmer0 INBETWEEN
-CEL vapor
-SWAP wisp mist9
-AT wisp 16 2
-CEL pieces
-AT truffle 14 11
-AT heat0 9 32
-AT heat1 16 31
-AT heat2 23 32
-AT heat3 30 31
+SWAP heat0 flameB
+SWAP heat1 flameC
+SWAP heat2 flameB
+SWAP heat3 flameA
+SWAP heat5 flameB
 CEL surface
 SWAP bubble bead
-AT bubble 25 20
-SWAP pearl foam
-AT pearl 10 13
+AT bubble 15 11
+SWAP pearl globe
+AT pearl 7 10
+SWAP fizz burst
+AT fizz 20 8
+FRAME simmer3 100 FROM simmer0 INBETWEEN
+CEL vapor
+SWAP wisp wisp3
+AT wisp 17 6
+CEL pieces
+SWAP heat0 flameD
+SWAP heat1 flameC
+SWAP heat2 flameB
+SWAP heat3 flameA
+SWAP heat5 flameB
+AT truffle 10 6
+CEL surface
+SWAP bubble globe
+AT bubble 14 10
+SWAP pearl burst
+AT pearl 6 9
+SWAP fizz flecks
+AT fizz 20 7
+FRAME simmer4 100 FROM simmer0 BREAKDOWN
+CEL vapor
+SWAP wisp wisp4
+AT wisp 16 5
+CEL pieces
+SWAP heat0 flameC
+SWAP heat1 flameA
+SWAP heat2 flameB
+SWAP heat4 flameA
+SWAP heat5 flameD
+AT truffle 10 6
+CEL surface
+SWAP bubble globe
+AT bubble 15 9
+SWAP pearl flecks
+AT pearl 6 8
 SWAP fizz ripple
-AT fizz 30 21
+AT fizz 19 12
+FRAME simmer5 100 FROM simmer0 KEY
+CEL vapor
+SWAP wisp wisp5
+AT wisp 16 4
+CEL pieces
+SWAP heat0 flameB
+SWAP heat1 flameA
+SWAP heat3 flameB
+SWAP heat4 flameA
+SWAP heat5 flameC
+AT truffle 10 6
+CEL surface
+SWAP bubble globe
+AT bubble 15 8
+SWAP pearl ripple
+AT pearl 7 12
+SWAP fizz bead
+AT fizz 22 12
+FRAME simmer6 100 FROM simmer0 BREAKDOWN
+CEL vapor
+SWAP wisp wisp6
+AT wisp 15 3
+CEL pieces
+SWAP heat0 flameB
+SWAP heat1 flameD
+SWAP heat2 flameA
+SWAP heat4 flameA
+SWAP heat5 flameC
+CEL surface
+SWAP bubble burst
+AT bubble 14 7
+SWAP pearl ripple
+AT pearl 7 12
+SWAP fizz bead
+AT fizz 22 12
+FRAME simmer7 100 FROM simmer0 INBETWEEN
+CEL vapor
+SWAP wisp wisp7
+AT wisp 15 2
+CEL pieces
+SWAP heat2 flameA
+SWAP heat4 flameD
+SWAP heat5 flameB
+CEL surface
+SWAP bubble flecks
+AT bubble 14 6
+SWAP fizz bead
+AT fizz 22 11
+FRAME simmer8 100 FROM simmer0 BREAKDOWN
+CEL vapor
+SWAP wisp wisp8
+AT wisp 14 2
+CEL pieces
+SWAP heat0 flameC
+SWAP heat2 flameB
+SWAP heat3 flameA
+CEL surface
+AT fizz 21 11
+FRAME simmer9 100 FROM simmer0 INBETWEEN
+CEL vapor
+SWAP wisp wisp9
+AT wisp 14 2
+CEL pieces
+SWAP heat0 flameC
+SWAP heat1 flameD
+SWAP heat2 flameA
+SWAP heat3 flameA
+SWAP heat4 flameB
+SWAP heat5 flameD
+CEL surface
+AT fizz 21 11
 BONE wisp vapor wisp PARENT -
 BONE wood pieces wood PARENT -
 BONE heat0 pieces heat0 PARENT wood
 BONE heat1 pieces heat1 PARENT wood
 BONE heat2 pieces heat2 PARENT wood
 BONE heat3 pieces heat3 PARENT wood
+BONE heat4 pieces heat4 PARENT wood
+BONE heat5 pieces heat5 PARENT wood
+BONE logL pieces logL PARENT wood
+BONE logR pieces logR PARENT wood
+BONE earL pieces earL PARENT cauldron
+BONE earR pieces earR PARENT cauldron
 BONE cauldron pieces cauldron PARENT -
+BONE lip pieces lip PARENT cauldron
 BONE stock pieces stock PARENT cauldron
 BONE spoon pieces spoon PARENT cauldron
 BONE truffle pieces truffle PARENT stock

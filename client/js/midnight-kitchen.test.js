@@ -334,26 +334,30 @@ test('a late response cannot reopen the stove after the session changes', async 
     expect(actions.kitchen.order).toBeUndefined();
 });
 
-test('the inn and dungeon pots simmer in a loop and respect reduced motion', async () => {
+test('the inn and dungeon kettles use native map pixels and respect reduced motion', async () => {
     const sheet = fs.readFileSync(require.resolve('../img/1/burrwood-midnight-kitchen.png'));
     const image = {width: sheet.readUInt32BE(16), height: sheet.readUInt32BE(20)};
-    expect(image.width / image.height).toBe(10);
+    expect(image).toEqual({width: 320, height: 32});
     let worker;
     vm.runInNewContext(fs.readFileSync(require.resolve('./burrwood-kitchen-worker'), 'utf8'), {
         self: {RendererExtensions: {register: (_, extension) => {worker = extension;}}},
         fetch: async () => ({blob: () => sheet}), createImageBitmap: async () => image
     });
     await new Promise(setImmediate);
-    const ctx = {drawImage: jest.fn(), canvas: {width: 240, height: 240}};
-    const view = {mapId: 'burrwood', cameraX: 0, cameraY: 0, scale: 1};
+    const ctx = {drawImage: jest.fn(), canvas: {width: 240, height: 240}, imageSmoothingEnabled: true};
+    const view = {mapId: 'burrwood', cameraX: 16, cameraY: 16, scale: 3};
     const draw = (sceneId, parallaxTime, reducedMotion = false) =>
         worker.draw(ctx, {x: 4, y: 5}, {...view, sceneId, parallaxTime, reducedMotion});
     draw(5, 0);
     expect(ctx.drawImage).not.toHaveBeenCalled();
     draw(10, 0);
+    // At 3× zoom every source pixel must cover exactly 3×3 screen pixels.
+    expect(ctx.imageSmoothingEnabled).toBe(false);
+    expect(ctx.drawImage).toHaveBeenLastCalledWith(image, 0, 0, 32, 32, 120, 78, 96, 96);
     draw(10, 100);
     draw(10, 900);
     draw(18, 1000);
+    expect(ctx.drawImage).toHaveBeenLastCalledWith(image, 0, 0, 32, 32, 120, 48, 96, 96);
     draw(18, 300, true);
-    expect(ctx.drawImage.mock.calls.map(call => call[1])).toEqual([0, 48, 432, 0, 0]);
+    expect(ctx.drawImage.mock.calls.map(call => call[1])).toEqual([0, 32, 288, 0, 0]);
 });
