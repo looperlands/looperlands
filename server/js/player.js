@@ -844,11 +844,7 @@ module.exports = Player = Character.extend({
                 let damageDealtModifier = 1;
                 if (mob instanceof Player) {
                     attackerLevel = (mob.getWeaponLevel() + mob.getLevel());
-                    if (mob.getNFTWeapon()?.isRanged()) {
-                        damageDealtModifier = mob.playerClassModifiers.rangedDamageDealt;
-                    } else {
-                        damageDealtModifier = mob.playerClassModifiers.meleeDamageDealt;
-                    }
+                    damageDealtModifier = mob.playerClassModifiers.pvpDamageDealt(mob.getNFTWeapon()?.isRanged());
                     let mobBuff = mob.getActiveBuff();
                     if (mobBuff && mobBuff.stat === "atk") {
                         attackerLevel = attackerLevel * (100 + mobBuff.percent) / 100;
@@ -857,7 +853,8 @@ module.exports = Player = Character.extend({
                     attackerLevel = mob.getWeaponLevel();
                 }
                 damage = Formulas.dmg(attackerLevel, totalLevel);
-                damage = damage * this.playerClassModifiers.meleeDamageTaken * damageDealtModifier;
+                const taken = mob instanceof Player ? this.playerClassModifiers.pvpDamageTaken : this.playerClassModifiers.meleeDamageTaken;
+                damage = damage * taken * damageDealtModifier;
                 damage = Math.round(damage);
             }
             this.applyDamage(mob, damage);

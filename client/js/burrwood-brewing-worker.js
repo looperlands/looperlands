@@ -8,7 +8,7 @@
         layer: 'entities',
         entries(brew, view) {
             const age = Date.now() - brew.startedAt;
-            if (!sheet || view.mapId !== 'burrwood' || age < 0 || age >= brew.seconds * 1000) return [];
+            if (!sheet || age < 0 || age >= brew.seconds * 1000) return [];
             const actor = view.entityData.find(entry => entry.localPlayer);
             if (!actor || (actor.dissolve?.visible ?? actor.globalAlpha ?? 1) <= 0) return [];
             const player = actor.localPlayer;

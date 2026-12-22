@@ -12,6 +12,7 @@ function register(target = definitions, options = {}) {
     require('./seasons').register(root, target);
     const {createChristmasPostcardScene} = require('./christmas-postcards');
     for (const mapId of require(require('path').join(root, 'server/config.json')).maps) {
+        if (mapId !== 'burrwood') target.register(mapId, {id: 'potions', createScene: require('./burrwood-brewing').createPotionScene});
         target.register(mapId, {id: 'scene-parallax', createScene: require('./parallax').createParallaxScene});
         target.register(mapId, {id: 'christmas-postcards', createScene: () => createChristmasPostcardScene(root, mapId)});
     }

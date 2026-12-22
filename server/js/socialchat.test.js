@@ -418,15 +418,17 @@ test('Locate shares live same-map tiles only with registered requesters using ch
     expect(locate(away)).toBeNull();
 });
 
-test('Burrwood gifts move only the requested bottles and survive a lost chat receipt', async () => {
+test('cross-map gifts move only the requested bottles and survive a lost chat receipt', async () => {
     const {NpcMemory} = require('./npcmemory');
     const brewing = require('../world-definitions/burrwood-brewing');
-    const alice = player(1, 'burrwood'), bob = player(2, 'burrwood'), away = player(3);
+    const alice = player(1, 'burrwood'), bob = player(2, 'main'), away = player(3);
     const npcMemory = new NpcMemory();
     const world = {server: {cache, npcMemory}, scenes: {get: () => ({stationAt: () => true})}};
     const scene = brewing.createScene(world);
     world.scenes.inventoryGifts = scene.inventoryGifts;
-    alice.server = bob.server = world;
+    alice.server = world;
+    bob.server = {server: world.server, id: 'world_main'};
+    bob.server.scenes = brewing.createPotionScene(bob.server);
     const target = service.identity(bob).id;
     const exchanges = {spend: jest.fn()};
     for (let i = 0; i < 3; i++) {
@@ -455,4 +457,7 @@ test('Burrwood gifts move only the requested bottles and survive a lost chat rec
     expect(service.inventory(alice)).toEqual([]);
     expect(brewing.createScene(world).state(bob)).toMatchObject({bottles: [{qty: 3}], recipes: [], discoveries: {}});
     expect(cache.get(bob.sessionId).gameData.items).toEqual({});
+    expect(await service.sendGift(bob, service.identity(alice).id, '', stack.item, 1, 'gift-back')).toBe(true);
+    expect(service.inventory(alice)).toEqual([{...stack, quantity: 1}]);
+    expect(service.inventory(bob)).toEqual([{...stack, quantity: 2}]);
 });
