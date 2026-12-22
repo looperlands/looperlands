@@ -1,4 +1,4 @@
-define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journal'], function ($, sprites, MonsterReveals, SkyNotebook, CourierJournal) {
+define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journal', 'burrwood-notebook'], function ($, sprites, MonsterReveals, SkyNotebook, CourierJournal, BrewBook) {
     const categories = {items: ['Items', 'collected', 'parcel'], fish: ['Fish', 'caught', 'fish'], monsters: ['Monsters', 'defeated', 'sword']};
     // The scene numbers follow the rows of art/journal/burrwood.pxa.
     const questArt = {
@@ -369,13 +369,14 @@ define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journ
                 }
             }, 5000);
         }
-        async open(view = 'field-guide') {
+        async open(view = 'field-guide', page) {
             if (!this.app.game.started || this.app.game.player?.isDead) return;
             this.returnFocus = document.activeElement;
             this.app.hideWindows(); this.app.hideChat(); this.app.eventBoard?.close();
             this.app.game.keyboardHandler?.handleBlur();
             this.opened = true; this.root.hidden = false; document.body.classList.add('field-guide-open');
             this.view = view;
+            this.brewPage = page;
             this.guidePage = 'collection';
             $('#achievementsbutton').addClass('active');
             this.mapId = this.app.game.mapId; this.data = null; this.selected = null;
@@ -395,7 +396,7 @@ define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journ
             this.returnFocus = null;
         }
         async load(quiet = false) {
-            if (!this.opened || quiet && this.loadingRequest) return;
+            if (!this.opened || this.view === 'brewing' || quiet && this.loadingRequest) return;
             const map = this.app.game.mapId, view = this.view;
             if (this.mapId !== map) {this.mapId = map; this.data = null; this.selected = null;}
             const request = ++this.request;
@@ -440,6 +441,7 @@ define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journ
             else if (!event.shiftKey && document.activeElement === last) {event.preventDefault(); first?.focus();}
         }
         switchView(view) {
+            this.request++;
             this.view = view;
             this.error = false;
             this.render();
@@ -512,12 +514,21 @@ define(['jquery', 'sprites', 'fieldguidereveals', 'sky-notebook', 'courier-journ
             const close = button('', () => this.close(), 'fg-close'); close.dataset.fgFocus = 'close'; close.setAttribute('aria-label', 'Close Journal');
             close.append(node('span', 'fg-close-sprite')); panel.append(close);
             const tabs = node('nav', 'journal-tabs'); tabs.setAttribute('aria-label', 'Journal sections');
-            for (const [view, title] of [['quests', 'Quests'], ['field-guide', 'Field Guide']]) {
+            const sections = [['quests', 'Quests'], ['field-guide', 'Field Guide']];
+            if (this.mapId === 'burrwood') sections.push(['brewing', 'Notebook']);
+            else if (this.view === 'brewing') this.view = 'quests';
+            for (const [view, title] of sections) {
                 const tab = button(title, () => this.switchView(view), 'journal-tab');
-                tab.dataset.emblem = view === 'quests' ? 'scroll' : 'book';
+                tab.dataset.emblem = view === 'quests' ? 'scroll' : view === 'brewing' ? 'feather' : 'book';
                 tab.setAttribute('aria-pressed', String(this.view === view)); tab.dataset.fgFocus = 'tab-' + view; tabs.append(tab);
             }
             panel.append(tabs);
+            if (this.view === 'brewing') {
+                this.root.append(panel);
+                this.notebook = BrewBook.open(this, panel, {node, button});
+                this.restoreFocus(focus, wasInside, scroll);
+                return;
+            }
             if (this.view === 'quests') {
                 this.renderQuests(panel, message, failure);
                 this.root.append(panel); this.restoreFocus(focus, wasInside, scroll); return;

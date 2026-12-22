@@ -836,6 +836,7 @@ module.exports = Player = Character.extend({
     handleHurt: function (mob, damage) {
         if (this.isPerforming() || (this.turtleRide && TurtleSurfer.sheltered(this, mob)) || mob?.turtleRide) return;
         if (mob && this.hitPoints > 0 && !this.invincible && !this.clientReloadPending) {
+            const melee = damage === undefined && mob.type === 'mob';
             if (damage === undefined) {
                 let level = this.getLevel();
                 let totalLevel = Math.round(level * 0.5);
@@ -860,6 +861,7 @@ module.exports = Player = Character.extend({
                 damage = Math.round(damage);
             }
             this.applyDamage(mob, damage);
+            if (melee && damage > 0 && !this.isDead) this.server.scenes?.itemEffects?.meleeHit(this, mob, damage);
         }
     },
 
@@ -1474,6 +1476,11 @@ module.exports = Player = Character.extend({
         let onCooldown = cooldownGroup ? this.checkCooldown(cooldownGroup) : false;
 
         if (itemCount > 0 && (Collectables.isConsumable(item) || Types.isProjectile(item))) {
+            const properties = Properties[Types.getKindAsString(item)];
+            if (this.server.scenes?.itemEffects?.conflictsWithItem(this, properties?.consumeEffects ?? properties?.scriptedEffects)) {
+                this.server.pushToPlayer(this, new Messages.Notify('Let your brew wear off first.'));
+                return false;
+            }
             let cooldownDuration = cooldownData.duration;
             if (onCooldown) {
                 if (!cooldownData.extendOnce || this.isDead) return false;

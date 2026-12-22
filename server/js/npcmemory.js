@@ -42,6 +42,21 @@ class NpcMemory {
         const key = this.key(mapId, npcKey, player);
         if (!key || this.has(mapId, npcKey, player, flag)) return;
         const next = {...this.records, [key]: replace ? [flag] : [...(this.records[key] || []), flag]};
+        this.commit(next);
+    }
+
+    // Replace related records in one atomic file rename.
+    replaceTogether(mapId, npcKey, entries) {
+        const next = {...this.records};
+        for (const [player, flag] of entries) {
+            const key = this.key(mapId, npcKey, player);
+            if (!key) throw new Error('Missing avatar');
+            next[key] = [flag];
+        }
+        this.commit(next);
+    }
+
+    commit(next) {
         if (this.filename) {
             const temporary = this.filename + '.' + crypto.randomBytes(6).toString('hex') + '.tmp';
             try {

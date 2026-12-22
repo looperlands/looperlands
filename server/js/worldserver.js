@@ -1065,23 +1065,19 @@ module.exports = World = cls.Class.extend({
         const guaranteed = this.questDrop?.(mob.kind, this.server.cache.get(attacker?.sessionId)?.gameData);
         if (guaranteed) return this.addItem(this.createItem(guaranteed, mob.x, mob.y));
 
-        var kind = Types.getKindAsString(mob.kind),
-            drops = Properties[kind].drops,
-            v = Utils.random(100),
-            p = 0,
-            item = null;
-
-        for (var itemName in drops) {
-            var percentage = drops[itemName];
-
-            p += percentage;
-            if (v <= p) {
-                item = this.addItem(this.createItem(Types.getKindFromString(itemName), mob.x, mob.y));
-                break;
+        const drops = Properties[Types.getKindAsString(mob.kind)].drops;
+        // The original mob roll uses inclusive integer cutoffs. A retry must
+        // draw from that same table without creating a second world item.
+        function roll() {
+            const value = Utils.random(100);
+            let total = 0;
+            for (const name in drops) {
+                total += drops[name];
+                if (value <= total) return name;
             }
         }
-
-        return item;
+        const item = roll() || this.scenes?.itemEffects?.emptyDrop(attacker, mob, roll);
+        return item ? this.addItem(this.createItem(Types.getKindFromString(item), mob.x, mob.y)) : null;
     },
 
     onMobMoveCallback: function (mob) {

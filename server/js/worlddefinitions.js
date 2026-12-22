@@ -54,11 +54,27 @@ class WorldDefinitions {
         return new WorldScenes(entries);
     }
 }
-// Scene scripts provide lifecycle and presentation only. Quest progress remains
-// in the existing quest/event consumer and dialogue actions.
+// Scenes own local lifecycle and presentation. A world can also supply item
+// effects for combat and fishing. Quest progress stays with the quest engine.
 class WorldScenes {
-    constructor(entries) {this.entries = entries; this.snapshots = new WeakMap();}
+    constructor(entries) {
+        this.entries = entries;
+        this.snapshots = new WeakMap();
+        this.inventoryGifts = entries.find(entry => entry.scene.inventoryGifts)?.scene.inventoryGifts;
+        this.itemEffects = entries.find(entry => entry.scene.itemEffects)?.scene.itemEffects;
+    }
     get(id) {return this.entries.find(entry => entry.id === id)?.scene;}
+    inventoryItems(player) {
+        const items = {};
+        for (const {scene} of this.entries) Object.assign(items, scene.inventoryItems?.(player));
+        return items;
+    }
+    consumeInventoryItem(player, item) {
+        for (const {scene} of this.entries) {
+            const result = scene.consumeInventoryItem?.(player, item);
+            if (result) return result;
+        }
+    }
     tick() {for (const entry of this.entries) entry.scene.tick?.();}
     // NPC behavior normally sends the combined ambience packet. Maps without
     // that engine still need scene presentation, including parallax layers.

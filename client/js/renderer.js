@@ -501,7 +501,11 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                     entityData.photoActor = {id: String(entity.id), x: worldX + 8, y: worldY + 4};
                 }
     
-                var sprite = entity.sprite,
+                const costume = entity === this.game.player && !entity.isDead && !entity.isDying &&
+                    !pose && !entity.invincible && this.game.localCostume;
+                const suit = costume?.sprite && this.game.sprites[costume.sprite];
+                const suitAnimation = suit?.isLoaded && suit.animationData?.[entity.currentAnimation?.name?.replace('_left', '_right')];
+                var sprite = suitAnimation ? suit : entity.sprite,
                     shadow = this.game.shadows["small"],
                     anim = projectedAnimation || entity.currentAnimation,
                     os = this.upscaledRendering ? 1 : this.scale,
@@ -522,7 +526,9 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                             hp:entity.hitPoints,maxHp:entity.maxHitPoints};
                     }
                     const frozenFrame = !projectedAnimation && this.game.combatFeedback?.hitFeel?.pose(entity, anim, this.game.currentTime);
-                    let frame = frozenFrame || anim.currentFrame,
+                    const poseIndex = suitAnimation && anim.currentFrame.index % suitAnimation.length;
+                    let frame = suitAnimation ? {index: poseIndex, x: poseIndex * sprite.width, y: suitAnimation.row * sprite.height} :
+                            frozenFrame || anim.currentFrame,
                         s = this.scale,
                         x = frame.x * os,
                         y = frame.y * os,
@@ -545,6 +551,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         if (dissolve === entity.pixelDissolve && dissolve.incoming && progress === 1) entity.pixelDissolve = null;
                     }
 
+                    if (costume?.opacity && !dissolve) entityData.globalAlpha = costume.opacity;
                     if(entity.isFading && !dissolve) {
                         entityData.globalAlpha = entity.fadingAlpha;
                     }
@@ -576,7 +583,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                         entityData.translateY = dy;
                     }
     
-                    const canHoldItem = !pose?.hideItem && !entity.surfPose && entity instanceof Character && (!entity.isDead || entity.pixelDissolve) && entity.canHoldWeapon !== false;
+                    const canHoldItem = !suitAnimation && !pose?.hideItem && !entity.surfPose && entity instanceof Character && (!entity.isDead || entity.pixelDissolve) && entity.canHoldWeapon !== false;
                     const itemName = canHoldItem && (entity.actionToolName || (entity.hasWeapon() && entity.getWeaponName()));
                     const item = itemName && this.game.sprites[itemName];
                     const itemAnimations = item?.animationData;
@@ -630,7 +637,7 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                             (entity instanceof Character ? hasContactShadow : Types.isChest(entity.kind) && sprite.hasShadow !== false);
                         entityData.drawData.push({
                             "id": sprite.id,
-                            "spriteName": entity.sprite.name,
+                            "spriteName": sprite.name,
                             ...(castsBodyShadow ? {shadowBody: entity === this.game.player ? 'player' : 'scenery'} : {}),
                             // Breathing changes the visible frame while the standing body keeps its footprint.
                             ...(castsBodyShadow && entity instanceof Player && anim.name?.startsWith('idle') ? {shadowSx: 0} : {}),

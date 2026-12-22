@@ -417,3 +417,42 @@ test('Locate shares live same-map tiles only with registered requesters using ch
     service.unregister(alice);
     expect(locate(away)).toBeNull();
 });
+
+test('Burrwood gifts move only the requested bottles and survive a lost chat receipt', async () => {
+    const {NpcMemory} = require('./npcmemory');
+    const brewing = require('../world-definitions/burrwood-brewing');
+    const alice = player(1, 'burrwood'), bob = player(2, 'burrwood'), away = player(3);
+    const npcMemory = new NpcMemory();
+    const world = {server: {cache, npcMemory}, scenes: {get: () => ({stationAt: () => true})}};
+    const scene = brewing.createScene(world);
+    world.scenes.inventoryGifts = scene.inventoryGifts;
+    alice.server = bob.server = world;
+    const target = service.identity(bob).id;
+    const exchanges = {spend: jest.fn()};
+    for (let i = 0; i < 3; i++) {
+        await scene.submit(alice, {revision: scene.state(alice).revision, action: 'bottle', items: ['sunplum', 'alderdace']}, exchanges);
+    }
+    const [stack] = service.inventory(alice);
+    expect(stack).toMatchObject({name: 'Silvercurrent', quantity: 3, art: {column: 2}});
+    const send = () => service.sendGift(alice, target, 'Cheers!', stack.item, 2, 'gift-brew-1');
+    expect(await service.sendGift(alice, service.identity(away).id, '', stack.item, 1, 'gift-away')).toBe(false);
+    expect(await service.sendGift(alice, target, '', stack.item, 4, 'gift-large')).toBe(false);
+    jest.spyOn(npcMemory, 'commit').mockImplementationOnce(() => { throw new Error('disk full'); });
+    expect(await send()).toBe(false);
+    expect(service.inventory(alice)).toEqual([stack]);
+    expect(service.inventory(bob)).toEqual([]);
+    jest.spyOn(service.history, 'append').mockImplementationOnce(() => { throw new Error('disk full'); });
+    expect(await send()).toBe(false);
+    service.gifts.flushAll();
+    expect(await send()).toBe(true);
+    expect(await send()).toBe(true);
+    expect(events(bob, Types.Messages.CHAT_MESSAGE).map(m => m.attachment)).toEqual([
+        expect.objectContaining({...stack, quantity: 2})
+    ]);
+    expect(service.inventory(alice)).toEqual([{...stack, quantity: 1}]);
+    expect(service.inventory(bob)).toEqual([{...stack, quantity: 2}]);
+    expect(await service.sendGift(alice, target, '', stack.item, 1, 'gift-brew-2')).toBe(true);
+    expect(service.inventory(alice)).toEqual([]);
+    expect(brewing.createScene(world).state(bob)).toMatchObject({bottles: [{qty: 3}], recipes: [], discoveries: {}});
+    expect(cache.get(bob.sessionId).gameData.items).toEqual({});
+});

@@ -1,4 +1,4 @@
-define([], function () {
+define(['burrwood-brewing'], function (Brewing) {
     function ingredientIcon(item) {
         const image = document.createElement('img');
         image.src = 'img/1/' + (item.source === 'catch' ? '' : 'item-burrwood_') + item.item + '.png';
@@ -24,6 +24,7 @@ define([], function () {
             <header>
                 <span class="cook"></span>
                 <div><small></small><h2>Morel’s Midnight Kitchen</h2></div>
+                <button class="open-kettle">Brew potions</button>
                 <button class="exit" aria-label="Close kitchen">×</button>
             </header>
             <main>
@@ -63,6 +64,11 @@ define([], function () {
             });
             this.feedback = this.find('.feedback');
             this.find('.exit').onclick = () => this.close();
+            this.find('.open-kettle').onclick = () => {
+                if (this.heat || this.pending || !this.nearby()) return;
+                this.close(false);
+                Brewing.open(this.game, this.tile);
+            };
             this.dialog.oncancel = event => {event.preventDefault(); this.close();};
             for (const type of ['click', 'mousemove', 'touchstart', 'touchmove', 'keydown', 'keyup']) {
                 this.dialog.addEventListener(type, event => event.stopPropagation());
@@ -108,6 +114,7 @@ define([], function () {
             const url = '/session/' + encodeURIComponent(this.sessionId) + '/midnight-kitchen';
             const token = this.pending = {};
             this.action.disabled = true;
+            this.find('.open-kettle').disabled = true;
             const options = {timeout: 8000};
             const sent = performance.now();
             try {
@@ -136,7 +143,10 @@ define([], function () {
                     this.button('Check orders', () => this.request());
                 }
             } finally {
-                if (token === this.pending) this.pending = null;
+                if (token === this.pending) {
+                    this.pending = null;
+                    this.find('.open-kettle').disabled = !!this.heat;
+                }
             }
         }
 
@@ -367,6 +377,7 @@ define([], function () {
             this.heat = null;
             this.rows = [];
             this.recipe.hidden = true;
+            this.find('.open-kettle').disabled = !!this.pending;
             this.dialog.classList.remove('cooking');
             this.find('.ingredients').hidden = false;
             this.action.hidden = false;

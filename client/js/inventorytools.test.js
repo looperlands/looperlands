@@ -381,3 +381,17 @@ test('dynamic sheets keep a plain image fallback when the artwork cannot be read
     expect(image.src).toBe('/assets/ranged_weapon/1/snow.png');
     expect(image.className).toBe('bag-frame');
 });
+
+test('a scene herb is inspectable and a potion stack can be pinned without drinking it', async () => {
+    const {open, app, find} = setup();
+    const art = {sheet: 'test', columns: 8, rows: 10, row: 0};
+    await open({items: {herb_leaf: {name: 'Leaf', qty: 1, art}, 'brew-a': {name: 'Brew', consumable: true, qty: 3, art}}});
+    find('item_herb_leaf').click();
+    find('consumableSlot1').click();
+    find('item_brew-a').click();
+    expect(app.settings.getInventorySlots()[0]).toBe('brew-a');
+    expect(app.consumeItem).not.toHaveBeenCalled();
+    app.consumeSlot(0);
+    expect(app.consumeItem).toHaveBeenCalledWith('brew-a');
+    app.hideInventory();
+});

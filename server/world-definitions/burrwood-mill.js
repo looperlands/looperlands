@@ -43,6 +43,7 @@ function createScene(world) {
     const lift = doors.filter(d => d.tquest === dockQuest.id);
     const dockOpen = data => completed(data, quest.id) && completed(data, dockQuest.id);
     return {
+        canUseDock: player => dockOpen(dataFor(player)),
         canWalk(player, x, y) {
             return millArea(player.x, player.y) === millArea(x, y);
         },
@@ -112,4 +113,4 @@ function installHttp(app, {cache, worlds}) {
         }
     });
 }
-module.exports = {id: 'burrwood-mill', quests: [quest, dockQuest], createScene, installHttp};
+module.exports = {id: 'burrwood-mill', quests: [quest, dockQuest], millArea, createScene, installHttp};

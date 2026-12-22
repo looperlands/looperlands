@@ -1,0 +1,92 @@
+.midnight-kitchen .open-kettle { margin-left:auto; color:var(--mint); }
+.midnight-kitchen .open-kettle + .exit { margin-left:0; }
+.brew-sprite {
+    display:inline-block; flex:none; width:2.5em; aspect-ratio:1;
+    background:url(../img/burrwood-brewing.png) left top/800% 1000% no-repeat;
+    image-rendering:pixelated; animation:brew-loop .8s steps(8) infinite;
+}
+@keyframes brew-loop { to { background-position-x:114.285714%; } }
+dialog.brew-lab { width:42em; }
+.brew-lab nav, .brew-filter, .brew-slots { display:flex; gap:.2em; }
+.brew-lab nav { margin:.6em 0; }
+.brew-lab nav button, .brew-slots button { flex:1; }
+.brew-lab button[aria-pressed=true], .brew-lab button.seal:enabled, .brew-lab button.drink:enabled {
+    background:#23655d; color:#fff9b7; box-shadow:inset 0 .11em #81c89d, inset 0 -.22em #16353c;
+}
+.brew-lab button:enabled:hover { border-color:#ffdc8a; }
+.brew-lab button:disabled { opacity:.5; }
+.brew-body { background:#231827; border:.12em solid #190f22; }
+.brew-body:has(> .bottle-row) {
+    max-height:clamp(10em, 60svh, 26em); overflow-y:auto; scrollbar-color:#db985a #30182a;
+}
+.brew-grid { display:grid; grid-template-columns:45% 55%; }
+.brew-preview { display:flex; flex-direction:column; padding:.45em; background:radial-gradient(ellipse at 50% 32%,#583349, #281b2b 68%); }
+.brew-stock { min-width:0; padding:.4em; }
+.brew-stock small { margin:.36em 0; }
+.brew-filter { flex-wrap:wrap; }
+.brew-filter button { padding:.28em; flex:auto; font-size:.84em; }
+.brew-shelf { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:max-content; gap:.18em; overflow-y:auto; height:15.5em; align-content:start; scrollbar-color:#db985a #30182a; }
+.brew-shelf button { position:relative; font-size:.85em; line-height:1.04; background:#462939; text-align:left; display:flex; align-items:center; gap:.28em; }
+.brew-shelf button span { overflow-wrap:anywhere; }
+.brew-shelf button .brew-good { font-size:max(14px,.87em); }
+.brew-shelf button b { margin-left:auto; padding-right:.25em; color:var(--gold); font-size:.9em; }
+.brew-lab .brew-shelf button { box-shadow:inset 0 .1em #744055,inset 0 -.16em #281a2b; padding:.24em .2em .36em; }
+.brew-herb {
+    display:inline-block; image-rendering:pixelated;
+    background:url(../img/burrwood-botanicals.png) left top/800% 1600% no-repeat;
+    animation:brew-loop 1.28s steps(8) infinite;
+}
+.brew-harvest {
+    position:fixed; z-index:2000; pointer-events:none; left:calc(50% - 24px); top:calc(50% - 58px);
+    width:48px; height:48px; filter:drop-shadow(0 0 6px #ffcd7a);
+    animation:brew-pluck 1.1s ease-out both,brew-loop 1.28s steps(8) infinite;
+}
+@keyframes brew-pluck {
+    0% { transform:scale(.3,.15); opacity:0; }
+    25% { transform:translateY(-42px) rotate(12deg) scale(1.2); opacity:1; }
+    60% { transform:translateY(-32px) rotate(-5deg); opacity:1; }
+    100% { transform:translateY(-64px) scale(.5); opacity:0; }
+}
+.brew-lab .brew-shelf .very-rare { border-color:#c49bff; color:#e4caff; }
+.brew-lab .brew-shelf .aquatic { border-color:#57d2df; }
+.brew-lab .brew-shelf .rare { border-color:#d39545; }
+.brew-lab img:not(.simmer img), .brew-lab .brew-herb { width:1.95em; height:1.95em; flex:none; image-rendering:pixelated; }
+.brew-pot { position:relative; display:grid; place-items:center; height:6.25em; }
+.brew-lab .simmer { width:5.7em; align-self:end; animation:brew-bump .45s ease-out; }
+@keyframes brew-bump { 0%,65%,100% { transform:none; } 77% { transform:scale(1.13,.91); } 89% { transform:scale(.92,1.08); } }
+.brew-pot .brew-sprite { position:absolute; top:-.4em; left:calc(50% - 1.5em); width:3em; filter:drop-shadow(0 0 6px #ffcd7a90); }
+.brew-pot.split .simmer { filter:hue-rotate(256deg) saturate(.5); }
+.brew-toss { opacity:0; position:absolute; z-index:2; pointer-events:none; }
+.brew-slots button { padding:.24em .04em .42em; min-width:0; font-size:.87em; }
+.brew-slots :is(img,.brew-herb) { display:block; margin:.18em auto; }
+.brew-slots .plus { font-size:1.7em; }
+.brew-slots button div { color:var(--gold); }
+.brew-result { padding:.45em .2em; flex:1; font-size:.92em; }
+.brew-name { font-size:1.1em; color:var(--gold); }
+.brew-good { color:var(--mint); }
+.brew-bad { color:#ffa697; }
+.brew-lab .brew-tag { padding:0 .4em; min-height:1.45em; font-size:.9em; }
+.brew-lab .brew-message { margin-top:.5em; color:var(--gold); font-size:.93em; }
+.brew-body > div:not(.brew-grid) { padding:1em; }
+.bottle-row .new-vial { position:absolute; opacity:0; pointer-events:none; left:calc(50% - 2em); top:calc(50% - 2em); width:4em; filter:drop-shadow(0 0 8px #fbc348); }
+.bottle-row { position:relative; display:flex; align-items:center; gap:.65em; padding:.56em .7em; border-bottom:.1em solid #734154; font-size:.95em; }
+.bottle-row > button { margin-left:auto; min-width:5em; }
+.bottle-row small { margin-top:.25em; }
+.bottle-row img { vertical-align:middle; }
+@media (max-width:670px) {
+    dialog.brew-lab { padding:.93em; }
+    .brew-grid { display:block; }
+    .brew-pot { height:4.5em; }
+    .brew-lab .simmer { width:4.5em; }
+    .brew-shelf { height:9em; }
+    .brew-lab .cook { display:none; }
+    .brew-lab nav button { padding:.25em .08em; }
+    .brew-lab .bottle-row { padding:.45em; gap:.25em; }
+    .brew-slots button { min-height:3.3em; }
+    .brew-lab .brew-slots :is(img,.brew-herb) { display:inline-block; margin:0 .25em; vertical-align:middle; }
+    .brew-lab .brew-slots .plus { display:inline; margin-left:.2em; }
+    .midnight-kitchen:has(.open-kettle) h2 { font-size:1.15em; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .brew-lab .simmer, .brew-lab .simmer img, .brew-sprite, .brew-herb { animation:none; }
+}

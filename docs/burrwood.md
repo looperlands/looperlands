@@ -174,6 +174,40 @@ Follow a [swimming route](Burrwood-Walkthrough.html#ponds) or walk south from on
 
 Seven [alder duck families](../art/burrwood/alder-ducks.pxa) and seven [copper teal](../art/burrwood/copper-teal.pxa) swim in 14 ponds. Their animations play as harmless map effects. Export each 100-frame Pixel Studio project as a 10 × 10 grid of 144 × 96 frames at 1×. Keep the centre of each effect at the bottom of its circuit and the visible frames over water.
 
+### Morel’s Kettle
+
+Use **E** at a kettle in the Dry Sock Inn, Spore Warrens or Long Table and choose **Brew potions**. The local **Morel’s Kettle · Brewing** stage starts with a bag of common supplies, fish and oddities. The separate **Rare plants** and **Water plants** stages let you test gathering without giving away rare stock.
+
+Choose a base and partner. Matching properties double their strength. Friendly pairs last 10 seconds longer. Rivals keep only the first property for 15 seconds unless you finish with a binder such as Honeycap. Tap a slot to replace it, then tap it again to clear it. A finish uses one extra ingredient. Check the green effects and red drawbacks before bottling. **Oddities** and keepsakes stamp a reusable label and stay in the bag.
+
+The rarest ingredient you spend sets the brew’s strength, even in the finish slot. Adding another rare ingredient won’t raise that tier again. A fish that is common at one pier and rare elsewhere counts as common throughout Burrwood. Legendary recipes have their own fixed effects.
+
+| Ingredient tier | Base duration | Haste | Silvercurrent reroll | Lucky Pockets retry |
+| --- | ---: | ---: | ---: | ---: |
+| Ordinary | 30s | +6% | 25% | 15% |
+| Rare | 40s | +8% | 35% | 20% |
+| Very rare | 50s | +10% | 45% | 25% |
+
+Long adds 10 seconds. Moonlit adds 20 seconds and slows attacks. Strong and Overboil halve the duration. Overboil also makes melee hits hurt more, or slows your attacks if the brew already protects you from melee hits. Silvercurrent’s reroll chance tops out at 65%. A provision retry tops out at 75% and can still come up empty.
+
+| Try mixing | What to check |
+| --- | --- |
+| Sunplum + Alder dace | Silvercurrent has a 25% chance to roll twice and keep the rarer catch. The fishing target shrinks by 15%. |
+| Skipper Nut + Woodmint | Lucky Pockets adds haste and a 15% chance to retry an empty ordinary creature drop for provisions. You draw more aggro. |
+| Glow Morel + Woodmint | Foxfire marks ripe plants within six tiles and reduces stealth. Try a Wisp finish to extend its reach. |
+| Hollow Bark + Briarberry | Briarcoat reflects part of an ordinary creature’s melee hit. You attack more slowly. |
+| Bramble tart + Bramble tart + Toastroot | Overboil doubles the regeneration bonus for half the time and raises incoming melee damage by 20%. |
+
+**Rare** shows the special plants. Tap an empty stack for a clue. Step beside a plant and use **E** or tap the prompt. Skim floating plants from the bank or dock directly beside them. After skimming, **E** casts again. No rod is needed to gather. Each avatar gets a personal patch per species. When the patch grows back it moves to another spot in the same area. Very rare plants take six hours to grow back. Dew halves drawbacks, rounded up in magnitude. Buoyant adds eight percentage points to the fishing target width bonus.
+
+Look for Goldthistle and Foamflower around Stump Square, Whorlweed at Kingfisher Reach, Lotus Berry in Sundew Mere, Fallstar at Seven Falls and Prismcap in Glowcap Basin. Trout Run has Rudderleaf and Minnow Pea. Look for rising drops under Rainbell and Batberry in The Upside Down. Toastroot and Hearth Rose grow inside the Long Table. Finish **Two Tugs for Up** to reach Tidecurl and Glass Lotus on Pike’s dock. Two more plants grow behind secret passages. The kettle’s **Hint** button offers clues to six special combinations.
+
+Press **X** or **J** and choose **Notebook** alongside Quests and the Field Guide. **Recipes** shows Morel’s suggestions and your last 20 distinct mixtures. **Plants** lists all 16 special plants with their habitats, current stock and regrowth timers. **Discoveries** tracks nine special and six legendary brews. Select a question mark for a clue. Bottle a recipe to record it permanently in that collection, even after it leaves the recent list. Different finishes and substitutions for the same result count once. Choose **Mix again** beside a kettle to restore the ingredients without spending anything.
+
+Open **Inventory → Items** for harvested herbs and bottled potions. Matching recipes stack. A different finish or label gets a separate slot. Choose **Assign slot** or drag a stack to a quick slot and use keys **1–4**. The assignment survives drinking the last bottle and brewing more. Only pinned potions appear on the field bar. Bottle color follows the strongest main ingredient, with a consistent tie break. Plants give round flasks, loot gives square ones, fish give tall ones and rare herbs or secret recipes give diamond bottles. Saved characters together in Burrwood can send a stack or part of it through direct chat → Attach gift. Receiving a bottle leaves the recipe for you to discover. Drink anywhere in Burrwood. Allow 90 seconds between drinks. When Lucky activates on a cast, it supplies the second roll. Upper Hand replaces a positive target bonus on that cast. Fishing penalties still apply. Saved characters retain their notebook, bottles, herbs and timers. Free-to-play guests keep them for the current session. Active potions and costumes are temporary.
+
+The Journal’s ink illustrations are in [art/journal/brewing.pxa](../art/journal/brewing.pxa). Export the single frame to `client/img/journal/brewing.png`. Outdoor land plants use bare grass or cavern moss, floating plants use water, and indoor planters sit at the edge of a room. The editable sprites live in [botanicals.pxa](../art/burrwood/botanicals.pxa) and [brewing.pxa](../art/burrwood/brewing.pxa). Export as horizontal eight-frame strips, one row per animation, to the corresponding `client/img/burrwood-*.png` files.
+
 ### Fishing
 
 The regional waters have 26 [fish](../art/fishing/burrwood-fish.pxa) and seven [lost objects](../art/fishing/burrwood-oddities.pxa), each object found at one pier and in its regional waters. For the legendary fish try Kingfisher bend (Willow veil), Reed beds (Lotus crown) and Spray pier (Warden of the Falls). Pike’s dock adds 13 exclusive catches, bringing the Burrwood collection to 46.

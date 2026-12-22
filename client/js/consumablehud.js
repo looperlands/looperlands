@@ -115,9 +115,12 @@ define(function () {
             button.type = 'button';
             button.className = 'hud-consumable';
             button.dataset.item = id;
-            const icon = document.createElement('img');
-            icon.alt = '';
-            icon.src = 'img/3/' + this.items[id].image + '.png';
+            const item = this.items[id];
+            const icon = item.art ? this.app.inventorySheetIcon(item.art) : document.createElement('img');
+            if (!item.art) {
+                icon.alt = '';
+                icon.src = 'img/3/' + item.image + '.png';
+            }
             const key = document.createElement('span');
             key.className = 'hud-key';
             const count = document.createElement('span');
@@ -149,7 +152,7 @@ define(function () {
                 this.cooling.set(id, active);
             }
             const assigned = (this.app.settings.getInventorySlots() || []).slice(0, 4).map(String);
-            const active = Object.keys(this.items).filter(id => !this.sharedCooldowns.has(id) &&
+            const active = Object.keys(this.items).filter(id => !this.items[id].quickSlotOnly && !this.sharedCooldowns.has(id) &&
                 (this.cooling.get(id) || now < this.readyUntil.get(id)));
             const ids = [...new Set([...assigned, ...active])].filter(id => this.items[id]?.consumable).slice(0, 4);
             for (const [id, slot] of this.buttons) {
@@ -175,7 +178,7 @@ define(function () {
                 slot.button.classList.toggle('cooling', seconds > 0 && !bonus);
                 slot.button.classList.toggle('extendable', Boolean(bonus));
                 slot.button.classList.toggle('cooldown-ready', now < (this.readyUntil.get(id) || 0));
-                const name = item.description || 'Consumable';
+                const name = item.name || item.description || 'Consumable';
                 slot.button.setAttribute('aria-label', name + ', ' + (item.qty || 0) + ' remaining' +
                     (bonus ? ', extend by ' + bonus + ' seconds' : seconds ? ', ready in ' + seconds + ' seconds' : ', ready'));
                 slot.button.title = name + (item.effect ? ' · ' + item.effect : '') + (bonus ? ' · Extend by ' + bonus + 's' : seconds ? ' · ' + seconds + 's' : key >= 0 ? ' · ' + (key + 1) : '');

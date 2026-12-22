@@ -1,16 +1,16 @@
 // Composition root for world scenery features; Renderer remains content-agnostic.
-define(['penguincrossing', 'photowall', 'tumble-pitch', 'burrwood-sky', 'burrwood-couriers', 'courier-trail'],
-    function (PenguinCrossing, PhotoWall, TumblePitch, Sky, Couriers, CourierTrail) {
+define(['penguincrossing', 'photowall', 'tumble-pitch', 'burrwood-sky', 'burrwood-couriers', 'courier-trail', 'burrwood-brewing', 'burrwood-botanicals'],
+    function (PenguinCrossing, PhotoWall, TumblePitch, Sky, Couriers, CourierTrail, Brewing, Botanicals) {
     return {
         sky: Sky,
         trail: CourierTrail,
         prompt(game) {
             const config = game.worldAmbience?.config;
-            return (config?.couriers && Couriers.prompt(game)) || (config?.sky && Sky.prompt(game));
+            return (config?.couriers && Couriers.prompt(game)) || Botanicals?.prompt?.(game) || (config?.sky && Sky.prompt(game));
         },
         interact(game) {
             const config = game.worldAmbience?.config;
-            return (config?.couriers && Couriers.interact(game)) || (config?.sky && Sky.interact(game));
+            return (config?.couriers && Couriers.interact(game)) || Botanicals?.interact?.(game) || (config?.sky && Sky.interact(game));
         },
         playReply(game, npc, reply) {
             return TumblePitch.playReply(game, npc, reply);
@@ -24,6 +24,7 @@ define(['penguincrossing', 'photowall', 'tumble-pitch', 'burrwood-sky', 'burrwoo
         },
         update(renderer, config, game) {
             this.attach(renderer);
+            if (config?.brewing || game?.brewExpiry) Brewing.sync(game, config?.brewing);
             if (game?.map) game.map.mill = config?.mill;
             if (game?.map) game.map.photoWallTile = config?.rendererExtensions?.find(extension => extension.id === 'photo-wall')?.data;
             PhotoWall?.syncDisplay(renderer, game?.client, config?.photoWallRevision);

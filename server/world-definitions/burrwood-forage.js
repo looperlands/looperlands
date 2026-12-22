@@ -64,6 +64,9 @@ function createScene(world) {
                 .sort((a, b) => priority(a) - priority(b) || distance(a) - distance(b))[0];
             if (site) return {x: site.x, y: site.y, radius: 1};
         },
+        ripe(player) {
+            return (byScene.get(room(player)) || []).filter(p => !resting(player, p)).map(p => [p.x, p.y]);
+        },
         packet(player) {
             if (!player) return;
             const scene = room(player);
