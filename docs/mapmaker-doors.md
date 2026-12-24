@@ -68,3 +68,14 @@ Then [build that map](mapmaker-building.md). The normal exporter updates both cl
 Saving checks the map revision. If Tiled or another tab changed the source, your save is rejected instead of overwriting it. Your draft remains available: copy any values you need, use **Reload entrances**, and reapply them. Changing the selected map or entrance while editing offers **Discard changes** and **Keep editing**. Navigating to another Toolbox tool keeps the draft in memory.
 
 A map build cannot start while an entrance save is running, and an entrance save is rejected while a build is running. Wait for the current action to finish, then retry. Save the TMX in Tiled before reloading the editor, and avoid editing the same source in both places at once.
+
+## Test a quest-gated door with two local players
+
+After saving and building a quest-gated door, compare both outcomes on the **same running local server**. Use two different avatars so that both players cannot accidentally share the same saved quest progress.
+
+1. In **Playtest**, choose the door's source map, a valid checkpoint and a nearby walkable custom spawn. Select **Local progress**, not **Allow all doors**. Choose an avatar for Player A and add the door's quest under **Add finished quest** if you want to test access without replaying the story.
+2. Start the game, leaving that tab open. Return to the Toolbox and choose a different avatar with the quest still incomplete for Player B. Remove the finished-quest row from the setup before starting B. Removing a row does **not** undo a quest already saved for that avatar.
+3. Start B in a separate game tab. Leave **Time of day** blank on this second launch unless you intend to change the shared clock for **both** players. If the entrance also has opening hours, set a time comfortably inside the open window when creating A. Keep any other access requirements in the same state.
+4. Walk A through the entrance, then attempt the same entrance as B. Check that B receives the expected quest failure text and remains on the source side. A's travel must not grant B access. To check persistence, close A's game tab, start a fresh session with A's original avatar and repeat.
+
+For NFT or collection gates, use **Real ownership checks** and wallets with known different ownership; **Local progress** deliberately grants those checks. See [Starting game sessions](mapmaker-sessions.md#session-urls-and-saved-progress) for session and avatar isolation.
