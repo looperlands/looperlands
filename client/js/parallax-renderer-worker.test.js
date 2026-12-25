@@ -251,6 +251,20 @@ test('raster variants reuse warm sizes and release buffers within their memory b
     expect(s.canvases).toHaveLength(warm);
 });
 
+test('parallax images load from the same client release as the renderer', async () => {
+    const request = jest.spyOn(global, 'fetch').mockResolvedValue({ok: false, status: 404});
+    try {
+        await ready(setup({loadImage: undefined}));
+        const [url] = request.mock.calls[0];
+        const pathFrom = base => new URL(url, 'https://game.test' + base).pathname;
+        expect(pathFrom('/_client/revision/js/renderer-webworker.js')).toBe('/_client/revision' + source);
+        expect(pathFrom('/js/renderer-webworker.js')).toBe(source);
+        expect(pathFrom('/local/')).toBe(source);
+    } finally {
+        request.mockRestore();
+    }
+});
+
 test('missing and malformed assets cannot flood requests or stop rendering', async () => {
     const s = setup(); s.loadImage.mockRejectedValue(new Error('404'));
     s.state.scenes[0].layers.push(null, {image: 'https://example.org/image.png'}, {image: '/img/parallax/../secret.png'});
