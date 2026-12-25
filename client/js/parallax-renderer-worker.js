@@ -19,7 +19,8 @@
     const createCanvas = options.createCanvas || ((width, height) => new OffscreenCanvas(width, height));
     const now = options.now || (() => performance.now());
     const loadImage = options.loadImage || (async source => {
-        const response = await fetch(source);
+        // Resolve from js/ so a hot update keeps the worker's pinned client revision.
+        const response = await fetch('..' + source);
         if (!response.ok) throw new Error('Parallax image returned HTTP ' + response.status);
         return createImageBitmap(await response.blob());
     });
