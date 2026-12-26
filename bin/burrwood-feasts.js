@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Offline authoring only. Output is a native Season Builder document for one
-// cycle, Easter through the following January. No clock or scheduler lives here.
+// Seed the recurring Season Builder document, or export a single cycle for review.
 const path = require('path');
 const Content = require('../server/js/seasonalcontent');
+const {easter} = require('../server/js/contentavailability');
 const Contract = require('../server/world-definitions/halloween-contract');
 const root = path.resolve(__dirname, '..');
 
@@ -14,16 +14,6 @@ const localHour = new Intl.DateTimeFormat('en-GB', {
 // changes happen later, so this also works on the transition Sunday itself.
 function midnight(day) {
     return new Date(day - Number(localHour.format(day)) * 3600000).toISOString();
-}
-
-// Gregorian Easter Sunday (Meeus/Jones/Butcher), represented as a civil day.
-function easter(year) {
-    const a = year % 19, b = Math.floor(year / 100), c = year % 100;
-    const f = Math.floor((b + 8) / 25);
-    const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - f + 1) / 3) + 15) % 30;
-    const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7;
-    const n = h + l - 7 * Math.floor((a + 11 * h + 22 * l) / 451) + 114;
-    return Date.UTC(year, Math.floor(n / 31) - 1, n % 31 + 1);
 }
 
 // The village can ship independently of the Woodland Folk interior.
@@ -61,27 +51,35 @@ function decorations(id, map) {
     ];
 }
 
+function schedule(annual, year) {
+    if (year === undefined) return {annual: {...annual, timeZone: 'Europe/Amsterdam'}};
+    const {start, end} = annual;
+    if (annual.relativeTo === 'easter') {
+        const sunday = easter(year);
+        return {startsAt: midnight(sunday + start * 86400000), endsAt: midnight(sunday + end * 86400000)};
+    }
+    const day = (y, value) => Date.parse(y + '-' + value + 'T00:00:00Z');
+    return {startsAt: midnight(day(year, start)), endsAt: midnight(day(end < start ? year + 1 : year, end))};
+}
+
 function draft(year) {
-    if (!Number.isInteger(year) || year < 2000 || year > 2099) throw new Error('Choose a preview year from 2000 to 2099.');
+    if (year !== undefined && (!Number.isInteger(year) || year < 2000 || year > 2099)) throw new Error('Choose a preview year from 2000 to 2099.');
     const map = require('../server/maps/world_server_burrwood.json');
-    const sunday = easter(year), day = 86400000;
-    // New Year takes precedence. Both definitions share a single cut, so
-    // SeasonalScene can never stack the two sets of winter decorations.
-    const change = Date.UTC(year, 11, 29);
+    const change = '12-29';
     const windows = [
-        ['easter', 'Primrose and willow', sunday - 2 * day, sunday + 2 * day],
-        ['halloween', 'Amber oak', Date.UTC(year, 9, 25), Date.UTC(year, 10, 2)],
-        ['christmas', 'Boughs and embers', Date.UTC(year, 11, 18), change],
-        ['new-year', 'Folded stars', change, Date.UTC(year + 1, 0, 4)]
+        ['easter', 'Primrose and willow', {relativeTo: 'easter', start: -2, end: 2}],
+        ['halloween', 'Amber oak', {start: '10-25', end: '11-02'}],
+        ['christmas', 'Boughs and embers', {start: '12-18', end: change}],
+        ['new-year', 'Folded stars', {start: change, end: '01-04'}]
     ];
-    const events = windows.map(([id, name, start, end]) => ({
+    const events = windows.map(([id, name, annual]) => ({
         id: 'burrwood-' + id, name, enabled: true,
-        availability: {startsAt: midnight(start), endsAt: midnight(end)},
+        availability: schedule(annual, year),
         decorations: decorations(id, map), actors: [], tiles: [], ambientSounds: [], parallax: []
     }));
     Contract.validate('burrwood', events);
     return Content.validate(root, 'burrwood', {version: 1, events});
 }
 
-if (require.main === module) process.stdout.write(JSON.stringify(draft(Number(process.argv[2])), null, 2) + '\n');
+if (require.main === module) process.stdout.write(JSON.stringify(draft(process.argv[2] === '--annual' ? undefined : Number(process.argv[2])), null, 2) + '\n');
 module.exports = {draft, decorations};
