@@ -95,6 +95,9 @@ test.each([true, false])('source and destination sizes stay intact with upscaled
     const anchored = fixture({upscaledRendering, scale: 3, groundOffsetY: -4});
     for (const key of ['sx', 'sy', 'sW', 'sH', 'dx', 'dW', 'dH']) expect(anchored.body[key]).toBe(legacy.body[key]);
     expect(anchored.body.dy - legacy.body.dy).toBe(-12);
+    anchored.actor.shadowOffsetY = -2;
+    const contact = anchored.host.drawEntity(anchored.actor)[1].drawData[0];
+    expect(contact).toMatchObject({spriteName: 'shadow16', dy: -6, dW: 48, dH: 48});
 });
 
 test.each([1, 2])('held equipment stays aligned on both sides of the body in orientation %s', orientation => {

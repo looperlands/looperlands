@@ -9,7 +9,7 @@ function setup() {
     function context(id) {
         const ctx = {imageSmoothingEnabled: false};
         for (const method of ['clearRect','save','restore','translate','scale','rotate','beginPath','moveTo','quadraticCurveTo','stroke','ellipse','lineTo','closePath','fill','fillRect','arc','rect','clip','strokeText','fillText','drawImage']) {
-            ctx[method] = jest.fn((...args) => operations.push({id, method, args}));
+            ctx[method] = jest.fn((...args) => operations.push({id, method, args, alpha: ctx.globalAlpha}));
         }
         ctx.measureText = jest.fn(text => ({width: text.length * 8, actualBoundingBoxAscent: 12, actualBoundingBoxDescent: 3}));
         ctx.createRadialGradient = ctx.createConicGradient = jest.fn(() => ({addColorStop: jest.fn()}));
@@ -211,6 +211,11 @@ test('panel shadow updates follow the sun and nearby indoor fire at the player',
     expect(sample(2250)).toEqual({x: 3, y: 6});
 });
 
+function contactDraws(worker) {
+    return worker.operations.filter(op => op.id === 'entities' && op.method === 'drawImage' &&
+        op.args[0]?.ctx?.drawImage.mock.calls[0]?.[0] === 'shadow16');
+}
+
 test('the main-map atlas powers outdoor shadows and the live proxy view', async () => {
     const worker = setup(), draw = jest.fn();
     worker.setTileset({width: 320, height: 3000});
@@ -243,12 +248,13 @@ test('the main-map atlas powers outdoor shadows and the live proxy view', async 
     actor.translateX = 16 * 3; // The player stands inside the two-tile-wide test scene.
     actor.drawData[0].shadowBody = 'player';
     actor.drawData.unshift({...actor.drawData[0], shadowBody: undefined, spriteName: 'shadow16'});
-    vm.runInContext("sprites.shadow16 = {image: 'contact-shadow'}", worker.sandbox);
+    vm.runInContext("sprites.shadow16 = {image: 'shadow16'}", worker.sandbox);
     const actorContext = worker.canvases.entities.ctx;
-    function drewBlob() {
-        const drawn = actorContext.drawImage.mock.calls.some(([image]) => image === 'contact-shadow');
-        actorContext.drawImage.mockClear();
-        return drawn;
+    function contactAlpha() {
+        const contacts = contactDraws(worker);
+        worker.operations.length = 0;
+        expect(contacts).toHaveLength(1);
+        return contacts[0].alpha;
     }
     function tileSource(x) {
         const terrain = worker.canvases.background.ctx.drawImage.mock.lastCall[0];
@@ -264,43 +270,43 @@ test('the main-map atlas powers outdoor shadows and the live proxy view', async 
     expect(cleaned).toMatchObject({width: 16, height: 16});
     expect(worker.allocations.some(canvas => canvas.width === 320 && canvas.height === 3000)).toBe(false);
     const painted = actorContext.drawImage.mock.calls.map(([image]) => image);
-    expect(painted).toEqual([worker.canvases.background, castSurface, 'contact-shadow', {avatar: true}]);
+    expect(painted).toEqual([worker.canvases.background, castSurface, contactDraws(worker)[0].args[0], {avatar: true}]);
     expect(worker.canvases.highEntities.ctx.drawImage.mock.calls.map(([image]) => image)).toEqual([worker.canvases.high, castSurface]);
     expect(worker.canvases.lighting.ctx.drawImage.mock.calls.some(([image]) => image === castSurface)).toBe(false);
-    expect(drewBlob()).toBe(true);
+    expect(contactAlpha()).toBe(1);
     expect(draw).toHaveBeenCalledTimes(1);
     expect(draw.mock.calls[0][6]).toEqual({shadows: true, playerShadow: false});
     options.shadows = false;
     options.playerShadow = true;
     worker.send(data);
     expect(tileSource(0)).toBe(original);
-    expect(drewBlob()).toBe(false);
+    expect(contactAlpha()).toBe(.5); // Projected sunlight shares the same patch of ground.
     expect(draw.mock.calls[1][6]).toEqual({shadows: false, playerShadow: true});
     options.playerShadow = false;
     worker.send(data);
-    expect(drewBlob()).toBe(true);
+    expect(contactAlpha()).toBe(1);
     expect(draw).toHaveBeenCalledTimes(2);
     options.inspectShadowProxies = true;
     worker.send(data);
     expect(worker.canvases.combined.ctx.drawImage.mock.lastCall[0]).toBe(proxyView);
-    expect(drewBlob()).toBe(true);
+    expect(contactAlpha()).toBe(1);
     options.inspectShadowProxies = false;
     options.shadows = true;
     options.playerShadow = true;
     data.scene.weatherExposure = 'indoor';
     worker.send(data);
     expect(tileSource(0)).toBe(original);
-    expect(drewBlob()).toBe(true);
+    expect(contactAlpha()).toBe(1);
     data.scene.weatherExposure = 'outdoor';
     data.mapId = 'duckville';
     worker.send(data);
-    expect(drewBlob()).toBe(true);
+    expect(contactAlpha()).toBe(1);
     expect(draw).toHaveBeenCalledTimes(3);
     expect(worker.canvases.combined.ctx.drawImage.mock.lastCall[0]).toBe(worker.canvases.lighting);
     data.mapId = 'main';
     actor.drawData[1].spriteName = 'still-loading';
     worker.send(data);
-    expect(drewBlob()).toBe(true);
+    expect(contactAlpha()).toBe(1);
 });
 
 test('a failed proxy image can be retried without restarting the game', async () => {
@@ -1165,7 +1171,7 @@ test('trunks interleave with actor feet while ground effects remain beneath them
     expect(draws.map(op => op.method === 'fillRect' ? op.args[0] : 'actor')).toEqual(['actor', 'actor', 25, 'actor', 45, 'actor']);
 });
 
-test('paints every fallback contact below overlapping actors, equipment and depth-sorted scenery', () => {
+test('reuses a soft contact below overlapping actors, equipment and depth-sorted scenery', () => {
     const worker = setup(), message = frame();
     vm.runInContext(`for (const name of ['shadow16', 'player', 'weapon', 'mob']) sprites[name] = {image: name};
         rendererExtensions = {draw(){}, sorted(){return [{y: 32, draw(ctx){ctx.drawImage('trunk', 0, 0);}}];}};`, worker.sandbox);
@@ -1175,12 +1181,18 @@ test('paints every fallback contact below overlapping actors, equipment and dept
         return {...base, depthY, globalAlpha, drawData: parts.map(spriteName => ({...base.drawData[0], spriteName}))};
     }
     actors.entityData = [actor(31, 1, ['shadow16', 'player', 'weapon']), actor(33, .4, ['shadow16', 'mob']),
-        {...actor(34, 1, ['shadow16', 'mob']), dissolve: {visible: 0, pixelSize: 3}}];
-    const calls = [], ctx = worker.canvases.entities.ctx;
-    ctx.drawImage.mockImplementation(image => { if (typeof image === 'string') calls.push([image, ctx.globalAlpha]); });
+        {...actor(34, 1, ['shadow16', 'mob']), dissolve: {visible: 0, pixelSize: 3}},
+        {...actor(35, 1, ['shadow16', 'mob']), waterArea: 'pond'}];
     worker.send(message);
-    expect(calls.map(([image]) => image)).toEqual(['shadow16', 'shadow16', 'player', 'weapon', 'trunk', 'mob']);
-    expect(calls.slice(0, 2)).toEqual([['shadow16', 1], ['shadow16', .4]]);
+    const contacts = contactDraws(worker);
+    expect(contacts.map(op => op.alpha)).toEqual([1, .4]);
+    const texture = contacts[0].args[0];
+    expect(contacts[1].args[0]).toBe(texture);
+    expect(texture.ctx.createRadialGradient).toHaveBeenCalledTimes(1);
+    const painted = worker.canvases.entities.ctx.drawImage.mock.calls.map(([image]) => image);
+    expect(painted).toEqual([worker.canvases.background, texture, texture, 'player', 'weapon', 'trunk', 'mob', 'mob']);
+    worker.send(message);
+    expect(contactDraws(worker).at(-1).args[0]).toBe(texture);
 });
 
 test('night particles use the authored daylight window and shared map weather takes precedence', () => {
@@ -1278,7 +1290,7 @@ test('the foreground stencil keeps depth-sorted trunks and equipment lit but cut
     expect(passes).toEqual(['trunk', {avatar: true}, worker.canvases.high, 'item']);
 });
 
-test('an indoor foot-contact sprite gives way inside an external torch beam and returns outside it', () => {
+test('an indoor foot contact softens gradually as a projected torch shadow takes over', () => {
     const worker = setup(), packet = frame();
     packet.mapId = 'duckville';
     const settings = packet.renderData.find(layer => layer.id === 'lights').options;
@@ -1288,19 +1300,24 @@ test('an indoor foot-contact sprite gives way inside an external torch beam and 
     actor.drawData.unshift({...actor.drawData[0], spriteName: 'shadow16', shadowBody: undefined});
     const pass = {pointFrame: {}, prepare: jest.fn(), pointMask: jest.fn()};
     worker.sandbox.self.HeightShadows = {...require('./height-shadows-worker'), Pass: jest.fn(() => pass)};
-    vm.runInContext("sprites.shadow16 = {image: 'contact'}", worker.sandbox);
+    vm.runInContext("sprites.shadow16 = {image: 'shadow16'}", worker.sandbox);
     function contact(lights) {
         worker.send({type: 'setLights', lights});
-        worker.canvases.entities.ctx.drawImage.mockClear();
+        worker.operations.length = 0;
         worker.send(packet);
-        return worker.canvases.entities.ctx.drawImage.mock.calls.some(([image]) => image === 'contact');
+        return contactDraws(worker)[0]?.alpha;
     }
     const torch = {x: 40, y: 30, radius: 3, shadow: .8, spread: 70, angle: 0};
-    expect(contact([])).toBe(true); // The carried lantern cannot replace its carrier's contact.
-    expect(contact([torch])).toBe(false);
-    expect(contact([{...torch, angle: 180}])).toBe(true);
-    expect(contact([{...torch, x: 300}])).toBe(true);
-    expect(contact([{...torch, shadow: 0}])).toBe(true);
+    expect(contact([])).toBe(1); // The carrier's own lantern cannot cast their shadow.
+    const lit = contact([torch]), edge = contact([{...torch, y: 5}]);
+    expect(lit).toBeGreaterThan(0);
+    expect(edge).toBeGreaterThan(lit);
+    expect(edge).toBeLessThan(1);
+    expect(contact([{...torch, angle: 180}])).toBe(1);
+    expect(contact([{...torch, x: 300}])).toBe(1);
+    expect(contact([{...torch, shadow: 0}])).toBe(1);
+    settings.playerShadow = false;
+    expect(contact([torch])).toBe(1);
 });
 
 test('point lights restrict their scratch work to the viewport and clip only foreground that intersects a cast', () => {
@@ -1443,6 +1460,44 @@ test('a slower tileset load cannot replace the active profile after changing map
     expect(api.fetch).toHaveBeenCalledTimes(3);
     await worker.send({type: 'setObstacles', obstacles: [], bodyMap: null});
     expect(api.self.postMessage).toHaveBeenLastCalledWith({type: 'shadowProxyAtlas', available: false, ready: false});
+});
+
+test('outdoor water and the compositor share the sky without a height atlas and clear it indoors', () => {
+    const worker = setup(), {sandbox} = worker;
+    sandbox.WebGL2RenderingContext = class {};
+    const device = sandbox.device = {begin: () => true, draw: jest.fn(() => true), backend: 'webgl2'};
+    const water = sandbox.water = {prepare() {}, ground: jest.fn()};
+    vm.runInContext('compositor = device; waterPainter = water', sandbox);
+    const packet = frame(17.25, 31.5), options = packet.renderData.find(l => l.id === 'lights').options;
+    packet.mapId = 'main';
+    packet.scene.weatherExposure = 'outdoor';
+    options.emissiveGlow = false;
+    const render = hour => {
+        packet.worldTime = hour * 150000;
+        worker.send(packet);
+        const [, view] = water.ground.mock.lastCall;
+        const [, , , , sunlight, environment] = device.draw.mock.lastCall;
+        return {view, sunlight, environment};
+    };
+    const morning = render(7);
+    expect(morning.view.daylight).toBe(1);
+    expect(morning.view.sunlight).toBe(morning.sunlight);
+    expect(morning.sunlight).toBeGreaterThan(0);
+    expect(morning.environment).toMatchObject({atmosphere: true, bloom: false, cameraX: 17.25, cameraY: 31.5});
+    expect(morning.environment.skyX).toBeGreaterThan(0);
+    options.emissiveGlow = true;
+    options.ambience = false;
+    const evening = render(16);
+    expect(evening.environment).toMatchObject({atmosphere: false, bloom: true});
+    expect(evening.environment.skyX).toBeLessThan(0);
+    const night = render(20);
+    expect(night.view).toMatchObject({daylight: 0, sunlight: 0});
+    packet.scene.weatherExposure = 'indoor';
+    options.ambience = true;
+    const indoor = render(12);
+    expect(indoor.view.daylight).toBeUndefined();
+    expect(indoor.sunlight).toBe(0);
+    expect(indoor.environment.atmosphere).toBe(false);
 });
 
 test('terrain lighting and projected sun shadows use the same outdoor cloud field before local lights', async () => {

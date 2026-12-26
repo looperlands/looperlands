@@ -27,7 +27,8 @@ function createWorker({supportsFonts = true, anchorImageData, readbackError} = {
         importScripts: name => {if (name === 'sprite-ground-anchor.js') self.SpriteGroundAnchor = require('./sprite-ground-anchor');},
         OffscreenCanvas: anchorImageData || readbackError ? function (width, height) {
             this.width = width; this.height = height;
-            this.getContext = () => ({drawImage: jest.fn(), getImageData: readPixels,
+            this.getContext = () => ({...context(), getImageData: readPixels,
+                createRadialGradient: () => ({addColorStop: jest.fn()}), fillRect: jest.fn(),
                 strokeText: jest.fn(), fillText: jest.fn()});
         } : undefined};
     const api = vm.runInNewContext(`${source}\n({Sprite, drawEntities, drawText, getSprite: name => sprites[name], getLights: () => lights, getTileset: () => tileset});`, sandbox);
@@ -155,6 +156,91 @@ function context() {
     return Object.fromEntries(['clearRect', 'save', 'restore', 'translate', 'scale', 'rotate', 'drawImage'].map(name => [name, jest.fn()]));
 }
 
+// Exercise the lights command through both compositor draws without a GL device.
+function radianceFrame({lights: placed = [], tiles = [], options = {}, mapId = 'burrwood',
+    scene = {x: 1, y: 0, width: 4, height: 3, darkness: .64}, outdoor = false, webgl = true, time = 0} = {}) {
+    const field = {ground: new Uint8Array(256 * 192), x: -64, y: -64, width: 256, height: 192};
+    const terrain = jest.fn(() => field);
+    const draw = jest.fn(() => true);
+    const sandbox = {self: {}, performance: {now: () => time}, placed, tiles, options, mapId, scene, outdoor,
+        device: webgl ? {draw} : null, terrain, ctx: {...context(), beginPath() {}, rect() {}, clip() {}, fillRect() {}}};
+    vm.runInNewContext(`${source}
+        canvases.entities = canvases.lighting = {width: 128, height: 64};
+        canvases.combined = {width: 384, height: 192};
+        contexes.lighting = ctx;
+        heightShadows = {terrain}; bodyMap = {mapId: 'burrwood'};
+        activeCompositor = device; composingWorld = true;
+        playerPosition = {x: 20, y: 20}; frameSky = outdoor ? {strength: 0} : null;
+        lights = placed; tileLights = tiles;
+        drawLightSource = drawWorldEffects = drawCanvasLayers = () => {};
+        const view = {cameraX: 10.5, cameraY: 8.75};
+        const frame = {view, mapId, scene, lightOptions: options};
+        render({...view, id: 'lights', options}, frame);
+        drawWorldComposite(ctx, frame, false);
+        drawWorldComposite(ctx, frame, true);
+    `, sandbox);
+    return {terrain, field, photo: draw.mock.calls[0]?.[5].radiance, live: draw.mock.calls[1]?.[5].radiance};
+}
+
+test('radiance shares native terrain and authored emission between the photo and world', () => {
+    const pane = {x: 18, y: 12, radius: 5, glowTexture: 'burrwood-window', glowIntensity: .95,
+        glowColor: {r: 247, g: 211, b: 103}, intensity: 0};
+    const tiles = [{x: 24, y: 16, glow: {offsetX: -6, offsetY: -4, glowIntensity: .8}},
+        {x: 40, y: 24, glow: {offsetY: 5, glowIntensity: .78, glowColor: {r: 70, g: 190, b: 200}}},
+        {x: 64, y: 40, animation: 'fire', intensity: .72}];
+    const scene = {x: 1, y: 0, width: 4, height: 3, darkness: .49};
+    const {photo, live, field, terrain} = radianceFrame({lights: [pane, pane], tiles, scene, options: {reducedMotion: true}});
+    expect(photo).toBe(live);
+    expect(live.field).toBe(field);
+    expect(terrain).toHaveBeenCalledTimes(1);
+    expect(terrain).toHaveBeenCalledWith(10, 9, 128, 64, scene);
+    expect(live.bounds).toEqual({x: 16, y: 0, width: 64, height: 48});
+    expect(live.sources).toEqual([
+        {x: 18, y: 12, radius: 9, strength: .95, color: pane.glowColor},
+        {x: 40, y: 29, radius: 6, strength: .78, color: tiles[1].glow.glowColor},
+        {x: 64, y: 40, radius: 10, strength: .72, color: {r: 255, g: 175, b: 74}}
+    ]);
+});
+
+test('radiance skips ambient fills, adjacent scenes and offscreen lights before requesting terrain', () => {
+    const light = {x: 42, y: 29, radius: 8, intensity: 1};
+    const {live, terrain} = radianceFrame({lights: [light, {...light, glowIntensity: .47},
+        {...light, owner: 'player', animation: 'fire'}, {...light, glowIntensity: 1, color: {r: 12}},
+        {...light, global: true, glowIntensity: 1}, {...light, x: 80, glowIntensity: 1},
+        {...light, y: 7, glowIntensity: 1}]});
+    expect(live).toBeNull();
+    expect(terrain).not.toHaveBeenCalled();
+});
+
+test('radiance does no terrain work in daylight, Canvas, proxy inspection or with glow disabled', () => {
+    const lights = [{x: 24, y: 32, glowIntensity: 1, glowTexture: 'brass-lantern'}];
+    for (const settings of [{webgl: false}, {options: {inspectShadowProxies: true}},
+        {options: {emissiveGlow: false}}, {outdoor: true, scene: {darkness: .04}}]) {
+        const {live, terrain} = radianceFrame({lights, ...settings});
+        expect(live == null).toBe(true);
+        expect(terrain).not.toHaveBeenCalled();
+    }
+});
+
+test('unprofiled radiance stays bounded, pulses in place, and respects lighting preferences', () => {
+    const lamp = Object.freeze({x: 18, y: 12, glowTexture: 'burrwood-crystal-fern', glowIntensity: .98, animation: 'pulse'});
+    const lights = Array.from({length: 40}, (_, i) => ({...lamp, x: lamp.x + i}));
+    const draw = (time, options = {}) => radianceFrame({lights, time, options, mapId: 'other'}).live;
+    const start = draw(0), later = draw(750);
+    expect(start.sources).toHaveLength(16);
+    expect(start.field).toBeNull();
+    expect(start.sources[0]).toMatchObject({x: 18, y: 12, radius: 19});
+    expect(start.sources[0].strength).not.toEqual(later.sources[0].strength);
+    expect(draw(0, {dynamicLights: false}).sources[0].strength).toBe(.98);
+    expect(draw(750, {reducedMotion: true}).sources[0].strength).toBe(.98);
+    const unbounded = radianceFrame({lights: [lamp], scene: {darkness: .5}, outdoor: true,
+        options: {dynamicLights: false}});
+    expect(unbounded.live).toMatchObject({bounds: null, field: null});
+    expect(unbounded.live.sources[0].strength).toBeGreaterThan(0);
+    expect(unbounded.live.sources[0].strength).toBeLessThan(.98);
+    expect(unbounded.terrain).not.toHaveBeenCalled();
+});
+
 function anchorFixture() {
     const metadata = {type: 'loadSprite', spriteName: 'body', src: 'body.png', requestId: 1,
         autoGroundAnchor: true, sourceScale: 1, width: 32, height: 32, offsetX: -8, offsetY: -12,
@@ -197,7 +283,7 @@ test('a whole avatar waits for its acknowledged correction, including gear and c
     worker.send(metadata);
     const draw = (spriteName, dy) => ({spriteName, sx: 0, sy: 0, sW: 32, sH: 32, dx: -8, dy, dW: 32, dH: 32});
     const actor = {bodySpriteName: 'body', groundOffsetY: 0, translateX: 32, translateY: 48,
-        drawData: [draw('shadow16', 0), draw('sword', -20), draw('body', -12)]};
+        drawData: [{...draw('shadow16', 0), dx: 0, dW: 16, dH: 16}, draw('sword', -20), draw('body', -12)]};
     const render = () => worker.drawEntities({id: 'entities', cameraX: 0, cameraY: 0, scale: 1, entityData: [actor]});
     render();
     expect(main.drawImage).not.toHaveBeenCalled();
@@ -212,7 +298,8 @@ test('a whole avatar waits for its acknowledged correction, including gear and c
     actor.drawData[2].dy -= 4;
     render();
     expect(main.drawImage).toHaveBeenCalledTimes(3);
-    expect(main.drawImage.mock.calls.map(call => call[6])).toEqual([0, -24, -16]);
+    expect(main.drawImage.mock.calls[0].slice(1)).toEqual([-2, 10, 20, 8]);
+    expect(main.drawImage.mock.calls.slice(1).map(call => call[6])).toEqual([-24, -16]);
     expect(high.drawImage).not.toHaveBeenCalled();
     expect(worker.fetch).toHaveBeenCalledTimes(3);
     expect(worker.readPixels).toHaveBeenCalledTimes(1);

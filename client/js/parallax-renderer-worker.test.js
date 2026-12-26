@@ -194,6 +194,20 @@ test('overlapping crowns draw the same opaque foreground when a player walks und
     expect(s.ctx.createRadialGradient).not.toHaveBeenCalled();
 });
 
+test('placed foliage uses the enhanced surface when available and the original group after context loss', async () => {
+    const s = setup();
+    Object.assign(s.layer, {placed:true, factorX:1, factorY:1, width:64, height:64});
+    s.state.scenes[0].placements = [{x:245, y:300}];
+    await ready(s);
+    const shaded = {};
+    const shadePlacedForeground = jest.fn().mockReturnValueOnce(shaded);
+    const draw = () => s.renderer.foreground(s.ctx, s.state, {...s.view, shadePlacedForeground});
+    draw();
+    expect(s.ctx.drawImage).toHaveBeenLastCalledWith(shaded, 0, 0);
+    draw();
+    expect(s.ctx.drawImage).toHaveBeenLastCalledWith(shadePlacedForeground.mock.lastCall[0].canvas, 0, 0);
+});
+
 test('cloud light shades adjacent overhead crowns once and keeps distant effects in their original order', async () => {
     const s = setup(), scene = s.state.scenes[0];
     const crown = {...s.layer, placed:true, factorX:1, factorY:1, swayX:.75, width:52, height:40};

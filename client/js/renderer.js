@@ -624,10 +624,11 @@ define(['camera', 'item', 'character', 'player', 'timer', 'mob', 'npc', 'cursorc
                                 "sy": 0,
                                 "sW": shadow.width * os,
                                 "sH": shadow.height * os,
-                                "dx": entity.shadowOffsetX * ds,
-                                "dy": entity.shadowOffsetY * ds,
+                                "dx": entity.shadowOffsetX * s,
+                                "dy": entity.shadowOffsetY * s,
                                 "dW": shadow.width * os * ds,
                                 "dH": shadow.height * os * ds,
+                                "lift": motion?.height || 0
                             });
                         }
     

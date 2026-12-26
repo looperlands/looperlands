@@ -12,6 +12,13 @@
     uniform float rise, strength;
     out float alpha;
 
+    // A solid foot blocks the diffuse sky even on the sunward side. Sample
+    // the same footprints as the cast rays, leaving air under raised bridges.
+    float obstruction(ivec2 p) {
+        ivec2 cell = clamp(p, ivec2(0), textureSize(ground, 0) - 1);
+        return smoothstep(0.0, 10.0, float(texelFetch(ground, cell, 0).r));
+    }
+
     void main() {
         ivec2 p = ivec2(gl_FragCoord.xy);
         int z = int(texelFetch(faces, p, 0).r);
@@ -35,6 +42,11 @@
         }
         float fade = min(1.0, travel / 90.0);
         alpha = strength * (1.0 - .28 * fade) * clamp(clearance / (4.0 + 8.0 * fade), 0.0, 1.0);
+        if (z == 0) {
+            float contact = obstruction(p + ivec2(0,-2)) + obstruction(p + ivec2(0,2))
+                + obstruction(p + ivec2(-2,0)) + obstruction(p + ivec2(2,0));
+            alpha += (1.0 - alpha) * contact * .22 * strength;
+        }
     }`;
 
     // Coordinates in intermediate targets count rows downwards from zero.
@@ -70,29 +82,22 @@
                 a = tent(p, axis);
                 if (cover > 0.0 && flatAt(q, 3) && flatAt(q, 6)) a = mix(a, tent(p, 3*axis), cover);
             }
-            result = ${vertical ? 'vec4(24.0/255.0, 32.0/255.0, 52.0/255.0, 1.0) * a * (1.0 - .68*cover)' : 'a'};
+            result = ${vertical ? 'vec4(.047, .084, .205, 1.0) * min(1.0, 1.32*a) * (1.0 - .68*cover)' : 'a'};
         }`;
-    }
-
-    function target(gl, texture) {
-        const fbo = gl.createFramebuffer();
-        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture.texture, 0);
-        return fbo;
     }
 
     root.createSkyPass = gl => {
         const {Pass, Texture} = root.WebGLDevice;
-        const trace = new Pass(gl, coverage, ['faces', 'ground', 'horizon', 'crowns'],
+        const trace = new Pass(gl, coverage, {faces: 0, ground: 1, horizon: 2, crowns: 3},
             ['fieldOrigin', 'projection', 'raised', 'rise', 'strength']);
-        const blur = vertical => new Pass(gl, filter(vertical), ['faces', 'clouds', 'mask'],
+        const blur = vertical => new Pass(gl, filter(vertical), {faces: 0, clouds: 1, mask: 2},
             ['border', 'cloudy', 'outputHeight']);
         const horizontal = blur(false), vertical = blur(true);
         const faces = new Texture(gl, 0, gl.R8UI), ground = new Texture(gl, 1, gl.R8UI);
         const horizon = new Texture(gl, 2, gl.R32UI), crowns = new Texture(gl, 3, gl.R8UI);
         const clouds = new Texture(gl, 1, gl.R8UI);
         const raw = new Texture(gl, 2, gl.R8), soft = new Texture(gl, 2, gl.R8);
-        const rawTarget = target(gl, raw), softTarget = target(gl, soft);
+        const rawTarget = raw.target(), softTarget = soft.target();
         clouds.resize(1, 1);
         crowns.resize(1, 1);
         return ({field, mask, rays, raised, x, y, border, rise, strength, cover}) => {

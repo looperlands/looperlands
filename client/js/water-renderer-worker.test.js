@@ -5,13 +5,17 @@ const WaterSurfaces = require('./watersurfaces');
 const ocean = {id:'sea', kind:'ocean', x:0, y:0, width:64, height:64,
     rows:Array.from({length:64}, (_, y) => y < 8 ? [] : [0,64])};
 
-function scene(wet = [ocean], dry = []) {
+function scene(wet = [ocean], dry = [], sources = []) {
     let time = 0, cost = 2;
     const self = {WaterSurfaces, performance:{now: () => (time += cost)}};
     class Path2D { rect() {} }
     class Canvas {
         constructor(width, height) { this.width = width; this.height = height; this.paints = 0; }
         getContext() { return this; }
+        save() {}
+        restore() {}
+        translate() {}
+        scale() {}
         clearRect() { this.paints++; }
         createImageData(w,h) { return {data:new Uint8ClampedArray(w*h*4)}; }
         putImageData() {}
@@ -24,7 +28,7 @@ function scene(wet = [ocean], dry = []) {
     for (const file of ['./ocean-worker', './water-renderer-worker']) {
         vm.runInNewContext(fs.readFileSync(require.resolve(file),'utf8'), {self, Path2D, OffscreenCanvas:Canvas});
     }
-    const painter = new self.WaterPainter({wet, dry, sources:[]});
+    const painter = new self.WaterPainter({wet, dry, sources});
     const ctx = {canvas:{width:400,height:120}, save() {}, restore() {}, translate() {}, clip() {}, fillRect() {}};
     function draw(ms, options = {}, work = 2) {
         const images = [];
@@ -35,6 +39,47 @@ function scene(wet = [ocean], dry = []) {
     }
     return {painter, ctx, draw};
 }
+
+const pond = {kind:'pond', x:0, y:8, width:64, height:20};
+
+test('sky glints follow world pixels, freeze with reduced motion and respect sky and effect settings', () => {
+    const {draw} = scene([pond]);
+    const noon = {sunlight:1, daylight:1, reducedMotion:true};
+    const sun = draw(0, noon);
+    expect(sun.length).toBeGreaterThan(0);
+    expect(draw(700, noon)).toEqual(sun);
+    const inside = images => images.filter(([,x,,width]) => x >= 50 && x + width <= 400);
+    expect(inside(draw(700, {...noon, cameraX:50}))).toEqual(inside(sun));
+    expect(draw(700, {...noon, sunlight:0})).toEqual([]);
+    expect(draw(700, {...noon, ambienceEnabled:false})).toEqual([]);
+    expect(draw(700, {...noon, waterEffects:{reflections:false}})).toEqual([]);
+    const night = {sunlight:0, daylight:0, clearSky:1, reducedMotion:true};
+    expect(draw(700, night)).toHaveLength(sun.length);
+    expect(draw(700, {...night, clearSky:0})).toEqual([]);
+    expect(draw(700, {...noon, reducedMotion:false})).not.toEqual(sun);
+});
+
+test('actors and scenery share the surface displacement, stay anchored and lose clarity in rain', () => {
+    const source = {area:{x:1,y:6,width:4,height:2},cells:[{x:0,y:0,layers:[1]}]};
+    const {ctx, painter} = scene([pond], [], [source]);
+    const actor = {waterX:48, waterY:128, translateX:40, translateY:113, waterMirror:true, drawData:[]};
+    function projection(rain) {
+        const bands = [];
+        ctx.drawImage = (image, sx, sy, sw, sh, x, y) => bands.push({image,x,y,alpha:ctx.globalAlpha});
+        painter.ground(ctx, {cameraX:0, cameraY:128, scale:1, entityData:[actor], rain, healthTime:500}, {});
+        const scenery = bands.filter(b => b.image === painter.sources[0].image);
+        const body = bands.filter(b => b.image === painter.actorMirror);
+        expect(body[0]).toMatchObject({x:16, y:128});
+        expect(scenery[0]).toMatchObject({x:16, y:128});
+        const shared = scenery.filter(b => body.some(row => row.y === b.y));
+        expect(shared.some(b => b.x !== 16)).toBe(true);
+        for (const band of shared) expect(body.find(b => b.y === band.y).x).toBe(band.x);
+        return {actor:body[0].alpha, scenery:scenery[0].alpha};
+    }
+    const calm = projection(0), rain = projection(1);
+    expect(rain.actor).toBeLessThan(calm.actor);
+    expect(rain.scenery).toBeLessThan(calm.scenery);
+});
 
 test('overlapping currents cut only the paint mask, including runs starting outside the lower area', () => {
     const base = {...ocean, x:3, y:2, width:6, height:2, rows:[[0,6],[1,5]]};
