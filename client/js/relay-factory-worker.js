@@ -13,7 +13,7 @@
     const cyan = '#4cffff', pink = '#ff5ee9', gold = '#ffbf40', mint = '#5bffab', red = '#ff527f';
     const parts = ['chip', 'coil', 'crystal'];
     const px = n => n * 16 + 8;
-    let state, opened, welcome, lastLog, ending, launchTime, lastLetter, conductor;
+    let state, opened, launchTime, lastLetter, conductor;
 
     const spanDeck = {left: 49, right: 59, socket: [60,83]};
     const cellDeck = {left: 70, right: 79, socket: [78,83]};
@@ -34,13 +34,11 @@
     function ground(ctx, s, view) {
         const now = frameTime(view);
         const t = view.reducedMotion ? 0 : now;
-        if (!state) welcome = {at: now, x: view.player.x, y: view.player.y};
         const crate = moveBox(s.box, s.round, view, now);
         const battery = moveCell(s.cell, s.round, view, now);
         const extended = s.bridge && same(crate, spanDeck.socket);
         if (extended && opened === undefined) opened = state ? now : 0;
         if (!extended) opened = undefined;
-        if (s.awake && !state?.awake) ending = now;
         // Time the takeoff from the first observed launch, independent of server clock skew.
         if (s.dispatch?.launchedAt == null) launchTime=undefined;
         else if (state?.dispatch?.launchedAt === null) launchTime=now;
@@ -685,14 +683,6 @@
         ctx.restore();
     }
 
-    const logs = [
-        ['01   /   Reactor', 'The core plays back the last six seconds of every shift.', 'At midnight, it played a seventh.'],
-        ['02   /   Sky rail', 'Three crates came up from a floor below the last stop.', 'The shipping labels were in my handwriting.'],
-        ['03   /   Intake', 'I pulled the breaker. The belt kept running.', 'Every empty socket was tapping out my old badge number.'],
-        ['04   /   Bypass', 'We split the restart across two plates. I kept one key.', 'My echo walked away with the other.'],
-        ['05   /   Service tunnel', 'If the doors open, leave the recorder on.', 'I need you to remember the way back.']
-    ];
-
     function guide(ctx, journal, view) {
         if (!state || !view.player) return;
         const now = frameTime(view);
@@ -723,7 +713,6 @@
             ctx.fillRect(u-3,a+3,7,2);
             ctx.fillStyle=ice;
             for (const d of [-1,1]) ctx.fillRect(u+d*3-1,a-2,3,3);
-            if (read && Math.abs(i-x)+Math.abs(j-y)<=1) lastLog={k,at:now};
         }
         ctx.restore();
         // Draw display text separately from the native-resolution world art.
@@ -750,29 +739,19 @@
         else if (dispatch) info='FLIGHT '+dispatch.round;
         else if (echoPad) info=(y===82?'A':'B')+(state.light?' HELD':' OFFLINE');
         self.RelayGuide.panel(ctx,state,view,{text:info,color:gold,keep:echoPad});
-        if (Math.hypot(view.player.x-welcome.x,view.player.y-welcome.y)>24) welcome.at=0;
         let story;
         if (rail) {
             if (conductor && now-conductor.at<4800) story=conductor.lines;
         } else if (dispatch) {
-            const letter=self.RelayDispatch.letters(dispatch,x,y);
+            const letter=self.RelayDispatch.lockedBox(dispatch,x,y);
             if (letter) lastLetter={letter,at:now};
+            else if (dispatch.mailboxes.some(([i,j])=>i===x && j===y)) lastLetter=undefined;
             if (lastLetter && now-lastLetter.at<6500 && y>=104) story=lastLetter.letter;
             if (!story && launchTime!==undefined && now-launchTime<6500) {
                 story=['NIGHT DISPATCH   /   SENT','The courier slips through the ring.',
                     dispatch.reply ? 'Ride the lift east of the ring to collect your reply.' :
                         'Step on NEW for another flight or head west to the line.'];
             }
-        } else if (lastLog && now-lastLog.at<6500) {
-            story=logs[lastLog.k];
-        } else if (state.awake && (now-ending<9500 || (found.length===archives.length && x<22 && Math.abs(y-85)<=2))) {
-            story=found.length===archives.length ?
-                ['07   /   The missing second','A voice on the tape whispers your badge number.', '“You found the way back. This time, we both clock out.”'] :
-                ['07   /   Line restored','The core starts beating. A second pulse answers from below.', 'There is a gap in the recording.'];
-        } else if (now-welcome.at<9500) {
-            story=['RELAY–07 WORKS     /     NIGHT SHIFT  '+state.round,
-                'At midnight the crew cut the power. The line kept moving.',
-                'Restore the line for the labs, or head east for mail duty.'];
         }
         if (story) {
             const width=Math.min(W-32,302), left=Math.round((W-width)/2), top=y>=104 && x>=44 ? 6 : Math.floor(H-63);

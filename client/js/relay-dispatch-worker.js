@@ -4,17 +4,11 @@
     const ink='#0a061c', steel='#544576', rim='#b1a3e6', ice='#faffff';
     const cyan='#4cffff', pink='#ff5ee9', gold='#ffbf40', mint='#5bffab', red='#ff527f';
     const px = n => n*16+8;
-    const replies = [
-        ['01   /   No return address', '“Your letter reached the floor below the last stop.', 'The lift has no button for us. Send a light.”'],
-        ['02   /   Postmarked tomorrow', '“We saw your light through the grating. One of us', 'tapped back. Did you hear your badge number?”'],
-        ['03   /   Clocking out', '“We followed the courier up the shaft. Check your', 'pocket. You have both halves of the key now.”']
-    ];
-
-    function letters(s,x,y) {
+    function lockedBox(s,x,y) {
         if (y<104) return;
         const i = s.mailboxes.findIndex(([a,b]) => a===x && b===y);
-        if (i<0) return;
-        return i<s.delivered ? replies[i] : ['DEAD LETTERS   /   BOX '+(i+1),
+        if (i<0 || i<s.delivered) return;
+        return ['DEAD LETTERS   /   BOX '+(i+1),
             'Something is rattling in the chute.',
             'Send '+(i+1-s.delivered)+' more '+(i===s.delivered ? 'courier' : 'couriers')+' to open this box.'];
     }
@@ -174,7 +168,7 @@
         if (y>24 && y<59) hangar(brush,s,t,elapsed,reduced);
         if (y>65 && y<108) signalArray(brush,s.signal,t);
         if (y>=103) {
-            for (let i=0;i<replies.length;i++) {
+            for (let i=0;i<s.mailboxes.length;i++) {
                 const open=i<s.delivered;
                 const [x,row]=s.mailboxes[i];
                 brush.label(px(x),px(row),open ? 'READ' : 'BOX '+(i+1),open ? mint : gold);
@@ -182,5 +176,5 @@
         }
     }
 
-    self.RelayDispatch={ground,letters};
+    self.RelayDispatch={ground,lockedBox};
 })();

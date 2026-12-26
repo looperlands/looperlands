@@ -1,6 +1,7 @@
 define(function () {
     // Compressed filenames predate the player. Keep display names out of the audio paths.
     const titles = {
+        relayfactory: 'The Seventh Second', relaylabs: 'Borrowed Memory', relayeast: 'Patrol Pattern',
         burrwoodpostmark: 'First Post', burrwoodbramble: 'Two Hares Ahead', burrwoodcogs: 'Cogs and Catkins',
         burrwoodwillow: 'The Willow Line', burrwoodsupper: 'One More Chair', burrwoodkites: 'Paper on the Wind',
         burrwoodthermal: 'Catch a Thermal', burrwoodmirror: 'Sky Beneath Our Feet', burrwoodshift: 'The Night Shift',

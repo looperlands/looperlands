@@ -184,6 +184,6 @@ test.each([[480,224],[960,448],[1440,672]])('on %i px screens the guide clears t
     const full=draw(0);
     expect(full.text.join(' ')).toContain('The bridge leads');
     expect(full.labels.every(l=>l.alpha===1)).toBe(true);
-    expect(full.boxes.every(b=>b.x>=100 && b.x+b.w<=w && (b.y+b.h<h/2-28 || b.x>w/2+150))).toBe(true);
+    expect(full.boxes.every(b=>b.x>=190 && b.x+b.w<=w && (b.y+b.h<h/2-28 || b.x>w/2+150))).toBe(true);
     expect(draw(7100).text).toEqual(['S','H']);
 });

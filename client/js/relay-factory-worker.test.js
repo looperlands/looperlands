@@ -257,18 +257,18 @@ test('the visor, stamping die and freight shuttle move overhead only within came
     expect(sample(464,315,0)).toEqual([]);
 });
 
-test('each courier opens one more reply and replay preserves previously delivered letters', () => {
-    const {letters}=setup().scope.RelayDispatch;
+test('only locked mailboxes prompt for the remaining number of couriers', () => {
+    const {lockedBox}=setup().scope.RelayDispatch;
     const {dispatchPacket}=require('../../server/world-definitions/relay-dispatch');
-    const {mailboxes}=dispatchPacket();
-    const boxes = state => mailboxes.map(([x,y]) => letters(dispatchPacket(state),x,y)[0]);
-    const first = {round:1, launchedAt:null, levels:[8,0,0], lights:Array(9).fill(false)};
-    const sent = {...first, launchedAt:4000};
-    expect(boxes(first).every(title=>title.includes('BOX'))).toBe(true);
-    expect(boxes(sent)).toEqual([expect.stringContaining('01 '),...boxes(first).slice(1)]);
-    expect(boxes({...first,round:2})).toEqual(boxes(sent));
-    expect(boxes({...sent,round:3}).some(title=>title.includes('BOX'))).toBe(false);
-    expect(letters(dispatchPacket(sent),130,117)).toBeUndefined();
+    const first = dispatchPacket();
+    const [one,two,three] = first.mailboxes;
+    expect(lockedBox(first,...one)[0]).toContain('BOX 1');
+    expect(lockedBox(first,...three)[2]).toContain('3 more couriers');
+    const sent = dispatchPacket({round:1, launchedAt:4000, levels:[4,4,0], lights:Array(9).fill(true)});
+    expect(lockedBox(sent,...one)).toBeUndefined();
+    expect(lockedBox(sent,...two)[2]).toContain('1 more courier');
+    expect(lockedBox(sent,...three)[2]).toContain('2 more couriers');
+    expect(lockedBox(sent,130,117)).toBeUndefined();
 });
 
 test('the mail pad reflects the personal interlocks and a reduced-motion launch skips the flight', () => {
@@ -311,7 +311,7 @@ test('a ticket changes the switch display and only confirmed milestones prompt t
     expect(draw(700,88,166).labels).toEqual(expect.arrayContaining(['7 / 7','+3','+5','-4']));
     expect(draw(750,84,148).labels).toContain('WHISTLE');
     const running=railPacket({...issued,pressure:7,points:issued.pattern,running:true});
-    expect(scope.RelayRail.response(data.rail,running)[0]).toContain('BELL');
+    expect(scope.RelayRail.response(data.rail,running)).toBeUndefined();
     data.rail=running;
     const platform=ms=>draw(ms,84,148,{reducedMotion:true});
     expect(platform(800).labels).toContain('GO');

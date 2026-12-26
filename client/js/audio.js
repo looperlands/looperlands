@@ -58,6 +58,7 @@ define(['area', 'musicplayer', 'ambientconfig', 'soundscape', 'fishingsounds', '
                 "burrwoodpostmark", "burrwoodbramble", "burrwoodcogs", "burrwoodwillow", "burrwoodsupper",
                 "burrwoodkites", "burrwoodthermal", "burrwoodmirror", "burrwoodshift", "burrwoodspores",
                 "burrwoodvelvet", "burrwoodprism", "burrwoodkiln", "burrwoodunsent",
+                "relayeast",
             ];
 
             this.soundNames = [

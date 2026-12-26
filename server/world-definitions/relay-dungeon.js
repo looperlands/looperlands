@@ -1,5 +1,6 @@
 // The East Works starts at the end of the east gallery. The six combat decks
 // are independent of the quarantine, so a group can hunt while others solve.
+const eastWorksStart = 79;
 const halls = [
     {name:'Scrap Mill', x:104, y:23},
     {name:'Coil Works', x:146, y:23},
@@ -46,7 +47,7 @@ function createDungeon(areas) {
     }
 
     function packet(player) {
-        if (!player || player.x<79) return;
+        if (!player || player.x<eastWorksStart) return;
         const here = hallAt(player.x,player.y);
         const current = patrols.find(p=>p.hall===here);
         const next = patrols.find(p=>p.pending.size);
@@ -63,4 +64,4 @@ function createDungeon(areas) {
     return {tick, packet};
 }
 
-module.exports = {createDungeon, hallAt};
+module.exports = {createDungeon, hallAt, eastWorksStart};

@@ -157,6 +157,7 @@ test('the lab guide tracks shared Warden controls, isolation, each released bay 
     }
     expect(check(labs(s,42,120))).toEqual(s.archive);
     s.archiveRead = true;
+    expect(check(labs({...s, archivePending:true},42,47))).toEqual(s.archive);
     expect(check(labs(s,...s.archive))).toEqual([42,45]);
 });
 
@@ -165,6 +166,7 @@ test('the return lift ends the tour and leaves replay optional', () => {
     const done=factory(s,43,97);
     expect(done.title).toBe('SHIFT COMPLETE');
     expect(check(done)).toEqual([20,85]);
+    expect(check(factory({...s, archivePending:true},43,97))).toEqual([43,95]);
     s.archiveRead=false;
     expect(check(factory(s,43,97))).toEqual([43,95]);
     s.awake=false;

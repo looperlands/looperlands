@@ -92,6 +92,21 @@
     const echo = clip(.74, ({tone}) => {
         for (let i = 0; i < 3; i++) tone(.16 * i, 587, .41, .68 * .52 ** i, 440);
     });
+    const tape = clip(1.05, ({latch, hiss, tone}) => {
+        latch(0, 226, .56);
+        hiss(.025, .9, .34);
+        tone(.08, 360, .3, .39, 585);
+        tone(.35, 585, .67, .23, 578);
+    });
+    const transmission = clip(3.4, ({latch, hiss, tone}) => {
+        // The archive plays six ticks, then a late seventh from the shaft.
+        hiss(0, 2.8, .45);
+        for (let i = 0; i < 6; i++) latch(.17 * i, 221, .45);
+        latch(1.48, 147, .65);
+        tone(1.5, 147, 1.84, .64, 144);
+        tone(1.61, 442, 1.55, .28, 437);
+        tone(1.92, 293, 1.35, .29, 285);
+    });
     const awake = clip(2.36, ({tone, hiss}) => {
         // The core's double heartbeat answers from the lower deck.
         for (const at of [0, .34, 1, 1.34]) tone(at, 128, .56, .93, 62);
@@ -121,13 +136,13 @@
         hiss(.12, .48, .39);
         tone(.025, 616, .39, .2, 185);
     });
-    const steamWhistle = clip(1.28, ({hiss, pcm, rate}) => {
+    const steamWhistle = clip(3.35, ({hiss, pcm, rate}) => {
         hiss(0, .8, .38);
         hiss(.74, .53, .19);
         // The three pipes share a steam supply. Keep their pitch steady between
         // the initial rush of steam and the fall in pressure at release.
         let phase = 0;
-        for (let i = 0; i < pcm.length; i++) {
+        for (let i = 0; i < 1.09 * rate; i++) {
             const t = i / rate - .05;
             const pressure = Math.min(1, t / .09, (1.04 - t) / .32);
             if (pressure <= 0) continue;
@@ -135,6 +150,12 @@
             const air = (Math.random() - .5) * .11;
             pcm[i] += pressure * (.32 * Math.sin(phase * 363) + .24 * Math.sin(phase * 448) +
                 .18 * Math.sin(phase * 538) + .09 * Math.sin(phase * 726) + air);
+        }
+        // Last Stop gets a slower, lower reply from the crew below.
+        const reply = Math.round(1.58 * rate);
+        for (let i = reply; i < pcm.length; i++) {
+            const sample = (i - reply) * .75, index = Math.floor(sample);
+            pcm[i] = .42 * (pcm[index] + (sample - index) * (pcm[index + 1] - pcm[index]));
         }
     });
 
@@ -232,6 +253,7 @@
             play(state.code ? mirror : reverse, state.rooms[2].center);
         }
         if (state.secure && !before.secure) play(awake, state.consoleTile, 19);
+        if (state.archiveRead && !before.archiveRead) play(transmission, state.archive, 14);
         state.locks.forEach((room, i) => {
             const previous = before.locks[i];
             for (const tile of room.specials || []) {
@@ -260,7 +282,8 @@
         const serverTime = game.worldAmbience?.config?.serverTime;
         if (before?.id === scene.id && before.serverTime > serverTime) return;
         // Consume muted changes too. Entering a running shift must never replay its history.
-        snapshots.set(game, {...scene, serverTime});
+        const guide = extensions.find(item => item.id === 'relay-guide')?.data;
+        snapshots.set(game, {...scene, serverTime, tapeCount: guide?.found.length});
         const audio = game.audioManager;
         const factory = scene.id === 'relay-factory';
         if (before?.id !== scene.id || before.data.round !== scene.data.round ||
@@ -274,6 +297,9 @@
             if (position.gain > .001) audio.soundscape.playCue(sound, position, {level: 1.35});
         };
         plateChanges(before.data.contacts, scene.data.contacts, play);
+        if (guide && guide.found.length > before.tapeCount) {
+            play(tape, guide.archives[guide.found.at(-1)], 7);
+        }
         changes(before.data, scene.data, play, listener);
     };
 });

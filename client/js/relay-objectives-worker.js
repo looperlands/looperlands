@@ -1,5 +1,6 @@
 (function (root, build) {
-    if (typeof module === 'object' && module.exports) module.exports = build();
+    if (typeof define === 'function' && define.amd) define(build);
+    else if (typeof module === 'object' && module.exports) module.exports = build();
     else root.RelayObjectives = build();
 })(typeof self === 'undefined' ? null : self, function () {
     const two = n => String(n).padStart(2,'0');
@@ -254,7 +255,7 @@
             return local;
         }
         // Stop beside NEW. Stepping on it restarts the factory for the whole group.
-        if (s.awake && s.archiveRead) return line(7,'SHIFT COMPLETE','Archive saved. Explore or replay.',
+        if (s.awake && s.archiveRead && !s.archivePending) return line(7,'SHIFT COMPLETE','Archive saved. Explore or replay.',
             'Channel 07 is safe. The line can run another shift.',
             'Step on NEW beside the echo plates to replay as a team.',[20,85]);
         if (s.awake) return line(7,'RESEARCH LIFT','Take the lift to the research labs',
@@ -341,12 +342,17 @@
             'Return to the console just south of the arrival lift.',s.consoleTile);
         const next = s.locks.findIndex(b => !b.solved);
         if (next >= 0) return bay(s,next,x,y);
-        if (!s.archiveRead) return lab(15,'THE ARCHIVE','Play the recording in the archive',
+        if (!s.archiveRead || s.archivePending) return lab(15,'THE ARCHIVE','Play the recording in the archive',
             'All ten seals are open. Channel 07 is still live.',
             'Follow the central walkway south and step on PLAY.',s.archive);
         return lab(15,'RETURN LIFT','Ride the lift back to the factory',
             'The recording is safe. The test cycle is complete.',
             'Take the central walkway north, then enter the lift.',[42,45]);
     }
-    return {factory,labs};
+    // Both the painted guide and the caption overlay need to leave this corner clear.
+    function guideAtBottom(s,x,y) {
+        return !s.locks && ((y>=104 && x>=44) || (s.dispatch && x>=104 && y<32));
+    }
+
+    return {factory,labs,guideAtBottom};
 });

@@ -145,7 +145,7 @@ if (!self.RelayObjectives) importScripts('relay-objectives-worker.js');
         const heading=Math.abs(dx)+Math.abs(dy)<2?'HERE':(Math.abs(dy)>2*Math.abs(dx)?'':dx>0?'E':'W');
         const bearing=heading==='HERE'?heading:(Math.abs(dx)>2*Math.abs(dy)?'':dy>0?'S':'N')+heading;
         const amount=visibility(s,task,view);
-        const bottom=!s.locks && ((y>=104 && x>=44) || (s.dispatch && x>=104 && y<32));
+        const bottom=self.RelayObjectives.guideAtBottom(s,x,y);
         const {width,height}=ctx.canvas;
         const small=height<=260;
         const size=small ? 12 : 16, line=size+2;
@@ -192,8 +192,8 @@ if (!self.RelayObjectives) importScripts('relay-objectives-worker.js');
             if (pinned) text(pinned,right-compact+7,top+bar/2,status.color,compact-67);
         }
         if (amount>0) {
-            // The clock and menu occupy the first 100 display pixels on mobile.
-            const w=small ? width-116 : Math.min(width-20,260);
+            // Leave the clock, camera and Shift Log accessible on the smallest canvas.
+            const w=small ? width-200 : Math.min(width-20,260);
             const inner=w-20;
             const wrap=value=>small ? [value] : lines(ctx,value,inner);
             const goal=wrap(task.goal);

@@ -64,10 +64,10 @@ test('the archive stays sealed until all ten bays are clear', () => {
     const {state,frame} = renderLab();
     expect(frame(0,...state.archive).labels).toContain('SEALED');
     state.secure=true;
-    state.locks.forEach(b => b.solved = true);
-    expect(frame(1,...state.archive).labels).toContain('PLAY');
-    state.archiveRead=true;
-    expect(frame(1,...state.archive).labels).toContain('07   /   THE LAST TRANSMISSION');
+    state.locks.slice(0,-1).forEach(b => b.solved = true);
+    expect(frame(1,...state.archive).labels).toContain('SEALED');
+    state.locks.at(-1).solved=true;
+    expect(frame(2,...state.archive).labels).toContain('PLAY');
 });
 
 test('load switches distinguish player contact, crate power and release without exposing the solution', () => {

@@ -52,20 +52,20 @@
     {
       "id": "concourse",
       "name": "Quarantine lift",
-      "preset": "upload:relay-07-shaft--ce8f4b575b4318f7abd09c6beefe2f21f0b8299a2669fa61a782d999aec441b3.wav",
+      "preset": "upload:relay-07-depths--02ea17f125288d6a889dcc54441fa546606b2684f59275fc6bfbe9368246e775.wav",
       "x": 42,
       "y": 38,
       "radius": 37,
-      "volume": 0.27
+      "volume": 0.22
     },
     {
       "id": "coolant",
       "name": "Cryogenic pumps",
-      "preset": "upload:relay-07-vent--18db075610e9b32ecc823241f562e567089ff09f39ad02d0d8787e8db49fe1df.wav",
+      "preset": "upload:relay-07-coolant--6e638294df7d36b80377cb8e82c352e513f040248fcbdb78b7d02e144538ed38.wav",
       "x": 18,
       "y": 24,
       "radius": 24,
-      "volume": 0.41
+      "volume": 0.35
     },
     {
       "id": "centrifuge",
@@ -74,7 +74,7 @@
       "x": 42,
       "y": 9,
       "radius": 23,
-      "volume": 0.39
+      "volume": 0.26
     },
     {
       "id": "laser",
@@ -83,25 +83,25 @@
       "x": 66,
       "y": 24,
       "radius": 24,
-      "volume": 0.36
+      "volume": 0.22
     },
     {
       "id": "lab-core",
       "name": "Containment field",
-      "preset": "upload:relay-07-sentinel--997bfff4a4120f5848df384acf0780d54741dd51bbfbb75b5527aabcf896c260.wav",
+      "preset": "upload:relay-07-patrol--ce05b656ec4b975234f75dfe9d7c22da5ddb8125e6f73adf70cfda8f65237d67.wav",
       "x": 42,
       "y": 32,
       "radius": 14,
-      "volume": 0.32
+      "volume": 0.28
     },
     {
       "id": "west-wing",
       "name": "West maintenance shaft",
-      "preset": "upload:relay-07-shaft--ce8f4b575b4318f7abd09c6beefe2f21f0b8299a2669fa61a782d999aec441b3.wav",
+      "preset": "upload:relay-07-depths--02ea17f125288d6a889dcc54441fa546606b2684f59275fc6bfbe9368246e775.wav",
       "x": 16,
       "y": 73,
       "radius": 47,
-      "volume": 0.27
+      "volume": 0.21
     },
     {
       "id": "east-wing",
@@ -110,7 +110,7 @@
       "x": 68,
       "y": 73,
       "radius": 47,
-      "volume": 0.27
+      "volume": 0.21
     },
     {
       "id": "west-fans",
@@ -119,7 +119,7 @@
       "x": 31,
       "y": 56,
       "radius": 21,
-      "volume": 0.29
+      "volume": 0.17
     },
     {
       "id": "east-fans",
@@ -128,7 +128,7 @@
       "x": 53,
       "y": 56,
       "radius": 21,
-      "volume": 0.29
+      "volume": 0.17
     },
     {
       "id": "test-bank",
@@ -137,12 +137,12 @@
       "x": 32,
       "y": 74,
       "radius": 19,
-      "volume": 0.24
+      "volume": 0.18
     },
     {
       "id": "cooling",
       "name": "Cold storage",
-      "preset": "upload:relay-07-vent--18db075610e9b32ecc823241f562e567089ff09f39ad02d0d8787e8db49fe1df.wav",
+      "preset": "upload:relay-07-coolant--6e638294df7d36b80377cb8e82c352e513f040248fcbdb78b7d02e144538ed38.wav",
       "x": 53,
       "y": 74,
       "radius": 19,
@@ -155,7 +155,7 @@
       "x": 32,
       "y": 92,
       "radius": 21,
-      "volume": 0.27
+      "volume": 0.16
     },
     {
       "id": "coupling",
@@ -164,16 +164,16 @@
       "x": 52,
       "y": 91,
       "radius": 21,
-      "volume": 0.24
+      "volume": 0.17
     },
     {
       "id": "vault",
       "name": "Archive shaft",
-      "preset": "upload:relay-07-shaft--ce8f4b575b4318f7abd09c6beefe2f21f0b8299a2669fa61a782d999aec441b3.wav",
+      "preset": "upload:relay-07-depths--02ea17f125288d6a889dcc54441fa546606b2684f59275fc6bfbe9368246e775.wav",
       "x": 42,
       "y": 118,
       "radius": 63,
-      "volume": 0.31
+      "volume": 0.24
     },
     {
       "id": "west-return",
@@ -182,7 +182,7 @@
       "x": 30,
       "y": 113,
       "radius": 22,
-      "volume": 0.27
+      "volume": 0.15
     },
     {
       "id": "east-return",
@@ -191,16 +191,16 @@
       "x": 54,
       "y": 113,
       "radius": 22,
-      "volume": 0.27
+      "volume": 0.15
     },
     {
       "id": "archive",
       "name": "Archive signal",
-      "preset": "upload:relay-07-optics--f323c883aa0c551a6227a3c413bcbce481efa03f02f81bc0ea366067969f952d.wav",
+      "preset": "upload:relay-07-telemetry--6ab83834dbc7cbf2db60972ab36bda1df7865fe7b00a13162647a4e17482505d.wav",
       "x": 42,
       "y": 136,
-      "radius": 35,
-      "volume": 0.3
+      "radius": 23,
+      "volume": 0.35
     },
     {
       "id": "scrap-mill",
@@ -209,7 +209,7 @@
       "x": 104,
       "y": 18,
       "radius": 18,
-      "volume": 0.36
+      "volume": 0.31
     },
     {
       "id": "coil-works",
@@ -218,7 +218,7 @@
       "x": 146,
       "y": 18,
       "radius": 18,
-      "volume": 0.36
+      "volume": 0.27
     },
     {
       "id": "press-line",
@@ -227,7 +227,7 @@
       "x": 104,
       "y": 63,
       "radius": 18,
-      "volume": 0.36
+      "volume": 0.27
     },
     {
       "id": "prism-vault",
@@ -236,7 +236,7 @@
       "x": 146,
       "y": 63,
       "radius": 18,
-      "volume": 0.36
+      "volume": 0.23
     },
     {
       "id": "kiln-floor",
@@ -245,16 +245,43 @@
       "x": 104,
       "y": 107,
       "radius": 18,
-      "volume": 0.36
+      "volume": 0.26
     },
     {
       "id": "crown-forge",
       "name": "Crown Forge",
-      "preset": "upload:relay-07-sentinel--997bfff4a4120f5848df384acf0780d54741dd51bbfbb75b5527aabcf896c260.wav",
+      "preset": "upload:relay-07-patrol--ce05b656ec4b975234f75dfe9d7c22da5ddb8125e6f73adf70cfda8f65237d67.wav",
       "x": 146,
       "y": 107,
       "radius": 18,
-      "volume": 0.36
+      "volume": 0.34
+    },
+    {
+      "id": "east-patrol",
+      "name": "Patrol above the gallery",
+      "preset": "upload:relay-07-patrol--ce05b656ec4b975234f75dfe9d7c22da5ddb8125e6f73adf70cfda8f65237d67.wav",
+      "x": 126,
+      "y": 36,
+      "radius": 47,
+      "volume": 0.33
+    },
+    {
+      "id": "smelter-shaft",
+      "name": "Shaft below the forges",
+      "preset": "upload:relay-07-depths--02ea17f125288d6a889dcc54441fa546606b2684f59275fc6bfbe9368246e775.wav",
+      "x": 126,
+      "y": 100,
+      "radius": 47,
+      "volume": 0.32
+    },
+    {
+      "id": "channel",
+      "name": "Channel 07 carrier",
+      "preset": "upload:relay-07-telemetry--6ab83834dbc7cbf2db60972ab36bda1df7865fe7b00a13162647a4e17482505d.wav",
+      "x": 42,
+      "y": 50,
+      "radius": 9,
+      "volume": 0.24
     }
   ]
 }

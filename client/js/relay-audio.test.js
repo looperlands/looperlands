@@ -37,8 +37,11 @@ test('multiple listeners hear confirmed pushes and the final span once, with opp
 
 test('world changes, disabled effects and a shift reset never replay past actions', () => {
     let scenery;
+    const dispose = jest.fn();
+    const ShiftLog = jest.fn(() => ({update: jest.fn(), dispose}));
+    const modules = {'relay-audio': updateRelayAudio, 'relay-shift-log': ShiftLog};
     vm.runInNewContext(fs.readFileSync(require.resolve('./worldscenery'), 'utf8'), {
-        define: (deps, factory) => {scenery = factory(...deps.map(name => name === 'relay-audio' ? updateRelayAudio : undefined));}
+        define: (deps, factory) => {scenery = factory(...deps.map(name => modules[name]));}
     });
     const renderer = {registerExtension() {}, setExtensionData() {}};
     const {game, playCue} = listener(32, 110);
@@ -54,13 +57,61 @@ test('world changes, disabled effects and a shift reset never replay past action
     toggle(); send();
     game.audioManager.volumes.sound = 1;
     send();
+    expect(ShiftLog).toHaveBeenCalledTimes(1);
     scenery.update(renderer, null, game);
+    expect(dispose).toHaveBeenCalledTimes(1);
     toggle(); send();
     shift.state.round++;
     toggle(); send();
     expect(playCue).not.toHaveBeenCalled();
     toggle(); send();
     expect(playCue).toHaveBeenCalledTimes(1);
+});
+
+test('only a newly discovered personal tape spins up, even after re-entry and muted finds', () => {
+    const {game, playCue} = listener(36, 29);
+    const player = {id: 1, x: 37, y: 29, isBot: () => false, hasEnteredGame: true};
+    const scene = require('../../server/world-definitions/relay-factory').createScene({players: [player]});
+    const send = () => {
+        scene.tick();
+        updateRelayAudio(game, structuredClone(scene.packet(player).rendererExtensions));
+    };
+    send();
+    player.x = 36;
+    send();
+    send();
+    updateRelayAudio(game, []);
+    send();
+    expect(playCue).toHaveBeenCalledTimes(1);
+    expect(playCue.mock.calls[0][1].pan).toBeLessThan(0);
+    checkClips([playCue.mock.calls[0][0]]);
+    game.audioManager.volumes.sound = 0;
+    player.x = 96;
+    player.y = 22;
+    game.audioManager.listenerPosition = () => player;
+    send();
+    game.audioManager.volumes.sound = 1;
+    send();
+    expect(playCue).toHaveBeenCalledTimes(1);
+});
+
+test('the last transmission is audible once near the archive and stays out of the combat halls', () => {
+    const packet = require('../../server/world-definitions/relay-labs').createScene({players: {}}).packet().rendererExtensions;
+    const lab = packet[0].data;
+    const local = listener(...lab.archive), far = listener(104, 112);
+    function send() {
+        for (const {game} of [local, far]) {
+            game.map.mapId = 'relaylabs';
+            updateRelayAudio(game, structuredClone(packet));
+        }
+    }
+    send();
+    lab.archiveRead = true;
+    send();
+    send();
+    expect(far.playCue).not.toHaveBeenCalled();
+    expect(local.playCue).toHaveBeenCalledTimes(1);
+    checkClips([local.playCue.mock.calls[0][0]]);
 });
 
 test('a changing echo track stays quiet between record, playback and activation', () => {

@@ -51,8 +51,8 @@
       "name": "Foundry",
       "x": 28,
       "y": 17,
-      "radius": 14,
-      "volume": 0.32,
+      "radius": 17,
+      "volume": 0.18,
       "preset": "upload:relay-07-foundry--8e4556b5cb19f6cf91faff04d7319fd65e6c14a1babfdb9930cdc6ee634e478b.wav"
     },
     {
@@ -61,7 +61,7 @@
       "x": 14,
       "y": 22,
       "radius": 12,
-      "volume": 0.24,
+      "volume": 0.16,
       "preset": "upload:relay-07-vent--18db075610e9b32ecc823241f562e567089ff09f39ad02d0d8787e8db49fe1df.wav"
     },
     {
@@ -70,17 +70,26 @@
       "x": 43,
       "y": 22,
       "radius": 13,
-      "volume": 0.29,
-      "preset": "upload:relay-07-gantry--c741f9ebe6e2377d143dfada4e43f597d7e65c9b4ed93859d4f82b8640797d90.wav"
+      "volume": 0.24,
+      "preset": "upload:relay-07-winch--6f5a0c849b6d216bdc6f98892ee15477fcb96a689529287258455f5c62945474.wav"
     },
     {
       "id": "quay-shaft",
       "name": "Shaft",
       "x": 28,
       "y": 35,
-      "radius": 12,
-      "volume": 0.31,
+      "radius": 23,
+      "volume": 0.2,
       "preset": "upload:relay-07-shaft--ce8f4b575b4318f7abd09c6beefe2f21f0b8299a2669fa61a782d999aec441b3.wav"
+    },
+    {
+      "id": "quay-rain",
+      "name": "Rain on the platform roof",
+      "preset": "upload:relay-07-quay--188e237abc38b97fe072579b2da61b1f691db089c59d35941cd1fb1f2bdaa3ee.wav",
+      "x": 27,
+      "y": 28,
+      "radius": 34,
+      "volume": 0.32
     }
   ]
 }

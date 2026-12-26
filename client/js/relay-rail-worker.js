@@ -100,9 +100,6 @@
         if (before.pressure!==s.target && s.pressure===s.target) return ['KETTLE    /    STEAM UP',
             '“That’s the first time in years the needle’s moved.”',
             s.pointsSet ? '“Sound the whistle on the platform.”' : '“Find Fork in the west yard and set the points.”'];
-        if (!before.running && s.running) return ['BELL    /    LAST STOP',
-            '“That whistle woke the crew on the floor below.”',
-            'A second whistle answers. Someone down there is coming home.'];
     }
 
     self.RelayRail = {ground,response,pattern};

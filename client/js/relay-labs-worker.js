@@ -115,10 +115,9 @@
         }
     }
 
-    let state, arrival;
+    let state;
     function ground(ctx,s,view) {
         const now = stamp(view), t = view.reducedMotion ? 0 : view.parallaxTime;
-        if (!state && Math.abs(view.player.x/16-42)<3 && Math.abs(view.player.y/16-47)<2) arrival=now;
         state=s;
         ctx.scale(view.scale,view.scale);
         ctx.translate(-view.cameraX,-view.cameraY);
@@ -144,7 +143,6 @@
     function status(ctx,data,view) {
         if (!state) return;
         const x=view.player.x/16, y=view.player.y/16;
-        const w=ctx.canvas.width/view.scale, h=ctx.canvas.height/view.scale;
         ctx.scale(view.scale,view.scale);
         if (state.dungeon) {
             const {room,cleared}=state.dungeon;
@@ -172,20 +170,6 @@
             text:room && !suffix ? '' : tag,
             color, keep:needsCrate || locked
         });
-        if (Math.abs(x-42)+Math.abs(y-47)>1) arrival=0;
-        const archive=state.archiveRead && cleared===state.locks.length && Math.abs(x-state.archive[0])+Math.abs(y-state.archive[1])<1.6;
-        if (!archive && !(stamp(view)-arrival<7200)) return;
-        const u=Math.round(w/2), v=h-49;
-        block(ctx,u-133,v,266,38,'#0b061ef7');
-        block(ctx,u-133,v,2,38,amber);
-        ctx.fillStyle=amber;
-        ctx.fillText(archive ? '07   /   THE LAST TRANSMISSION' : 'RESEARCH   /   CONTAINMENT BREACH',u-123,v+11);
-        ctx.fillStyle=white;
-        ctx.font='9px sans-serif';
-        ctx.fillText(archive ? '“We didn’t lose control. We gave them the keys.”' :
-            'Three Wardens cut the power. Patrols keep respawning.',u-123,v+23,247);
-        ctx.fillText(archive ? 'The voice on the recording is yours.' :
-            'Fight for XP. Stop each Warden by combat or console.',u-123,v+33,247);
     }
 
     function drawLabs(ctx, s, t, now) {
