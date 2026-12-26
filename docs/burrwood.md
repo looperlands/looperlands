@@ -39,6 +39,8 @@ For a local WebGL2-only test, keep the launcher’s sessionId and replace all ot
 
 Walk west from Oak Hall to the oak door beneath the teal roof. Step north from **74, 116** into the clubhouse. Owning a Woodland Folk avatar in the linked wallet is enough, whatever avatar you play. Walk south from the central rug to return to the square.
 
+Your companion follows you into the clubhouse and up and down the dungeon stairs. You can also summon one inside the clubhouse or on any dungeon floor.
+
 Tansy brings pie at 19:30, Purl brings a letter at 20:00 and Fenn follows at 20:30. They head home at 22:00. Allow time for the walk from the market. Visit the long table, greet a neighbour in world chat or ask about supper or the moths. The card table, knitting, star charts and tea blending are scenery for future games.
 
 Go east through the glasshouse and south to the stair lanterns. Follow the moths to the lantern court. Defeat the Velvet Matriarch and her guards for the first shared chest. Take the amber-lit stairs to Lost Post or use the western steps to return to the clubhouse. Each lower floor has one shared chest. Blue lights mark the way back up.
