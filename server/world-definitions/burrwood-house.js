@@ -53,6 +53,13 @@ class BurrwoodHouse {
             this.passages.room(player.x, player.y) === this.passages.room(x, y);
     }
 
+    canJoinOwner(companion, x, y, ownerId = companion.companionOwnerId) {
+        // Only the owner crosses collection doors. Personal passages stay individual.
+        if (this.passages.room(companion.x, companion.y) || this.passages.room(x, y)) return false;
+        const owner = this.world.getCompanionOwner(companion, ownerId);
+        return !!owner && this.canWalk(owner, x, y);
+    }
+
     canTeleport(player, x, y) {
         const grant = this.permissions.get(player);
         this.permissions.delete(player);
@@ -68,10 +75,16 @@ class BurrwoodHouse {
 
     async checkSpawn(player, session, platform) {
         const privateRoom = point => point && (this.room(point.x, point.y) || this.passages.room(point.x, point.y)?.private);
-        if (!privateRoom(player) && !privateRoom(player.lastCheckpoint)) return;
-        try {
-            if (!player.isBot() && await this.owns(session, platform)) return;
-        } catch { /* Leave public play available if the inventory is offline. */ }
+        const privateCheckpoint = privateRoom(player.lastCheckpoint);
+        if (!privateRoom(player) && !privateCheckpoint) return;
+        if (player.isBot()) {
+            // Spawn is checked before addPlayer binds the companion to its owner.
+            if (!privateCheckpoint && this.canJoinOwner(player, player.x, player.y, session.owner)) return;
+        } else {
+            try {
+                if (await this.owns(session, platform)) return;
+            } catch { /* Leave public play available if the inventory is offline. */ }
+        }
         player.lastCheckpoint = this.world.map.getCheckpoint(46);
         session.checkpointId = player.lastCheckpoint.id;
         player.setPosition(74, 116);

@@ -182,7 +182,7 @@ module.exports = Player = Character.extend({
 
         const doors = self.server.scenes?.get?.('collection-doors');
         const mill = self.server.scenes?.get?.('burrwood-mill');
-        if ((doors || mill) && [Types.Messages.MOVE, Types.Messages.LOOTMOVE, Types.Messages.SUMMON_FOLLOW].includes(action) &&
+        if ((doors || mill) && [Types.Messages.MOVE, Types.Messages.LOOTMOVE].includes(action) &&
             (doors?.canWalk(self, message[1], message[2]) === false || mill?.canWalk(self, message[1], message[2]) === false)) return;
 
         if (action === Types.Messages.HELLO) {
@@ -389,23 +389,32 @@ module.exports = Player = Character.extend({
             }
         }
         else if (action === Types.Messages.SUMMON_FOLLOW) {
-            if (self.move_callback) {
-                let x = message[1],
-                    y = message[2];
+            if (!self.isBot() || !self.move_callback) return;
+            const [, x, y] = message;
+            if (mill?.canWalk(self, x, y) === false) return;
+            const crossing = doors?.canWalk(self, x, y) === false;
+            if (crossing && !doors.canJoinOwner(self, x, y)) return;
 
-                let possiblePos = [{ x: x - 1, y: y - 1 }, { x: x, y: y }, { x: x + 1, y: y }, { x: x - 1, y: y }, { x: x, y: y + 1 }, { x: x, y: y - 1 }];
+            const target = {x, y};
+            const usual = {x: x - 1, y: y - 1};
+            const sides = [{x: x + 1, y}, {x: x - 1, y}, {x, y: y + 1}, {x, y: y - 1}];
+            // Stairs can block the usual tile. Keep both sprites visible on arrival.
+            const positions = crossing ? [usual, ...sides, target] : [usual, target, ...sides];
+            const landing = positions.find(pos => self.server.isValidPosition(pos.x, pos.y) &&
+                doors?.canWalk(target, pos.x, pos.y) !== false && mill?.canWalk(target, pos.x, pos.y) !== false);
+            if (!landing) return;
 
-                for (let pos of possiblePos) {
-                    if (self.server.isValidPosition(pos.x, pos.y)) {
-                        self.setPosition(pos.x, pos.y);
-                        self.clearTarget();
-                        self.broadcast(new Messages.Move(self));
-                        self.move_callback(self.x, self.y);
-                        self.zone_callback();
-                        break;
-                    }
-                }
+            self.setPosition(landing.x, landing.y);
+            self.clearTarget();
+            if (crossing) {
+                // Nearby clients may still see both floors. Refresh the position without pathfinding between them.
+                self.server.releasePlayerAggro(self);
+                self.broadcast(new Messages.Spawn(self));
+            } else {
+                self.broadcast(new Messages.Move(self));
+                self.move_callback(self.x, self.y);
             }
+            self.zone_callback();
         }
         else if (action === Types.Messages.LOOTMOVE) {
             if (self.lootmove_callback) {
