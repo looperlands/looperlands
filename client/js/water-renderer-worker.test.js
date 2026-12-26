@@ -69,6 +69,38 @@ test('one light strip follows the camera across seams and updates only on a new 
     expect(draw(1000,{waterEffects:{fish:false, refraction:false}})).toEqual([]);
 });
 
+test('night light tracks each wet fish through wakes and freezes with reduced motion', () => {
+    const {draw, ctx, painter} = scene();
+    ctx.globalAlpha = .8;
+    ctx.globalCompositeOperation = 'source-over';
+    const night = {fishGlow: 1, waterEffects: {refraction: false, reflections: false}};
+    const still = {...night, reducedMotion: true};
+    const pairs = draw(0, still);
+    const fish = pairs[0][0], halo = pairs[1][0];
+    expect(halo).not.toBe(fish);
+    expect(draw(1200, still)).toEqual(pairs);
+    expect(draw(1200, {waterEffects: night.waterEffects}).every(([sprite]) => sprite === fish)).toBe(true);
+    expect(draw(1200, {fishGlow: 1, waterEffects: {...night.waterEffects, fish: false}})).toEqual([]);
+
+    const calm = draw(2000, night);
+    const [, , , , , x, y] = calm[0];
+    const swim = waterX => ({waterActor: 1, waterArea: 'sea', waterX, waterY: y});
+    draw(1500, {...night, entityData: [swim(x - 16)]});
+    draw(1550, {...night, entityData: [swim(x - 8)]});
+    const scattered = draw(2000, night);
+    expect(scattered).not.toEqual(calm);
+    for (let i = 0; i < scattered.length; i += 2) {
+        const [sprite,,,,,fx,fy,w,h] = scattered[i], [light, left, top] = scattered[i + 1];
+        expect(light).toBe(halo);
+        expect(sprite).toBe(fish);
+        expect(painter.surfaces[0].wetPixels(fx, fy, w, h)).toBe(true);
+        expect(left + Math.floor(light.width / 2)).toBe(fx + w / 2);
+        expect(top + Math.floor(light.height / 2)).toBe(fy + h / 2 - 1);
+    }
+    expect(ctx.globalAlpha).toBe(.8);
+    expect(ctx.globalCompositeOperation).toBe('source-over');
+});
+
 test('only sustained slow ocean frames thin decoration and recovery keeps a longer margin', () => {
     const {draw, painter} = scene();
     const light = images => images.some(([image]) => image.width === 192);

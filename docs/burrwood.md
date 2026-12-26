@@ -751,6 +751,8 @@ Watch the glints and leaves drift east from the reed beds past the Post bridge (
 
 In Mapmaker → **Water & swimming**, select the tile-based area and set **Current** to a direction or **No current**. After editing a bank, pick the topmost ripple and shoreline tiles over open water. Leave planks, reeds and tree tiles out. The narrower current areas take priority over the surrounding pools.
 
+At **83, 549** in Sundew Mere, watch for teal shoals beneath the ripples after dusk. In Mapmaker, enable **Bioluminescent fish at night** under **Lighting & game time** for scenes with tile-based water and a day/night cycle. The glow follows the scene clock. It leaves fishing and swimming unchanged.
+
 ### Light, motion and height
 
 All thirteen outdoor scenes follow Main’s clock. Dawn runs from **05:00 to 07:00** and dusk from **17:00 to 19:00**. Rooms and tunnels keep their own lighting. Use the playtest clock at the same spot in Stump Square to check the transitions.

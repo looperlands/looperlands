@@ -5378,6 +5378,7 @@
     },
     {
       "sceneId": "205",
+      "bioluminescentFish": true,
       "cycle": true,
       "dayDarkness": 0.05,
       "nightDarkness": 0.85,

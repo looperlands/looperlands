@@ -62,6 +62,15 @@ test('conversation preview filters choices and simulates actions in a cloned pla
 test.each(['production','development'])('saved dialogues override bundled trees in %s',environment=>{write('tools/worlds/one.json',{version:1,rules:[],dialogues:[tree()],atmosphere:[]});const {WorldDefinitions}=require('./worlddefinitions'),target=new WorldDefinitions();target.register('one',{id:'original',dialogues:[{npc:40,start:'old',nodes:{old:{text:'Old'}}}]});const before=process.env.NODE_ENV;try{process.env.NODE_ENV=environment;W.registerDialogues(root,target);expect(target.dialogues('one')).toHaveLength(2);expect(target.dialogues('one')[0]).toMatchObject({id:'guard_talk',localBuilder:true});}finally{if(before===undefined)delete process.env.NODE_ENV;else process.env.NODE_ENV=before;}});
 test('atmosphere overrides preserve geometry, prefer a specific scene, and expose correct music IDs',()=>{const map={width:20,height:20,data:[1],scenes:[{id:1,x:1,y:2,w:5,h:6,name:'Forest'},{id:2,x:10,y:10,w:5,h:5,name:'Cave'}],musicAreas:[{id:'old',x:0,y:0,w:20,h:20}]},before=JSON.stringify(map);const specific={...atmosphere('2'),cycle:false,dayDarkness:0.5,music:''},result=W.applyAtmosphere(map,[atmosphere(),specific]);expect(JSON.stringify(map)).toBe(before);expect(result.data).toBe(map.data);expect(result.scenes[1]).toMatchObject({id:2,authoringAtmosphere:{cycle:false,dayDarkness:0.5},ambience:[{type:'fireflies',count:12}]});expect(result.scenes.slice(0,2).map(s=>s.authoringMusic)).toEqual(['forest','']);expect(result.musicAreas.map(a=>a.id)).toEqual(['old']);});
 test('atmosphere validates unique scenes, lighting ranges, color and particle budget',()=>{expect(()=>W.validateAtmosphere([atmosphere(),atmosphere()])).toThrow('unique');for(const change of [{dayDarkness:2},{color:'red'},{particles:[{type:'mist',count:24},{type:'leaves',count:1}]}])expect(()=>W.validateAtmosphere([{...atmosphere(),...change}])).toThrow();expect(()=>W.validateAtmosphere([atmosphere('deleted')],{scenes:[]})).toThrow('no longer exists');});
+test('only Sundew Mere opts into night shoals and the setting must be boolean', () => {
+    const {atmosphere: scenes} = require('../../tools/worlds/burrwood.json');
+    const map = {scenes: scenes.map(({sceneId}) => ({id: sceneId}))};
+    const rendered = W.applyAtmosphere(map, W.validateAtmosphere(scenes));
+    const glowing = rendered.scenes.filter(scene => scene.authoringAtmosphere?.bioluminescentFish);
+    expect(glowing.map(scene => scene.id)).toEqual(['205']);
+    expect(() => W.validateAtmosphere([{...atmosphere(), bioluminescentFish: 'false'}])).toThrow('Bioluminescent fish');
+});
+
 test('custom particle designs survive scene save, reload and both runtime map transports',async()=>{
     const effect={type:'custom',count:8,design:require('../../client/js/worldfxconfig').custom({shape:'star',colors:['#abcdef'],velocityY:-12})};
     const base=await W.readTool(root,'one','scenes');base.entries[1].atmosphere={...atmosphere('1'),particles:[effect]};
