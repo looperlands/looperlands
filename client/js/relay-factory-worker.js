@@ -3,13 +3,17 @@
 (function () {
     if (!self.RelayPlates) importScripts('relay-plates-worker.js');
     const plates = self.RelayPlates;
+    if (!self.RelayRail) importScripts('relay-rail-worker.js');
+    if (!self.RelayDispatch) importScripts('relay-dispatch-worker.js');
+    if (!self.RelayMachinery) importScripts('relay-machinery-worker.js');
+    const machinery = self.RelayMachinery;
     if (!self.RelayGuide) importScripts('relay-guide-worker.js');
     if (!self.createRelayLoadMotion) importScripts('relay-load-worker.js');
     const ink = '#0a061c', steel = '#544576', rim = '#b1a3e6', ice = '#faffff';
     const cyan = '#4cffff', pink = '#ff5ee9', gold = '#ffbf40', mint = '#5bffab', red = '#ff527f';
     const parts = ['chip', 'coil', 'crystal'];
     const px = n => n * 16 + 8;
-    let state, opened, welcome, lastLog, ending;
+    let state, opened, welcome, lastLog, ending, launchTime, lastLetter, conductor;
 
     const spanDeck = {left: 49, right: 59, socket: [60,83]};
     const cellDeck = {left: 70, right: 79, socket: [78,83]};
@@ -37,9 +41,18 @@
         if (extended && opened === undefined) opened = state ? now : 0;
         if (!extended) opened = undefined;
         if (s.awake && !state?.awake) ending = now;
+        // Time the takeoff from the first observed launch, independent of server clock skew.
+        if (s.dispatch?.launchedAt == null) launchTime=undefined;
+        else if (state?.dispatch?.launchedAt === null) launchTime=now;
+        if (s.rail !== state?.rail) {
+            const lines=self.RelayRail.response(state?.rail,s.rail);
+            if (lines) conductor={lines,at:now};
+            else if (!s.rail) conductor=undefined;
+        }
         state = s;
         ctx.scale(view.scale, view.scale);
-        const cameraX = Math.round(view.cameraX), cameraY = Math.round(view.cameraY);
+        // Match the tile cache when the camera is exactly between pixels.
+        const cameraX = -Math.round(-view.cameraX), cameraY = -Math.round(-view.cameraY);
         ctx.translate(-cameraX, -cameraY);
         const x = view.player.x / 16, y = view.player.y / 16;
         const bob = Math.round(2 * Math.sin(t / 250));
@@ -278,8 +291,12 @@
                 box(u-13,v+h,26,2,gold);
             }
         }
+        if (s.dispatch && x>=140) {
+            if (y<60) lift(159,45,false);
+            if (y>95) lift(159,109,true);
+        }
+        drawMachinery(ctx,t,s.awake);
         if (y<76) {
-            drawMachinery(ctx,t,s.awake);
             lift(49,9,false);
             lift(56,51,true);
             for (const [i,j,powered] of s.lifts || []) {
@@ -295,7 +312,7 @@
             if (x>30 && x<84) span();
             if (x>51) circuit();
         }
-        if (y>=94) {
+        if (y>=94 && y<132) {
             if (x<54) optics();
             if (x>26) {
                 ctx.save();
@@ -305,6 +322,11 @@
                 if (s.belts) linkedBelts();
             }
         }
+        if (s.dispatch) {
+            const elapsed=launchTime===undefined ? Infinity : now-launchTime;
+            self.RelayDispatch.ground({box,glow,pad,label},s.dispatch,y,t,elapsed,view.reducedMotion);
+        }
+        if (s.rail) self.RelayRail.ground({box,glow,pad,label},s.rail,x,y,t);
         self.RelayGuide.ground(ctx,s,view);
     }
 
@@ -315,7 +337,7 @@
     const racks = [528,624,720];
 
     function cargoEntries(s, view) {
-        const left = cargoX - Math.round(view.cameraX), top = cargoY - Math.round(view.cameraY);
+        const left = cargoX + Math.round(-view.cameraX), top = cargoY + Math.round(-view.cameraY);
         if (top > view.viewportHeight + 24 || top < -226 || left > view.viewportWidth + 32 || left < -800) return [];
         const entries = [];
         function at(depth, paint) {
@@ -594,6 +616,7 @@
             }
         }
         ctx.save();
+        machinery.fans(ctx,t,visible);
         if (visible(250,80,440,400)) {
             // Charge climbs through the induction columns, then down around the core.
             for (let j=0;j<7;j++) {
@@ -644,7 +667,7 @@
             // Stagger the two hydraulic relief valves. Jets escape outward past the high press feet.
             for(const side of [-1,1]) {
                 const x=53*16+side*111, y=54*16+108;
-                const pulse=(t+(side<0 ? 0 : 490))%4220;
+                const pulse=(t+(side<0 ? 0 : 490))%machinery.pressPeriod;
                 if (pulse>1550) continue;
                 for(let k=0;k<8;k++){
                     const f=(pulse-k*75)/1000;
@@ -679,7 +702,7 @@
         const {archives, found} = journal;
         ctx.scale(view.scale,view.scale);
         ctx.save();
-        ctx.translate(-Math.round(view.cameraX),-Math.round(view.cameraY));
+        ctx.translate(Math.round(-view.cameraX),Math.round(-view.cameraY));
         const bob = Math.round(2*Math.sin(t/265));
         for (const [k,[i,j]] of archives.entries()) {
             if (Math.abs(i-x)>21 || Math.abs(j-y)>13) continue;
@@ -720,11 +743,27 @@
             ctx.fillText(str,u,v,width);
         }
         const echoPad=x===20 && (y===82 || y===88) && !state.awake;
-        const info=echoPad ? ((y===82?'A':'B')+(state.light?' HELD':' OFFLINE')) : 'LOG '+found.length+'/'+archives.length;
+        const rail=y>=120 && state.rail;
+        const dispatch=x>=104 && state.dispatch;
+        let info='LOG '+found.length+'/'+archives.length;
+        if (rail) info=rail.issued ? 'TICKET   '+self.RelayRail.pattern(rail) : 'LAST STOP';
+        else if (dispatch) info='FLIGHT '+dispatch.round;
+        else if (echoPad) info=(y===82?'A':'B')+(state.light?' HELD':' OFFLINE');
         self.RelayGuide.panel(ctx,state,view,{text:info,color:gold,keep:echoPad});
         if (Math.hypot(view.player.x-welcome.x,view.player.y-welcome.y)>24) welcome.at=0;
         let story;
-        if (lastLog && now-lastLog.at<6500) {
+        if (rail) {
+            if (conductor && now-conductor.at<4800) story=conductor.lines;
+        } else if (dispatch) {
+            const letter=self.RelayDispatch.letters(dispatch,x,y);
+            if (letter) lastLetter={letter,at:now};
+            if (lastLetter && now-lastLetter.at<6500 && y>=104) story=lastLetter.letter;
+            if (!story && launchTime!==undefined && now-launchTime<6500) {
+                story=['NIGHT DISPATCH   /   SENT','The courier slips through the ring.',
+                    dispatch.reply ? 'Ride the lift east of the ring to collect your reply.' :
+                        'Step on NEW for another flight or head west to the line.'];
+            }
+        } else if (lastLog && now-lastLog.at<6500) {
             story=logs[lastLog.k];
         } else if (state.awake && (now-ending<9500 || (found.length===archives.length && x<22 && Math.abs(y-85)<=2))) {
             story=found.length===archives.length ?
@@ -733,7 +772,7 @@
         } else if (now-welcome.at<9500) {
             story=['RELAY–07 WORKS     /     NIGHT SHIFT  '+state.round,
                 'At midnight the crew cut the power. The line kept moving.',
-                'Restore the line to reach the labs. H shows the route.'];
+                'Restore the line for the labs, or head east for mail duty.'];
         }
         if (story) {
             const width=Math.min(W-32,302), left=Math.round((W-width)/2), top=y>=104 && x>=44 ? 6 : Math.floor(H-63);
@@ -744,6 +783,11 @@
         }
     }
 
-    self.RendererExtensions.register('relay-factory',{layer:'ground',subpixel:true,draw:ground,entries:cargoEntries});
+    function entries(s,view) {
+        const cargo = cargoEntries(s,view);
+        return view.reducedMotion ? cargo : cargo.concat(machinery.overhead(view,frameTime(view)));
+    }
+
+    self.RendererExtensions.register('relay-factory',{layer:'ground',subpixel:true,draw:ground,entries});
     self.RendererExtensions.register('relay-guide',{layer:'foreground',draw:guide});
 })();

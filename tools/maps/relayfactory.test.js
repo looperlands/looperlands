@@ -46,12 +46,16 @@ test('the gallery goes under the crane and conduits, behind the reactor and acro
     for (const layer of foreground) expect(layer).toMatchObject({opacity: 1, nightOpacity: 1});
 });
 
-test('both lifts have distinct safe landings and each cargo boarding point has its own pressure plate', () => {
+test('all lifts have distinct safe landings and each cargo boarding point has its own pressure plate', () => {
     const gameplay = rows => rows.map(({objectId, name, ...data}) => data);
     expect(gameplay(client.doors)).toEqual(gameplay(server.doors));
     expect(gameplay(client.triggers)).toEqual(gameplay(server.triggers));
     const localDoors = server.doors.filter(d => !d.tmap);
-    expect(localDoors).toHaveLength(4);
+    expect(localDoors).toHaveLength(6);
+    expect(localDoors.filter(d=>d.x===159)).toEqual(expect.arrayContaining([
+        expect.objectContaining({y:45,tx:159,ty:111,to:'d'}),
+        expect.objectContaining({y:109,tx:159,ty:47,to:'d'})
+    ]));
     expect(server.triggers).toHaveLength(2);
     const entrances = new Set(server.doors.map(d => index(d.x,d.y)));
     expect(entrances.size).toBe(server.doors.length);
@@ -116,4 +120,74 @@ test('the area map uses one image pixel per world pixel for the player marker', 
     expect(png.toString('ascii', 1, 4)).toBe('PNG');
     expect(png.readUInt32BE(16)).toBe(client.width * client.tilesize);
     expect(png.readUInt32BE(20)).toBe(client.height * client.tilesize);
+});
+
+test('both freight crossings reach the dispatch decks before the assembly line starts', () => {
+    const {dispatchPacket} = require('../../server/world-definitions/relay-dispatch');
+    const {coolant,signal,launch,replay} = dispatchPacket();
+    const landings = [[134,48],[134,21],[134,98],[134,117]];
+    for (const map of [client,server]) {
+        expect(map.scenes.filter(s => s.id === 700)).toMatchObject([{x:0,y:0,w:map.width,h:map.height}]);
+        for (const [x,y] of landings) {
+            expect(map.checkpoints.filter(cp => cp.x === x && cp.y === y)).toMatchObject([{w:1,h:1}]);
+        }
+    }
+
+    // Isolate the wing so a missing bridge can't pass via a detour through Shift B.
+    const controls = [...coolant.pads,...signal.pads,coolant.reset,signal.reset,launch,replay];
+    const pads = new Set(controls.map(([x,y]) => index(x,y)));
+    expect(pads.size).toBe(controls.length);
+    for (const y of [43,61]) {
+        const crossing = Array.from({length:11}, (_,i) => index(99+i,y));
+        expect(crossing.some(cell => blocked.has(cell))).toBe(false);
+        const reached = new Set([crossing[0]]);
+        for (const cell of reached) {
+            for (const next of [cell-1,cell+1,cell-server.width,cell+server.width]) {
+                if (next<0 || next>=server.width*server.height || next%server.width<100) continue;
+                if (!blocked.has(next) && !pads.has(next)) reached.add(next);
+            }
+        }
+        for (const [x,j] of [...landings,[130,115],[134,115],[138,115]]) expect(reached.has(index(x,j))).toBe(true);
+        for (const [x,j] of controls) {
+            expect(blocked.has(index(x,j))).toBe(false);
+            expect(reached.has(index(x,j+1))).toBe(true);
+            expect(hasCanopy(x,j)).toBe(false);
+        }
+    }
+    for (const [x,y] of [[117,34],[151,69],[119,103]]) {
+        expect(hasCanopy(x,y)).toBe(true);
+        expect(blocked.has(index(x,y))).toBe(false);
+    }
+    for (const [x,y] of [[128,17],[134,43],[134,86],[130,113],[134,113],[138,113]]) {
+        expect(blocked.has(index(x,y))).toBe(true);
+    }
+});
+
+test('both stairways reach Last Stop with clear platforms and no accidental control steps', () => {
+    const {ticket,whistle,switches,valves}=require('../../server/world-definitions/relay-rail').railPacket();
+    const landings=[[132,144],[84,150],[36,150],[88,169]];
+    const controls=[ticket,whistle,...switches,...valves];
+    const pads=new Set(controls.map(tile=>index(...tile)));
+    expect(pads.size).toBe(controls.length);
+    for (const map of [client,server]) {
+        for (const [x,y] of landings) {
+            expect(map.checkpoints.filter(cp=>cp.x===x && cp.y===y)).toMatchObject([{w:1,h:1}]);
+        }
+    }
+    for (const x of [119,144]) {
+        for (let y=117;y<=132;y++) expect(blocked.has(index(x,y))).toBe(false);
+        expect(hasCanopy(x,130)).toBe(true);
+        const reached=new Set([index(x,120)]);
+        for (const p of reached) {
+            for (const next of [p-1,p+1,p-server.width,p+server.width]) {
+                if (next>=120*server.width && !blocked.has(next) && !pads.has(next)) reached.add(next);
+            }
+        }
+        for (const tile of landings) expect(reached.has(index(...tile))).toBe(true);
+        for (const [a,b] of controls) {
+            expect(reached.has(index(a,b+1))).toBe(true);
+            expect(blocked.has(index(a,b)) || hasCanopy(a,b)).toBe(false);
+        }
+    }
+    for (const tile of [[132,139],[36,146],[84,144],[88,164]]) expect(blocked.has(index(...tile))).toBe(true);
 });

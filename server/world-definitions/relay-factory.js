@@ -2,8 +2,12 @@ const {factoryGates, blockedSteps, denied} = require('./relay-gates');
 const {returnToFloor} = require('./relay-correction');
 const {occupiedPlates} = require('./relay-plates');
 const {createShift, echoPlates} = require('./relay-shift');
+const {dispatchPacket, dispatchStep} = require('./relay-dispatch');
+const {railPacket, railStep} = require('./relay-rail');
 
 const archives = [[35, 29], [96, 22], [19, 58], [64, 97], [19, 121]];
+const nearDispatch = player => player?.x >= 89 && player.y < 132;
+const nearStation = player => player?.y >= 110 && (player.x >= 104 || player.y >= 132);
 
 function createScene(world) {
     const shift = createShift();
@@ -12,11 +16,19 @@ function createScene(world) {
     const linkedPlates = [...plates, ...shift.state.controls.rocker];
     let previous = new Map(), contacts = [];
 
+    function callOut(key, text) {
+        const crew = world.npcBehavior;
+        const actor = crew?.routines.get(key);
+        if (actor && !actor.sceneOwner) crew.speak(actor, text);
+    }
+
     function tick() {
         const now = Date.now();
         const players = Object.values(world.players).filter(p => p.hasEnteredGame && !p.isDead && !p.isBot());
         // Take one snapshot so a restart can't strand a second player crossing this tick.
         const positions = new Map(players.map(p => [p.id, [p.x, p.y]]));
+        const {bridge, power, light, awake} = shift.state;
+        const delivered = shift.state.belts?.delivered;
         const gates = factoryGates(shift.state);
         for (const player of players) {
             const from = previous.get(player.id);
@@ -37,12 +49,30 @@ function createScene(world) {
             if (!from) continue;
             const message = shift.step(player.id, from, to, now, positions);
             if (message) world.sendNotifications(player, message);
+            if (nearStation(player)) {
+                const action = railStep(player.sceneProgress?.relayRail, from, to, player.id);
+                if (action?.state) (player.sceneProgress ??= {}).relayRail = action.state;
+                if (action?.message) world.sendNotifications(player, action.message);
+            }
+            if (nearDispatch(player)) {
+                const action = dispatchStep(player.sceneProgress?.relayDispatch, from, to, now);
+                if (action?.state) (player.sceneProgress ??= {}).relayDispatch = action.state;
+                if (action?.message) world.sendNotifications(player, action.message);
+            }
         }
         const {belts} = shift.state;
         contacts = occupiedPlates(belts && !belts.delivered ? linkedPlates : plates, positions);
         previous = positions;
         const event = shift.tick(now, positions);
         if (event) for (const player of players) world.sendNotifications(player, event);
+
+        // One call per change on the shared floor. The normal speech rules keep
+        // it local and leave conversations and player interactions alone.
+        if (!bridge && shift.state.bridge) callOut('relay-latch', 'All six sections locked. Come on across!');
+        if (!power && shift.state.power) callOut('relay-fuse', 'There! I can hear the crane winding up.');
+        if (!delivered && belts?.delivered) callOut('relay-tick', 'Cell away! The optics crew’s up next.');
+        if (!light && shift.state.light) callOut('relay-prism', 'Got a beam! Sending it up to Hush.');
+        if (!awake && shift.state.awake) callOut('relay-hush', 'Two heartbeats. Which one’s ours?');
     }
 
     return {
@@ -59,8 +89,10 @@ function createScene(world) {
             const labs = world.server?.worldsMap?.relaylabs?.scenes?.get('relay-labs');
             const archiveRead = labs?.archiveRead === true;
             const gates = factoryGates(shift.state);
+            const dispatch = nearDispatch(player) ? dispatchPacket(player.sceneProgress?.relayDispatch) : undefined;
+            const rail = nearStation(player) ? railPacket(player.sceneProgress?.relayRail) : undefined;
             return {reportTileSteps: true, blockedSteps:blockedSteps(gates), rendererExtensions: [
-                {id: 'relay-factory', script, data: {...shift.state, archiveRead, gates, contacts, lifts}},
+                {id: 'relay-factory', script, data: {...shift.state, archiveRead, gates, contacts, lifts, dispatch, rail}},
                 {id: 'relay-guide', script, data: {archives, found: Array.from(player?.sceneProgress?.relayFactoryTapes || [])}}
             ]};
         }
@@ -68,7 +100,8 @@ function createScene(world) {
 }
 
 function register(target) {
-    target.register('relayfactory', {id: 'relay-factory', signals: ['bridge', 'power', 'light', 'awake'], createScene});
+    target.register('relayfactory', {id: 'relay-factory', signals: ['bridge', 'power', 'light', 'awake'],
+        npcBehavior: require('../npc-behaviors/relayfactory'), createScene});
 }
 
 module.exports = {register, createScene};

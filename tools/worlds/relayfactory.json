@@ -69,10 +69,11 @@
             "factorX": 1.14,
             "factorY": 1.09,
             "offsetX": 33,
-            "offsetY": -22,
+            "offsetY": 4,
             "opacity": 1,
             "nightOpacity": 1,
-            "nightBrightness": 1
+            "nightBrightness": 1,
+            "spacingY": 904
           },
           {
             "image": "/img/parallax/relay-girders.png",
@@ -82,10 +83,11 @@
             "factorX": 1.29,
             "factorY": 1.18,
             "offsetX": 372,
-            "offsetY": -62,
+            "offsetY": 44,
             "opacity": 1,
             "nightOpacity": 1,
-            "nightBrightness": 1
+            "nightBrightness": 1,
+            "spacingY": 944
           }
         ]
       }
@@ -280,6 +282,105 @@
       "y": 122,
       "radius": 21,
       "volume": 0.22
+    },
+    {
+      "id": "dispatch-shaft",
+      "name": "Mail shaft",
+      "preset": "upload:relay-07-shaft--ce8f4b575b4318f7abd09c6beefe2f21f0b8299a2669fa61a782d999aec441b3.wav",
+      "x": 133,
+      "y": 57,
+      "radius": 58,
+      "volume": 0.26
+    },
+    {
+      "id": "condensers",
+      "name": "Coolant bank",
+      "preset": "upload:relay-07-reactor--a3e38af508e1b47cbae04eae5bceb386d1d1cae1151c260c27eda81fa93df3d3.wav",
+      "x": 134,
+      "y": 16,
+      "radius": 24,
+      "volume": 0.36
+    },
+    {
+      "id": "launcher",
+      "name": "Courier launch ring",
+      "preset": "upload:relay-07-sentinel--997bfff4a4120f5848df384acf0780d54741dd51bbfbb75b5527aabcf896c260.wav",
+      "x": 134,
+      "y": 38,
+      "radius": 21,
+      "volume": 0.35
+    },
+    {
+      "id": "post-sorter",
+      "name": "Mail rollers",
+      "preset": "upload:relay-07-conveyor--905c70c419eadff3e89fbdf30f40bbad01ed46b84367d9aac863b4e21726d7c4.wav",
+      "x": 119,
+      "y": 60,
+      "radius": 18,
+      "volume": 0.28
+    },
+    {
+      "id": "antenna",
+      "name": "Signal array",
+      "preset": "upload:relay-07-optics--f323c883aa0c551a6227a3c413bcbce481efa03f02f81bc0ea366067969f952d.wav",
+      "x": 134,
+      "y": 84,
+      "radius": 24,
+      "volume": 0.41
+    },
+    {
+      "id": "returns",
+      "name": "Dead letter office",
+      "preset": "upload:relay-07-vent--18db075610e9b32ecc823241f562e567089ff09f39ad02d0d8787e8db49fe1df.wav",
+      "x": 133,
+      "y": 111,
+      "radius": 25,
+      "volume": 0.25
+    },
+    {
+      "id": "station",
+      "name": "Last Stop",
+      "preset": "upload:relay-07-shaft--ce8f4b575b4318f7abd09c6beefe2f21f0b8299a2669fa61a782d999aec441b3.wav",
+      "x": 86,
+      "y": 149,
+      "radius": 58,
+      "volume": 0.23
+    },
+    {
+      "id": "booking",
+      "name": "Ticket hall",
+      "preset": "upload:relay-07-vent--18db075610e9b32ecc823241f562e567089ff09f39ad02d0d8787e8db49fe1df.wav",
+      "x": 132,
+      "y": 137,
+      "radius": 19,
+      "volume": 0.25
+    },
+    {
+      "id": "locomotive",
+      "name": "Midnight engine",
+      "preset": "upload:relay-07-press--fdb2292c3584564e79e4d5e49bf5587caa4c5ee77d877a7c0c60a709ac6ca21d.wav",
+      "x": 84,
+      "y": 142,
+      "radius": 24,
+      "volume": 0.35
+    },
+    {
+      "id": "steam",
+      "name": "Boiler house",
+      "preset": "upload:relay-07-foundry--8e4556b5cb19f6cf91faff04d7319fd65e6c14a1babfdb9930cdc6ee634e478b.wav",
+      "x": 88,
+      "y": 163,
+      "radius": 19,
+      "volume": 0.35
+    },
+    {
+      "id": "points",
+      "name": "Switch yard",
+      "preset": "upload:relay-07-gantry--c741f9ebe6e2377d143dfada4e43f597d7e65c9b4ed93859d4f82b8640797d90.wav",
+      "x": 36,
+      "y": 145,
+      "radius": 26,
+      "volume": 0.28
     }
   ]
 }

@@ -41,7 +41,7 @@
                 tone(at + .027, hz * 4.82, .13, level * .22);
             }
 
-            score({tone, hiss, latch});
+            score({tone, hiss, latch, pcm, rate});
             for (let i = 0; i < pcm.length; i++) pcm[i] = Math.tanh(pcm[i]);
             return buffer;
         };
@@ -98,6 +98,45 @@
         hiss(.03, 1.12, .55);
         [147, 220, 294, 440, 587].forEach((hz, i) => tone(.12 + .14 * i, hz, 1.67, .57));
     });
+    const ticketPunch = clip(.24, ({hiss, latch}) => {
+        hiss(0, .08, .59);
+        latch(.014, 305, .54);
+        latch(.073, 540, .31);
+    });
+    const railSwitch = clip(.35, ({latch, hiss, tone}) => {
+        latch(0, 170, .42);
+        hiss(.025, .24, .73);
+        tone(.03, 312, .15, .29, 122);
+        latch(.18, 116, .76);
+    });
+    const boilerFill = clip(.44, ({latch, hiss, tone}) => {
+        latch(0, 188, .48);
+        hiss(.035, .4, .55);
+        tone(.04, 110, .37, .56, 345);
+        tone(.11, 235, .3, .25, 490);
+    });
+    const boilerVent = clip(.64, ({latch, hiss, tone}) => {
+        latch(0, 254, .41);
+        hiss(.02, .61, .7);
+        hiss(.12, .48, .39);
+        tone(.025, 616, .39, .2, 185);
+    });
+    const steamWhistle = clip(1.28, ({hiss, pcm, rate}) => {
+        hiss(0, .8, .38);
+        hiss(.74, .53, .19);
+        // The three pipes share a steam supply. Keep their pitch steady between
+        // the initial rush of steam and the fall in pressure at release.
+        let phase = 0;
+        for (let i = 0; i < pcm.length; i++) {
+            const t = i / rate - .05;
+            const pressure = Math.min(1, t / .09, (1.04 - t) / .32);
+            if (pressure <= 0) continue;
+            phase += 2 * Math.PI * (.93 + .07 * pressure + .003 * Math.sin(t * 34)) / rate;
+            const air = (Math.random() - .5) * .11;
+            pcm[i] += pressure * (.32 * Math.sin(phase * 363) + .24 * Math.sin(phase * 448) +
+                .18 * Math.sin(phase * 538) + .09 * Math.sin(phase * 726) + air);
+        }
+    });
 
     const moved = (a, b) => a[0] !== b[0] || a[1] !== b[1];
 
@@ -110,7 +149,38 @@
         for (const [key, tile] of current) if (!old.has(key)) play(plateDown, tile, 8);
     }
 
-    function factoryChanges(before, state, play) {
+    function dispatchChanges(before, state, play, listener) {
+        if (!before || !state || before.round !== state.round || before.launchedAt != null) return;
+        if (state.launchedAt != null) return play(hoist, state.launch, 9);
+        const {coolant, signal} = state;
+        if (coolant.selected != null && coolant.selected !== before.coolant.selected) {
+            return play(plateDown, coolant.pads[coolant.selected], 6);
+        }
+        // A single press can flip five lights. Sound only the pad under the
+        // operator, allowing a stride for the client to catch up with the server.
+        const nearby = ([x,y]) => Math.max(Math.abs(listener.x - x), Math.abs(listener.y - y)) < 1.5;
+        const filled = coolant.pads.find((pad,i) => coolant.levels[i] > before.coolant.levels[i] && nearby(pad));
+        if (filled) return play(dock, filled, 6);
+        const hit = signal.pads.findIndex((pad,i) => signal.lights[i] !== before.signal.lights[i] && nearby(pad));
+        if (hit < 0) return;
+        const click = signal.lights[hit] ? switchOn : switchOff;
+        play(signal.solved ? dock : click, signal.pads[hit], 6);
+    }
+
+    function railChanges(before, state, play) {
+        if (!before || !state || before.running) return;
+        if (state.running) return play(steamWhistle, state.whistle, 18);
+        if (state.issued && !before.issued) return play(ticketPunch, state.ticket, 6);
+        const point = state.points.findIndex((value, i) => value !== before.points[i]);
+        if (point >= 0) return play(railSwitch, state.switches[point], 8);
+        const change = state.pressure - before.pressure;
+        const valve = state.increments.indexOf(change);
+        if (valve >= 0) play(change < 0 ? boilerVent : boilerFill, state.valves[valve], 8);
+    }
+
+    function factoryChanges(before, state, play, listener) {
+        dispatchChanges(before.dispatch, state.dispatch, play, listener);
+        railChanges(before.rail, state.rail, play);
         if (state.bridge && !before.bridge) play(bridge, state.box, 19);
         else if (moved(before.box, state.box)) play(slide, state.box);
         if (moved(before.cell, state.cell)) {
@@ -187,8 +257,10 @@
             return;
         }
         const before = snapshots.get(game);
+        const serverTime = game.worldAmbience?.config?.serverTime;
+        if (before?.id === scene.id && before.serverTime > serverTime) return;
         // Consume muted changes too. Entering a running shift must never replay its history.
-        snapshots.set(game, scene);
+        snapshots.set(game, {...scene, serverTime});
         const audio = game.audioManager;
         const factory = scene.id === 'relay-factory';
         if (before?.id !== scene.id || before.data.round !== scene.data.round ||
@@ -202,6 +274,6 @@
             if (position.gain > .001) audio.soundscape.playCue(sound, position, {level: 1.35});
         };
         plateChanges(before.data.contacts, scene.data.contacts, play);
-        changes(before.data, scene.data, play);
+        changes(before.data, scene.data, play, listener);
     };
 });

@@ -2,6 +2,8 @@ const fs=require('fs');
 const vm=require('vm');
 const {factoryGates}=require('../../server/world-definitions/relay-gates');
 const {createShift}=require('../../server/world-definitions/relay-shift');
+const {dispatchPacket,dispatchStep}=require('../../server/world-definitions/relay-dispatch');
+const {railPacket,railStep}=require('../../server/world-definitions/relay-rail');
 const {factory}=require('./relay-objectives-worker');
 const map=require('../../server/maps/world_server_relayfactory.json');
 
@@ -39,6 +41,58 @@ test('the route to either lever end avoids pressing the opposite one', () => {
     expect(walk(52,115)).toEqual([[52,116]]);
     state.belts.crate=50;
     expect(walk(52,116).at(-1)).toEqual([56,115]);
+});
+
+function nextStep(walk,point,controls) {
+    const trail=walk(...point), next=trail[0];
+    if (!next) throw new Error('No trail at '+point);
+    if (trail.length>1 && controls.some(([x,y])=>x===next[0] && y===next[1])) {
+        throw new Error('Trail crossed an unrelated pad at '+next);
+    }
+    return next;
+}
+
+test('the H trail completes all three flights from either entrance without triggering other controls', () => {
+    const {state,walk}=guide();
+    let progress;
+    for (const [run,y] of [43,61,43].entries()) {
+        state.dispatch=dispatchPacket(progress);
+        const {coolant,signal,launch,replay}=state.dispatch;
+        const controls=[...coolant.pads,...signal.pads,coolant.reset,signal.reset,launch,replay,...state.dispatch.mailboxes];
+        let point=[104,y];
+        for (let move=0;move<600 && point[0]>=104;move++) {
+            const next=nextStep(walk,point,controls);
+            progress=dispatchStep(progress,point,next,move)?.state ?? progress;
+            state.dispatch=dispatchPacket(progress);
+            const door=map.doors.find(d=>d.x===next[0] && d.y===next[1]);
+            point=door ? [door.tx,door.ty] : next;
+        }
+        expect(state.dispatch).toMatchObject({round:run+1,launchedAt:expect.any(Number)});
+        expect(progress.read).toBe(true);
+        expect(factory(state,...point).title).toBe('TRANSFER SPAN');
+        progress=dispatchStep(progress,[replay[0],replay[1]+1],replay,700).state;
+    }
+});
+
+test('the Last Stop trail starts the train in either station order and returns to Dead Letters', () => {
+    const {state,walk}=guide();
+    const {ticket,whistle,switches,valves}=railPacket();
+    state.dispatch=dispatchPacket();
+    const controls=[ticket,whistle,...switches,...valves,...state.dispatch.mailboxes];
+    for (const [id,start] of [[119,120],[144,120],[36,150]].entries()) {
+        // The third traveller already has a ticket and starts at the west switches.
+        let progress=id===2 ? railStep(undefined,[132,142],ticket,id).state : undefined;
+        let point=start;
+        for (let move=0;move<500 && point[1]>=120;move++) {
+            state.rail=railPacket(progress);
+            const next=nextStep(walk,point,controls);
+            progress=railStep(progress,point,next,id)?.state ?? progress;
+            point=next;
+        }
+        expect(progress).toMatchObject({running:true,issued:true});
+        expect(factory(state,...point).title).toBe('SIGNAL GRID');
+    }
+    expect(walk(132,144).at(-1)).toEqual([134,117]);
 });
 
 function hud(width=960,height=448) {
@@ -96,6 +150,23 @@ test('H keeps the route after the text times out and can reopen the guide', () =
     open();
     draw(11700);
     expect(draw(12000).text.join(' ')).toContain('The bridge leads');
+});
+
+test('dispatch controls get precise directions only with H and do not reopen the panel on every pour', () => {
+    const {state,draw,view,open}=hud();
+    state.dispatch=dispatchPacket();
+    view.player={x:134*16,y:22*16};
+    view.reducedMotion=true;
+    expect(draw(0).text.join(' ')).toContain('COOLANT BAY');
+    expect(draw(100).text.join(' ')).not.toContain('Step on');
+    open();
+    expect(draw(200).text.join(' ')).toContain('Step on A');
+    const source=dispatchStep(undefined,[128,20],[128,19],1).state;
+    state.dispatch=dispatchPacket(source);
+    expect(draw(500).text.join(' ')).toContain('Step on B');
+    expect(draw(7400).text).toHaveLength(2);
+    state.dispatch=dispatchPacket(dispatchStep(source,[134,20],[134,19],2).state);
+    expect(draw(7500).text).toHaveLength(2);
 });
 
 test('plate feedback and lock requirements stay legible after automatic hiding', () => {

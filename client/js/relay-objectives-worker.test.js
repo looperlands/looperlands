@@ -1,5 +1,7 @@
 const {factory, labs} = require('./relay-objectives-worker');
 const {createShift} = require('../../server/world-definitions/relay-shift');
+const {dispatchPacket} = require('../../server/world-definitions/relay-dispatch');
+const {railPacket,railStep} = require('../../server/world-definitions/relay-rail');
 const {createScene} = require('../../server/world-definitions/relay-labs');
 
 function check(task) {
@@ -58,6 +60,61 @@ test('the lever guide follows the catch, releasing the pad before recommending a
     s.belts.crate = 58;
     expect(check(factory(s,56,115))).toEqual([56,116]);
     expect(check(factory(s,56,116))).toEqual([52,115]);
+});
+
+test('Night Dispatch only takes over in its own wing and H can correct an unhelpful selection', () => {
+    const s = {...createShift().state,dispatch:dispatchPacket()};
+    expect(factory(s,103,43).title).toBe('TRANSFER SPAN');
+    expect(factory(s,104,43).title).toBe('COOLANT BAY');
+    expect(factory(s,104,61).title).toBe('SIGNAL GRID');
+    const [a,b,c] = s.dispatch.coolant.pads;
+    expect(check(factory(s,104,43))).toEqual(b); // The bearing points at the station until H is on.
+    s.guide = true;
+    // One pour from C to A would finish the job, but the player selected A.
+    s.dispatch.coolant = {...s.dispatch.coolant,levels:[1,4,3],selected:0};
+    expect(check(factory(s,...a))).toEqual([128,20]);
+    const cancel = factory(s,128,20);
+    expect(cancel.how).toContain('cancel');
+    expect(check(cancel)).toEqual(a);
+    s.dispatch.coolant.selected = null;
+    expect(check(factory(s,...a))).toEqual(c);
+    s.dispatch.coolant.selected = 2;
+    expect(check(factory(s,...c))).toEqual(a);
+});
+
+test('Last Stop leaves the mailroom and original factory objectives intact and follows the printed ticket', () => {
+    const s = {...createShift().state,dispatch:dispatchPacket(),rail:railPacket()};
+    expect(factory(s,19,121).title).toBe('TRANSFER SPAN');
+    expect(factory(s,134,119).title).toBe('SIGNAL GRID');
+    expect(check(factory(s,119,120))).toEqual(s.rail.ticket);
+    const ticket = railStep(undefined,[132,142],s.rail.ticket,0).state;
+    s.rail = railPacket(ticket);
+    expect(check(factory(s,36,150))).toEqual(s.rail.switches[1]);
+    expect(check(factory(s,88,169))).toEqual(s.rail.valves[1]);
+    s.guide = true;
+    // Correct an extra switch, even when the ticket changes between players.
+    for (const player of [1,2,3]) {
+        const stub = railStep(undefined,[132,142],s.rail.ticket,player).state;
+        s.rail = railPacket({...stub,points:[true,true,true]});
+        expect(check(factory(s,36,150))).toEqual(s.rail.switches[stub.pattern.indexOf(false)]);
+    }
+});
+
+test('the boiler guide can recover from any pressure without exceeding capacity', () => {
+    const {ticket,capacity,target,whistle} = railPacket();
+    const stub = railStep(undefined,[132,142],ticket,1).state;
+    for (let pressure=0;pressure<=capacity;pressure++) {
+        let progress = {...stub,pressure,points:stub.pattern};
+        const seen = new Set();
+        while (progress.pressure !== target) {
+            expect(seen.has(progress.pressure)).toBe(false);
+            seen.add(progress.pressure);
+            const s = {rail:railPacket(progress),guide:true};
+            const [x,y] = check(factory(s,88,169));
+            progress = railStep(progress,[x,y+1],[x,y]).state;
+        }
+        expect(check(factory({rail:railPacket(progress)},88,169))).toEqual(whistle);
+    }
 });
 
 test('suggested mirrors link TX to RX, then the live player covers the opposite plate', () => {

@@ -1638,6 +1638,276 @@
     }
   },
   {
+    "id": "relay_chief",
+    "kind": 1800000710,
+    "type": "npc",
+    "name": "Shift lead",
+    "builtin": false,
+    "sprite": {
+      "id": "relay_chief",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        },
+        "walk_down": {
+          "length": 4,
+          "row": 1
+        },
+        "idle_right": {
+          "length": 4,
+          "row": 2
+        },
+        "walk_right": {
+          "length": 4,
+          "row": 3
+        },
+        "idle_up": {
+          "length": 4,
+          "row": 4
+        },
+        "walk_up": {
+          "length": 4,
+          "row": 5
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "Follow the west stairs down past intake to reach the bridge deck."
+    ]
+  },
+  {
+    "id": "relay_runner",
+    "kind": 1800000711,
+    "type": "npc",
+    "name": "Line runner",
+    "builtin": false,
+    "sprite": {
+      "id": "relay_runner",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        },
+        "walk_down": {
+          "length": 4,
+          "row": 1
+        },
+        "idle_right": {
+          "length": 4,
+          "row": 2
+        },
+        "walk_right": {
+          "length": 4,
+          "row": 3
+        },
+        "idle_up": {
+          "length": 4,
+          "row": 4
+        },
+        "walk_up": {
+          "length": 4,
+          "row": 5
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "If you find a gold tape, step close. The recorder still works."
+    ]
+  },
+  {
+    "id": "relay_scope",
+    "kind": 1800000712,
+    "type": "npc",
+    "name": "Inspection drone",
+    "builtin": false,
+    "sprite": {
+      "id": "relay_scope",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        },
+        "walk_down": {
+          "length": 4,
+          "row": 1
+        },
+        "idle_right": {
+          "length": 4,
+          "row": 2
+        },
+        "walk_right": {
+          "length": 4,
+          "row": 3
+        },
+        "idle_up": {
+          "length": 4,
+          "row": 4
+        },
+        "walk_up": {
+          "length": 4,
+          "row": 5
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "The core keeps a copy of every shift. Sometimes it plays one back."
+    ]
+  },
+  {
+    "id": "relay_fitter",
+    "kind": 1800000713,
+    "type": "npc",
+    "name": "Line mechanic",
+    "builtin": false,
+    "sprite": {
+      "id": "relay_fitter",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        },
+        "walk_down": {
+          "length": 4,
+          "row": 1
+        },
+        "idle_right": {
+          "length": 4,
+          "row": 2
+        },
+        "walk_right": {
+          "length": 4,
+          "row": 3
+        },
+        "idle_up": {
+          "length": 4,
+          "row": 4
+        },
+        "walk_up": {
+          "length": 4,
+          "row": 5
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "If a machine jams, stand clear of the moving parts."
+    ]
+  },
+  {
+    "id": "relay_loader",
+    "kind": 1800000714,
+    "type": "npc",
+    "name": "Cargo hauler",
+    "builtin": false,
+    "sprite": {
+      "id": "relay_loader",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        },
+        "walk_down": {
+          "length": 4,
+          "row": 1
+        },
+        "idle_right": {
+          "length": 4,
+          "row": 2
+        },
+        "walk_right": {
+          "length": 4,
+          "row": 3
+        },
+        "idle_up": {
+          "length": 4,
+          "row": 4
+        },
+        "walk_up": {
+          "length": 4,
+          "row": 5
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "I can carry three crates at once. Four if you give me a push."
+    ]
+  },
+  {
+    "id": "relay_spark",
+    "kind": 1800000715,
+    "type": "npc",
+    "name": "Signal technician",
+    "builtin": false,
+    "sprite": {
+      "id": "relay_spark",
+      "width": 32,
+      "height": 32,
+      "animations": {
+        "idle_down": {
+          "length": 4,
+          "row": 0
+        },
+        "walk_down": {
+          "length": 4,
+          "row": 1
+        },
+        "idle_right": {
+          "length": 4,
+          "row": 2
+        },
+        "walk_right": {
+          "length": 4,
+          "row": 3
+        },
+        "idle_up": {
+          "length": 4,
+          "row": 4
+        },
+        "walk_up": {
+          "length": 4,
+          "row": 5
+        }
+      },
+      "offset_x": -8,
+      "offset_y": -12
+    },
+    "gameplay": {},
+    "client": {},
+    "dialogue": [
+      "I can still hear a signal under the floor."
+    ]
+  },
+  {
     "id": "burrwood_mallow",
     "kind": 1800000017,
     "type": "npc",

@@ -7,7 +7,7 @@
     const distance = (x,y,[a,b]) => Math.hypot(a-x,b-y);
     const task = total => (n,title,goal,why,how,target) =>
         ({step:two(n)+' / '+two(total),title,goal,why,how,target});
-    const line = task(7), lab = task(15);
+    const line = task(7), lab = task(15), flight = task(3), train = task(4);
     const parts = ['chip','coil','crystal'];
     const rack = ['the cyan switch on the left','the orange switch in the middle','the pink switch on the right'];
 
@@ -114,7 +114,145 @@
             'Walk to a plate after REC, or hold one plate each in co-op.',[32,85]);
     }
 
+    // Both the ground and the HUD request hints every frame. Recompute only
+    // when the board changes, including when a player goes off route.
+    function hintForBoard(solve) {
+        let last, hint;
+        return (...board) => {
+            const key = board.join('/');
+            if (last !== key) {
+                hint = solve(...board);
+                last = key;
+            }
+            return hint;
+        };
+    }
+
+    // Find the first pour on a shortest route from the actual tank levels.
+    const nextPour = hintForBoard((levels,capacity,target) => {
+        const queue = [{amounts:levels}], seen = new Set([String(levels)]);
+        for (const {amounts,move} of queue) {
+            if (amounts.every((n,i) => n === target[i])) return move;
+            for (const [from,available] of amounts.entries()) {
+                for (const [to,limit] of capacity.entries()) {
+                    const transfer = Math.min(available,limit-amounts[to]);
+                    if (from === to || !transfer) continue;
+                    const next = [...amounts];
+                    next[from] -= transfer;
+                    next[to] += transfer;
+                    if (seen.has(String(next))) continue;
+                    seen.add(String(next));
+                    queue.push({amounts:next,move:move || [from,to]});
+                }
+            }
+        }
+    });
+
+    // Try the eight top-row choices. Every dark light above the current row
+    // then forces the switch immediately below it.
+    const nextSignal = hintForBoard(lights => {
+        for (let top=0;top<8;top++) {
+            const board = [...lights];
+            let first;
+            for (let i=0;i<9;i++) {
+                if (i<3 ? !(top & (1<<i)) : board[i-3]) continue;
+                first ??= i;
+                for (const j of [i-3,i-1,i,i+1,i+3]) {
+                    if (j>=0 && j<9 && Math.abs(i%3-j%3)<2) board[j] = !board[j];
+                }
+            }
+            if (board.every(Boolean)) return first;
+        }
+    });
+
+    function dispatch({coolant,signal,launch,launchedAt,reply},x,y,guide) {
+        if (reply) {
+            const upstairs = y<=60;
+            return flight(3,'DEAD LETTERS',upstairs ? 'Take the east lift to the mailroom' : 'Read the reply at Dead Letters',
+                'The courier brought back a letter for you.',
+                upstairs ? 'Enter the post lift from below.' : 'Stand on READ in front of your mailbox.',
+                upstairs ? [159,45] : reply);
+        }
+        if (launchedAt != null) {
+            if (y>=105) return flight(3,'MAIL DELIVERED','Ride the east lift to the hangar',
+                'The mail lift links the office and the hangar.',
+                'Enter the lift from below to return.',[159,109]);
+            return flight(3,'MAIL DELIVERED','Head west or step on NEW to replay',
+                'Another flight changes the tanks and lights.',
+                'Follow the trail back to the assembly line.',y<=52 ? [99,43] : [99,61]);
+        }
+        if (coolant.solved && signal.solved) return flight(3,'NIGHT DISPATCH','Launch the mail courier',
+            'The tanks are balanced and the signal is clear.',
+            'Step on the launch pad between the two stations.',launch);
+        const step = coolant.solved || signal.solved ? 2 : 1;
+        const tanks = coolant.pads[1], grid = signal.pads[4];
+        if (!coolant.solved && (signal.solved || distance(x,y,tanks) <= distance(x,y,grid))) {
+            const {selected,pads,target,levels,capacity} = coolant;
+            const hint = (how,pad) => flight(step,'COOLANT BAY','Get '+target[0]+' L in each of tanks A and B',
+                'Each pour ends when a tank fills or empties.',how,pad);
+            if (!guide) return hint('Pick a source, then a destination.',tanks);
+            const [from,to] = nextPour(levels,capacity,target);
+            if (selected == null) return hint('Step on '+'ABC'[from]+' to select the source.',pads[from]);
+            if (selected !== from) return hint('Step on '+'ABC'[selected]+' again to cancel.',pads[selected]);
+            return hint('Step on '+'ABC'[to]+' to pour into it.',pads[to]);
+        }
+        const button = guide ? nextSignal(signal.lights) : 4;
+        return flight(step,'SIGNAL GRID','Light all nine signals',
+            'Each switch flips its light and its direct neighbors.',
+            guide ? 'Step on row '+(Math.floor(button/3)+1)+', column '+(button%3+1)+'.' : 'Watch the adjacent lights.',
+            signal.pads[button]);
+    }
+
+    // Work back from the target so the first predecessor matching the gauge
+    // tells us which valve to press now, even after an unexpected vent.
+    const nextValve = hintForBoard((pressure,target,capacity,increments) => {
+        const reachable = new Set([target]);
+        for (const level of reachable) {
+            for (const [i,change] of increments.entries()) {
+                const before = level-change;
+                if (before === pressure) return i;
+                if (before >= 0 && before <= capacity) reachable.add(before);
+            }
+        }
+    });
+
+    function lastStop(s,x,y,guide) {
+        if (!s.issued) return train(1,'TICKET BOOTH','Pick up a Last Stop ticket',
+            'The ticket unlocks the switch yard and boiler.',
+            'Step on the ticket pad at Punch’s booth.',s.ticket);
+        if (s.running) return train(4,'TRAIN RUNNING','Return to Dead Letters',
+            'The line is open. Watch the train from the platform.',
+            'Take the stairs north of the ticket booth.',x<132 ? [119,117] : [134,117]);
+        const ready = s.pressure === s.target;
+        if (s.pointsSet && ready) return train(4,'THE WHISTLE','Sound the whistle at the platform',
+            'The points are set and the boiler is ready.',
+            'Step on the whistle pad beside Bell.',s.whistle);
+        const step = s.pointsSet || ready ? 3 : 2;
+        if (!s.pointsSet && (ready || distance(x,y,s.switches[1]) <= distance(x,y,s.valves[1]))) {
+            const index = guide ? s.points.findIndex((v,i) => v !== s.pattern[i]) : 1;
+            const side = ['left','middle','right'][index];
+            return train(step,'SWITCH YARD','Match the switches to your ticket',
+                'Each switch flips one point. Read left to right.',
+                guide ? 'Step on the '+side+' switch.' : 'Find Fork in the west yard.',s.switches[index]);
+        }
+        const valve = guide ? nextValve(s.pressure,s.target,s.capacity,s.increments) : 1;
+        const change = s.increments[valve];
+        const label = (change>0 ? '+' : '')+change;
+        return train(step,'BOILER ROOM','Set the boiler pressure to '+s.target,
+            'Keep the gauge between 0 and '+s.capacity+'. Valves are reusable.',
+            guide ? 'Step on '+label+' to reach '+(s.pressure+change)+'.' : 'Find Kettle in the south hall.',s.valves[valve]);
+    }
+
     function factory(s,x,y) {
+        let local;
+        if (s.rail && y>=120 && (x>=104 || y>=132)) local = lastStop(s.rail,x,y,s.guide);
+        else if (s.dispatch && x>=104) local = dispatch(s.dispatch,x,y,s.guide);
+        if (local) {
+            // A pad only registers a fresh step. This covers repeated valves and tank selections.
+            if (s.guide && on(x,y,local.target)) return {...local,how:'Step off and back onto this pad.',
+                target:[local.target[0],local.target[1]+1]};
+            return local;
+        }
         // Stop beside NEW. Stepping on it restarts the factory for the whole group.
         if (s.awake && s.archiveRead) return line(7,'SHIFT COMPLETE','Archive saved. Explore or replay.',
             'Channel 07 is safe. The line can run another shift.',

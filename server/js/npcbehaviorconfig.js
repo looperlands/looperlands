@@ -18,6 +18,8 @@ function validateConfig(config) {
             npc.route.some(p => !Number.isInteger(p.x) || !Number.isInteger(p.y) || !inside(p, npc.area) || !validWaypoint(p)) ||
             (npc.activationMargin !== undefined && (!Number.isSafeInteger(npc.activationMargin) || npc.activationMargin < 0)) ||
             !Number.isFinite(npc.stepMs) || npc.stepMs < 300 || npc.stepMs > 2000 ||
+            (npc.interactionLabel !== undefined && (typeof npc.interactionLabel !== 'string' || !npc.interactionLabel.trim() ||
+                npc.interactionLabel.length > 40 || /[<>\u0000-\u001f]/.test(npc.interactionLabel))) ||
             (npc.greetingNode !== undefined && (typeof npc.greetingNode !== 'string' ||
                 !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(npc.greetingNode))) ||
             (npc.preserveDialogue !== undefined && typeof npc.preserveDialogue !== 'boolean') ||

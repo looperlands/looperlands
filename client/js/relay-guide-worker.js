@@ -19,6 +19,15 @@ if (!self.RelayObjectives) importScripts('relay-objectives-worker.js');
             for (const room of s.locks) for (const p of [...room.crates,room.reset]) avoid.add(id(...p));
             for (const p of [s.restartTile,[42,45]]) avoid.add(id(...p));
         } else {
+            if (s.dispatch) {
+                const {coolant,signal,launch,replay,mailboxes}=s.dispatch;
+                for (const p of [...coolant.pads,...signal.pads,coolant.reset,signal.reset,
+                    launch,replay,...mailboxes,[159,45],[159,109]]) avoid.add(id(...p));
+            }
+            if (s.rail) {
+                const {ticket,whistle,switches,valves}=s.rail;
+                for (const p of [ticket,whistle,...switches,...valves]) avoid.add(id(...p));
+            }
             if (!s.bridge) avoid.add(id(...s.box));
             if (s.belts && !s.belts.delivered) for (const end of s.controls.rocker) avoid.add(id(...end));
             for (const p of [s.cell,[82,83],[86,83],[90,83],[80,108],[86,108],[92,108],
@@ -136,7 +145,7 @@ if (!self.RelayObjectives) importScripts('relay-objectives-worker.js');
         const heading=Math.abs(dx)+Math.abs(dy)<2?'HERE':(Math.abs(dy)>2*Math.abs(dx)?'':dx>0?'E':'W');
         const bearing=heading==='HERE'?heading:(Math.abs(dx)>2*Math.abs(dy)?'':dy>0?'S':'N')+heading;
         const amount=visibility(s,task,view);
-        const bottom=!s.locks && y>=104 && x>=44;
+        const bottom=!s.locks && ((y>=104 && x>=44) || (s.dispatch && x>=104 && y<32));
         const {width,height}=ctx.canvas;
         const small=height<=260;
         const size=small ? 12 : 16, line=size+2;

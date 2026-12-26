@@ -2,6 +2,8 @@ const fs = require('fs');
 const vm = require('vm');
 const updateRelayAudio = require('./relay-audio');
 const {createShift} = require('../../server/world-definitions/relay-shift');
+const {dispatchPacket, dispatchStep} = require('../../server/world-definitions/relay-dispatch');
+const {railPacket, railStep} = require('../../server/world-definitions/relay-rail');
 
 function listener(x, y) {
     const playCue = jest.fn();
@@ -36,7 +38,7 @@ test('multiple listeners hear confirmed pushes and the final span once, with opp
 test('world changes, disabled effects and a shift reset never replay past actions', () => {
     let scenery;
     vm.runInNewContext(fs.readFileSync(require.resolve('./worldscenery'), 'utf8'), {
-        define: (_, factory) => {scenery = factory(null, updateRelayAudio);}
+        define: (deps, factory) => {scenery = factory(...deps.map(name => name === 'relay-audio' ? updateRelayAudio : undefined));}
     });
     const renderer = {registerExtension() {}, setExtensionData() {}};
     const {game, playCue} = listener(32, 110);
@@ -90,6 +92,81 @@ test('one sound per belt movement distinguishes the catch and delivery even with
     expect(new Set(playCue.mock.calls.map(([make]) => make)).size).toBe(3);
 });
 
+test('a personal coolant transfer and a five-light signal press each sound once at the action pad', () => {
+    const {game, receive, playCue} = listener(128,19);
+    const {state} = createShift();
+    let progress;
+    const send = () => receive({...state, dispatch: dispatchPacket(progress)});
+    function press([x,y]) {
+        game.audioManager.listenerPosition = () => ({x: x-1, y});
+        progress = dispatchStep(progress, [x-1,y], [x,y], 100).state;
+        send();
+        send();
+    }
+    const {coolant,signal} = dispatchPacket();
+    send();
+    press(coolant.pads[0]);
+    press(coolant.pads[1]);
+    press(coolant.reset);
+    press(signal.pads[4]);
+    press(signal.reset);
+    expect(playCue).toHaveBeenCalledTimes(3);
+    expect(new Set(playCue.mock.calls.map(([clip]) => clip)).size).toBe(3);
+    for (const [,position] of playCue.mock.calls) expect(position.pan).toBeGreaterThan(0);
+});
+
+test('a launch sounds once across delayed packets, wing re-entry and a new flight', () => {
+    const {game, receive, playCue} = listener(134,46);
+    const {state} = createShift();
+    const ready = dispatchPacket({round: 1, levels: [4,4,0], selected: null, lights: Array(9).fill(true), launchedAt: null});
+    const sent = {...ready, launchedAt: 200};
+    function send(serverTime, dispatch) {
+        game.worldAmbience = {config: {serverTime}};
+        receive({...state, dispatch});
+    }
+    send(100, ready);
+    send(200, sent);
+    send(150, ready);
+    send(210, sent);
+    send(220);
+    send(230, sent);
+    send(240, {...dispatchPacket(), round: 2});
+    expect(playCue).toHaveBeenCalledTimes(1);
+});
+
+test('the ticket, points, boiler fill, vent and whistle sound once at their own controls', () => {
+    const {game, receive, playCue} = listener(132,141);
+    const far = listener(56,42);
+    const {state} = createShift();
+    const {ticket, switches, valves, whistle} = railPacket();
+    const [small,large,vent] = valves;
+    let progress;
+    function send() {
+        const packet = {...state, rail: railPacket(progress)};
+        receive(packet);
+        far.receive(packet);
+    }
+    send();
+    const route = [ticket, switches[0], switches[2], small, large, vent, small, whistle];
+    for (const [x,y] of route) {
+        game.audioManager.listenerPosition = () => ({x: x-1, y});
+        progress = railStep(progress, [x-1,y], [x,y]).state;
+        send();
+        send();
+    }
+    receive(state); // Leave the station and return while the train is running.
+    send();
+    expect(far.playCue).not.toHaveBeenCalled();
+    expect(playCue).toHaveBeenCalledTimes(route.length);
+    for (const [,position] of playCue.mock.calls) expect(position.pan).toBeGreaterThan(0);
+    const clips = playCue.mock.calls.map(([make]) => make);
+    expect(clips[1]).toBe(clips[2]);
+    expect(clips[3]).toBe(clips[4]);
+    expect(clips[4]).toBe(clips[6]);
+    expect(new Set(clips).size).toBe(5);
+    checkClips(clips);
+});
+
 test('the sorter signals cargo arrival, routing, rejection, return and installation', () => {
     const {receive, playCue} = listener(55, 111);
     const {state} = createShift();
@@ -105,6 +182,10 @@ test('the sorter signals cargo arrival, routing, rejection, return and installat
     const buffers = playCue.mock.calls.map(([make]) => make);
     expect(buffers[1]).toBe(buffers[4]);
     expect(buffers[2]).not.toBe(buffers[5]);
+    checkClips(buffers);
+});
+
+function checkClips(buffers) {
     const context = {createBuffer(channels, n) {
         const samples = new Float32Array(n);
         return {getChannelData: () => samples};
@@ -117,7 +198,7 @@ test('the sorter signals cargo arrival, routing, rejection, return and installat
         expect(samples.some(value => Math.abs(value) > .2)).toBe(true);
         expect(Math.abs(samples[0]) + Math.abs(samples.at(-1))).toBeLessThan(.001);
     }
-});
+}
 
 test('lab patrols stay quiet while a local push and lock completion have distinct cues', () => {
     const {createScene} = require('../../server/world-definitions/relay-labs');

@@ -1,0 +1,423 @@
+PXA 2
+SIZE 32 32
+NAME "Relay-07 / Dispatch"
+PAL #0b0921 #241c46 #544b79 #958fb6 #d1d7ec #0e4b66 #008d95 #11d9bd #90ffdf #9e4251 #ffce48 #fff8b1 #924339 #e3832b #ffd360 #fffbea
+LAYER chassis "Chassis" 1 0
+OUTLINE 0
+PART tread 5 5
+SPAN 0 0 .323.
+SPAN 0 1 23552
+SPAN 0 2 13771
+SPAN 0 3 23552
+SPAN 0 4 .111.
+ENDPART
+PART caster 5 5
+SPAN 0 0 .232.
+SPAN 0 1 32553
+SPAN 0 2 23772
+SPAN 0 3 32552
+SPAN 0 4 .111.
+ENDPART
+PART chest 8 7
+SPAN 0 0 .111111.
+SPAN 0 1 28777665
+SPAN 0 2 17555561
+SPAN 0 3 159AB951
+SPAN 0 4 16555561
+SPAN 0 5 12EDDD21
+SPAN 0 6 .111111.
+ENDPART
+PART back 8 7
+SPAN 0 0 .111111.
+SPAN 0 1 28777665
+SPAN 0 2 17555551
+SPAN 0 3 12222221
+SPAN 0 4 13133131
+SPAN 0 5 21233212
+SPAN 0 6 .111111.
+ENDPART
+PART profile 7 7
+SPAN 0 0 111111.
+SPAN 0 1 2887765
+SPAN 0 2 2566655
+SPAN 0 3 1512599
+SPAN 0 4 2122556
+SPAN 0 5 121DD21
+SPAN 0 6 .111111
+ENDPART
+PART claw 4 5
+SPAN 0 0 1886
+SPAN 0 1 8765
+SPAN 0 2 2211
+SPAN 0 3 4332
+SPAN 0 4 3..1
+ENDPART
+PART pallet 12 7
+SPAN 0 0 .EEEEEEEEEE.
+SPAN 0 1 EDCCCCCCCCDC
+SPAN 0 2 EDC9FFFF9CDC
+SPAN 0 3 6DCB9FF9BCDC
+SPAN 0 4 6DCBB99BBCDC
+SPAN 0 5 EDCCCCCCCCDC
+SPAN 0 6 .CCCCCCCCCC.
+ENDPART
+PART box 5 7
+SPAN 0 0 .EEE.
+SPAN 0 1 EDDEC
+SPAN 0 2 7DCDC
+SPAN 0 3 7DCDC
+SPAN 0 4 6DCDC
+SPAN 0 5 DDCDC
+SPAN 0 6 .CCC.
+ENDPART
+PART post 2 4
+SPAN 0 0 ED
+SPAN 0 1 C9
+SPAN 0 2 21
+SPAN 0 3 21
+ENDPART
+PART postlit 2 4
+SPAN 0 0 FF
+SPAN 0 1 ED
+SPAN 0 2 31
+SPAN 0 3 21
+ENDPART
+PART mask 12 10
+SPAN 0 0 ..88777776..
+SPAN 0 1 .8877666665.
+SPAN 0 2 876665555565
+SPAN 0 3 761111111165
+SPAN 0 4 610000000015
+SPAN 0 5 610000000015
+SPAN 0 6 510000000015
+SPAN 0 7 651111111155
+SPAN 0 8 .7666666655.
+SPAN 0 9 ..55555555..
+ENDPART
+PART helm 12 10
+SPAN 0 0 ..88777776..
+SPAN 0 1 .8877666665.
+SPAN 0 2 876655555565
+SPAN 0 3 762333333265
+SPAN 0 4 761111111165
+SPAN 0 5 761211112165
+SPAN 0 6 661211112155
+SPAN 0 7 651222222155
+SPAN 0 8 .7666666655.
+SPAN 0 9 ..55555555..
+ENDPART
+PART side 12 10
+SPAN 0 0 ..8877777...
+SPAN 0 1 .887766665..
+SPAN 0 2 87766555565.
+SPAN 0 3 762331111165
+SPAN 0 4 762343100015
+SPAN 0 5 662312100015
+SPAN 0 6 652211100015
+SPAN 0 7 655111111155
+SPAN 0 8 .7666666655.
+SPAN 0 9 ..55555555..
+ENDPART
+PART eyes 6 3
+SPAN 0 0 BB..BB
+SPAN 0 1 FA..FA
+SPAN 0 2 A9..A9
+ENDPART
+PART blink 6 3
+SPAN 0 0 ......
+SPAN 0 1 AA..AA
+SPAN 0 2 ......
+ENDPART
+PART eye 3 3
+SPAN 0 0 BB.
+SPAN 0 1 FA.
+SPAN 0 2 A9.
+ENDPART
+PART sleep 3 3
+SPAN 0 0 ...
+SPAN 0 1 AA.
+SPAN 0 2 ...
+ENDPART
+PART lamp 4 1
+SPAN 0 0 1991
+ENDPART
+PART luma 4 1
+SPAN 0 0 1AB1
+ENDPART
+ANIM idle_down "idle down" 4
+FRAME idle_down_0 250 CLEAR
+CEL chassis
+USE leg-r tread 17 21
+PIVOT leg-r 1 0
+USE leg-l tread 11 21
+PIVOT leg-l 1 0
+USE body chest 12 16
+PIVOT body 3 3
+USE arm-l claw 8 17
+PIVOT arm-l 1 0
+USE arm-r claw 20 17 FX
+PIVOT arm-r 1 0
+USE head mask 10 8
+PIVOT head 5 9
+USE eyes eyes 13 12
+PIVOT eyes 1 1
+USE antenna postlit 19 5
+PIVOT antenna 1 3
+USE cargo pallet 10 17
+PIVOT cargo 5 2
+FRAME idle_down_1 250 FROM idle_down_0
+CEL chassis
+AT arm-r 20 16
+AT antenna 19 6
+FRAME idle_down_2 250 FROM idle_down_0
+CEL chassis
+AT body 12 17
+AT arm-l 8 18
+AT arm-r 20 18
+AT head 10 9
+AT eyes 13 13
+SWAP antenna post
+AT antenna 19 6
+AT cargo 10 18
+FRAME idle_down_3 250 FROM idle_down_0
+CEL chassis
+SWAP eyes blink
+SWAP antenna post
+AT antenna 19 6
+ANIM walk_down "walk down" 10
+FRAME walk_down_0 100 CLEAR
+CEL chassis
+USE leg-r tread 17 21
+PIVOT leg-r 1 0
+USE leg-l tread 11 21
+PIVOT leg-l 1 0
+USE body chest 12 16
+PIVOT body 3 3
+USE arm-l claw 8 16
+PIVOT arm-l 1 0
+USE arm-r claw 20 18 FX
+PIVOT arm-r 1 0
+USE head mask 10 8
+PIVOT head 5 9
+USE eyes eyes 13 12
+PIVOT eyes 1 1
+USE antenna postlit 19 5
+PIVOT antenna 1 3
+USE cargo pallet 10 17
+PIVOT cargo 5 2
+FRAME walk_down_1 100 FROM walk_down_0
+CEL chassis
+SWAP leg-r caster
+SWAP leg-l caster
+AT body 12 17
+AT arm-l 8 18
+AT head 10 9
+AT eyes 13 13
+AT antenna 19 6
+AT cargo 10 18
+FRAME walk_down_2 100 FROM walk_down_0
+CEL chassis
+AT arm-l 8 18
+AT arm-r 20 16
+SWAP antenna post
+FRAME walk_down_3 100 FROM walk_down_0
+CEL chassis
+SWAP leg-r caster
+SWAP leg-l caster
+AT body 12 17
+AT arm-l 8 18
+AT head 10 9
+AT eyes 13 13
+SWAP antenna post
+AT antenna 19 6
+AT cargo 10 18
+ANIM idle_right "idle right" 4
+FRAME idle_right_0 250 CLEAR
+CEL chassis
+USE arm-r claw 16 17 FX
+PIVOT arm-r 1 0
+USE leg-r tread 16 21
+PIVOT leg-r 1 0
+USE leg-l tread 12 21
+PIVOT leg-l 1 0
+USE body profile 12 16
+PIVOT body 3 3
+USE head side 11 8
+PIVOT head 5 9
+USE eyes eye 19 12
+PIVOT eyes 1 1
+USE antenna postlit 12 5
+PIVOT antenna 1 3
+USE cargo box 20 17
+PIVOT cargo 2 6
+USE arm-l claw 12 17
+PIVOT arm-l 1 0
+FRAME idle_right_1 250 FROM idle_right_0
+CEL chassis
+AT arm-r 16 16
+AT antenna 12 6
+FRAME idle_right_2 250 FROM idle_right_0
+CEL chassis
+AT arm-r 16 18
+AT body 12 17
+AT head 11 9
+AT eyes 19 13
+SWAP antenna post
+AT antenna 12 6
+AT cargo 20 18
+AT arm-l 12 18
+FRAME idle_right_3 250 FROM idle_right_0
+CEL chassis
+SWAP eyes sleep
+SWAP antenna post
+AT antenna 12 6
+ANIM walk_right "walk right" 10
+FRAME walk_right_0 100 CLEAR
+CEL chassis
+USE arm-r claw 18 17 FX
+PIVOT arm-r 1 0
+USE leg-r tread 16 21
+PIVOT leg-r 1 0
+USE leg-l tread 12 21
+PIVOT leg-l 1 0
+USE body profile 12 16
+PIVOT body 3 3
+USE head side 11 8
+PIVOT head 5 9
+USE eyes eye 19 12
+PIVOT eyes 1 1
+USE antenna postlit 12 5
+PIVOT antenna 1 3
+USE cargo box 20 17
+PIVOT cargo 2 6
+USE arm-l claw 10 17
+PIVOT arm-l 1 0
+FRAME walk_right_1 100 FROM walk_right_0
+CEL chassis
+AT arm-r 16 18
+SWAP leg-r caster
+SWAP leg-l caster
+AT body 12 17
+AT head 11 9
+AT eyes 19 13
+AT antenna 12 6
+AT cargo 20 18
+AT arm-l 12 18
+FRAME walk_right_2 100 FROM walk_right_0
+CEL chassis
+AT arm-r 14 17
+SWAP antenna post
+AT arm-l 14 17
+FRAME walk_right_3 100 FROM walk_right_0
+CEL chassis
+AT arm-r 16 18
+SWAP leg-r caster
+SWAP leg-l caster
+AT body 12 17
+AT head 11 9
+AT eyes 19 13
+SWAP antenna post
+AT antenna 12 6
+AT cargo 20 18
+AT arm-l 12 18
+ANIM idle_up "idle up" 4
+FRAME idle_up_0 250 CLEAR
+CEL chassis
+USE leg-r tread 17 21
+PIVOT leg-r 1 0
+USE leg-l tread 11 21
+PIVOT leg-l 1 0
+USE body back 12 16
+PIVOT body 3 3
+USE arm-l claw 8 17
+PIVOT arm-l 1 0
+USE arm-r claw 20 17 FX
+PIVOT arm-r 1 0
+USE head helm 10 8
+PIVOT head 5 9
+USE led luma 14 13
+PIVOT led 1 0
+USE antenna postlit 19 5
+PIVOT antenna 1 3
+USE cargo pallet 10 14
+PIVOT cargo 5 2
+FRAME idle_up_1 250 FROM idle_up_0
+CEL chassis
+AT arm-r 20 16
+AT antenna 19 6
+FRAME idle_up_2 250 FROM idle_up_0
+CEL chassis
+AT body 12 17
+AT arm-l 8 18
+AT arm-r 20 18
+AT head 10 9
+SWAP led lamp
+AT led 14 14
+SWAP antenna post
+AT antenna 19 6
+AT cargo 10 15
+FRAME idle_up_3 250 FROM idle_up_0
+CEL chassis
+SWAP led lamp
+SWAP antenna post
+AT antenna 19 6
+ANIM walk_up "walk up" 10
+FRAME walk_up_0 100 CLEAR
+CEL chassis
+USE leg-r tread 17 21
+PIVOT leg-r 1 0
+USE leg-l tread 11 21
+PIVOT leg-l 1 0
+USE body back 12 16
+PIVOT body 3 3
+USE arm-l claw 8 16
+PIVOT arm-l 1 0
+USE arm-r claw 20 18 FX
+PIVOT arm-r 1 0
+USE head helm 10 8
+PIVOT head 5 9
+USE led luma 14 13
+PIVOT led 1 0
+USE antenna postlit 19 5
+PIVOT antenna 1 3
+USE cargo pallet 10 14
+PIVOT cargo 5 2
+FRAME walk_up_1 100 FROM walk_up_0
+CEL chassis
+SWAP leg-r caster
+SWAP leg-l caster
+AT body 12 17
+AT arm-l 8 18
+AT head 10 9
+AT led 14 14
+AT antenna 19 6
+AT cargo 10 15
+FRAME walk_up_2 100 FROM walk_up_0
+CEL chassis
+AT arm-l 8 18
+AT arm-r 20 16
+SWAP led lamp
+SWAP antenna post
+FRAME walk_up_3 100 FROM walk_up_0
+CEL chassis
+SWAP leg-r caster
+SWAP leg-l caster
+AT body 12 17
+AT arm-l 8 18
+AT head 10 9
+SWAP led lamp
+AT led 14 14
+SWAP antenna post
+AT antenna 19 6
+AT cargo 10 15
+BONE leg-r chassis leg-r PARENT body
+BONE leg-l chassis leg-l PARENT body
+BONE body chassis body PARENT -
+BONE arm-l chassis arm-l PARENT body
+BONE arm-r chassis arm-r PARENT body
+BONE head chassis head PARENT body
+BONE eyes chassis eyes PARENT head
+BONE antenna chassis antenna PARENT head
+BONE cargo chassis cargo PARENT body
+BONE led chassis led PARENT head
+END
