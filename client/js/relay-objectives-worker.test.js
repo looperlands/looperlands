@@ -51,9 +51,18 @@ test('the sorter follows the actual load, including an out-of-order part and a r
     expect(check(factory(s,54,115))).toEqual([54,114]);
 });
 
+test('the lever guide follows the catch, releasing the pad before recommending a reversal', () => {
+    const s = {...createShift().state,bridge:true,power:true,installed:[0,1]};
+    s.belts = {crate:54,park:58,lift:50};
+    expect(check(factory(s,54,115))).toEqual([56,115]);
+    s.belts.crate = 58;
+    expect(check(factory(s,56,115))).toEqual([56,116]);
+    expect(check(factory(s,56,116))).toEqual([52,115]);
+});
+
 test('suggested mirrors link TX to RX, then the live player covers the opposite plate', () => {
     const shift = createShift(), s = shift.state;
-    Object.assign(s,{bridge:true,power:true,installed:[0,1]});
+    Object.assign(s,{bridge:true,power:true,installed:[0,1],belts:{delivered:true}});
     for (let i=0;i<4;i++) {
         const [x,y] = check(factory(s,33,110));
         shift.step(1,[x+1,y],[x,y],0,new Map());

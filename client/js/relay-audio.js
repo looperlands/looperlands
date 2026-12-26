@@ -135,6 +135,11 @@
                 case 'return': play(reverse, [50, cargo.lane ? 113 : 109], 19); break;
             }
         }
+        const belts = state.belts;
+        if (belts && before.belts && belts.cell !== before.belts.cell) {
+            const caught = belts.crate === belts.park && before.belts.crate !== belts.park;
+            play(belts.delivered ? online : caught ? dock : slide, [belts.cell, caught ? 109 : 113]);
+        }
         state.mirrors.forEach((value, i) => {
             if (value !== before.mirrors[i]) play(state.light ? online : mirror, state.controls.mirrors[i]);
         });

@@ -17,8 +17,9 @@ function setup() {
         const view = {scale: 1, cameraX: 0, cameraY: 0, player: {x: x*16, y: y*16}, ...options};
         const frame = {blocks: [], deck: false, pixels: []};
         let tx = 0, ty = 0;
+        const stack = [];
         const context = {
-            save() {}, restore() {}, scale() {}, translate(u,v) {tx+=u; ty+=v;},
+            save() {stack.push([tx,ty]);}, restore() {[tx,ty]=stack.pop();}, scale() {}, translate(u,v) {tx+=u; ty+=v;},
             beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
             measureText() {return {width: 8};}, fillText() {},
             createRadialGradient() {return {addColorStop() {}};},
@@ -130,6 +131,16 @@ test('the suspended rail and lifted cargo cover the aisle while the arm sorts by
     expect(Math.max(...depths(77,105,lifted))).toBeGreaterThan(106*16);
     expect(depths(86,108)).toEqual([0]);
     expect(depths(54,115)).toEqual([0]);
+});
+
+test('both belt loads travel together and reduced motion places them immediately', () => {
+    const {data,draw}=setup();
+    Object.assign(data,require('../../server/world-definitions/relay-shift').createShift().state,
+        {bridge:true,power:true,installed:[0,1],belts:{park:50,lift:58,crate:52,cell:52,previous:{crate:54,cell:54,since:1000}}});
+    const at = x => [[x*16+8,109*16+8],[x*16+8,113*16+8]];
+    expect(draw(110,54,115).blocks).toEqual(at(53));
+    expect(draw(110,54,115,{reducedMotion:true}).blocks).toEqual(at(52));
+    expect(draw(500,54,115).blocks).toEqual(at(52));
 });
 
 test('the compact HUD shows the next objective and keeps explicit steps behind H', () => {

@@ -34,6 +34,51 @@ test('the bridge opens once for the map, while each player discovers their own t
     expect(data({id: b.id})[1].found).toEqual([]);
 });
 
+test('a teammate sees the lever contact, can finish after a disconnect and opens optics for both players', () => {
+    const {scene, data, a, b} = factory();
+    let now = 0;
+    const clock = jest.spyOn(Date,'now').mockImplementation(() => now);
+    function walk(player,x,y,ms=200) {
+        Object.assign(player,{x,y});
+        now += ms;
+        scene.tick();
+    }
+    try {
+        for (let x=53;x<=59;x++) walk(a,x,83);
+        walk(a,72,84);
+        walk(a,72,83);
+        for (let x=71;x<=77;x++) walk(a,x,82);
+        walk(a,78,81);
+        walk(a,78,82);
+        walk(a,82,83);
+        walk(a,90,83);
+        for (const [lane,item] of data(a)[0].order.entries()) {
+            walk(a,80+item*6,108);
+            walk(a,54+lane*8,115,7000);
+            walk(a,54+lane*8,116,3200);
+        }
+        walk(a,52,116);
+        walk(a,52,115);
+        expect(data(b)[0]).toMatchObject({contacts:[[52,115]],belts:{crate:52,cell:52}});
+        a.hasEnteredGame=false;
+        scene.forget(a);
+        for (const x of [52,56,56,56,56]) {
+            walk(b,x,116);
+            walk(b,x,115);
+        }
+        a.hasEnteredGame=true;
+        scene.tick();
+        for (const player of [a,b]) {
+            const state=data(player)[0];
+            expect(state.belts).toMatchObject({crate:50,cell:58,delivered:true});
+            expect(state.gates).not.toContainEqual([43,108,1,5,'W']);
+            expect(state.contacts).toEqual([]);
+        }
+    } finally {
+        clock.mockRestore();
+    }
+});
+
 test('the factory reads the returning player’s tapes and keeps each discovery once', () => {
     const {scene, data, b} = factory();
     const first = data(b)[1];

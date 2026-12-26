@@ -9,6 +9,7 @@ function createScene(world) {
     const shift = createShift();
     const freight = Object.values(world.map?.triggers || {}).filter(t => t.trigger === 'freightUp' || t.trigger === 'freightDown');
     const plates = [...echoPlates, ...freight.map(t => [t.x,t.y])];
+    const linkedPlates = [...plates, ...shift.state.controls.rocker];
     let previous = new Map(), contacts = [];
 
     function tick() {
@@ -37,7 +38,8 @@ function createScene(world) {
             const message = shift.step(player.id, from, to, now, positions);
             if (message) world.sendNotifications(player, message);
         }
-        contacts = occupiedPlates(plates, positions);
+        const {belts} = shift.state;
+        contacts = occupiedPlates(belts && !belts.delivered ? linkedPlates : plates, positions);
         previous = positions;
         const event = shift.tick(now, positions);
         if (event) for (const player of players) world.sendNotifications(player, event);

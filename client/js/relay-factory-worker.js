@@ -86,6 +86,37 @@
             if (text) label(u,v,text,color);
             if (held) plates.light(ctx,view,i,j,color);
         }
+        function linkedBelts() {
+            const {park, lift, crate, cell, previous, delivered} = s.belts;
+            const progress = beltProgress(s.belts,view);
+            function load(row,slot,name,color,locked,x,from) {
+                const tint = locked ? mint : color;
+                pad(slot,row,tint,null,false);
+                label(px(slot),px(row)-23,locked ? (row===113 ? 'SENT' : 'LOCK') : name,tint);
+                cargoBlock([previous ? from+(x-from)*progress : x,row],row===113);
+            }
+            load(109,park,'PARK',gold,crate===park,crate,previous?.crate);
+            load(113,lift,'LIFT',cyan,delivered,cell,previous?.cell);
+            const [[left,row],[right]] = s.controls.rocker;
+            const u=px((left+right)/2), v=px(row);
+            box(px(left),v-4,px(right)-px(left),10,ink);
+            box(px(left),v-2,px(right)-px(left),5,steel);
+            box(px(left),v-2,px(right)-px(left),1,rim);
+            let tilt=0;
+            for (const [i,d] of [[left,-1],[right,1]]) {
+                const held = !delivered && plates.occupied(view,s.contacts,i,row);
+                if (held) tilt+=d;
+                pad(i,row,delivered ? steel : cyan,null,held);
+                for (let k=-4;k<=4;k++) box(px(i)+d*(2-Math.abs(k))-1,v+k,3,1,delivered ? rim : ice);
+            }
+            box(u-7,v-4,15,10,ink);
+            box(u-5,v-3,11,7,rim);
+            line(u,v,u+tilt*7,v-10,5,ink);
+            line(u,v,u+tilt*7,v-10,2,ice);
+            box(u+tilt*7-5,v-14,11,8,ink);
+            box(u+tilt*7-4,v-13,9,6,delivered ? mint : gold);
+            box(u+tilt*7-3,v-12,7,1,ice);
+        }
         function cargoBlock([i,j], cell) {
             // Snap after camera subtraction, exactly as for the player sprite.
             const u = Math.round(px(i) - view.cameraX) + cameraX;
@@ -271,6 +302,7 @@
                 ctx.translate(cargoX,cargoY);
                 cargoPainter(ctx,s,view).floor();
                 ctx.restore();
+                if (s.belts) linkedBelts();
             }
         }
         self.RelayGuide.ground(ctx,s,view);
@@ -319,6 +351,11 @@
         const branch = Math.max(0, Math.min(176,age*.088));
         const d = phase==='return' ? 176-branch : phase==='sort' ? branch : 0;
         return {x:176-Math.max(0,d-32), y:155+(lane?1:-1)*Math.min(32,d)};
+    }
+
+    function beltProgress(belts,view) {
+        if (!belts.previous || view.reducedMotion) return 1;
+        return Math.max(0,Math.min(1,(frameTime(view)-belts.previous.since)/220));
     }
 
     function cargoPainter(ctx, s, view) {
@@ -403,11 +440,10 @@
                 box(x-8,y+10,17,3,ready || done ? mint : gold);
             }
         }
-        function belt(x,y,u,v,color,reverse=false) {
+        function belt(x,y,u,v,color,reverse=false,offset=(reverse?-1:1)*Math.floor(clock/62)) {
             const dx = Math.sign(u-x), dy = Math.sign(v-y), n = Math.abs(u-x)+Math.abs(v-y);
             line(x+3,y+6,u+3,v+6,25,shade);
             for (const [w,tint] of [[24,ink],[20,steel],[18,rim],[16,ink],[12,dark]]) line(x,y,u,v,w,tint);
-            const offset = (reverse?-1:1)*Math.floor(clock/62);
             for (let i=0;i<n;i+=8) {
                 const a = (i+offset%n+n)%n, p=x+dx*a, q=y+dy*a;
                 line(p-6*dy,q-6*dx,p+6*dy,q+6*dx,5,steel);
@@ -450,6 +486,14 @@
             belt(336,80,336,160,ice); belt(336,160,176,160,ice);
             hub(336,160,12,gold); hub(336,80,12,gold);
             lanes.forEach(({x,y},i) => {
+                if (s.belts) {
+                    const {cell,crate,park,lift,previous} = s.belts;
+                    const delta = previous ? previous.cell-cell : 0;
+                    const offset = Math.round(delta*16*beltProgress(s.belts,view));
+                    const locked = i ? cell===lift : crate===park;
+                    belt(176,y,32,y,locked?mint:i?colors[0]:gold,delta ? delta<0 : park>lift,offset);
+                    return;
+                }
                 const item=s.order[i], done=s.installed.includes(item);
                 const reverse=c?.lane===i && phase==='return';
                 const color=reverse?red:done?mint:colors[item];
@@ -462,7 +506,7 @@
             plate(163,147,27,27,dark,phase==='wait'?mint:rim);
             racks.forEach((x,i) => {
                 const done=s.installed.includes(i);
-                const ready=s.bridge&&s.power&&!c&&!done;
+                const ready=s.bridge&&s.power&&!c&&!done&&!s.belts;
                 box(x-4,80,8,craneY-80,ink); box(x-2,80,4,craneY-80,steel);
                 box(x-21,75,47,26,shade);
                 button(x,craneY,i,ready,done);
@@ -476,7 +520,7 @@
         function sorter({y},i) {
             const item=s.order[i], done=s.installed.includes(item), selected=c?.lane===i;
             const color=selected && phase==='return'?red:done?mint:colors[item];
-            laneLabel(32,y,i,color);
+            if (!s.belts) laneLabel(32,y,i,color);
             arm(y,color,selected && phase==='arm',done);
             if (done) load(0,y-5,item);
         }

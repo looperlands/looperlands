@@ -42,6 +42,7 @@ test('world changes, disabled effects and a shift reset never replay past action
     const {game, playCue} = listener(32, 110);
     const shift = createShift();
     shift.state.installed = [0,1];
+    shift.state.belts = {delivered:true};
     const send = () => scenery.update(renderer, {rendererExtensions: [
         {id: 'relay-factory', script: 'relay-factory-worker.js', data: structuredClone(shift.state)}
     ]}, game);
@@ -73,6 +74,19 @@ test('a changing echo track stays quiet between record, playback and activation'
     receive(state);
     state.awake = true;
     receive(state);
+    expect(new Set(playCue.mock.calls.map(([make]) => make)).size).toBe(3);
+});
+
+test('one sound per belt movement distinguishes the catch and delivery even with repeat packets', () => {
+    const {receive,playCue} = listener(54,111);
+    const {state} = createShift();
+    for (const cell of [54,52,50,52,54,56,58]) {
+        const crate = state.belts?.crate === 50 ? 50 : cell;
+        state.belts = {crate,cell,park:50,lift:58,delivered:cell===58};
+        receive(state);
+        receive(state);
+    }
+    expect(playCue).toHaveBeenCalledTimes(6);
     expect(new Set(playCue.mock.calls.map(([make]) => make)).size).toBe(3);
 });
 
