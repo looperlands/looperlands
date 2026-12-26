@@ -1,4 +1,5 @@
 define(function () {
+    const cardActions = {character: 'avatar', weapon: 'weapon', companion: 'companion'};
     // The bottom strip and the menu invoke the same game actions. Only a choice
     // made inside the menu should return there when backing out of a window.
     class FieldMenu {
@@ -10,7 +11,7 @@ define(function () {
             const bar = document.getElementById('bar-container');
             const activate = event => {
                 const button = event.target.closest('button[data-action]');
-                if (button) this.activate(button);
+                if (button) this.activate(button, event);
             };
             bar.addEventListener('click', activate);
             this.root.addEventListener('click', activate);
@@ -34,6 +35,7 @@ define(function () {
             this.app.hideWindows();
             this.app.hideChat();
             this.app.progressionCards.closeAll();
+            this.root.querySelector('[data-action="companion"]').hidden = document.getElementById('companion').hidden;
             this.album.hidden = this.camera.hidden = !this.app.christmasPostcards?.available;
             const fullscreen = this.root.querySelector('[data-action="fullscreen"]');
             fullscreen.hidden = !this.app.browserFullscreenAvailable();
@@ -75,7 +77,7 @@ define(function () {
             return true;
         }
 
-        activate(button) {
+        activate(button, event) {
             const app = this.app;
             const action = button.dataset.action;
             this.previous = null;
@@ -88,19 +90,16 @@ define(function () {
             this.close();
             if (action === 'fullscreen') return app.setBrowserFullscreen(!app.isBrowserFullscreen());
             if (action !== 'chat') app.hideChat();
-            if (action === 'character') app.progressionCards.close('weapon');
-            else if (action === 'weapon') app.progressionCards.close('avatar');
-            else app.progressionCards.closeAll();
+            const card = cardActions[action];
+            if (card) {
+                app.hideWindows();
+                for (const type of Object.values(cardActions)) {
+                    if (type !== card) app.progressionCards.close(type);
+                }
+                app.progressionCards.toggle(card, event);
+            } else app.progressionCards.closeAll();
             if (action === 'hints') return app.game.objectiveGuide.toggle();
             switch (action) {
-                case 'character':
-                    app.hideWindows();
-                    app.toggleAvatarInfo();
-                    break;
-                case 'weapon':
-                    app.hideWindows();
-                    app.toggleWeaponInfo();
-                    break;
                 case 'players': {
                     const population = document.getElementById('population');
                     const opening = population.hidden;

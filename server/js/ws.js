@@ -20,7 +20,7 @@ const NodeCache = require("node-cache");
 const dao = require('./dao.js');
 const discord = require('./discord.js');
 const Formulas = require('./formulas.js');
-const {resolveAvatarAppearance} = require('./avatarappearance');
+const {resolveAvatarAppearance, evolutionProgress, companionPortrait} = require('./avatarappearance');
 const ens = require("./ens.js");
 const chat = require("./chat.js");
 const { SocialChat } = require('./socialchat');
@@ -960,9 +960,35 @@ WS.socketIOServer = Server.extend({
             res.status(200).json(result);
         });
 
+        function companionStatistics(owner, session) {
+            if (!session.botSessionId || !owner?.hasEnteredGame || owner.disconnected || owner.isDead) return;
+            const bot = cache.get(session.botSessionId);
+            if (!bot || bot.owner !== owner.id || bot.mapId !== session.mapId ||
+                !session.walletId || bot.walletId?.toLowerCase() !== session.walletId.toLowerCase()) return;
+
+            const companion = owner.server.getPlayerById(bot.entityId);
+            if (!companion?.hasEnteredGame || companion.disconnected || !companion.isBot() ||
+                companion.sessionId !== session.botSessionId || companion.companionOwnerId !== owner.id ||
+                companion.nftId !== bot.nftId) return;
+
+            const progress = Formulas.calculatePercentageToNextLevel(bot.xp);
+            const info = {...progress, assetId: bot.nftId, entityId: bot.entityId, name: bot.resolvedName || bot.name || 'Companion'};
+            if (bot.avatar?.assetType === 'companion' && bot.avatar.nftId === bot.nftId) {
+                const dynamic = Types.isDynamicNFT(Types.getKindFromString(bot.nftId.replace('0x', 'NFT_')));
+                const tokenHash = companionPortrait(bot.avatar, progress.currentLevel, dynamic);
+                if (tokenHash) info.tokenHash = tokenHash;
+                const evolution = evolutionProgress(bot.avatar, progress.currentLevel);
+                if (evolution) info.evolution = evolution;
+            }
+            if (companion.isDead && Number.isFinite(bot.companionDefeatedAt)) {
+                // Mirrors the relay's isRecoveringFromDeath window. The relay authorizes the next summon.
+                info.recoveryMs = Math.max(0, bot.companionDefeatedAt + 60000 - Date.now());
+            }
+            return {info, xp: Number(bot.xp)};
+        }
+
         app.get("/session/:sessionId/statistics", async (req, res) => {
             const sessionId = req.params.sessionId;
-            const nftId = req.params.nftId;
             const sessionData = cache.get(sessionId);
             if (sessionData === undefined) {
                 //console.error("Session data is undefined for session id, params: ", sessionId, req.params);
@@ -973,7 +999,8 @@ WS.socketIOServer = Server.extend({
                 });
             } else {
                 const player = self.worldsMap[sessionData.mapId].getPlayerById(sessionData.entityId);
-                let avatarLevelInfo = effectiveLevelInfo(player || {}, 'avatarLevel', Formulas.calculatePercentageToNextLevel(sessionData.xp));
+                const earned = Formulas.calculatePercentageToNextLevel(sessionData.xp);
+                const avatarLevelInfo = effectiveLevelInfo(player || {}, 'avatarLevel', earned);
                 let maxHp = Formulas.hp(avatarLevelInfo.currentLevel);
                 let weaponInfo = self.worldsMap[sessionData.mapId].getNFTWeaponStatistics(sessionData.entityId);
                 if (weaponInfo !== undefined) {
@@ -993,14 +1020,7 @@ WS.socketIOServer = Server.extend({
 
                 weaponInfo.assetId = player?.getNFTWeapon()?.nftId ?? player?.weapon;
 
-                let botInfo = {};
-                if (sessionData.botSessionId !== undefined) {
-                    let botSessionData = cache.get(sessionData.botSessionId);
-                    if (botSessionData !== undefined) {
-                        botInfo = {...Formulas.calculatePercentageToNextLevel(botSessionData.xp),
-                            assetId: botSessionData.nftId, entityId: botSessionData.entityId};
-                    }
-                }
+                const companion = player?.sessionId === sessionId ? companionStatistics(player, sessionData) : undefined;
 
                 // These cached totals include unsynced combat XP and persisted farming
                 // receipts. The client observes gains without inventing an award amount.
@@ -1008,14 +1028,18 @@ WS.socketIOServer = Server.extend({
                 if (weaponInfo.assetId != null && weaponInfo.experience != null) experience.push({
                     id: weaponInfo.assetId, type: weaponInfo.constructor === 'NFTSpecialItem' ? 'tool' : 'weapon', xp: Number(weaponInfo.experience)
                 });
-                const botSession = sessionData.botSessionId && cache.get(sessionData.botSessionId);
-                if (botSession) experience.push({id: botSession.nftId, type: 'companion', xp: Number(botSession.xp)});
+                if (companion) experience.push({id: companion.info.assetId, type: 'companion', xp: companion.xp});
                 let ret = {
                     experience: experience.filter(asset => asset.id != null && Number.isFinite(asset.xp)),
                     avatarLevelInfo: avatarLevelInfo,
                     maxHp: maxHp,
                     weaponInfo: weaponInfo,
-                    botInfo: botInfo
+                    botInfo: companion?.info ?? {}
+                }
+                const avatar = sessionData.avatar;
+                if (avatar?.assetType === 'looper' && avatar.nftId === sessionData.nftId) {
+                    const evolution = evolutionProgress(avatar, earned.currentLevel);
+                    if (evolution) ret.avatarEvolution = evolution;
                 }
                 res.status(200).json(ret);
             }

@@ -931,6 +931,14 @@ module.exports = World = cls.Class.extend({
             }
 
             if (entity.type === "player") {
+                if (entity.isBot()) {
+                    // The relay keeps the defeated companion connected after its world entity disappears.
+                    const session = this.server.cache.get(entity.sessionId);
+                    if (session?.entityId === entity.id) {
+                        session.companionDefeatedAt = Date.now();
+                        this.server.cache.set(entity.sessionId, session);
+                    }
+                }
                 this.handlePlayerVanish(entity);
                 this.pushToAdjacentGroups(entity.group, entity.despawn());
                 entity.playerEventBroker.deathEvent(entity, {x: entity.x, y: entity.y});

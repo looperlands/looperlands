@@ -11309,7 +11309,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                 const weaponName = player?.weaponName;
                 const request = this.statisticsRequest = (this.statisticsRequest || 0) + 1;
                 function validLevelInfo(info) {
-                    return info != null && Number.isFinite(Number(info.currentLevel)) && Number(info.currentLevel) > 0 &&
+                    return info != null && (info.currentLevel === 0 || (Number.isFinite(Number(info.currentLevel)) && Number(info.currentLevel) > 0)) &&
                         info.percentage != null && Number.isFinite(Number(info.percentage));
                 }
 

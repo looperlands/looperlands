@@ -63,6 +63,18 @@ test('a server-confirmed taco shows 2x XP for 60 seconds independently of its co
     expect(hud.root.hidden).toBe(true);
 });
 
+test('companion cards read server-adjusted durations only for the current summon and leave player effects alone', () => {
+    const {hud} = setup();
+    hud.syncEffects([{id: 'xp', label: '2x XP', expiresAt: 61000},
+        {id: 'companion:xp', entityId: 7, label: 'Companion 3x XP', expiresAt: 151000},
+        {id: 'companion:meleeDamageDealt', entityId: 7, label: 'Companion 2x melee damage', expiresAt: 32000}], 31000);
+    expect(hud.companionEffects(Date.now(), 8)).toEqual([]);
+    expect(hud.companionEffects(Date.now() + 1300, 7)).toEqual([{id: 'companion:xp', label: '3x XP', seconds: 119}]);
+    hud.clearCompanionEffects();
+    expect(hud.companionEffects(Date.now(), 7)).toEqual([]);
+    expect([...hud.effectPanels.keys()]).toEqual(['xp']);
+});
+
 test('XP, damage, companion and fish buffs coexist; a fish cancellation only removes the fish', () => {
     const {hud} = setup([]);
     hud.syncEffects([{id: 'xp', label: '2x XP', expiresAt: 61000},

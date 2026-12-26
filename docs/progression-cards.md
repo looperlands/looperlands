@@ -1,6 +1,12 @@
-# Player and equipped-item cards
+# Looper, equipment and companion cards
 
-The production client loads `progressioncards` through `app`. Player and weapon HUD icons and the existing B/V keyboard and gamepad shortcuts toggle the corresponding card. Cards start closed and remain open during movement/combat. The player card retains all class modifiers, companion progress and buff details; the equipped-item card retains projectile selection and supports weapons and tools. Details use a short tilt/fade. Inventory/settings hide the deck. Escape closes both cards.
+The production client loads `progressioncards` through `app`. The HUD shows equipment, Looper and companion portraits in that order. B/V and gamepad shortcuts still open the player and equipment cards. The companion portrait and menu entry appear when a companion is present or recovering. Cards start closed and remain open during movement and combat. The player card includes class modifiers, companion progress and buff details. The equipped-item card supports weapons, tools and projectile selection. Inventory and settings hide the deck. Escape closes all cards.
+
+## Evolution and companion status
+
+The Looper and companion cards show a timeline only for assets with [configured evolutions](avatar-evolutions.md). Statistics supply optional `avatarEvolution` and `botInfo.evolution` objects. Each contains sorted, unique unlock `levels` and the asset's earned `level`. Temporary event levels leave the timeline unchanged. The card marks unlocked levels in green, outlines the next one in gold and shows the remaining thresholds without revealing future artwork.
+
+The companion card reads active effects from the existing consumable HUD. Its badge prioritizes the XP timer. The effect timer setting hides the durations while keeping the buff names on the card. Defeat clears the active effects. The game server supplies `botInfo.recoveryMs` for the relay's one-minute recovery window, measured locally from defeat. Zero enables a manual summon through the inventory's existing action. The relay can still decline the request, for example during combat, and the player can retry.
 
 A confirmed same-asset level increase opens only the affected cards. Cards enter from the right, receive pixel motes from the world character, fill to 100%, reveal the new level and banner with a pixel burst, then reset to actual overflow progress. An icon travels back to the HUD and is removed when its animation finishes. Total duration is roughly 2.5 seconds, with an 85 ms stagger and small timing jitter. Existing world level-up effects remain; companion level-ups retain their compact notification.
 
@@ -14,6 +20,6 @@ Combat, quests and fishing refresh statistics through existing handlers; quest c
 
 ## Validation
 
-`npm test -- --runInBand client/js/progressioncards.test.js client/js/game.levelup.test.js server/js/ws.statistics.test.js client/js/app.levelup.test.js bin/build-client.test.js`
+`npm test -- --runInBand --coverage=false client/js/progressioncards.test.js client/js/progressioncards.companion.test.js client/js/game.levelup.test.js server/js/ws.statistics.test.js client/js/app.levelup.test.js client/js/consumablehud.test.js client/js/fieldmenu.test.js bin/build-client.test.js`
 
 From `bin/`, `bash build.sh` verifies packaging and entry/worker/dynamic-import assets. Local fixture gameplay verifies production startup, quest XP feedback, level-up cards and temporary-card cleanup; the fixture harness and test reward controls are not shipped.

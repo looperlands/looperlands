@@ -50,12 +50,13 @@ test.each(timedItems)('%s reports its real timed effect', name => {
 });
 
 test('independent player, companion and fish effects coexist and expire individually', () => {
-    const owner = player(), companion = {playerClassModifiers: modifiers()};
+    const owner = player(), companion = {id: 42, playerClassModifiers: modifiers()};
     owner.getBot = () => companion;
     owner.playerClassModifiers.applyTemporaryModifierWithTimeout('xp', 2, 60000);
     companion.playerClassModifiers.applyTemporaryModifierWithTimeout('xp', 3, 120000);
     owner.consumableBuff = {buff: {stat: 'atk', percent: 10}, expireTime: 301000};
     expect(getConsumableEffects(owner).effects.map(effect => effect.label)).toEqual(['2x XP', 'Companion 3x XP', '+10% attack']);
+    expect(getConsumableEffects(owner).effects[1]).toMatchObject({id: 'companion:xp', entityId: 42});
     jest.advanceTimersByTime(60000);
     expect(getConsumableEffects(owner).effects.map(effect => effect.id)).toEqual(['companion:xp', 'fish']);
     owner.getBot = () => undefined;

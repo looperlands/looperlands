@@ -75,6 +75,23 @@ test('Escape moves focus from the world into the menu and arrow/Tab wrap around 
     expect(press('Enter')).toBe(false);
 });
 
+test.each([300, 600])('a %i px progression card opens at the top and keeps the footer reachable', height => {
+    const {app, element, nav, document, press} = setup();
+    const panel = element('avatar'), close = element('close'), flip = element('flip', 0, height - 40);
+    panel.classList.add('lc-card');
+    Object.assign(panel, {scrollHeight: height, clientHeight: 400, children: [close, flip]});
+    flip.matches = selector => selector.includes('.lc-flip');
+    app.progressionCards.cards.avatar = {el: panel};
+    app.progressionCards.opened.add('avatar');
+    nav.panelChanged();
+    if (height > panel.clientHeight) {
+        expect(document.activeElement).toBe(close);
+        expect(flip.scrollIntoView).not.toHaveBeenCalled();
+        press('Tab');
+    }
+    expect(document.activeElement).toBe(flip);
+});
+
 test('directional selection, direct slot assignment and Back respect the inventory picker', () => {
     const {app, element, nav, document, byId, press} = setup();
     const bag = byId('inventory'), first = element('first'), potion = element('potion', 0, 60);
