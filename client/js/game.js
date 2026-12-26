@@ -7582,9 +7582,11 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     const entity = id === self.playerId ? self.player : self.getEntityById(id);
                     if (entity) self.applyAvatarAppearance(entity, appearance, celebrate);
                 };
-                this.client.onPlayerTrail((id, trail) => {
+                this.client.onPlayerTrail((id, trail, courierTrail) => {
                     const player = id === self.playerId ? self.player : self.entities[id];
-                    if (player) player.selectedTrail = trail;
+                    if (!player) return;
+                    player.selectedTrail = trail;
+                    if (player !== self.player) player.courierTrail = courierTrail;
                 });
                 this.client.onPlayerTitle((id, name, title) => {
                     const player = id === self.playerId ? self.player : self.entities[id];
@@ -7676,6 +7678,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     self.player.id = id;
                     self.playerId = id;
                     self.app.settings?.loadCompanionHealing?.(buildInfo?.companionHealing === true);
+                    WorldScenery?.trail?.publish(self);
                     self.applyAvatarAppearance(self.player, avatarAppearance);
                     // Always accept name received from the server which will
                     // sanitize and shorten names exceeding the allowed length.
@@ -8153,7 +8156,9 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     self.client.onSpawnCharacter(function (entity, x, y, orientation, targetId) {
                         if (self.refreshEntityState({id: entity.id, kind: entity.kind, x, y, orientation,
                             target: targetId, name: entity.name, title: entity.title, level: entity.level,
-                            armor: entity.networkArmor, weapon: entity.networkWeapon, avatarAppearance: entity.avatarAppearance, invincible: entity.invincible, appearance: entity})) return;
+                            armor: entity.networkArmor, weapon: entity.networkWeapon, avatarAppearance: entity.avatarAppearance,
+                            selectedTrail: entity.selectedTrail, courierTrail: entity.courierTrail,
+                            invincible: entity.invincible, appearance: entity})) return;
 
                         if (!self.entityIdExists(entity.id)) {
                             try {
@@ -8972,6 +8977,7 @@ define(['footstepfeedback', 'infomanager', 'bubble', 'renderer', 'map', 'animati
                     if (state.name !== undefined) entity.name = state.name;
                     if (state.title !== undefined) entity.title = state.title;
                     if (state.selectedTrail !== undefined) entity.selectedTrail = state.selectedTrail;
+                    if (state.courierTrail !== undefined) entity.courierTrail = state.courierTrail;
                     if (state.level !== undefined) entity.level = state.level;
                     if (entity instanceof Npc) {
                         entity.setShowIndicator(state.indicator);

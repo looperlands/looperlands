@@ -774,7 +774,7 @@ function renderFrame(packet) {
     const frameTime = performance.now();
     const actors = packet.renderData.find(data => data?.type === 'entities');
     const view = actors && {...filterReadyActors(actors), mapId: packet.mapId, player: packet.player,
-        parallaxTime: frameTime, worldTime: packet.worldTime};
+        players: packet.ambience?.fx?.players, parallaxTime: frameTime, worldTime: packet.worldTime};
     if (view && waterPainter) waterPainter.prepare(view, sprites);
     if (view && photoRequest?.trackSubjects) view.photoSubjects = [];
     const scale = view?.scale || 1;

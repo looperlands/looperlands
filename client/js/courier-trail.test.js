@@ -5,21 +5,23 @@ const earned = [{id: Couriers.id, status: 'COMPLETED'}];
 
 function setup(saved = new Map()) {
     let Feedback, trail;
-    vm.runInNewContext(fs.readFileSync(require.resolve('./footstepfeedback'), 'utf8'), {
-        define: factory => {Feedback = factory();}
-    });
     vm.runInNewContext(fs.readFileSync(require.resolve('./courier-trail'), 'utf8'), {
         localStorage: {getItem: key => saved.get(key), setItem: (key, value) => saved.set(key, value)},
         define: (_, factory) => {trail = factory(Couriers);}
+    });
+    vm.runInNewContext(fs.readFileSync(require.resolve('./footstepfeedback'), 'utf8'), {
+        define: (_, factory) => {Feedback = factory(trail);}
     });
     const data = {};
     const renderer = {registerExtension: jest.fn(), setExtensionData: (id, value) => {data[id] = value;}};
     const settings = {getReducedMotion: () => false, getCombatEffectsEnabled: () => true};
     const player = {x: 32, y: 48, isMoving: () => true, isVisible: () => true, getScene: () => ({name: 'Town'})};
     const game = {started: true, mapId: 'burrwood', sessionId: 'one', app: {settings},
-        storage: {walletId: 'me', nftId: 'one'}, player, renderer};
+        storage: {walletId: 'me', nftId: 'one'}, player, renderer,
+        client: {sendCourierTrail: jest.fn()}, camera: {isVisible: () => true}};
     game.footstepFeedback = new Feedback(game);
     function frame(time, distance = 0) {
+        game.currentTime = time;
         player.x += distance;
         game.footstepFeedback.render(renderer, time);
         return data['courier-trail'];
@@ -117,12 +119,56 @@ test.each(['water', 'surf', 'invisible', 'glide', 'teleport'])('%s does not prod
     expect(frame(1100, reason === 'teleport' ? 100 : 12)).toBeFalsy();
 });
 
-test('other players leave only ordinary footprints in the snow', () => {
+test('only the owner publishes the saved choice on earning, reconnecting and toggling', () => {
+    const saved = new Map();
+    const {game, trail} = setup(saved);
+    trail.restore(game, []);
+    trail.publish(game);
+    expect(game.client.sendCourierTrail).not.toHaveBeenCalled();
+    trail.completed(game, Couriers.title);
+    trail.publish(game);
+    trail.setEnabled(game, false);
+    expect(game.client.sendCourierTrail.mock.calls).toEqual([[true], [true], [false]]);
+    const next = setup(saved);
+    next.trail.restore(next.game, earned);
+    expect(next.game.client.sendCourierTrail).toHaveBeenCalledWith(false);
+});
+
+test('visible couriers leave independent trails even if the viewer has no boots or combat marks', () => {
+    const {game, settings, frame, data, trail} = setup();
+    settings.getCombatEffectsEnabled = () => false;
+    const first = {...game.player, id: 1, courierTrail: true}, second = {...first, id: 2, y: 80};
+    game.entities = {1: first, 2: second};
+    const move = (time, distance) => {
+        for (const actor of [first, second]) {
+            actor.x += distance;
+            game.footstepFeedback.onRemoteMove(actor);
+        }
+        return frame(time, distance);
+    };
+    move(1100, 0);
+    expect(move(1200, 12)).toMatchObject([{index: 0, y: 62}, {index: 0, y: 94}]);
+    expect(trail.enabled(game)).toBe(false);
+    expect(data.footsteps).toBeNull();
+    expect(game.client.sendCourierTrail).not.toHaveBeenCalled();
+    trail.restore(game, earned);
+    first.courierTrail = false;
+    expect(move(1300, 12)).toMatchObject([{index: 0, y: 94}, {index: 0, y: 62}, {index: 1, y: 94}]);
+    trail.setEnabled(game, false);
+    expect(data['courier-trail'].map(step => step.y)).toEqual([94, 94]);
+    game.entities[2] = {...second};
+    expect(move(1350, 0)).toBeNull();
+    first.courierTrail = true;
+    expect(move(1400, 12)).toHaveLength(1);
+    settings.getReducedMotion = () => true;
+    expect(move(1500, 12)).toBeNull();
+});
+
+test('another player without boots leaves only ordinary footprints in the snow', () => {
     const {game, trail, data, frame} = setup();
     trail.restore(game, earned);
     game.snowCover = {cells: new Set([1]), sceneId: 'town'};
     game.isSnowCovered = () => true;
-    game.camera = {isVisible: () => true};
     const other = {...game.player};
     game.footstepFeedback.onRemoteMove(other);
     frame(1100);

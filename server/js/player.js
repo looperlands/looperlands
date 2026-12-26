@@ -129,6 +129,12 @@ module.exports = Player = Character.extend({
             if (!self.isBot()) self.companionHealing = message[1] === true;
             return;
         }
+        if (action === Types.Messages.COURIER_TRAIL) {
+            if (!self.hasCourierBoots || self.isBot() || !!self.courierTrail === message[1]) return;
+            self.courierTrail = message[1];
+            if (!self.isDead && !self.beachRun) self.broadcast(new Messages.PlayerTrail(self));
+            return;
+        }
         if (action === Types.Messages.BEACH_WAVES) return self.server.beachWaves?.command(self, message[1], message[2], message[3]);
         if (self.beachRun) {
             if (action === Types.Messages.HIT) self.beachRun.hit(self, message[1]);
@@ -223,7 +229,7 @@ module.exports = Player = Character.extend({
             self.avatarAppearance = self.avatarDefinition ? resolveAvatarAppearance(self.avatarDefinition, self.level) : null;
             self.playerClassModifiers = new PlayerClassModifiers(platformClient, self.nftId, playerCache.trait);
             if (playerCache.gameData.quests && completed(playerCache.gameData, courierQuest)) {
-                self.playerClassModifiers.movementSpeedMultiplier = COURIER_BOOTS_SPEED;
+                self.grantCourierBoots();
             }
             self.mapId = playerCache.mapId;
             self.setMovementSpeedLimit(playerCache.movementSpeedLimit);
@@ -1047,6 +1053,7 @@ module.exports = Player = Character.extend({
         state.push(this.selectedTrail || null);
         state.push(this.avatarAppearance || null);
         state.push(!!this.invincible);
+        state.push(!!this.courierTrail);
 
         return basestate.concat(state);
     },
@@ -1056,7 +1063,7 @@ module.exports = Player = Character.extend({
             const release = require('./hotreload').current?.()?.manifest;
             const builtAt = release?.builtAt || process.env.GAME_BUILD_DATE;
             // Optional trailing metadata keeps existing clients compatible.
-            const meta = {companionHealing: true, ...(builtAt && {builtAt, revision: release?.revision})};
+            const meta = {companionHealing: true, courierTrail: true, ...(builtAt && {builtAt, revision: release?.revision})};
             if (this.server?.map?.waterSurfaces) meta.skippingStone = true;
             if (photoWall.enabled(this.server?.id, this.hasWallGrant)) meta.photoWall = photoWall.tile;
             if (photographs.supported(this.server?.id)) meta.photoQuests = true;
@@ -1410,13 +1417,18 @@ module.exports = Player = Character.extend({
         return this.getNFTWeaponActiveTrait();
     },
 
+    grantCourierBoots: function () {
+        this.hasCourierBoots = true;
+        this.playerClassModifiers.movementSpeedMultiplier = COURIER_BOOTS_SPEED;
+    },
+
     handleCompletedQuests: function (completedQuests) {
         if (this.completedQuestsIDs === undefined) {
             this.completedQuestsIDs = [];
         }
         for (const quest of completedQuests) {
             if (!this.completedQuestsIDs.includes(quest.id)) {
-                if (quest.id === courierQuest) this.playerClassModifiers.movementSpeedMultiplier = COURIER_BOOTS_SPEED;
+                if (quest.id === courierQuest) this.grantCourierBoots();
                 let xpReward = quest.noExperience ? 0 : Formulas.xpPercentageOfLevel(quest.level, 5);
                 xpReward = Math.ceil(xpReward * this.playerClassModifiers.xp);
                 if (!quest.noExperience) this.handleExperience(xpReward);

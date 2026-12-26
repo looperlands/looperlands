@@ -1,4 +1,4 @@
-define(function () {
+define(['courier-trail'], function (CourierTrail) {
     const printLifetime = 4500;
     // Bound the frame sent to the worker even in a crowded scene.
     const maxSteps = 96;
@@ -15,7 +15,7 @@ define(function () {
             this.steps = [];
             this.strides = new WeakMap();
             this.movedPlayers = new Set();
-            this.trail?.clear();
+            this.trailSteps?.clear();
             // The new session restores its own earned effects with the quest log.
             if (this.sessionId !== this.game.sessionId) this.trail = null;
             this.mapId = this.game.mapId;
@@ -24,11 +24,11 @@ define(function () {
         }
         onRemoteMove(player) {
             // A transition may report more than one position in a single tick.
-            if (this.game.snowCover?.cells.size && player.isVisible() && this.game.camera.isVisible(player)) {
+            if (player.isVisible() && this.game.camera?.isVisible(player)) {
                 this.movedPlayers.add(player);
             }
         }
-        observe(actor, time, marks, trail) {
+        observe(actor, time, marks, showTrail) {
             const stride = this.strides.get(actor);
             const dx = stride ? actor.x - stride.x : 0, dy = stride ? actor.y - stride.y : 0;
             const delta = Math.hypot(dx, dy);
@@ -49,13 +49,16 @@ define(function () {
             const x = actor.x + 8, y = actor.y + 14;
             const local = actor === this.game.player;
             const water = this.game.map?.waterSurfaces?.sample(x, y + 1);
-            const surface = water ? 'water' : surfaceFor(actor.getScene()?.name);
+            // Only the local player keeps a cached scene.
+            const scene = local ? actor.getScene() : this.game.map?.getCurrentScene?.(actor);
+            const surface = water ? 'water' : surfaceFor(scene?.name);
             if (local) this.game.audioManager?.playFootstep(surface);
             if (water || actor.surfPose || actor.isVisible?.() === false) return;
             // A glide carries the last planted stance without another footfall.
             const planted = delta > 0 && !(actor.path && actor.path === actor.glidePath);
-            if (planted && trail?.enabled && !actor.isDying) {
-                trail.step(time, {x, y, dx: dx / delta, dy: dy / delta, side: stride.side});
+            if (planted && showTrail && !actor.isDying) {
+                this.trailSteps ||= new CourierTrail.Steps(this.game, maxSteps);
+                this.trailSteps.step(actor, time, {x, y, dx: dx / delta, dy: dy / delta, side: stride.side});
             }
             if (!marks) return;
             if (this.game.isSnowCovered?.(Math.floor(x / 16), Math.floor(y / 16))) {
@@ -64,7 +67,7 @@ define(function () {
                 this.steps.push({startedAt: time, lifetime: printLifetime, sceneId: this.game.snowCover.sceneId,
                     mark: {x: Math.round(x - dy * side), y: Math.round(y - 1 + dx * side),
                         dx: Math.sign(dx), dy: Math.sign(dy), surface: 'snow'}});
-            } else if (local && surface !== 'stone') {
+            } else if (surface !== 'stone') {
                 this.steps.push({startedAt: time, lifetime: surface === 'sand' ? 650 : 380, mark: {x, y, surface}});
             }
         }
@@ -79,11 +82,13 @@ define(function () {
             const settings = this.game.app.settings;
             const reduced = settings.getReducedMotion();
             const marks = !reduced && settings.getCombatEffectsEnabled();
-            if (reduced) this.trail?.clear();
+            if (reduced) this.trailSteps?.clear();
             if (!marks) this.steps = [];
-            this.observe(player, time, marks, reduced ? null : this.trail);
-            if (marks) for (const actor of this.movedPlayers) {
-                if (!actor.isDead && !actor.isDying) this.observe(actor, time, true);
+            this.observe(player, time, marks, !reduced && CourierTrail.enabled(this.game));
+            if (!reduced) for (const actor of this.movedPlayers) {
+                if (actor.isDead || actor.isDying) continue;
+                const trail = CourierTrail.enabled(this.game, actor);
+                if (marks || trail) this.observe(actor, time, marks, trail);
             }
             this.movedPlayers.clear();
             this.steps = this.steps.filter(step => time - step.startedAt < step.lifetime &&
@@ -99,7 +104,7 @@ define(function () {
             }
             const frame = this.getFrame(time);
             renderer.setExtensionData('footsteps', frame.length ? frame : null);
-            this.trail?.render(renderer, time);
+            this.trailSteps?.render(renderer, time);
         }
     }
     FootstepFeedback.surfaceFor = surfaceFor;

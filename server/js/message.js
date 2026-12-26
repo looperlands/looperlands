@@ -41,6 +41,17 @@ Messages.Move = Message.extend({
     }
 });
 
+Messages.PlayerTrail = Message.extend({
+    init: function(player) {
+        this.id = player.id;
+        this.selectedTrail = player.selectedTrail || null;
+        this.courierTrail = !!player.courierTrail;
+    },
+    serialize: function() {
+        return [Types.Messages.PLAYER_TRAIL, this.id, this.selectedTrail, this.courierTrail];
+    }
+});
+
 Messages.NpcState = Message.extend({
     init: function(npc) { this.npc = npc; },
     serialize: function() { return [Types.Messages.NPC_STATE, this.npc.id, this.npc.behaviorState]; }

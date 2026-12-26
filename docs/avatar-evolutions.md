@@ -83,6 +83,18 @@ unlock celebration. The client stores visual sprites separately from canonical
 NFT identity, so different forms cannot overwrite one another's renderer slots.
 It preserves the previous visible sprite while downloading a replacement.
 
+## Walking trails
+
+The equipped spark trail and the Courier’s Boots letter trail can be active
+together. Player SPAWN carries the spark selection at index 12 and a boolean
+for the letter trail at index 15. Live changes use
+`PLAYER_TRAIL` as `[68, playerId, selectedTrail, courierTrail]`.
+
+When WELCOME advertises `courierTrail: true`, the owner sends the Journal
+setting as `COURIER_TRAIL` (`[92, boolean]`). The server checks that the
+avatar earned the boots. Switching the trail off preserves the speed bonus.
+Each viewer draws the effects from visible movement, respecting reduced motion.
+
 ## Optional companion healing
 
 Players can enable **Settings → Combat → Companion → Auto-heal below 25% HP**
