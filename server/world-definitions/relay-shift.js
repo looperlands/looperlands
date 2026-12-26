@@ -1,7 +1,8 @@
 const BOX_SLOT = [60, 83];
 const CELL_SLOT = [78, 83];
 const MIRRORS = [[32, 110], [32, 107], [32, 113], [24, 107], [24, 113], [24, 110]];
-const CONTROLS = {craneRow: 108, sorterRow: 115, mirrors: MIRRORS};
+const ROCKER = [[52, 115], [56, 115]];
+const CONTROLS = {craneRow: 108, sorterRow: 115, mirrors: MIRRORS, rocker: ROCKER};
 const PLATES = [[20, 82], [20, 88]];
 const LAYOUTS = [
     {box: [53, 83], cell: [72, 83], target: 5},
@@ -38,7 +39,7 @@ function startRound(round) {
     const state = {
         round, controls: CONTROLS, bridge: false, box: [...layout.box], power: false, cell: [...layout.cell],
         volts: 0, target: layout.target, order: [...ORDERS[(round - 1) % ORDERS.length]],
-        installed: [], cargo: null, mirrors: round % 2 ? [true, true, true, false, true, false]
+        installed: [], cargo: null, belts: null, mirrors: round % 2 ? [true, true, true, false, true, false]
             : [false, false, false, false, true, true], light: false, echo: null, awake: false
     };
     traceBeam(state);
@@ -74,9 +75,31 @@ function advanceCargo(state, now) {
             case 'arm':
                 state.installed.push(cargo.item);
                 state.cargo = null;
+                if (state.installed.length === 2) {
+                    const [park, lift] = state.round % 2 ? [50, 58] : [58, 50];
+                    state.belts = {park, lift, crate: 54, cell: 54, delivered: false};
+                    return 'Belts linked. Park the crate to release the lift.';
+                }
                 return 'Part fitted (' + state.installed.length + '/2).';
         }
     }
+}
+
+// Both belts take the same two-tile step. The parking catch holds the
+// crate on the return stroke. Until then the lift stop blocks the cell.
+function moveBelts(belts, direction, now) {
+    const {crate, cell, park, lift} = belts;
+    const parked = crate === park;
+    const advance = x => Math.max(Math.min(park, lift), Math.min(Math.max(park, lift), x + direction * 2));
+    const nextCell = advance(cell);
+    if (!parked && nextCell === lift) return 'Lift locked. Park the crate first.';
+    if (cell === nextCell) return 'End stop. Reverse the lever.';
+    belts.previous = {crate, cell, since: now};
+    if (!parked) belts.crate = advance(crate);
+    belts.cell = nextCell;
+    belts.delivered = nextCell === lift;
+    if (belts.delivered) return 'Cell delivered. Optics bay open.';
+    if (!parked && belts.crate === park) return 'Crate locked. Reverse to feed the lift.';
 }
 
 function ready(state) {
@@ -86,6 +109,7 @@ function ready(state) {
 function createShift() {
     const state = startRound(1);
     let recorder;
+    let leverHeld = false;
 
     function step(id, from, to, now, players) {
         if (same(from, to)) return;
@@ -150,8 +174,19 @@ function createShift() {
             }
         }
 
+        if (state.belts && !state.belts.delivered) {
+            const end = ROCKER.findIndex(tile => same(tile, to));
+            if (end < 0 || leverHeld || Math.max(Math.abs(from[0]-x), Math.abs(from[1]-y)) !== 1) return;
+            leverHeld = true;
+            // Read the whole tick so opposite inputs cancel regardless of player order.
+            for (const tile of players.values()) {
+                if (same(tile, ROCKER[1-end])) return 'Lever balanced. Step off both ends.';
+            }
+            return moveBelts(state.belts, end === 0 ? -1 : 1, now);
+        }
+
         const mirror = MIRRORS.findIndex(point => same(point, to));
-        if (mirror >= 0 && state.installed.length===2 && !state.light) {
+        if (mirror >= 0 && state.belts?.delivered && !state.light) {
             state.mirrors[mirror] = !state.mirrors[mirror];
             traceBeam(state);
             if (state.light) return 'Optical link established.';
@@ -181,6 +216,9 @@ function createShift() {
 
     function tick(now, players) {
         const event = advanceCargo(state, now);
+        if (state.belts && !state.belts.delivered) {
+            leverHeld = [...players.values()].some(tile => ROCKER.some(end => same(tile, end)));
+        } else leverHeld = false;
         if (!state.awake && ready(state)) {
             const occupied = [...players.values()];
             const echo = state.echo;

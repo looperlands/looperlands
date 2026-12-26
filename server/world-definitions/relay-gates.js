@@ -7,7 +7,7 @@ function factoryGates(state) {
     if (!state.installed.length && (!state.cargo || ['hoist','belt'].includes(state.cargo.phase))) {
         gates.push([68,104,1,2,'W'], [68,112,1,11,'W']);
     }
-    if (state.installed.length < 2) gates.push([38,101,5,1,'S'], [43,108,1,5,'W'], [38,122,1,1,'W']);
+    if (!state.belts?.delivered) gates.push([38,101,5,1,'S'], [43,108,1,5,'W'], [38,122,1,1,'W']);
     if (!state.light) gates.push([17,74,5,1,'S'], [40,81,1,4,'W'], [15,100,6,1,'N']);
     if (!state.awake) gates.push([43,95,1,1,'N']);
     return gates;

@@ -30,6 +30,17 @@ test('the walking trail crosses the restored span and reaches the safe side of t
     expect(path).not.toContainEqual(state.cell);
 });
 
+test('the route to either lever end avoids pressing the opposite one', () => {
+    const {state,walk}=guide();
+    Object.assign(state,{bridge:true,power:true,installed:[0,1],belts:{crate:54,park:50,lift:58}});
+    const left=walk(62,115);
+    expect(left.at(-1)).toEqual([52,115]);
+    expect(left).not.toContainEqual([56,115]);
+    expect(walk(52,115)).toEqual([[52,116]]);
+    state.belts.crate=50;
+    expect(walk(52,116).at(-1)).toEqual([56,115]);
+});
+
 function hud(width=960,height=448) {
     const {state,panel}=guide();
     const floor=state.guide;

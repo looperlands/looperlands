@@ -20,6 +20,7 @@ if (!self.RelayObjectives) importScripts('relay-objectives-worker.js');
             for (const p of [s.restartTile,[42,45]]) avoid.add(id(...p));
         } else {
             if (!s.bridge) avoid.add(id(...s.box));
+            if (s.belts && !s.belts.delivered) for (const end of s.controls.rocker) avoid.add(id(...end));
             for (const p of [s.cell,[82,83],[86,83],[90,83],[80,108],[86,108],[92,108],
                 ...s.controls.mirrors,[54,115],[62,115],[48,86],[69,86],[19,85],[49,9],[56,51],[90,30],[89,57]]) avoid.add(id(...p));
         }

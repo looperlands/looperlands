@@ -32,7 +32,7 @@ test('each shift milestone opens its own deck, including the service stairs and 
     const state = {installed:[]};
     for (const [stage,change] of [
         {}, {bridge:true}, {power:true,cargo:{phase:'belt'}}, {cargo:{phase:'wait'}},
-        {installed:[1,0],cargo:null}, {light:true}, {awake:true}
+        {installed:[1,0],cargo:null,belts:{delivered:true}}, {light:true}, {awake:true}
     ].entries()) {
         Object.assign(state,change);
         map.toggledLayers['Transfer span'] = state.bridge;
@@ -41,6 +41,9 @@ test('each shift milestone opens its own deck, including the service stairs and 
     }
     const sorting = factoryGates({bridge:true,power:true,installed:[1],cargo:null});
     expect(denied(sorting,[69,112],[68,112])).toBe(false);
+    const linked = factoryGates({bridge:true,power:true,installed:[1,0],belts:{delivered:false}});
+    const reached = visit(map,linked,[56,42]);
+    expect([[52,115],[56,115],[32,110]].map(reached)).toEqual([true,true,false]);
 });
 
 test('server stops a diagonal or skipped gate and rejects spawning inside a locked deck', () => {

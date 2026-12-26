@@ -39,7 +39,7 @@ function linkOptics(shift) {
     expect(shift.state.light).toBe(true);
 }
 
-function assemble(shift, start = 0) {
+function fitParts(shift, start = 0) {
     extendBridge(shift);
     restorePower(shift);
     shift.state.order.forEach((item, lane) => {
@@ -49,8 +49,62 @@ function assemble(shift, start = 0) {
         shift.tick(now + 10200, new Map());
     });
     expect(shift.state.installed).toEqual(shift.state.order);
+}
+
+function press(shift, x, now) {
+    const players = new Map([['a',[x,115]]]);
+    const message = enter(shift, x, 115, now, players);
+    shift.tick(now, players);
+    shift.tick(now+50, new Map());
+    return message;
+}
+
+function assemble(shift, start = 0) {
+    fitParts(shift, start);
+    const [park,lift] = shift.state.round % 2 ? [52,56] : [56,52];
+    [park,park,lift,lift,lift,lift].forEach((x,i) => press(shift,x,start+21300+100*i));
+    expect(shift.state.belts.delivered).toBe(true);
     linkOptics(shift);
 }
+
+test('the lift waits for the parking catch, then reversing leaves the crate in place', () => {
+    const shift = createShift();
+    fitParts(shift);
+    const {belts, mirrors} = shift.state;
+    const before = [...mirrors];
+    enter(shift,32,110);
+    expect(mirrors).toEqual(before);
+    press(shift,56,22000);
+    expect(press(shift,56,23000)).toMatch(/locked/);
+    expect(belts).toMatchObject({crate:56, cell:56, delivered:false});
+    for (let i=0;i<3;i++) press(shift,52,24000+i*500);
+    expect(belts).toMatchObject({crate:50,cell:50});
+    expect(press(shift,52,26000)).toMatch(/stop/);
+    for (let i=0;i<4;i++) press(shift,56,27000+i*500);
+    press(shift,52,30000);
+    expect(belts).toMatchObject({crate:50,cell:58,delivered:true});
+});
+
+test('opposite players cancel, and two feet on one end count as a single press until released', () => {
+    const shift = createShift();
+    fitParts(shift);
+    const {belts} = shift.state;
+    const players = new Map([['a',[52,115]],['b',[56,115]]]);
+    for (const [id,tile] of players) shift.step(id,[tile[0],116],tile,22000,players);
+    shift.tick(22000,players);
+    expect(belts.cell).toBe(54);
+    shift.tick(23000,new Map());
+    players.set('b',[52,115]);
+    for (const [id,tile] of players) shift.step(id,[51,116],tile,24000,players);
+    shift.tick(24000,players);
+    players.delete('a');
+    shift.tick(25000,players);
+    enter(shift,52,115,26000,players);
+    expect(belts).toMatchObject({crate:52,cell:52});
+    shift.tick(27000,new Map());
+    press(shift,52,28000);
+    expect(belts.crate).toBe(50);
+});
 
 test('pushes require adjacent cardinal steps, respect rails and can be reset until solved', () => {
     const shift = createShift();
@@ -155,7 +209,7 @@ test('two players can wake the core in every layout and must clear the bridge be
         const now = round * 30000;
         shift.tick(now, players);
         enter(shift, 19, 85, now, players);
-        expect(state).toMatchObject({round, bridge: false, power: false, awake: false, light: false, installed: [], echo: null});
+        expect(state).toMatchObject({round, bridge: false, power: false, awake: false, light: false, installed: [], belts: null, echo: null});
         expect(state.beam.at(-1)).toEqual([28, round % 2 ? 113 : 107]);
         orders.add(state.order.join(','));
         targets.add(state.target);

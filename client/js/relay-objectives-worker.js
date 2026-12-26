@@ -7,7 +7,7 @@
     const distance = (x,y,[a,b]) => Math.hypot(a-x,b-y);
     const task = total => (n,title,goal,why,how,target) =>
         ({step:two(n)+' / '+two(total),title,goal,why,how,target});
-    const line = task(6), lab = task(15);
+    const line = task(7), lab = task(15);
     const parts = ['chip','coil','crystal'];
     const rack = ['the cyan switch on the left','the orange switch in the middle','the pink switch on the right'];
 
@@ -43,7 +43,7 @@
         const item = c ? c.item : s.order.find(part => !s.installed.includes(part));
         const name = parts[item];
         if (!c) return line(3,'GANTRY CRANE','Step on the '+name+' pad at the crane',
-            'Both parts must be fitted to open the optics bay.',
+            'Both parts must be fitted to link the belts.',
             'Use '+rack[item]+' below the rack.',[80+6*item,s.controls.craneRow]);
         const lane = s.order.indexOf(item);
         const letter = 'AB'[lane];
@@ -66,9 +66,22 @@
             on(x,y,tile) ? beside : tile);
         const last = s.installed.length === 1;
         return line(4,'FITTING ARM','Let the arm fit the '+name,
-            last ? 'This last part restores the link to the optics bay.' : 'The crane waits for the arm to finish its cycle.',
-            last ? 'Head west when the passage opens.' : 'Walk back east for the second part.',
-            last ? [44,111] : [74,110]);
+            last ? 'This last part connects the two conveyor belts.' : 'The crane waits for the arm to finish its cycle.',
+            last ? 'Return to the lever below the two belts.' : 'Walk back east for the second part.',
+            last ? [54,115] : [74,110]);
+    }
+
+    function linkedBelts(s,x,y) {
+        const {crate,park,lift} = s.belts;
+        const parked = crate === park;
+        const left = parked ? lift < park : park < lift;
+        const end = s.controls.rocker[left ? 0 : 1];
+        const held = s.controls.rocker.find(tile => on(x,y,tile));
+        return line(5,'LINKED BELTS',parked ? 'Send the blue cell to the lift' : 'Park the crate in the gold catch',
+            parked ? 'The catch holds the crate as the cell moves back.' : 'One lever moves both belts. The crate blocks the lift.',
+            held ? 'Step off to release the lever before the next move.' :
+                'Step on the '+(left ? 'left' : 'right')+' arrow to move both belts one notch.',
+            held ? [held[0],held[1]+1] : end);
     }
 
     function optics(s) {
@@ -76,7 +89,7 @@
         const upper = s.round % 2 === 1;
         const branch = upper ? [0,1,3,5] : [0,2,4,5];
         const next = branch.find((k,i) => s.mirrors[k] !== (i < 2 ? !upper : upper));
-        return line(5,'OPTICAL LINK','Guide the beam from TX to RX',
+        return line(6,'OPTICAL LINK','Guide the beam from TX to RX',
             'The receiver supplies the echo recorder.',
             'Step on mirrors to turn the beam along the '+(upper ? 'upper' : 'lower')+' path.',
             s.controls.mirrors[next] || [16,110]);
@@ -88,25 +101,25 @@
         if (s.echo?.since != null || held) {
             const occupied = s.echo?.since != null ? s.echo.track.at(-1) : held;
             const opposite = occupied[1] === 82 ? 1 : 0;
-            return line(6,'ECHO CHAMBER','Stand on plate '+'AB'[opposite],why,
+            return line(7,'ECHO CHAMBER','Stand on plate '+'AB'[opposite],why,
                 held ? 'Stay on the free plate while your teammate holds theirs.' :
                     'Stay on this plate until your recording reaches the other.',pads[opposite]);
         }
         if (s.echo) {
             const next = y <= 85 ? 0 : 1;
-            return line(6,'ECHO CHAMBER','Record a walk to plate '+'AB'[next],why,
+            return line(7,'ECHO CHAMBER','Record a walk to plate '+'AB'[next],why,
                 'Either plate ends the recording. Then hold the other one.',pads[next]);
         }
-        return line(6,'ECHO CHAMBER','Start a recording on REC',why,
+        return line(7,'ECHO CHAMBER','Start a recording on REC',why,
             'Walk to a plate after REC, or hold one plate each in co-op.',[32,85]);
     }
 
     function factory(s,x,y) {
         // Stop beside NEW. Stepping on it restarts the factory for the whole group.
-        if (s.awake && s.archiveRead) return line(6,'SHIFT COMPLETE','Archive saved. Explore or replay.',
+        if (s.awake && s.archiveRead) return line(7,'SHIFT COMPLETE','Archive saved. Explore or replay.',
             'Channel 07 is safe. The line can run another shift.',
             'Step on NEW beside the echo plates to replay as a team.',[20,85]);
-        if (s.awake) return line(6,'RESEARCH LIFT','Take the lift to the research labs',
+        if (s.awake) return line(7,'RESEARCH LIFT','Take the lift to the research labs',
             'The core is awake. The lab archive is on the next floor.',
             'Walk east to the bypass. Enter the lift from below.',[43,95]);
         if (!s.bridge) {
@@ -124,6 +137,7 @@
         }
         if (!s.power) return power(s,x,y);
         if (s.installed.length < 2) return cargo(s,x,y);
+        if (s.belts && !s.belts.delivered) return linkedBelts(s,x,y);
         if (!s.light) return optics(s);
         return echo(s,x,y);
     }
