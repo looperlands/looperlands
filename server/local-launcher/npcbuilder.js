@@ -59,6 +59,8 @@
             container.replaceChildren(); points.forEach((p, index) => {
                 const row=el('details','',{className:'npc-waypoint',open:index===selected}),summary=el('summary');summary.append(el('strong','Waypoint '+(index+1)+' '),window.MapLocation.coordinate(data.mapId,p.x,p.y),el('span',p.waitSeconds+'s wait',{className:'field-hint'}));row.append(summary);row.ontoggle=()=>{if(row.open){selected=index;for(const other of container.children)if(other!==row&&other.tagName==='DETAILS')other.open=false;updateMap();}};const fields=grid(row);
                 for(const key of ['x','y'])field(fields,p,key,'Tile '+key.toUpperCase(),{type:'number',required:true}).addEventListener('input',()=>updateMap()); field(fields, p, 'waitSeconds', 'Wait · seconds', {type: 'number', min: 1, step: 'any', required: true});
+                const idle = field(fields, p, 'idleAnimation', 'Idle animation', {maxLength: 45, hint: 'Optional sprite row such as idle_inspect_gear. Leave blank for normal idle.'});
+                idle.oninput = () => {if (!idle.value) delete p.idleAnimation;};
                 if (points !== draft.route && index) {
                     const chance = field(fields, p, 'chance', 'Visit chance (0–1)', {type: 'number', min: 0.01, max: 1, step: 0.01, hint: 'Leave blank for every lap. The first stop is always visited.'});
                     chance.oninput = () => {if (!chance.value) delete p.chance;};

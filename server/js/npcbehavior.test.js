@@ -567,6 +567,90 @@ test('Town and Forest retain the same clock and tint in a world with the picnic 
     expect(controller.playerStates.get(player.id).ambience).toBe(false);
 });
 
+test('Pike works only at each existing outdoor stop and leaves quest dialogue in charge', () => {
+    const pike = loadConfig('burrwood').npcs.find(npc => npc.key === 'burrwood-pike');
+    const map = require('../maps/world_server_burrwood.json');
+    const walls = new Set(map.collisions);
+    const {controller, player, npc, advance, world, session} = setup({npcs: [pike], map: {
+        doors: map.doors, isColliding: (x, y) => walls.has(y * map.width + x),
+        isOutOfBounds: (x, y) => x < 1 || y < 1 || x >= map.width || y >= map.height
+    }});
+    Object.assign(player, {x: 31, y: 121});
+    const stops = [[31, 117, 'idle_spanner_check', 14], [34, 116, 'idle_inspect_gear', 24], [36, 116, 'idle_pencil_mark', 16]];
+    for (const [x, y, idleAnimation, seconds] of stops) {
+        for (let step = 0; step < 20 && !npc.behaviorState.idleAnimation; step++) advance(600);
+        expect(npc).toMatchObject({kind: 1800000018, x, y});
+        expect(npc.getState().at(-1).idleAnimation).toBe(idleAnimation);
+        const change = world.pushToAdjacentGroups.mock.calls.at(-1)[1].serialize();
+        expect(change).toEqual([Types.Messages.NPC_STATE, npc.id, expect.objectContaining({idleAnimation})]);
+        world.pushToAdjacentGroups.mockClear();
+        advance(1000);
+        expect(world.pushToAdjacentGroups).not.toHaveBeenCalled();
+
+        Object.assign(player, {x: x - 1, y});
+        expect(controller.interact(player, npc.kind, npc.id)).toBeNull();
+        expect(controller.listen(player, npc.id)).toBe(true);
+        expect(npc.behaviorState).toMatchObject({activity: 'talking', orientation: Types.Orientations.LEFT});
+        expect(npc.behaviorState.idleAnimation).toBeUndefined();
+        world.players[2] = {...player, id: 2, x: x + 1};
+        controller.listen(world.players[2], npc.id);
+        controller.listen(player, npc.id, false);
+        expect(npc.behaviorState.idleAnimation).toBeUndefined();
+        expect(npc.behaviorState.orientation).toBe(Types.Orientations.RIGHT);
+        delete world.players[2];
+        Object.assign(player, {x: 31, y: 121});
+        advance(1000);
+        expect(npc.behaviorState.idleAnimation).toBe(idleAnimation);
+        advance((seconds - 2) * 1000);
+        expect(npc.behaviorState.idleAnimation).toBeUndefined();
+        expect(npc.behaviorState.activity).toBe('walking');
+    }
+    expect(session.gameData.quests).toEqual({});
+});
+
+test('when a reader outlasts the wait a blocked route cannot restart the previous task', () => {
+    const original = setup().controller.config.npcs[0];
+    const route = [{...original.origin, waitSeconds: 2, idleAnimation: 'idle_inspect_gear'}, ...original.route];
+    const {controller, player, npc, advance, blocked} = setup({npcs: [{...original, route}]});
+    advance(2000);
+    expect(npc.behaviorState.idleAnimation).toBe('idle_inspect_gear');
+    Object.assign(player, {x: 2, y: 3});
+    controller.listen(player, npc.id);
+    blocked.add('5,2');
+    advance(3000);
+    expect(npc).toMatchObject(original.origin);
+    controller.listen(player, npc.id, false);
+    advance(200);
+    expect(npc.behaviorState.idleAnimation).toBeUndefined();
+});
+
+test('a change of shift interrupts a scheduled idle even when departure is blocked', () => {
+    const original = setup().controller.config.npcs[0];
+    const work = {at: 0, key: 'work', activity: 'writing', label: 'shop', location: 'outside',
+        travelling: 'walking', explanation: 'I write letters.',
+        route: [{...original.origin, waitSeconds: 30, idleAnimation: 'idle_pencil_mark'}]};
+    const home = {...work, at: 12, key: 'home', activity: 'resting', route: original.route};
+    const {controller, npc, advance, blocked} = setup({npcs: [{...original, schedule: {buildings: [], phases: [work, home]}}]});
+    controller.worldTime = () => 0;
+    advance(2000);
+    expect(npc.behaviorState.idleAnimation).toBe('idle_pencil_mark');
+    blocked.add('5,2');
+    controller.worldTime = () => require('../../client/js/worldtime-worker').duration * 0.6;
+    advance(200);
+    expect(npc.behaviorState.schedule).toBe('home');
+    expect(npc.behaviorState.idleAnimation).toBeUndefined();
+});
+
+test.each(['walk_right', 'idle_', 'idle_a.b', 'idle_' + 'a'.repeat(41), 3, null])('rejects invalid idle animation %p on regular and scheduled stops', idleAnimation => {
+    const npc = structuredClone(require('../npc-behaviors/burrwood.json').npcs[0]);
+    const config = {enabled: true, npcs: [npc]};
+    npc.route[0].idleAnimation = idleAnimation;
+    expect(() => validateConfig(config)).toThrow('Invalid NPC routine');
+    delete npc.route[0].idleAnimation;
+    npc.schedule.phases[0].route[0].idleAnimation = idleAnimation;
+    expect(() => validateConfig(config)).toThrow('Invalid NPC schedule phase');
+});
+
 test('a renewed conversation holds an NPC for long reading and resumes after the last reader leaves', () => {
     const {controller, world, player, npc, advance} = setup();
     player.x = 2; player.y = 3;

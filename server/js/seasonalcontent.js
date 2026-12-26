@@ -4,6 +4,7 @@ const Availability = require('./contentavailability');
 const Environment = require('../../client/js/sceneenvironment');
 const Ambient = require('../../client/js/ambientconfig');
 const Types = require('../../shared/js/gametypes');
+const {validIdleAnimation} = require('./npcwaypoint');
 
 const MAX_BYTES = 1024 * 1024;
 const fail = (message, status = 400) => {throw Object.assign(new Error(message), {status});};
@@ -46,7 +47,7 @@ function actor(row) {
     if (typeof row.kind !== 'string' || !Types.isNpc(Types.getKindFromString(row.kind))) fail('Choose a registered NPC kind.');
     text(row.label, 'Actor label'); point(row, 'Actor');
     if (row.interactionLabel !== undefined) text(row.interactionLabel, 'Interaction label', 40);
-    if (row.idleAnimation !== undefined && (typeof row.idleAnimation !== 'string' || !/^idle_[a-z0-9_]{1,40}$/.test(row.idleAnimation))) {
+    if (!validIdleAnimation(row.idleAnimation)) {
         fail('Choose a named idle animation for the seasonal actor.');
     }
     if (row.greeting !== undefined) {
@@ -60,7 +61,7 @@ function actor(row) {
         if (row.area.width * row.area.height > 2500) fail('Routine areas may cover at most 2500 tiles.');
         list(row.route, 64, 'Route stops');
         for (const stop of row.route) {
-            fields(stop, ['x', 'y', 'waitSeconds', 'activity'], 'Route stop');
+            fields(stop, ['x', 'y', 'waitSeconds', 'activity', 'idleAnimation'], 'Route stop');
             point(stop, 'Route stop'); number(stop.waitSeconds, 1, 300, 'Stop wait');
             if (stop.activity !== undefined) text(stop.activity, 'Stop activity');
         }

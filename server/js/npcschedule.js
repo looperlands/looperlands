@@ -1,5 +1,6 @@
 const WorldTime = require('../../client/js/worldtime-worker');
 const DialogueFormat = require('../../shared/js/dialogueformat');
+const {validWaypoint} = require('./npcwaypoint');
 const same = (a, b) => a.x === b.x && a.y === b.y;
 const inside = (p, a) => p.x >= a.x && p.y >= a.y && p.x < a.x + a.width && p.y < a.y + a.height;
 const point = p => p && Number.isInteger(p.x) && Number.isInteger(p.y);
@@ -40,9 +41,7 @@ function validateSchedule(definition) {
             !plain(phase.label) || !phase.explanation || !DialogueFormat.isValid(phase.explanation) || !plain(phase.travelling) ||
             !Array.isArray(phase.route) || !phase.route.length || phase.route.some((p, index) => !point(p) || !inside(p, area) ||
                 (p.chance !== undefined && (!index || !Number.isFinite(p.chance) || p.chance <= 0 || p.chance > 1)) ||
-                !Number.isFinite(p.waitSeconds) || p.waitSeconds < 1 ||
-                (p.line && !DialogueFormat.isValid(p.line)) || (p.activity && !plain(p.activity)) ||
-                (p.sound && !['watersplash', 'honk', 'npc'].includes(p.sound)))) throw new Error('Invalid NPC schedule phase: ' + definition.key);
+                !validWaypoint(p) || (p.activity && !plain(p.activity)))) throw new Error('Invalid NPC schedule phase: ' + definition.key);
     }
 }
 

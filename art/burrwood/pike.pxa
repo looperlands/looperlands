@@ -242,6 +242,48 @@ SPAN 0 3 014310
 SPAN 0 4 011110
 SPAN 1 5 0000
 ENDPART
+PART spareGear 9 9
+SPAN 3 0 060
+SPAN 1 1 06.6.60
+SPAN 1 2 0656560
+SPAN 0 3 065303560
+SPAN 0 4 6530.0356
+SPAN 0 5 065303560
+SPAN 1 6 0656560
+SPAN 1 7 06.6.60
+SPAN 3 8 060
+ENDPART
+PART pocketNote 10 7
+SPAN 1 0 00000000
+SPAN 0 1 0888888870
+SPAN 0 2 0899988870
+SPAN 0 3 0833388870
+SPAN 0 4 0888883370
+SPAN 0 5 0777777770
+SPAN 1 6 00000000
+ENDPART
+PART markingPencil 6 7
+SPAN 4 0 00
+SPAN 3 1 060
+SPAN 2 2 060
+SPAN 1 3 060
+SPAN 0 4 060
+SPAN 0 5 80
+SPAN 0 6 0
+ENDPART
+PART miniSpanner 7 11
+SPAN 0 0 0...0
+SPAN 0 1 0D.ED0
+SPAN 0 2 0DEED0
+SPAN 1 3 0ED0
+SPAN 2 4 0D0
+SPAN 2 5 0E0
+SPAN 2 6 0D0
+SPAN 2 7 0D0
+SPAN 2 8 0E0
+SPAN 1 9 0DD0
+SPAN 1 10 0000
+ENDPART
 ANIM idle_down "On watch" 2
 FRAME rest 450 CLEAR KEY
 CEL keeper
@@ -504,6 +546,100 @@ AT tooth 21 18
 AT hat 7 4
 AT nearArm 13 17
 ROTATE nearArm 0
+ANIM inspect_gear "Inspect a spare gear" 5
+FRAME gear_take 450 FROM rest KEY
+CEL keeper
+AT arm-l 10 18
+AT arm-r 19 19
+USE heldGear spareGear 12 19
+PIVOT heldGear 4 4
+FRAME gear_turn1 240 FROM gear_take BREAKDOWN
+CEL keeper
+AT arm-l 10 17
+AT arm-r 19 18
+AT heldGear 12 18
+ROTATE heldGear 22
+AT head 7 8
+AT eyes 11 13
+AT hat 8 4
+FRAME gear_turn2 400 FROM gear_turn1 KEY
+CEL keeper
+ROTATE heldGear 45
+FRAME gear_turn3 240 FROM gear_turn2 BREAKDOWN
+CEL keeper
+ROTATE heldGear 68
+AT head 7 7
+AT eyes 11 12
+AT hat 8 3
+FRAME gear_glance 520 FROM gear_take KEY
+CEL keeper
+ROTATE heldGear 90
+SWAP eyes blink
+FRAME gear_rest 700 FROM gear_take KEY
+CEL keeper
+ROTATE heldGear 90
+ANIM pencil_mark "Mark the tooth" 5
+FRAME pencil_ready 420 FROM rest KEY
+CEL keeper
+AT arm-l 10 18
+AT arm-r 19 18
+USE heldNote pocketNote 11 20
+USE heldPencil markingPencil 19 18
+PIVOT heldPencil 1 5
+FRAME pencil_down 150 FROM pencil_ready BREAKDOWN
+CEL keeper
+AT arm-r 18 19
+AT heldPencil 16 19
+ROTATE heldPencil -18
+AT head 7 8
+AT eyes 11 13
+AT hat 8 4
+FRAME pencil_scratch 180 FROM pencil_down KEY
+CEL keeper
+AT arm-r 19 19
+AT heldPencil 18 19
+ROTATE heldPencil -5
+FRAME pencil_lift 220 FROM pencil_ready BREAKDOWN
+CEL keeper
+AT heldPencil 20 18
+ROTATE heldPencil 15
+FRAME pencil_down2 150 FROM pencil_down KEY
+CEL keeper
+AT heldPencil 17 19
+FRAME pencil_scratch2 180 FROM pencil_scratch KEY
+CEL keeper
+AT heldPencil 19 19
+FRAME pencil_check 700 FROM pencil_ready KEY
+CEL keeper
+AT head 7 8
+AT eyes 11 13
+AT hat 8 4
+FRAME pencil_rest 410 FROM pencil_ready BREAKDOWN
+ANIM spanner_check "Check the spanner" 5
+FRAME spanner_hold 500 FROM idle_right0 KEY
+CEL keeper
+AT nearArm 16 18
+PIVOT nearArm 3 1
+ROTATE nearArm -18
+USE heldSpanner miniSpanner 21 16
+PIVOT heldSpanner 3 8
+ROTATE heldSpanner -20
+FRAME spanner_lift 220 FROM spanner_hold BREAKDOWN
+CEL keeper
+ROTATE nearArm -37
+AT heldSpanner 21 13
+ROTATE heldSpanner -48
+FRAME spanner_turn 190 FROM spanner_lift KEY
+CEL keeper
+AT heldSpanner 21 14
+ROTATE heldSpanner 12
+ROTATE nearArm -13
+FRAME spanner_settle 190 FROM spanner_turn BREAKDOWN
+CEL keeper
+ROTATE heldSpanner -12
+FRAME spanner_again 240 FROM spanner_lift BREAKDOWN
+FRAME spanner_turn2 220 FROM spanner_turn KEY
+FRAME spanner_rest 720 FROM spanner_hold KEY
 BONE tail keeper tail PARENT torso
 BONE foot-l keeper foot-l PARENT torso
 BONE foot-r keeper foot-r PARENT torso

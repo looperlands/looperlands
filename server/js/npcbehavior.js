@@ -83,8 +83,12 @@ class NpcBehavior {
         return findNpcPath(this.world, area, start, destination, routine.schedule ? 5500 : 2500);
     }
 
-    state(routine, changes) {
+    state(routine, changes = {}) {
         const next = {...routine.npc.behaviorState, ...changes};
+        // The route cursor already points at the next stop while this one is on hold.
+        if (routine.waitAnimation && (routine.sceneOwner || this.now() >= routine.nextStep)) routine.waitAnimation = undefined;
+        if (next.activity === 'talking' || !routine.waitAnimation) delete next.idleAnimation;
+        else next.idleAnimation = routine.waitAnimation;
         if (JSON.stringify(next) === JSON.stringify(routine.npc.behaviorState)) return;
         routine.npc.behaviorState = next;
         this.world.pushToAdjacentGroups(routine.npc.group, new Messages.NpcState(routine.npc));
@@ -176,6 +180,7 @@ class NpcBehavior {
         const ids = new Set(players.map(player => player.id));
         for (const id of this.playerStates.keys()) if (!ids.has(id)) this.playerStates.delete(id);
         for (const routine of this.routines.values()) {
+            if (routine.waitAnimation && time >= routine.nextStep) this.state(routine);
             this.maintainListeners(routine, time);
             if (routine.schedule && players.length && time >= routine.pauseUntil) routine.schedule.prepare(time);
         }
@@ -279,8 +284,9 @@ class NpcBehavior {
                 routine.nextStep = time + 1000;
                 return;
             }
-            this.state(routine, {activity: routine.schedule && !routine.schedule.override ? routine.schedule.phase.activity : destination.activity || 'resting'});
+            routine.waitAnimation = destination.idleAnimation;
             routine.nextStep = time + destination.waitSeconds * 1000;
+            this.state(routine, {activity: routine.schedule && !routine.schedule.override ? routine.schedule.phase.activity : destination.activity || 'resting'});
             this.nextWaypoint(routine);
             routine.path = [];
             if (destination.line) this.speak(routine, destination.line);

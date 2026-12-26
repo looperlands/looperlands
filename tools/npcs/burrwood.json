@@ -100,17 +100,20 @@
         {
           "x": 31,
           "y": 117,
-          "waitSeconds": 14
+          "waitSeconds": 14,
+          "idleAnimation": "idle_spanner_check"
         },
         {
           "x": 34,
           "y": 116,
-          "waitSeconds": 24
+          "waitSeconds": 24,
+          "idleAnimation": "idle_inspect_gear"
         },
         {
           "x": 36,
           "y": 116,
           "waitSeconds": 16,
+          "idleAnimation": "idle_pencil_mark",
           "line": "Measure twice. Gnaw once."
         }
       ],

@@ -686,6 +686,48 @@
         "walk_right": {
           "length": 4,
           "row": 5
+        },
+        "idle_inspect_gear": {
+          "length": 6,
+          "row": 6,
+          "speed": [
+            450,
+            240,
+            400,
+            240,
+            520,
+            700
+          ],
+          "holdOnReducedMotion": true
+        },
+        "idle_pencil_mark": {
+          "length": 8,
+          "row": 7,
+          "speed": [
+            420,
+            150,
+            180,
+            220,
+            150,
+            180,
+            700,
+            410
+          ],
+          "holdOnReducedMotion": true
+        },
+        "idle_spanner_check": {
+          "length": 7,
+          "row": 8,
+          "speed": [
+            500,
+            220,
+            190,
+            190,
+            240,
+            220,
+            720
+          ],
+          "holdOnReducedMotion": true
         }
       },
       "offset_x": -8,

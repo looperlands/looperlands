@@ -604,11 +604,27 @@ test('Burrwood NPCs have directional idle and walk frames at every game scale', 
         const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../../client/sprites', id + '.json'), 'utf8'));
         expect(manifest).toEqual(sprite);
         rows.forEach((name, row) => expect(sprite.animations[name]).toEqual({row, length: 4}));
+        const animations = Object.values(sprite.animations);
         for (const scale of [1, 2, 3]) {
             const sheet = fs.readFileSync(path.join(__dirname, '../../client/img', String(scale), id + '.png'));
-            expect(sheet.readUInt32BE(16)).toBe(sprite.width * scale * 4);
-            expect(sheet.readUInt32BE(20)).toBe(sprite.height * scale * rows.length);
+            expect(sheet.readUInt32BE(16)).toBe(sprite.width * scale * Math.max(...animations.map(a => a.length)));
+            expect(sheet.readUInt32BE(20)).toBe(sprite.height * scale * (1 + Math.max(...animations.map(a => a.row))));
         }
+    }
+});
+
+test('Pike’s waypoints use the workbench rows and frame durations from his editable sprite', () => {
+    const pike = require('../npcs/burrwood.json').npcs.find(npc => npc.key === 'burrwood-pike');
+    const {animations} = require('../../client/sprites/burrwood_pike.json');
+    const source = fs.readFileSync(path.join(__dirname, '../../art/burrwood/pike.pxa'), 'utf8');
+    const rows = source.split(/^ANIM /m).slice(1);
+    for (const {idleAnimation} of pike.route) {
+        const {row, length, speed, holdOnReducedMotion} = animations[idleAnimation];
+        expect('idle_' + rows[row].split(' ')[0]).toBe(idleAnimation);
+        const timings = [...rows[row].matchAll(/^FRAME \S+ (\d+)/gm)].map(match => Number(match[1]));
+        expect(length).toBe(timings.length);
+        expect(speed).toEqual(timings);
+        expect(holdOnReducedMotion).toBe(true);
     }
 });
 
