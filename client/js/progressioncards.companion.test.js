@@ -9,6 +9,7 @@ function setup() {
             classList: {toggle(name, on) {if (on) classes.add(name); else classes.delete(name);},
                 contains: name => classes.has(name), remove: name => classes.delete(name)},
             append(...items) {this.children.push(...items);},
+            prepend(...items) {this.children.unshift(...items);},
             replaceChildren(...items) {this.children = items;},
             get lastChild() {return this.children.at(-1);},
             setAttribute(key, value) {this[key] = value;},
@@ -67,17 +68,39 @@ test('Looper and companion milestones follow their own earned levels, including 
     expect(cards.opened.size).toBe(0);
 });
 
+test('companion level and XP share one row without losing fractional progress or leaking the old timeline', () => {
+    const {cards, update, slot} = setup();
+    update({botInfo: {...bot, name: 'Ribbon 082', currentLevel: 5, percentage: '18.30',
+        evolution: {levels: [3, 6, 9, 12], level: 5}}});
+    const {front, percent, level, timeline, status} = cards.cards.companion;
+    expect(front.children.find(el => el.children.includes(level)).children).toContain(percent);
+    expect(percent.textContent).toBe('18.3% XP');
+    expect(slot.title).toBe('Ribbon 082 · Lv 5 · 18.3% XP');
+    expect(timeline.children[1].children.map(step => step['aria-label'])).toEqual([
+        'Level 3 unlocked', 'Level 6 next', 'Level 9 locked', 'Level 12 locked'
+    ]);
+    expect(status.list.children[0].textContent).toBe('No active buffs');
+    cards.toggle('companion');
+    expect(slot['aria-expanded']).toBe('true');
+    update({botInfo: {...bot, percentage: '68.00', evolution: undefined}});
+    expect(percent.textContent).toBe('68% XP');
+    expect(timeline.hidden).toBe(true);
+    cards.closeAll();
+    expect(slot['aria-expanded']).toBe('false');
+});
+
 test('the closed HUD prioritizes XP and respects hidden effect timers, while recovery always ends with a manual summon', async () => {
     const {cards, update, app, timer, slot} = setup();
     app.consumableHud.companionEffects.mockReturnValue([
-        {id: 'companion:meleeDamageDealt', label: '2x melee damage', seconds: 12},
-        {id: 'companion:xp', label: '3x XP', seconds: 102}
+        {id: 'companion:meleeDamageDealt', label: '2x melee damage', seconds: 12, icon: 'img/3/item-m88nluckyclover.png'},
+        {id: 'companion:xp', label: '3x XP', seconds: 102, icon: 'img/3/item-m88ngoldclover.png'}
     ]);
     update({botInfo: bot});
     expect(timer.textContent).toBe('1:42');
-    expect(slot['data-boost']).toBe(true);
+    expect(timer.children[0].src).toBe('img/3/item-m88ngoldclover.png');
     cards.open('companion');
     const {list, action} = cards.cards.companion.status;
+    expect(list.children.map(row => row.children[0].src)).toEqual(['img/3/item-m88nluckyclover.png', 'img/3/item-m88ngoldclover.png']);
     expect(list.children.map(row => row.lastChild.textContent)).toEqual(['0:12', '1:42']);
     app.settings.getEffectTimersEnabled = () => false;
     cards.tick();
@@ -90,6 +113,8 @@ test('the closed HUD prioritizes XP and respects hidden effect timers, while rec
     expect(action.hidden).toBe(true);
     jest.advanceTimersByTime(1500);
     expect(action.hidden).toBe(false);
+    expect(action.textContent).toBe('Summon Biscuit');
+    expect(timer.textContent).toBe('Ready');
     expect(app.summonInventoryCompanion).not.toHaveBeenCalled();
     await action.events.click();
     expect(app.summonInventoryCompanion).toHaveBeenCalledWith({nftId: '0xpet'});

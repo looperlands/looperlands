@@ -150,16 +150,20 @@ class PlayerClassModifiers {
     }
 
     applyTemporaryModifierWithTimeout(name, value, duration, enabled) {
-        this._setModifier(name, value, Date.now() + duration, undefined, enabled);
+        this._setModifier(name, value, Date.now() + duration, {enabled});
+    }
+
+    applyItemModifier(sourceItem, name, value, duration) {
+        this._setModifier(name, value, Date.now() + duration, {sourceItem});
     }
 
     applyExtendableModifiers(item, effects, timing) {
         const expiresAt = Date.now() + effects[0].duration;
         const extension = {item: String(item), ...timing};
-        for (const effect of effects) this._setModifier(effect.stat, effect.multiplier, expiresAt, extension);
+        for (const effect of effects) this._setModifier(effect.stat, effect.multiplier, expiresAt, {extension});
     }
 
-    _setModifier(name, value, expiresAt, extension, enabled) {
+    _setModifier(name, value, expiresAt, {extension, enabled, sourceItem} = {}) {
         const previous = this._temporaryModifiers.get(name);
         if (previous) {
             clearTimeout(previous.timer);
@@ -167,7 +171,7 @@ class PlayerClassModifiers {
             if (previous.extension) this._clearExtension(previous.extension);
         }
         const timer = setTimeout(() => this._temporaryModifiers.delete(name), expiresAt - Date.now());
-        this._temporaryModifiers.set(name, {value, expiresAt, timer, extension, enabled});
+        this._temporaryModifiers.set(name, {value, expiresAt, timer, extension, enabled, sourceItem});
     }
 
     _clearExtension(extension) {
@@ -188,8 +192,9 @@ class PlayerClassModifiers {
 
     getActiveTemporaryModifiers(now = Date.now()) {
         const active = [];
-        for (const [name, {value, expiresAt, extension, enabled}] of this._temporaryModifiers) {
-            if (expiresAt > now && (!enabled || enabled())) active.push({name, value, expiresAt, ...(extension && {extension})});
+        for (const [name, {value, expiresAt, extension, enabled, sourceItem}] of this._temporaryModifiers) {
+            if (expiresAt > now && (!enabled || enabled())) active.push({name, value, expiresAt,
+                ...(extension && {extension}), ...(sourceItem != null && {sourceItem})});
         }
         return active;
     }

@@ -95,19 +95,29 @@
     background: #261b2899;
     pointer-events: none;
 }
-#companion-timer {
+#companion-timer:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    box-sizing: border-box;
     position: absolute;
-    bottom: calc(100% + var(--px));
+    bottom: calc(100% + 13px);
     left: 50%;
     transform: translateX(-50%);
-    padding: 1px 3px;
-    font-size: var(--chat-badge-offset);
+    padding: 4px 8px;
+    min-width: 65px;
+    height: 29px;
+    font-size: 13px;
     white-space: nowrap;
-    background: #301f29;
-    color: #ffda8a;
+    text-shadow: none;
+    box-shadow: 0 0 0 2px #ac7352, 0 0 0 4px #251929;
+    background: #322432;
+    color: #ffda8b;
     pointer-events: none;
 }
-#companion[data-boost] #companion-timer { color: #acffbb; }
+#companion-timer img { width: 19px; height: 19px; }
+#companion[aria-expanded=true] { outline: 3px solid #ffdc84; outline-offset: -1px; }
 #bar-container :is(#weapon, #armor, #companion, #emoteMenuToggle):is(:hover, :focus-visible, .active) {
     filter: brightness(1.18);
     box-shadow: inset 0 0 0 var(--px) #ffdc84;
@@ -391,6 +401,9 @@ body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
 /* Small desktop frames and phones share a 480-pixel world but different bars. */
 @media (max-width: 1000px) {
     #bar-container { font-size: 11px; text-shadow: 0 1px #1f1520; }
+    /* A 480px world has room for either a badge or the full quick-slot and effect strip. */
+    body:has(> .progression-cards .lc-card:not([hidden])) #companion-timer:not([hidden]),
+    #field-hud:has(.hud-consumable):has(.hud-effect) + #bar-container #companion-timer:not([hidden]) { display: none; }
     #health-amount { font-size: 9px; }
     #field-hud { --slot-size: 34px; gap: 6px; }
     .hud-consumable { padding: 0; }
@@ -429,6 +442,7 @@ body:is([data-menu-input=keyboard],[data-menu-input=gamepad])
     #notifications { padding: 4px 8px; background: #301f29ef; }
     #player-online { justify-self: center; max-width: 100%; box-sizing: border-box; padding: 4px 8px; background: #301f29ef; }
     #notifications.showing:not(.expanded) { pointer-events: none; }
+    #bar-container:has(#bar-status .showing) #companion-timer { display: none; }
     #canvasborder { --hud-frame: 0px; }
     /* A phone notification takes a row below the slots. Wrap the clue onto fewer lines. */
     #field-hud:has(+ #bar-container .showing) { margin-bottom: 30px; }

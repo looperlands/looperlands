@@ -44,12 +44,10 @@ function invincibility() {
 }
 
 function companionModifier(stat, multiplier, duration) {
-    const effect = modifier(stat, multiplier, duration);
     return {
-        effectDescription: 'Companion ' + effect.effectDescription,
-        onConsume(player) {
-            const companion = player.getBot();
-            if (companion) effect.onConsume(companion);
+        effectDescription: 'Companion ' + modifier(stat, multiplier, duration).effectDescription,
+        onConsume(player, item) {
+            player.getBot()?.playerClassModifiers.applyItemModifier(item, stat, multiplier, duration);
         }
     };
 }
@@ -4389,12 +4387,7 @@ let Properties = {
             group: "xpPotions",
             duration: 30000
         },
-        onConsume: function(player) {
-            const bot = player.getBot()
-            if (bot) {
-                bot.playerClassModifiers.applyTemporaryModifierWithTimeout('xp', 2, 60000);
-            }
-        }        
+        onConsume: companionModifier('xp', 2, 60000).onConsume
     },
     m88nluckyclover: {
         collectable: true,
@@ -4405,12 +4398,7 @@ let Properties = {
             group: "meleeDamageDealt",
             duration: 10000
         },
-        onConsume: function(player) {
-            const bot = player.getBot()
-            if (bot) {
-                bot.playerClassModifiers.applyTemporaryModifierWithTimeout('meleeDamageDealt', 2, 60000);
-            }
-        }        
+        onConsume: companionModifier('meleeDamageDealt', 2, 60000).onConsume
     },
     m88ngoldclover: {
         collectable: true,
@@ -4421,12 +4409,7 @@ let Properties = {
             group: "xpPotions",
             duration: 30000
         },
-        onConsume: function(player) {
-            const bot = player.getBot()
-            if (bot) {
-                bot.playerClassModifiers.applyTemporaryModifierWithTimeout('xp', 3, 120000);
-            }
-        }        
+        onConsume: companionModifier('xp', 3, 120000).onConsume
     },
     m88nluckygoldclover: {
         collectable: true,
@@ -4437,12 +4420,7 @@ let Properties = {
             group: "meleeDamageDealt",
             duration: 10000
         },
-        onConsume: function(player) {
-            const bot = player.getBot()
-            if (bot) {
-                bot.playerClassModifiers.applyTemporaryModifierWithTimeout('meleeDamageDealt', 3, 120000);
-            }
-        }        
+        onConsume: companionModifier('meleeDamageDealt', 3, 120000).onConsume
     },
     m88ndiamondclover: {
         collectable: true,
@@ -4453,12 +4431,7 @@ let Properties = {
             group: "xpPotions",
             duration: 30000
         },
-        onConsume: function(player) {
-            const bot = player.getBot()
-            if (bot) {
-                bot.playerClassModifiers.applyTemporaryModifierWithTimeout('xp', 4, 180000);
-            }
-        }        
+        onConsume: companionModifier('xp', 4, 180000).onConsume
     },
     m88nluckydiamondclover: {
         collectable: true,
@@ -4469,12 +4442,7 @@ let Properties = {
             group: "meleeDamageDealt",
             duration: 10000
         },
-        onConsume: function(player) {
-            const bot = player.getBot()
-            if (bot) {
-                bot.playerClassModifiers.applyTemporaryModifierWithTimeout('meleeDamageDealt', 4, 180000);
-            }
-        }        
+        onConsume: companionModifier('meleeDamageDealt', 4, 180000).onConsume
     },
     m88njoint: {
         collectable: true,
@@ -4485,12 +4453,7 @@ let Properties = {
             group: "xpPotions",
             duration: 30000
         },
-        onConsume: function(player) {
-            const bot = player.getBot()
-            if (bot) {
-                bot.playerClassModifiers.applyTemporaryModifierWithTimeout('xp', 5, 300000);
-            }
-        }        
+        onConsume: companionModifier('xp', 5, 300000).onConsume
     },
     m88nblunt: {
         collectable: true,
@@ -4501,12 +4464,7 @@ let Properties = {
             group: "meleeDamageDealt",
             duration: 10000
         },
-        onConsume: function(player) {
-            const bot = player.getBot()
-            if (bot) {
-                bot.playerClassModifiers.applyTemporaryModifierWithTimeout('meleeDamageDealt', 10, 120000);
-            }
-        }        
+        onConsume: companionModifier('meleeDamageDealt', 10, 120000).onConsume
     },
     m88ngoldblunt: {
         collectable: true,
@@ -5286,10 +5244,7 @@ Properties.consume = function(kind, player) {
         }
         return;
     }
-    let onConsume = Properties[Types.getKindAsString(kind)]?.onConsume;
-    if(onConsume !== undefined) {
-        onConsume(player);
-    }
+    item?.onConsume?.(player, kind);
 }
 
 Properties.getInventoryDescription = function(kind) {

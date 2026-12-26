@@ -49,6 +49,32 @@ test.each(timedItems)('%s reports its real timed effect', name => {
     expect(effects[0].expiresAt).toBeGreaterThan(Date.now());
 });
 
+test.each([
+    ['m88nclover', 'xp', 2, 60], ['m88ngoldclover', 'xp', 3, 120],
+    ['m88ndiamondclover', 'xp', 4, 180], ['m88njoint', 'xp', 5, 300],
+    ['m88nluckyclover', 'meleeDamageDealt', 2, 60], ['m88nluckygoldclover', 'meleeDamageDealt', 3, 120],
+    ['m88nluckydiamondclover', 'meleeDamageDealt', 4, 180], ['m88nblunt', 'meleeDamageDealt', 10, 120],
+    ['m88ngoldblunt', 'meleeDamageDealt', 10, 180], ['m88ndiamondblunt', 'meleeDamageDealt', 10, 300]
+])('%s identifies the consumed item even when other items give the same bonus', (item, stat, multiplier, seconds) => {
+    const owner = player(), companion = {id: 42, playerClassModifiers: modifiers()};
+    owner.getBot = () => companion;
+    Collectables.consume(String(Types.Entities[item.toUpperCase()]), owner);
+    expect(companion.playerClassModifiers[stat]).toBe(multiplier);
+    expect(getConsumableEffects(owner).effects).toEqual([expect.objectContaining({id: 'companion:' + stat,
+        entityId: 42, image: 'item-' + item, expiresAt: Date.now() + seconds * 1000})]);
+});
+
+test('refreshing a companion boost replaces only that modifier’s source artwork', () => {
+    const owner = player(), companion = {id: 42, playerClassModifiers: modifiers()};
+    owner.getBot = () => companion;
+    Collectables.consume(Types.Entities.M88NCLOVER, owner);
+    Collectables.consume(Types.Entities.M88NLUCKYCLOVER, owner);
+    Collectables.consume(Types.Entities.M88NJOINT, owner);
+    expect(getConsumableEffects(owner).effects.map(effect => effect.image)).toEqual(['item-m88njoint', 'item-m88nluckyclover']);
+    companion.playerClassModifiers.applyTemporaryModifierWithTimeout('xp', 2, 60000);
+    expect(getConsumableEffects(owner).effects[0]).not.toHaveProperty('image');
+});
+
 test('independent player, companion and fish effects coexist and expire individually', () => {
     const owner = player(), companion = {id: 42, playerClassModifiers: modifiers()};
     owner.getBot = () => companion;

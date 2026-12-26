@@ -3,6 +3,13 @@
 define(function () {
     const clock = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 
+    function effectIcon(src) {
+        const icon = document.createElement('img');
+        icon.alt = '';
+        icon.src = src;
+        return icon;
+    }
+
     class CompanionStatus {
         constructor(slot, summon) {
             this.slot = slot;
@@ -13,7 +20,6 @@ define(function () {
             this.action = document.createElement('button');
             this.action.type = 'button';
             this.action.className = 'lc-summon';
-            this.action.textContent = 'Summon companion';
             this.action.hidden = true;
             this.action.addEventListener('click', async () => {
                 if (this.action.disabled || this.action.hidden || !this.info) return;
@@ -29,6 +35,7 @@ define(function () {
 
         sync(info) {
             this.info = info;
+            this.action.textContent = 'Summon ' + (info.name || 'companion');
             this.readyAt = Number.isFinite(info.recoveryMs) ? Date.now() + info.recoveryMs : null;
             this.slot.toggleAttribute('data-recovering', this.readyAt !== null);
         }
@@ -38,20 +45,21 @@ define(function () {
             const seconds = this.readyAt === null ? null : Math.max(0, Math.ceil((this.readyAt - now) / 1000));
             const effects = seconds === null ? hud?.companionEffects(now, this.info.entityId) || [] : [];
             const boost = effects.find(effect => effect.id === 'companion:xp') || effects[0];
-            const timer = seconds === 0 ? 'Summon' : seconds ? clock(seconds) : boost && showTimers ? clock(boost.seconds) : '';
-            const rows = seconds === null ? effects.map(effect => [effect.label, showTimers ? clock(effect.seconds) : ''])
+            const timer = seconds === 0 ? 'Ready' : seconds ? clock(seconds) : boost && showTimers ? clock(boost.seconds) : '';
+            const rows = seconds === null ? effects.map(effect => [effect.label, showTimers ? clock(effect.seconds) : '', effect.icon])
                 : seconds > 0 ? [['Summon again in', clock(seconds)]] : [];
             if (seconds === null && !rows.length) rows.push(['No active buffs', '']);
-            const key = JSON.stringify([rows, timer]);
+            const key = JSON.stringify([rows, timer, boost?.icon]);
             if (key === this.lastRows) return;
             this.lastRows = key;
             this.timer.textContent = timer;
+            if (timer && boost?.icon) this.timer.prepend(effectIcon(boost.icon));
             this.timer.hidden = !timer;
-            this.slot.toggleAttribute('data-boost', !!boost && showTimers);
             this.action.hidden = seconds !== 0;
-            this.list.replaceChildren(...rows.map(([label, remaining]) => {
+            this.list.replaceChildren(...rows.map(([label, remaining, icon]) => {
                 const row = document.createElement('div');
                 row.textContent = label;
+                if (icon) row.prepend(effectIcon(icon));
                 if (remaining) {
                     const time = document.createElement('span');
                     time.textContent = remaining;
