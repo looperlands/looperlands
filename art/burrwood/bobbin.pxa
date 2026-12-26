@@ -257,7 +257,7 @@ USE leaf feather 22 1
 USE pole pole 25 8
 PIVOT pole 1 16
 ROTATE pole 1
-USE bobber float 27 14
+USE bobber float 26 14
 USE paw paw 23 21
 USE left paw 9 21
 USE whisker beard 5 16
@@ -276,7 +276,7 @@ USE leaf feather 22 0
 USE pole pole 25 7
 PIVOT pole 1 16
 ROTATE pole 6
-USE bobber float 28 13
+USE bobber float 27 13
 USE paw paw 23 20
 USE left paw 9 20
 USE whisker beard 5 15
@@ -295,7 +295,7 @@ USE leaf feather 22 0
 USE pole pole 25 7
 PIVOT pole 1 16
 ROTATE pole 9
-USE bobber float 27 13
+USE bobber float 26 13
 USE paw paw 23 20
 USE left paw 9 20
 USE whisker beard 5 15
@@ -314,7 +314,7 @@ USE leaf feather 22 1
 USE pole pole 25 8
 PIVOT pole 1 16
 ROTATE pole 4
-USE bobber float 28 14
+USE bobber float 27 14
 USE paw paw 23 21
 USE left paw 9 21
 USE whisker beard 5 16

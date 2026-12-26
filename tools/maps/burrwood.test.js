@@ -600,10 +600,18 @@ test('Burrwood NPCs have directional idle and walk frames at every game scale', 
     expect(new Set(npcs.map(npc => npc.id))).toEqual(new Set(placed));
 
     const rows = ['idle_down', 'idle_up', 'idle_right', 'walk_down', 'walk_up', 'walk_right'];
-    for (const {id, sprite} of npcs) {
+    const portraits = require('../quests/burrwood.json').quests.find(q => q.id === 'BURR_PHOTOS').objectives;
+    for (const {id, kind, sprite} of npcs) {
         const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../../client/sprites', id + '.json'), 'utf8'));
         expect(manifest).toEqual(sprite);
-        rows.forEach((name, row) => expect(sprite.animations[name]).toEqual({row, length: 4}));
+        const expected = Object.fromEntries(rows.map((name, row) => [name, {row, length: 4}]));
+        if (portraits.some(o => o.target === 'npc:' + kind)) {
+            const source = fs.readFileSync(path.join(__dirname, '../../art/burrwood', id.slice('burrwood_'.length) + '.pxa'), 'utf8');
+            const idle = source.split(/^ANIM idle_down /m)[1].split(/^ANIM /m)[0];
+            expected.idle_down.speed = [...idle.matchAll(/^FRAME \S+ (\d+)/gm)].map(([, ms]) => Number(ms));
+            expect(expected.idle_down.speed).toHaveLength(expected.idle_down.length);
+        }
+        rows.forEach(name => expect(sprite.animations[name]).toEqual(expected[name]));
         const animations = Object.values(sprite.animations);
         for (const scale of [1, 2, 3]) {
             const sheet = fs.readFileSync(path.join(__dirname, '../../client/img', String(scale), id + '.png'));
@@ -917,6 +925,42 @@ test('towers, sorting cabinets and telescopes cover a player behind them and blo
             }
         }
     }
+});
+
+test('Rookery and Crown Post bridge sills span the deck and leave a three-tile passage', () => {
+    for (const [left, y, sill] of [[23, 224, 5241], [142, 231, 5241], [23, 244, 5436]]) {
+        for (let dx = 0; dx < 5; dx++) {
+            const x = left + dx;
+            expect(client.data[tile(x, y)]).toContain(sill + dx);
+            expect(walls.has(tile(x, y - 1))).toBe(dx === 0 || dx === 4);
+            if (dx > 0 && dx < 4) expect(walls.has(tile(x, y))).toBe(false);
+        }
+    }
+});
+
+test('Crown Post marks the usable chute and keeps the tower base clear above the parcels', () => {
+    const chute = doors.get(tile(144, 235));
+    expect(chute).toMatchObject({tx: 34, ty: 447});
+    expect(client.data[tile(chute.x, chute.y - 3)].at(-1)).toBe(5309);
+    expect(client.high).toContain(5309);
+    expect(walls.has(tile(chute.x, chute.y + 1))).toBe(false);
+    for (const [dx, gid] of stamp('Crown Post parcels')[0].entries()) {
+        const base = tile(136 + dx, 235);
+        expect(client.data[base].some(id => client.high.includes(id))).toBe(false);
+        expect(client.data[base + client.width]).toContain(gid);
+        expect(walls.has(base + client.width)).toBe(true);
+    }
+});
+
+test('the Dry Sock Inn sign hangs above the walkable path beside the inn', () => {
+    stamp('Dry Sock Inn sign').forEach((row, dy) => {
+        for (const [dx, gid] of row.slice(0, 2).entries()) {
+            const cell = tile(127 + dx, 109 + dy);
+            expect(client.data[cell]).toContain(gid);
+            expect(client.high).toContain(gid);
+            expect(walls.has(cell)).toBe(false);
+        }
+    });
 });
 
 test('canopy bridges use a high front rail, leave the central deck open and keep only parallax clouds', () => {

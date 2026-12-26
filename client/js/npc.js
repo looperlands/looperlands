@@ -35,7 +35,12 @@ define(['character', '../../shared/js/npctalk'], function (Character, NpcTalk) {
                 (direction === 'left' && this.hasAnimation(animation + '_right')) || this.hasAnimation(animation);
             if (supported) {
                 this._super(animation, speed, count, onEndCount);
-                if (['idle', 'walk'].includes(animation) && this.currentAnimation) this.currentAnimation.setSpeed(speed);
+                if (['idle', 'walk'].includes(animation) && this.currentAnimation) {
+                    // Front-only sheets reuse idle_down for walks and need the fixed idle speed restored.
+                    const idleTiming = animation === 'idle' && this.hasAnimation('walk_down')
+                        ? this.sprite.animationData?.[this.currentAnimation.name]?.speed : undefined;
+                    this.currentAnimation.setSpeed(idleTiming ?? speed);
+                }
             } else if (this.hasAnimation('idle_down')) {
                 // Older NPC sheets only have a front-facing idle strip. Reuse it
                 // rather than requesting missing directional or walking frames.

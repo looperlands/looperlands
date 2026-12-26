@@ -1,0 +1,203 @@
+PXA 2
+SIZE 192 48
+NAME "Burrwood · Canopy · bark and trailing vines"
+PAL #281c2e #412334 #70382b #592b2d #63312d #4d2730 #8c462d #ab5b36 #b16b3f #99512f #7a3d2c #342135 #117562 #4ac67b #17a76c #0e5554 #123d4c #102e42 #66bb32 #a3d838 #26944b #197049 #124d40 #103438 #ffbd4b #d77b33
+# Detail overlay at (832,816) on the 1x tilesheet. The 96 × 48 bark repeats both ways. Keep the vine silhouettes underneath.
+LAYER grain "Bark · furrows and lifting edges" 1 0
+LAYER knots "Bark · knots and scars" 1 0
+LAYER canopies "Leaf clusters · new growth and shade" 1 0
+LAYER tendrils "Trailing leaves · curled tips and amber buds" 1 0
+PART grain 96 48
+SPAN 37 1 0
+SPAN 4 2 0.{11}2.{20}0.{17}6...2
+SPAN 4 3 0.{8}6..2.{20}0.{17}6...2.{13}1
+SPAN 4 4 0.{8}6..2.{20}0.{16}76...2.3.{6}2....1.{9}3
+SPAN 4 5 0..1.{5}6..2.{20}0.{16}86...4.3.{6}2....1.{9}3
+SPAN 4 6 0...1....6..2.{20}0.{16}76..24.3...6..2....1..3..1...3
+SPAN 4 7 0...1...76.{23}0.{17}6..243....6..2....1..3..1....3
+SPAN 4 8 0...1...76.{11}0.{12}0.{16}66.243....6..2....1..3..1....3
+SPAN 4 9 0.2.1...76.{11}0.{12}01.{14}6.6.24.{5}6..2....1..3..1
+SPAN 4 10 0.2.1..86.{12}0.{12}01.{14}6.6.4.{6}6..2....1..3..1
+SPAN 4 11 0.2.1..96.{11}0.{13}01.{5}1.{8}6.6.2.{6}6..20....1.3..1
+SPAN 4 12 0.2.1..76.{11}0.{13}01..3..1.{8}6.6.{6}76...20....1..3..1
+SPAN 3 13 0..2.{17}0.{13}01..3..1.{8}66.{7}76..2.0....1..3..1
+SPAN 3 14 0..2.{15}3.0.{13}01...3..1.{8}6.{7}7...2.0.{10}1
+SPAN 3 15 0.2.{7}6....0...3.0.{14}1...3..1.{5}7.{14}2.0.{10}1
+SPAN 3 16 0.2.{7}6....0...3.0.{14}1...3..1.{5}86.{10}6..2.0.{11}1
+SPAN 3 17 0.{8}6.{5}0...3.0.{14}1...3..1.{5}89.2.{7}96....0.{11}1
+SPAN 12 18 6.{5}0...3.0.{14}1...3..1.{5}79.2.{7}96.{5}0.{10}1
+SPAN 12 19 6.2...0....3.0.{14}1..3..1.{5}76.23.{6}96..2..0.{14}3
+SPAN 12 20 632...0....3.0.{14}1..3.{8}9..23.{6}96..2..0.{14}3.{7}1
+SPAN 7 21 0....632...0.{7}0.{5}0.{9}3.{5}0...6..23.{7}6..2..0.{14}3.{7}1
+SPAN 7 22 0.{5}32...0.{7}0.{5}0.{9}3.{5}0...66.23.{8}6.2..0.{10}1...3.{7}1
+SPAN 4 23 3..076...326...0.{12}0.{15}0...9.2.3.{8}6.2.{13}1...3.{7}1
+SPAN 4 24 3.0.86....36...0.{12}0.{15}0..66.23.{5}1.{5}2.{13}1...3.{7}1
+SPAN 4 25 3.0.86....36...0.{7}1....0.{15}0..66..3.{5}1.{6}2.{12}1...3.{7}1
+SPAN 3 26 3..0.76.2..36...0.{7}1....0.{9}4.{5}0.769..3.{5}1.{6}2.{12}1...3.{7}1
+SPAN 3 27 4..0..6.2..3.6..0.{8}1...0.{9}4.{5}0.76...3.{5}1.{6}2.{12}1..3.{5}0.1
+SPAN 3 28 3..0..6.2..3.6..01.{7}1...0.{8}42....0..76.{9}1.{6}2.{12}1..3.{5}0.1
+SPAN 3 29 3..0...62.{8}1.{7}1.1..0.{7}22....0..89...4.{5}1....6.22.{10}1...3.{5}0
+SPAN 3 30 3..0...62.{8}1.{7}1.1..0.{7}A.{8}79...4.{5}1....6..2.{10}1...3....0
+SPAN 3 31 3..0...62.{8}11.{6}1.1..0.{7}2..1.0....9....4....1.{5}6.2.{10}1...3....0
+SPAN 3 32 3...0..62.{8}11.{6}1.1..0.{7}4..1.0.{7}2.4....1.{5}6..2.{9}1...4....0
+SPAN 2 33 4.{8}2.{8}11.{6}1.1..0.{7}4.1..0.{7}2.4.{5}1....6..2.{13}4....0
+SPAN 2 34 4.{9}26.{6}1.{6}1..1.{10}4.1..0.{7}2.4.{5}1...96..2.{13}4....0..1
+SPAN 2 35 23.{8}26.{6}1.{6}1.1.{10}4..1..0.{6}62.4.{9}76..2.{12}4.{5}0..1
+SPAN 3 36 5.{6}972.6.{6}1.{5}1.{12}4.1...0.{6}62.4.{9}86..2.{12}4.{5}0..1
+SPAN 3 37 5.{7}82.6.{6}1.{5}1.{14}1....0.{6}624.{9}7...2.1.{10}4.{5}0..1
+SPAN 11 38 7..6.{6}1.{5}1.{14}1....0.{6}624.{11}6.2.1.{10}4.{6}0.1
+SPAN 12 39 8.6.{6}1.{20}1....0.{6}62.{10}7.6.2.1.{17}0.1
+SPAN 12 40 9.64.{5}1.{20}1....0.{6}62.{10}7.62.{8}1.3.{12}1
+SPAN 15 41 4.{5}1.{20}1....0.{6}62.{10}7..2.{8}1.3.{12}1
+SPAN 16 42 4....1.{21}1...0.{6}6.{11}7.{11}13.{13}1
+SPAN 16 43 4.{26}1...0.{8}6.{21}13
+SPAN 16 44 4.{39}6.{20}1.3
+SPAN 16 45 4.{39}6.{20}1.3
+ENDPART
+PART knots 96 48
+SPAN 21 1 6A
+SPAN 20 2 6A32
+SPAN 19 3 A2.054
+SPAN 20 4 3.0012
+SPAN 21 5 50.1
+SPAN 21 6 51.1
+SPAN 22 7 51.{66}42
+SPAN 89 8 244435
+SPAN 86 9 6A.433513
+SPAN 29 10 2A.{54}6943..5311
+SPAN 27 11 699A3.{52}63.005..55
+SPAN 26 12 69400.{53}25.00...51
+SPAN 26 13 A3.00.{53}45..1
+SPAN 26 14 23.0.{55}4.11
+SPAN 26 15 25..1.{55}51
+SPAN 27 16 3..1.{45}A2
+SPAN 28 17 41.{44}A6A23
+SPAN 29 18 4.{43}64.005
+SPAN 44 19 3.{28}25.00
+SPAN 44 20 43.{27}45..1
+SPAN 43 21 435.{28}31.1
+SPAN 42 22 231.{30}51
+SPAN 42 23 23
+SPAN 42 24 3
+SPAN 76 26 53
+SPAN 75 27 351
+SPAN 74 28 43.11
+SPAN 73 29 4435551
+SPAN 73 30 345B151
+SPAN 73 31 55.00.1
+SPAN 74 32 51.1
+SPAN 75 33 11
+SPAN 29 41 4A
+SPAN 28 42 A6A3
+SPAN 27 43 94.005
+SPAN 26 44 63..005
+SPAN 26 45 4.1.0.1
+SPAN 28 46 51..1
+ENDPART
+PART wild-ivy 48 48
+SPAN 10 1 E
+SPAN 3 2 C.{5}DD.{26}D
+SPAN 3 3 DD...ED.{26}DD..E
+SPAN 3 4 DE...E.{16}C.{9}DE.{6}ED
+SPAN 3 5 E...C..C....C.{8}EED.{8}E.{6}CED
+SPAN 4 6 CC...FCC...FC..E.{5}EC.{8}C....CED
+SPAN 2 7 FFCC...F.F...F..ED.E....CE.{8}C....DE
+SPAN 2 8 FFCCF.{8}F..DE.E...FCE.{7}F.{5}E
+SPAN 3 9 FFFG.{5}C....DE...E.FCEEC.{12}C.C
+SPAN 4 10 GFG.{6}F...E.{7}FCCF.{8}FC....F
+SPAN 2 11 H.G.{7}GG.{11}CCF.C.{7}C....FC
+SPAN 2 12 HH.{9}G.{12}F...CF....F....FFF
+SPAN 29 13 FCF.{5}G...GF
+SPAN 23 14 C.{5}F.{7}H...G
+SPAN 23 15 CF...FGH
+SPAN 22 16 F.F..FF.H
+SPAN 23 17 F...G.H
+SPAN 27 18 H
+ENDPART
+PART sun-ivy 48 32
+SPAN 23 1 I
+SPAN 22 2 JJ.{11}K
+SPAN 22 3 IJI.{9}IK....I
+SPAN 17 4 K...II.{6}I...IIK...IJ...KI
+SPAN 17 5 II...K.{5}II..IKK.{5}J..KI
+SPAN 5 6 I.{11}IJ...K....IK....KL.{5}I..I
+SPAN 5 7 IJ.{11}JI...L..IKL....L.{6}K.IK
+SPAN 4 8 JJ.{6}I.{5}I.{8}KL.K.{7}K..KKL
+SPAN 4 9 J.{6}II....K.{9}L.KL.{5}KKL..L.L.K
+SPAN 4 10 I.{6}IKK...L.{9}L.L.{6}LL.{7}KL
+SPAN 5 11 KK...KKL.{16}M.{7}M.{7}L
+SPAN 5 12 LL...KL.{17}N.{14}LL
+SPAN 6 13 L....LK
+SPAN 6 14 M...LKK
+SPAN 5 15 N....LL
+SPAN 11 16 M
+ENDPART
+PART cool-twists 48 48
+SPAN 6 13 DE
+SPAN 7 14 EEC
+SPAN 7 15 CCCF
+SPAN 8 16 FG.{26}EE
+SPAN 11 17 EE.{24}EEC
+SPAN 10 18 EEC.{8}DE.{15}CCF.EE
+SPAN 9 19 ECCF.{9}EEC.{13}FG.EEC
+SPAN 10 20 FG.{10}CCCF.{14}ECCF
+SPAN 3 21 EE.{18}FGEE.{14}FG
+SPAN 4 22 EEC.{17}EEC.{11}DE
+SPAN 4 23 CCCF.{15}ECCF.{12}EEC
+SPAN 5 24 FG.{17}FG.{13}CCCF
+SPAN 20 25 EE.{18}FG
+SPAN 10 26 DE.{9}EEC.{21}EE
+SPAN 9 27 EEC.{9}CCCF.{19}EEC
+SPAN 8 28 ECCF.{10}FG.{19}ECCF
+SPAN 6 29 EE.F.{19}DE.{13}FG
+SPAN 7 30 EEC.{18}EEC
+SPAN 7 31 CCCF.{16}ECCF
+SPAN 8 32 FG.{18}FG
+SPAN 14 33 EE.{7}EE
+SPAN 13 34 EEC.{8}EEC
+SPAN 12 35 ECCF.{8}CCCF
+SPAN 13 36 FG.{10}FG
+SPAN 28 37 EE
+SPAN 27 38 EEC
+SPAN 26 39 ECCF
+SPAN 27 40 FG
+SPAN 19 41 DE
+SPAN 20 42 EEC
+SPAN 20 43 CCCF
+SPAN 21 44 FG.O
+SPAN 23 45 OP
+SPAN 24 46 P
+ENDPART
+PART warm-twists 48 32
+SPAN 21 13 JI.{12}JI
+SPAN 22 14 IIK.{11}IIK
+SPAN 22 15 KKKL.{10}KKKL
+SPAN 23 16 LM.{12}LM
+SPAN 25 17 II.{15}II
+SPAN 6 18 JI.{16}IIK.{14}IIK
+SPAN 7 19 IIK.{13}IKKL.{13}IKKL
+SPAN 7 20 KKKL.{13}LM.{15}LM
+SPAN 8 21 LM.II.{7}II.{16}II
+SPAN 10 22 IIK.{8}IIK.{15}IIK
+SPAN 9 23 IKKL.{8}KKKL.{14}KKKL
+SPAN 10 24 LM.{10}LM.{16}LM
+SPAN 3 25 II
+SPAN 4 26 IIK
+SPAN 4 27 KKKL
+SPAN 5 28 LM.O
+SPAN 7 29 OP
+SPAN 8 30 P
+ENDPART
+ANIM still "Still" 1
+FRAME detail 1000 CLEAR KEY
+CEL grain
+USE grain-1 grain 0 0
+CEL knots
+USE knots-2 knots 0 0
+CEL canopies
+USE wild-ivy-3 wild-ivy 96 0
+USE sun-ivy-4 sun-ivy 144 0
+CEL tendrils
+USE cool-twists-5 cool-twists 96 0
+USE warm-twists-6 warm-twists 144 0
+END

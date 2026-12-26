@@ -4,6 +4,7 @@ NAME "Burrwood · Cavern floors"
 PAL #413b4e #474053 #4d465b #544d63 #635b71 #226352 #256c57 #28745e #327f65 #449368 #545a71 #62677a #6c7287 #787e96 #9b9db0
 LAYER Bedrock "Bedrock" 1 0
 LAYER Chips "Chips" 1 0
+LAYER Ledges "Split seams and broken rock" 1 0
 PART Slate-1 16 16
 RECT 0 0 16 16 2
 SPAN 4 1 33
@@ -459,6 +460,129 @@ PART Granite-7-chip 3 2
 SPAN 0 0 DD
 SPAN 0 1 BBA
 ENDPART
+PART Slate-fault-1 7 4
+SPAN 5 0 11
+SPAN 2 1 11133
+SPAN 0 2 11.33
+SPAN 0 3 33
+ENDPART
+PART Slate-shard-2 7 4
+SPAN 4 0 3
+SPAN 2 1 343
+SPAN 0 2 13331.3
+SPAN 1 3 011.11
+ENDPART
+PART Slate-shelf-3 7 4
+SPAN 2 0 3333
+SPAN 0 1 33..111
+SPAN 2 2 1133
+SPAN 0 3 11
+ENDPART
+PART Slate-flint-4 7 4
+SPAN 2 0 34
+SPAN 0 1 33311
+SPAN 0 2 1101..1
+SPAN 4 3 33
+ENDPART
+PART Slate-shale-5 7 4
+SPAN 2 0 33
+SPAN 0 1 3311.3
+SPAN 0 2 11...11
+SPAN 2 3 333
+ENDPART
+PART Slate-vein-6 7 4
+SPAN 4 0 11
+SPAN 2 1 13.33
+SPAN 0 2 111
+SPAN 0 3 33
+ENDPART
+PART Slate-scree-7 8 3
+SPAN 2 0 343
+SPAN 1 1 3111..3
+SPAN 2 2 01..11
+ENDPART
+PART Moss-flint-1 7 4
+SPAN 2 0 89
+SPAN 0 1 88866
+SPAN 0 2 6656..6
+SPAN 4 3 88
+ENDPART
+PART Moss-shale-2 7 4
+SPAN 2 0 88
+SPAN 0 1 8866.8
+SPAN 0 2 66...66
+SPAN 2 3 888
+ENDPART
+PART Moss-vein-3 7 4
+SPAN 4 0 66
+SPAN 2 1 68.88
+SPAN 0 2 666
+SPAN 0 3 88
+ENDPART
+PART Moss-scree-4 8 3
+SPAN 2 0 898
+SPAN 1 1 8666..8
+SPAN 2 2 56..66
+ENDPART
+PART Moss-fault-5 7 4
+SPAN 5 0 66
+SPAN 2 1 66688
+SPAN 0 2 66.88
+SPAN 0 3 88
+ENDPART
+PART Moss-shard-6 7 4
+SPAN 4 0 8
+SPAN 2 1 898
+SPAN 0 2 68886.8
+SPAN 1 3 566.66
+ENDPART
+PART Moss-shelf-7 7 4
+SPAN 2 0 8888
+SPAN 0 1 88..666
+SPAN 2 2 6688
+SPAN 0 3 66
+ENDPART
+PART Granite-vein-1 7 4
+SPAN 4 0 BB
+SPAN 2 1 BD.DD
+SPAN 0 2 BBB
+SPAN 0 3 DD
+ENDPART
+PART Granite-scree-2 8 3
+SPAN 2 0 DED
+SPAN 1 1 DBBB..D
+SPAN 2 2 AB..BB
+ENDPART
+PART Granite-fault-3 7 4
+SPAN 5 0 BB
+SPAN 2 1 BBBDD
+SPAN 0 2 BB.DD
+SPAN 0 3 DD
+ENDPART
+PART Granite-shard-4 7 4
+SPAN 4 0 D
+SPAN 2 1 DED
+SPAN 0 2 BDDDB.D
+SPAN 1 3 ABB.BB
+ENDPART
+PART Granite-shelf-5 7 4
+SPAN 2 0 DDDD
+SPAN 0 1 DD..BBB
+SPAN 2 2 BBDD
+SPAN 0 3 BB
+ENDPART
+PART Granite-flint-6 7 4
+SPAN 2 0 DE
+SPAN 0 1 DDDBB
+SPAN 0 2 BBAB..B
+SPAN 4 3 DD
+ENDPART
+PART Granite-shale-7 7 4
+SPAN 2 0 DD
+SPAN 0 1 DDBB.D
+SPAN 0 2 BB...BB
+SPAN 2 3 DDD
+ENDPART
 ANIM atlas "Atlas" 1
 FRAME day 1000 CLEAR
 CEL Bedrock
@@ -505,4 +629,26 @@ USE Granite-4-chip-36 Granite-4-chip 50 43
 USE Granite-5-chip-38 Granite-5-chip 69 37
 USE Granite-6-chip-40 Granite-6-chip 86 42
 USE Granite-7-chip-42 Granite-7-chip 100 36
+CEL Ledges
+USE Slate-fault-1-detail Slate-fault-1 1 5
+USE Slate-shard-2-detail Slate-shard-2 17 10
+USE Slate-shelf-3-detail Slate-shelf-3 35 3
+USE Slate-flint-4-detail Slate-flint-4 56 8
+USE Slate-shale-5-detail Slate-shale-5 70 3
+USE Slate-vein-6-detail Slate-vein-6 87 6
+USE Slate-scree-7-detail Slate-scree-7 101 9
+USE Moss-flint-1-detail Moss-flint-1 8 17 FX
+USE Moss-shale-2-detail Moss-shale-2 20 26 FX
+USE Moss-vein-3-detail Moss-vein-3 39 24 FX
+USE Moss-scree-4-detail Moss-scree-4 51 23 FX
+USE Moss-fault-5-detail Moss-fault-5 69 23 FX
+USE Moss-shard-6-detail Moss-shard-6 88 19 FX
+USE Moss-shelf-7-detail Moss-shelf-7 98 27 FX
+USE Granite-vein-1-detail Granite-vein-1 6 40
+USE Granite-scree-2-detail Granite-scree-2 20 40
+USE Granite-fault-3-detail Granite-fault-3 40 34
+USE Granite-shard-4-detail Granite-shard-4 49 42
+USE Granite-shelf-5-detail Granite-shelf-5 68 36
+USE Granite-flint-6-detail Granite-flint-6 85 41
+USE Granite-shale-7-detail Granite-shale-7 99 35
 END

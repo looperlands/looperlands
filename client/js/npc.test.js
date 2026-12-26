@@ -33,10 +33,29 @@ test('directional sprites retain their normal walking animation', () => {
 
 test('idle frames slow down again after walking with a legacy sprite', () => {
     const npc = createNpc();
+    npc.sprite = {animationData: {idle_down: {speed: [300, 100]}}};
+    npc.currentAnimation.name = 'idle_down';
     npc.animate('walk', 100);
     expect(npc.currentAnimation.setSpeed).toHaveBeenLastCalledWith(180);
     npc.animate('idle', 450);
     expect(npc.currentAnimation.setSpeed).toHaveBeenLastCalledWith(450);
+});
+
+test('a directional NPC keeps its authored idle rhythm after walking and turning', () => {
+    const speed = [300, 100];
+    const npc = createNpc(['idle_down', 'idle_up', 'walk_down']);
+    npc.sprite = {animationData: {idle_down: {speed}, idle_up: {}, walk_down: {speed: [200, 200]}}};
+    npc._super = animation => {
+        npc.currentAnimation.name = animation + '_' + Types.getOrientationAsString(npc.orientation);
+    };
+    npc.animate('walk', 100);
+    expect(npc.currentAnimation.setSpeed).toHaveBeenLastCalledWith(100);
+    npc.orientation = Types.Orientations.UP;
+    npc.animate('idle', 450);
+    expect(npc.currentAnimation.setSpeed).toHaveBeenLastCalledWith(450);
+    npc.orientation = Types.Orientations.DOWN;
+    npc.animate('idle', 450);
+    expect(npc.currentAnimation.setSpeed).toHaveBeenLastCalledWith(speed);
 });
 
 test('a placed NPC can use its custom idle without overriding the sheet timing', () => {

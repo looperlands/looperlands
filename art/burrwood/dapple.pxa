@@ -1,7 +1,7 @@
 PXA 2
 SIZE 32 32
 NAME "Dapple"
-PAL #21152a #44223a #6e3538 #914332 #be6135 #ed994a #ffda8b #fff6cf #f9af84 #c65a51 #93404d #241933 #674444 #dadfc0 #fbce57 #976b40 #97533a #5f3440
+PAL #21152a #44223a #6e3538 #914332 #be6135 #ed994a #ffda8b #fff6cf #f9af84 #c65a51 #93404d #241933 #674444 #dadfc0 #fbce57 #976b40 #97533a #5f3440 #273560 #2855a2 #459ee2 #acf3ff
 LAYER animal "Fur" 1 0
 PART ear 7 6
 SPAN 0 0 GGGG
@@ -10,6 +10,16 @@ SPAN 0 2 G58954G
 SPAN 1 3 H4991H
 SPAN 2 4 H42H
 SPAN 3 5 HH
+ENDPART
+PART ribbon 7 7
+SPAN 0 0 II
+SPAN 5 0 II
+SPAN 0 1 ILKIKLI
+SPAN 0 2 IJKLKJI
+SPAN 1 3 IIJII
+SPAN 1 4 IKIKI
+SPAN 0 5 IKIIJ
+SPAN 0 6 JI
 ENDPART
 PART coat 15 9
 SPAN 3 0 GGGGGGGGGG
@@ -130,6 +140,7 @@ USE right ear 22 5 FX
 PIVOT right 1 4
 ROTATE right 9
 USE face head 13 8
+USE bow ribbon 8 7
 USE a eye 15 12
 USE b eye 21 12 FX
 FRAME rest_1 185 CLEAR INBETWEEN
@@ -148,6 +159,7 @@ USE right ear 23 4 FX
 PIVOT right 1 4
 ROTATE right 21
 USE face head 14 7
+USE bow ribbon 9 6
 USE a eye 16 11
 USE b eye 22 11 FX
 FRAME rest_2 225 CLEAR KEY
@@ -166,6 +178,7 @@ USE right ear 23 5 FX
 PIVOT right 1 4
 ROTATE right 6
 USE face head 14 8
+USE bow ribbon 9 7
 USE a eye 16 12
 USE b eye 22 12 FX
 FRAME rest_3 120 CLEAR INBETWEEN
@@ -183,6 +196,7 @@ ROTATE left -7
 USE right ear 22 6 FX
 PIVOT right 1 4
 USE face head 13 9
+USE bow ribbon 8 8
 USE a blink 15 13
 USE b blink 21 13 FX
 ANIM idle_up "idle up" 4
@@ -204,6 +218,7 @@ USE right ear 19 5 FX
 PIVOT right 1 4
 ROTATE right 9
 USE face nape 9 8
+USE bow ribbon 19 7 FX
 FRAME idle_up1 300 FROM idle_up0 BREAKDOWN
 CEL animal
 AT body 10 13
@@ -212,6 +227,7 @@ AT tail 14 16
 AT left 6 4
 AT right 19 4
 AT face 9 7
+AT bow 19 6
 FRAME idle_up2 300 FROM idle_up0 KEY
 CEL animal
 AT tail 14 16
@@ -239,6 +255,7 @@ USE right ear 20 6 FX
 PIVOT right 1 4
 ROTATE right 9
 USE face profile 13 8
+USE bow ribbon 10 7
 USE profileEye watch 21 12
 FRAME idle_right1 300 FROM idle_right0 BREAKDOWN
 CEL animal
@@ -248,6 +265,7 @@ AT chest 14 13
 AT left 10 4
 AT right 20 5
 AT face 13 7
+AT bow 10 6
 AT profileEye 21 11
 FRAME idle_right2 300 FROM idle_right0 KEY
 CEL animal
@@ -282,6 +300,7 @@ USE right ear 19 5 FX
 PIVOT right 1 4
 ROTATE right 9
 USE face head 9 8
+USE bow ribbon 4 7
 USE a eye 11 12
 USE b eye 18 12 FX
 FRAME walk_down1 100 FROM walk_down0 BREAKDOWN
@@ -300,6 +319,7 @@ ROTATE left -6
 AT right 19 4
 ROTATE right 14
 AT face 9 7
+AT bow 4 6
 AT a 11 11
 AT b 18 11
 FRAME walk_down2 100 FROM walk_down0 KEY
@@ -327,6 +347,7 @@ ROTATE left -16
 AT right 19 4
 ROTATE right 4
 AT face 9 7
+AT bow 4 6
 AT a 11 11
 AT b 18 11
 ANIM walk_up "walk up" 10
@@ -352,6 +373,7 @@ USE right ear 19 5 FX
 PIVOT right 1 4
 ROTATE right 9
 USE face nape 9 8
+USE bow ribbon 19 7 FX
 FRAME walk_up1 100 FROM walk_up0 BREAKDOWN
 CEL animal
 AT offHind 12 21
@@ -368,6 +390,7 @@ ROTATE left -6
 AT right 19 4
 ROTATE right 14
 AT face 9 7
+AT bow 19 6
 FRAME walk_up2 100 FROM walk_up0 KEY
 CEL animal
 AT offHind 12 21
@@ -393,6 +416,7 @@ ROTATE left -16
 AT right 19 4
 ROTATE right 4
 AT face 9 7
+AT bow 19 6
 ANIM walk_right "walk right" 10
 FRAME walk_right0 100 CLEAR KEY
 CEL animal
@@ -416,6 +440,7 @@ USE right ear 20 6 FX
 PIVOT right 1 4
 ROTATE right 9
 USE face profile 13 8
+USE bow ribbon 10 7
 USE profileEye watch 21 12
 FRAME walk_right1 100 FROM walk_right0 BREAKDOWN
 CEL animal
@@ -435,6 +460,7 @@ ROTATE left -16
 AT right 20 5
 ROTATE right 14
 AT face 13 7
+AT bow 10 6
 AT profileEye 21 11
 FRAME walk_right2 100 FROM walk_right0 KEY
 CEL animal
@@ -465,6 +491,7 @@ ROTATE left -26
 AT right 20 5
 ROTATE right 4
 AT face 13 7
+AT bow 10 6
 AT profileEye 21 11
 BONE tail animal tail PARENT body
 BONE haunch animal haunch PARENT body
@@ -474,6 +501,7 @@ BONE chest animal chest PARENT body
 BONE left animal left PARENT face
 BONE right animal right PARENT face
 BONE face animal face PARENT body
+BONE bow animal bow PARENT face
 BONE a animal a PARENT face
 BONE b animal b PARENT face
 BONE stride-offHind animal offHind PARENT body
