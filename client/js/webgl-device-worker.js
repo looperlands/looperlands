@@ -28,7 +28,7 @@
                 throw new Error([gl.getProgramInfoLog(program), ...details].join(' '));
             }
             gl.useProgram(program);
-            inputs.forEach((name, unit) => gl.uniform1i(gl.getUniformLocation(program, name), unit));
+            for (const [name, unit] of Object.entries(inputs)) gl.uniform1i(gl.getUniformLocation(program, name), unit);
             this.uniforms = {};
             for (const name of uniforms) this.uniforms[name] = gl.getUniformLocation(program, name);
         }
@@ -47,14 +47,14 @@
     }
 
     class Texture {
-        constructor(gl, unit, format = gl.RGBA8) {
+        constructor(gl, unit, format = gl.RGBA8, filter = gl.NEAREST) {
             this.gl = gl;
             this.unit = unit;
             this.format = format;
             this.texture = gl.createTexture();
             this.bind();
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         }
@@ -63,6 +63,14 @@
             const gl = this.gl;
             gl.activeTexture(gl.TEXTURE0 + this.unit);
             gl.bindTexture(gl.TEXTURE_2D, this.texture);
+        }
+
+        target() {
+            const gl = this.gl;
+            const fbo = gl.createFramebuffer();
+            gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.texture, 0);
+            return fbo;
         }
 
         resize(width, height) {

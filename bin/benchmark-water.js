@@ -5,7 +5,7 @@
 // Add --low for the fallback or --webgl for a separate compositor run.
 // Omit --software to measure the local backend. CHROME_PATH can select a browser.
 const fs = require('node:fs');
-const {execFileSync} = require('node:child_process');
+const {source,runWorker} = require('./benchmark-worker');
 const {chromium} = require('playwright');
 const {Field} = require('../client/js/watersurfaces');
 const Reflections = require('../client/js/waterreflections');
@@ -21,29 +21,18 @@ const scenes = {
 async function measure({packet, atlas, width, height, mapWidth, points, frames, webgl, low}) {
     const sheet = await createImageBitmap(new Blob([Uint8Array.fromBase64(atlas)], {type:'image/png'}));
     const canvas = new OffscreenCanvas(width, height), ctx = canvas.getContext('2d');
-    const target = new OffscreenCanvas(width, height), output = target.getContext('2d');
+    const target = new OffscreenCanvas(width, height);
     const empty = new OffscreenCanvas(width, height);
     const layers = {combined:target, entities:canvas, highEntities:empty, lighting:empty, text:empty};
-    const compositor = webgl && WorldCompositor.create(width, height);
-    if (webgl && !compositor?.begin(width, height)) throw Error('WebGL2 unavailable');
-    const gl = compositor?.gl;
-    const timer = gl?.getExtension('EXT_disjoint_timer_query_webgl2');
-    if (webgl && !timer) throw Error('WebGL2 elapsed timer queries unavailable');
-    const info = gl?.getExtension('WEBGL_debug_renderer_info');
-    const renderer = info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL);
-    const stats = values => {
-        if (!values.length) return null;
-        values.sort((a,b) => a-b);
-        const percentile = p => values[Math.floor(values.length * p)];
-        return {p50:percentile(.5), p95:percentile(.95), n:values.length};
-    };
+    const timer = webgl && compositorTimer(target);
     const results = [];
     for (const [x,y] of points) {
         const painter = new WaterPainter(packet);
         // Prime the real hysteresis with two slow seconds. Keep the same
         // timestamps for measured frames, well below the recovery interval.
         if (low) for (let t=-2040; t<0; t+=40) painter.sampleOcean(t, 3);
-        const view = {scale:1, entityData:[]};
+        // Include clear-sky glints in the measured water draw.
+        const view = {scale:1, entityData:[], daylight:1, sunlight:1, clearSky:1};
         const draw = [], handoff = [], gpu = [];
         for (let frame=0; frame<frames+20; frame++) {
             const offset = Math.abs(60 - frame % 120);
@@ -58,38 +47,19 @@ async function measure({packet, atlas, width, height, mapWidth, points, frames, 
             const submitted = performance.now();
             if (frame >= 20) draw.push(submitted - start);
             if (webgl) {
-                const query = gl.createQuery();
-                gl.beginQuery(timer.TIME_ELAPSED_EXT, query);
-                if (!compositor.draw(output, layers, null, .1, .3)) throw Error('World pass failed');
-                gl.endQuery(timer.TIME_ELAPSED_EXT);
-                target.transferToImageBitmap().close();
-                // Wait outside the measured section. Never block the game worker.
-                while (!gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) {
-                    if (gl.isContextLost() || performance.now()-start > 5000) throw Error('GL timer stalled');
-                    await new Promise(resolve => setTimeout(resolve, 1));
-                }
-                if (!gl.getParameter(timer.GPU_DISJOINT_EXT) && frame >= 20) {
-                    gpu.push(gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6);
-                }
-                gl.deleteQuery(query);
+                const light = {cameraX:view.cameraX, cameraY:view.cameraY, skyX:.7, atmosphere:true};
+                const sample = await timer.sample(layers, .1, view.sunlight, light);
+                if (frame >= 20 && sample.gpu !== null) gpu.push(sample.gpu);
             } else {
                 canvas.transferToImageBitmap().close();
                 if (frame >= 20) handoff.push(performance.now()-start);
                 if (frame % 10 === 0) await new Promise(resolve => setTimeout(resolve, 1));
             }
         }
-        results.push({x,y, draw:stats(draw), handoff:stats(handoff), worldGL:stats(gpu), renderer});
+        results.push({x,y, draw:stats(draw), handoff:stats(handoff), worldGL:stats(gpu), renderer:timer?.renderer});
     }
     sheet.close();
     return results;
-}
-
-function source(ref) {
-    const modules = ['watersurfaces','ocean-worker','water-renderer-worker','webgl-device-worker','world-compositor-worker'];
-    return modules.map(name => {
-        const file = 'client/js/' + name + '.js';
-        return ref ? execFileSync('git', ['show', ref + ':' + file], {encoding:'utf8'}) : fs.readFileSync(file, 'utf8');
-    }).join('\n') + '\nonmessage = e => (' + measure + ')(e.data).then(postMessage.bind(self), e => postMessage({error:e.stack}));';
 }
 
 async function main() {
@@ -100,9 +70,11 @@ async function main() {
     const browser = await chromium.launch({executablePath:process.env.CHROME_PATH, args});
     try {
         const page = await browser.newPage({offline:true});
-        const variants = [['full',source()]];
-        if (process.env.BASE_REF) variants.unshift(['base',source(process.env.BASE_REF)]);
-        if (process.argv.includes('--low')) variants.push(['low',source()]);
+        const modules = ['watersurfaces','ocean-worker','water-renderer-worker'];
+        const current = source(null,measure,modules);
+        const variants = [['full',current]];
+        if (process.env.BASE_REF) variants.unshift(['base',source(process.env.BASE_REF,measure,modules)]);
+        if (process.argv.includes('--low')) variants.push(['low',current]);
         console.error('Chromium', browser.version(), {software, webgl, base:process.env.BASE_REF});
         for (const [id,points] of Object.entries(scenes)) {
             const map = require('../client/maps/world_client_' + id + '.json');
@@ -112,18 +84,7 @@ async function main() {
             for (const [variant,code] of variants) {
                 const options = {packet, atlas, points, mapWidth:map.width, width:1280, height:720,
                     frames:webgl ? 60 : 120, webgl, low:variant==='low'};
-                const results = await page.evaluate(({code,options}) => new Promise((resolve,reject) => {
-                    const url = URL.createObjectURL(new Blob([code], {type:'text/javascript'}));
-                    const worker = new Worker(url);
-                    worker.onerror = e => reject(Error(e.message));
-                    worker.onmessage = ({data}) => {
-                        worker.terminate();
-                        URL.revokeObjectURL(url);
-                        if (data.error) reject(Error(data.error));
-                        else resolve(data);
-                    };
-                    worker.postMessage(options);
-                }), {code,options});
+                const results = await runWorker(page,code,options);
                 for (const row of results) {
                     const round = (_, v) => typeof v === 'number' ? +v.toFixed(3) : v;
                     console.log(JSON.stringify({id,variant,...row}, round));

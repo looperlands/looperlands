@@ -76,10 +76,11 @@ function setup({dx = 1, dy = 0, speed = 87, scale = 2, manual = false, lunar = f
             translate(x, y) { transform.x += x * transform.sx; transform.y += y * transform.sy; },
             scale(x, y) { transform.sx *= x; transform.sy *= y; },
             drawImage(image, ...args) {
-                if (args.length !== 8) return;
-                draws.push({sprite: image, x: transform.x + args[4] * transform.sx,
-                    y: transform.y + args[5] * transform.sy,
-                    width: args[6] * transform.sx, height: args[7] * transform.sy});
+                if (args.length !== 8 && args.length !== 4) return;
+                const [x, y, width, height] = args.slice(-4);
+                draws.push({sprite: image.name || image, alpha: this.globalAlpha, x: transform.x + x * transform.sx,
+                    y: transform.y + y * transform.sy,
+                    width: width * transform.sx, height: height * transform.sy});
             },
         };
     }
@@ -88,7 +89,8 @@ function setup({dx = 1, dy = 0, speed = 87, scale = 2, manual = false, lunar = f
         composingWorld = true;
         for (const id of ['entities', 'highEntities', 'background', 'high']) canvases[id] = {width: 480, height: 224};
         contexes.entities = ctx; contexes.highEntities = highCtx;
-        sprites.avatar = {image: 'avatar'}; sprites.weapon = {image: 'weapon'}; sprites.shadow16 = {image: 'shadow'};
+        sprites.avatar = {image: 'avatar'}; sprites.weapon = {image: 'weapon'};
+        sprites.shadow16 = {image: 'shadow', contactTexture: {name: 'shadow', width: 20, height: 8}};
     }})`, sandbox);
     worker.install(context(), context());
     function frame(time) {
@@ -107,6 +109,11 @@ function setup({dx = 1, dy = 0, speed = 87, scale = 2, manual = false, lunar = f
     return {player, camera, frame, footsteps};
 }
 
+// The avatar starts 12px above its tile and the footprint is centered 14px down.
+function heightAboveContact(avatar, shadow) {
+    return shadow.y + shadow.height / 2 - avatar.y - 26;
+}
+
 test.each([2, 3])('steady walking keeps a fixed screen pose and aligned equipment at scale %i', scale => {
     for (const speed of [87, 120]) for (const hz of [30, 60, 120, 144]) {
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
@@ -123,7 +130,7 @@ test.each([2, 3])('steady walking keeps a fixed screen pose and aligned equipmen
                     expect(avatar.height).toBe(32);
                     expect(weapon.x - avatar.x).toBe(dx < 0 ? 8 : -8);
                     expect(weapon.y - avatar.y).toBe(-8);
-                    expect(shadow.y - avatar.y).toBe(12);
+                    expect(heightAboveContact(avatar, shadow)).toBe(0);
                     for (const draw of result.draws) {
                         expect(draw.x).toBeCloseTo(Math.round(draw.x), 8);
                         expect(draw.y).toBeCloseTo(Math.round(draw.y), 8);
@@ -170,7 +177,12 @@ test.each([30, 60, 144])('a Lunaria bound spans multiple tiles without moving th
         const a = moon.frame(time), b = earth.frame(time);
         const lift = b.draws[1].y - a.draws[1].y;
         maxLift = Math.max(maxLift, lift);
-        expect(a.draws[0]).toEqual(b.draws[0]);
+        const {alpha, ...shadow} = a.draws[0];
+        const {alpha: grounded, ...footprint} = b.draws[0];
+        expect(shadow).toEqual(footprint);
+        expect(alpha).toBeGreaterThan(0);
+        if (lift > 0) expect(alpha).toBeLessThan(grounded);
+        else expect(alpha).toBe(grounded);
         expect(a.draws[2].y).toBe(b.draws[2].y - lift);
         expect(a.names.map(label => label.y)).toEqual(b.names.map(label => label.y - lift * 3));
         expect(moon.player.x).toBe(earth.player.x);
@@ -185,7 +197,7 @@ test('a short tap lands once on the final tile without another jump at rest', ()
     const {player, frame, footsteps} = setup({lunar: true, speed: 120});
     const height = time => {
         const {draws} = frame(time);
-        return draws[0].y - draws[1].y - 12;
+        return heightAboveContact(draws[1], draws[0]);
     };
     expect(height(0)).toBe(0);
     player.stop();

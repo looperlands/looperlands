@@ -425,8 +425,8 @@
     }
 
     function compositeForegroundGroup(ctx, group, shade) {
-        shade(group);
-        ctx.drawImage(foregroundGroup, 0, 0);
+        // Canvas shades in place. Enhanced lighting can return its own surface.
+        ctx.drawImage(shade(group) ?? foregroundGroup, 0, 0);
     }
 
     // Emission is a second sampling of the SAME moving background; the worker
