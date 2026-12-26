@@ -952,6 +952,18 @@
         "areaWidth": 2,
         "areaHeight": 3
       }
+    },
+    {
+      "id": "fx_9",
+      "name": "Butterfly",
+      "effect": "critters/butterfly",
+      "x": 54,
+      "y": 236,
+      "width": 3,
+      "height": 3,
+      "scale": 0.5,
+      "background": "transparent",
+      "hazard": null
     }
   ],
   "chessChairs": [
