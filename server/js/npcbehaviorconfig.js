@@ -1,5 +1,6 @@
 const Types = require('../../shared/js/gametypes');
 const {validateSchedule} = require('./npcschedule');
+const {validWaypoint} = require('./npcwaypoint');
 const DialogueFormat = require('../../shared/js/dialogueformat');
 const inside = (point, area) => !area || (point.x >= area.x && point.y >= area.y && point.x < area.x + area.width && point.y < area.y + area.height);
 
@@ -14,10 +15,7 @@ function validateConfig(config) {
             npc.area.width < 1 || npc.area.height < 1 || !inside(npc.origin || {}, npc.area) ||
             !Number.isInteger(npc.origin?.x) || !Number.isInteger(npc.origin?.y) ||
             !Array.isArray(npc.route) || !npc.route.length ||
-            npc.route.some(p => !Number.isInteger(p.x) || !Number.isInteger(p.y) || !inside(p, npc.area) ||
-                !Number.isFinite(p.waitSeconds) || p.waitSeconds < 1 ||
-                (p.line && !DialogueFormat.isValid(p.line)) ||
-                (p.sound && !['watersplash', 'honk', 'npc'].includes(p.sound))) ||
+            npc.route.some(p => !Number.isInteger(p.x) || !Number.isInteger(p.y) || !inside(p, npc.area) || !validWaypoint(p)) ||
             (npc.activationMargin !== undefined && (!Number.isSafeInteger(npc.activationMargin) || npc.activationMargin < 0)) ||
             !Number.isFinite(npc.stepMs) || npc.stepMs < 300 || npc.stepMs > 2000 ||
             (npc.greetingNode !== undefined && (typeof npc.greetingNode !== 'string' ||

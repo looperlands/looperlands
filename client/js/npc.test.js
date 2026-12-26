@@ -47,6 +47,44 @@ test('a placed NPC can use its custom idle without overriding the sheet timing',
     expect(npc.currentAnimation.setSpeed).not.toHaveBeenCalled();
 });
 
+test('a missing work pose uses the directional idle and never changes walking', () => {
+    const npc = createNpc(['idle_down', 'idle_right', 'walk_right']);
+    npc.orientation = Types.Orientations.LEFT;
+    npc.applyBehaviorState({key: 'work', idleAnimation: 'idle_pencil_mark'});
+    npc.animate('idle', npc.idleSpeed);
+    expect(npc._super).toHaveBeenLastCalledWith('idle', 450, undefined, undefined);
+    npc.animate('walk', 100);
+    expect(npc._super).toHaveBeenLastCalledWith('walk', 100, undefined, undefined);
+});
+
+test('Reduced Motion holds only opted-in work poses and responds to live preference changes', () => {
+    let updater;
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'updater.js'), 'utf8'), {
+        Class: {extend: value => value}, define: (dependencies, factory) => { updater = factory(); }
+    });
+    const sprite = require('../sprites/burrwood_pike.json');
+    const entity = (name, idleAnimation) => ({
+        idleAnimation, sprite: {animationData: sprite.animations}, setDirty: jest.fn(),
+        currentAnimation: {name, currentFrame: {index: 2}, update: jest.fn(), reset() {this.currentFrame.index = 0;}}
+    });
+    const work = entity('idle_inspect_gear', 'idle_inspect_gear');
+    const walk = entity('walk_right');
+    const other = entity('idle_party', 'idle_party');
+    let reduced = true;
+    updater.game = {currentTime: 1234, app: {settings: {getReducedMotion: () => reduced}},
+        forEachEntity: visit => [work, walk, other].forEach(visit)};
+    updater.updateAnimations();
+    updater.updateAnimations();
+    expect(work.currentAnimation.currentFrame.index).toBe(0);
+    expect(work.currentAnimation.update).not.toHaveBeenCalled();
+    expect(work.setDirty).toHaveBeenCalledTimes(1);
+    expect(walk.currentAnimation.update).toHaveBeenCalledTimes(2);
+    expect(other.currentAnimation.update).toHaveBeenCalledTimes(2);
+    reduced = false;
+    updater.updateAnimations();
+    expect(work.currentAnimation.update).toHaveBeenCalledWith(1234);
+});
+
 test('late-spawn behaviour state restores the NPC name, speed and orientation', () => {
     const npc = createNpc();
     npc.applyBehaviorState({key: 'watch', label: 'Town Watch', moveSpeed: 450,
