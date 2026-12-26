@@ -94,6 +94,20 @@ test('one-time timestamps are authored in UTC and switching tabs does not lose t
     expect(h.payloads[0].events[0].availability).toEqual({startsAt: '2027-10-31T18:00:00Z', endsAt: '2027-11-01T02:00:30Z'});
 });
 
+test('an annual event can follow local Easter through an edit, save and reload', async () => {
+    const h = await setup();
+    h.edit('Time zone', 'Europe/Amsterdam');
+    h.edit('Availability', 'easter', true);
+    expect(h.field('Start day offset (included)').value).toBe('-2');
+    h.edit('End day offset (excluded)', 3);
+    await h.nodes['.seasons-save'].onclick();
+    expect(h.payloads[0].events[0].availability).toEqual({annual: {timeZone: 'Europe/Amsterdam', relativeTo: 'easter', start: -2, end: 3}});
+    expect(h.field('End day offset (excluded)').value).toBe('3');
+    expect(h.field('Time zone').value).toBe('Europe/Amsterdam');
+    h.edit('Availability', 'once', true);
+    expect(h.field('Starts at (UTC, included)').value).toBe('');
+});
+
 test('story overrides stay sparse, search preserves edits and reset restores the baseline', async () => {
     const h = await setup(); h.button('Story text').onclick(); expect(h.field('Pumpkin direction').value).toBe('Existing override');
     h.edit('Pumpkin direction', 'Follow the bridge east.'); h.edit('Search story text', 'title');
@@ -126,8 +140,8 @@ test.each(['catalog', 'map'])('Reload recovers an initial %s load failure withou
 test('an empty map can create a seasonal event and custom actor with stable IDs and a UTC week window', async () => {
     const h = await setup(undefined, {mapId: 'other', empty: true});
     h.nodes['.seasons-new'].onclick(); h.edit('Event name', 'Winter visitors');
-    expect(h.field('Start month-day (UTC, included)').value).toBe('12-29');
-    expect(h.field('End month-day (UTC, excluded)').value).toBe('01-05');
+    expect(h.field('Start month-day (included)').value).toBe('12-29');
+    expect(h.field('End month-day (excluded)').value).toBe('01-05');
     h.edit('Weather type', 'snow', true);
     h.button('Actors (0)').onclick(); h.button('Add actor').onclick(); h.map.onPick({x: 9, y: 12});
     expect(h.window.ToolboxEntityPicker.attach).toHaveBeenCalledWith(expect.anything(), {type: 'npc', label: 'NPC kind'});

@@ -1,14 +1,13 @@
 # Burrwood · Seasonal decorations
 
-Four local Season Builder drafts decorate Stump Square (scene 4). Each draft
-includes three public decorations. The generator also prepares the hearth
-and table settings when the map contains The Long Table at its expected
-location (scene 599) and a Woodland Folk door into it. On a village-only map
-the generator omits these interior positions. Regenerate after importing a
-matching clubhouse map. The branch contains no live `tools/seasons/burrwood.json`.
-These drafts leave maps, access checks, actors, quests and weather unchanged.
+Burrwood's [calendar](../../../tools/seasons/burrwood.json) runs four
+recurring events. Each adds three public decorations in Stump Square
+(scene 4). The generator also places settings around the hearth and table
+when the map contains The Long Table at its expected location (scene 599)
+and a Woodland Folk door into it. On a village-only map the generator
+omits the interior positions. The existing map controls access.
 
-## Proposed windows
+## Annual windows
 
 All boundaries are midnight in Europe/Amsterdam. The start is inclusive and
 the end exclusive. Each cycle starts in spring and ends the next January.
@@ -20,25 +19,20 @@ the end exclusive. Each cycle starts in spring and ends the next January.
 | Christmas | 18 Dec | 29 Dec | Boughs, candlelight and holly around the lit hearth |
 | New Year | 29 Dec | 4 Jan of the next year | Folded stars and paper lanterns |
 
-New Year takes priority over Christmas. Both use the same boundary so they
-cannot stack. The other windows are disjoint. Outside them the seasonal
-packet has no extensions. The base game may have independent effects.
+Christmas ends exactly when New Year starts. None of the four events overlap.
+Independent effects such as New Year fireworks keep their own schedules.
+Easter follows the Gregorian calendar. No annual regeneration is needed.
 
 ## Local review
 
-Run `node bin/burrwood-feasts.js 2027 > /tmp/burrwood-draft.json` at the
-repository root for the 2027/28 example. Choose a cycle year from 2000–2099.
-Regenerate for a different cycle, including for a different Easter date.
-The command validates the artwork and placements against the existing maps
-and emits standard UTC availability fields. It never writes a runtime file.
+Choose **Map & world → Temporary content → Burrwood** to inspect the events.
+To check the running game, build the client and start local Mapmaker with
+`LOOPERLANDS_CONTENT_DATE` set to a UTC instant such as `2027-12-28T23:00:00Z`.
+Restart for a different test date. Use a local test holder for the interior.
 
-To playtest, copy the output to `tools/seasons/burrwood.json` **only in a
-disposable local checkout** with no existing Burrwood season file. Build the
-client, then start local Mapmaker with `LOOPERLANDS_CONTENT_DATE` set to a
-UTC instant such as `2027-12-31T10:00:00Z`. Restart for a different test date.
-The playtest uses the existing SeasonalScene, contentavailability and
-seasonal-decorations worker. Use a local test holder for the interior.
-Do not commit the generated file. It contains enabled events for that cycle.
+Run `node bin/burrwood-feasts.js 2027` at the repository root to inspect
+the equivalent UTC timestamps for 2027/28. Choose a year from 2000–2099.
+The one-cycle preview leaves the recurring calendar alone.
 
 ## Edit and test
 
@@ -51,7 +45,11 @@ pixelstudio render art/burrwood/feasts/easter.pxa --scale 1 -o client/img/1/burr
 npm test -- --runInBand --coverage=false bin/burrwood-feasts.test.js
 ```
 
-Move an object by editing the offsets in `decorations()` in the generator.
+To rebuild the initial placements after a map change, adjust `decorations()`
+in the generator and run `node bin/burrwood-feasts.js --annual`. Compare
+the output with `tools/seasons/burrwood.json` before replacing it to preserve
+any later Season Builder edits. The generator validates the artwork and
+placements against the built maps.
 The walkable anchor sets render order. A frame never changes collision.
 Keep the existing door and letter visible. Recheck the rendered result in
 each available scene. The map retains its own access rules.

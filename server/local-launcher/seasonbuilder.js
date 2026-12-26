@@ -5,7 +5,7 @@
     const el = (tag, text = '', attrs = {}) => Object.assign(document.createElement(tag), {textContent: text, ...attrs});
     const categories = {schedule: 'Schedule', actors: 'Actors', decorations: 'Decorations', tiles: 'Tile appearance', parallax: 'Layers', ambientSounds: 'Sounds', story: 'Story text'};
     const markerColors = {actors: '#2b579a', decorations: '#a85813', tiles: '#7056a4', ambientSounds: '#17785c'};
-    pane.innerHTML = `<header class="pane-heading"><h2>Temporary content</h2><p>Create seasonal events, set their UTC calendar and change the map temporarily. Scheduled content stays visible here even when it is inactive in the game. <a href="#documentation/mapmaker-temporary-content">Read the guide</a></p></header>
+    pane.innerHTML = `<header class="pane-heading"><h2>Temporary content</h2><p>Create seasonal events, set their schedule and change the map temporarily. Scheduled content stays visible here even when it is inactive in the game. <a href="#documentation/mapmaker-temporary-content">Read the guide</a></p></header>
         <div class="world-toolbar seasons-toolbar"><div class="field"><label for="seasons-map">Map</label><select id="seasons-map"></select></div><button type="button" class="seasons-save primary" disabled>Save temporary content</button><button type="button" class="seasons-reload">Reload</button><a class="seasons-build" href="#build">Build this map</a><p class="seasons-status" role="status" aria-live="polite">Choose a map.</p></div>
         <div class="asset-discard seasons-discard" hidden><p>Discard unsaved temporary-content changes to continue?</p><button type="button" class="seasons-discard-yes">Discard changes</button><button type="button" class="seasons-discard-no">Keep editing</button></div>
         <div class="seasons-workspace" hidden><aside class="seasons-library"><h3>Events</h3><button type="button" class="seasons-new">New event</button><div class="world-list seasons-events"></div><p class="field-hint">Event IDs stay fixed. Registered story events and their linked actors are protected; disable them to hide their content.</p></aside>
@@ -226,19 +226,30 @@
         if (tab !== 'actors' || !requiredActor(row)) button(form, 'Remove ' + (tab === 'actors' ? 'actor' : tab === 'parallax' ? 'scene layers' : tab === 'ambientSounds' ? 'sound source' : tab === 'tiles' ? 'tile appearance' : 'decoration') + ' from draft', removeRow, {className: 'destructive'});
     }
     function renderSchedule(form, event) {
-        const block = section(form, event.name, 'Availability uses UTC calendar time, independently of the game clock. The end is exclusive: choose the first day or time when this content should be unavailable.');
+        const block = section(form, event.name, 'Availability uses real calendar time. Choose the first day or time when the event should be unavailable as its end.');
         readOnly(block, 'Event ID', event.id); field(block, 'Event name', event, 'name', {maxLength: 120}); check(block, 'Enable this event', event, 'enabled');
-        const mode = {value: event.availability.annual ? 'annual' : 'once'};
-        field(block, 'Availability', mode, 'value', {choices: [{id: 'annual', name: 'Every year'}, {id: 'once', name: 'One-time window'}], change: () => {
+        const annual = event.availability.annual;
+        const mode = {value: annual?.relativeTo || (annual ? 'annual' : 'once')};
+        field(block, 'Availability', mode, 'value', {choices: [
+            {id: 'annual', name: 'Every year'}, {id: 'easter', name: 'Around Easter each year'}, {id: 'once', name: 'One-time window'}
+        ], change: () => {
             const old = event.availability, year = new Date().getUTCFullYear();
-            if (mode.value === 'annual') event.availability = {annual: {start: old.startsAt.slice(5, 10), end: old.endsAt.slice(5, 10)}};
-            else {const {start, end} = old.annual; event.availability = {startsAt: year + '-' + start + 'T00:00:00Z', endsAt: (year + (end <= start ? 1 : 0)) + '-' + end + 'T00:00:00Z'};}
+            const zone = annual?.timeZone ? {timeZone: annual.timeZone} : {};
+            if (mode.value === 'easter') event.availability = {annual: {relativeTo: 'easter', ...zone, start: -2, end: 2}};
+            else if (mode.value === 'annual') event.availability = {annual: {...zone, start: old.startsAt?.slice(5, 10) || '', end: old.endsAt?.slice(5, 10) || ''}};
+            else if (annual.relativeTo || (annual.timeZone && annual.timeZone !== 'UTC')) event.availability = {startsAt: '', endsAt: ''};
+            else {const {start, end} = annual; event.availability = {startsAt: year + '-' + start + 'T00:00:00Z', endsAt: (year + (end <= start ? 1 : 0)) + '-' + end + 'T00:00:00Z'};}
             renderEditor(); touch();
         }});
+        if (annual) field(block, 'Time zone', annual, 'timeZone', {fallback: 'UTC', hint: 'Use UTC or an IANA name such as Europe/Amsterdam.', maxLength: 64});
         const pair = grid(block);
-        if (event.availability.annual) {
-            field(pair, 'Start month-day (UTC, included)', event.availability.annual, 'start', {pattern: '[0-9]{2}-[0-9]{2}', placeholder: '10-15', maxLength: 5});
-            field(pair, 'End month-day (UTC, excluded)', event.availability.annual, 'end', {pattern: '[0-9]{2}-[0-9]{2}', placeholder: '11-09', maxLength: 5});
+        if (annual?.relativeTo === 'easter') {
+            field(pair, 'Start day offset (included)', annual, 'start', {type: 'number', min: -80, max: 250});
+            field(pair, 'End day offset (excluded)', annual, 'end', {type: 'number', min: -79, max: 251});
+            block.append(el('p', 'Easter Sunday is day 0. Use −2 through 2 for Good Friday through Easter Monday.', {className: 'field-hint'}));
+        } else if (annual) {
+            field(pair, 'Start month-day (included)', annual, 'start', {pattern: '[0-9]{2}-[0-9]{2}', placeholder: '10-15', maxLength: 5});
+            field(pair, 'End month-day (excluded)', annual, 'end', {pattern: '[0-9]{2}-[0-9]{2}', placeholder: '11-09', maxLength: 5});
             block.append(el('p', 'Use MM-DD. A window ending 11-09 includes November 8. Windows may cross New Year.', {className: 'field-hint'}));
         } else for (const [key, label] of [['startsAt', 'Starts at (UTC, included)'], ['endsAt', 'Ends at (UTC, excluded)']]) {
             const value = {time: event.availability[key].replace(/Z$/, '')};

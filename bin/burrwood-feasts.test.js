@@ -30,6 +30,40 @@ test('Amsterdam cutovers, including both clock changes and a single New Year han
     expect(art(Date.parse('2028-12-24T12:00:00Z'))).toEqual([]);
 });
 
+test('the installed calendar switches on one running world and repeats each spring', () => {
+    const {WorldDefinitions} = require('../server/js/worlddefinitions');
+    const registry = new WorldDefinitions();
+    require('../server/world-definitions/seasons').register(require('path').resolve(__dirname, '..'), registry);
+    const scenes = registry.create({id: 'world_burrwood', map: world.map});
+    const player = {};
+    const active = (viewer = player) => scenes.packet(viewer).rendererExtensions.find(layer => layer.id === 'seasonal-decorations')?.data.decorations || [];
+    const at = date => {jest.setSystemTime(new Date(date)); scenes.tick(); return active();};
+    const [spring, autumn, christmas, newYear] = events.map(event => event.decorations);
+    jest.useFakeTimers();
+    try {
+        expect(at('2026-12-17T22:59:59Z')).toEqual([]);
+        expect(at('2026-12-17T23:00:00Z')).toEqual(christmas);
+        expect(at('2026-12-28T22:59:59Z')).toEqual(christmas);
+        expect(at('2026-12-28T23:00:00Z')).toEqual(newYear);
+        expect(at('2027-01-03T22:59:59Z')).toEqual(newYear);
+        expect(at('2027-01-03T23:00:00Z')).toEqual([]);
+        expect(at('2027-03-25T22:59:59Z')).toEqual([]);
+        expect(at('2027-03-25T23:00:00Z')).toEqual(spring);
+        expect(at('2027-03-29T21:59:59Z')).toEqual(spring);
+        expect(at('2027-03-29T22:00:00Z')).toEqual([]);
+        expect(at('2027-10-24T21:59:59Z')).toEqual([]);
+        expect(at('2027-10-24T22:00:00Z')).toEqual(autumn);
+        expect(at('2027-11-01T22:59:59Z')).toEqual(autumn);
+        expect(at('2027-11-01T23:00:00Z')).toEqual([]);
+        expect(at('2027-12-24T12:00:00Z')).toEqual(christmas);
+        expect(at('2028-01-01T00:00:00Z')).toEqual(newYear);
+        expect(at('2028-03-26T12:00:00Z')).toEqual([]);
+        expect(at('2028-04-13T22:00:00Z')).toEqual(spring);
+        expect(active({holidayPreview: {date: Date.parse('2027-10-31T12:00:00Z')}})).toEqual(autumn);
+        expect(active()).toEqual(spring);
+    } finally {jest.useRealTimers();}
+});
+
 test.each([
     [2008, '03-20T23:00', '03-24T23:00'],
     [2024, '03-28T23:00', '04-01T22:00'],
