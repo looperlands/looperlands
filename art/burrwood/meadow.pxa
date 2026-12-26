@@ -4,6 +4,7 @@ NAME "Burrwood · Meadow, copse and thicket"
 PAL #7ca54a #86b14d #8ebc50 #94c253 #a2cf58 #63a156 #71ac5a #79b760 #80be64 #8ece68 #337d49 #3e8e4e #459b54 #4da459 #7ac547
 LAYER Turf "Turf" 1 0
 LAYER Grass "Grass" 1 0
+LAYER Blades "Folded blades, clover and low shadows" 1 0
 PART Orchard-sprigs 5 4
 SPAN 0 0 4
 SPAN 3 0 3
@@ -514,6 +515,147 @@ SPAN 2 12 BB
 SPAN 4 13 DDDD
 SPAN 9 15 DDD
 ENDPART
+PART Orchard-tuft-1 7 5
+SPAN 2 0 4..3
+SPAN 0 1 4.3.4.3
+SPAN 1 2 43.33
+SPAN 1 3 1313
+SPAN 2 4 1011
+ENDPART
+PART Orchard-blade-2 4 4
+SPAN 2 0 34
+SPAN 0 1 3.3
+SPAN 1 2 31
+SPAN 2 3 1
+ENDPART
+PART Orchard-runner-3 7 4
+SPAN 2 0 33
+SPAN 0 1 34.33
+SPAN 1 2 3111.3
+SPAN 2 3 10
+ENDPART
+PART Orchard-tuft-4 6 5
+SPAN 2 0 4
+SPAN 0 1 3.3..4
+SPAN 1 2 34.3.
+SPAN 2 3 1313
+SPAN 2 4 101
+ENDPART
+PART Orchard-tips-5 5 5
+SPAN 3 0 4
+SPAN 0 1 4.33
+SPAN 1 2 3433
+SPAN 2 3 131
+SPAN 2 4 10
+ENDPART
+PART Orchard-clover-6 6 5
+SPAN 2 0 43
+SPAN 1 1 41.33
+SPAN 1 2 1311
+SPAN 0 3 33.1
+SPAN 1 4 1
+ENDPART
+PART Orchard-whorl-7 7 5
+SPAN 1 0 4..34
+SPAN 1 1 34.3
+SPAN 2 2 31..3
+SPAN 1 3 13133
+SPAN 2 4 101
+ENDPART
+PART Glade-tuft-1 6 5
+SPAN 2 0 9
+SPAN 0 1 8.8..9
+SPAN 1 2 89.8.
+SPAN 2 3 6868
+SPAN 2 4 656
+ENDPART
+PART Glade-tips-2 5 5
+SPAN 3 0 9
+SPAN 0 1 9.88
+SPAN 1 2 8988
+SPAN 2 3 686
+SPAN 2 4 65
+ENDPART
+PART Glade-clover-3 6 5
+SPAN 2 0 98
+SPAN 1 1 96.88
+SPAN 1 2 6866
+SPAN 0 3 88.6
+SPAN 1 4 6
+ENDPART
+PART Glade-whorl-4 7 5
+SPAN 1 0 9..89
+SPAN 1 1 89.8
+SPAN 2 2 86..8
+SPAN 1 3 68688
+SPAN 2 4 656
+ENDPART
+PART Glade-tuft-5 7 5
+SPAN 2 0 9..8
+SPAN 0 1 9.8.9.8
+SPAN 1 2 98.88
+SPAN 1 3 6868
+SPAN 2 4 6566
+ENDPART
+PART Glade-blade-6 4 4
+SPAN 2 0 89
+SPAN 0 1 8.8
+SPAN 1 2 86
+SPAN 2 3 6
+ENDPART
+PART Glade-runner-7 7 4
+SPAN 2 0 88
+SPAN 0 1 89.88
+SPAN 1 2 8666.8
+SPAN 2 3 65
+ENDPART
+PART Thicket-clover-1 6 5
+SPAN 2 0 ED
+SPAN 1 1 EB.DD
+SPAN 1 2 BDBB
+SPAN 0 3 DD.B
+SPAN 1 4 B
+ENDPART
+PART Thicket-whorl-2 7 5
+SPAN 1 0 E..DE
+SPAN 1 1 DE.D
+SPAN 2 2 DB..D
+SPAN 1 3 BDBDD
+SPAN 2 4 BAB
+ENDPART
+PART Thicket-tuft-3 7 5
+SPAN 2 0 E..D
+SPAN 0 1 E.D.E.D
+SPAN 1 2 ED.DD
+SPAN 1 3 BDBD
+SPAN 2 4 BABB
+ENDPART
+PART Thicket-blade-4 4 4
+SPAN 2 0 DE
+SPAN 0 1 D.D
+SPAN 1 2 DB
+SPAN 2 3 B
+ENDPART
+PART Thicket-runner-5 7 4
+SPAN 2 0 DD
+SPAN 0 1 DE.DD
+SPAN 1 2 DBBB.D
+SPAN 2 3 BA
+ENDPART
+PART Thicket-tuft-6 6 5
+SPAN 2 0 E
+SPAN 0 1 D.D..E
+SPAN 1 2 DE.D.
+SPAN 2 3 BDBD
+SPAN 2 4 BAB
+ENDPART
+PART Thicket-tips-7 5 5
+SPAN 3 0 E
+SPAN 0 1 E.DD
+SPAN 1 2 DEDD
+SPAN 2 3 BDB
+SPAN 2 4 BA
+ENDPART
 ANIM atlas "Atlas" 1
 FRAME day 1000 CLEAR
 CEL Turf
@@ -560,4 +702,26 @@ USE Thicket-tips-36 Thicket-tips 51 38
 USE Thicket-stray-38 Thicket-stray 70 40
 USE Thicket-curl-40 Thicket-curl 83 44
 USE Thicket-glade-42 Thicket-glade 103 36
+CEL Blades
+USE Orchard-tuft-1-detail Orchard-tuft-1 8 3
+USE Orchard-blade-2-detail Orchard-blade-2 19 9
+USE Orchard-runner-3-detail Orchard-runner-3 39 7
+USE Orchard-tuft-4-detail Orchard-tuft-4 50 4
+USE Orchard-tips-5-detail Orchard-tips-5 69 8
+USE Orchard-clover-6-detail Orchard-clover-6 89 2
+USE Orchard-whorl-7-detail Orchard-whorl-7 98 9
+USE Glade-tuft-1-detail Glade-tuft-1 1 20 FX
+USE Glade-tips-2-detail Glade-tips-2 20 24 FX
+USE Glade-clover-3-detail Glade-clover-3 41 17 FX
+USE Glade-whorl-4-detail Glade-whorl-4 55 22 FX
+USE Glade-tuft-5-detail Glade-tuft-5 66 25 FX
+USE Glade-blade-6-detail Glade-blade-6 86 18 FX
+USE Glade-runner-7-detail Glade-runner-7 97 21 FX
+USE Thicket-clover-1-detail Thicket-clover-1 7 37
+USE Thicket-whorl-2-detail Thicket-whorl-2 17 36
+USE Thicket-tuft-3-detail Thicket-tuft-3 39 41
+USE Thicket-blade-4-detail Thicket-blade-4 50 37
+USE Thicket-runner-5-detail Thicket-runner-5 69 39
+USE Thicket-tuft-6-detail Thicket-tuft-6 82 42
+USE Thicket-tips-7-detail Thicket-tips-7 102 35
 END

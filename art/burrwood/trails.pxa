@@ -4,6 +4,7 @@ NAME "Burrwood · Trails and dunes"
 PAL #b27e42 #bd8745 #c78f49 #d3984b #e4aa4f #d4a467 #e1ae6d #edb974 #f2bf79 #f8d18c #cda461 #dab16b #ecc175 #f7cc7c #ffdf9a
 LAYER Grain "Grain" 1 0
 LAYER Flecks "Flecks" 1 0
+LAYER Ruts "Packed earth, pebbles and scuffs" 1 0
 PART Loam-1 16 16
 RECT 0 0 16 16 2
 SPAN 4 2 333
@@ -457,6 +458,126 @@ SPAN 0 0 D
 SPAN 2 0 E
 SPAN 1 1 BB
 ENDPART
+PART Loam-chips-1 8 4
+SPAN 2 0 33
+SPAN 1 1 3443.3
+SPAN 0 2 11101..1
+SPAN 3 3 11
+ENDPART
+PART Loam-ridge-2 7 4
+SPAN 2 0 33333
+SPAN 0 1 33...11
+SPAN 2 2 111
+SPAN 2 3 3
+ENDPART
+PART Loam-chip-3 8 4
+SPAN 3 0 43
+SPAN 2 1 331
+SPAN 2 2 101.13
+SPAN 3 3 1
+ENDPART
+PART Loam-rut-4 7 4
+SPAN 4 0 33
+SPAN 2 1 3111
+SPAN 0 2 111..33
+SPAN 2 3 33
+ENDPART
+PART Loam-grit-5 6 3
+SPAN 2 0 34
+SPAN 0 1 3311.3
+SPAN 2 2 1..1
+ENDPART
+PART Loam-gravel-6 7 3
+SPAN 2 0 343
+SPAN 0 1 33101.3
+SPAN 0 2 1..1.11
+ENDPART
+PART Loam-scrape-7 8 4
+SPAN 3 0 333
+SPAN 2 1 311..3
+SPAN 0 2 11..33
+SPAN 2 3 33
+ENDPART
+PART Trail-rut-1 7 4
+SPAN 4 0 88
+SPAN 2 1 8666
+SPAN 0 2 666..88
+SPAN 2 3 88
+ENDPART
+PART Trail-grit-2 6 3
+SPAN 2 0 89
+SPAN 0 1 8866.8
+SPAN 2 2 6..6
+ENDPART
+PART Trail-gravel-3 7 3
+SPAN 2 0 898
+SPAN 0 1 88656.8
+SPAN 0 2 6..6.66
+ENDPART
+PART Trail-scrape-4 8 4
+SPAN 3 0 888
+SPAN 2 1 866..8
+SPAN 0 2 66..88
+SPAN 2 3 88
+ENDPART
+PART Trail-chips-5 8 4
+SPAN 2 0 88
+SPAN 1 1 8998.8
+SPAN 0 2 66656..6
+SPAN 3 3 66
+ENDPART
+PART Trail-ridge-6 7 4
+SPAN 2 0 88888
+SPAN 0 1 88...66
+SPAN 2 2 666
+SPAN 2 3 8
+ENDPART
+PART Trail-chip-7 8 4
+SPAN 3 0 98
+SPAN 2 1 886
+SPAN 2 2 656.68
+SPAN 3 3 6
+ENDPART
+PART Dune-gravel-1 7 3
+SPAN 2 0 DED
+SPAN 0 1 DDBAB.D
+SPAN 0 2 B..B.BB
+ENDPART
+PART Dune-scrape-2 8 4
+SPAN 3 0 DDD
+SPAN 2 1 DBB..D
+SPAN 0 2 BB..DD
+SPAN 2 3 DD
+ENDPART
+PART Dune-chips-3 8 4
+SPAN 2 0 DD
+SPAN 1 1 DEED.D
+SPAN 0 2 BBBAB..B
+SPAN 3 3 BB
+ENDPART
+PART Dune-ridge-4 7 4
+SPAN 2 0 DDDDD
+SPAN 0 1 DD...BB
+SPAN 2 2 BBB
+SPAN 2 3 D
+ENDPART
+PART Dune-chip-5 8 4
+SPAN 3 0 ED
+SPAN 2 1 DDB
+SPAN 2 2 BAB.BD
+SPAN 3 3 B
+ENDPART
+PART Dune-rut-6 7 4
+SPAN 4 0 DD
+SPAN 2 1 DBBB
+SPAN 0 2 BBB..DD
+SPAN 2 3 DD
+ENDPART
+PART Dune-grit-7 6 3
+SPAN 2 0 DE
+SPAN 0 1 DDBB.D
+SPAN 2 2 B..B
+ENDPART
 ANIM atlas "Atlas" 1
 FRAME day 1000 CLEAR
 CEL Grain
@@ -503,4 +624,26 @@ USE Dune-4-speck-36 Dune-4-speck 50 37
 USE Dune-5-speck-38 Dune-5-speck 66 42
 USE Dune-6-speck-40 Dune-6-speck 89 35
 USE Dune-7-speck-42 Dune-7-speck 104 43
+CEL Ruts
+USE Loam-chips-1-detail Loam-chips-1 5 8
+USE Loam-ridge-2-detail Loam-ridge-2 22 5
+USE Loam-chip-3-detail Loam-chip-3 39 8
+USE Loam-rut-4-detail Loam-rut-4 52 10
+USE Loam-grit-5-detail Loam-grit-5 65 3
+USE Loam-gravel-6-detail Loam-gravel-6 88 6
+USE Loam-scrape-7-detail Loam-scrape-7 101 8
+USE Trail-rut-1-detail Trail-rut-1 6 19 FX
+USE Trail-grit-2-detail Trail-grit-2 17 25 FX
+USE Trail-gravel-3-detail Trail-gravel-3 40 25 FX
+USE Trail-scrape-4-detail Trail-scrape-4 53 19 FX
+USE Trail-chips-5-detail Trail-chips-5 70 17 FX
+USE Trail-ridge-6-detail Trail-ridge-6 84 27 FX
+USE Trail-chip-7-detail Trail-chip-7 103 23 FX
+USE Dune-gravel-1-detail Dune-gravel-1 4 39
+USE Dune-scrape-2-detail Dune-scrape-2 21 35
+USE Dune-chips-3-detail Dune-chips-3 37 43
+USE Dune-ridge-4-detail Dune-ridge-4 49 36
+USE Dune-chip-5-detail Dune-chip-5 65 41
+USE Dune-rut-6-detail Dune-rut-6 88 34
+USE Dune-grit-7-detail Dune-grit-7 103 42
 END

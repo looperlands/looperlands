@@ -5,7 +5,13 @@
   "animations": {
     "idle_down": {
       "length": 4,
-      "row": 0
+      "row": 0,
+      "speed": [
+        220,
+        185,
+        225,
+        120
+      ]
     },
     "idle_up": {
       "length": 4,

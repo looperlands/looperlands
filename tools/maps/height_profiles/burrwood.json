@@ -2287,6 +2287,44 @@
       "front": 12,
       "depth": 6,
       "slope": 0.32
+    },
+    {
+      "name": "Crown Post parcels",
+      "bounds": [
+        976,
+        1296,
+        1024,
+        1312
+      ],
+      "front": 10,
+      "depth": 7,
+      "slope": 0.35
+    },
+    {
+      "name": "Crown Post winged letter",
+      "bounds": [
+        944,
+        1312,
+        992,
+        1328
+      ],
+      "front": 16,
+      "depth": 3,
+      "slope": 0.55,
+      "raisedAbove": 16
+    },
+    {
+      "name": "Dry Sock Inn sign",
+      "bounds": [
+        896,
+        1312,
+        944,
+        1360
+      ],
+      "front": 41,
+      "depth": 3,
+      "slope": 0.5,
+      "raisedAbove": 48
     }
   ]
 }
