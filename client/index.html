@@ -635,6 +635,9 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                     </button>
                     <button id="weapon" type="button" data-action="weapon" aria-label="Equipment" aria-keyshortcuts="V" title="Equipment (V)"></button>
                     <button id="armor" type="button" data-action="character" aria-label="Character" aria-keyshortcuts="B" title="Character (B)"></button>
+                    <button id="companion" type="button" data-action="companion" aria-label="Companion" title="Companion" hidden>
+                        <span id="companion-timer" hidden></span>
+                    </button>
                     <div id="bar-status">
                         <span id="hud-progress"></span>
                         <div id="notifications" role="status" aria-atomic="true"></div>
@@ -660,6 +663,7 @@ LooperLands (https://looperlands.io), initially conceived by BalksHamster and bu
                 <div id="emoteMenu" class="clickable" role="group" aria-label="Choose an emote"></div>
                 <section id="field-menu" class="game-panel clickable" role="dialog" aria-label="Game menu" hidden>
                     <button type="button" data-action="character">Character<kbd>B</kbd></button>
+                    <button type="button" data-action="companion" hidden>Companion</button>
                     <button type="button" data-action="inventory">Inventory<kbd data-pad="Y">Z</kbd></button>
                     <button type="button" data-action="journal">Journal<kbd data-pad="Back">X</kbd></button>
                     <button type="button" data-action="hints" aria-keyshortcuts="H" aria-pressed="false" hidden><span>Show hints</span><kbd>H</kbd></button>

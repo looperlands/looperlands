@@ -44,7 +44,7 @@ function setup() {
     const find = id => all().find(node => node.id === id);
     document.getElementById = id => id === 'inventorycontent' ? content : find(id);
     const $ = () => ({addClass: jest.fn(), removeClass: jest.fn()});
-    const axios = {get: jest.fn(), post: jest.fn().mockResolvedValue({})};
+    const axios = {get: jest.fn().mockResolvedValue({data: {}}), post: jest.fn().mockResolvedValue({})};
     let InventoryView, app, slots;
     const renderSpriteSlot = jest.fn().mockResolvedValue(true);
     const context = {document, Types, axios, console: {error: jest.fn()}, Date, setInterval, clearInterval, setTimeout, clearTimeout};
@@ -59,7 +59,7 @@ function setup() {
         define: (deps, factory) => { app = factory(...deps.map(id => ({jquery: $, inventoryview: InventoryView})[id])); }
     });
     app.storage = {sessionId: 'test'};
-    app.game = {client: {sendEquipInventory: jest.fn()}, player: {switchWeapon: jest.fn()}, msToTime: () => '0:01'};
+    app.game = {client: {sendEquipInventory: jest.fn()}, player: {switchWeapon: jest.fn()}, msToTime: () => '0:01', renderStatistics: jest.fn()};
     app.settings = {getInventorySlots: () => slots, setInventorySlots: value => { slots = value; }};
     app.hideWindows = () => { if (app.isInventoryVisible) app.hideInventory(); };
     app.cooldownMap = {};
@@ -239,6 +239,38 @@ test('an evolved companion displays its earned sprite and summons by the origina
     expect(all().some(node => node.src === '/companion/grown.png')).toBe(true);
     find('item_NFT_123').click();
     expect({...axios.post.mock.calls[0][1]}).toStrictEqual({botNftId: '0x123'});
+});
+
+test('calling from the card submits once, keeps the window open and refreshes stats and buffs', async () => {
+    const {app, axios} = setup();
+    const companion = {nftId: '0x123'};
+    app.hideInventory = jest.fn();
+    app.hideWindows = jest.fn();
+    const first = app.summonInventoryCompanion(companion);
+    expect(await app.summonInventoryCompanion(companion)).toBe(false);
+    expect(await first).toBe(true);
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    expect(axios.post).toHaveBeenCalledWith('/session/test/newBot', {botNftId: '0x123'});
+    expect(app.game.renderStatistics).toHaveBeenCalledTimes(1);
+    expect(axios.get).toHaveBeenCalledWith('/session/test/inventory');
+    expect(app.consumableHud.syncEffects).toHaveBeenCalledTimes(1);
+    expect(app.hideInventory).not.toHaveBeenCalled();
+    expect(app.hideWindows).not.toHaveBeenCalled();
+});
+
+test('a rejected summon allows retry and a late success cannot refresh the next session', async () => {
+    const {app, axios} = setup();
+    const companion = {nftId: 'NFT_123'};
+    app.showMessage = jest.fn();
+    axios.post.mockRejectedValueOnce({response: {data: {error: 'Your companion is recovering.'}}});
+    expect(await app.summonInventoryCompanion(companion)).toBe(false);
+    expect(app.showMessage).toHaveBeenCalledWith('Your companion is recovering.');
+    const retry = app.summonInventoryCompanion(companion);
+    app.storage.sessionId = 'next';
+    expect(await retry).toBe(false);
+    expect(axios.post).toHaveBeenCalledTimes(2);
+    expect(app.game.renderStatistics).not.toHaveBeenCalled();
+    expect(axios.get).not.toHaveBeenCalled();
 });
 
 test('only activation equips a weapon or summons a companion', async () => {

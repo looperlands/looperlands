@@ -34,6 +34,17 @@ test('initial loads are silent, zero-percent upgrades celebrate all assets once 
     expect(companion.level).toBe(3);
     expect(game.player.level).toBe(5);
 });
+test('a fresh Looper can inspect both evolution paths before the first XP award', async () => {
+    const {game, stats, axios} = setup();
+    const data = stats(0, 1, 0);
+    data.avatarEvolution = {level: 0, levels: [5]};
+    data.botInfo.evolution = {level: 0, levels: [4]};
+    axios.get.mockResolvedValue({data});
+    await game.renderStatistics();
+    expect(game.app.progressionCards.update).toHaveBeenCalledWith(data);
+    expect(game.app.showLevelUpNotification).not.toHaveBeenCalled();
+});
+
 test('equipment changes and new sessions establish their own baselines', () => {
     const {game, stats} = setup();
     game.notifyAssetLevelUps(stats()); game.notifyAssetLevelUps(stats(4, 20, 2, 11));

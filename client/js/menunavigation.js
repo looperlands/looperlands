@@ -137,6 +137,8 @@ define(function () {
             this.game.touchListener?.reset();
             if (panel.contains(document.activeElement)) return;
             const items = available(panel);
+            // Focusing the footer would scroll a long evolution timeline past its portrait and Close button.
+            if (panel.classList.contains('lc-card') && panel.scrollHeight > panel.clientHeight) return focus(items[0]);
             const preferred = items.find(item => item.matches(
                 'button[data-action], .item, .lc-flip, .panelContent[tabindex="0"], [role=tab][aria-selected=true]'
             ));

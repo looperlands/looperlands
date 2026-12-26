@@ -1,4 +1,4 @@
-/* In-game player and equipped-item cards. */
+/* In-game progression cards. */
 #avatarStats, #weaponStats { display: none !important; }
 .progression-cards { --lc-time: 1; position: fixed; inset: 0; z-index: 1200; pointer-events: none; font: 14px/1.4 GraphicPixel, sans-serif; color: #e4d0b6; text-align: left; }
 .progression-cards[hidden], .progression-cards [hidden] { display: none !important; }
@@ -11,6 +11,60 @@
 .lc-deck { position: absolute; display: flex; align-items: flex-end; gap: 16px; pointer-events: none; padding: 18px 10px 8px; max-width: calc(100vw - 24px); }
 .lc-card { --lc-accent: #f1cd85; position: relative; width: 246px; min-height: 388px; padding: 2px 9px 0; flex-shrink: 0; color: #e4d0b6; background: transparent; border: 7px solid transparent; border-image: url("../img/common/panel.png") 12 fill / 7px / 0 stretch; box-shadow: 0 12px 26px #100c1477; pointer-events: auto; transform-origin: right bottom; image-rendering: pixelated; }
 .lc-card.lc-weapon { --lc-accent: #a8d9ec; }
+.lc-card.lc-companion { --lc-accent: #a4e7b6; }
+/* The world frame is vertically centered, so the HUD can sit well above the viewport edge. */
+.lc-deck { --lc-scale: 1; bottom: calc(var(--lc-bottom) / var(--lc-scale)); }
+.lc-deck .lc-card {
+    max-height: calc((100dvh - var(--lc-bottom) - 20px) / var(--lc-scale));
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+.lc-player:has(.lc-evolution:not([hidden])) .lc-art { height: 108px; margin-bottom: 5px; }
+.lc-player:has(.lc-evolution:not([hidden])) .lc-subtitle { margin-bottom: 7px; }
+.lc-companion .lc-art { background: #293831; margin-top: 9px; }
+.lc-companion.lc-recovering .lc-sprite { filter: grayscale(1) brightness(.7); }
+.lc-companion-status { margin-top: 12px; padding: 8px 0; border-top: 1px solid #72525e; }
+.lc-companion-status > div > div, .lc-next-form {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 12px;
+    min-height: 23px;
+}
+.lc-companion-status span { color: #ffda8b; white-space: nowrap; }
+.progression-cards .lc-summon { background: #291d29; color: #ffda8b; min-height: 44px; width: 100%; }
+.progression-cards .lc-summon:hover { background: #533642; }
+.lc-evolution { margin-top: 13px; }
+.lc-next-form { font-size: 11px; color: #ebcdb3; }
+.lc-next-form strong { font-weight: normal; color: #ffda8b; }
+.lc-earned-level { margin: 6px 0 0; color: #e4d0b6; font-size: 11px; }
+.lc-milestones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 4px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+.lc-milestones li {
+    min-width: 29px;
+    padding: 3px 4px;
+    background: #251b27;
+    color: #d7b6a6;
+    font: 16px/1.1 AdvoCut, GraphicPixel, sans-serif;
+    text-align: center;
+}
+.lc-milestones li.lc-unlocked { color: #20302b; background: #a4e7b6; }
+.lc-milestones li.lc-next { color: #ffda8b; box-shadow: inset 0 0 0 2px #dfab66; }
+.lc-milestones:has(:nth-child(2)):not(:has(:nth-child(5))) {
+    justify-content: space-between;
+    background: linear-gradient(#906358, #906358) center / calc(100% - 25px) 2px no-repeat;
+}
+.lc-evolution:not([hidden]) ~ .lc-note:empty { display: none; }
+.lc-evolution:not([hidden]) ~ .lc-facts { margin-bottom: 12px; }
 .lc-card.lc-charged .lc-art { background-color: #584035; transition: background-color calc(600ms * var(--lc-time)) ease-out; }
 .lc-card.lc-charged.lc-weapon .lc-art { background-color: #364c54; }
 .lc-card-top { display: flex; align-items: center; justify-content: space-between; height: 29px; padding-bottom: 5px; border-bottom: 1px solid #9a6c545c; color: var(--lc-accent); font-size: 11px; }
@@ -55,7 +109,14 @@ body.inventory .lc-deck, body.settings .lc-deck { visibility: hidden; }
     .lc-card { width: 258px; scroll-snap-align: center; }
     .progression-cards .lc-close, .progression-cards .lc-flip { min-height: 44px; }
 }
-@media (max-height: 670px) and (min-width: 761px) { .lc-deck { zoom: .84; } }
+@media (max-height: 670px) and (min-width: 761px) { .lc-deck { --lc-scale: .84; zoom: var(--lc-scale); } }
+@media (max-height: 570px), (max-width: 1000px) and (max-height: 740px) {
+    /* Keep buffs and recovery in view on short screens. */
+    .lc-companion .lc-front { display: grid; grid-template-columns: 64px 1fr; column-gap: 8px; }
+    .lc-companion .lc-art { grid-row: span 3; margin: 0; height: auto; zoom: .5; }
+    .lc-companion .lc-progress-text { margin-top: 5px; gap: 4px; }
+    .lc-companion :is(.lc-evolution, .lc-companion-status) { grid-column: 1 / -1; }
+}
 @media (prefers-reduced-motion: reduce) { .progression-cards * { transition: none !important; } }
 
 .lc-facts { flex-wrap: wrap; }

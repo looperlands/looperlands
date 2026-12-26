@@ -1,5 +1,5 @@
-/* Player and equipped-item cards. Authoritative state never waits for animation. */
-define(['cardartwork'], function (CardArtwork) {
+/* Progression cards. Authoritative state never waits for animation. */
+define(['cardartwork', 'companionstatus'], function (CardArtwork, CompanionStatus) {
     const node = (tag, cls, text) => {
         const el = document.createElement(tag); if (cls) el.className = cls;
         if (text != null) el.textContent = text; return el;
@@ -8,13 +8,44 @@ define(['cardartwork'], function (CardArtwork) {
         const el = node('button', cls, text); el.type = 'button'; el.addEventListener('click', click); return el;
     };
     const titleCase = text => String(text || '').replace(/(^|[_ -])\w/g, s => s.replace('_', ' ').toUpperCase());
+    const labels = {avatar: 'Player', weapon: 'Weapon', companion: 'Companion'};
+    const headings = {avatar: 'Your Looper', weapon: 'Equipped weapon', companion: 'Your companion'};
+
+    function renderEvolution(card, evolution, displayedLevel) {
+        const {timeline} = card;
+        const levels = Array.isArray(evolution?.levels) ? evolution.levels : [];
+        const next = levels.find(level => level > evolution.level);
+        const eventLevel = levels.length && displayedLevel !== evolution.level;
+        const key = levels.length ? JSON.stringify([levels, next, eventLevel && evolution.level]) : null;
+        if (card.milestones === key) return;
+        card.milestones = key;
+        timeline.hidden = !key;
+        if (!key) {
+            timeline.replaceChildren();
+            return;
+        }
+        const summary = node('div', 'lc-next-form', next ? 'Next evolution' : 'All forms unlocked');
+        if (next) summary.append(node('strong', '', 'Level ' + next));
+        const steps = node('ol', 'lc-milestones');
+        steps.setAttribute('aria-label', 'Evolution levels');
+        for (const level of levels) {
+            const unlocked = level <= evolution.level;
+            const step = node('li', unlocked ? 'lc-unlocked' : level === next ? 'lc-next' : '', level);
+            step.setAttribute('aria-label', 'Level ' + level + (unlocked ? ' unlocked' : level === next ? ' next' : ' locked'));
+            steps.append(step);
+        }
+        timeline.replaceChildren(summary, steps);
+        if (eventLevel) timeline.append(node('p', 'lc-earned-level', 'Earned level ' + evolution.level));
+    }
+
     class ProgressionCards {
         constructor(app, game) {
             this.app = app; this.game = game; this.cards = {}; this.previous = null; this.opened = new Set();
             this.temporary = new Set(); this.random = Math.random; this.xpBaselines = new Map();
             this.timers = new Set(); this.animations = new Set(); this.busy = false;
             this.root = node('div', 'progression-cards'); this.root.hidden = true;
-            this.deck = node('div', 'lc-deck'); this.deck.setAttribute('aria-label', 'Player and weapon info cards');
+            this.deck = node('div', 'lc-deck'); this.deck.setAttribute('aria-label', 'Player, weapon and companion info cards');
+            this.companionSlot = document.getElementById('companion');
             this.effects = node('div', 'lc-effects'); this.effects.setAttribute('aria-hidden', 'true');
             this.root.append(this.deck, this.effects); document.body.append(this.root);
             this.status = node('p', 'lc-status lc-sr-only'); this.status.setAttribute('role', 'status');
@@ -35,6 +66,7 @@ define(['cardartwork'], function (CardArtwork) {
         destroy() {
             if (this.destroyed) return;
             this.destroyed = true; clearInterval(this.interval); this.cancel();
+            this.hideCompanion();
             document.removeEventListener('keydown', this.onKey);
             document.removeEventListener('visibilitychange', this.onVisibility);
             window.removeEventListener('pagehide', this.onPageHide);
@@ -47,6 +79,7 @@ define(['cardartwork'], function (CardArtwork) {
             const key = this.context();
             if (this.key === key) return;
             this.closeAll(); this.cancel(); this.previous = null; this.stats = null;
+            this.hideCompanion();
             this.xpBaselines.clear(); this.key = key; this.modifiers = null; this.modifiersFailed = false;
         }
         quiet() {return this.app.settings.getReducedMotion() || !this.app.settings.getCombatEffectsEnabled() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;}
@@ -68,6 +101,7 @@ define(['cardartwork'], function (CardArtwork) {
                 this.temporary.clear();
             }
             for (const [type, card] of Object.entries(this.cards)) {
+                if (type === 'companion') continue;
                 card.fill.style.transition = ''; card.exitAnimation?.cancel(); card.exitAnimation = null;
                 card.el.classList.remove('lc-charged'); card.banner.hidden = true; card.note.textContent = ''; card.delta.textContent = '';
                 if (this.stats) this.renderCard(type);
@@ -77,11 +111,12 @@ define(['cardartwork'], function (CardArtwork) {
             if (this.destroyed) return;
             const active = this.game.started && !this.game.isStopped && this.game.player && !this.game.player.isDead;
             if (!active) {
-                if (!this.root.hidden) {this.closeAll(); this.cancel(); this.previous = null; this.xpBaselines.clear();}
+                if (!this.root.hidden) {this.closeAll(); this.cancel(); this.hideCompanion(); this.previous = null; this.xpBaselines.clear();}
                 this.root.hidden = true; return;
             }
             this.root.hidden = false; this.ensureContext();
             if (this.stats) this.position();
+            if (!document.hidden && this.companionSlot && !this.companionSlot.hidden) this.tickCompanion();
             // One cached statistics read also catches XP from farming and other
             // awards that have no client reward event. Never overlap fallback reads.
             if (!document.hidden && !this.refreshing && Date.now() - (this.lastRefresh || 0) >= 2000) {
@@ -114,14 +149,14 @@ define(['cardartwork'], function (CardArtwork) {
             const container = document.getElementById('container').getBoundingClientRect();
             const hud = document.getElementById('bar-container').getBoundingClientRect();
             this.deck.style.right = Math.max(16, innerWidth - container.right + 18) + 'px';
-            this.deck.style.bottom = Math.max(92, innerHeight - hud.top + 17) + 'px';
+            this.deck.style.setProperty('--lc-bottom', Math.max(92, innerHeight - hud.top + 17) + 'px');
         }
         makeCard(type) {
             const player = type === 'avatar';
-            const el = node('article', 'lc-card ' + (player ? 'lc-player' : 'lc-weapon'));
-            el.setAttribute('aria-label', player ? 'Player info card' : 'Weapon info card'); el.hidden = true;
-            const top = node('header', 'lc-card-top'); top.append(node('span', '', player ? 'Your Looper' : 'Equipped weapon'), button('×', () => this.close(type), 'lc-close'));
-            top.lastChild.setAttribute('aria-label', 'Close ' + (player ? 'player' : 'weapon') + ' card');
+            const el = node('article', 'lc-card lc-' + (player ? 'player' : type));
+            el.setAttribute('aria-label', labels[type] + ' info card'); el.hidden = true;
+            const top = node('header', 'lc-card-top'); top.append(node('span', '', headings[type]), button('×', () => this.close(type), 'lc-close'));
+            top.lastChild.setAttribute('aria-label', 'Close ' + labels[type].toLowerCase() + ' card');
             const name = node('h2', 'lc-name'); const subtitle = node('p', 'lc-subtitle');
             const front = node('div', 'lc-front');
             const art = node('div', 'lc-art'); const sprite = node('span', 'lc-sprite');
@@ -132,8 +167,19 @@ define(['cardartwork'], function (CardArtwork) {
             const progressText = node('div', 'lc-progress-text'); const percent = node('span'); progressText.append(node('span', '', 'Level progress'), percent);
             const track = node('div', 'lc-track'); track.setAttribute('role', 'progressbar'); track.setAttribute('aria-valuemin', '0'); track.setAttribute('aria-valuemax', '100');
             const fill = node('span', 'lc-fill'); track.append(fill);
+            const timeline = node('div', 'lc-evolution'); timeline.hidden = true;
+            front.append(art, line, progressText, track, timeline);
+            el.append(top, name, subtitle, front); this.deck.append(el);
+            const card = {el, name, subtitle, art, sprite, artStatus, level, delta, percent, progressText, track, fill, front, timeline};
+            this.cards[type] = card;
+            if (type === 'companion') {
+                subtitle.hidden = true;
+                card.status = new CompanionStatus(this.companionSlot, item => this.app.summonInventoryCompanion(item));
+                front.append(card.status.el);
+                return card;
+            }
             const facts = node('div', 'lc-facts'); const note = node('p', 'lc-note');
-            front.append(art, line, progressText, track, facts, note);
+            front.append(facts, note);
             const back = node('div', 'lc-back'); back.hidden = true;
             back.append(node('h3', '', player ? 'Class modifiers' : 'Weapon details'));
             const details = node('dl', 'lc-details'); back.append(details);
@@ -154,9 +200,8 @@ define(['cardartwork'], function (CardArtwork) {
                 if (other === 'avatar') this.loadModifiers();
                 this.cards[other].swap.focus({preventScroll: true});
             }, 'lc-swap');
-            el.append(top, name, subtitle, front, back, footer, swap, banner); this.deck.append(el);
-            const card = {el, name, subtitle, art, sprite, artStatus, level, delta, percent, track, fill, facts, note, front, back, details, footer, swap, banner, flipped: false};
-            this.cards[type] = card; return card;
+            el.append(back, footer, swap, banner);
+            return Object.assign(card, {facts, note, back, details, footer, swap, banner, flipped: false});
         }
         async loadModifiers() {
             const key = this.context();
@@ -176,45 +221,85 @@ define(['cardartwork'], function (CardArtwork) {
         refreshAvatar() {
             if (this.stats && this.cards.avatar) this.renderCard('avatar');
         }
+        renderProgress(type, info, sources) {
+            const card = this.cards[type];
+            const level = info?.currentLevel === 0 ? 0 : Number(info?.currentLevel) || 1;
+            const percent = Math.max(0, Math.min(100, Number(info?.percentage) || 0));
+            card.track.hidden = !Number.isFinite(Number(info?.percentage)); card.progressText.hidden = card.track.hidden;
+            card.level.textContent = level; card.percent.textContent = percent.toFixed(1) + '%';
+            card.track.setAttribute('aria-label', labels[type] + ' progress to level ' + (level + 1));
+            card.track.setAttribute('aria-valuenow', String(percent)); card.fill.style.transform = 'scaleX(' + percent / 100 + ')';
+            card.sprite.setAttribute('aria-label', card.name.textContent);
+            CardArtwork.render(card.sprite, sources, card.artStatus);
+            return {level, progress: 'Lv ' + level + (card.track.hidden ? '' : ' · ' + card.percent.textContent + ' XP')};
+        }
+        hideCompanion() {
+            if (!this.companionSlot || this.companionSlot.hidden) return;
+            this.opened.delete('companion');
+            this.cards.companion.el.hidden = true;
+            CardArtwork.cancel(this.companionSlot);
+            this.companionSlot.hidden = true;
+            this.app.consumableHud?.clearCompanionEffects();
+        }
+        tickCompanion() {
+            this.cards.companion.status.tick(this.app.consumableHud, this.app.settings.getEffectTimersEnabled?.() !== false);
+        }
+        renderCompanion(info) {
+            if (!this.companionSlot) return;
+            if (!info?.assetId || this.game.player.isDead || this.game.isStopped) return this.hideCompanion();
+            const card = this.cards.companion || this.makeCard('companion');
+            const recovering = Number.isFinite(info.recoveryMs);
+            if (recovering && !Number.isFinite(card.status.info?.recoveryMs)) this.app.consumableHud?.clearCompanionEffects();
+            card.el.classList.toggle('lc-recovering', recovering);
+            const sources = CardArtwork.companionSources(this.game, info);
+            card.name.textContent = info.name || 'Companion';
+            const {progress, level} = this.renderProgress('companion', info, sources);
+            renderEvolution(card, info.evolution, level);
+            const slot = this.companionSlot;
+            slot.title = card.name.textContent + ' · ' + progress;
+            slot.hidden = false;
+            CardArtwork.render(slot, sources, null, {slot: true});
+            card.status.sync(info);
+            this.tickCompanion();
+        }
         renderCard(type) {
             const card = this.cards[type] || this.makeCard(type), player = type === 'avatar';
             const info = player ? this.stats.avatarLevelInfo : this.stats.weaponInfo?.weaponLevelInfo;
-            const level = Number(info?.currentLevel) || 1, percent = Math.max(0, Math.min(100, Number(info?.percentage) || 0));
             const gamePlayer = this.game.player, weaponName = gamePlayer.getWeaponName();
             const tool = this.stats.weaponInfo?.constructor === 'NFTSpecialItem';
             if (!player) card.el.querySelector('.lc-card-top span').textContent = tool ? 'Equipped tool' : 'Equipped weapon';
-            card.track.hidden = !Number.isFinite(Number(info?.percentage)); card.track.previousElementSibling.hidden = card.track.hidden;
             const weaponLabel = typeof AltNames !== 'undefined' ? AltNames.getName(weaponName) : null;
             card.name.textContent = player ? gamePlayer.name : weaponLabel && weaponLabel !== weaponName ? weaponLabel : titleCase(weaponName?.startsWith('NFT_') ? (tool ? 'Equipped tool' : 'Equipped weapon') : weaponName);
             card.subtitle.textContent = player ? titleCase(this.modifiers?.playerClass || this.app.storage.trait || 'Looper') : titleCase(this.stats.weaponInfo?.trait || 'Melee weapon') + ' trait';
-            card.level.textContent = level; card.percent.textContent = percent.toFixed(1) + '%';
             const slot = document.getElementById(player ? 'armor' : 'weapon');
-            const progress = 'Lv ' + level + (card.track.hidden ? '' : ' · ' + card.percent.textContent + ' XP');
+            const {progress, level} = this.renderProgress(type, info, CardArtwork.sources(this.game, this.app, type));
             slot.title = card.name.textContent + ' · ' + progress + (player ? ' (B)' : ' (V)');
-            if (player) document.getElementById('hud-progress').textContent = progress;
-            card.track.setAttribute('aria-label', (player ? 'Player' : 'Weapon') + ' progress to level ' + (level + 1));
-            card.track.setAttribute('aria-valuenow', String(percent)); card.fill.style.transform = 'scaleX(' + percent / 100 + ')';
+            if (player) {
+                document.getElementById('hud-progress').textContent = progress;
+                renderEvolution(card, this.stats.avatarEvolution, level);
+            }
             card.facts.replaceChildren();
-            const facts = player ? [['Class', titleCase(this.modifiers?.playerClass || this.app.storage.trait || 'Looper')], ['Max HP', this.stats.maxHp]] : [['Trait', titleCase(this.stats.weaponInfo?.trait)], ['Next level', level + 1]];
+            const facts = player ? [['Max HP', this.stats.maxHp]] : [['Trait', titleCase(this.stats.weaponInfo?.trait)], ['Next level', level + 1]];
+            if (player && card.timeline.hidden) facts.unshift(['Class', card.subtitle.textContent]);
             if (player && Number.isFinite(Number(this.stats.botInfo?.currentLevel))) facts.push(['Companion', 'Lv ' + this.stats.botInfo.currentLevel + ' · ' + Number(this.stats.botInfo.percentage || 0).toFixed(1) + '%']);
             for (const [label, value] of facts) {const fact = node('div'); fact.append(node('span', '', label), node('strong', '', value ?? '—')); card.facts.append(fact);}
-            card.sprite.setAttribute('aria-label', card.name.textContent);
-            CardArtwork.render(card.sprite, CardArtwork.sources(this.game, this.app, type), card.artStatus);
             card.details.replaceChildren();
             let rows = player ? [['Melee damage', this.modifiers?.meleeDamageDealt], ['Damage taken', this.modifiers?.meleeDamageTaken],
                 ['Ranged damage', this.modifiers?.rangedDamageDealt], ['Move speed', this.modifiers?.moveSpeed], ['Attack rate', this.modifiers?.attackRate],
                 ['HP regeneration', this.modifiers?.hpRegen], ['Max HP', this.modifiers?.maxHp], ['Enemy attention', this.modifiers?.hate], ['Stealth', this.modifiers?.stealth],
                 ['XP gained', this.modifiers?.xp], ['Fishing', this.modifiers?.fishing]] :
-                [['Weapon level', level], ['Trait', titleCase(this.stats.weaponInfo?.trait)], ['Progress', percent.toFixed(1) + '%']];
+                [['Weapon level', level], ['Trait', titleCase(this.stats.weaponInfo?.trait)], ['Progress', card.percent.textContent]];
             if (player && !this.modifiers) rows = [['Modifiers', this.modifiersFailed ? 'Unavailable. Reopen to retry.' : 'Loading…']];
             for (const [label, value] of rows) {const row = node('div'); row.append(node('dt', '', label), node('dd', '', value == null ? 'Loading…' : (player && this.modifiers ? '×' : '') + value)); card.details.append(row);}
         }
         open(type, reveal = true, temporary = false, delay = 0) {
             if (!this.stats || !this.game.started || this.game.player.isDead) return;
+            if (type === 'companion' && (!this.companionSlot || this.companionSlot.hidden)) return;
             const card = this.cards[type] || this.makeCard(type); const wasOpen = this.opened.has(type);
             if (temporary) {if (!wasOpen) this.temporary.add(type);}
             else {this.temporary.delete(type); card.exitAnimation?.cancel(); card.exitAnimation = null;}
             this.opened.add(type); card.el.hidden = false; this.position();
+            if (!wasOpen) card.el.scrollTop = 0;
             if (!wasOpen && reveal && !this.quiet()) {
                 this.animate(card.el, [{opacity: 0, transform: 'translate(24px,12px) scale(.97)'},
                     {opacity: 1, transform: 'none'}], 300 + this.jitter(0, 30), delay);
@@ -222,7 +307,7 @@ define(['cardartwork'], function (CardArtwork) {
             if (innerWidth < 760) card.el.scrollIntoView({block: 'nearest', inline: 'center', behavior: this.quiet() ? 'instant' : 'smooth'});
         }
         close(type) {this.opened.delete(type); if (this.cards[type]) this.cards[type].el.hidden = true; if (this.busy) this.cancel();}
-        closeAll() {this.close('avatar'); this.close('weapon');}
+        closeAll() {this.close('avatar'); this.close('weapon'); this.close('companion');}
         toggle(type, event) {event?.preventDefault(); event?.stopImmediatePropagation(); this.opened.has(type) ? this.close(type) : this.open(type); if (type === 'avatar' && this.opened.has(type)) this.loadModifiers(); return false;}
         flip(type, manual = true) {
             const card = this.cards[type];
@@ -282,6 +367,7 @@ define(['cardartwork'], function (CardArtwork) {
             if (this.destroyed) return;
             this.ensureContext();
             const old = this.previous; this.stats = statistics;
+            this.renderCompanion(statistics.botInfo);
             const assets = statistics.experience || [];
             if (!document.hidden && this.game.started && !this.game.player.isDead) this.showXp(assets);
             else this.captureXp(assets);

@@ -6,7 +6,7 @@ const moduleStub = {exports: {}};
 const gameLog = require('./gameloglore');
 const discord = {sendMessage: jest.fn()};
 vm.runInNewContext(fs.readFileSync(require.resolve('./worldserver'), 'utf8'), {
-    module: moduleStub,
+    module: moduleStub, Date,
     require: name => {
         if (name === './lib/class') return {Class: {extend: methods => methods}};
         if (name === 'underscore') return _;
@@ -18,6 +18,24 @@ vm.runInNewContext(fs.readFileSync(require.resolve('./worldserver'), 'utf8'), {
         if (name === '../../shared/js/gametypes') return {getKindAsString: () => 'rat', Entities: {}};
         return {};
     },
+});
+
+test('a lethal hit marks only the defeated companion session before despawn', () => {
+    const world = Object.create(moduleStub.exports);
+    for (const name of ['pushToPlayer', 'handlePlayerVanish', 'pushToAdjacentGroups', 'removeEntity']) world[name] = jest.fn();
+    const session = {entityId: 7, xp: 1800};
+    world.server = {cache: {get: () => ({...session}), set: jest.fn()}};
+    const companion = {id: 7, type: 'player', sessionId: 'bot', isBot: () => true, hitPoints: 1,
+        health: jest.fn(), despawn: jest.fn(), playerEventBroker: {deathEvent: jest.fn()}};
+    const attacker = {type: 'mob', id: 8};
+    world.handleHurtEntity(companion, attacker, 5);
+    expect(world.server.cache.set).not.toHaveBeenCalled();
+    companion.hitPoints = 0;
+    const before = Date.now();
+    world.handleHurtEntity(companion, attacker, 1);
+    expect(world.server.cache.set).toHaveBeenCalledWith('bot', {...session, companionDefeatedAt: expect.any(Number)});
+    expect(world.server.cache.set.mock.calls[0][1].companionDefeatedAt).toBeGreaterThanOrEqual(before);
+    expect(world.removeEntity).toHaveBeenCalledWith(companion);
 });
 
 test.each([false, true])('critical=%s survives the world notification boundary', critical => {

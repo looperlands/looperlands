@@ -1,5 +1,6 @@
 const fs = require('fs'), vm = require('vm');
 const metadata = {
+    NFT_pet: require('../sprites/browndog.json'),
     clotharmor: require('../sprites/clotharmor.json'),
     redsword: require('../sprites/redsword.json'),
     NFT_ee955c3f7980209b84143b0d67f6e6617d22d13cbc8965054305a2080296b273: require('../sprites/NFT_ee955c3f7980209b84143b0d67f6e6617d22d13cbc8965054305a2080296b273.json')
@@ -38,6 +39,16 @@ function setup(images = {}) {
 const element = () => ({style: {}, hidden: false});
 const sheet = {width: 48, height: 48, animations: {idle_down: {row: 8, length: 2}}};
 const player = name => ({getSpriteName: () => name, getWeaponName: () => name});
+
+test('companion portraits prefer the current form, retaining the bundled sheet for fallback or recovery', () => {
+    const {artwork} = setup();
+    const companion = {assetId: '0xpet'};
+    const bundled = artwork.companionSources({}, companion);
+    expect(bundled).toEqual([expect.objectContaining({url: 'img/1/NFT_pet.png', animations: metadata.NFT_pet.animations})]);
+    const evolved = artwork.companionSources({}, {...companion, tokenHash: 'stage2'});
+    expect(evolved).toEqual([artwork.companionSource('stage2'), ...bundled]);
+    expect(artwork.companionSources({}, {assetId: '0xnew', tokenHash: 'new'})).toEqual([artwork.companionSource('new')]);
+});
 
 test('Townie24 uses its actual dynamic filepath instead of the NaN static URL', () => {
     const {artwork} = setup();

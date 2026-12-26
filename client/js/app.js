@@ -1359,16 +1359,28 @@ define(['jquery', 'storage', 'socialchat', 'eventboard', 'pointsstore', 'consuma
             this.hideInventory();
         },
 
-        summonInventoryCompanion: function (item) {
+        summonInventoryCompanion: async function (item) {
             const session = this.storage.sessionId;
-            axios.post('/session/' + session + '/newBot', {
-                botNftId: item.nftId.replace('NFT_', '0x')
-            }).catch(error => {
+            if (!session || this.summoningSession === session) return false;
+            this.summoningSession = session;
+            if (this.isInventoryVisible) this.hideInventory();
+            try {
+                await axios.post('/session/' + session + '/newBot', {
+                    botNftId: item.nftId.replace('NFT_', '0x')
+                });
+                if (this.storage.sessionId !== session) return false;
+                this.refreshConsumableHud();
+                // Keep the action pending until the old recovery state has been refreshed.
+                await this.game.renderStatistics();
+                return this.storage.sessionId === session;
+            } catch (error) {
                 if (this.storage.sessionId === session) {
                     this.showMessage(error?.response?.data?.error || 'Could not call your companion.');
                 }
-            });
-            this.hideInventory();
+                return false;
+            } finally {
+                if (this.summoningSession === session) this.summoningSession = null;
+            }
         },
 
         consumeSlot: function(slot) {

@@ -57,7 +57,7 @@ define(function () {
                 if (duration <= 0) continue;
                 const previous = this.effects.get(effect.id);
                 const expires = now + duration;
-                next.set(effect.id, {label: effect.label, expires, extension: effect.extension,
+                next.set(effect.id, {label: effect.label, expires, entityId: effect.entityId, extension: effect.extension,
                     minuteCells: Math.max(previous?.minuteCells || 1, String(Math.floor(Math.ceil(duration / 1000) / 60)).length)});
                 if (!previous || previous.label !== effect.label || expires > previous.expires + 1000) {
                     changed.push({...effect, duration});
@@ -86,6 +86,23 @@ define(function () {
 
         remainingMs(id, now = Date.now()) {
             return Math.max(0, (this.effects.get(id)?.expires ?? 0) - now);
+        }
+
+        companionEffects(now, entityId) {
+            const active = [];
+            for (const [id, effect] of this.effects) {
+                if (!id.startsWith('companion:') || effect.expires <= now) continue;
+                if (effect.entityId != null && effect.entityId !== entityId) continue;
+                active.push({id, label: effect.label.replace(/^Companion /, ''), seconds: Math.ceil((effect.expires - now) / 1000)});
+            }
+            return active;
+        }
+
+        clearCompanionEffects() {
+            for (const id of this.effects.keys()) {
+                if (id.startsWith('companion:')) this.effects.delete(id);
+            }
+            this.tick(Date.now());
         }
 
         createEffectPanel(id) {
